@@ -53,6 +53,17 @@ The AlertDialog component provides a modal dialog for alerts, confirmations, and
 | ---------- | ----------- | ------- | ------------------------------------------------ |
 | `children` | `ReactNode` | -       | Additional content to display in the dialog body |
 
+## React Native
+
+Under the `react-native` condition the dialog stands on React Native's own
+`Modal`: Back and a backdrop press call `onClose` alone, the X and Cancel call
+`onCancel` and then `onClose`, and the soft keyboard lifts the paper. A long
+description or `children` scroll between the title and the buttons, which stay
+in view, and a focused `TextInput` is brought back above the keyboard. MUI's
+props (`sx`, `container`, ...) are not in the native types: use
+`showCloseButton={false}` to hide the X on both renderers. What the web has and
+native does not is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
 ## Usage Examples
 
 ### Basic Confirmation Dialog

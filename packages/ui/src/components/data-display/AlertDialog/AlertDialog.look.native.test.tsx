@@ -1,0 +1,433 @@
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { Keyboard, ScrollView, Text as RNText, TextInput, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { alertDialogLook, layerStyle, liftStyle } from './AlertDialog.look.native';
+import { AlertDialog, type AlertDialogProps, type AlertDialogVariant } from './index.native';
+import { Button } from '../../form/Button/index.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return { ...actual, ScrollView: vi.fn((props) => React.createElement(actual.ScrollView, props)) };
+});
+
+/**
+ * How the dialog looks and where it stands, through react-native-web. jsdom
+ * lays nothing out, so geometry is asserted as the style that decides it.
+ */
+const TITLE = 'Remover a comanda 12?';
+const LIGHT = createUiTheme({ mode: 'light' });
+const DARK = createUiTheme({ mode: 'dark' });
+const VARIANTS: AlertDialogVariant[] = ['default', 'destructive', 'glass'];
+/** Every corner takes the paper's radius; one stands for the four. */
+const ROUND = { borderTopLeftRadius: '16px' };
+const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+
+const tree = (props: Partial<AlertDialogProps> = {}, theme: UiTheme = LIGHT): React.ReactElement => (
+  <UiProvider theme={theme}>
+    <AlertDialog open title={TITLE} description="Os itens saem da mesa." {...props} />
+  </UiProvider>
+);
+const ask = (props?: Partial<AlertDialogProps>, theme?: UiTheme): ReturnType<typeof render> => render(tree(props, theme));
+
+const part = (suffix: string): HTMLElement => screen.getByTestId(`alert-dialog-${suffix}`);
+const paper = (): HTMLElement => screen.getByTestId('alert-dialog');
+const layer = (): HTMLElement => paper().parentElement as HTMLElement;
+const heading = (): HTMLElement => screen.getByRole('heading', { name: TITLE });
+const inked = (root: HTMLElement): string | null | undefined => root.querySelector('svg')?.getAttribute('fill');
+const slotOf = (button: 'cancel' | 'confirm'): HTMLElement => part(`${button}-button`).parentElement as HTMLElement;
+
+/** react-native-web takes the window from here, and jsdom leaves it at 0. */
+function setWindowWidth(width: number): void {
+  Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
+  act(() => {
+    window.dispatchEvent(new Event('resize'));
+  });
+}
+
+beforeEach(() => setWindowWidth(1280));
+afterEach(() => {
+  setWindowWidth(0);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('AlertDialog (native) paper', () => {
+  it.each([
+    ['light', LIGHT],
+    ['dark', DARK],
+  ])('paints each variant from the %s theme', (_mode, theme) => {
+    const { palette } = theme;
+    ask({}, theme);
+    expect(paper()).toHaveStyle({
+      backgroundColor: palette.background.paper,
+      ...ROUND,
+      borderTopWidth: '1px',
+      borderTopColor: alpha(palette.divider, 0.2),
+      maxWidth: '600px',
+      maxHeight: '100%',
+      overflowX: 'hidden',
+    });
+    expect(part('backdrop')).toHaveStyle(dialogBackdrop(false) as Record<string, unknown>);
+    cleanup();
+    ask({ variant: 'destructive' }, theme);
+    expect(paper()).toHaveStyle({
+      backgroundColor: blend(palette.background.paper, palette.danger.main, 0.05),
+      borderTopColor: alpha(palette.danger.main, 0.2),
+    });
+    cleanup();
+    ask({ variant: 'glass' }, theme);
+    expect(paper()).toHaveStyle({ backgroundColor: alpha(palette.background.paper, 0.95) });
+  });
+
+  it('halos the paper in the primary hue under glow, and lets it out of the paper', () => {
+    ask();
+    const plain = paper().style.boxShadow;
+    expect(plain).not.toBe('');
+    cleanup();
+    ask({ glow: true });
+    expect(paper().style.boxShadow).not.toBe(plain);
+    expect(paper().style.boxShadow).toContain('0px 0px 30px 10px');
+    expect(paper().style.boxShadow).toContain('rgba(99,102,241,0.30)');
+    expect(paper()).toHaveStyle({ overflowX: 'visible' });
+  });
+
+  it('rings the paper under pulse alone, in the primary hue and the paper corners', () => {
+    ask();
+    expect(screen.queryAllByTestId('alert-dialog-pulse')).toHaveLength(0);
+    cleanup();
+    ask({ pulse: true });
+    expect(part('pulse')).toHaveStyle({ borderTopColor: LIGHT.palette.primary.main, ...ROUND, opacity: '0.3' });
+    expect(paper()).toHaveStyle({ overflowX: 'visible' });
+    expect(paper()).toContainElement(part('pulse'));
+  });
+
+  it.each([
+    ['light', LIGHT],
+    ['dark', DARK],
+  ])('paints its words, its icon and its X in the inks of the %s look', (_mode, theme) => {
+    for (const variant of VARIANTS) {
+      const look = alertDialogLook(theme, variant, false, false);
+      ask({ variant, children: 'Mesa 4' }, theme);
+      expect(heading()).toHaveStyle({ color: look.title });
+      expect(part('description').firstElementChild).toHaveStyle({ color: look.description });
+      expect(screen.getByText('Mesa 4')).toHaveStyle({ color: look.title });
+      expect(inked(part('icon'))).toBe(look.icon);
+      expect(inked(part('close-button'))).toBe(look.close);
+      cleanup();
+    }
+  });
+});
+
+describe('alertDialogLook inks', () => {
+  /** A host's own hues, too pale for a pale paper and too dark for a dark one. */
+  const pale = createUiTheme({
+    mode: 'light',
+    primary: { main: '#FDE68A' },
+    danger: { main: '#FECACA' },
+  } as Parameters<typeof createUiTheme>[0]);
+  const flat = (theme: UiTheme, variant: AlertDialogVariant): string[] => {
+    const { paper: ground } = theme.palette.background;
+    if (variant === 'destructive') return [blend(ground, theme.palette.danger.main, 0.05)];
+    if (variant === 'glass') return ['#000000', '#FFFFFF'].map((page) => blend(page, ground, 0.95));
+    return [ground];
+  };
+  const cases = [
+    ['light', LIGHT],
+    ['dark', DARK],
+    ['pale', pale],
+  ].flatMap(([name, theme]) => VARIANTS.map((variant) => [name, variant, theme] as [string, AlertDialogVariant, UiTheme]));
+
+  it.each(cases)('reads on every ground of the %s theme, %s', (_name, variant, theme) => {
+    const look = alertDialogLook(theme, variant, false, false);
+    for (const ground of flat(theme, variant)) {
+      for (const [ink, floor] of [
+        [look.title, 4.5],
+        [look.description, 4.5],
+        [look.icon, 3],
+        [look.close, 3],
+      ] as const) {
+        expect(getContrastRatio(blend(ground, ink, 1), ground)).toBeGreaterThanOrEqual(floor);
+      }
+    }
+  });
+
+  it("keeps the theme's own hues where they already read", () => {
+    expect(alertDialogLook(LIGHT, 'default', false, false)).toMatchObject({
+      icon: LIGHT.palette.primary.main,
+      title: LIGHT.palette.text.primary,
+    });
+    // The web's grey is 2.68:1 on the white paper: it is held where the X reads.
+    expect(neutralTones(LIGHT).muted).toBe('#9e9e9e');
+    expect(alertDialogLook(LIGHT, 'destructive', false, false).icon).toBe(LIGHT.palette.danger.main);
+  });
+});
+
+describe('AlertDialog (native) title row', () => {
+  it('stands the icon beside the title, clear of the X', () => {
+    ask();
+    expect(part('title')).toHaveStyle({ flexDirection: 'row', alignItems: 'center', paddingRight: '48px' });
+    expect(heading().style).toMatchObject({ flexShrink: '1', fontSize: '20px', fontWeight: '600' });
+  });
+
+  it('stands the icon over the title on a phone, level with the X, the title free of it', () => {
+    setWindowWidth(479);
+    ask();
+    expect(part('title')).toHaveStyle({ flexDirection: 'column', alignItems: 'flex-start', paddingRight: '24px' });
+    expect(part('icon')).toHaveStyle({ minHeight: '24px' });
+    cleanup();
+    setWindowWidth(480);
+    ask();
+    expect(part('title')).toHaveStyle({ flexDirection: 'row' });
+    expect(part('icon')).not.toHaveStyle({ minHeight: '24px' });
+  });
+
+  it('keeps a title with no icon clear of the X on a phone too', () => {
+    setWindowWidth(320);
+    ask({ icon: null });
+    expect(part('title')).toHaveStyle({ flexDirection: 'row', paddingRight: '48px' });
+  });
+
+  it('gives the title the room of an X that is not drawn', () => {
+    ask({ showCloseButton: false });
+    expect(part('title')).toHaveStyle({ paddingRight: '24px' });
+  });
+
+  it('puts the X in the corner, over the title and before it in reading order', () => {
+    ask();
+    const corner = part('close-button').parentElement as HTMLElement;
+    expect(corner).toHaveStyle({ position: 'absolute', top: '8px', right: '8px', zIndex: '1' });
+    expect(corner.compareDocumentPosition(part('title'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('sets an icon given as text in the ink of the title', () => {
+    ask({ icon: '!' });
+    expect(screen.getByText('!')).toHaveStyle({ color: LIGHT.palette.text.primary });
+  });
+});
+
+describe('AlertDialog (native) buttons', () => {
+  /** What a solid `Button` of that color is filled with. */
+  const filled = (color: 'primary' | 'danger'): { backgroundColor: string } => {
+    const { unmount } = render(<Button color={color} testID={`solid-${color}`}>x</Button>);
+    const { backgroundColor } = getComputedStyle(screen.getByTestId(`solid-${color}`));
+    unmount();
+    return { backgroundColor };
+  };
+  const order = (): (string | null | undefined)[] =>
+    [...part('actions').children].map((slot) => slot.querySelector('button')?.getAttribute('data-testid'));
+
+  it('fills the confirm, last, and leaves the cancel a neutral outline', () => {
+    ask();
+    expect(order()).toEqual(['alert-dialog-cancel-button', 'alert-dialog-confirm-button']);
+    expect(part('confirm-button')).toHaveStyle(filled('primary'));
+    expect(part('cancel-button')).not.toHaveStyle(filled('primary'));
+    expect(part('cancel-button').querySelector('div')).toHaveStyle({ color: LIGHT.palette.text.primary });
+    cleanup();
+    ask({ variant: 'destructive' });
+    expect(part('confirm-button')).toHaveStyle(filled('danger'));
+  });
+
+  it('fills the cancel, last, under emphasis="cancel", in the primary hue whatever the variant', () => {
+    ask({ variant: 'destructive', emphasis: 'cancel' });
+    expect(order()).toEqual(['alert-dialog-confirm-button', 'alert-dialog-cancel-button']);
+    expect(part('cancel-button')).toHaveStyle(filled('primary'));
+    expect(part('confirm-button')).not.toHaveStyle(filled('danger'));
+    expect(part('confirm-button').querySelector('div')).toHaveStyle({ color: LIGHT.palette.text.primary });
+  });
+
+  it('keeps the confirm filled when the emphasised cancel is not drawn', () => {
+    ask({ emphasis: 'cancel', showCancel: false });
+    expect(part('confirm-button')).toHaveStyle(filled('primary'));
+  });
+
+  it.each<[string, number, Partial<AlertDialogProps>, string]>([
+    ['end the row on a wide window', 480, {}, ''],
+    ['share it on a phone', 479, {}, '1'],
+    ['share it under emphasis="cancel"', 1280, { emphasis: 'cancel' }, '1'],
+    ['keep a lone one to its own width', 320, { showCancel: false }, ''],
+  ])('%s', (_name, width, props, flexGrow) => {
+    setWindowWidth(width);
+    ask(props);
+    const style = (button: 'cancel' | 'confirm'): CSSStyleDeclaration => getComputedStyle(slotOf(button));
+    expect(style('confirm')).toMatchObject({ flexGrow, flexShrink: '1', maxWidth: '100%', minWidth: '0px' });
+    if (props.showCancel !== false) expect(style('cancel').flexGrow).toBe(flexGrow);
+  });
+
+  it('stacks a pair too long for the row with the filled one on top, at the end', () => {
+    ask();
+    expect(part('actions')).toHaveStyle({
+      flexDirection: 'row',
+      flexWrap: 'wrap-reverse',
+      justifyContent: 'flex-end',
+      columnGap: '16px',
+      rowGap: '8px',
+    });
+    expect(part('actions').parentElement).toHaveStyle({ paddingTop: '16px', paddingBottom: '24px', paddingLeft: '24px' });
+  });
+
+  it('gives a finger 40 px, and a long label a second line inside its button', () => {
+    ask({ confirmText: 'Remover a comanda e devolver todos os itens dela para a cozinha' });
+    for (const button of ['cancel', 'confirm'] as const) {
+      expect(Number.parseInt(getComputedStyle(part(`${button}-button`)).minHeight, 10)).toBeGreaterThanOrEqual(40);
+      const label = part(`${button}-button`).querySelector('div') as HTMLElement;
+      expect(label).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+      expect(getComputedStyle(label).whiteSpace).not.toBe('nowrap');
+    }
+  });
+});
+
+describe('AlertDialog (native) room', () => {
+  type Handlers = {
+    onLayout: (event: { nativeEvent: { layout: { height: number } } }) => void;
+    onContentSizeChange: (width: number, height: number) => void;
+    keyboardShouldPersistTaps: string;
+    nestedScrollEnabled?: boolean;
+  };
+  type Host = HTMLElement & { scrollTo: ReturnType<typeof vi.fn> };
+  const scrollView = (): ReturnType<typeof vi.fn> => vi.mocked(ScrollView as unknown as ReturnType<typeof vi.fn>);
+  /** The props of the newest render: jsdom lays nothing out, so the test says the heights. */
+  const handlers = (testID: string | undefined): Handlers =>
+    scrollView().mock.calls.filter(([props]) => props.testID === testID).at(-1)?.[0] as Handlers;
+  const outer = (): HTMLElement => part('content').parentElement?.parentElement as HTMLElement;
+  const column = (): HTMLElement => part('content').parentElement as HTMLElement;
+
+  beforeEach(() => scrollView().mockClear());
+
+  /** react-native-web keeps a view's `onLayout` on its node. */
+  const lay = async (node: Element, height: number): Promise<void> => {
+    Object.defineProperty(node, 'offsetHeight', { configurable: true, value: height });
+    (node as HTMLElement).getBoundingClientRect = () => new DOMRect(0, 0, 320, height);
+    await act(async () => {
+      (node as Element & { __reactLayoutHandler: (event: unknown) => void }).__reactLayoutHandler({
+        nativeEvent: { layout: { y: 0, height } },
+      });
+    });
+  };
+
+  it('keeps the margin of the web, or the safe area where that is wider', () => {
+    render(
+      <SafeAreaInsetsContext.Provider value={{ top: 59, right: 6, bottom: 34, left: 4 }}>{tree()}</SafeAreaInsetsContext.Provider>,
+    );
+    expect(layer()).toHaveStyle({
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingTop: '67px',
+      paddingRight: '32px',
+      paddingBottom: '42px',
+      paddingLeft: '32px',
+    });
+    expect(layerStyle(LIGHT, NO_INSETS)).toMatchObject({ paddingTop: 32, paddingRight: 32, paddingBottom: 32, paddingLeft: 32 });
+    expect(layerStyle(LIGHT, { ...NO_INSETS, left: 59, right: 40 })).toMatchObject({ paddingLeft: 67, paddingRight: 48 });
+  });
+
+  it('lifts off the keyboard, and only then', () => {
+    expect(liftStyle(LIGHT, NO_INSETS, 0)).toBeNull();
+    expect(liftStyle(LIGHT, { ...NO_INSETS, top: 24, bottom: 34 }, 300)).toEqual({ paddingTop: 32, paddingBottom: 308 });
+  });
+
+  it('gives the paper what the keyboard leaves, and takes it back when it closes', async () => {
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
+    });
+    ask();
+    await lay(layer(), 640);
+    const endCoordinates = { screenX: 0, screenY: 340, width: 320, height: 300 };
+    act(() => listeners.get('keyboardDidShow')?.({ endCoordinates } as KeyboardEvent));
+    await waitFor(() => expect(layer()).toHaveStyle({ paddingBottom: '308px', paddingTop: '8px' }));
+    act(() => listeners.get('keyboardDidHide')?.({ endCoordinates } as KeyboardEvent));
+    await waitFor(() => expect(layer()).toHaveStyle({ paddingBottom: '32px', paddingTop: '32px' }));
+  });
+
+  it('scrolls the words between the title and the buttons, and lets a tap through with the keyboard up', () => {
+    ask({ children: <RNText testID="child">lista</RNText> });
+    expect(part('content')).toContainElement(part('description'));
+    expect(part('content')).toContainElement(screen.getByTestId('child'));
+    expect(part('content')).not.toContainElement(part('title'));
+    expect(part('content')).not.toContainElement(part('actions'));
+    expect(handlers('alert-dialog-content')).toMatchObject({ keyboardShouldPersistTaps: 'handled', nestedScrollEnabled: true });
+    expect(handlers(undefined)).toMatchObject({ keyboardShouldPersistTaps: 'handled' });
+    expect(getComputedStyle(part('content'))).toMatchObject({ flexShrink: '1', flexGrow: '1' });
+    expect(part('title').parentElement).toHaveStyle({ flexShrink: '0' });
+    expect(part('actions').parentElement?.parentElement).toHaveStyle({ flexShrink: '0' });
+  });
+
+  it('pads the words as the web does, and clears the X when no title stands beside it', () => {
+    const padding = (): CSSStyleDeclaration => getComputedStyle(part('content').firstElementChild as Element);
+    ask();
+    expect(padding()).toMatchObject({ paddingTop: '8px', paddingBottom: '16px', paddingLeft: '24px', paddingRight: '24px' });
+    cleanup();
+    ask({ title: undefined });
+    expect(padding()).toMatchObject({ paddingRight: '48px' });
+    cleanup();
+    ask({ title: undefined, showCloseButton: false });
+    expect(padding()).toMatchObject({ paddingRight: '24px' });
+  });
+
+  const words = (height: number): void => act(() => handlers('alert-dialog-content').onContentSizeChange(320, height));
+
+  it('holds the title, the buttons and 120 px of the words: a window shorter than that scrolls the column', async () => {
+    ask();
+    await lay(part('title').parentElement as Element, 64);
+    await lay(part('actions').parentElement?.parentElement as Element, 80);
+    words(900);
+    expect(column()).toHaveStyle({ minHeight: '264px' });
+    // Short words ask for no more than they need, and long ones that shrink follow.
+    words(40);
+    expect(column()).toHaveStyle({ minHeight: '184px' });
+    await lay(part('title').parentElement as Element, 32);
+    expect(column()).toHaveStyle({ minHeight: '152px' });
+  });
+
+  describe('with a field in its words', () => {
+    const stand = (node: Element, top: number, height: number): Host =>
+      Object.assign(node as Host, { getBoundingClientRect: () => new DOMRect(0, top, 320, height) });
+    const standScroller = (node: Element, top: number, height: number, length: number): Host => {
+      stand(node.firstElementChild as Element, top, length);
+      return Object.assign(stand(node, top, height), { scrollTo: vi.fn() });
+    };
+    const roomIs = async (height: number): Promise<void> => {
+      const frames: FrameRequestCallback[] = [];
+      const held = vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation((run) => frames.push(run));
+      await act(async () => handlers(undefined).onLayout({ nativeEvent: { layout: { height } } }));
+      await act(async () => frames.forEach((run) => run(0)));
+      held.mockRestore();
+    };
+
+    it('brings the field the keyboard hid back into view, and moves nothing when it closes', async () => {
+      ask({ children: <TextInput aria-label="PIN" /> });
+      await roomIs(500);
+      const field = stand(screen.getByLabelText('PIN'), 300, 40);
+      const inner = standScroller(part('content'), 64, 120, 600);
+      const column = standScroller(outer(), 0, 184, 264);
+      act(() => TextInput.State.focusTextInput(field as never));
+      await roomIs(184);
+      // Its foot is 156 under the edge of the words, plus 8 of air.
+      expect(inner.scrollTo.mock.calls).toEqual([[{ y: 164, animated: false }]]);
+      expect(column.scrollTo).not.toHaveBeenCalled();
+      inner.scrollTo.mockClear();
+      await roomIs(500);
+      expect(inner.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('scrolls the column too when the words themselves are out of the window', async () => {
+      ask({ children: <TextInput aria-label="PIN" /> });
+      await roomIs(500);
+      const field = stand(screen.getByLabelText('PIN'), 130, 40);
+      standScroller(part('content'), 64, 120, 120);
+      const column = standScroller(outer(), 0, 110, 264);
+      act(() => TextInput.State.focusTextInput(field as never));
+      await roomIs(110);
+      expect(column.scrollTo.mock.calls).toEqual([[{ y: 68, animated: false }]]);
+    });
+  });
+});

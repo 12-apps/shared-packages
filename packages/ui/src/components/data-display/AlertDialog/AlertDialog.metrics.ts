@@ -53,3 +53,19 @@ export const ALERT_DIALOG_CLOSE = { sizePx: 40, insetUnits: 1 } as const;
 
 /** The floor a phone's tap needs, under every button of the row (FUT-3269). */
 export const ALERT_DIALOG_BUTTON_HEIGHT = 40;
+
+/** MUI's `Dialog` at `maxWidth="sm"`: the widest the paper grows, and the 32px it keeps off every edge. */
+export const ALERT_DIALOG_MAX_WIDTH = 600;
+export const ALERT_DIALOG_MARGIN = 32;
+
+/** What React Native draws in its own way; see NATIVE-NOTES.md. */
+export const ALERT_DIALOG_NATIVE = {
+  /** `glass` with no blur behind it: any thinner and the page's words read through. */
+  glassAlpha: 0.95,
+  /** The pulse ring's opacity as each cycle starts. */
+  pulseOpacity: 0.3,
+  /** Beside the safe area, and between the paper and the keyboard. */
+  edgeGapUnits: 1,
+  /** Of a long body, what stays to scroll in however short the window is. */
+  bodyMinHeight: 120,
+} as const;

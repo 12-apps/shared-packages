@@ -1,0 +1,108 @@
+import type { ViewStyle } from 'react-native';
+
+import type { AlertDialogVariant } from './AlertDialog.base';
+import {
+  ALERT_DIALOG_GLOW,
+  ALERT_DIALOG_MARGIN,
+  ALERT_DIALOG_MAX_WIDTH,
+  ALERT_DIALOG_NATIVE,
+  ALERT_DIALOG_PAPER,
+} from './AlertDialog.metrics';
+import { alpha, blend } from '../../../tokens/color';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import { BLACK, WHITE, type UiShadow } from '../../../tokens/shadow';
+import type { UiTheme } from '../../../tokens/theme';
+import { DIALOG_PAPER_SHADOW } from '../../feedback/Dialog/Dialog.metrics';
+import { BOUNDARY_MIN_CONTRAST, holdContrast, LABEL_MIN_CONTRAST } from '../../form/Button/Button.hover';
+
+interface Edges {
+  top: number;
+  right: number;
+  bottom: number;
+  left: number;
+}
+
+/** The room around the paper: MUI's margin, or the safe area where that is wider. */
+export function layerStyle(theme: UiTheme, insets: Edges): ViewStyle {
+  const gap = theme.spacing(ALERT_DIALOG_NATIVE.edgeGapUnits);
+  const edge = (inset: number): number => Math.max(ALERT_DIALOG_MARGIN, inset + gap);
+  return {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingTop: edge(insets.top),
+    paddingRight: edge(insets.right),
+    paddingBottom: edge(insets.bottom),
+    paddingLeft: edge(insets.left),
+  };
+}
+
+/** With the keyboard up the paper takes all the height that is left, but for a gap. */
+export function liftStyle(theme: UiTheme, insets: Edges, overlap: number): ViewStyle | null {
+  if (overlap <= 0) return null;
+  const gap = theme.spacing(ALERT_DIALOG_NATIVE.edgeGapUnits);
+  return { paddingTop: insets.top + gap, paddingBottom: overlap + gap };
+}
+
+const glowShadow = (theme: UiTheme): UiShadow => ({
+  offsetX: 0,
+  offsetY: 0,
+  blurRadius: ALERT_DIALOG_GLOW.blurPx,
+  spreadDistance: ALERT_DIALOG_GLOW.spreadPx,
+  color: alpha(theme.palette.primary.main, ALERT_DIALOG_GLOW.alpha),
+});
+
+export interface AlertDialogLook {
+  paper: ViewStyle;
+  radius: number;
+  title: string;
+  description: string;
+  /** The variant's own icon. */
+  icon: string;
+  close: string;
+}
+
+/** The paper's fill, and every solid ground its ink may end up on. */
+function surfaceOf(theme: UiTheme, variant: AlertDialogVariant): { fill: string; grounds: string[] } {
+  const { paper } = theme.palette.background;
+  if (variant === 'destructive') {
+    const tinted = blend(paper, theme.palette.danger.main, ALERT_DIALOG_PAPER.destructiveTintAlpha);
+    return { fill: tinted, grounds: [tinted] };
+  }
+  if (variant === 'glass') {
+    const over = (page: string): string => blend(page, paper, ALERT_DIALOG_NATIVE.glassAlpha);
+    return { fill: alpha(paper, ALERT_DIALOG_NATIVE.glassAlpha), grounds: [over(BLACK), over(WHITE)] };
+  }
+  return { fill: paper, grounds: [paper] };
+}
+
+export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glow: boolean, pulse: boolean): AlertDialogLook {
+  const { palette } = theme;
+  const { fill, grounds } = surfaceOf(theme, variant);
+  const destructive = variant === 'destructive';
+  const ink = (color: string): string => holdContrast(color, grounds, LABEL_MIN_CONTRAST, { white: WHITE, black: BLACK });
+  const glyph = (color: string): string =>
+    holdContrast(color, grounds, BOUNDARY_MIN_CONTRAST, { white: WHITE, black: BLACK });
+  const radius = theme.spacing(ALERT_DIALOG_PAPER.radiusUnits);
+  return {
+    radius,
+    paper: {
+      maxWidth: ALERT_DIALOG_MAX_WIDTH,
+      maxHeight: '100%',
+      borderRadius: radius,
+      borderWidth: ALERT_DIALOG_PAPER.borderWidth,
+      borderStyle: 'solid',
+      borderColor: alpha(destructive ? palette.danger.main : palette.divider, ALERT_DIALOG_PAPER.borderAlpha),
+      backgroundColor: fill,
+      boxShadow: glow ? [glowShadow(theme)] : [...DIALOG_PAPER_SHADOW],
+      // The glow and the ring are drawn outside the paper's edge.
+      overflow: glow || pulse ? 'visible' : 'hidden',
+      // It takes the focus only when no button can; the browser's ring round all of it says nothing.
+      outlineWidth: 0,
+    },
+    title: ink(palette.text.primary),
+    description: ink(palette.text.secondary),
+    icon: glyph(destructive ? palette.danger.main : palette.primary.main),
+    close: glyph(neutralTones(theme).muted),
+  };
+}

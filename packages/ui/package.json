@@ -158,6 +158,10 @@
       "default": "./dist/data-display/Alert.js"
     },
     "./data-display/AlertDialog": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/AlertDialog/index.native.d.ts",
+        "default": "./dist/native/data-display/AlertDialog.js"
+      },
       "types": "./dist/types/components/data-display/AlertDialog/index.d.ts",
       "default": "./dist/data-display/AlertDialog.js"
     },
