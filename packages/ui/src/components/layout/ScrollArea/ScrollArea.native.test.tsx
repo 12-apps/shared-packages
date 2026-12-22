@@ -50,8 +50,16 @@ const TOP = 'Voltar ao início';
 const area = () => screen.getByTestId('scroll-area');
 const viewport = () => screen.getByRole('region', { name: LABEL });
 const sideways = () => screen.getByTestId('scroll-area-sideways');
+const ring = () => screen.queryByTestId('scroll-area-focus');
 const contentOf = (node: HTMLElement): HTMLElement => node.firstElementChild as HTMLElement;
 const topButton = () => screen.queryByRole('button', { name: TOP });
+
+/** jsdom matches no `:focus-visible`, so the focus says it came from the keyboard. */
+function focusByKeyboard(node: HTMLElement): void {
+  const spy = vi.spyOn(HTMLElement.prototype, 'matches').mockReturnValue(true);
+  fireEvent.focusIn(node);
+  spy.mockRestore();
+}
 
 type Laid = HTMLElement & { __reactLayoutHandler?: (event: object) => void };
 
@@ -129,16 +137,49 @@ describe('ScrollArea (native) region', () => {
   });
 
   it('draws a ring for its own focus and none for a field inside it', () => {
-    const theme = createUiTheme({ mode: 'light' });
-    render(<UiProvider theme={theme}><Area><TextInput testID="campo" /></Area></UiProvider>);
-    const matches = vi.spyOn(HTMLElement.prototype, 'matches').mockReturnValue(true);
-    fireEvent.focusIn(screen.getByTestId('campo'));
-    expect(viewport()).not.toHaveStyle({ outlineStyle: 'solid' });
-    fireEvent.focusIn(viewport());
-    expect(viewport()).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '-2px', outlineColor: theme.palette.primary.main });
+    render(<Area><TextInput testID="campo" /></Area>);
+    focusByKeyboard(screen.getByTestId('campo'));
+    expect(ring()).toBeNull();
+    focusByKeyboard(viewport());
+    expect(ring()).not.toBeNull();
     fireEvent.focusOut(viewport());
-    expect(viewport()).not.toHaveStyle({ outlineStyle: 'solid' });
-    matches.mockRestore();
+    expect(ring()).toBeNull();
+  });
+
+  // Every view is a layer of its own (`z-index: 0`), so a later one is seen over an earlier one.
+  it.each(
+    (['light', 'dark'] as const).flatMap((mode) => (['vertical', 'horizontal', 'both'] as const).map((orientation) => ({ mode, orientation }))),
+  )('draws the ring over what scrolls and under its own marks, $mode, $orientation', ({ mode, orientation }) => {
+    const theme = createUiTheme({ mode });
+    const page = (loading: boolean) => (
+      <UiProvider theme={theme}><Area orientation={orientation} {...withButton} loading={loading} /></UiProvider>
+    );
+    const { rerender } = render(page(false));
+    scroll(viewport(), { top: 200 });
+    focusByKeyboard(viewport());
+    const drawn = ring() as HTMLElement;
+    const { main } = theme.palette.primary;
+    expect(drawn).toHaveStyle({ position: 'absolute', top: '0px', right: '0px', bottom: '0px', left: '0px', pointerEvents: 'none', borderTopWidth: '2px', borderTopColor: main, borderLeftWidth: '2px', borderLeftColor: main });
+    expect(drawn).toHaveAttribute('aria-hidden', 'true');
+    // The browser's own outline would be a second ring around this one.
+    expect(viewport()).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '0px' });
+    const under = (node: HTMLElement, over: HTMLElement) => node.compareDocumentPosition(over) === Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(under(viewport(), drawn)).toBe(true);
+    expect(drawn.parentElement).toBe(viewport().parentElement);
+    expect(under(drawn, topButton() as HTMLElement)).toBe(true);
+    rerender(page(true));
+    expect(under(ring() as HTMLElement, screen.getByRole('progressbar', { hidden: true }))).toBe(true);
+  });
+
+  it('drops the ring when Android gives it another native view, which has no focus', () => {
+    onPlatform('android', () => {
+      const { rerender } = render(<Area />);
+      focusByKeyboard(viewport());
+      rerender(<Area loading />);
+      expect(ring()).not.toBeNull();
+      rerender(<Area orientation="horizontal" />);
+      expect(ring()).toBeNull();
+    });
   });
 });
 

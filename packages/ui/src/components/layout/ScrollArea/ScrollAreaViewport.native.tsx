@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
   Platform,
   ScrollView,
+  StyleSheet,
   View,
   type FocusEvent,
   type LayoutChangeEvent,
@@ -47,19 +48,30 @@ const regionA11y = (label: string, busy: boolean, disabled: boolean) => ({
     : { accessibilityLabel: label, accessibilityState: { busy } }),
 });
 
-/** The ring of the area itself: a focused field inside it draws its own. */
-function useOwnFocusRing(): { ring: ViewStyle | null; handlers: Pick<ScrollViewProps, 'onFocus' | 'onBlur'> } {
-  const { palette } = useUiTheme();
+/** The scroller's own look. */
+const regionLook = (loading: boolean, disabled: boolean): ViewStyle => ({
+  opacity: loading ? SCROLL_AREA.loadingOpacity : 1,
+  pointerEvents: disabled || loading ? 'none' : 'auto',
+  // The ring is drawn over the content: without this a browser adds its own around it,
+  // and its `auto` style pays no heed to the width.
+  outlineStyle: 'solid',
+  outlineWidth: 0,
+});
+
+/**
+ * The focus of the area itself: a focused field inside it draws its own ring.
+ * `host` names the native view that can hold it: a view that is replaced takes
+ * its focus with it, and does not always say so.
+ */
+function useOwnFocus(host: string): { focused: boolean; handlers: Pick<ScrollViewProps, 'onFocus' | 'onBlur'> } {
   const { focused, handlers } = useFocusRing();
+  const [focusedHost, setFocusedHost] = React.useState(host);
+  if (focusedHost !== host) {
+    setFocusedHost(host);
+    handlers.onBlur();
+  }
   return {
-    ring: focused
-      ? {
-          outlineStyle: 'solid',
-          outlineWidth: SCROLL_AREA.focusRing.width,
-          outlineOffset: SCROLL_AREA.focusRing.offset,
-          outlineColor: palette.primary.main,
-        }
-      : null,
+    focused,
     handlers: {
       onFocus: (event: FocusEvent) => {
         if (event.target === event.currentTarget) handlers.onFocus(event);
@@ -67,6 +79,21 @@ function useOwnFocusRing(): { ring: ViewStyle | null; handlers: Pick<ScrollViewP
       onBlur: handlers.onBlur,
     },
   };
+}
+
+/**
+ * The ring, over the content and still while it scrolls: drawn by the scroller
+ * itself it would lie under any content that has a background.
+ */
+function FocusRing({ testId }: { testId: string }): React.JSX.Element {
+  const { palette } = useUiTheme();
+  return (
+    <View
+      aria-hidden
+      testID={testId}
+      style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: SCROLL_AREA.focusRing.width, borderColor: palette.primary.main }]}
+    />
+  );
 }
 
 interface SidewaysScrollerProps extends Pick<ScrollAreaViewportProps, 'position' | 'noteHeight' | 'padding' | 'testId'> {
@@ -121,7 +148,10 @@ export function ScrollAreaViewport({
   setScroller, position, noteHeight, onResize, children,
 }: ScrollAreaViewportProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { ring, handlers } = useOwnFocusRing();
+  const both = orientation === 'both';
+  const sideways = orientation === 'horizontal';
+  // Android scrolls sideways with a native view of its own; elsewhere the view is the same.
+  const { focused, handlers } = useOwnFocus(Platform.OS === 'android' && sideways ? 'sideways' : 'down');
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const { palette } = theme;
   const text = { ...muiTypeStyle(theme, 'body1'), color: empty ? palette.text.secondary : palette.text.primary };
@@ -147,34 +177,33 @@ export function ScrollAreaViewport({
     ...handlers,
     onLayout: measure,
     testID: `${testId}-viewport`,
-    style: [
-      { opacity: loading ? SCROLL_AREA.loadingOpacity : 1, pointerEvents: disabled || loading ? 'none' : 'auto' },
-      ring,
-    ],
+    style: regionLook(loading, disabled),
   };
-  const both = orientation === 'both';
-  const sideways = orientation === 'horizontal';
   // Bare text beside a sideways scroll wraps at the area's width.
   const maxWidth = orientation !== 'vertical' && inside > 0 ? inside : undefined;
   const content = renderTextChildren(children, { ...text, maxWidth });
 
   return (
-    <ScrollView
-      {...region}
-      ref={setScroller}
-      {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
-      onScroll={both ? position.onAxisScroll('y') : position.onScroll}
-      onContentSizeChange={(_width, height) => {
-        position.content.current = { ...position.content.current, height };
-        if (!both) noteHeight('content', height);
-      }}
-      contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
-    >
-      {both ? (
-        <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
-          {content}
-        </SidewaysScroller>
-      ) : content}
-    </ScrollView>
+    // As much of the area as the scroller takes, so the ring lies on what is seen of it.
+    <View style={{ flexGrow: 1, flexShrink: 1 }}>
+      <ScrollView
+        {...region}
+        ref={setScroller}
+        {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
+        onScroll={both ? position.onAxisScroll('y') : position.onScroll}
+        onContentSizeChange={(_width, height) => {
+          position.content.current = { ...position.content.current, height };
+          if (!both) noteHeight('content', height);
+        }}
+        contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
+      >
+        {both ? (
+          <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+            {content}
+          </SidewaysScroller>
+        ) : content}
+      </ScrollView>
+      {focused && <FocusRing testId={`${testId}-focus`} />}
+    </View>
   );
 }
