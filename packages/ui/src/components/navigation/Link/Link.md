@@ -36,6 +36,59 @@ A native host binds its navigator the same way. `useHref` is optional; without
 it a link's `href` is its `to`. `useNavigationType` is optional too; see below.
 A hook read with no provider above throws and names the provider.
 
+### In an app's tests
+
+A test setup file installs one binding for every test, so a component renders
+with no wrapper:
+
+```tsx
+import { setDefaultNavigationBinding } from '@12-apps/ui/navigation/Link';
+
+setDefaultNavigationBinding({ useNavigate, useLocation, useParams, useHref });
+```
+
+Every hook here, and `Link`, reads it when no `NavigationProvider` is mounted; a
+mounted one always wins. It is kept on the global object, so a copy of the
+package loaded after `vi.resetModules()` reads it too. `null` removes it, and a
+hook with no provider throws again. Change it between tests, never under a
+mounted tree. An app itself mounts `NavigationProvider`.
+
+## useNavigate
+
+`navigate` takes a path, a history delta, or a target in parts:
+
+```tsx
+navigate('/loja/a', { replace: true });
+navigate(-1);
+navigate({ pathname: '/loja/a', search: 'tab=1', hash: 'topo' });
+navigate({ search: params.toString() }, { replace: true }); // the current path, a new query
+navigate({ hash: '' });                                      // the current path, no query, no hash
+```
+
+A target lands where react-router's object form does. `search` and `hash` may
+come with or without `?` and `#`. With no `pathname` the move stays on the
+current path, and a `search` or `hash` left out or empty is cleared; an empty
+`pathname` is the current route. A `?` or `#` inside `pathname`, or a `#` inside
+`search`, throws.
+
+The port turns the target into a string before it calls the host (`?` when
+nothing is left, `.?` for the current route alone, never an empty string or a
+bare `.`), so a host implements `NavigateFunction` as before. `navigate` stays
+the same function while the host's does.
+
+The options are `replace`, `state` and `preventScrollReset`, which keeps the
+scroll position on a host that resets it after a move (react-router's
+`ScrollRestoration`); a host that resets nothing may ignore it.
+
+## useParams
+
+Name the route's segments to have them typed. Each still reads
+`string | undefined`, since the route may lack it:
+
+```tsx
+const { tenantSlug = '' } = useParams<{ tenantSlug: string }>();
+```
+
 ## Which entry, and how the screen got there
 
 `useLocation()` returns `{ pathname, search, hash, key, state }`. `key` names the
@@ -129,7 +182,7 @@ setParams((current) => {                               // or from the current pa
 setParams('');                                         // clears the query
 ```
 
-A set moves to the same path with the new query; `replace` and `state` go to
+A set moves to the same path with the new query; the options go to
 `navigate`. As with react-router, the hash is dropped. The params object stays
 the same while the query does not change, so it can sit in a dependency list.
 Both builds parse the query with the same code (`search-params.ts`), not the

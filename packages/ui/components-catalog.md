@@ -447,7 +447,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -646,6 +646,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
+### FilePicker
+**Purpose**: The file input with no look, opened from the press of any control
+**Use Cases**: A tile or a menu item that picks a file; `UploadButton` draws over the same input
+**Features**: `useFilePicker()` (`inputRef`, `open`), same file twice fires twice
+**Native**: no (a browser's file dialog)
+**Location**: `src/components/form/FilePicker`
+**Docs**: `src/components/form/FilePicker/FilePicker.md`
+
 ### UploadButton
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
@@ -711,6 +719,14 @@ Components for structuring and organizing page layouts.
 **Docs**: `src/components/layout/Columns/Columns.md`
 **Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.
 
+### ChoiceRow
+**Purpose**: The options of one question: two equal columns when both fit, stacked whole when they do not (web AND React Native)
+**Use Cases**: "Charge now / Charge later", yes or no, a payment method — any two to a few `Button`s or `RowButton`s that answer one question
+**Features**: two options measured against the row's OWN width (never the window's), three or more always stacked, one as wide as a column of two; `label` names the group; `maxWidth` caps two; `gap`; options fill their cell with no `fullWidth`; a label longer than the row wraps in its stacked button; measured again on a resize, a changed label and a late font
+**Location**: `src/components/layout/ChoiceRow`
+**Docs**: `src/components/layout/ChoiceRow/ChoiceRow.md`
+**Native**: yes — `@12-apps/ui/layout/ChoiceRow` resolves to `ChoiceRow.native.tsx` under Metro; a row of two is transparent until it has measured itself, the gaps are in `NATIVE-NOTES.md`.
+
 ### Accordion
 **Purpose**: Collapsible content sections
 **Use Cases**: FAQs, expandable content, grouped information
@@ -754,6 +770,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
+**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -965,7 +982,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, whose `minTapHeight` grows only the box a finger presses, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams`, `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, whose `minTapHeight` grows only the box a finger presses, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate` (a path, a history delta, or a `{ pathname, search, hash }` target that lands as react-router's does; options `replace`, `state`, `preventScrollReset`), `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams` (`useParams<{ slug: string }>()` names its segments), `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged); a test setup installs one binding for every test with `setDefaultNavigationBinding`
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
@@ -1239,6 +1256,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display code | Code | CodeEditor (editable) |
 | Load more items | InfiniteScroll | Pagination |
 | File upload | UploadButton | Input (type="file") |
+| File upload from your own control (a tile, a menu item) | FilePicker + the control | UploadButton drawn over a custom face |
 | Scan a QR or a barcode with the camera | QrCamera | — |
 | Play a YouTube video on the page | VideoEmbed | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
