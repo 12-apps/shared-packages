@@ -9,6 +9,7 @@ import { isTranslucent } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
 import { Text } from '../../typography/Text/Text.native';
+import { FormHoldProvider, useFormHold } from '../FormHold/FormHold';
 
 const SEEDS = ['rgba(21, 101, 192, 0.6)', 'rgba(233, 30, 99, 0.6)', 'rgba(14, 159, 110, 0.4)'];
 const CASES = SEEDS.flatMap((seed) =>
@@ -66,5 +67,30 @@ describe('a see-through Button on a gradient Card', () => {
     fireEvent.mouseDown(screen.getByTestId('on-card'));
     act(() => void vi.advanceTimersByTime(300));
     expect(inkOf()).toBe(card);
+  });
+});
+
+function Uploading(): null {
+  useFormHold('photo', true);
+  return null;
+}
+
+describe('a Button its form holds, on a gradient Card', () => {
+  const cases = (['light', 'dark'] as const).flatMap((mode) => (['solid', 'gradient', 'outline', 'glass'] as const).map((variant) => ({ mode, variant })));
+
+  // It is grey, so the card's white fell to 1.32:1 on it, from 12.75:1.
+  it.each(cases)('$variant keeps its icon readable, $mode', ({ mode, variant }) => {
+    render(
+      <UiProvider theme={createUiTheme({ mode })}>
+        <FormHoldProvider>
+          <Uploading />
+          <Card variant="gradient">
+            <Button type="submit" variant={variant} dataTestId="on-card" icon={<Text dataTestId="mark">x</Text>}>Abrir</Button>
+          </Card>
+        </FormHoldProvider>
+      </UiProvider>,
+    );
+    expect(screen.getByTestId('on-card').getAttribute('aria-disabled')).toBe('true');
+    expect(exactSeen(getComputedStyle(screen.getByTestId('mark')).color, fillOf())).toBeGreaterThanOrEqual(4.5);
   });
 });

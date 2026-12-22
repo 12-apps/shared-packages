@@ -363,7 +363,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {...pressable}
     >
       {({ pressed }) => (
-        <>
+        <CardInkContext.Provider value={activity === 'held' ? null : cardInk}>
           {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
           {progress ? (
             <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
@@ -377,7 +377,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
               {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
             </>
           )}
-        </>
+        </CardInkContext.Provider>
       )}
     </Pressable>
   );
