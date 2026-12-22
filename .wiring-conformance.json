@@ -1121,23 +1121,19 @@
   },
   "@12-apps/tenant :: areas": {
     "kind": "exempt",
-    "why": "suggests no nav rows: it ships no web surface to place, and where a close setting sits is the host's layout"
+    "why": "suggests no nav rows: where the network screen and a close setting sit is the host's layout, so the host places the surface itself"
   },
   "@12-apps/tenant :: e2e": {
     "kind": "exempt",
-    "why": "ships no packaged journeys: the factories and the migration are driven by unit suites on real Postgres, and the screens a journey would cross are not shipped yet"
+    "why": "ships no packaged journeys yet: the network screen is a skeleton behind the host's closed flag and the factories are driven by unit suites on real Postgres; the network journeys arrive with the tree screens"
   },
   "@12-apps/tenant :: email": {
     "kind": "exempt",
-    "why": "sends no mail itself: the lifecycle hands each notice to the host's notify hook, and every subject and body is a whole sentence from the host's copy pack (noticeWords), never a template of its own"
+    "why": "sends no mail itself: the lifecycle hands each notice to the host's notify hook with the host's whole sentences (noticeWords), and the network's invites, the first mail of its own, come with a later slice (FUT-8070)"
   },
   "@12-apps/tenant :: env": {
     "kind": "exempt",
     "why": "reads no process.env: the status set, the ids, the copy packs and the tenant port all arrive as required config at startup"
-  },
-  "@12-apps/tenant :: http": {
-    "kind": "exempt",
-    "why": "ships no route: createApiTenant returns an empty route list; the host keeps its own close, reopen and export route modules and calls tenant.lifecycle from them, and the gates mount as middleware (mountTenantGates), not as routes"
   },
   "@12-apps/tenant :: jobs": {
     "kind": "exempt",
@@ -1149,19 +1145,7 @@
   },
   "@12-apps/tenant :: notifications": {
     "kind": "exempt",
-    "why": "raises no alerts as manifest data: every notification type id is the host's, passed in config, and the copy is the host's whole sentences"
-  },
-  "@12-apps/tenant :: observability": {
-    "kind": "exempt",
-    "why": "files nothing under a namespace of its own yet: this slice only validates config at startup, and its failures throw to the host's boot"
-  },
-  "@12-apps/tenant :: permissions": {
-    "kind": "exempt",
-    "why": "declares no permission catalogue: the one permission it checks (close) is the host's own id, passed in config, never a package-owned id"
-  },
-  "@12-apps/tenant :: surface": {
-    "kind": "exempt",
-    "why": "ships no web surface yet: createWebTenant hands out the validated copy and readings, and the close and export screens arrive with the screens slice"
+    "why": "raises no alerts as manifest data: every notification type id is the host's, passed in config, and the network's invites, its first notification of its own, come with a later slice (FUT-8070)"
   },
   "@12-apps/thermal-printing": {
     "kind": "exempt",
