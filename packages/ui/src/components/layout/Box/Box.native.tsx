@@ -50,8 +50,6 @@ const INERT_A11Y = {
  */
 const FOCUS_TARGET = { tabIndex: -1 } as const;
 
-const CLIP = { overflow: 'hidden' } as const;
-
 /** `below`'s `hidden`: out of the layout, as the web's `display: none`. */
 const HIDDEN = { display: 'none' } as const;
 
@@ -210,20 +208,38 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
 const elevationOf = (elevation: number | undefined): ViewStyle | null =>
   elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
 
+/** Each corner React Native draws: its two sides, and the logical names that also set it. */
+const CORNERS = [
+  ['borderTopLeftRadius', 'Top', 'Left', 'borderTopStartRadius', 'borderStartStartRadius'],
+  ['borderTopRightRadius', 'Top', 'Right', 'borderTopEndRadius', 'borderStartEndRadius'],
+  ['borderBottomLeftRadius', 'Bottom', 'Left', 'borderBottomStartRadius', 'borderEndStartRadius'],
+  ['borderBottomRightRadius', 'Bottom', 'Right', 'borderBottomEndRadius', 'borderEndEndRadius'],
+] as const;
+
 /**
- * The web's `overflow: auto` clips a rounded scroller's content to its corner;
- * a `View` around a `ScrollView` clips only when told to. Any corner the box
- * draws counts, its `radius` or one of the caller's `style`; a box with none is
- * left as it is. Written before `style`, so the caller's `overflow` wins.
+ * The web's `overflow: auto` clips a rounded scroller's content to its corner,
+ * and leaves its focus ring and shadow alone. So the corner goes on the
+ * `ScrollView`, which clips its own content, never on the `View` around it,
+ * which would cut the scroller's ring and, on iOS, its own shadow.
  *
- * Android draws `elevation` outside the clip. iOS cuts a view's `shadow*` with
- * it, so a `style` that casts one keeps its shadow and is not clipped there.
+ * The scroller sits inside the box's border (and a `style`'s padding), so each
+ * of its corners is the box's less that inset, never below 0; a percentage is
+ * passed as it is. A `style` with `overflow: 'visible'` asks for no clip.
  */
-function cornerClip(...styles: Array<BoxProps['style']>): ViewStyle | null {
-  const drawn = Object.entries(StyleSheet.flatten(styles) ?? {});
-  const rounded = drawn.some(([key, value]) => key.startsWith('border') && key.endsWith('Radius') && Boolean(value));
-  const cutsShadow = Platform.OS === 'ios' && drawn.some(([key, value]) => key === 'shadowOpacity' && Boolean(value));
-  return rounded && !cutsShadow ? CLIP : null;
+function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
+  const drawn: Record<string, unknown> = { ...StyleSheet.flatten(styles) };
+  if (drawn.overflow === 'visible') return null;
+  const size = (value: unknown): number => (typeof value === 'number' ? value : 0);
+  const inset = (side: 'Top' | 'Right' | 'Bottom' | 'Left'): number => {
+    const axis = side === 'Top' || side === 'Bottom' ? 'paddingVertical' : 'paddingHorizontal';
+    return size(drawn[`border${side}Width`] ?? drawn.borderWidth) + size(drawn[`padding${side}`] ?? drawn[axis] ?? drawn.padding);
+  };
+  const corners = CORNERS.flatMap(([corner, block, inline, ...logical]) => {
+    const radius = [corner, ...logical, 'borderRadius'].map((key) => drawn[key]).find((value) => value !== undefined);
+    if (!radius) return [];
+    return [[corner, typeof radius === 'number' ? Math.max(0, radius - Math.min(inset(block), inset(inline))) : radius]];
+  });
+  return corners.length === 0 ? null : (Object.fromEntries(corners) as ViewStyle);
 }
 
 /**
@@ -300,8 +316,8 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
   const { box, content } = splitScrollLayout(resolved);
   return (
-    <View ref={ref} style={[box, raised, corner, cornerClip(box, corner, style), ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
+    <View ref={ref} style={[box, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+      <ScrollView style={[styles.fill, scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>

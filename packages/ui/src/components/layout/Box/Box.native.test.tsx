@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { Platform, Text, View } from 'react-native';
@@ -236,58 +236,70 @@ describe('Box (native), scroll', () => {
   };
   afterEach(() => onPlatform(realOs));
 
-  const outer = (element: React.ReactElement): HTMLElement => {
+  const draw = (element: React.ReactElement): { box: HTMLElement; scroller: HTMLElement } => {
     render(element);
-    return screen.getByTestId('s');
+    return { box: screen.getByTestId('s'), scroller: screen.getByTestId('s-viewport') };
   };
-  const clipped = { overflowX: 'hidden', overflowY: 'hidden' };
 
   it.each([
     ['px', <Box key="px" scroll radius={24} dataTestId="s" />, '24px'],
     ['a step of the scale', <Box key="step" scroll radius="md" dataTestId="s" />, `${theme.radius.md}px`],
     ['a multiple', <Box key="x" scroll radius="1.5x" dataTestId="s" />, `${theme.radius.md * 1.5}px`],
-    ['a percentage', <Box key="pct" scroll radius="50%" dataTestId="s" />, '50%'],
+    ['a percentage', <Box key="pct" scroll radius="50%" bordered dataTestId="s" />, '50%'],
     ['kept at its end', <Box key="end" scroll="end" radius={24} dataTestId="s" />, '24px'],
-    ['the style\'s own', <Box key="style" scroll style={{ borderTopLeftRadius: 24 }} dataTestId="s" />, '24px'],
-  ])('clips to its corner: %s', (_name, element, radius) => {
-    const box = outer(element);
-    expect(box).toHaveStyle({ borderTopLeftRadius: radius });
-    expect(box).toHaveStyle(clipped);
+    ['the style\'s own', <Box key="style" scroll style={{ borderRadius: 24 }} dataTestId="s" />, '24px'],
+    ['inside its border', <Box key="border" scroll radius={24} bordered dataTestId="s" />, '23px'],
+    ['inside a style\'s padding', <Box key="padding" scroll radius={24} style={{ padding: 8 }} dataTestId="s" />, '16px'],
+    ['never below 0', <Box key="thick" scroll radius={4} style={{ borderWidth: 8 }} dataTestId="s" />, '0px'],
+  ])('clips the content to its corner: %s', (_name, element, radius) => {
+    const { scroller } = draw(element);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: radius, borderBottomRightRadius: radius, overflowX: 'hidden' });
+  });
+
+  it('gives the scroller each corner less its own sides', () => {
+    const { scroller } = draw(
+      <Box scroll style={{ borderTopLeftRadius: 24, borderBottomEndRadius: 12, borderTopWidth: 2, borderLeftWidth: 4, borderBottomWidth: 3, borderRightWidth: 3 }} dataTestId="s" />,
+    );
+    expect(scroller.style.borderTopLeftRadius).toBe('22px');
+    expect(scroller.style.borderBottomRightRadius).toBe('9px');
+    expect(scroller.style.borderTopRightRadius).toBe('');
   });
 
   it.each([
-    ['with no radius', <Box key="none" scroll dataTestId="s" />],
+    ['with no radius', <Box key="none" scroll bordered dataTestId="s" />],
     ['with a radius of 0', <Box key="zero" scroll radius={0} dataTestId="s" />],
-    ['that does not scroll', <Box key="still" radius={24} dataTestId="s" />],
-  ])('leaves a box %s unclipped', (_name, element) => {
-    expect(outer(element)).not.toHaveStyle(clipped);
+  ])('leaves the scroller of a box %s square', (_name, element) => {
+    expect(draw(element).scroller.style.borderTopLeftRadius).toBe('');
   });
 
   it('lets the caller\'s style win over the corner and the clip', () => {
-    const box = outer(<Box scroll radius={24} m={1} style={{ borderRadius: 4, overflow: 'visible', marginTop: 2 }} dataTestId="s" />);
+    const { box, scroller } = draw(<Box scroll radius={24} m={1} style={{ borderRadius: 4, marginTop: 2 }} dataTestId="s" />);
     expect(box).toHaveStyle({ borderTopLeftRadius: '4px', marginTop: '2px', marginLeft: '8px' });
-    expect(box).not.toHaveStyle(clipped);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: '4px' });
+  });
+
+  it('asks for no clip when the caller\'s style sets overflow visible', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ overflow: 'visible' }} dataTestId="s" />);
+    expect(box.style.overflowY).toBe('visible');
+    expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  // The scroller's focus ring is drawn outside it: a clip on the box around it would cut the ring away.
+  it.each(['ios', 'android', 'web'] as const)('on %s, clips at the scroller and never at the box, with and without a shadow', (os) => {
+    onPlatform(os);
+    for (const style of [undefined, { shadowOpacity: 0 }, { shadowOpacity: 0.3, shadowRadius: 4 }]) {
+      const { box, scroller } = draw(<Box scroll radius={24} androidElevation={8} style={style} dataTestId="s" />);
+      expect(scroller).toHaveStyle({ borderTopLeftRadius: '24px', overflowX: 'hidden' });
+      expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
+      expect(box.style.overflowX).toBe('');
+      expect(box.style.overflowY).toBe('');
+      cleanup();
+    }
   });
 
   it('keeps the heading role of its component on the box', () => {
-    const box = outer(<Box component="h2" scroll dataTestId="s" />);
+    const { box } = draw(<Box component="h2" scroll dataTestId="s" />);
     expect(box).toHaveAttribute('role', 'heading');
     expect(box).toHaveAttribute('aria-level', '2');
-  });
-
-  it('keeps androidElevation beside the clip', () => {
-    onPlatform('android');
-    const box = outer(<Box scroll radius={24} androidElevation={8} dataTestId="s" />);
-    expect(box).toHaveStyle(clipped);
-  });
-
-  it.each([
-    ['ios', false],
-    ['android', true],
-    ['web', true],
-  ] as const)('on %s, a style with an iOS shadow is clipped: %s', (os, clips) => {
-    onPlatform(os);
-    const box = outer(<Box scroll radius={24} style={{ shadowOpacity: 0.3, shadowRadius: 4 }} dataTestId="s" />);
-    expect(box.style.overflowY === 'hidden').toBe(clips);
   });
 });
