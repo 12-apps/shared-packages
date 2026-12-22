@@ -337,7 +337,10 @@ describe('ScrollArea (native) back to the top', () => {
     expect(topButton()).toBeNull();
   });
 
-  const scrolledDown = async (props: Partial<ScrollAreaProps>) => {
+  /** What a case changes; the button's own props come from `withButton`. */
+  type Changes = Partial<Omit<ScrollAreaProps, 'scrollToTopButton' | 'scrollToTopLabel'>>;
+
+  const scrolledDown = async (props: Changes) => {
     motion(true);
     const view = render(<Area {...withButton} {...props} />);
     await settle();
@@ -347,7 +350,7 @@ describe('ScrollArea (native) back to the top', () => {
   };
 
   // No scroll event follows these: the new scroller starts at the top and says nothing.
-  it.each<[string, Partial<ScrollAreaProps>, Partial<ScrollAreaProps>]>([
+  it.each<[string, Changes, Changes]>([
     ['a two-way area is emptied', { orientation: 'both' }, { orientation: 'both', children: null, emptyContent: 'Nada aqui' }],
     ['a two-way area turns vertical', { orientation: 'both' }, { orientation: 'vertical' }],
     ['a two-way area turns horizontal', { orientation: 'both' }, { orientation: 'horizontal' }],
