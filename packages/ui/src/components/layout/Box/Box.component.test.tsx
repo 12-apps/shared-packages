@@ -437,6 +437,44 @@ export function unchanged(props: BoxProps, stack: StackProps, tag: React.Element
   );
 }
 
+/** An inline callback beside a `component` keeps its parameter's type, a union of elements included. */
+export function inline(wide: boolean): React.ReactElement {
+  return (
+    <>
+      <Box component={wide ? 'div' : 'section'} onClick={(event) => event.currentTarget.scrollIntoView()} />
+      <Box component={wide ? 'ul' : 'ol'} onClick={(event) => event.currentTarget.scrollIntoView()} />
+      <Stack component={wide ? 'div' : 'section'} onClick={(event) => event.currentTarget.scrollIntoView()} />
+      <Stack component={wide ? 'ul' : 'ol'} onKeyDown={(event) => event.key} />
+      <Box component={wide ? 'ul' : 'ol'} ref={(node) => node?.scrollIntoView()} />
+      <Stack component={wide ? 'ul' : 'ol'} ref={(node) => node?.scrollIntoView()} />
+      <Box
+        component="li"
+        ref={(node) => {
+          if (node) node.scrollIntoView();
+        }}
+      />
+      <Box
+        component="div"
+        ref={(node) => {
+          void node;
+        }}
+      />
+      <Stack
+        component="li"
+        ref={(node) => {
+          void node;
+        }}
+      />
+      <Stack
+        component="div"
+        ref={(node) => {
+          void node;
+        }}
+      />
+    </>
+  );
+}
+
 /** Events and `sx` are typed by the element; a corner has its own spellings. */
 export function contextual(): React.ReactElement {
   return (

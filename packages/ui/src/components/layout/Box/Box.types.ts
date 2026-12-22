@@ -43,14 +43,31 @@ export type BoxProps = BoxBaseProps & Omit<MuiBoxProps, (typeof BOX_BASE_KEYS)[n
 export type WithCorner<P> = Omit<P, 'radius'> & { radius?: BoxRadius | number | BoxCorner };
 
 /**
+ * One mapped object type out of an intersection. TypeScript gives an inline
+ * callback no parameter type while it infers `E` through the intersection
+ * itself, so the element props below are flattened.
+ */
+export type Flat<P> = { [K in keyof P]: P[K] };
+
+/**
+ * `E`'s events, on the DOM element `E` draws. For a union of elements this is
+ * ONE handler on the union of their DOM types, never a union of handlers,
+ * which would give an inline callback's parameter no type.
+ */
+type ElementEvents<E extends BoxElement> = Omit<React.DOMAttributes<HTMLElementTagNameMap[E]>, keyof BoxBaseProps | 'children'>;
+
+/**
  * The props of a box drawn as `E`: the neutral props, MUI's system props and
  * `sx`, and `E`'s own attributes, events and `ref`.
  */
-export type BoxElementProps<E extends BoxElement> = WithCorner<BoxBaseProps> &
-  Omit<MuiBoxProps<E>, keyof BoxBaseProps | 'component' | 'children' | 'ref'> & {
-    component: E;
-    ref?: React.ComponentPropsWithRef<E>['ref'];
-  };
+export type BoxElementProps<E extends BoxElement> = Flat<
+  WithCorner<BoxBaseProps> &
+    Omit<MuiBoxProps<E>, keyof BoxBaseProps | 'component' | 'children' | 'ref' | keyof ElementEvents<E>> &
+    ElementEvents<E> & {
+      component: E;
+      ref?: React.Ref<HTMLElementTagNameMap[E]>;
+    }
+>;
 
 /**
  * The calls `Box` and `Stack` take beyond the typed element one, ahead of

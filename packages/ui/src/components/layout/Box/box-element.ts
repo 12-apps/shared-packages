@@ -12,9 +12,11 @@ export type BoxElement =
   | 'table' | 'caption' | 'colgroup' | 'col' | 'thead' | 'tbody' | 'tfoot' | 'tr' | 'td' | 'th';
 
 /**
- * The elements' own attributes, as the native `Box` accepts them beside
- * `component` so one screen compiles for both renderers. Native draws none of
- * them: `component` and these reach no react-native prop.
+ * The element attributes the native `Box` accepts beside `component`: the ones
+ * listed here, not every attribute web takes (`th`'s `title`, `output`'s
+ * `htmlFor`, `fieldset`'s `name` and `details`' `onToggle` compile on web
+ * only). Native draws none of them: `component` and these reach no
+ * react-native prop.
  */
 export interface NativeElementAttributes {
   label: { htmlFor?: string };
@@ -46,23 +48,30 @@ const NATIVE_ATTRIBUTE_NAMES: Record<keyof NativeElementAttributes, readonly str
 
 const HEADING = /^h([1-6])$/u;
 
+const ROLE_PROPS = ['role', 'accessibilityRole'];
+
 /**
  * What native makes of a `component`: the props left for the `View` (the
  * element's own attributes taken out), and a heading's role and level for
- * `h1` to `h6`, unless the caller names a role of its own.
+ * `h1` to `h6`, unless the caller names a role of its own (`undefined` names
+ * none, and is taken out too, so it cannot overwrite the heading's).
+ *
+ * Never `accessible`: on iOS that makes the box one VoiceOver element and
+ * hides the controls inside it. A heading of text alone may pass it.
  */
 export function nativeElement<P extends object>(
   component: unknown,
   rest: P,
-): { rest: P; heading: { role?: 'heading'; 'aria-level'?: number; accessible?: true } } {
+): { rest: P; heading: { role?: 'heading'; 'aria-level'?: number } } {
   if (typeof component !== 'string') return { rest, heading: {} };
   const own = NATIVE_ATTRIBUTE_NAMES[component as keyof NativeElementAttributes] ?? [];
-  const kept = Object.fromEntries(Object.entries(rest).filter(([key]) => !own.includes(key))) as P;
+  const kept = Object.fromEntries(
+    Object.entries(rest).filter(([key, value]) => !own.includes(key) && !(ROLE_PROPS.includes(key) && value === undefined)),
+  );
   const level = HEADING.exec(component)?.[1];
-  const named = 'role' in rest || 'accessibilityRole' in rest;
+  const named = ROLE_PROPS.some((key) => key in kept);
   return {
-    rest: kept,
-    // `accessible`: without it a `View` is no screen-reader element and its role is not read.
-    heading: level === undefined || named ? {} : { role: 'heading', 'aria-level': Number(level), accessible: true },
+    rest: kept as P,
+    heading: level === undefined || named ? {} : { role: 'heading', 'aria-level': Number(level) },
   };
 }

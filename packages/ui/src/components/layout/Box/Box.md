@@ -139,7 +139,9 @@ On native `component` picks no element and reaches no react-native prop, and
 neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
 `open`, `colSpan`, `scope`…): a `fieldset`'s `disabled` disables nothing there.
 `h1` to `h6` get the heading role and level, unless the box names a `role` or
-`accessibilityRole` of its own.
+`accessibilityRole` of its own. The box is not made `accessible` (on iOS that
+would hide the controls inside it from VoiceOver), so iOS may not announce the
+role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
 
 ## Corners
 

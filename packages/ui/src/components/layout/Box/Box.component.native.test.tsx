@@ -38,6 +38,19 @@ export function typed(props: BoxProps): React.ReactElement {
   );
 }
 
+/** An inline callback beside a `component` keeps its parameter's type, a union of elements included. */
+export function inline(wide: boolean): React.ReactElement {
+  return (
+    <>
+      <Box component={wide ? 'div' : 'section'} onLayout={(event) => event.nativeEvent.layout.width} />
+      <Stack component={wide ? 'ul' : 'ol'} onLayout={(event) => event.nativeEvent.layout.width} />
+      <Box component="li" ref={(node) => node?.measure(() => undefined)} />
+      <Box component="div" ref={(node) => node?.measure(() => undefined)} />
+      <Stack component={wide ? 'ul' : 'ol'} ref={(node) => node?.measure(() => undefined)} />
+    </>
+  );
+}
+
 describe('Box `component` (native)', () => {
   it('takes the element attributes off what reaches the View', () => {
     expect(nativeElement('label', { htmlFor: 'a', testID: 't' })).toEqual({ rest: { testID: 't' }, heading: {} });
@@ -53,6 +66,30 @@ describe('Box `component` (native)', () => {
 
   it('gives a stack drawn as a heading the role too', () => {
     render(<Stack component="h3" />);
+    expect(screen.getByRole('heading', { level: 3 })).toBeTruthy();
+  });
+
+  it('makes a heading of its role and level, and nothing else', () => {
+    // No `accessible`: see `Box.focusable.native.test.tsx`.
+    expect(nativeElement('h2', {})).toStrictEqual({ rest: {}, heading: { role: 'heading', 'aria-level': 2 } });
+  });
+
+  it.each(['role', 'accessibilityRole'])('adds nothing to a heading that names its %s', (prop) => {
+    expect(nativeElement('h2', { [prop]: 'alert' })).toStrictEqual({ rest: { [prop]: 'alert' }, heading: {} });
+  });
+
+  it.each(['role', 'accessibilityRole'])('reads an undefined %s as no role, and takes it off the View', (prop) => {
+    expect(nativeElement('h2', { [prop]: undefined })).toStrictEqual({ rest: {}, heading: { role: 'heading', 'aria-level': 2 } });
+  });
+
+  it('keeps the heading of a box whose role is conditional and off', () => {
+    render(
+      <>
+        <Box component="h2" role={undefined} />
+        <Stack component="h3" accessibilityRole={undefined} />
+      </>,
+    );
+    expect(screen.getByRole('heading', { level: 2 })).toBeTruthy();
     expect(screen.getByRole('heading', { level: 3 })).toBeTruthy();
   });
 
