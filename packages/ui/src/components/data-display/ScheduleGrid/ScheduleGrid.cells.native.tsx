@@ -160,13 +160,14 @@ export function GridCell(props: CellProps): React.JSX.Element {
   const { action } = look.theme.palette;
   const blocked = Boolean(cell.blocked);
   const empty = cell.blocks.length === 0;
+  // One stop for a screen reader, only where the cell is all there is to read.
+  const alone = blocked && empty;
   const stripe = look.scale(M.hatch);
   return (
     <View
       role="cell"
-      // One stop for a screen reader, only where the cell is all there is to read.
-      accessible={blocked && empty ? true : undefined}
-      aria-label={blocked && empty ? (cell.blockedLabel ?? labels.blockedCell(row.label, column.label)) : undefined}
+      accessible={alone ? true : undefined}
+      aria-label={alone ? (cell.blockedLabel ?? labels.blockedCell(row.label, column.label)) : undefined}
       testID={`${testId}-cell-${row.id}-${day}`}
       style={cellStyle(look, { today: Boolean(column.today), blocked, closed: Boolean(cell.closed) })}
     >

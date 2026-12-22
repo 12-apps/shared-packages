@@ -31,6 +31,16 @@ function linesOf(props: ScheduleGridProps, rowCount: number): GridLines {
   return rowCount > 0 ? 'rows' : 'none';
 }
 
+/** How wide the days and the total are together, before the device's text size. */
+function tracksWidth({ day, total }: GridLook['layout'], dayCount: number, hasTotal: boolean): number {
+  return dayCount * day + (hasTotal ? total : 0) + (trackCount(dayCount, hasTotal) - 2) * M.gap;
+}
+
+/** Whether an empty cell offers its "+". */
+function offersCreate({ readOnly, loading, onCreate }: ScheduleGridProps): boolean {
+  return !readOnly && !loading && Boolean(onCreate);
+}
+
 /**
  * The native `ScheduleGrid`: people as rows, days as columns, blocks in the
  * cells. The names stand still, and the days beside them scroll sideways when
@@ -55,16 +65,14 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const heights = useRowHeights();
   const lines = linesOf(props, rows.length);
 
-  const { scrolls, day, total } = look.layout;
-  const tracks = columns.length * day + (hasTotal ? total : 0) + (trackCount(columns.length, hasTotal) - 2) * M.gap;
   const scroll = useScrollToDay({
     day: props.scrollToDay,
     dayCount: columns.length,
     drawn: lines === 'rows',
     measured,
-    scrolls,
-    step: look.scale(day + M.gap),
-    contentWidth: look.scale(tracks),
+    scrolls: look.layout.scrolls,
+    step: look.scale(look.layout.day + M.gap),
+    contentWidth: look.scale(tracksWidth(look.layout, columns.length, hasTotal)),
   });
 
   const draw: GridDraw = {
@@ -75,7 +83,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     context: {
       look,
       labels,
-      canCreate: !props.readOnly && !loading && Boolean(props.onCreate),
+      canCreate: offersCreate(props),
       onCreate: props.onCreate,
       onBlockClick: props.onBlockClick,
       testId,
