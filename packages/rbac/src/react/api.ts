@@ -68,6 +68,16 @@ export interface TeamMemberWire {
 export interface TeamContextWire {
   customRolesByMember: { userId: string; roles: string[] }[];
   assignableRoles: string[];
+  /**
+   * The assignable roles that are the tenant's OWN, by name. Stating it also
+   * says that `customRolesByMember` is complete: a role named here and missing
+   * there is NOT held, even by a member whose tier has the same name.
+   *
+   * Optional on the wire: an older server, or a database binding that does not
+   * answer a member role's `kind`, never sends it, and the role dialog then
+   * reads a tier's name as held.
+   */
+  customRoleNames?: string[];
   pendingInvites: { id: string; email: string; role: string }[];
   invitesEnabled: boolean;
   /**

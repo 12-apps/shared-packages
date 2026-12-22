@@ -10,7 +10,7 @@ import type {
   MarketplaceDisputeApi,
   NormalizedDisputeEvent,
 } from "../core/dispute-port";
-import { asString, firstDate, firstString, pick } from "../core/payload-read";
+import { asString, firstDate, firstString, httpsUrls, pick } from "../core/payload-read";
 import { IFOOD_API, withIfoodToken } from "./outbound";
 
 /**
@@ -97,9 +97,7 @@ function readAlternative(entry: unknown): DisputeAlternative[] {
 
 /** The https photos the buyer sent; any other scheme is dropped. */
 function readEvidences(metadata: unknown): string[] {
-  return listOf(metadata, "evidences")
-    .map((entry) => (typeof entry === "string" ? entry : asString(pick(entry, "url"))))
-    .filter((url): url is string => typeof url === "string" && url.startsWith("https://"));
+  return httpsUrls(listOf(metadata, "evidences").map((entry) => (typeof entry === "string" ? entry : asString(pick(entry, "url")))));
 }
 
 function sumOf(items: readonly DisputeItem[]): number | null {

@@ -1008,7 +1008,7 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
 | **Hook** | OPTIONAL `order.onDispute(clientId, orderId, { kind: "opened" \| "settled", disputeId })`, after the commit: refresh the board, tell a person. A throw is logged. `publishChanged` is called either way. |
 | **Read** | `engine.disputes({ clientId, settledSince })` for the board (the host's own shift start), `{ orderIds }` for an order. Draw `status` OPEN (with `expiresAt`'s countdown; past it, the host's "deadline gone" line and no answer), SENDING / ANSWERED (what was sent, `answer`, and "waiting on the marketplace"; `failure: ALREADY_ANSWERED` means another answer stood), SETTLED (`settlement.outcome`). A `failure` on an OPEN dispute is the last answer's refusal: say so beside the answer controls. |
 | **Answer** | `engine.answerDispute({ clientId, disputeId, orderId, answer })` (pass the order the person acted on: a dispute of another order is NOT_FOUND before anything is claimed) with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
-| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood and, since FUT-7710, 99Food: §25). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
+| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood and, since FUT-7710, 99Food: §25 and §26). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
 
 ## 16. iFood Logistics: the job that reports the store's courier (FUT-6166)
 
@@ -1549,3 +1549,32 @@ never a difference, with what the customer got back in `refundedCents`.
 - Not bound: the event is recorded, 99Food is not asked, and the store still sees
   the whole order.
 - An adapter of your own flags its event `orderChanged` and has `fetchOrder`.
+
+## 26. 99Food's refund requests (FUT-7711)
+
+No migration, no new job and no new port. A 99Food customer's request for a refund is
+one more dispute (§15), answered as §25's cancel requests are.
+
+| | A request to cancel (§25) | A request for a refund |
+|---|---|---|
+| The time | 5 minutes | 24 hours from its arrival (`expiresAt`) |
+| Silence | 99Food refuses it: `timeoutAction` `REJECT_CANCELLATION` | 99Food **agrees** to it: `timeoutAction` `ACCEPT_CANCELLATION` |
+| `disputeId` | 99Food's `apply_id` | `refund:<apply_id>`: pass it back as it came |
+| `evidenceUrls` | none | the customer's photos, https alone |
+| The amount and the items | not stated | not stated: show neither, and do not call it a full refund |
+
+- **A 99Food copy pack of your own needs one new key: `refundReasonLabels`**, a label
+  for each of 99Food's eight reasons (430001 to 430008). A host that calls
+  `normalizeNinetyNineFoodEvent` itself passes it too.
+- Both kinds may be open on one order at once, as two disputes.
+- Word an EXPIRED dispute by its `timeoutAction`: for a refund, 99Food agreed. Not
+  when the row has a `failure`: the store may have refused in time and the reply was
+  lost, so nobody knows which answer stands.
+- Agreeing moves nothing here: the order, its stock and its money stay as they are. If
+  99Food then cancels the order, its own `orderCancel` does that.
+- **A store connected before the bump is asked for cancel requests alone.** Save its
+  credentials again, or switch it off and on.
+
+An adapter of your own whose marketplace wants a reason's text back, and not only its
+code, keeps it as the reason's optional `text`: the engine hands it over as the
+refusal's `reasonText`, and a host never sees it.
