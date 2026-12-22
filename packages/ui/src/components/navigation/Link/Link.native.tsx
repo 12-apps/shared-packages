@@ -1,10 +1,10 @@
 import * as React from 'react';
-import { Linking, Platform, Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
+import { Platform, Text as RNText, type GestureResponderEvent, type TextStyle } from 'react-native';
 
 import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import type { LinkProps } from './Link.types.native';
-import { useExternalOpener, useNavigate } from './navigation-context';
+import { useMove } from './useMove.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -30,21 +30,15 @@ interface PressOptions extends Pick<LinkProps, 'replace' | 'state' | 'onClick'> 
   external: boolean;
 }
 
-/**
- * The press: through the bound navigator, or, `external`, the host's opener
- * when it binds one, else the OS (a refusal is swallowed, never unhandled).
- */
+/** The press: `onClick`, then the move. */
 function usePress(to: string, { inert, external, replace, state, onClick }: PressOptions) {
-  const navigate = useNavigate();
-  const openExternal = useExternalOpener();
+  const move = useMove();
   return (event: GestureResponderEvent) => {
     if (inert) return;
     onClick?.(event);
     // react-native-web hands an anchor's click to the browser unless it is cancelled.
     (event as unknown as { preventDefault?: () => void }).preventDefault?.();
-    if (!external) navigate(to, { replace, state });
-    else if (openExternal) openExternal(to);
-    else Linking.openURL(to).catch(() => undefined);
+    move(to, external, { replace, state });
   };
 }
 

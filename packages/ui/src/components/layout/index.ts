@@ -8,6 +8,7 @@ export * from './Drawer';
 export * from './Panel';
 export * from './Resizable';
 export * from './RowButton/RowButton';
+export * from './TargetCard/TargetCard';
 export * from './ScrollArea';
 export * from './Separator';
 export * from './SettingCard';
