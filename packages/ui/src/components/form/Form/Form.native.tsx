@@ -1,10 +1,19 @@
 import * as React from 'react';
-import { StyleSheet, Text as RNText, View, type TextStyle } from 'react-native';
+import {
+  StyleSheet,
+  Text as RNText,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
 
 import { errorTextInk } from './Form.ink.native';
 import { FORM_LABEL_FONT_SIZE, FORM_LINE_HEIGHT, FORM_MESSAGE_FONT_SIZE, FORM_SPACING, FORM_TEXT_GAP } from './Form.metrics';
 import type { FormControlProps, FormFieldProps, FormLabelProps, FormMessageProps, FormProps } from './Form.types.native';
 import { FieldFocusProvider, useFieldLabel, useFieldMessage } from '../../../platform/field-focus.native';
+import { flatChildren } from '../../../platform/flat-children';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textContent } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -14,6 +23,64 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
  * block it is on the web, while a bare control shares its line with the next.
  */
 const InlineFormContext = React.createContext(false);
+
+/** What a child may say about its share of a line: as `style`, or as a `Box`'s own props. */
+interface LineShare {
+  style?: StyleProp<ViewStyle>;
+  flex?: number;
+  grow?: number;
+  basis?: number | string;
+}
+
+/**
+ * One child of an inline form. The web's inline form is a block, where a share
+ * of a line (`flex: 1`) means nothing; here the children are flex items, and
+ * one that starts from a basis of 0 is left no width beside a full-width one.
+ * So a share in the child's `style` is taken off, and a box that asks for one
+ * through its props takes a whole line, as a block does.
+ */
+function inlineItem(child: React.ReactNode, key: string): React.ReactNode {
+  if (!React.isValidElement<LineShare>(child)) return child;
+  const { style, flex, grow, basis } = child.props;
+  if (flex !== undefined || grow !== undefined || basis !== undefined) {
+    return (
+      <View key={key} style={styles.fullWidth}>
+        {child}
+      </View>
+    );
+  }
+  // A `Pressable`'s style may be a function, which only it can read.
+  const own = typeof style === 'function' ? undefined : StyleSheet.flatten(style);
+  if (own?.flex === undefined && own?.flexGrow === undefined && own?.flexBasis === undefined) {
+    return <React.Fragment key={key}>{child}</React.Fragment>;
+  }
+  const { flex: _flex, flexGrow: _grow, flexShrink: _shrink, flexBasis: _basis, ...rest } = own;
+  return <React.Fragment key={key}>{React.cloneElement(child, { style: rest })}</React.Fragment>;
+}
+
+/**
+ * The box round a field, which gives way beside another in a row, as a web
+ * block does. React Native has no `min-height: auto`, so a view that may shrink
+ * is also squashed in a column too short for it: the content's own height,
+ * measured, is the floor.
+ */
+function ShrinkingBox({
+  fullWidth,
+  testID,
+  children,
+}: {
+  fullWidth: boolean;
+  testID: string | undefined;
+  children: React.ReactNode;
+}): React.JSX.Element {
+  const [minHeight, setMinHeight] = React.useState(0);
+  const measure = (event: LayoutChangeEvent): void => setMinHeight(Math.floor(event.nativeEvent.layout.height));
+  return (
+    <View testID={testID} style={[styles.shrinking, fullWidth ? styles.fullWidth : null, { minHeight }]}>
+      <View onLayout={measure}>{children}</View>
+    </View>
+  );
+}
 
 /**
  * The native `Form`: the web form's column of fields, its width cap and its
@@ -37,7 +104,9 @@ export const Form = React.forwardRef<View, FormProps>(
             variant === 'inline' ? styles.inline : { gap: theme.spacing(FORM_SPACING[spacing]) },
           ]}
         >
-          <InlineFormContext.Provider value={variant === 'inline'}>{children}</InlineFormContext.Provider>
+          <InlineFormContext.Provider value={variant === 'inline'}>
+            {variant === 'inline' ? flatChildren(children).map(({ key, child }) => inlineItem(child, key)) : children}
+          </InlineFormContext.Provider>
         </View>
       </View>
     );
@@ -62,21 +131,21 @@ export function FormField({
   const message = error || helperText;
   return (
     <FieldFocusProvider>
-      <View testID={dataTestId} style={inline ? styles.fullWidth : null}>
+      <ShrinkingBox testID={dataTestId} fullWidth={inline}>
         {label ? (
           <FormLabel required={required} error={Boolean(error)} htmlFor={name} dataTestId={idFor('label')}>
             {label}
           </FormLabel>
         ) : null}
-        <FormControl dataTestId={idFor('control')}>
+        <View testID={idFor('control')} style={styles.fullWidth}>
           {children}
           {message ? (
             <FormMessage error={Boolean(error)} dataTestId={idFor('message')}>
               {message}
             </FormMessage>
           ) : null}
-        </FormControl>
-      </View>
+        </View>
+      </ShrinkingBox>
     </FieldFocusProvider>
   );
 }
@@ -105,9 +174,9 @@ export function FormLabel({ required, error, children, htmlFor, dataTestId }: Fo
 export function FormControl({ fullWidth = true, children, dataTestId }: FormControlProps): React.JSX.Element {
   return (
     <FieldFocusProvider>
-      <View testID={dataTestId} style={fullWidth ? styles.fullWidth : null}>
+      <ShrinkingBox testID={dataTestId} fullWidth={fullWidth}>
         {children}
-      </View>
+      </ShrinkingBox>
     </FieldFocusProvider>
   );
 }
@@ -133,6 +202,9 @@ export function FormMessage({ error, children, dataTestId, id }: FormMessageProp
 const styles = StyleSheet.create({
   fullWidth: {
     width: '100%',
+  },
+  shrinking: {
+    flexShrink: 1,
   },
   inline: {
     flexDirection: 'row',

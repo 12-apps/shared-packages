@@ -6,6 +6,7 @@ import { errorTextInk } from './Form.ink.native';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { Box } from '../../layout/Box/Box.native';
 import { Input } from '../Input/Input.native';
 import { NumberField } from '../NumberField/NumberField.native';
 
@@ -75,6 +76,25 @@ describe('Form (native)', () => {
     expect(screen.getByTestId('f')).toHaveStyle({ width: '100%' });
     rerender(<Form>{field}</Form>);
     expect(screen.getByTestId('f')).not.toHaveStyle({ width: '100%' });
+  });
+
+  it("takes a share of the line off an inline child's style, keeping the rest of it, through a fragment", () => {
+    const fields = <><Input dataTestId="i" style={{ flex: 1, minWidth: 150 }} /><Input dataTestId="g" style={{ flexGrow: 1, flexBasis: 0 }} /></>;
+    const root = (id: string): HTMLElement => screen.getByTestId(id).closest('[style*="min-width: 150px"]') as HTMLElement;
+    const { rerender } = render(<Form dataTestId="form" variant="inline">{fields}</Form>);
+    expect(column().children).toHaveLength(2);
+    expect(root('i')).toHaveStyle({ minWidth: '150px', width: '100%' });
+    for (const item of column().children) {
+      expect((item as HTMLElement).style).toMatchObject({ flexGrow: '', flexBasis: '' });
+    }
+    rerender(<Form dataTestId="form">{fields}</Form>);
+    expect(root('i').style.flexGrow).toBe('1');
+  });
+
+  it('gives a box of an inline form that asks for a share in its props a whole line', () => {
+    render(<Form dataTestId="form" variant="inline"><Box flex={1} dataTestId="b" /><Box dataTestId="c" /></Form>);
+    expect(screen.getByTestId('b').parentElement).toHaveStyle({ width: '100%' });
+    expect(screen.getByTestId('c').parentElement).toBe(column());
   });
 
   it('hands its ref, style and view props to the outer view', () => {
@@ -164,6 +184,21 @@ describe('FormLabel (native)', () => {
 });
 
 describe('FormControl and FormMessage (native)', () => {
+  it('reads the message to a NumberField whose suffix describes it too', () => {
+    const field = (suffix?: string): React.JSX.Element => (
+      <FormControl>
+        <NumberField id="n" aria-describedby="m" suffix={suffix} value={5} onChange={vi.fn()} />
+        <FormMessage id="m">Erro</FormMessage>
+      </FormControl>
+    );
+    const { rerender } = render(field('min'));
+    expect(fieldProps.last.accessibilityHint).toBe('Erro');
+    const suffixId = screen.getByText('min').id;
+    expect(screen.getByRole('spinbutton')).toHaveAttribute('aria-describedby', `m ${suffixId}`);
+    rerender(field());
+    expect(screen.getByRole('spinbutton')).toHaveAttribute('aria-describedby', 'm');
+  });
+
   it('joins a label, a field and its message on its own', async () => {
     render(
       <FormControl dataTestId="c">

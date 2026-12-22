@@ -35,6 +35,17 @@ async function openGallery(page: Page): Promise<void> {
   await expect(page.getByTestId('gallery')).toBeVisible();
 }
 
+async function openAt320(page: Page): Promise<void> {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await openGallery(page);
+}
+
+async function boxOf(page: Page, testId: string): Promise<{ x: number; y: number; width: number; height: number }> {
+  const box = await page.getByTestId(testId).boundingBox();
+  if (box === null) throw new Error(`${testId} is not drawn`);
+  return box;
+}
+
 test.describe('the form components of the native build', () => {
   test('renders every form section', async ({ page }) => {
     await openGallery(page);
@@ -71,6 +82,40 @@ test.describe('the form components of the native build', () => {
     await expect(page.getByTestId('form-name-field-message')).toHaveCSS('color', DANGER);
     // The label's 4 above the control, as the web's margin.
     expect(await px(page.getByTestId('form-cep-label'), 'margin-bottom')).toBe(4);
+  });
+
+  // The next three measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
+    await openAt320(page);
+    for (const [row, one, two] of [
+      ['form-pair', 'form-first-field', 'form-last-field'],
+      ['form-control-pair', 'form-control-one', 'form-control-two'],
+    ] as const) {
+      const [line, first, last] = [await boxOf(page, row), await boxOf(page, one), await boxOf(page, two)];
+      expect(first.width).toBeGreaterThan(100);
+      expect(last.width).toBeGreaterThan(100);
+      expect(first.x + first.width).toBeLessThanOrEqual(last.x);
+      expect(last.x + last.width).toBeLessThanOrEqual(line.x + line.width + 1);
+    }
+  });
+
+  test('a column too short for its Form fields squashes none of them', async ({ page }) => {
+    await openAt320(page);
+    const height = async (testId: string): Promise<number> => (await boxOf(page, testId)).height;
+    const [field, control] = [await height('form-first-field'), await height('form-control-one')];
+    await expect.poll(() => height('form-short-one')).toBeGreaterThan(field - 1);
+    await expect.poll(() => height('form-short-two')).toBeGreaterThan(control - 1);
+  });
+
+  test('a child of an inline Form that asks for a share of the line takes a whole one', async ({ page }) => {
+    await openAt320(page);
+    const [form, share, select] = [
+      await boxOf(page, 'form-inline'),
+      await boxOf(page, 'form-inline-share'),
+      await boxOf(page, 'form-inline-select'),
+    ];
+    expect(share.width).toBeCloseTo(form.width, 0);
+    expect(select.y).toBeGreaterThanOrEqual(share.y + share.height);
   });
 
   test('Input insets its value by the same total the web pads it', async ({ page }) => {

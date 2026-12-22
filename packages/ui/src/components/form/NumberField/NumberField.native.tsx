@@ -31,6 +31,7 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
   const { value, onChange, min, max, step = 1, suffix, hint, flush = false, onBlur, onKeyPress, inputStyle, ...rest } = props;
   const theme = useUiTheme();
   const suffixId = `number-field-${React.useId().replace(/:/g, '')}-suffix`;
+  const describedBy = [rest['aria-describedby'], suffix == null ? undefined : suffixId].filter(Boolean).join(' ');
 
   const commit = React.useCallback(
     (next: number | null) => {
@@ -71,7 +72,7 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
       aria-valuenow={value ?? undefined}
       aria-valuemin={min}
       aria-valuemax={max}
-      {...(suffix == null ? {} : webAria({ 'aria-describedby': suffixId }))}
+      {...(describedBy === '' ? {} : webAria({ 'aria-describedby': describedBy }))}
       inputStyle={flush ? [FLUSH, inputStyle] : inputStyle}
       endAdornment={
         suffix == null ? undefined : typeof suffix === 'string' || typeof suffix === 'number' ? (

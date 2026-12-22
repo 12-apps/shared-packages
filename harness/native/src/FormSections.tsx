@@ -4,6 +4,7 @@ import { Input } from '@12-apps/ui/form/Input';
 import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
 import { Icon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
@@ -126,6 +127,36 @@ export function FormSection(): React.JSX.Element {
             São oito números
           </FormMessage>
         </FormControl>
+      </Form>
+      <Stack direction="row" gap={2} dataTestId="form-pair">
+        <FormField name="form-first" label="Nome" dataTestId="form-first-field">
+          <Input id="form-first" fullWidth />
+        </FormField>
+        <FormField name="form-last" label="Sobrenome" required dataTestId="form-last-field">
+          <Input id="form-last" fullWidth />
+        </FormField>
+      </Stack>
+      <Stack direction="row" gap={2} dataTestId="form-control-pair">
+        <FormControl dataTestId="form-control-one">
+          <Input fullWidth aria-label="Um" />
+        </FormControl>
+        <FormControl dataTestId="form-control-two">
+          <Input fullWidth aria-label="Dois" />
+        </FormControl>
+      </Stack>
+      <Box height={90} overflow="hidden">
+        <FormField name="form-short-one" label="Rua" dataTestId="form-short-one">
+          <Input id="form-short-one" fullWidth />
+        </FormField>
+        <FormControl dataTestId="form-short-two">
+          <Input fullWidth aria-label="Bairro" />
+        </FormControl>
+      </Box>
+      <Form variant="inline" dataTestId="form-inline">
+        <Box flex={1} dataTestId="form-inline-share">
+          <Input fullWidth aria-label="Buscar" />
+        </Box>
+        <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
       </Form>
     </Section>
   );

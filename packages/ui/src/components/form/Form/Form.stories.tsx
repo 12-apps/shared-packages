@@ -2,6 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Decorator, Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 
 import { Button } from '../Button';
 import { Checkbox } from '../Checkbox';
@@ -161,6 +162,13 @@ export const Inline: Story = {
         <Button variant="solid">Search</Button>
       </>
     ),
+  },
+  // `flex: 1` is no share of a line here: the field keeps its own width, as in the web's block form.
+  play: async ({ canvasElement }) => {
+    const form = within(canvasElement).getByRole('form').getBoundingClientRect();
+    const field = within(canvasElement).getByPlaceholderText('Search...').getBoundingClientRect();
+    await expect(field.width).toBeGreaterThan(form.width / 2);
+    await expect(field.right).toBeLessThanOrEqual(form.right + 1);
   },
 };
 
