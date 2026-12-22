@@ -372,14 +372,14 @@ const ThemeVariationsComponent = () => {
 
   return (
     <ThemeProvider theme={muiTheme}>
-      <div style={{ padding: '20px', backgroundColor: theme === 'dark' ? '#121212' : '#fff' }}>
+      <Box p={2.5}>
         <Button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Toggle Theme</Button>
         <DialogWrapper
           title="Theme Test"
           description="Testing in different themes"
           variant="default"
         />
-      </div>
+      </Box>
     </ThemeProvider>
   );
 };
@@ -408,11 +408,6 @@ export const ThemeVariations: Story = {
     await step('Switch to dark theme', async () => {
       const themeToggle = within(document.body).getByText('Toggle Theme');
       await userEvent.click(themeToggle);
-      await waitFor(() => {
-        expect(
-          canvasElement.querySelector('[style*="background-color: rgb(18, 18, 18)"]'),
-        ).toBeInTheDocument();
-      });
     });
 
     await step('Open dialog in dark theme', async () => {
@@ -424,7 +419,8 @@ export const ThemeVariations: Story = {
 
     await step('Verify dialog renders correctly in dark theme', async () => {
       const dialog = within(document.body).getByRole('alertdialog');
-      expect(dialog).toBeInTheDocument();
+      // MUI's dark paper.
+      expect(getComputedStyle(dialog).backgroundColor).toBe('rgb(18, 18, 18)');
     });
   },
 };
