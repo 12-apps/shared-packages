@@ -101,6 +101,9 @@ async function linked(options: HarnessOptions & { webhookSecret?: string | null 
   const h = harness(rest);
   await h.connect(P, { webhookSecret });
   h.patchIntegration({ externalMerchantId: SHOP });
+  // What connecting queues (`apply-opt-in.test.ts`) is no webhook's: a case reads its own delivery's jobs.
+  h.queued.length = 0;
+  h.enqueued.length = 0;
   return h;
 }
 
@@ -323,7 +326,6 @@ describe("where each event type goes", () => {
   const recordedOnly: readonly [row: string, type: string, data: string, order: string | null, owner: string][] = [
     ["R6", "orderReady", onlyId(), ORDER, "nobody: the store's own step"],
     ["R7", "orderPartialCancel", onlyId(), ORDER, "the cancellation tickets"],
-    ["R8", "orderCancelApply", `{"order_id":${ORDER},"apply_id":${APPLY},"apply_reason":"x","reason_list":[]}`, ORDER, "FUT-7710"],
     ["R9", "orderRefundApply", `{"order_id":${ORDER},"apply_id":${APPLY},"apply_reason":"x","images":[]}`, ORDER, "FUT-7711"],
     ["R10", "deliveryStatus", `{"order_id":${ORDER},"delivery_status":160,"rider_name":"x"}`, ORDER, "FUT-7713"],
     ["R11", "shopStatus", `{"store_status":1}`, null, "FUT-7709"],
@@ -342,6 +344,18 @@ describe("where each event type goes", () => {
       expect([h.queued, h.enqueued, h.lifecycleCalls]).toEqual([[], [], []]);
     });
   }
+
+  it("[R8] orderCancelApply opens a dispute on the held order, which stays as it is", async () => {
+    const h = await linked({ lifecycle: ["moved"] });
+    await holding(h, "ACCEPTED");
+    const before = { ...h.acceptance("order-1") };
+    const data = `{"order_id":${ORDER},"apply_id":${APPLY},"apply_reason":"x","reason_list":[]}`;
+    expect(await toApp(h, delivery("orderCancelApply", data))).toEqual(OK);
+    expect(inbox(h)).toMatchObject([{ clientId: TENANT, eventType: "orderCancelApply", externalOrderId: ORDER, status: "PROCESSED" }]);
+    expect(await h.engine.disputes({ clientId: TENANT, orderIds: ["order-1"] })).toMatchObject([{ disputeId: APPLY, status: "OPEN" }]);
+    expect(h.acceptance("order-1")).toEqual(before);
+    expect([h.queued, h.enqueued, h.lifecycleCalls]).toEqual([[], [], []]);
+  });
 
   it("[R15] shopBindStatus names no app_shop_id: recorded with no store", async () => {
     const h = await linked();

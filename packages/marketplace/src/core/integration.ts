@@ -1,6 +1,6 @@
 import type { AdapterCallContext, MarketplaceCredentials } from "./adapter";
 import { markCredentialsRefused } from "./connection-stamp";
-import { appCredentialsOf, isAppLinkBlob, linkGrant, openLinkRefreshToken, type MarketplaceAuthMode } from "./link-store";
+import { appCredentialsOf, isAppLinkBlob, linkGrant, openBlob, openLinkRefreshToken, CredentialsUnopenedError, type MarketplaceAuthMode } from "./link-store";
 import { assertMerchantFree } from "./merchant-claim";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -314,9 +314,9 @@ function openCredentials(
   ctx: EngineContext,
   sealed: string,
 ): MarketplaceCredentials {
-  const parsed: unknown = JSON.parse(ctx.ports.secrets.open(sealed));
+  const parsed = openBlob(ctx, sealed);
   if (typeof parsed !== "object" || parsed === null) {
-    throw new Error("Stored marketplace credentials are not an object.");
+    throw new CredentialsUnopenedError("Stored marketplace credentials are not an object.");
   }
   const record = parsed as Partial<MarketplaceCredentials>;
   return {

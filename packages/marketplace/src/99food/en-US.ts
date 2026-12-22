@@ -17,4 +17,11 @@ export const NINETY_NINE_FOOD_ADAPTER_COPY_EN_US = {
     1080: "Another reason",
   },
   missingStreetNumber: "no number",
+  refusalReasonLabels: {
+    preparing: "The order is being prepared",
+    prepared: "The order is ready",
+    "courier arrived": "The courier is already at the store",
+    "courier taken": "The courier already left with the order",
+  },
+  refusalWithoutReason: "Refuse without giving a reason",
 } as const satisfies NinetyNineFoodAdapterCopy;

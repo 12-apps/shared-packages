@@ -1,4 +1,5 @@
-import type { DisputeAlternative, MarketplaceDisputeChange, NormalizedDisputeOpened, NormalizedDisputeSettled } from "./dispute-port";
+import type { DisputeAlternative, NormalizedDisputeOpened, NormalizedDisputeSettled } from "./dispute-port";
+import { tellHost } from "./dispute-close";
 import {
   MARKETPLACE_DISPUTE_ANSWER_JOB,
   alternativesOf,
@@ -58,18 +59,6 @@ async function heldOrder(ctx: EngineContext, clientId: string, event: Normalized
     where: { clientId, provider: event.provider, externalOrderId: event.externalOrderId },
     select: { orderId: true },
   })) as HeldOrder | null;
-}
-
-/** Tell the host after the commit; a throw is logged and changes nothing. */
-async function tellHost(ctx: EngineContext, clientId: string, orderId: string, change: MarketplaceDisputeChange): Promise<void> {
-  ctx.ports.publishChanged(clientId);
-  const hook = ctx.ports.order.onDispute;
-  if (!hook) return;
-  try {
-    await hook.call(ctx.ports.order, clientId, orderId, change);
-  } catch (error) {
-    ctx.ports.logger.error(`marketplace.dispute: the host's onDispute failed for order ${orderId}`, error);
-  }
 }
 
 function openedData(clientId: string, orderId: string, event: NormalizedEvent, dispute: NormalizedDisputeOpened, now: Date) {

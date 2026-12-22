@@ -85,7 +85,7 @@ async function hostOrder(id: string) {
 }
 
 describe('the adoption', () => {
-  it('assembles a clean report with every route claimed and the six jobs bound', () => {
+  it('assembles a clean report with every route claimed and every job bound', () => {
     const marketplace = backend.hosts.marketplace;
     const [entry] = marketplace.report.packages;
     expect(entry?.packageName).toBe('@12-apps/marketplace');
@@ -99,9 +99,11 @@ describe('the adoption', () => {
     // opening-hours routes: the recorded state, the live read and the send (FUT-7394).
     expect(marketplace.routes).toHaveLength(20);
     // FUT-5984 (ADOPTING §12): the acknowledgment and cancellation-reasons jobs;
-    // FUT-7392 (ADOPTING §12.5): the events poll; FUT-7394 (ADOPTING §20): the opening hours.
+    // FUT-7392 (ADOPTING §12.5): the events poll; FUT-7394 (ADOPTING §20): the opening hours;
+    // FUT-7710 (ADOPTING §24): what a marketplace is told once a store is connected.
     expect(marketplace.jobs.map((job) => job.name).sort()).toEqual([
       'marketplace.acknowledge',
+      'marketplace.after-link',
       'marketplace.availability',
       'marketplace.availability-sweep',
       'marketplace.cancellation-reasons',
