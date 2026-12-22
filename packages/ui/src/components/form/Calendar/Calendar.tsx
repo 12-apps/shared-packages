@@ -10,9 +10,9 @@ import { resolveLabels } from '../../../utils/resolve-labels';
 import { resolveCalendarProps } from './Calendar.helpers';
 import { useCalendar } from './Calendar.hooks';
 import { navigateFocus } from './Calendar.keyboard';
+import type { PickerFocusTarget } from './Calendar.picker';
 import { useCalendarPicker } from './Calendar.picker';
-import type { CalendarProps, ResolvedCalendarProps } from './Calendar.types';
-import type { DayCellContext } from './CalendarDayCell';
+import type { CalendarProps, DayCellContext, ResolvedCalendarProps } from './Calendar.types';
 import { CalendarMonth } from './CalendarMonth';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth';
 
@@ -46,7 +46,7 @@ const monthsSx = (fullWidth: boolean): SxProps<Theme> => ({
   ...(fullWidth ? { flex: '1 1 auto', minWidth: 0 } : {}),
 });
 
-type CalendarState = ReturnType<typeof useCalendar>;
+type CalendarState = ReturnType<typeof useCalendar<HTMLDivElement>>;
 
 const buildDayContext = (props: ResolvedCalendarProps, calendar: CalendarState): DayCellContext => ({
   selectionMode: props.selectionMode,
@@ -81,6 +81,24 @@ const useRootRef = (forwarded: React.ForwardedRef<HTMLDivElement>) => {
   );
   return { rootRef, setRoot };
 };
+
+/** Where each target of the picker's focus is: the grid's one tab stop, or the button a dismissed grid came from. */
+const FOCUS_SELECTOR: Record<PickerFocusTarget, string> = {
+  day: '[role="gridcell"][tabindex="0"]',
+  months: '[data-testid="calendar-month-select"]',
+  years: '[data-testid="calendar-year-select"]',
+};
+
+const usePickerFocus = (rootRef: React.RefObject<HTMLDivElement | null>) =>
+  useCallback(
+    (target: PickerFocusTarget) => {
+      const root = rootRef.current;
+      // A custom `renderDay` has no gridcell button: the container takes focus,
+      // and the arrow keys still move the day from there.
+      (root?.querySelector<HTMLElement>(FOCUS_SELECTOR[target]) ?? root)?.focus();
+    },
+    [rootRef],
+  );
 
 /** The tab stop as a day of its OWN month — side by side, an outside copy of it comes first in the DOM. */
 const OWN_MONTH_STOP = '[role="gridcell"][tabindex="0"][data-in-month="true"]';
@@ -125,10 +143,11 @@ export const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>((compone
   const props = resolveCalendarProps(componentProps);
   const { monthsToShow, locale, renderHeader, renderFooter, className, ariaLabel } = props;
 
-  const calendar = useCalendar(props);
+  const calendar = useCalendar<HTMLDivElement>(props);
   const { rootRef, setRoot } = useRootRef(ref);
+  const moveFocus = usePickerFocus(rootRef);
   const bounds = { minDate: props.minDate, maxDate: props.maxDate };
-  const picker = useCalendarPicker({ rootRef, bounds, ...calendar });
+  const picker = useCalendarPicker({ moveFocus, bounds, ...calendar });
   const dayContext = buildDayContext(props, calendar);
   const noteKeyTarget = useFollowDayFocus(rootRef, calendar.focusedDate, props.firstDayOfWeek);
   const labels = resolveLabels(EN_US_UI_LABELS.calendar, props.labels);

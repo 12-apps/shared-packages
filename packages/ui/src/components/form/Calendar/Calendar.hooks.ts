@@ -1,10 +1,21 @@
-import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { addMonths, generateMonthMatrix, getWeekdayNames, normalizeDate } from './Calendar.dates';
 import { ACTIVATION_KEYS, navigateFocus } from './Calendar.keyboard';
 import { isDateDisabledBy, nextRangeStep } from './Calendar.selection';
 import type { MonthMatrix, ResolvedCalendarProps } from './Calendar.types';
+
+/** What the calendar asks of the element it focuses: a DOM node, or a React Native view. */
+export interface Focusable {
+  focus(): void;
+}
+
+/** The half of a key event the day keys read, on both renderers. */
+export interface CalendarKeyEvent {
+  key: string;
+  shiftKey: boolean;
+  preventDefault(): void;
+}
 
 const startOfMonth = (date: Date): Date => new Date(date.getFullYear(), date.getMonth(), 1);
 
@@ -34,8 +45,8 @@ const useCalendarState = (props: ResolvedCalendarProps, today: Date) => {
   };
 };
 
-const useAutoFocusGrid = (autoFocus: boolean) => {
-  const gridRef = useRef<HTMLDivElement>(null);
+const useAutoFocusGrid = <TGrid extends Focusable>(autoFocus: boolean) => {
+  const gridRef = useRef<TGrid>(null);
 
   useEffect(() => {
     if (autoFocus && gridRef.current) gridRef.current.focus();
@@ -174,7 +185,7 @@ const useKeyboardHandler = ({
   setHoveredDate: (date: Date | null) => void;
 }) =>
   useCallback(
-    (event: React.KeyboardEvent) => {
+    (event: CalendarKeyEvent) => {
       const { key } = event;
       const moved = navigateFocus(key, focusedDate, { firstDayOfWeek, shiftKey: event.shiftKey });
 
@@ -210,12 +221,12 @@ const useKeyboardHandler = ({
     ],
   );
 
-export const useCalendar = (props: ResolvedCalendarProps) => {
+export const useCalendar = <TGrid extends Focusable>(props: ResolvedCalendarProps) => {
   const { monthsToShow, firstDayOfWeek, locale, minDate, maxDate, isDateDisabled } = props;
 
   const today = useMemo(() => normalizeDate(new Date()), []);
   const state = useCalendarState(props, today);
-  const gridRef = useAutoFocusGrid(props.autoFocus);
+  const gridRef = useAutoFocusGrid<TGrid>(props.autoFocus);
 
   const monthMatrices = useVisibleMonths({
     currentMonth: state.currentMonth,

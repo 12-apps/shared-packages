@@ -5,20 +5,12 @@ import React, { useEffect, useRef, useState } from 'react';
 
 import { rem, sxRem } from '../../../tokens/relative';
 
+import { TOUCH_TARGET } from './Calendar.metrics';
+import type { PickerOption } from './Calendar.views';
 import { moveInGrid } from './Calendar.views';
 
 /** A pick button's smallest edge: a touch target at any width (44 design px). */
-const TARGET_SIZE = sxRem(44);
-
-export interface PickerOption {
-  value: number;
-  label: string;
-  /** The accessible name, when the visible label is an abbreviation ("mar"). */
-  ariaLabel?: string;
-  disabled: boolean;
-  /** The month or year the calendar is showing. */
-  current: boolean;
-}
+const TARGET_SIZE = sxRem(TOUCH_TARGET);
 
 const inkFor = ({ current, disabled }: PickerOption): string => {
   if (current) return 'primary.contrastText';

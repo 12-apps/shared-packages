@@ -3,7 +3,8 @@
  * list offers, which months are out of reach, and where the day grid lands
  * after a pick. Pure, so the rules are tested without rendering anything.
  */
-import { normalizeDate } from './Calendar.dates';
+import { getMonthLabel, normalizeDate } from './Calendar.dates';
+import type { MonthMatrix } from './Calendar.types';
 
 export type CalendarView = 'days' | 'months' | 'years';
 
@@ -99,3 +100,33 @@ export const moveInGrid = (key: string, index: number, columns: number, length: 
   if (!move) return null;
   return Math.min(Math.max(move(index, columns, length), 0), length - 1);
 };
+
+/** One button of the month or the year grid. */
+export interface PickerOption {
+  value: number;
+  label: string;
+  /** The accessible name, when the visible label is an abbreviation ("mar"). */
+  ariaLabel?: string;
+  disabled: boolean;
+  /** The month or year the calendar is showing. */
+  current: boolean;
+}
+
+/** The twelve months of the shown year, named in the locale. */
+export const monthOptions = ({ year, month }: MonthMatrix, locale: string, bounds: DateBounds): PickerOption[] =>
+  MONTH_INDEXES.map((index) => ({
+    value: index,
+    label: getMonthLabel(index, locale, 'short'),
+    ariaLabel: getMonthLabel(index, locale, 'long'),
+    disabled: isMonthOutOfBounds(year, index, bounds),
+    current: index === month,
+  }));
+
+/** The list is cut at the bounds' years, so only a shown year outside them is disabled. */
+export const yearPickerOptions = ({ year }: MonthMatrix, bounds: DateBounds): PickerOption[] =>
+  yearOptions(bounds, year).map((option) => ({
+    value: option,
+    label: String(option),
+    disabled: isYearOutOfBounds(option, bounds),
+    current: option === year,
+  }));

@@ -1,20 +1,14 @@
-import type React from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import type { CalendarView, DateBounds } from './Calendar.views';
 import { clampMonthToBounds, landingDay } from './Calendar.views';
 
-/** The day a keyboard user lands on after a pick: the grid's one tab stop. */
-const FOCUSED_DAY = '[role="gridcell"][tabindex="0"]';
-
-/** The selector a dismissed grid hands focus back to. */
-const TOGGLE_OF: Record<Exclude<CalendarView, 'days'>, string> = {
-  months: '[data-testid="calendar-month-select"]',
-  years: '[data-testid="calendar-year-select"]',
-};
+/** Where focus goes once the next view is on screen: the days' tab stop, or the button that opened a grid. */
+export type PickerFocusTarget = 'day' | Exclude<CalendarView, 'days'>;
 
 interface CalendarPickerArgs {
-  rootRef: React.RefObject<HTMLElement | null>;
+  /** Each renderer reaches its own elements. Must be stable: the focus effect depends on it. */
+  moveFocus: (target: PickerFocusTarget) => void;
   bounds: DateBounds;
   currentMonth: Date;
   focusedDate: Date;
@@ -40,7 +34,7 @@ export interface CalendarPicker {
  * already is; a dismiss returns focus to the button that opened the grid.
  */
 export const useCalendarPicker = ({
-  rootRef,
+  moveFocus,
   bounds,
   currentMonth,
   focusedDate,
@@ -50,17 +44,14 @@ export const useCalendarPicker = ({
   const [view, setView] = useState<CalendarView>('days');
   // Focus can only move once the next view is on screen, so a change of view
   // leaves a note for the effect below.
-  const pendingFocus = useRef<string | null>(null);
+  const pendingFocus = useRef<PickerFocusTarget | null>(null);
 
   useEffect(() => {
-    const selector = pendingFocus.current;
-    if (!selector) return;
+    const target = pendingFocus.current;
+    if (!target) return;
     pendingFocus.current = null;
-    const root = rootRef.current;
-    // A custom `renderDay` has no gridcell button: the container takes focus,
-    // and the arrow keys still move the day from there.
-    (root?.querySelector<HTMLElement>(selector) ?? root)?.focus();
-  }, [view, rootRef]);
+    moveFocus(target);
+  }, [view, moveFocus]);
 
   const toggle = useCallback(
     (target: Exclude<CalendarView, 'days'>) => setView((current) => (current === target ? 'days' : target)),
@@ -70,7 +61,7 @@ export const useCalendarPicker = ({
   const land = (year: number, month: number) => {
     setCurrentMonth(new Date(year, month, 1));
     setFocusedDate(landingDay(year, month, focusedDate.getDate(), bounds));
-    pendingFocus.current = FOCUSED_DAY;
+    pendingFocus.current = 'day';
     setView('days');
   };
 
@@ -79,7 +70,7 @@ export const useCalendarPicker = ({
 
   const dismiss = () => {
     if (view === 'days') return;
-    pendingFocus.current = TOGGLE_OF[view];
+    pendingFocus.current = view;
     setView('days');
   };
 
