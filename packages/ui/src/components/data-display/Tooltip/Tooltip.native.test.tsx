@@ -1,17 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { BackHandler, Platform, Pressable, View } from 'react-native';
+import { BackHandler, Platform, Pressable, TextInput, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
-import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
+import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Text } from '../../typography/Text/Text.native';
 
 /** react-native-web ignores `accessibilityHint`: what a Pressable is given is kept here. */
 const hints = vi.hoisted((): unknown[] => []);
+/** And everything it is given: react-native-web drops the disabled state a device reads. */
+const pressables = vi.hoisted((): Array<Record<string, unknown>> => []);
 
 vi.mock('react-native', async (importOriginal) => {
   const React = await import('react');
@@ -20,6 +22,7 @@ vi.mock('react-native', async (importOriginal) => {
     ...actual,
     Pressable: React.forwardRef<InstanceType<typeof actual.View>, React.ComponentProps<typeof actual.Pressable>>((props, ref) => {
       hints.push(props.accessibilityHint);
+      pressables.push(props as Record<string, unknown>);
       return React.createElement(actual.Pressable, { ...props, ref });
     }),
     Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } },
@@ -35,6 +38,7 @@ const LONG =
 let layout: LaidOut;
 beforeEach(() => {
   hints.splice(0);
+  pressables.splice(0);
   vi.useFakeTimers();
   layout = layOut(WINDOW, { width: 200, height: 40 });
 });
@@ -94,7 +98,15 @@ describe('Tooltip (native)', () => {
 
   it('opens on a long press and stays open when the finger lifts', () => {
     render(wrap(<Tooltip title={HINT} dataTestId="tip">{row()}</Tooltip>));
-    hold(trigger());
+    act(() => {
+      fireEvent.mouseDown(trigger(), { button: 0 });
+      vi.advanceTimersByTime(600);
+    });
+    expect(bubble()?.textContent).toBe(HINT);
+    act(() => {
+      fireEvent.mouseUp(trigger(), { button: 0 });
+      fireEvent.click(trigger());
+    });
     expect(bubble()?.textContent).toBe(HINT);
   });
 
@@ -289,6 +301,160 @@ describe('Tooltip (native)', () => {
     // Unasked, the window's margin is what caps a 320 screen.
     expect(drawn({}).cap).toBe(`${WINDOW.width - 32}px`);
     expect(drawn({ maxWidth: 180 }).cap).toBe('180px');
+  });
+
+  it('keeps the child mounted, with what it holds, through every change of title, disabled and pressable', () => {
+    const mounted = vi.fn();
+    const Field = (_props: { disabled?: boolean; onPress?: () => void }): React.JSX.Element => {
+      const [text, setText] = React.useState('');
+      React.useEffect(() => mounted(), []);
+      return <TextInput testID="field" value={text} onChangeText={setText} />;
+    };
+    const press = (): void => undefined;
+    const view = (title: string, props: { disabled?: boolean; onPress?: () => void }): React.JSX.Element =>
+      wrap(
+        <Tooltip title={title} dataTestId="tip">
+          <Field {...props} />
+        </Tooltip>,
+      );
+    const { rerender } = render(view('', {}));
+    fireEvent.change(screen.getByTestId('field'), { target: { value: 'abc' } });
+    const steps: Array<Parameters<typeof view>> = [
+      [HINT, {}],
+      ['', {}],
+      [HINT, { disabled: true }],
+      [HINT, {}],
+      [HINT, { onPress: press }],
+      ['', { onPress: press }],
+      [HINT, { onPress: press, disabled: true }],
+      [HINT, {}],
+    ];
+    for (const step of steps) rerender(view(...step));
+    expect(mounted).toHaveBeenCalledTimes(1);
+    expect((screen.getByTestId('field') as HTMLInputElement).value).toBe('abc');
+  });
+
+  it('takes no touch from what is around it while the title is empty', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const around = vi.fn();
+    render(
+      wrap(
+        <Pressable onPress={around}>
+          <Tooltip title="">{row()}</Tooltip>
+        </Pressable>,
+      ),
+    );
+    tap(screen.getByText('Imprimir conta'));
+    expect(around).toHaveBeenCalledTimes(1);
+  });
+
+  const titled = (title: string): React.JSX.Element =>
+    wrap(
+      <Tooltip title={title} dataTestId="tip">
+        {row()}
+      </Tooltip>,
+    );
+
+  it('closes the bubble at once when the title is emptied', () => {
+    const { rerender } = render(titled(HINT));
+    tap(trigger());
+    rerender(titled(''));
+    expect(bubble()).toBeNull();
+  });
+
+  it('releases Back when the title is emptied while open', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const remove = vi.fn();
+    const listen = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    const { rerender } = render(titled(HINT));
+    tap(screen.getByText('Imprimir conta'));
+    expect(listen).toHaveBeenCalled();
+    rerender(titled(''));
+    expect(remove).toHaveBeenCalledTimes(listen.mock.calls.length);
+  });
+
+  it('does not reopen by itself when an emptied title comes back', () => {
+    const { rerender } = render(titled(HINT));
+    tap(trigger());
+    rerender(titled(''));
+    rerender(titled(HINT));
+    expect(bubble()).toBeNull();
+  });
+
+  it('reads the wrapper of a disabled control as a disabled button named by the control, then the hint', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Pressable disabled aria-label="Fechar conta da mesa">
+            <Text>Fechar conta</Text>
+          </Pressable>
+        </Tooltip>,
+      ),
+    );
+    expect(trigger().getAttribute('role')).toBe('button');
+    expect(trigger().getAttribute('aria-label')).toBe('Fechar conta da mesa');
+    expect(pressables.filter((props) => props.testID === 'tip-trigger').at(-1)).toMatchObject({
+      'aria-disabled': true,
+      accessibilityHint: HINT,
+    });
+  });
+
+  it('gives that wrapper the role the control declares', () => {
+    const Box = (_props: { disabled: boolean; role: 'checkbox' }): React.JSX.Element => row();
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Box disabled role="checkbox" />
+        </Tooltip>,
+      ),
+    );
+    expect(trigger().getAttribute('role')).toBe('checkbox');
+  });
+
+  it('adds no tab stop around a disabled control on react-native-web, which reads the control itself', () => {
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Pressable disabled>
+            <Text>Fechar conta</Text>
+          </Pressable>
+        </Tooltip>,
+      ),
+    );
+    expect(trigger().getAttribute('tabindex')).toBeNull();
+    tap(trigger());
+    expect(bubble()).not.toBeNull();
+  });
+
+  it.each([
+    ['under a trigger at the upper left, lined up with its left', { x: 20, y: 100 }, { left: 20, top: 124 }],
+    ['over a trigger in the lower half, where it would also fit under', { x: 20, y: 350 }, { left: 20, bottom: 346 }],
+    ['lined up with the right of a trigger in the right half, where it would also fit from the left', { x: 400, y: 100 }, { right: 440, top: 124 }],
+  ])('draws the bubble %s', (_name, at, edges) => {
+    layout.resizeWindow({ width: 640, height: 568 });
+    render(wrap(<Tooltip title={HINT} dataTestId="tip">{row()}</Tooltip>));
+    // The trigger's box, which jsdom does not lay out.
+    Object.assign(trigger(), anchorAt(at.x, at.y));
+    tap(trigger());
+    // react-native-web measures a box, and a size, in zero timers.
+    elapse(10);
+    expect(drawnAt(screen.getByTestId('popover-content-paper'))).toMatchObject(edges);
+  });
+
+  it('leaves a pressable child its own accessibility hint', () => {
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Pressable onPress={vi.fn()} accessibilityHint="Abre o fechamento">
+            <Text>Fechar conta</Text>
+          </Pressable>
+        </Tooltip>,
+      ),
+    );
+    expect(hints).toContain('Abre o fechamento');
+    expect(hints).not.toContain(HINT);
   });
 
   it('is drawn by the PortalHost, over the view the trigger sits in', () => {

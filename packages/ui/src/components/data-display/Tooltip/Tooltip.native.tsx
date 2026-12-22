@@ -31,10 +31,17 @@ interface ChildProps {
   accessibilityHint?: string;
   testID?: string;
   'data-testid'?: string;
+  role?: PressableProps['role'];
+  accessibilityRole?: PressableProps['accessibilityRole'];
+  'aria-label'?: string;
+  accessibilityLabel?: string;
 }
 
 /** One bubble at a time: the open one's way to close, so the next can use it. */
 const openTooltip: { close: (() => void) | null } = { close: null };
+
+const isEmptyTitle = (title: React.ReactNode): boolean =>
+  title === null || title === undefined || title === false || title === '';
 
 /** Open or closed, and every way it closes by itself. */
 function useBubble(title: React.ReactNode): { open: boolean; show: () => void; hide: () => void; toggle: () => void } {
@@ -43,6 +50,8 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
   const hide = React.useCallback(() => setOpen(false), []);
   const toggle = React.useCallback(() => setOpen((now) => !now), []);
   const delay = closeDelay(title);
+  // Closed, not only hidden: an open state would keep Back and come back with the next title.
+  if (open && isEmptyTitle(title)) setOpen(false);
 
   React.useEffect(() => {
     if (!open) return undefined;
@@ -64,41 +73,88 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
 const isPressable = ({ disabled, onClick, onPress, onLongPress }: ChildProps): boolean =>
   disabled !== true && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
 
+/**
+ * The wrapper while it only holds the child's place: no press of its own, no tab
+ * stop, nothing read. Off the web `disabled` is what keeps it from claiming a
+ * touch; react-native-web would mark the child inside it `aria-disabled`.
+ */
+function placeOnly(): PressableProps {
+  if (Platform.OS !== 'web') return { accessible: false, focusable: false, disabled: true };
+  // `null`, so react-native-web writes no `tabindex` at all.
+  return { accessible: false, tabIndex: null as unknown as undefined, style: { cursor: 'auto' } };
+}
+
+/** A pressable child as given, plus the long press that opens the bubble. */
+function withLongPress(
+  child: React.ReactElement<ChildProps>,
+  { show, hide }: ReturnType<typeof useBubble>,
+  hint: string | undefined,
+  testID: string | undefined,
+): React.ReactElement<ChildProps> {
+  const own = child.props;
+  return React.cloneElement(child, {
+    onPressIn: (event: GestureResponderEvent) => {
+      hide();
+      own.onPressIn?.(event);
+    },
+    onLongPress: (event: GestureResponderEvent) => {
+      show();
+      own.onLongPress?.(event);
+    },
+    accessibilityHint: own.accessibilityHint ?? hint,
+    ...(testID !== undefined && { testID, 'data-testid': testID }),
+  });
+}
+
+/**
+ * What the wrapper of a disabled control is read as. iOS and Android read the
+ * wrapper in place of what is inside it, so it carries the control's role (a
+ * button unless it declares another), its name and that it is disabled.
+ * react-native-web reads the control itself and draws a `button` role as a
+ * `<button>`, which would remount the child: there the wrapper is no tab stop.
+ */
+function asDisabledControl({ disabled, role, accessibilityRole, ...named }: ChildProps): PressableProps {
+  if (disabled !== true) return {};
+  if (Platform.OS === 'web') return { tabIndex: null as unknown as undefined };
+  return {
+    ...(accessibilityRole === undefined ? { role: role ?? 'button' } : { accessibilityRole, role }),
+    // `aria-disabled`, not `disabled`: the wrapper still takes the tap that opens the bubble.
+    'aria-disabled': true,
+    'aria-label': named['aria-label'] ?? named.accessibilityLabel,
+  };
+}
+
 interface TriggerProps {
   child: React.ReactElement<ChildProps>;
+  /** `false` with an empty title: the child is only held in its place. */
+  active: boolean;
   hint: string | undefined;
   testID: string | undefined;
   bubble: ReturnType<typeof useBubble>;
   onNode: (node: View | null) => void;
 }
 
-function Trigger({ child, hint, testID, bubble, onNode }: TriggerProps): React.JSX.Element {
-  const { show, hide, toggle } = bubble;
-  if (!isPressable(child.props)) {
-    // Its own press target. No name of its own: the child's is what is read, then the hint.
-    const press: PressableProps = { onPress: toggle, onLongPress: show, accessibilityHint: hint };
-    return (
-      <Pressable ref={onNode} testID={testID} {...press}>
-        {child}
-      </Pressable>
-    );
-  }
-  const own = child.props;
+/**
+ * One `Pressable` around the child in every state, so a title or a `disabled`
+ * that changes never remounts it. It is the press target itself only for a child
+ * with no press of its own.
+ */
+function Trigger({ child, active, hint, testID, bubble, onNode }: TriggerProps): React.JSX.Element {
+  const takesPress = active && !isPressable(child.props);
+  // No name of its own: the child's is what is read, then the hint.
+  const wrapper: PressableProps & { testID?: string } = takesPress
+    ? {
+        ...asDisabledControl(child.props),
+        onPress: bubble.toggle,
+        onLongPress: bubble.show,
+        accessibilityHint: hint,
+        testID,
+      }
+    : placeOnly();
   return (
-    <View ref={onNode} collapsable={false}>
-      {React.cloneElement(child, {
-        onPressIn: (event: GestureResponderEvent) => {
-          hide();
-          own.onPressIn?.(event);
-        },
-        onLongPress: (event: GestureResponderEvent) => {
-          show();
-          own.onLongPress?.(event);
-        },
-        accessibilityHint: own.accessibilityHint ?? hint,
-        ...(testID !== undefined && { testID, 'data-testid': testID }),
-      })}
-    </View>
+    <Pressable ref={onNode} {...wrapper}>
+      {active && !takesPress ? withLongPress(child, bubble, hint, testID) : child}
+    </Pressable>
   );
 }
 
@@ -138,8 +194,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
   const bubble = useBubble(title);
   const { above, ...corners } = useSide(bubble.open, anchor);
 
-  if (title === null || title === undefined || title === false || title === '') return children;
-
+  const active = !isEmptyTitle(title);
   const id = resolveTestId(props);
   const part = (name: string): string | undefined => (id === undefined ? undefined : `${id}-${name}`);
   const look = tooltipLook(theme, variant, size);
@@ -148,6 +203,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
     <>
       <Trigger
         child={children as React.ReactElement<ChildProps>}
+        active={active}
         hint={plainText(title) ?? undefined}
         testID={part('trigger')}
         bubble={bubble}
