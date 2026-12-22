@@ -1,0 +1,94 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * FUT-7948's `ChoiceRow`, read off the react-native-web render of the
+ * PUBLISHED native build: two options in equal columns or both stacked by the
+ * row's own width, a label that changes, and a larger system font.
+ * `HARNESS_SHOTS` names a folder for the screenshots.
+ */
+const SHOTS = process.env.HARNESS_SHOTS ?? 'test-results';
+
+const rect = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((el) => {
+    const { top, left, right, bottom, width, height } = el.getBoundingClientRect();
+    return { top, left, right, bottom, width, height };
+  });
+
+/** `beside` when both stand on one line in equal columns, `stacked` when each has the whole row. */
+async function layoutOf(page: Page, id: string): Promise<string> {
+  const [row, a, b] = [await rect(page, id), await rect(page, `${id}-a`), await rect(page, `${id}-b`)];
+  const near = (x: number, y: number) => Math.abs(x - y) <= 1;
+  if (near(a.top, b.top) && near(a.width, b.width) && near(a.left, row.left) && near(b.right, row.right) && b.left > a.right) return 'beside';
+  if (b.top >= a.bottom && near(a.width, row.width) && near(b.width, row.width)) return 'stacked';
+  return `broken: ${JSON.stringify({ row, a, b })}`;
+}
+
+/** The label's lines, and whether any of it is cut. */
+const labelOf = (page: Page, id: string, text: string) =>
+  page.getByTestId(id).getByText(text, { exact: true }).evaluate((el) => {
+    const box = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const drawn = range.getBoundingClientRect();
+    const lines = Math.round(box.height / parseFloat(getComputedStyle(el).lineHeight));
+    // A space hangs past the edge where a line wraps: only a label on one line can lose its end sideways.
+    return { lines, cut: (lines === 1 && drawn.right > box.right + 0.5) || drawn.bottom > box.bottom + 1 };
+  });
+
+const LONG_LABEL = 'A meal voucher whose name is far too long to stay on one line of this narrow row';
+
+for (const mode of ['light', 'dark'] as const) {
+  for (const width of [320, 390, 1280] as const) {
+    test(`ChoiceRow at ${width}, ${mode}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto(mode === 'dark' ? '/?mode=dark' : '/');
+      await expect(page.getByTestId('choice-short')).toHaveCSS('opacity', '1');
+
+      await expect.poll(() => layoutOf(page, 'choice-short')).toBe('beside');
+      expect((await rect(page, 'choice-short')).width).toBeLessThanOrEqual(480);
+      expect(await labelOf(page, 'choice-short-a', 'Print')).toEqual({ lines: 1, cut: false });
+      expect(await labelOf(page, 'choice-short-b', 'Send')).toEqual({ lines: 1, cut: false });
+
+      await expect.poll(() => layoutOf(page, 'choice-long')).toBe('stacked');
+
+      // A lone option stops at half of maxWidth.
+      const lone = await rect(page, 'choice-one-a');
+      expect(lone.width).toBeCloseTo((await rect(page, 'choice-one')).width, 0);
+      expect(lone.width).toBeLessThanOrEqual(240);
+
+      // Three: whole rows, the long label on several lines inside its button, a RowButton filling its row.
+      const three = await rect(page, 'choice-three');
+      for (const id of ['choice-three-a', 'choice-three-b', 'choice-three-c']) {
+        expect((await rect(page, id)).width).toBeCloseTo(three.width, 0);
+      }
+      const wrapped = await labelOf(page, 'choice-three-b', LONG_LABEL);
+      expect(wrapped.lines).toBeGreaterThan(1);
+      expect(wrapped.cut).toBe(false);
+
+      // No sideways scroll comes from the rows: each ends inside the window.
+      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-one', 'choice-three']) {
+        expect((await rect(page, id)).right).toBeLessThanOrEqual(width);
+      }
+      await page.getByTestId('choice-pieces').screenshot({ path: `${SHOTS}/native-choice-row-${width}-${mode}.png` });
+    });
+  }
+}
+
+test('a changed label is measured again, though no frame changed', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('beside');
+  await page.getByTestId('choice-changed-a').click();
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('stacked');
+  await page.getByTestId('choice-changed-a').click();
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('beside');
+});
+
+test('a larger system font stacks a pair that no longer fits', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('beside');
+  // react-native-web has no font scale, so the text of the whole row, copies included, is drawn at 3 times its size.
+  await page.addStyleTag({ content: '[data-testid="choice-changed"] [dir="auto"] { font-size: 48px !important; line-height: 60px !important; }' });
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('stacked');
+  expect(await labelOf(page, 'choice-changed-a', 'Again')).toEqual({ lines: 1, cut: false });
+  await page.getByTestId('choice-changed').screenshot({ path: `${SHOTS}/native-choice-row-large-font.png` });
+});

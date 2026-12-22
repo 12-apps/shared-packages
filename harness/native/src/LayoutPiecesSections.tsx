@@ -11,6 +11,7 @@ import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/u
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { ChoiceRowPieces } from './ChoiceRowPieces';
 import { Section } from './Section';
 
 /**
@@ -161,6 +162,7 @@ export function LayoutPiecesSection(): React.JSX.Element {
         ))}
         <Icon glyph={LockOpenOutlined} size="lg" label="LockOpenOutlined" testID="pieces-glyph-LockOpenOutlined" />
       </Stack>
+      <ChoiceRowPieces />
     </Section>
   );
 }

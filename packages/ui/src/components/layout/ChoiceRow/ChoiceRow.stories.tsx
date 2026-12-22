@@ -7,6 +7,7 @@ import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 import { Box } from '../Box/Box';
 import { RowButton } from '../RowButton/RowButton';
+import { Stack } from '../Stack/Stack';
 
 const meta: Meta<typeof ChoiceRow> = {
   title: 'Layout/ChoiceRow',
@@ -113,12 +114,16 @@ export const RowButtons: Story = {
   render: (args) => (
     <ChoiceRow {...args}>
       <RowButton bordered radius="lg" p={2} aria-label="Casa">
-        <Text weight="semibold">Casa</Text>
-        <Text size="sm" color="secondary">Rua das Flores, 12</Text>
+        <Stack gap={0}>
+          <Text weight="semibold">Casa</Text>
+          <Text size="sm" color="secondary">Rua das Flores, 12</Text>
+        </Stack>
       </RowButton>
       <RowButton bordered radius="lg" p={2} aria-label="Trabalho">
-        <Text weight="semibold">Trabalho</Text>
-        <Text size="sm" color="secondary">Avenida Central, 900</Text>
+        <Stack gap={0}>
+          <Text weight="semibold">Trabalho</Text>
+          <Text size="sm" color="secondary">Avenida Central, 900</Text>
+        </Stack>
       </RowButton>
     </ChoiceRow>
   ),

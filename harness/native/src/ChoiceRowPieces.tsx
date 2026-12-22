@@ -1,0 +1,47 @@
+import { Icon } from '@12-apps/ui/icons';
+import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
+import { ChoiceRow } from '@12-apps/ui/layout/ChoiceRow';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
+import { Text } from '@12-apps/ui/typography/Text';
+import * as React from 'react';
+
+/**
+ * FUT-7948's `ChoiceRow` through the PUBLISHED native build.
+ * `choice-row.spec.ts` measures where its options land.
+ */
+export function ChoiceRowPieces(): React.JSX.Element {
+  const [long, setLong] = React.useState(false);
+  return (
+    <Box gap={2} testID="choice-pieces">
+      <ChoiceRow label="Receipt" maxWidth={480} dataTestId="choice-short">
+        <Button variant="outline" testID="choice-short-a">Print</Button>
+        <Button testID="choice-short-b">Send</Button>
+      </ChoiceRow>
+      <Box maxWidth={320}>
+        <ChoiceRow label="Charge" dataTestId="choice-long">
+          <Button variant="outline" icon={<Icon name="PrintOutlined" />} testID="choice-long-a">Print the customer copy</Button>
+          <Button testID="choice-long-b">Continue without printing</Button>
+        </ChoiceRow>
+      </Box>
+      <Box maxWidth={320}>
+        <ChoiceRow dataTestId="choice-changed">
+          <Button testID="choice-changed-a" onPress={() => setLong((was) => !was)}>{long ? 'Take the whole payment again' : 'Again'}</Button>
+          <Button variant="outline" testID="choice-changed-b">Back</Button>
+        </ChoiceRow>
+      </Box>
+      <ChoiceRow maxWidth={480} dataTestId="choice-one">
+        <Button testID="choice-one-a">Continue</Button>
+      </ChoiceRow>
+      <Box maxWidth={320}>
+        <ChoiceRow label="Way to pay" dataTestId="choice-three">
+          <Button variant="outline" labelAlign="start" icon={<Icon name="CreditScoreOutlined" />} testID="choice-three-a">Credit</Button>
+          <Button variant="outline" labelAlign="start" testID="choice-three-b">
+            A meal voucher whose name is far too long to stay on one line of this narrow row
+          </Button>
+          <RowButton aria-label="Pay in cash" onClick={() => undefined} testID="choice-three-c"><Text>Cash</Text></RowButton>
+        </ChoiceRow>
+      </Box>
+    </Box>
+  );
+}
