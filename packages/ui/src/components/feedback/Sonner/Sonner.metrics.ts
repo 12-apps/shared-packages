@@ -43,7 +43,7 @@ export const SONNER_MINIMAL = { barWidth: 4 } as const;
 export const SONNER_MORE = { paddingUnits: 1, marginBottomUnits: 0.5, fontSize: 12 } as const;
 
 /**
- * What the web gets from MUI without saying it: elevation 4, and the line
+ * What the web gets from MUI without saying it: elevation 4, and the shadow, line
  * height and outline of its small `Button`. Only the native half reads these.
  */
 export const SONNER_MUI = {
@@ -51,5 +51,4 @@ export const SONNER_MUI = {
   buttonShadow: ELEVATION_SHADOWS[2],
   buttonLineHeight: 1.75,
   buttonOutlineAlpha: 0.5,
-  buttonRadius: 4,
 } as const;

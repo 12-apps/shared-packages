@@ -405,6 +405,10 @@
       "default": "./dist/feedback/NotificationStatusNotice.js"
     },
     "./feedback/Sonner": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Sonner/index.native.d.ts",
+        "default": "./dist/native/feedback/Sonner.js"
+      },
       "types": "./dist/types/components/feedback/Sonner/index.d.ts",
       "default": "./dist/feedback/Sonner.js"
     },
