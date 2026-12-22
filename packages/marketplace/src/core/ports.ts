@@ -115,7 +115,7 @@ export interface MarketplaceDb {
     findMany(args: unknown): Promise<unknown[]>;
     create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
-    /** OPTIONAL (FUT-6166): a Logistics run lets go of its claims when the order has no courier now. */
+    /** OPTIONAL (FUT-6166): lets go of a claim nothing was sent under (no courier now; a step held for a confirm that failed). */
     deleteMany?(args: unknown): Promise<{ count: number }>;
   };
   marketplaceOpeningHours?: MarketplaceOpeningHoursDelegate; // OPTIONAL (FUT-7394): the week's send state per marketplace.
