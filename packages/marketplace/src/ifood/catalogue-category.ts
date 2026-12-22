@@ -106,7 +106,7 @@ export async function categoryWentStale(
 /** The `PUT /items` answer and the category id it was sent with. */
 
 /** Every category id a category list answers. */
-function categoryIdsIn(body: string): Set<string> {
+export function categoryIdsIn(body: string): Set<string> {
   const parsed = parse(body);
   if (!Array.isArray(parsed)) return new Set();
   return new Set(parsed.map((entry: unknown) => (entry as { id?: unknown } | null)?.id).filter((id): id is string => typeof id === "string"));

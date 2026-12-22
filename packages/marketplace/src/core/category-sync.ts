@@ -1,6 +1,6 @@
 import type { HostCategory } from "./category-sync-port";
 import { categorySyncHost, categoryUpdateOf, type CategorySyncHost } from "./category-updates";
-import { catalogueConnection } from "./catalogue-store";
+import { catalogueConnection, truncateReason } from "./catalogue-store";
 import { liveConnections } from "./opening-hours";
 import type { OutboundAttempt } from "./outbound";
 import type { EngineContext } from "./ports";
@@ -148,7 +148,7 @@ async function settle(run: Run, data: Record<string, unknown>): Promise<void> {
 }
 
 async function settleFailed(run: Run, code: CategorySyncFailureCode, detail: string | null): Promise<CategorySyncRunOutcome> {
-  await settle(run, { state: "FAILED", failureCode: code, failureDetail: detail, failedAt: run.ctx.ports.clock.now() });
+  await settle(run, { state: "FAILED", failureCode: code, failureDetail: detail === null ? null : truncateReason(detail), failedAt: run.ctx.ports.clock.now() });
   return { kind: "failed", code };
 }
 
@@ -192,7 +192,27 @@ async function storedCategories(run: Run): Promise<StoredCategory[]> {
   })) as StoredCategory[];
 }
 
-/** Rename what is behind, one category at a time. */
+/** What one category's rename came to; a marketplace that did not answer is a throw. */
+type RenameOutcome = { kind: "renamed" | "gone" } | { kind: "refused"; message: string };
+
+type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { problem: unknown }>;
+type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
+
+/** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
+async function renameOne(run: Run, update: Update, connection: Connection, { row, name }: Rename): Promise<RenameOutcome> {
+  const result = await update({ ...connection, now: run.ctx.ports.clock.now() }, row.externalId, { name });
+  if (result.kind === "retry") throw new CategorySyncRetryError(`${row.name}: ${result.reason}`, result.retryAfterMs);
+  if (result.kind === "refused") return { kind: "refused", message: result.message };
+  if (result.kind === "gone") {
+    // Its next publish finds or creates it, under the name the host has by then.
+    await connection.forgetCategory(row.name, row.hostCategoryId, row.externalId);
+    return { kind: "gone" };
+  }
+  await run.host.rows.updateMany({ where: { id: row.id, externalId: row.externalId, name: row.name }, data: { name } });
+  return { kind: "renamed" };
+}
+
+/** Rename what is behind, one category at a time; a refused one does not hold back the others. */
 async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   const { ctx, payload } = run;
   const update = categoryUpdateOf(ctx, payload.provider);
@@ -200,12 +220,13 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   if (!update) return settleFailed(run, "NOT_CONNECTED", null);
   if ("problem" in connection) return settleFailed(run, connection.problem, null);
   let renamed = 0;
-  for (const { row, name } of renamesOwed(await run.host.port.list(payload.clientId), await storedCategories(run))) {
-    const result = await update({ ...connection, now: ctx.ports.clock.now() }, row.externalId, { name });
-    if (result.kind !== "accepted") throw new CategorySyncRetryError(`${row.name}: ${result.kind}`);
-    await run.host.rows.updateMany({ where: { id: row.id, externalId: row.externalId, name: row.name }, data: { name } });
-    renamed += 1;
+  let refusal: string | null = null;
+  for (const rename of renamesOwed(await run.host.port.list(payload.clientId), await storedCategories(run))) {
+    const outcome = await renameOne(run, update, connection, rename);
+    if (outcome.kind === "renamed") renamed += 1;
+    if (outcome.kind === "refused") refusal ??= outcome.message;
   }
+  if (refusal !== null) return settleFailed(run, "REFUSED", refusal);
   await settle(run, { state: "SENT", sentAt: ctx.ports.clock.now(), ...NO_FAILURE });
   return { kind: "done", renamed };
 }

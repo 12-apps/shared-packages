@@ -26,7 +26,7 @@ const BURGER: CatalogueItem = {
   priceCents: 2500,
 };
 
-type Answer = Parameters<typeof fakeIfood>[1];
+type Answer = NonNullable<Parameters<typeof fakeIfood>[1]>;
 
 /** One store connected to iFood; `host` and `items` are read live, so a test renames in place. */
 async function mount(input: {
@@ -153,6 +153,60 @@ describe("a renamed category", () => {
     expect(categoryRows(h)[0]).toMatchObject({ name: "Burgers", externalId: "cat-1" });
     await run(h);
     expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+  });
+});
+
+/** What iFood answers a category PATCH with, the rest of the merchant answering as it holds. */
+const refusing = (id: string, status = 400): Answer => (request) =>
+  request.method === "PATCH" && request.url.endsWith(`/${id}`) ? { status, body: '{"message":"name is not valid"}' } : null;
+
+describe("a rename iFood refuses", () => {
+  it("is FAILED with iFood's words, keeps the id while iFood still lists it, and creates nothing", async () => {
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Bebidas" }],
+      held: [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }],
+      answer: refusing("cat-1"),
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    stored(h, { hostCategoryId: "hc-2", name: "Drinks", externalId: "cat-2" });
+    await ask(h);
+
+    expect(await run(h, FIRST)).toEqual({ kind: "failed", code: "REFUSED" });
+
+    expect(await stateOf(h)).toMatchObject({ state: "FAILED", failureCode: "REFUSED", failureDetail: expect.stringContaining("name is not valid"), failedAt: NOW });
+    expect(ifood.posts()).toEqual([]);
+    // The refused one is left as it was; the other is still renamed.
+    expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: "cat-1" }, { name: "Bebidas", externalId: "cat-2" }]);
+  });
+
+  it("forgets the id when iFood no longer lists the category, and creates nothing", async () => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-9", name: "Other" }] });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 0 });
+
+    expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: null }]);
+    expect(ifood.posts()).toEqual([]);
+    expect(await stateOf(h)).toMatchObject({ state: "SENT" });
+  });
+
+  it.each([
+    ["is not a list", 200, "{}"],
+    ["is refused", 403, "{}"],
+  ])("keeps the id and the first refusal when the list %s", async (_case, status, body) => {
+    const { h } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [],
+      answer: (request) => refusing("cat-1")(request) ?? (request.url.endsWith("/categories") ? { status, body } : null),
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+
+    expect(await run(h)).toEqual({ kind: "failed", code: "REFUSED" });
+
+    expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
+    expect(await stateOf(h)).toMatchObject({ failureDetail: expect.stringContaining("name is not valid") });
   });
 });
 
