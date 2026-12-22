@@ -1,5 +1,5 @@
 import { createTheme } from '@12-apps/ui/mui/styles';
-import { createUiTheme, themeContrast } from '@12-apps/ui/tokens';
+import { createUiTheme, densityThemeOptions, themeContrast, themeHoverFill } from '@12-apps/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
 import { contrastRatio, MIN_TEXT_CONTRAST } from '../../core/brand-palette';
@@ -45,8 +45,9 @@ describe.each(MODES)('the web and the native theme, %s', (mode) => {
     const web = createAppTheme(mode, { contrast: { text: 3 } }).palette;
     const { primary, secondary } = DEFAULT_THEME_TOKENS[mode];
     const mui = createTheme({ palette: { mode, primary: { main: primary }, secondary: { main: secondary } } }).palette;
-    expect(web.primary).toEqual(mui.primary);
-    expect(web.secondary).toEqual(mui.secondary);
+    // `hover` is this package's own shade beside MUI's four.
+    expect(web.primary).toMatchObject(mui.primary);
+    expect(web.secondary).toMatchObject(mui.secondary);
   });
 });
 
@@ -69,5 +70,78 @@ describe('createAppTheme({ contrast })', () => {
   it('leaves the anchors it supplies itself as MUI declares them', () => {
     expect(createAppTheme('light').palette.warning.main).toBe('#ed6c02');
     expect(createAppTheme('light').palette.warning.contrastText).toBe('#fff');
+  });
+});
+
+/** A role is text on the page too, so the page decides whether the fill or the ink moves. */
+describe('the page the host paints decides the pair', () => {
+  const inkOf = (options: Parameters<typeof createAppTheme>[1]): string => createAppTheme('light', options).palette.secondary.contrastText;
+  const DARK_INK = 'rgba(0, 0, 0, 0.87)';
+
+  it('keeps white on the default page and turns the ink on a dark one, stated as background or as surface', () => {
+    expect(inkOf({})).toBe('#fff');
+    expect(inkOf({ background: { light: { default: '#121212', paper: '#1e1e1e' } } })).toBe(DARK_INK);
+    expect(inkOf({ surface: { light: '#121212' } })).toBe(DARK_INK);
+  });
+
+  it('reads a stated semantic on the same page', () => {
+    const errorInk = (surface: string): string =>
+      createAppTheme('light', { surface: { light: surface }, semantics: { light: { error: '#8B5CF6' } } }).palette.error.contrastText;
+    expect(errorInk('#FFFFFF')).toBe('#fff');
+    expect(errorInk('#121212')).toBe(DARK_INK);
+  });
+});
+
+/** The unrounded WCAG ratio of `ink` laid over `fill`; `contrastRatio` reads opaque hex only, and MUI's dark ink is neither. */
+const seen = (ink: string, fill: string): number => {
+  const rgba = (color: string): number[] =>
+    color.startsWith('#')
+      ? (color.length === 4 ? [...color.slice(1)].map((c) => c + c) : (color.slice(1).match(/../g) ?? [])).map((c) => parseInt(c, 16))
+      : (color.match(/[\d.]+/g) ?? []).map(Number);
+  const [top, under] = [rgba(ink), rgba(fill)];
+  const alpha = top[3] ?? 1;
+  const luminance = (rgb: number[]): number =>
+    rgb.reduce((sum, v, i) => sum + (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4) * ([0.2126, 0.7152, 0.0722][i] ?? 0), 0);
+  const [a, b] = [[0, 1, 2].map((i) => (top[i] ?? 0) * alpha + (under[i] ?? 0) * (1 - alpha)), under.slice(0, 3)].map(luminance) as [number, number];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+/**
+ * THE HOVERED FILL HOLDS TOO (FUT-8028). A dark tenant brand carries MUI's dark
+ * ink on `main` and a `dark` shade 30% deeper, where that ink read 2.7:1.
+ */
+describe.each([
+  ['without density', {}],
+  ['with density', { density: 'compact', densityTheme: densityThemeOptions }],
+] as const)('the hover fill, %s', (_name, density) => {
+  const TENANTS = ['#1565C0', '#D42B1F', '#0E9F6E', '#7ED957', '#6366F1', '#808080'];
+
+  it.each(MODES)('holds the declared ratio under the ink of a %s tenant', (mode) => {
+    for (const primary of TENANTS) {
+      for (const text of [4.5, 7]) {
+        const { palette } = createAppTheme(mode, { ...density, override: { primary }, contrast: { text } });
+        expect(seen(palette.primary.contrastText, palette.primary.hover ?? ''), `${primary} at ${text}`).toBeGreaterThanOrEqual(text);
+        expect(palette.primary.hover).not.toBe(palette.primary.main);
+      }
+    }
+  });
+
+  it('declares contrast.text 7 on the theme and holds the default roles at it', () => {
+    const theme = createAppTheme('light', { ...density, contrast: { text: 7 } });
+    expect(themeContrast(theme).text).toBe(7);
+    for (const role of [theme.palette.primary, theme.palette.secondary]) {
+      expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(7);
+      expect(seen(role.contrastText, themeHoverFill(theme, role))).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('puts MUI\'s own solids on it, under what the host states for them', () => {
+    const own = { props: { variant: 'text' as const }, style: { opacity: 0.9 } };
+    const { components } = createAppTheme('light', { ...density, components: { MuiButton: { variants: [own], defaultProps: { disableRipple: true } } } });
+    for (const name of ['MuiButton', 'MuiFab', 'MuiChip', 'MuiPaginationItem'] as const) {
+      expect(components?.[name]?.variants?.length, name).toBeGreaterThan(0);
+    }
+    expect(components?.MuiButton?.variants?.at(-1)).toEqual(own);
+    expect(components?.MuiButton?.defaultProps).toEqual({ disableRipple: true });
   });
 });

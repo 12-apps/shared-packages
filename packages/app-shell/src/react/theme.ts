@@ -4,6 +4,7 @@ import {
   DEFAULT_FIELD_RADIUS,
   fieldHeightOverrides,
   fieldOverrides,
+  hoverFillOverrides,
   mergeMuiComponents,
   paletteRole,
   resolveContrast,
@@ -94,9 +95,9 @@ function brandRole(
   min: number,
 ): UiPaletteColor {
   const hex = brandHex(seed);
-  if (!hex) return paletteRole(fallback, min);
+  if (!hex) return paletteRole(fallback, min, surface);
   // The page floor follows a stricter theme and never goes under AA for a looser one.
-  return paletteRole({ main: readableInk(hex, surface, Math.max(MIN_TEXT_CONTRAST, min)), light: hex }, min);
+  return paletteRole({ main: readableInk(hex, surface, Math.max(MIN_TEXT_CONTRAST, min)), light: hex }, min, surface);
 }
 
 /** MUI's default semantic hexes, restated so they can be reasoned about. */
@@ -152,10 +153,11 @@ function semantics(
   brand: string | null | undefined,
   stated: SemanticTokens | undefined,
   min: number,
+  surface: string,
 ): SemanticRoles {
   const role = (key: keyof typeof SEMANTIC_ANCHORS): SemanticRole => {
     const own = stated?.[key];
-    return own ? paletteRole(own, min) : { main: separateFromBrand(SEMANTIC_ANCHORS[key], brand) };
+    return own ? paletteRole(own, min, surface) : { main: separateFromBrand(SEMANTIC_ANCHORS[key], brand) };
   };
   return {
     success: role('success'),
@@ -228,7 +230,7 @@ function statedGrounds(
 /**
  * The palette half, resolved: host tokens or the platform's, the grounds the host
  * paints, its own meanings where it stated any, and the tenant seed corrected
- * against whichever surface applies.
+ * against whichever surface applies; every role reads on it.
  *
  * Its own function because the theme has two halves and only one of them is this.
  * It is also assembled from four named pieces rather than written out, and that
@@ -248,12 +250,13 @@ function themePalette(
   const background = options.background?.[mode];
   const { override } = options;
   const { text } = resolveContrast(options.contrast);
+  const surface = readingSurface(mode, options, background);
 
   return {
     mode,
-    ...brandRoles(override, tokens, readingSurface(mode, options, background), text),
+    ...brandRoles(override, tokens, surface, text),
     // The EFFECTIVE primary, not just the tenant's — see {@link semantics}.
-    ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode], text),
+    ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode], text, surface),
     ...statedGrounds(background, options.divider?.[mode]),
   };
 }
@@ -341,6 +344,7 @@ function densityAppTheme(
     ...densityOptions,
     fieldHeight: height,
     components: mergeMuiComponents(
+      hoverFillOverrides() as MergeableComponents,
       densityOptions.components ?? {},
       ...(explicitDiffers ? [fieldHeightOverrides(height)] : []),
       (options.components ?? {}) as MergeableComponents,
@@ -382,6 +386,10 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
     fieldRadius,
     fieldHeight,
     // The field corner and height first, the host's own overrides over them.
-    components: { ...fieldOverrides(fieldRadius, fieldHeight), ...options.components },
+    // MUI's own solids hover on the palette's `hover` under both.
+    components: mergeMuiComponents(hoverFillOverrides() as MergeableComponents, {
+      ...fieldOverrides(fieldRadius, fieldHeight),
+      ...options.components,
+    } as MergeableComponents),
   });
 }
