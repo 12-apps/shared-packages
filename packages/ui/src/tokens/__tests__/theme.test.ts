@@ -13,6 +13,7 @@ import {
 import { getContrastRatio } from '../color';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx, fieldHeightRem, resolveFieldHeight } from '../field-height.core';
 import { DEFAULT_FIELD_RADIUS } from '../field-radius.core';
+import { shades } from './measure';
 
 /**
  * The theme's whole purpose is to hand the native renderer the palette MUI
@@ -35,13 +36,13 @@ describe('createUiTheme derives the palette MUI derives', () => {
     }).palette;
 
     it('brand slots, with MUI shades derived from the seed', () => {
-      expect(ui.palette.primary).toEqual({
+      expect(shades(ui.palette.primary)).toEqual({
         main: mui.primary.main,
         light: mui.primary.light,
         dark: mui.primary.dark,
         contrastText: mui.primary.contrastText,
       });
-      expect(ui.palette.secondary).toEqual({
+      expect(shades(ui.palette.secondary)).toEqual({
         main: mui.secondary.main,
         light: mui.secondary.light,
         dark: mui.secondary.dark,
@@ -56,10 +57,10 @@ describe('createUiTheme derives the palette MUI derives', () => {
         dark: slot.dark,
         contrastText: slot.contrastText,
       });
-      expect(ui.palette.success).toEqual(pick(mui.success));
-      expect(ui.palette.warning).toEqual(pick(mui.warning));
-      expect(ui.palette.info).toEqual(pick(mui.info));
-      expect(ui.palette.danger).toEqual(pick(mui.error));
+      expect(shades(ui.palette.success)).toEqual(pick(mui.success));
+      expect(shades(ui.palette.warning)).toEqual(pick(mui.warning));
+      expect(shades(ui.palette.info)).toEqual(pick(mui.info));
+      expect(shades(ui.palette.danger)).toEqual(pick(mui.error));
     });
 
     it('text, surfaces, divider and action tints', () => {

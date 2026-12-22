@@ -41,6 +41,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
+import { solidHover } from '../../../tokens/hover-fill';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
@@ -84,7 +85,7 @@ function solidPaint(palette: UiPaletteColor, min: number): Paint {
   const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTES, undefined, min);
   return {
     container: { backgroundColor: fill },
-    pressed: { backgroundColor: fillUnderInk(palette.dark, ink, ABSOLUTES, min) },
+    pressed: { backgroundColor: solidHover(palette, { ink, fill }, min) },
     label: { color: ink },
   };
 }

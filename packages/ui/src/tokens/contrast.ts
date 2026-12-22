@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+import { hoverFill, type HoverRole } from './hover-fill';
 
 /**
  * CONTRAST ON THE WEB: the MUI theme channel and its reader. The option and
@@ -18,7 +19,18 @@ declare module '@mui/material/styles' {
     /** The contrast this theme declares. Read it with `@12-apps/ui/tokens`' `themeContrast`. */
     contrast?: UiContrastOptions;
   }
+  interface PaletteColor {
+    /** The fill of a hovered solid under `contrastText`. Read it with `@12-apps/ui/tokens`' `hoverFill`. */
+    hover?: string;
+  }
+  interface SimplePaletteColorOptions {
+    /** The fill of a hovered solid under `contrastText`; computed at `contrast.text` when left out. */
+    hover?: string;
+  }
 }
 
 /** The theme's contrast, resolved: a bare MUI theme declares none and gets the defaults. */
 export const themeContrast = (theme: Theme): UiContrast => resolveContrast(theme.contrast);
+
+/** {@link hoverFill} at the ratio `theme` declares: the fill a hovered solid of `role` paints. */
+export const themeHoverFill = (theme: Theme, role: HoverRole): string => hoverFill(role, themeContrast(theme).text);

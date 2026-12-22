@@ -9,7 +9,8 @@
  */
 import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
-import { inkOver } from './ink-over';
+import { exactRatio } from './exact-luminance';
+import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY } from './ink-over';
 import type { InkChoices } from './ink-over';
 
 const STEP = 0.04;
@@ -44,8 +45,34 @@ export const inkOn = (ink: string, surface: string): string => {
   }
 };
 
-/** WCAG ratio of two colours, a translucent one composited over the other (the ink sits on the fill). */
-const seenRatio = (a: string, b: string): number => getContrastRatio(inkOn(a, b), inkOn(b, a));
+/**
+ * Whether `color` lets what is under it through. Such a FILL has no ratio of its
+ * own (it depends on a ground this module cannot see), so it is kept as typed:
+ * measuring the ink over the bare fill walked a half-transparent seed to black.
+ */
+export const isTranslucent = (color: string): boolean => {
+  try {
+    return (rgbaValues(color)[3] ?? 1) < 1;
+  } catch {
+    return false;
+  }
+};
+
+/** `color`'s channels over `ground`, not rounded to whole channels: a rounded blend reads 4.49 as 4.51. */
+const seenOver = (color: string, ground: string): number[] => {
+  const [top, under] = [rgbaValues(color), rgbaValues(ground)];
+  const alpha = top[3] ?? 1;
+  return [0, 1, 2].map((i) => (top[i] ?? 0) * alpha + (under[i] ?? 0) * (1 - alpha));
+};
+
+/**
+ * WCAG ratio of two colours, a translucent one composited over the other (the
+ * ink sits on the fill). The LOWER of two readings: the unrounded one, so no
+ * result is under what the theme declares, and MUI's rounded one, so a host that
+ * measures with `getContrastRatio` agrees.
+ */
+const seenRatio = (a: string, b: string): number =>
+  Math.min(exactRatio(seenOver(a, b), seenOver(b, a)), getContrastRatio(inkOn(a, b), inkOn(b, a)));
 
 /** The lowest ratio `color` makes with any of `against`; an unparseable colour (`var(--x)`) counts as passing. */
 const worstRatio = (color: string, against: readonly string[], min: number): number => {
@@ -55,6 +82,9 @@ const worstRatio = (color: string, against: readonly string[], min: number): num
     return min;
   }
 };
+
+/** Whether `ink` reads on `fill` at `min`. */
+export const holdsAt = (fill: string, ink: string, min: number): boolean => worstRatio(ink, [fill], min) >= min;
 
 /**
  * THE HOVER OF A BUTTON KEEPS ITS PAIRS AT AA (FUT-6356).
@@ -96,9 +126,12 @@ export function holdContrast(
   return best;
 }
 
-/** The fill a hovered or pressed button paints under its label: `fill`, stepped until `ink` reads on it at AA. */
+/**
+ * The fill a hovered or pressed button paints under its label: `fill`, stepped
+ * until `ink` reads on it at AA. A translucent fill is kept ({@link isTranslucent}).
+ */
 export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes, min = DEFAULT_CONTRAST.text): string =>
-  holdContrast(fill, [ink], min, absolutes);
+  isTranslucent(fill) ? fill : holdContrast(fill, [ink], min, absolutes);
 
 /**
  * A SOLID BUTTON'S LABEL MAKES AA AT REST, NOT ONLY HOVERED (FUT-4894).
@@ -111,6 +144,7 @@ export const fillUnderInk = (fill: string, ink: string, absolutes: Absolutes, mi
  * returned untouched, so a palette that passed moves nothing. Otherwise the
  * ink is chosen by contrast ({@link inkOver}: the other ink only for a material
  * gain) and the fill is stepped under it until the pair holds, keeping the hue.
+ * A translucent fill keeps its pair ({@link isTranslucent}).
  * `inks` defaults to MUI's pair, as `inkOver`'s does; the web passes its theme's.
  */
 export function solidAtRest(
@@ -120,10 +154,48 @@ export function solidAtRest(
   inks?: InkChoices,
   min = DEFAULT_CONTRAST.text,
 ): { ink: string; fill: string } {
-  if (worstRatio(incumbent, [fill], min) >= min) return { ink: incumbent, fill };
+  if (isTranslucent(fill) || holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
   const ink = inkOver([fill], incumbent, inks);
   return { ink, fill: fillUnderInk(fill, ink, absolutes, min) };
 }
+
+/**
+ * THE REST PAIR OF A PALETTE ROLE, WHOSE FILL IS ALSO INK ON THE PAGE (FUT-8028).
+ *
+ * A solid button's fill is only ever under a label, so {@link solidAtRest} may
+ * take it either way. A role's `main` is a tab's label and a chip's outline too,
+ * so a step that saves the label must not sink the colour into the page. The
+ * order, for a pair that misses `min`:
+ *
+ * 1. the incumbent ink, on the first step of the fill that holds `min` and that
+ *    the page still reads ({@link readsOnPage});
+ * 2. the other ink, on the same terms;
+ * 3. neither (a mid-grey page): {@link solidAtRest}, the better ink and the best step.
+ *
+ * On a light page white stays and the fill darkens a little. On a dark one a
+ * fill that carries white at 4.5:1 no longer reads on the page, so the ink turns
+ * dark and the fill stays. `page` is the theme's own ground; with none, or one
+ * this cannot parse, every step reads.
+ */
+export function roleAtRest(
+  fill: string,
+  incumbent: string,
+  absolutes: Absolutes,
+  min = DEFAULT_CONTRAST.text,
+  page?: string,
+): { ink: string; fill: string } {
+  if (isTranslucent(fill) || holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
+  const other = incumbent === LIGHT_TEXT_PRIMARY ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY;
+  for (const ink of [incumbent, other]) {
+    const held = fillUnderInk(fill, ink, absolutes, min);
+    if (holdsAt(held, ink, min) && readsOnPage(held, fill, page, min)) return { ink, fill: held };
+  }
+  return solidAtRest(fill, incumbent, absolutes, undefined, min);
+}
+
+/** Whether `held` reads on `page` at `min` or, where `fill` never did, no lower than `fill`. */
+const readsOnPage = (held: string, fill: string, page: string | undefined, min: number): boolean =>
+  page === undefined || holdsAt(page, held, Math.min(min, worstRatio(fill, [page], min)));
 
 /** Each gradient stop stepped until `ink` reads on it at AA; a stop that already holds is kept (FUT-4894). */
 export const stopsUnderInk = (

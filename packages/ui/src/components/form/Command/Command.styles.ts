@@ -2,7 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { CommandProps } from './Command.types';
-import { accentFor, rem } from '../../../tokens/scales';
+import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
 
 type CommandVariant = NonNullable<CommandProps['variant']>;
 type CommandColor = NonNullable<CommandProps['color']>;
@@ -55,7 +55,7 @@ const surfaceStyles = (
       };
     case 'gradient':
       return {
-        background: `linear-gradient(135deg, ${accentFor(theme, color).main}, ${accentFor(theme, color).dark})`,
+        background: `linear-gradient(135deg, ${accentFor(theme, color).main}, ${themeHoverFill(theme, accentFor(theme, color))})`,
         color: accentFor(theme, color).contrastText,
       };
     case 'elevated':

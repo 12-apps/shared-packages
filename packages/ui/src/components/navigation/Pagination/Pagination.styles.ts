@@ -1,5 +1,6 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { themeHoverFill } from '../../../tokens/contrast';
 import { rem, rems } from '../../../tokens/relative';
 
 const ITEM_SIZE_STYLES: Record<string, (theme: Theme) => CSSObject> = {
@@ -28,7 +29,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         color: theme.palette.primary.contrastText,
         boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(theme.palette.primary.main, 0.3)}`,
         '&:hover': {
-          backgroundColor: theme.palette.primary.dark,
+          backgroundColor: themeHoverFill(theme, theme.palette.primary),
           transform: `translateY(${rem(theme, -2)})` } } }),
   rounded: (theme, customSize) => ({
       borderRadius: '50%',
@@ -44,7 +45,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         transform: 'scale(1.05)',
         boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(theme.palette.primary.main, 0.3)}`,
         '&:hover': {
-          backgroundColor: theme.palette.primary.dark,
+          backgroundColor: themeHoverFill(theme, theme.palette.primary),
           transform: 'scale(1.15)' } } }),
   dots: (theme, customSize) => ({
       borderRadius: '50%',
@@ -60,7 +61,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         backgroundColor: theme.palette.primary.main,
         transform: 'scale(1.2)',
         '&:hover': {
-          backgroundColor: theme.palette.primary.dark,
+          backgroundColor: themeHoverFill(theme, theme.palette.primary),
           transform: 'scale(1.4)' } },
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),

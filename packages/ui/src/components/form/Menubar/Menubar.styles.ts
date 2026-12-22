@@ -2,7 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { MenubarProps } from './Menubar.types';
-import { accentFor, rem } from '../../../tokens/scales';
+import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
 
 type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
@@ -62,7 +62,7 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
     const accent = accentFor(theme, color === 'neutral' ? 'primary' : color);
     return {
       background: gradient
-        ? `linear-gradient(135deg, ${accent.light}, ${accent.dark})`
+        ? `linear-gradient(135deg, ${accent.light}, ${themeHoverFill(theme, accent)})`
         : accent.main,
       color: accent.contrastText,
     };

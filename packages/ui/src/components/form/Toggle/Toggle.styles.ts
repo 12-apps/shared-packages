@@ -1,6 +1,7 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
+import { themeHoverFill } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
@@ -22,6 +23,7 @@ interface TogglePalette {
   dark: string;
   light: string;
   contrastText: string;
+  hover?: string;
 }
 
 const neutralPalette = (theme: Theme): TogglePalette => controlNeutral(theme);
@@ -54,6 +56,7 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
     dark: shade(palette, 'dark', fallback),
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
+    hover: palette?.hover,
   };
 };
 
@@ -138,7 +141,7 @@ export const baseStyles = (
     },
 
     '&:hover': {
-      backgroundColor: colorPalette.dark,
+      backgroundColor: themeHoverFill(theme, colorPalette),
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(colorPalette.main, 0.4)}`,
     },
@@ -206,7 +209,7 @@ export const effectStyles = (
 
   ...(gradient && {
     '&.Mui-selected': {
-      background: `linear-gradient(135deg, ${colorPalette.light}, ${colorPalette.main}, ${colorPalette.dark})`,
+      background: `linear-gradient(135deg, ${colorPalette.light}, ${colorPalette.main}, ${themeHoverFill(theme, colorPalette)})`,
       backgroundSize: '200% 200%',
       animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
       border: 'none',

@@ -1,6 +1,7 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
-import { solidAtRest } from './hold-contrast';
+import { roleAtRest } from './hold-contrast';
+import { hoverFill, hoverUnderInk } from './hover-fill';
 import { contrastText } from './ink-over';
 import type { UiPaletteColor, UiPaletteSeed } from './theme';
 
@@ -31,6 +32,7 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
     light: partial.light ?? lighten(main, TONAL_OFFSET),
     dark: partial.dark ?? darken(main, TONAL_OFFSET * 1.5),
     contrastText: partial.contrastText ?? contrastText(main),
+    ...(partial.hover ? { hover: partial.hover } : {}),
   };
 }
 
@@ -40,13 +42,24 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
  *
  * MUI takes white wherever white clears 3:1 and never moves the fill, so the
  * default light primary read 4.47:1. A pair that already makes `min` is
- * returned byte for byte. A seed that states its `contrastText` has decided
- * the pair itself and is kept as given. `light` and `dark` derive from the
- * SEED, not from the held fill, so a hover or a border built on them stays.
+ * returned byte for byte; else the fill moves before the ink does, for as long as
+ * it reads on `page`, the theme's own ground ({@link roleAtRest}). A seed that states its `contrastText` has decided
+ * the pair itself and is kept as given, and a translucent seed as typed. `light`
+ * and `dark` derive from the SEED, not from the held fill, so a text or a border
+ * built on them stays; `hover` is the shade a hovered fill paints under the ink.
  */
-export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text): UiPaletteColor {
+export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text, page?: string): UiPaletteColor {
   const role = augmentColor(seed);
-  if (typeof seed !== 'string' && seed.contrastText) return role;
-  const { ink, fill } = solidAtRest(role.main, role.contrastText, ABSOLUTES, undefined, min);
-  return { ...role, main: fill, contrastText: ink };
+  if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min);
+  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTES, min, page);
+  const held = { ...role, main: fill, contrastText: ink };
+  // A fill that did not move keeps its `dark`; one that did may have landed on it.
+  if (fill === role.main) return withHover(held, min);
+  return { ...held, hover: role.hover ?? hoverUnderInk(fill, role.dark, ink, min) };
 }
+
+/** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
+export const withHover = (role: UiPaletteColor, min: number = DEFAULT_CONTRAST.text): UiPaletteColor => ({
+  ...role,
+  hover: hoverFill(role, min),
+});

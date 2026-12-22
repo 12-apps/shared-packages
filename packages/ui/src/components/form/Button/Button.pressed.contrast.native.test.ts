@@ -7,6 +7,7 @@
  */
 import { describe, expect, it } from 'vitest';
 
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from './Button.hover';
@@ -48,5 +49,28 @@ describe.each(THEMES)('pressed native Button, %s theme', (_name, theme) => {
     const edge = String(paint.pressed.borderColor);
     expect(getContrastRatio(edge, paper)).toBeGreaterThanOrEqual(3);
     expect(getContrastRatio(edge, washed)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/** At the default ratios a paint that forgot to read the theme looks the same; these declare others (FUT-8028). */
+describe.each(['light', 'dark'] as const)('pressed native Button under a theme that declares its contrast, %s', (mode) => {
+  it.each(COLORS)('%s: the outline border holds contrast.nonText 6 on the paper', (color) => {
+    const theme = createUiTheme({ mode, contrast: { nonText: 6 } });
+    const paint = paintFor(theme, 'outline', color, buttonPalette(theme, color), false);
+    const edge = String(paint.pressed.borderColor);
+    // A neutral outline borders in the theme's secondary text, no colour of its own to hold.
+    if (color === 'neutral') expect(edge).toBe(theme.palette.text.secondary);
+    else expect(exactSeen(edge, theme.palette.background.paper)).toBeGreaterThanOrEqual(5.99);
+  });
+
+  it.each(COLORS)('%s: solid and gradient hold contrast.text 7, at rest and pressed', (color) => {
+    const theme = createUiTheme({ mode, contrast: { text: 7 } });
+    for (const variant of ['solid', 'gradient'] as const) {
+      const paint = paintFor(theme, variant, color, buttonPalette(theme, color), false);
+      const label = String((paint.label as { color: string }).color);
+      for (const fill of [paint.container.backgroundColor, paint.pressed.backgroundColor]) {
+        expect(exactSeen(label, String(fill)), variant).toBeGreaterThanOrEqual(7);
+      }
+    }
   });
 });

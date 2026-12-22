@@ -1,0 +1,157 @@
+/**
+ * THE FILL UNDER THE INK OF A HOVERED OR PRESSED SOLID (FUT-8028).
+ *
+ * `dark` is text and border on the page and stays; `hover` is the fill, and it
+ * holds the ratio the theme declares for every role, seed and mode.
+ */
+import { createTheme } from '@mui/material/styles/index.js';
+import { describe, expect, it } from 'vitest';
+
+import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
+import { themeHoverFill } from '../contrast';
+import { hoverFill, hoverUnderInk, solidHover } from '../hover-fill';
+import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
+import { channelShift, exactSeen } from './measure';
+
+const MODES: UiThemeMode[] = ['light', 'dark'];
+const RATIOS = [3, 4.5, 7];
+const DARK_INK = 'rgba(0, 0, 0, 0.87)';
+
+/** A 6 x 6 x 6 cube, and seeds MUI's rounded luminance passed under the ratio. */
+const STEPS = [0, 51, 102, 153, 204, 255];
+const CUBE = STEPS.flatMap((r) => STEPS.flatMap((g) => STEPS.map((b) => `rgb(${r}, ${g}, ${b})`)));
+const ROUNDED = ['#008769', '#1e875a', '#3c78c3', '#966987', '#e13c2d', '#87871e', '#f05af0', '#87e196', '#ff782d'];
+const SEEDS = [...CUBE, ...ROUNDED];
+
+describe.each(RATIOS)('a seeded role at contrast.text %s', (text) => {
+  const roles = SEEDS.map((seed) => ({ seed, role: paletteRole(seed, text) }));
+
+  it('is never under it, unrounded, at rest or hovered', () => {
+    const under = roles.filter(
+      ({ role }) =>
+        exactSeen(role.contrastText, role.main) < text || exactSeen(role.contrastText, String(role.hover)) < text,
+    );
+    expect(under).toEqual([]);
+  });
+
+  it('shows a hover other than its rest', () => {
+    // A seed next to black has nowhere darker to go and white already holds: MUI's own `dark`, as before.
+    const still = roles.filter(({ seed, role }) => seed !== 'rgb(0, 0, 0)' && channelShift(role.main, String(role.hover)) < 8);
+    expect(still).toEqual([]);
+  });
+
+  it('keeps `dark` as the text and border shade, whatever the fill does', () => {
+    for (const { seed, role } of roles) expect(role.dark).toBe(augmentColor(seed).dark);
+  });
+
+  it('hovers on `dark` where that already holds under an ink that did not move', () => {
+    const kept = roles.filter(({ role, seed }) => {
+      const raw = augmentColor(seed);
+      return role.main === raw.main && role.contrastText === raw.contrastText && exactSeen(raw.contrastText, raw.dark) >= text + 0.05;
+    });
+    expect(kept.length).toBeGreaterThan(20);
+    for (const { role } of kept) expect(role.hover).toBe(role.dark);
+  });
+});
+
+describe.each(MODES)('the default %s theme', (mode) => {
+  it.each(RATIOS)('its two brand roles hold a hover that shows at %s', (text) => {
+    const { palette } = createUiTheme({ mode, contrast: { text } });
+    for (const role of [palette.primary, palette.secondary]) {
+      expect(exactSeen(role.contrastText, String(role.hover))).toBeGreaterThanOrEqual(text);
+      expect(channelShift(role.main, String(role.hover))).toBeGreaterThanOrEqual(8);
+    }
+  });
+
+  it.each(RATIOS)('its stock semantic roles too, their `main` and `dark` as declared, at %s', (text) => {
+    const { palette } = createUiTheme({ mode, contrast: { text } });
+    for (const key of ['success', 'warning', 'info', 'danger', 'neutral'] as const) {
+      expect(exactSeen(palette[key].contrastText, String(palette[key].hover))).toBeGreaterThanOrEqual(text);
+    }
+  });
+});
+
+describe('a translucent seed', () => {
+  describe.each(MODES)('%s', (mode) => {
+    it.each(['rgba(99,102,241,0.5)', 'rgba(99, 102, 241, 0.6)', '#6366F180'])('%s stays as typed, at rest and hovered', (seed) => {
+      for (const text of RATIOS) {
+        const { primary } = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } }).palette;
+        const raw = augmentColor(seed);
+        expect(primary).toEqual({ ...raw, hover: raw.dark });
+        expect(exactSeen('#000', primary.main.replace('0.5)', '1)'))).toBeGreaterThan(1.5);
+      }
+    });
+  });
+});
+
+describe('a role with no `hover`', () => {
+  it('a bare MUI theme: each role paints a defined fill that holds under its ink', () => {
+    for (const mode of MODES) {
+      const { palette } = createTheme({ palette: { mode, primary: { main: '#0E9F6E', contrastText: DARK_INK } } });
+      for (const role of [palette.primary, palette.secondary, palette.success, palette.warning, palette.info, palette.error]) {
+        expect(role.hover).toBeUndefined();
+        const fill = themeHoverFill(createTheme({ palette: { mode } }), role);
+        expect(fill).toMatch(/^(#|rgb)/);
+        expect(exactSeen(role.contrastText, fill)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it('a palette stated by hand: `dark` where it holds, computed where it does not', () => {
+    const holds = { main: '#1565C0', dark: '#0D47A1', contrastText: '#fff' };
+    expect(hoverFill(holds)).toBe('#0D47A1');
+    const fails = { main: '#0E9F6E', dark: '#0A6F4D', contrastText: DARK_INK };
+    expect(hoverFill(fails)).not.toBe('#0A6F4D');
+    expect(exactSeen(DARK_INK, hoverFill(fails))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('reads the ratio its theme declares', () => {
+    const role = { main: '#5B57E0', dark: '#3F3D9C', contrastText: '#fff' };
+    const strict = { ...role, dark: '#5552d0' };
+    expect(themeHoverFill(createTheme(), strict)).toBe('#5552d0');
+    expect(exactSeen('#fff', themeHoverFill(createTheme({ contrast: { text: 7 } }), strict))).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe('a `hover` the host states', () => {
+  const seed = { main: '#6366F1', hover: '#123456' };
+
+  it('is kept, as a stated `contrastText` is', () => {
+    expect(paletteRole(seed).hover).toBe('#123456');
+    expect(paletteRole({ ...seed, contrastText: '#fff' }, 7).hover).toBe('#123456');
+    const ui = createUiTheme({ palette: { primary: seed, success: seed } });
+    expect([ui.palette.primary.hover, ui.palette.success.hover]).toEqual(['#123456', '#123456']);
+  });
+
+  it('crosses the MUI bridge both ways, on the one `hover` MUI palettes and `UiPaletteColor` share', () => {
+    const mui = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: seed } })));
+    // No cast on either side: the augmentation in `tokens/contrast` types it.
+    const web: string | undefined = mui.palette.primary.hover;
+    const native: string | undefined = uiThemeFromMui(mui).palette.primary.hover;
+    expect([web, native]).toEqual(['#123456', '#123456']);
+    expect(createTheme({ palette: { primary: seed } }).palette.primary.hover).toBe('#123456');
+  });
+});
+
+describe('solidHover', () => {
+  it('is the role\'s own `hover` for the pair the role paints', () => {
+    const role = createUiTheme().palette.secondary;
+    expect(solidHover(role, { ink: role.contrastText, fill: role.main })).toBe(role.hover);
+  });
+
+  it('is computed for a pair the button had to hold itself, and shows', () => {
+    const role = { main: '#0E9F6E', dark: '#0A6F4D', contrastText: '#fff' };
+    const rest = { ink: DARK_INK, fill: '#0E9F6E' };
+    for (const text of [4.5, 6]) {
+      expect(exactSeen(DARK_INK, solidHover(role, rest, text))).toBeGreaterThanOrEqual(text);
+      expect(channelShift(rest.fill, solidHover(role, rest, text))).toBeGreaterThanOrEqual(8);
+    }
+  });
+});
+
+it('hoverUnderInk steps off the rest fill where the held shade lands on it', () => {
+  // White at 7 on a fill just over it: `dark`, held, would be the same colour again.
+  const fill = hoverUnderInk('rgb(71, 73, 173)', 'rgb(72, 74, 174)', '#fff', 7);
+  expect(exactSeen('#fff', fill)).toBeGreaterThanOrEqual(7);
+  expect(channelShift('rgb(71, 73, 173)', fill)).toBeGreaterThanOrEqual(8);
+});

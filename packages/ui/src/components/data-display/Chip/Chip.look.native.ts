@@ -20,6 +20,7 @@ import {
   type ChipSizeMetrics,
 } from './Chip.metrics';
 import { alpha, darken } from '../../../tokens/color';
+import { hoverFill } from '../../../tokens/hover-fill';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
@@ -52,7 +53,7 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   const accent = theme.palette[color];
   return {
     container: { backgroundColor: accent.main },
-    pressed: { backgroundColor: accent.dark },
+    pressed: { backgroundColor: hoverFill(accent, theme.contrast.text) },
     label: { color: accent.contrastText },
     deleteColor: alpha(accent.contrastText, DELETE_ICON_ON_COLOR_ALPHA),
   };

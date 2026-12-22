@@ -1,4 +1,5 @@
 import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
+import { exactRatio, type Rgb } from '../../../tokens/exact-luminance';
 import { rgbaValues } from '../../../tokens/hold-contrast';
 
 // The walk moved to `tokens/` (FUT-8028); this path keeps every name it had.
@@ -20,24 +21,6 @@ export const BOUNDARY_MIN_CONTRAST = DEFAULT_CONTRAST.nonText;
 
 /** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds. */
 const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6];
-
-type Rgb = readonly number[];
-
-/** WCAG 2.1 relative luminance of r, g, b (0-255), unrounded: MUI's `getLuminance` rounds to 3 decimals. */
-const exactLuminance = (rgb: Rgb): number => {
-  const linear = (channel: number): number => {
-    const c = channel / 255;
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  };
-  const [r = 0, g = 0, b = 0] = rgb;
-  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-};
-
-/** The WCAG ratio of two painted colours, unrounded, so a pair at 4.49 is not read as 4.5. */
-const exactRatio = (a: Rgb, b: Rgb): number => {
-  const [light, dark] = [exactLuminance(a), exactLuminance(b)].sort((x, y) => y - x);
-  return ((light ?? 0) + 0.05) / ((dark ?? 0) + 0.05);
-};
 
 /**
  * `color` as CSS `brightness(factor)` paints it: r, g and b multiplied, capped

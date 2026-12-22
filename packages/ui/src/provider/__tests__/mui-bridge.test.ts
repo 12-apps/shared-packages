@@ -20,7 +20,9 @@ describe('the MUI bridge', () => {
   it.each(['light', 'dark'] as const)('round-trips a %s UiTheme through createTheme', (mode) => {
     const ui = createUiTheme({ mode, palette: { primary: '#00897b' } });
     const back = uiThemeFromMui(createTheme(muiThemeOptionsFrom(ui)));
-    expect(comparable(back)).toEqual(comparable(ui));
+    // MUI has no `neutral` role: it is read off the grey ramp, where no `hover` is stated.
+    const { hover: _hover, ...neutral } = ui.palette.neutral;
+    expect(comparable(back)).toEqual({ ...comparable(ui), palette: { ...ui.palette, neutral } });
     expect(back.spacing(3)).toBe(ui.spacing(3));
   });
 

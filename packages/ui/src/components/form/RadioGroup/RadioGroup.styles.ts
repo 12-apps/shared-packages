@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { glowAnimation, rippleAnimation, scaleAnimation, slideAnimation } from './RadioGroup.animations';
 import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
+import { themeHoverFill } from '../../../tokens/contrast';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
@@ -21,6 +22,7 @@ interface ColorPalette {
   dark?: string;
   light?: string;
   contrastText?: string;
+  hover?: string;
 }
 
 /** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
@@ -61,8 +63,18 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
     dark: palette.dark || palette.main || primary.dark,
     light: palette.light || palette.main || primary.light,
     contrastText: palette.contrastText || absoluteInk(theme).white,
+    hover: palette.hover,
   };
 };
+
+/** The chosen button's hover fill, held under its ink. */
+const chosenHover = (theme: Theme, palette: ColorPalette): string =>
+  themeHoverFill(theme, {
+    main: palette.main,
+    dark: palette.dark || palette.main,
+    contrastText: palette.contrastText || absoluteInk(theme).white,
+    hover: palette.hover,
+  });
 
 type SizeKey = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -241,7 +253,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     },
     '&:hover': {
       borderColor: palette.main,
-      backgroundColor: selected ? palette.dark : alpha(palette.main, 0.1),
+      backgroundColor: selected ? chosenHover(theme, palette) : alpha(palette.main, 0.1),
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
     },
@@ -269,7 +281,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
     }),
     ...(gradient &&
       selected && {
-        background: `linear-gradient(135deg, ${palette.main}, ${palette.dark})`,
+        background: `linear-gradient(135deg, ${palette.main}, ${chosenHover(theme, palette)})`,
         border: 'none',
       }),
   };

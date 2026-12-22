@@ -17,7 +17,8 @@ import {
 import { alpha, blend } from '../../../tokens/color';
 import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
-import { fillUnderInk, holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
+import { holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
+import { hoverFill } from '../../../tokens/hover-fill';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
@@ -77,7 +78,7 @@ function tabBox(theme: UiTheme, args: TabsPaintArgs): ViewStyle {
 }
 
 function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { main, dark, contrastText } = theme.palette.primary;
+  const { main } = theme.palette.primary;
   const { y, blur, opacity } = PILL_TAB.shadow;
   const frame: ViewStyle = {
     borderRadius: theme.spacing(PILL_TAB.radius),
@@ -86,7 +87,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   if (!selected) return { ...frame, backgroundColor: pressed ? alpha(main, PILL_TAB.hoverWash) : 'transparent' };
   return {
     ...frame,
-    backgroundColor: pressed ? fillUnderInk(dark, contrastText, INK_ENDS, theme.contrast.text) : main,
+    backgroundColor: pressed ? hoverFill(theme.palette.primary, theme.contrast.text) : main,
     boxShadow: `0px ${y}px ${blur}px ${alpha(main, opacity)}`,
   };
 }

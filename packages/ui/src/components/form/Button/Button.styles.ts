@@ -62,6 +62,7 @@ export const getColorFromTheme = (theme: Theme, color: string): ColorPalette => 
     dark: shade(palette, 'dark', fallback),
     light: shade(palette, 'light', fallback),
     contrastText: palette?.contrastText || absoluteInk(theme).white,
+    hover: palette?.hover,
   };
 };
 

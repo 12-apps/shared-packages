@@ -1,5 +1,5 @@
 import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
-import { augmentColor, paletteRole } from './palette-role';
+import { augmentColor, paletteRole, withHover } from './palette-role';
 
 /*
   RE-EXPORTED rather than moved out of the public surface. These were published
@@ -61,8 +61,15 @@ export type UiThemeMode = 'light' | 'dark';
 export interface UiPaletteColor {
   main: string;
   light: string;
+  /** The shade read as text and as a border on the page. */
   dark: string;
   contrastText: string;
+  /**
+   * The fill of a hovered or pressed solid, held under `contrastText` at
+   * `contrast.text`. `createUiTheme` always sets it; read it with `hoverFill`,
+   * which computes it for a role stated without one.
+   */
+  hover?: string;
 }
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
@@ -280,7 +287,9 @@ const semantic = (
   key: 'success' | 'warning' | 'info' | 'danger',
   seed: UiPaletteSeed | undefined,
   min: number,
-): UiPaletteColor => (seed === undefined ? SEMANTIC_DEFAULTS[mode][key] : paletteRole(seed, min));
+  page: string,
+): UiPaletteColor =>
+  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min) : paletteRole(seed, min, page);
 
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
@@ -334,20 +343,21 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const brand = DEFAULT_BRAND[mode];
   const defaults = MODE_DEFAULTS[mode];
   const contrast = resolveContrast(options.contrast);
+  const background = { ...defaults.background, ...seeds.background };
   const density = resolveDensityFactor(options.density, options.densityFactors);
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
   const palette: UiPalette = {
     mode,
-    primary: paletteRole(seeds.primary ?? brand.primary, contrast.text),
-    secondary: paletteRole(seeds.secondary ?? brand.secondary, contrast.text),
-    success: semantic(mode, 'success', seeds.success, contrast.text),
-    warning: semantic(mode, 'warning', seeds.warning, contrast.text),
-    info: semantic(mode, 'info', seeds.info, contrast.text),
-    danger: semantic(mode, 'danger', seeds.danger, contrast.text),
-    neutral: NEUTRAL,
+    primary: paletteRole(seeds.primary ?? brand.primary, contrast.text, background.default),
+    secondary: paletteRole(seeds.secondary ?? brand.secondary, contrast.text, background.default),
+    success: semantic(mode, 'success', seeds.success, contrast.text, background.default),
+    warning: semantic(mode, 'warning', seeds.warning, contrast.text, background.default),
+    info: semantic(mode, 'info', seeds.info, contrast.text, background.default),
+    danger: semantic(mode, 'danger', seeds.danger, contrast.text, background.default),
+    neutral: withHover(NEUTRAL, contrast.text),
     text: defaults.text,
-    background: { ...defaults.background, ...seeds.background },
+    background,
     divider: defaults.divider,
     action: defaults.action,
     grey: GREY,

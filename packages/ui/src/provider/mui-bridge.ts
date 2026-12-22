@@ -18,6 +18,7 @@ import { densityFontSize, resolveDensityFactor } from '../tokens/density';
 import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import { fieldRadius } from '../tokens/field-radius';
+import { hoverFillOverrides } from '../tokens/hover-overrides';
 import { accentFor } from '../tokens/scales';
 import {
   FONT_WEIGHTS,
@@ -53,6 +54,7 @@ const slot = (color: PaletteColor): UiPaletteColor => ({
   light: color.light,
   dark: color.dark,
   contrastText: color.contrastText,
+  ...(color.hover ? { hover: color.hover } : {}),
 });
 
 function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
@@ -204,6 +206,7 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
       tableCellDensityOverrides(),
       paginationItemDensityOverrides(),
       sliderDensityOverrides(),
+      hoverFillOverrides(),
     ),
     spacing: ui.spacingUnit,
     density: ui.density,

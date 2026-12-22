@@ -16,6 +16,8 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
+import { themeContrast, themeHoverFill } from '../../../tokens/contrast';
+import { hoverUnderInk } from '../../../tokens/hover-fill';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
@@ -164,10 +166,14 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   }),
 };
 
-const cardGradient = (theme: Theme, dark: boolean): string =>
-  dark
-    ? `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
-    : `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`;
+/** The card writes in primary's ink, so the lifted secondary stop is held under that ink, not its own. */
+const cardGradient = (theme: Theme, lifted: boolean): string => {
+  const { primary, secondary } = theme.palette;
+  const [from, to] = lifted
+    ? [themeHoverFill(theme, primary), hoverUnderInk(secondary.main, secondary.dark, primary.contrastText, themeContrast(theme).text)]
+    : [primary.main, secondary.main];
+  return `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${from}, ${to})`;
+};
 
 // An unrecognised variant gets the shared base only — no interactive, glow or
 // pulse decoration, as before.

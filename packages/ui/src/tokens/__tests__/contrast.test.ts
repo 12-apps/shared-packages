@@ -10,6 +10,7 @@ import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { getContrastRatio } from '../color';
 import { DEFAULT_CONTRAST, resolveContrast, themeContrast } from '../contrast';
 import { augmentColor, createUiTheme, DEFAULT_BRAND, paletteRole, type UiThemeMode } from '../theme';
+import { shades } from './measure';
 
 const MODES: UiThemeMode[] = ['light', 'dark'];
 const DARK_INK = 'rgba(0, 0, 0, 0.87)';
@@ -67,27 +68,27 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
         expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(text);
         // A border or a hover built on the shades stays: they derive from the seed.
         expect({ light: role.light, dark: role.dark }).toEqual({ light: raw.light, dark: raw.dark });
-        if (seen(raw.contrastText, seed) >= text) expect(role).toEqual(raw);
+        if (seen(raw.contrastText, seed) >= text) expect(shades(role)).toEqual(raw);
       }
     });
   });
 
-  it('at text 3 paints every default exactly as before the option existed', () => {
+  it('at text 3 the brand roles of the palette are the seeds, as before the option existed', () => {
     const { palette } = createUiTheme({ mode, contrast: { text: 3 } });
-    expect(palette.primary).toEqual(augmentColor(DEFAULT_BRAND[mode].primary));
-    expect(palette.secondary).toEqual(augmentColor(DEFAULT_BRAND[mode].secondary));
+    expect(shades(palette.primary)).toEqual(augmentColor(DEFAULT_BRAND[mode].primary));
+    expect(shades(palette.secondary)).toEqual(augmentColor(DEFAULT_BRAND[mode].secondary));
   });
 
   it('leaves the stock semantic roles as declared, whatever the contrast', () => {
     const at = (text: number) => createUiTheme({ mode, contrast: { text } }).palette;
-    for (const key of ['success', 'warning', 'info', 'danger'] as const) expect(at(7)[key]).toEqual(at(3)[key]);
+    for (const key of ['success', 'warning', 'info', 'danger'] as const) expect(shades(at(7)[key])).toEqual(shades(at(3)[key]));
   });
 });
 
 describe('paletteRole', () => {
   it('keeps a pair whose ink the seed states, even one under the floor', () => {
     const seed = { main: '#6366F1', contrastText: '#ffffff' };
-    expect(paletteRole(seed, 7)).toEqual(augmentColor(seed));
+    expect(shades(paletteRole(seed, 7))).toEqual(augmentColor(seed));
   });
 
   it('defaults to AA', () => {
@@ -96,29 +97,31 @@ describe('paletteRole', () => {
 });
 
 /**
- * WHAT THE SOLID BUTTON PAINTED BEFORE THE THEME COMPUTED ITS ROLES, measured
- * on main at 1c4b12f1. The theme now hands every component that same pair, and
- * the button itself does not move.
+ * THE PAIR EVERY COMPONENT PAINTS, the solid Button included. Three of the four
+ * are what that button drew on main at 1c4b12f1. The light secondary is not: it
+ * took the dark ink on the seed, and the seed is also text on the page, where it
+ * read 4.23:1. White stays now and the fill darkens one step, 4.56:1 both ways.
  */
 describe.each([
   ['light', 'primary', 'rgb(95, 97, 231)', '#fff', 'rgb(69, 71, 168)'],
-  ['light', 'secondary', '#8B5CF6', DARK_INK, 'rgb(134, 109, 191)'],
+  ['light', 'secondary', 'rgb(133, 88, 236)', '#fff', 'rgb(97, 64, 172)'],
   ['dark', 'primary', '#818CF8', DARK_INK, 'rgb(116, 123, 186)'],
   ['dark', 'secondary', '#A78BFA', DARK_INK, 'rgb(132, 115, 184)'],
 ] as const)('the default %s %s', (mode, color, fill, ink, hover) => {
   const ui = createUiTheme({ mode });
 
-  it('is the pair the solid Button drew', () => {
+  it('is the pair the palette carries', () => {
     expect(ui.palette[color]).toMatchObject({ main: fill, contrastText: ink });
   });
 
-  it('leaves the solid Button where it was, at rest and hovered', () => {
+  it('is what the solid Button paints, at rest and hovered', () => {
     const theme = createTheme(muiThemeOptionsFrom(ui));
     expect(buttonVariantStyles(theme, 'solid', getColorFromTheme(theme, color), color)).toMatchObject({
       backgroundColor: fill,
       color: ink,
-      '&:hover': { backgroundColor: hover },
+      '&:hover': expect.objectContaining({ backgroundColor: hover }) as unknown,
     });
+    expect(ui.palette[color].hover).toBe(hover);
   });
 });
 

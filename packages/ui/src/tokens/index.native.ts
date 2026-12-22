@@ -31,5 +31,6 @@ export {
 // (FUT-8028); `UiContrast` is already exported above, through `./theme`.
 export { DEFAULT_CONTRAST, resolveContrast } from './contrast.core';
 export { holdContrast, solidAtRest, type Absolutes } from './hold-contrast';
+export { hoverFill, type HoverRole } from './hover-fill';
 // The named colour sets a *.metrics.ts table reads (FUT-2593); no MUI behind them.
 export * from './ink.core';

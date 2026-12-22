@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { themeHoverFill } from '../../../tokens/contrast';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -53,7 +54,7 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
           color: theme.palette.primary.contrastText,
           boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(theme.palette.primary.main, PILL_TAB.shadow.opacity)}`,
           '&:hover': {
-            backgroundColor: theme.palette.primary.dark,
+            backgroundColor: themeHoverFill(theme, theme.palette.primary),
           },
         },
       },

@@ -4,7 +4,6 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { blend } from '../../../tokens/color';
 import {
   edgeOnSurfaces,
-  fillUnderInk,
   gradientHoverBrightness,
   holdContrast,
   inkOverWash,
@@ -13,6 +12,7 @@ import {
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
+import { solidHover } from '../../../tokens/hover-fill';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
@@ -23,6 +23,7 @@ export interface ColorPalette {
   dark: string;
   light: string;
   contrastText: string;
+  hover?: string;
 }
 
 // Gradients run between two related hues; the named colours pick a specific pair,
@@ -138,7 +139,7 @@ const VARIANT_STYLES: Record<
       backgroundColor: fill,
       color: ink,
       '&:hover': {
-        backgroundColor: fillUnderInk(palette.dark, ink, absolutes, min),
+        backgroundColor: solidHover(palette, { ink, fill }, min),
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },

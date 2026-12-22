@@ -15,6 +15,7 @@ import {
   neumorphicShadows,
 } from './Card.metrics';
 import { alpha } from '../../../tokens/color';
+import { hoverFill } from '../../../tokens/hover-fill';
 import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -125,7 +126,7 @@ export function cardSurface(theme: UiTheme, variant: CardVariant, lifted: boolea
           ),
         },
         hover: {
-          backgroundColor: lifted ? theme.palette.primary.dark : theme.palette.primary.main,
+          backgroundColor: lifted ? hoverFill(theme.palette.primary, theme.contrast.text) : theme.palette.primary.main,
         },
       };
     case 'neumorphic':
