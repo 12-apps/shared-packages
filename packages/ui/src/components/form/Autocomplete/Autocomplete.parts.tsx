@@ -14,16 +14,17 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { highlightLabel, type MatchMode } from './Autocomplete.helpers';
-import { AUTOCOMPLETE_GAP_UNITS, AUTOCOMPLETE_SPINNER, GHOST_TEXT, MATCH_WEIGHT, SUGGESTION_LIST } from './Autocomplete.metrics';
+import { AUTOCOMPLETE_GAP_UNITS, AUTOCOMPLETE_SPINNER, GHOST_TEXT, MATCH_WEIGHT } from './Autocomplete.metrics';
 import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { rem, sxRem } from '../../../tokens/relative';
+import { FIELD_LIST } from '../field-list/field-list.metrics';
 
 const StyledPopper = styled(Popper)(({ theme }) => ({
   zIndex: theme.zIndex.tooltip,
   width: '100%',
-  maxHeight: rem(theme, SUGGESTION_LIST.maxHeight),
+  maxHeight: rem(theme, FIELD_LIST.maxHeight),
   overflow: 'auto',
   // Popper.js writes the computed position (and stamps `data-popper-placement`)
   // in a layout effect that can land AFTER the first paint. Until it does, the
@@ -131,7 +132,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
         className={props.inputClassName}
         InputProps={{
           startAdornment: props.startAdornment,
-          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER.field)} /> : undefined,
+          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER)} /> : undefined,
         }}
         inputProps={{
           role: 'combobox',
@@ -235,8 +236,8 @@ export function LoadingRow({ label }: { label: string }): React.JSX.Element {
   const theme = useTheme();
   return (
     <ListItem>
-      <Box display="flex" alignItems="center" gap={AUTOCOMPLETE_GAP_UNITS.row}>
-        <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER.row)} />
+      <Box display="flex" alignItems="center" gap={FIELD_LIST.gapUnits}>
+        <CircularProgress size={rem(theme, FIELD_LIST.spinner)} />
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>
@@ -319,13 +320,13 @@ export function SuggestionListBox<T>({
       disablePortal={!portal}
       modifiers={[SAME_WIDTH_MODIFIER]}
     >
-      <Paper elevation={SUGGESTION_LIST.elevation} className={listClassName} data-testid="suggestions-dropdown">
+      <Paper elevation={FIELD_LIST.elevation} className={listClassName} data-testid="suggestions-dropdown">
         <List
           ref={listRef}
           role="listbox"
           id={listId}
           dense
-          sx={{ maxHeight: sxRem(SUGGESTION_LIST.maxHeight), overflow: 'auto' }}
+          sx={{ maxHeight: sxRem(FIELD_LIST.maxHeight), overflow: 'auto' }}
           data-testid="suggestions-list"
         >
           {items.map((item, index) => (

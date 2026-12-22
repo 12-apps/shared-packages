@@ -12,7 +12,7 @@ export interface FieldListRow {
   testID?: string | undefined;
 }
 
-/** A line in place of the rows, or under them: loading, or nothing found. */
+/** A line under the rows, or alone: loading, or nothing found. */
 export interface FieldListMessage {
   text: string;
   busy?: boolean | undefined;

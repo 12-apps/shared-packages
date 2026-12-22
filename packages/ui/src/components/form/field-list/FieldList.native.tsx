@@ -83,7 +83,6 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
         nestedScrollEnabled
       >
         <View ref={scroll.contentRef} style={listContentStyle}>
-          {message === undefined ? null : <Message {...message} />}
           {rows.map((row, index) => (
             <Row
               key={row.key}
@@ -93,6 +92,7 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
               pressRef={index === activeIndex ? scroll.activeRowRef : undefined}
             />
           ))}
+          {message === undefined ? null : <Message {...message} />}
         </View>
       </ScrollView>
     </View>

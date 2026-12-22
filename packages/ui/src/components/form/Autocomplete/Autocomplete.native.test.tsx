@@ -1,0 +1,327 @@
+/**
+ * The native `Autocomplete`: the web's rules on a device's field. Where the
+ * list is drawn and what closes it is in `../field-list`.
+ */
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import * as React from 'react';
+import { Linking, Platform, Text, View } from 'react-native';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Autocomplete } from './Autocomplete.native';
+import type { AutocompleteOption, AutocompleteProps } from './Autocomplete.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { NavigationProvider } from '../../navigation/Link/navigation-context';
+import { PortalHost } from '../../utility/Portal/PortalHost.native';
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return { ...actual, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+});
+
+const copy = { loading: 'Buscando...', noResults: 'Nada encontrado', placeholder: 'Digite um produto' };
+const option = (label: string, extra: Partial<AutocompleteOption> = {}): AutocompleteOption => ({ id: label, label, ...extra });
+const fruits = ['Abacate', 'Abacaxi', 'Banana', 'Caju'].map((label) => option(label));
+
+const onChange = vi.fn();
+const onSelect = vi.fn();
+
+function Subject(props: Partial<AutocompleteProps>): React.JSX.Element {
+  const [value, setValue] = React.useState(props.value ?? '');
+  const [selectedItems, setSelectedItems] = React.useState(props.selectedItems ?? []);
+  return (
+    <Autocomplete
+      copy={copy}
+      suggestions={fruits}
+      inputAriaLabel="Produto"
+      onSelect={onSelect}
+      {...props}
+      value={value}
+      onChange={(next) => {
+        onChange(next);
+        setValue(next);
+      }}
+      selectedItems={selectedItems}
+      onSelectedItemsChange={setSelectedItems}
+    />
+  );
+}
+
+const page = (node: React.ReactNode) => <UiProvider><PortalHost>{node}</PortalHost></UiProvider>;
+const draw = (props: Partial<AutocompleteProps> = {}) => render(page(<Subject {...props} />));
+const field = (name = 'Produto') => screen.getByRole<HTMLInputElement>('combobox', { name });
+const labels = () => screen.queryAllByRole('option').map((each) => each.textContent);
+/** Past the debounce and the focus timers, with no real clock. */
+const settle = (ms = 200) => act(() => void vi.advanceTimersByTime(ms));
+const type = (text: string, input = field()) => {
+  act(() => input.focus());
+  fireEvent.change(input, { target: { value: text } });
+};
+const press = (key: string, input = field()) => fireEvent.keyDown(input, { key });
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  onChange.mockReset();
+  onSelect.mockReset();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('the list', () => {
+  it('opens on typing, filters, and names what the field points at', () => {
+    draw();
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+    expect(field()).toHaveAttribute('placeholder', 'Digite um produto');
+    expect(field()).not.toHaveAttribute('aria-controls');
+    type('aba');
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+    expect(field()).toHaveAttribute('aria-expanded', 'true');
+    expect(field()).toHaveAttribute('aria-autocomplete', 'list');
+    const named = (attribute: string) => document.getElementById(field().getAttribute(attribute) ?? '');
+    expect(named('aria-controls')).toBe(screen.getByRole('listbox', { name: 'Produto' }));
+    expect(named('aria-activedescendant')).toBe(screen.getAllByRole('option')[0]);
+  });
+
+  it('never points at an option that a shorter list no longer has', () => {
+    draw();
+    type('a');
+    for (let step = 0; step < 3; step += 1) press('ArrowDown');
+    type('caj');
+    expect(labels()).toEqual(['Caju']);
+    const pointed = field().getAttribute('aria-activedescendant');
+    if (pointed !== null) expect(document.getElementById(pointed)).not.toBeNull();
+  });
+
+  it('shows one option, loading, nothing found, and no list at all with nothing to say', () => {
+    const { rerender } = draw({ async: true, suggestions: [option('Caju')], value: 'caju' });
+    act(() => field().focus());
+    expect(labels()).toEqual(['Caju']);
+    rerender(page(<Subject async suggestions={[]} isLoading />));
+    expect(within(screen.getByRole('listbox')).getByText('Buscando...')).toBeInTheDocument();
+    expect(screen.queryByText('Nada encontrado')).toBeNull();
+    // The person goes on typing while it loads.
+    expect(field()).not.toBeDisabled();
+    rerender(page(<Subject async suggestions={[]} />));
+    expect(screen.getByText('Nada encontrado')).toBeInTheDocument();
+    type('');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(field()).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('stops at `maxVisibleItems`, for the arrows too', () => {
+    draw({ maxVisibleItems: 2 });
+    type('a');
+    for (let step = 0; step < 5; step += 1) press('ArrowDown');
+    expect(labels()).toHaveLength(2);
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('closes when the field is disabled, and when it goes away', () => {
+    const { rerender, unmount } = draw();
+    type('aba');
+    rerender(page(<Subject disabled />));
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(field()).toBeDisabled();
+    rerender(page(<Subject />));
+    type('ab');
+    const errors = vi.spyOn(console, 'error');
+    unmount();
+    settle(1000);
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(errors).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('closes on blur and does not come back by itself', () => {
+    draw();
+    type('aba');
+    act(() => field().blur());
+    settle();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    act(() => field().focus());
+    expect(labels()).toEqual(['Abacate', 'Abacaxi']);
+  });
+
+  it('belongs to its own field when a screen has two', () => {
+    render(page(<View><Subject id="a" inputAriaLabel="Origem" /><Subject id="b" inputAriaLabel="Destino" /></View>));
+    type('caj', field('Origem'));
+    type('ban', field('Destino'));
+    expect(labels()).toEqual(['Banana']);
+    expect(field('Destino')).toHaveAttribute('aria-controls', 'b-listbox');
+    expect(field('Origem')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('is inside the dialog its field is in', () => {
+    render(<UiProvider><Dialog open onClose={vi.fn()} title="Editar"><Subject /></Dialog></UiProvider>);
+    type('caj');
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('listbox'));
+    fireEvent.click(screen.getByRole('option', { name: 'Caju' }));
+    expect(field()).toHaveValue('Caju');
+  });
+});
+
+describe('a pick', () => {
+  it('takes one press, fills the field, reports once and keeps the focus', () => {
+    draw();
+    type('ban');
+    fireEvent.click(screen.getByRole('option', { name: 'Banana' }));
+    settle(1000);
+    expect(field()).toHaveValue('Banana');
+    expect(field()).toHaveFocus();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(fruits[2]);
+    // The typed text never lands over the pick.
+    expect(onChange.mock.calls).toEqual([['Banana']]);
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
+  it('opens a link and leaves the text: the caller, the host, then the system', () => {
+    const link = option('Abrir documentação', { type: 'link', url: 'https://example.com/docs' });
+    const system = vi.spyOn(Linking, 'openURL').mockResolvedValue(true);
+    const openLink = vi.fn();
+    const pick = () => {
+      type('doc');
+      expect(labels()).toEqual(['Abrir documentação']);
+      fireEvent.click(screen.getByRole('option'));
+    };
+    const first = draw({ suggestions: [link], openLink });
+    pick();
+    expect(openLink).toHaveBeenCalledExactlyOnceWith('https://example.com/docs', link);
+    expect(field()).toHaveValue('doc');
+    first.unmount();
+
+    const openExternal = vi.fn();
+    const second = render(
+      <NavigationProvider binding={{ useNavigate: () => vi.fn(), useLocation: () => ({ pathname: '/', search: '', hash: '' }), useParams: () => ({}), openExternal }}>
+        {page(<Subject suggestions={[link]} />)}
+      </NavigationProvider>,
+    );
+    pick();
+    expect(openExternal).toHaveBeenCalledExactlyOnceWith('https://example.com/docs');
+    expect(system).not.toHaveBeenCalled();
+    second.unmount();
+
+    draw({ suggestions: [link] });
+    pick();
+    expect(system).toHaveBeenCalledExactlyOnceWith('https://example.com/docs');
+  });
+});
+
+describe('a source that answers late', () => {
+  it('never puts an older text over the one being typed', () => {
+    const { rerender } = render(page(<Autocomplete copy={copy} suggestions={[]} inputAriaLabel="Produto" value="" onChange={onChange} />));
+    const echo = (value: string) =>
+      rerender(page(<Autocomplete copy={copy} suggestions={[]} inputAriaLabel="Produto" value={value} onChange={onChange} />));
+    type('a');
+    settle();
+    type('ab');
+    echo('a');
+    expect(field()).toHaveValue('ab');
+    settle();
+    expect(onChange).toHaveBeenLastCalledWith('ab');
+    echo('ab');
+    echo('');
+    expect(field()).toHaveValue('');
+  });
+});
+
+describe('keys', () => {
+  it('walks with the arrows and picks with Enter, once', () => {
+    draw();
+    type('aba');
+    press('ArrowDown');
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(fruits[1]);
+    expect(field()).toHaveValue('Abacaxi');
+  });
+
+  it('closes on one Escape and keeps the text', () => {
+    draw();
+    type('aba');
+    press('Escape');
+    settle();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(field()).toHaveValue('aba');
+  });
+
+  it('completes the ghost text with Tab, and leaves the field with Tab when there is none', () => {
+    draw();
+    type('caj');
+    expect(press('Tab')).toBe(false);
+    expect(field()).toHaveValue('caju');
+    settle();
+    expect(press('Tab')).toBe(true);
+  });
+
+  it('leaves the keys to an input method still composing', () => {
+    draw();
+    type('aba');
+    fireEvent.keyDown(field(), { key: 'ArrowDown', isComposing: true });
+    expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+  });
+});
+
+describe('ghost text', () => {
+  const ghosts = () => screen.queryAllByText('te', { exact: false }).filter((each) => each.closest('[aria-hidden="true"]'));
+  it('completes what is typed, out of the accessibility tree, only when asked', () => {
+    const { unmount } = draw();
+    type('abaca');
+    expect(ghosts().map((each) => each.textContent)).toContain('abacate');
+    unmount();
+    draw({ showGhostText: false });
+    type('abaca');
+    expect(ghosts()).toEqual([]);
+  });
+});
+
+describe('what a row draws', () => {
+  it('puts what matched in bold, with the description under it', () => {
+    draw({ suggestions: [option('Banana', { description: 'Da terra' })], getDescription: (item) => item.description });
+    type('nan');
+    const row = screen.getByRole('option');
+    expect(within(row).getByText('nan').style.fontWeight).toBe('700');
+    expect(within(row).getByText('Da terra')).toBeInTheDocument();
+  });
+
+  it('is the caller’s own, told of the cursor and the text; bare words too', () => {
+    draw({ renderSuggestion: (item, { active, query }) => (active ? <Text>{`> ${item.label} (${query})`}</Text> : item.label) });
+    type('aba');
+    expect(labels()).toEqual(['> Abacate (aba)', 'Abacaxi']);
+  });
+});
+
+describe('several', () => {
+  it('adds a chip a pick, never twice, and removes by the chip or by Backspace', () => {
+    draw({ multiple: true, selectedItems: fruits.slice(0, 1) });
+    type('ban');
+    fireEvent.click(screen.getByRole('option', { name: 'Banana' }));
+    expect(field()).toHaveValue('');
+    expect(screen.getByTestId('selected-chip-1')).toHaveTextContent('Banana');
+    type('ban');
+    fireEvent.click(screen.getByRole('option', { name: 'Banana' }));
+    expect(screen.queryByTestId('selected-chip-2')).toBeNull();
+    fireEvent.click(within(screen.getByTestId('selected-chip-0')).getByRole('button'));
+    expect(screen.getByTestId('selected-chip-0')).toHaveTextContent('Banana');
+    expect(field()).toHaveFocus();
+    press('Backspace');
+    expect(screen.queryByTestId('selected-items-container')).toBeNull();
+  });
+});
+
+describe('what a screen reader is told', () => {
+  it('is the count and the option under the cursor, or the message', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const { rerender } = draw({ countLabel: (count) => `${count} opções` });
+    const said = () => document.querySelector('[aria-live="polite"]')?.textContent;
+    type('aba');
+    expect(said()).toBe('2 opções, Abacate');
+    press('ArrowDown');
+    expect(said()).toBe('2 opções, Abacaxi');
+    type('zzz');
+    expect(said()).toBe('Nada encontrado');
+    rerender(page(<Subject isLoading suggestions={[]} />));
+    expect(said()).toBe('Buscando...');
+  });
+});

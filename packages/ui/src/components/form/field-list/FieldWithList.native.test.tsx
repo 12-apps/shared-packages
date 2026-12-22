@@ -25,7 +25,7 @@ let boxes: Record<string, Box>;
 function boxOf(element: Element): Box {
   const ids = [element, ...element.querySelectorAll('[data-testid]')].map((each) => each.getAttribute('data-testid'));
   const known = ids.find((id) => id !== null && boxes[id] !== undefined);
-  return known === undefined ? [0, 0, 0, 0] : (boxes[known] as Box);
+  return boxes[known ?? ''] ?? [0, 0, 0, 0];
 }
 
 const backs = new Set<() => boolean | null | undefined>();
