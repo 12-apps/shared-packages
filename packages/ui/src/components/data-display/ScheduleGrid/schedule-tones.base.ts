@@ -6,7 +6,7 @@ import type { ScheduleBlockTone } from './ScheduleGrid.types';
  * THE BLOCK TONES, WITH NO RENDERER BEHIND THEM (FUT-7827): which colour each
  * tone's fill, ink and border take. The web writes them as CSS
  * (`./schedule-tones.ts`), the native grid as view styles
- * (`./schedule-tones.native.ts`), so one tone reads the same on both.
+ * (`./block-paint.native.ts`), so one tone reads the same on both.
  */
 
 /** WCAG AA for a block's text (12px, not large): every tone's ink clears it on its ground. */

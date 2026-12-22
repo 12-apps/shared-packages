@@ -3,7 +3,7 @@ import { useWindowDimensions, View } from 'react-native';
 
 import { EN_US_SCHEDULE_GRID_LABELS } from './ScheduleGrid.en-US';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
-import { FittingGrid, ScrollingGrid, type GridLines } from './ScheduleGrid.panes.native';
+import { GridPanes, type GridLines } from './ScheduleGrid.panes.native';
 import { MessageRow, type GridDraw } from './ScheduleGrid.parts.native';
 import type { GridLook } from './ScheduleGrid.styles.native';
 import type { ScheduleGridProps } from './ScheduleGrid.types.native';
@@ -33,8 +33,8 @@ function linesOf(props: ScheduleGridProps, rowCount: number): GridLines {
 
 /**
  * The native `ScheduleGrid`: people as rows, days as columns, blocks in the
- * cells. While the days fit it is one line per person; when they do not, the
- * names stand still and the days scroll sideways beside them.
+ * cells. The names stand still, and the days beside them scroll sideways when
+ * they do not fit.
  *
  * Tap a "+" to create on that day, a block to open it, a name to act on the
  * person. The host scrolls it vertically. Dragging, the keyboard's moves and
@@ -83,11 +83,10 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     heights,
     testId,
   };
-  const pane = { draw, corner, groups, lines };
   return (
     <View {...measureProps} testID={testId}>
       <View role="table" aria-label={props['aria-label']} aria-busy={loading ? true : undefined}>
-        {scrolls ? <ScrollingGrid {...pane} across={across} scroll={scroll} /> : <FittingGrid {...pane} />}
+        <GridPanes draw={draw} corner={corner} groups={groups} lines={lines} across={across} scroll={scroll} />
         {lines === 'none' ? <MessageRow draw={draw}>{props.error ? props.error : props.empty}</MessageRow> : null}
         {loading ? <VisuallyHidden>{labels.loading}</VisuallyHidden> : null}
       </View>

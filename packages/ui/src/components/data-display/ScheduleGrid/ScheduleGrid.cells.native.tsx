@@ -16,7 +16,7 @@ import {
 import type { ScheduleBlockBreak, ScheduleGridBlock, ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './ScheduleGrid.types';
 import { isOpen } from './schedule-grid-model';
 import { breakInside, titleOf } from './schedule-grid-text';
-import { nativeBlockPaint } from './schedule-tones.native';
+import { nativeBlockPaint } from './block-paint.native';
 import { ScheduleHatch } from './ScheduleHatch.native';
 import addGlyph from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
@@ -55,10 +55,10 @@ function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: Gri
   return (
     <View
       aria-hidden
-      pointerEvents="none"
       testID={testId}
       style={{
         position: 'absolute',
+        pointerEvents: 'none',
         top: 0,
         bottom: 0,
         left: `${inside.start * 100}%`,
@@ -110,11 +110,11 @@ function Block({ block, place, first, last, context }: BlockProps): React.JSX.El
       ]}
     >
       {block.breakSpan ? <BreakBand span={block.breakSpan} look={look} testId={`${testId}-break-${block.id}`} /> : null}
-      <Text numberOfLines={1} style={blockTextStyle(look, paint.ink, 'medium')}>
+      <Text {...webData({ sgLine: 'label' })} numberOfLines={1} style={blockTextStyle(look, paint.ink, 'medium')}>
         {block.label}
       </Text>
-      {block.note ? <Text style={blockTextStyle(look, paint.ink, 'normal')}>{block.note}</Text> : null}
-      {block.selected ? <View pointerEvents="none" style={selectedRingStyle(look)} /> : null}
+      {block.note ? <Text {...webData({ sgLine: 'note' })} style={blockTextStyle(look, paint.ink, 'normal')}>{block.note}</Text> : null}
+      {block.selected ? <View style={selectedRingStyle(look)} /> : null}
     </Pressable>
   );
 }

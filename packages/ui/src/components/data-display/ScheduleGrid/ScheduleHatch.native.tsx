@@ -18,7 +18,7 @@ export function ScheduleHatch({ stripes, ground }: { stripes: readonly [HatchStr
   const [first, second] = stripes;
   const period = first.width + second.width;
   return (
-    <View aria-hidden pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: ground }]}>
+    <View aria-hidden style={[StyleSheet.absoluteFill, { backgroundColor: ground, pointerEvents: 'none' }]}>
       <Svg width="100%" height="100%">
         <Defs>
           <Pattern id={id} patternUnits="userSpaceOnUse" width={period} height={period} patternTransform="rotate(45)">

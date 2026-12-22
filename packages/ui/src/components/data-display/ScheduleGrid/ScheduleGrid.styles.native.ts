@@ -125,6 +125,7 @@ export function selectedRingStyle({ theme, scale }: GridLook): ViewStyle {
   const reach = -(scale(M.ring) + 1);
   return {
     position: 'absolute',
+    pointerEvents: 'none',
     top: reach,
     right: reach,
     bottom: reach,

@@ -21,6 +21,7 @@ import { keepDatesWhole, keepRangesWhole } from './schedule-grid-text';
 import { ScheduleNameCell } from './ScheduleNameCell.native';
 import type { RowHeights } from './useRowHeights.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { webData } from '../../../platform/web-data';
 
 /** What every line of one grid is drawn from. */
 export interface GridDraw {
@@ -34,12 +35,19 @@ export interface GridDraw {
   testId: string;
 }
 
-/** The host's words above the names. */
-export function Corner({ children, look, testId }: { children: React.ReactNode; look: GridLook; testId: string }): React.JSX.Element {
+/** The host's words above the names; `onLayout` reports the height they need, and the box is the header's whole. */
+export function Corner({ children, look, testId, onLayout }: {
+  children: React.ReactNode;
+  look: GridLook;
+  testId: string;
+  onLayout: (event: LayoutChangeEvent) => void;
+}): React.JSX.Element {
   const pad = look.theme.spacing(0.5);
   return (
-    <View role="cell" testID={`${testId}-corner`} style={[nameColumnStyle(look), { paddingTop: pad, paddingRight: pad }]}>
-      {renderTextChildren(keepRangesWhole(children), headerNoteStyle(look))}
+    <View role="cell" testID={`${testId}-corner`} style={nameColumnStyle(look)}>
+      <View onLayout={onLayout} style={{ paddingTop: pad, paddingRight: pad }}>
+        {renderTextChildren(keepRangesWhole(children), headerNoteStyle(look))}
+      </View>
     </View>
   );
 }
@@ -49,7 +57,7 @@ function ColumnHeader({ column, day, look, testId }: { column: ScheduleGridColum
   const { theme } = look;
   return (
     <View role="columnheader" style={[dayColumnStyle(look), { padding: theme.spacing(0.5) }]}>
-      <Text style={headerLabelStyle(look, Boolean(column.today), Boolean(column.past))}>{keepDatesWhole(column.label)}</Text>
+      <Text {...webData({ sgCol: 'full' })} style={headerLabelStyle(look, Boolean(column.today), Boolean(column.past))}>{keepDatesWhole(column.label)}</Text>
       {column.sublabel ? <Text style={headerNoteStyle(look)}>{column.sublabel}</Text> : null}
       {column.adornment ? (
         <View testID={`${testId}-adornment-${day}`} style={{ marginTop: theme.spacing(0.5) }}>
@@ -82,9 +90,9 @@ const NAME_SIZES = { name: M.rowName, meta: M.rowMeta, chipsTop: 0.5 };
 export function NameColumn({ row, look, reach, onLayout }: {
   row: ScheduleGridRow;
   look: GridLook;
-  /** The height the days came to, while they scroll beside it. */
-  reach?: number;
-  onLayout?: (event: LayoutChangeEvent) => void;
+  /** The height the days came to. */
+  reach: number | undefined;
+  onLayout: (event: LayoutChangeEvent) => void;
 }): React.JSX.Element {
   return (
     <View
@@ -129,17 +137,18 @@ export function GroupTitle({ title, look }: { title: string; look: GridLook }): 
 }
 
 /** Four quiet lines while the rows load: a name and its days. */
-export function SkeletonLines({ draw, part }: { draw: GridDraw; part: 'names' | 'days' | 'both' }): React.JSX.Element {
+export function SkeletonLines({ draw, part }: { draw: GridDraw; part: 'names' | 'days' }): React.JSX.Element {
   const { look, columns, testId } = draw;
   const box = skeletonStyle(look);
   return (
     <>
       {Array.from({ length: M.skeletonRows }, (_, index) => (
         <View key={index} aria-hidden testID={part === 'names' ? undefined : `${testId}-loading`} style={personLineStyle(look)}>
-          {part === 'days' ? null : <View style={[nameColumnStyle(look), box]} />}
-          {part === 'names'
-            ? null
-            : columns.map((column, day) => <View key={`${day}-${column.label}`} style={[dayColumnStyle(look), box]} />)}
+          {part === 'names' ? (
+            <View style={[nameColumnStyle(look), box]} />
+          ) : (
+            columns.map((column, day) => <View key={`${day}-${column.label}`} style={[dayColumnStyle(look), box]} />)
+          )}
         </View>
       ))}
     </>
