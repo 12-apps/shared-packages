@@ -40,6 +40,8 @@ function ComputerSurface(): React.JSX.Element {
 }
 
 export const KeyboardOpenFocusesTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <ComputerSurface />,
   play: async ({ canvasElement }) => {
     const page = within(document.body);

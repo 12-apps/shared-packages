@@ -486,25 +486,48 @@ export const FocusManagement: Story = {
       });
     });
 
-    const modal = screen.getByRole('dialog');
+    await step('Focus traps within modal', async () => {
+      const modalButton1 = screen.getByTestId('modal-button-1');
+      const modalButton2 = screen.getByTestId('modal-button-2');
+
+      await userEvent.click(modalButton1);
+      await waitFor(() => expect(modalButton1).toHaveFocus());
+
+      await userEvent.tab();
+      await waitFor(() => expect(modalButton2).toHaveFocus());
+    });
+
+    await step('Verify focus trap', async () => {
+      // Focus should remain within modal
+      const focusedElement = document.activeElement;
+      const modal = screen.getByRole('dialog');
+      await expect(modal.contains(focusedElement)).toBe(true);
+    });
+  },
+};
+
+/** Opening lands on the first control, and Tab and Shift+Tab wrap inside the dialog. */
+export const FocusWrapsInTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  args: FocusManagement.args,
+  render: FocusManagement.render,
+  play: async () => {
+    const screen = within(document.body);
+    const modal = await screen.findByRole('dialog');
     const close = within(modal).getByTestId('CloseIcon').closest('button');
     const modalButton1 = screen.getByTestId('modal-button-1');
     const modalButton2 = screen.getByTestId('modal-button-2');
 
-    await step('Opening focuses the first control inside the dialog', async () => {
-      await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
-    });
-
-    await step('Tab and Shift+Tab stay inside the dialog', async () => {
-      await userEvent.tab();
-      await waitFor(() => expect(modalButton1).toHaveFocus());
-      await userEvent.tab();
-      await waitFor(() => expect(modalButton2).toHaveFocus());
-      await userEvent.tab();
-      await waitFor(() => expect(close).toHaveFocus());
-      await userEvent.tab({ shift: true });
-      await waitFor(() => expect(modalButton2).toHaveFocus());
-    });
+    await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
+    await userEvent.tab();
+    await waitFor(() => expect(modalButton1).toHaveFocus());
+    await userEvent.tab();
+    await waitFor(() => expect(modalButton2).toHaveFocus());
+    await userEvent.tab();
+    await waitFor(() => expect(close).toHaveFocus());
+    await userEvent.tab({ shift: true });
+    await waitFor(() => expect(modalButton2).toHaveFocus());
   },
 };
 
@@ -529,6 +552,8 @@ export const CallerAutoFocusWins: Story = {
 };
 
 export const NothingTabbableFocusesTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   args: { open: true, onClose: fn(), hideHeader: true, 'aria-labelledby': 'bare-title', modalId: 'bare-modal' },
   render: (args) => (
     <TestWrapper>
@@ -546,6 +571,8 @@ export const NothingTabbableFocusesTheDialog: Story = {
 };
 
 export const DisabledFocusTrapStillFocuses: Story = {
+  // native-skip: `disableFocusTrap` does nothing on native (NATIVE-NOTES), and the focus it asserts is the web's.
+  tags: ['native-skip'],
   args: { open: true, onClose: fn(), hideHeader: true, disableFocusTrap: true, modalId: 'untrapped-modal' },
   render: (args) => (
     <TestWrapper>
@@ -586,6 +613,8 @@ const KeptMounted = () => {
 };
 
 export const KeepMountedReopenFocusesAgain: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <KeptMounted />,
   play: async ({ canvasElement }) => {
     const page = within(document.body);
@@ -626,6 +655,8 @@ const OpenedFromOutside = () => {
 };
 
 export const FocusTakenDuringTheSlideStays: Story = {
+  // native-skip: native has no slide and no `disableFocusTrap` (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <OpenedFromOutside />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -681,6 +712,8 @@ const ThreeDeep = () => {
 };
 
 export const NestedPanelsGiveFocusBack: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <ThreeDeep />,
   play: async ({ canvasElement, step }) => {
     const page = within(document.body);
@@ -785,6 +818,8 @@ const panelGone = () =>
   waitFor(() => expect(within(document.body).queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 });
 
 export const HeldOpeningKeyDoesNotPressClose: Story = {
+  // native-skip: the held-key guard is web only, and native focuses the backdrop, where a held Enter closes the panel (same on main).
+  tags: ['native-skip'],
   render: () => (
     <Openable>
       <input aria-label="Note" />
@@ -806,6 +841,8 @@ export const HeldOpeningKeyDoesNotPressClose: Story = {
 };
 
 export const HeldCloseReopensOnce: Story = {
+  // native-skip: the held-key guard is web only, and native focuses the backdrop, where a held Enter closes the panel (same on main).
+  tags: ['native-skip'],
   render: () => (
     <Openable>
       <Typography>Body</Typography>
@@ -830,6 +867,8 @@ export const HeldCloseReopensOnce: Story = {
 const added = fn();
 
 export const KeyPressedInsideRepeats: Story = {
+  // native-skip: the held-key guard is web only, and native focuses the backdrop, where a held Enter closes the panel (same on main).
+  tags: ['native-skip'],
   render: () => (
     <Openable>
       <Button onClick={added}>Add one</Button>
@@ -854,6 +893,8 @@ export const KeyPressedInsideRepeats: Story = {
 };
 
 export const LostReleaseIsForgotten: Story = {
+  // native-skip: the held-key guard is web only, and native focuses the backdrop, where a held Enter closes the panel (same on main).
+  tags: ['native-skip'],
   render: () => (
     <Openable>
       <Button>Add one</Button>
@@ -879,6 +920,8 @@ export const LostReleaseIsForgotten: Story = {
 const submitted = fn();
 
 export const HeldOpeningKeySubmitsNoForm: Story = {
+  // native-skip: the held-key guard is web only, and native focuses the backdrop, where a held Enter closes the panel (same on main).
+  tags: ['native-skip'],
   render: () => (
     <Openable hideHeader>
       <form
@@ -906,6 +949,8 @@ export const HeldOpeningKeySubmitsNoForm: Story = {
 };
 
 export const HeldOpeningKeyAddsNoLine: Story = {
+  // native-skip: the held-key guard is web only, and native focuses the backdrop, where a held Enter closes the panel (same on main).
+  tags: ['native-skip'],
   render: () => (
     <Openable hideHeader>
       <textarea aria-label="Note" />
@@ -928,6 +973,8 @@ export const HeldOpeningKeyAddsNoLine: Story = {
 const chosen = fn();
 
 export const OpeningSpaceReleasedPressesNothing: Story = {
+  // native-skip: the held-key guard is web only, and native does not focus the control (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => (
     <Openable hideHeader>
       <ButtonBase component="div" onClick={chosen}>
@@ -952,6 +999,8 @@ const heardDown = fn();
 const heardUp = fn();
 
 export const OpeningKeyReachesNoHandler: Story = {
+  // native-skip: the held-key guard is web only (`onKeyDownCapture` on MUI's Dialog).
+  tags: ['native-skip'],
   render: () => (
     <Openable hideHeader>
       <Button onKeyDown={heardDown} onKeyUp={heardUp}>
@@ -1085,17 +1134,23 @@ const opensAtItsStart: Story['play'] = async () => {
 };
 
 export const LongPanelWithoutHeaderOpensAtItsStart: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <LongPanel hideHeader />,
   play: opensAtItsStart,
 };
 
 export const LongPanelWithoutCloseOpensAtItsStart: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <LongPanel hideClose />,
   play: opensAtItsStart,
 };
 
 /** With no focus trap the box would let Shift+Tab out, so the dialog takes the focus. */
 export const UntrappedLongPanelFocusesTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <LongPanel hideHeader disableFocusTrap />,
   play: async () => {
     const dialog = await openedPanel();
@@ -1172,6 +1227,8 @@ const opensWithItsControlHidden = async () => {
 };
 
 export const HiddenControlInViewLeavesTheDialogFocused: Story = {
+  // native-skip: a CSS `visibility` transition and the web's focus fallback, both DOM only.
+  tags: ['native-skip'],
   render: () => (
     <Kept>
       <Late />
@@ -1184,6 +1241,8 @@ export const HiddenControlInViewLeavesTheDialogFocused: Story = {
 };
 
 export const HiddenControlOutOfViewGivesItsBoxFocus: Story = {
+  // native-skip: a CSS `visibility` transition and the web's focus fallback, both DOM only.
+  tags: ['native-skip'],
   render: () => (
     <Kept>
       <Lines of="the text" />
@@ -1198,6 +1257,8 @@ export const HiddenControlOutOfViewGivesItsBoxFocus: Story = {
 
 /** The container is outside the dialog: a press landing there, as during the slide, is not the panel's. */
 export const PressOnTheContainerIsNotThePanels: Story = {
+  // native-skip: MUI's `.MuiDialog-container` and the web-only held-key guard.
+  tags: ['native-skip'],
   render: () => (
     <Openable hideHeader>
       <form
@@ -1252,6 +1313,8 @@ export const PressInWhatThePanelPortalsIsItsOwn: Story = {
 
 /** Back on top with its opener gone, a long untrapped panel takes the focus itself, not its box. */
 export const UntrappedLongPanelBackOnTopFocusesTheDialog: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <ReturnsToTop />,
   play: async () => {
     const page = within(document.body);
@@ -1285,27 +1348,37 @@ const focusLands = (where: 'control' | 'box'): Story['play'] =>
   };
 
 export const ControlMostlyCutBelowGivesItsBoxFocus: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Boxed overflow="hidden" top={30} />,
   play: focusLands('box'),
 };
 
 export const ControlMostlyCutAboveGivesItsBoxFocus: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Boxed overflow="hidden" top={-30} />,
   play: focusLands('box'),
 };
 
 export const ControlMostlyShownKeepsFocus: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Boxed overflow="hidden" top={10} />,
   play: focusLands('control'),
 };
 
 export const ControlOutsideABoxThatClipsNothingKeepsFocus: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Boxed overflow="visible" top={60} />,
   play: focusLands('control'),
 };
 
 /** A short page body with hidden overflow, as a scroll lock leaves it, does not hide the control. */
 export const BoxesAroundTheDialogAreNotRead: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
   render: () => <Boxed overflow="visible" top={0} />,
   play: async (context) => {
     const { style } = document.body;
