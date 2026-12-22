@@ -67,6 +67,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReader: Story = {
+  // The native chart draws no pie, radar or scatter yet (FUT-7890).
+  tags: ['native-skip'],
   args: {
     type: 'pie',
     data: [{ name: 'A', value: 50 }],
@@ -175,6 +177,8 @@ export const Integration: Story = {
 
 /** FUT-145: a comparison period drawn dashed and thinner, in a composed chart. */
 export const DashedComparisonLine: Story = {
+  // It reads recharts' own DOM classes; `Chart.native.test.tsx` holds the same strokes natively.
+  tags: ['native-skip'],
   args: {
     type: 'composed',
     width: 480,

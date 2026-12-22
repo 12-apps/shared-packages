@@ -119,8 +119,8 @@ required config; pt-BR and en-US packs ship beside each. The 99Food adapter
 needs nothing else: its API host and its portal are built in. Bind its optional
 `logger` (`{ warn }`) to hear of a payment channel it does not know, whose order
 reads as not paid unless 99Food delivers it (FUT-7707). A host that registered the adapter only when their
-URLs were set must keep another gate: 99Food's order calls do not work yet
-(README, "99Food"). A 99Food
+URLs were set must keep another gate: 99Food's order calls are proven only
+by its homologation (README, "99Food"; what a host changes: section 23). A 99Food
 connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
 and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
 adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
@@ -635,11 +635,11 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | D3 | DISPATCHED while READY is SENDING under another run | `dispatch` sent | retried (the dispatch waits); nothing sent | same |
 | D4 | DISPATCHED with READY SENT (or FAILED) | `dispatch` | `dispatch`, unchanged | same |
 | D5 | a fleet bag's DISPATCHED | skipped | skipped, unchanged | same |
-| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood only) | sent | retried, no row, no call (FUT-5673 item 1) | same |
+| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood, and 99Food since FUT-7708) | sent | retried, no row, no call (FUT-5673 item 1) | same |
 | S2 | the confirm failed (`confirm_failed_at`) | sent | skipped ("the marketplace never took the store's confirm"), no row | same |
-| S3 | still owed on the last attempt | sent | skipped, never sent before the confirm | same |
+| S3 | still owed on the last attempt | sent | skipped, never sent before the confirm, and held (a `SENDING` row of its own, FUT-7708): once the confirm goes through the step is told, once; if the confirm fails or the order ends, the row is dropped | `__tests__/held-steps.test.ts` |
 | S4 | the confirm taken | sent | sent, unchanged | same |
-| S5 | 99Food, Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged: FUT-5673 is iFood's | `__tests__/status-adapters.test.ts` |
+| S5 | Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged | none |
 | T1 | the store's iFood token 30 s from its `expiresIn` | renewed (60 s margin) | used: "Renove tokens … apenas quando expirados, não antecipadamente" (Order `homologation`) | `ifood/__tests__/token.test.ts` |
 | T2 | the token expired | renewed | renewed, unchanged | same |
 | T3 | a 401 on an order call | token forgotten, the attempt answers `retry` (the queue retries 30 s later) | token forgotten, a new one bought and the call made again, once, inside the same call ("Prepare seu aplicativo para solicitar um novo token quando receber status 401", Authentication `intro`) | same |
@@ -878,6 +878,29 @@ host), the mapping is:
    exports `normalizedLineTotalCents`, `NormalizedLineOption`,
    `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
    `NormalizedOrderFee`.
+
+### 13.5 The order note, cutlery, the locator and the hand-over code (FUT-7728)
+
+Four optional fields on the order `order.create` already receives. No table
+and no migration: the engine keeps none of them outside the raw event, so a
+host that shows one keeps it on its own order.
+
+| field | meaning | 99Food | other adapters |
+|---|---|---|---|
+| `note?: string \| null` | the buyer's note on the whole order, for the kitchen; a line's own stays in `lines[].note` | the order's `remark` | absent |
+| `needCutlery?: boolean \| null` | whether the buyer asked for cutlery | `need_cutlery` | absent |
+| `locator?: string \| null` | the code of this delivery on the marketplace's hand-over page, for the store's own courier | `receive_address.locator`, never on a pickup or a delivery by 99Food | absent |
+| `handoverCode?: { code, display } \| null` | the code the marketplace's courier collects the order by, where the marketplace does not ask the store to check it (that one is `pickupCode`, §10) | `handover_code` of a delivery by 99Food, `display: false` | absent |
+
+- Null and absent mean the same: the marketplace did not say. Show nothing; a
+  null `needCutlery` is not "no cutlery".
+- **`display: false`: no screen, receipt or log shows the code.**
+- No note, of the order or of a line, holds 99Food's mark for hidden data: it is
+  taken out and the buyer's own words stay.
+- `buyer.name` never holds 99Food's mark for hidden data. It is the first name
+  alone when the last is hidden, and null when the first is missing too. The
+  raw event in `marketplace_inbox_events.payload` stays as 99Food sent it: never
+  show a buyer from there.
 
 ## 14. iFood Logistics: the store's own motoboy reported to iFood (FUT-5988)
 
@@ -1368,3 +1391,22 @@ own date; otherwise the job keeps its own backoff.
 **In an adapter of yours.** Answer `{ kind: "retry", reason, retryAfterMs }`
 when the marketplace states the time. Leave `retryAfterMs` out when it does
 not: a guess is worse than the backoff.
+
+## 23. 99Food's order calls (FUT-7708)
+
+The adapter now confirms, cancels and informs through 99Food's own calls (README,
+"The order calls"). No migration and no new port. What a host sees change:
+
+| what | before | now | what the host does |
+|---|---|---|---|
+| 99Food's reason codes | Open Delivery's eleven (`UNAVAILABLE_ITEM`, …) | 99Food's twelve, `"1010"` to `"1080"`; the item one is `"1010"` | drop any code written by hand; read `engine.reasons(provider)` and `suggestReason`. A copy pack of your own needs the twelve labels |
+| `orderStates(…).cancellationReasons` of a 99Food order | always null | the reasons valid for that order: 1060, 1071 and 1072 only when the store delivers | show this list and fall back to `reasons(provider)` only on null, as step 5 of 12.4 asks |
+| a refusal with a reason the order does not take | accepted | `INVALID_REASON`, with the codes that are valid | nothing new: the same problem as before |
+| `asyncCancellationOutcome` | true | false: the job's answer confirms or fails the cancel | nothing; `onCancellationConfirmed` and `onCancellationFailed` are called as ever, earlier |
+| `confirmTakesPreparationTime` | true | false | do not ask the preparation time for 99Food |
+| `statusSteps` | READY, DISPATCHED, HANDED_OVER | READY, HANDED_OVER | keep calling `informStatus` for each step: the one 99Food does not take is skipped |
+| `statusAfterConfirm` | absent | true: a step waits for the confirm | nothing |
+
+A cancel still owed with an old code when the bump lands fails UNREACHABLE: the
+code is no longer 99Food's. The adapters gained one optional function, `reasonApplies(code,
+deliveredBy)`; an adapter of your own without it behaves as before.
