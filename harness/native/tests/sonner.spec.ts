@@ -48,11 +48,13 @@ test('at 320 a long action or cancel label wraps inside its button, whole', asyn
       const label = element.firstElementChild!;
       const words = document.createRange();
       words.selectNodeContents(label);
-      const [text, box] = [words.getBoundingClientRect(), element.getBoundingClientRect()];
+      const text = words.getBoundingClientRect();
+      const holds = (box: DOMRect) =>
+        text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom;
       return {
         wraps: text.height > 1.5 * parseFloat(getComputedStyle(label).lineHeight),
-        cut: label.scrollWidth > label.clientWidth,
-        inside: text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom,
+        cut: !holds(label.getBoundingClientRect()),
+        inside: holds(element.getBoundingClientRect()),
       };
     });
     expect({ wraps, cut, inside }, name).toEqual({ wraps: true, cut: false, inside: true });

@@ -166,7 +166,7 @@ describe('Sonner (native)', () => {
   it('shows the five newest and counts the rest above them', () => {
     setup({ hiddenCountLabel: (count) => `Mais ${count}` });
     ['1', '2', '3', '4', '5'].forEach((title) => raise(title, { persistent: true }));
-    expect(screen.queryByTestId('sonner-more')).toBeNull();
+    expect(screen.queryAllByTestId('sonner-more')).toHaveLength(0);
     raise('6', { persistent: true });
     raise('7', { persistent: true });
     expect(titles()).toEqual(['3', '4', '5', '6', '7']);
@@ -272,17 +272,21 @@ describe('Sonner (native)', () => {
       action: { label: 'Abrir configurações de rede', onClick: vi.fn() },
       cancel: { label: 'Continuar sem conexão até a rede voltar', onClick: vi.fn() },
     });
-    render(<Button size="xs" color="primary" testID="own">Abrir</Button>);
-    const own = window.getComputedStyle(screen.getByText('Abrir'));
-    for (const text of ['Abrir configurações de rede', 'Continuar sem conexão até a rede voltar']) {
-      const label = window.getComputedStyle(screen.getByText(text));
+    render(<Button size="xs" color="primary">Abrir</Button>);
+    render(<Button size="xs" color="primary" variant="outline">Continuar</Button>);
+    const styleOfText = (text: string) => window.getComputedStyle(screen.getByText(text));
+    expect(styleOfText('Abrir').color).not.toBe(styleOfText('Continuar').color);
+    for (const [text, button] of [
+      ['Abrir configurações de rede', 'Abrir'],
+      ['Continuar sem conexão até a rede voltar', 'Continuar'],
+    ] as const) {
+      const [label, own] = [styleOfText(text), styleOfText(button)];
       expect([label.textOverflow, label.whiteSpace]).toEqual(['', 'pre-wrap']); // one line is `ellipsis` and `nowrap`
       expect([label.flexShrink, label.minWidth, label.textAlign]).toEqual(['1', '0px', 'center']);
-      const face = ({ fontFamily, fontSize, fontWeight, lineHeight }: CSSStyleDeclaration) =>
-        [fontFamily, fontSize, fontWeight, lineHeight];
+      const face = ({ color, fontFamily, fontSize, fontWeight, lineHeight }: CSSStyleDeclaration) =>
+        [color, fontFamily, fontSize, fontWeight, lineHeight];
       expect(face(label)).toEqual(face(own));
     }
-    expect(window.getComputedStyle(screen.getByText('Abrir configurações de rede')).color).toBe(own.color);
     expect(screen.getByTestId(`${id}-action`).textContent).toBe('Abrir configurações de rede');
   });
 
