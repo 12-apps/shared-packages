@@ -20,6 +20,16 @@ export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
   };
 }
 
+/**
+ * `minTapHeight` on a text link: the box grows above and below the line, and
+ * the equal negative margin keeps what is around it where it was.
+ */
+export function linkTapStyle(theme: UiTheme, minTapHeight: number | undefined): TextStyle | null {
+  if (minTapHeight === undefined) return null;
+  const spare = Math.max(0, (minTapHeight - (muiTypeStyle(theme, 'body1').lineHeight ?? 0)) / 2);
+  return { paddingVertical: spare, marginVertical: -spare };
+}
+
 /** react-native-web renders a `Text` with an `href` as an anchor; a device has no address to show. */
 function anchorProps(href: string | undefined): object {
   return Platform.OS === 'web' && href !== undefined ? { href } : {};
@@ -100,7 +110,7 @@ export function Link({
       aria-disabled={disabled || undefined}
       onPress={press}
       testID={testID}
-      style={linkTextStyle(theme, disabled)}
+      style={[linkTextStyle(theme, disabled), linkTapStyle(theme, minTapHeight)]}
       {...anchorProps(href)}
     >
       {children}
