@@ -83,9 +83,9 @@ async function parentOf(id: string): Promise<string | null | undefined> {
 }
 
 it('answers the places below the caller grant, shallowest first, with whether the caller manages each', async () => {
-  const response = await readTree('viewer');
-  expect(response.status).toBe(200);
-  const { data } = (await response.json()) as { data: { places: TreePlace[]; truncated: boolean } };
+  const tree = await readTree('viewer');
+  expect(tree.status).toBe(200);
+  const { data } = (await tree.json()) as { data: { places: TreePlace[]; truncated: boolean } };
   expect(data.truncated).toBe(false);
   expect(data.places.map((place) => place.id)).toEqual([
     'net-a',
@@ -117,7 +117,7 @@ it('never answers a sibling, a place above the grant, or another network', async
 });
 
 it('creates, renames, recodes and moves in one write', async () => {
-  const response = await writeBulk(
+  const written = await writeBulk(
     {
       rows: [
         { kind: 'unit', parentId: 'south', name: 'Shop new', address: 'new.example', code: 'B1' },
@@ -126,8 +126,8 @@ it('creates, renames, recodes and moves in one write', async () => {
     },
     'owner',
   );
-  expect(response.status).toBe(200);
-  const { data } = (await response.json()) as {
+  expect(written.status).toBe(200);
+  const { data } = (await written.json()) as {
     data: { validateOnly: boolean; results: { index: number; id: string; action: string }[] };
   };
   expect(data.validateOnly).toBe(false);
@@ -141,7 +141,7 @@ it('creates, renames, recodes and moves in one write', async () => {
 });
 
 it('writes nothing when one row is refused, naming each refusal by row', async () => {
-  const response = await writeBulk(
+  const refused = await writeBulk(
     {
       rows: [
         { id: 'shop-2', name: 'Renamed?' },
@@ -152,8 +152,8 @@ it('writes nothing when one row is refused, naming each refusal by row', async (
     },
     'owner',
   );
-  expect(response.status).toBe(422);
-  expect(await response.json()).toEqual({
+  expect(refused.status).toBe(422);
+  expect(await refused.json()).toEqual({
     error: 'invalid-rows',
     problems: [
       expect.objectContaining({ path: 'rows[1].code', code: 'code-taken' }),
@@ -167,16 +167,16 @@ it('writes nothing when one row is refused, naming each refusal by row', async (
 });
 
 it('plans on validateOnly and writes nothing', async () => {
-  const response = await writeBulk(
+  const planned = await writeBulk(
     { rows: [{ kind: 'group', parentId: 'net-a', name: 'Plan', address: 'plan.example' }], validateOnly: true },
     'owner',
   );
-  expect(response.status).toBe(200);
+  expect(planned.status).toBe(200);
   expect(await treeOf('owner')).toHaveLength(7);
 });
 
 it('refuses with 403 a write outside the grant, a grant on north reaching neither south nor up', async () => {
-  const response = await writeBulk(
+  const outside = await writeBulk(
     {
       rows: [
         { kind: 'unit', parentId: 'south', name: 'Out', address: 'out.example' },
@@ -185,8 +185,8 @@ it('refuses with 403 a write outside the grant, a grant on north reaching neithe
     },
     'north-manager',
   );
-  expect(response.status).toBe(403);
-  expect(await response.json()).toEqual({
+  expect(outside.status).toBe(403);
+  expect(await outside.json()).toEqual({
     error: 'forbidden',
     problems: [
       expect.objectContaining({ path: 'rows[0].parentId', code: 'forbidden' }),
@@ -196,9 +196,9 @@ it('refuses with 403 a write outside the grant, a grant on north reaching neithe
 });
 
 it('refuses a move into another network even with a manage grant in both (N1)', async () => {
-  const response = await writeBulk({ rows: [{ id: 'north', parentId: 'west' }] }, 'two-networks');
-  expect(response.status).toBe(403);
-  expect(await response.json()).toEqual({
+  const crossed = await writeBulk({ rows: [{ id: 'north', parentId: 'west' }] }, 'two-networks');
+  expect(crossed.status).toBe(403);
+  expect(await crossed.json()).toEqual({
     error: 'forbidden',
     problems: [expect.objectContaining({ path: 'rows[0].parentId', code: 'other-network' })],
   });
