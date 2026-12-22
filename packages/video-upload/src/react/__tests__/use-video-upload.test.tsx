@@ -366,12 +366,15 @@ describe('useVideoUpload', () => {
     h.result.current.landRef.current = land;
     act(() => h.result.current.remove());
     expect(h.result.current.phase).toBe('empty');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the focus moves inside act(), synchronously; this is the behaviour under test, not a wait
     expect(document.activeElement).toBe(land);
     land.blur();
     act(() => h.result.current.pick(mp4File()));
     await settle();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the focus moves inside act(), synchronously; this is the behaviour under test, not a wait
     expect(document.activeElement).not.toBe(land);
     act(() => h.result.current.abort());
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the focus moves inside act(), synchronously; this is the behaviour under test, not a wait
     expect(document.activeElement).toBe(land);
     land.remove();
   });

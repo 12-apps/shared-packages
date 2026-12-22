@@ -108,6 +108,7 @@ for (const mode of MODES) {
       await remove.click();
       await expect(page.getByTestId('vu-phase')).toHaveText('phase: empty');
       await expect(page.getByTestId('vu-saved')).toHaveText('saved: none');
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
       await expect(page.getByTestId('vu-tile')).toBeFocused();
     }
   });
@@ -240,6 +241,7 @@ test('the keyboard reaches the tile and the action, Enter opens the picker, and 
   await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 }));
   await open(page);
   await page.keyboard.press('Tab');
+  // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
   await expect(page.getByTestId('vu-tile-press')).toBeFocused();
   // The press must reach the file input: count the input's click (and cancel it, so no dialog opens).
   await page.locator('input[type="file"]').evaluate((input) => {
@@ -254,11 +256,14 @@ test('the keyboard reaches the tile and the action, Enter opens the picker, and 
   await page.reload();
   await expect(page.getByTestId('vu-tile-ready')).toBeVisible();
   await page.keyboard.press('Tab');
+  // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
   await expect(page.getByRole('button', { name: 'Remover vídeo' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('vu-phase')).toHaveText('phase: empty');
+  // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
   await expect(page.getByTestId('vu-tile')).toBeFocused();
   await page.keyboard.press('Tab');
+  // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
   await expect(page.getByTestId('vu-tile-press')).toBeFocused();
   await expect(page.getByTestId('vu-tile-press')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/video-upload/light-focus-ring-390x844.png` });
