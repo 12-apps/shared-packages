@@ -370,10 +370,10 @@ export const StickyPane: Story = {
     const page = canvas.getByTestId('page');
     const offset = (id: string) => Math.round(canvas.getByTestId(id).getBoundingClientRect().top - page.getBoundingClientRect().top);
     await expect(offset('pane')).toBe(16);
-    page.scrollTop = 300;
+    page.scrollTo(0, 300);
     await waitFor(() => expect(offset('content')).toBe(-300));
     await expect(offset('pane')).toBe(16);
-    page.scrollTop = 400;
+    page.scrollTo(0, 400);
     await waitFor(() => expect(offset('content')).toBe(-400));
   },
 };
@@ -391,6 +391,7 @@ export const ViewportCap: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const height = (id: string) => Math.round(canvas.getByTestId(id).getBoundingClientRect().height);
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is the viewport itself: the cap is its height less 200, whatever it is
     await expect(height('long')).toBe(window.innerHeight - 200);
     await expect(height('short')).toBe(40);
     await expect(height('floor')).toBe(48);

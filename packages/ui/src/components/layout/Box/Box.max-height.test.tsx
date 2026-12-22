@@ -13,7 +13,7 @@ import { TargetCard } from '../TargetCard/TargetCard';
 /** `maxHeight` and `position="sticky"` on the web `Box` and `Stack` (FUT-8178). */
 
 /** Every `maxHeight` MUI takes, still taken by both. */
-const MUI_VALUES = ['20rem', 'calc(100vh - 3rem)', { xs: 120, md: '50vh' }, [100, null, 200], () => '10px'] satisfies BoxProps['maxHeight'][] & StackProps['maxHeight'][];
+const muiValues = () => ['20rem', 'calc(100vh - 3rem)', { xs: 120, md: '50vh' }, [100, null, 200], () => '10px'] satisfies BoxProps['maxHeight'][] & StackProps['maxHeight'][];
 
 /** Compiled, never rendered: `pnpm check-types` fails when a marked line starts to compile. */
 export function typed(): React.ReactElement {
@@ -71,7 +71,7 @@ describe.each([['Box', Box], ['Stack', Stack]] as const)('%s maxHeight (web)', (
 });
 
 it('hands every value MUI takes to MUI untouched', () => {
-  render(<>{MUI_VALUES.map((value, index) => <Box key={index} dataTestId={`v${index}`} maxHeight={value} />)}</>);
+  render(<>{muiValues().map((value, index) => <Box key={index} dataTestId={`v${index}`} maxHeight={value} />)}</>);
   expect(window.getComputedStyle(screen.getByTestId('v1')).maxHeight).toBe('calc(100vh - 3rem)');
   expect(window.getComputedStyle(screen.getByTestId('v4')).maxHeight).toBe('10px');
 });
