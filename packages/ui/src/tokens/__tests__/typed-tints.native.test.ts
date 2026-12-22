@@ -45,7 +45,7 @@ describe('a wash on React Native is painted from the brand as typed', () => {
 
 it.each(['light', 'dark'] as const)('a selected PickerSheet row is washed in the brand as typed, %s', (mode) => {
   const theme = at(mode, 7, GREEN);
-  const ground = String(rowStyle(theme, { selected: true, active: false, pressed: false }).backgroundColor);
+  const ground = String(rowStyle(theme, { selected: true, active: false, pressed: false, depth: 0 }).backgroundColor);
   expect(rgbaValues(ground).slice(0, 3)).toEqual(rgbaValues(GREEN).slice(0, 3));
 });
 
@@ -68,7 +68,7 @@ describe('a role that moved, written as text on a gradient Card', () => {
     ['dark', 7, 1.102],
   ] as const)('a selected Tab reads no lower while it is pressed, %s', (mode, text, was) => {
     const theme = at(mode, text);
-    const paint = tabsPaint(theme, { variant: 'default', size: 'md', density: 'normal', color: 'primary', orientation: 'horizontal', scrollable: false, centered: false });
+    const paint = tabsPaint(theme, { variant: 'default', size: 'md', density: 'normal', color: 'primary', orientation: 'horizontal', scrollable: false, centered: false, viewportWidth: undefined });
     const on = { selected: true, disabled: false, pressed: true };
     expect(seen(paint.label(on).color, paint.tab(on).backgroundColor, card(theme))).toBeGreaterThanOrEqual(was - 0.005);
   });
