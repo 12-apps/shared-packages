@@ -4,6 +4,7 @@ import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { BoxForm } from './BoxForm';
 import { Text } from '../../typography/Text';
+import { Box } from '../Box';
 import { BoxButton } from '../BoxButton';
 import { BoxInput } from '../BoxInput';
 
@@ -58,5 +59,37 @@ export const SubmitsWithEnter: Story = {
     onSubmit.mockClear();
     await userEvent.type(within(canvasElement).getByRole('textbox', { name: 'Code' }), '1{Enter}');
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+  },
+};
+
+function PaymentDemo() {
+  const [sent, setSent] = React.useState(0);
+  return (
+    <BoxForm
+      gap={1}
+      onSubmit={(event) => {
+        event.preventDefault();
+        setSent((times) => times + 1);
+      }}
+    >
+      <Box role="radiogroup" aria-label="Payment" direction="row" gap={1}>
+        <BoxButton role="radio" aria-checked px={2} py={1} radius="md" bordered bg="paper">
+          Pix
+        </BoxButton>
+      </Box>
+      <Text color="secondary">{`Sent ${sent}`}</Text>
+    </BoxForm>
+  );
+}
+
+/** A choice drawn as a radio submits once by Enter; its bare text is readable in both themes. */
+export const SubmitsWithEnterOnARadio: Story = {
+  render: () => <PaymentDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.tab();
+    await waitFor(() => expect(canvas.getByRole('radio', { name: 'Pix' })).toHaveFocus());
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(canvas.getByText('Sent 1')).toBeVisible());
   },
 };

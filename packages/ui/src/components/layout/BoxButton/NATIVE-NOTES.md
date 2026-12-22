@@ -1,6 +1,7 @@
 - It is a `Pressable` with no look, pressed or not. The browser's own button face (grey ground, border, padding) is the browser's, so a bare one is only its content here.
 - `sx`, `type="reset"`, `columns`, `rows`, `autoRows`, `container` and `scroll` are refused by the type: a device has no form reset, and a `Pressable` lays out no grid and scrolls nothing. Put a `Box` inside.
-- `onClick` gets the press event; `onPress` is accepted too, and both fire. There is no key event.
+- Bare text in it (`<BoxButton>Save</BoxButton>`) is drawn as text in the theme's ink (`text.primary`), light and dark: a device inherits no colour, and React Native's own is black in the dark too. On the web it takes the browser's button colour. A native `Box` or `BoxForm` does not wrap bare text: put it in a `Text` there.
+- `onClick` gets the press event; `onPress` is accepted too, and both fire. A device has no key event; under react-native-web Enter is a press too, whatever the `role`, and hands over the browser's own event, so read `event.defaultPrevented`, not `isDefaultPrevented()`.
 - Inside a `BoxForm`, any `type` but `button` runs the form's `onSubmit` after the press, unless the press was stopped with `event.preventDefault()`.
 - `aria-pressed` is also written as `aria-selected`, the state React Native reads. Web-only `aria-*` and `data-*` attributes are dropped on a device.
 - `focusRing` is not drawn: a native control takes no `:focus-visible`.

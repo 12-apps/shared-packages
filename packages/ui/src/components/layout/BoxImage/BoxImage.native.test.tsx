@@ -47,7 +47,9 @@ describe('BoxImage (native)', () => {
       <BoxImage source={{ uri: '/a.png' }} />,
       // @ts-expect-error `sx` is the web's
       <BoxImage sx={{ p: 1 }} />,
+      // @ts-expect-error a device picks no candidate by width
+      <BoxImage srcSet="/a.png 2x" />,
     ];
-    expect(nodes).toHaveLength(3);
+    expect(nodes).toHaveLength(4);
   });
 });

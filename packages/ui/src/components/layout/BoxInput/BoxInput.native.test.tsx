@@ -1,14 +1,16 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import type { TextInput } from 'react-native';
-import { describe, expect, expectTypeOf, it, vi } from 'vitest';
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { BoxInput } from './index.native';
+import { BoxInput, type BoxInputProps } from './index.native';
 import type { TextChangeEvent } from '../../../platform/text-change.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
 describe('BoxInput (native)', () => {
+  afterEach(() => vi.useRealTimers());
+
   it('is a text field laid out by the box props, whose change reads as the web one', () => {
     const onChange = vi.fn();
     const onChangeText = vi.fn();
@@ -67,7 +69,28 @@ describe('BoxInput (native)', () => {
     expect(screen.getByTestId('on')).toHaveAttribute('aria-required', 'true');
   });
 
+  it("keeps the focus on Enter, unless the caller's blurOnSubmit says otherwise", () => {
+    vi.useFakeTimers();
+    render(
+      <>
+        <BoxInput testID="keeps" />
+        <BoxInput testID="blurs" blurOnSubmit />
+      </>,
+    );
+    const enter = (field: HTMLElement) => {
+      act(() => field.focus());
+      fireEvent.keyDown(field, { key: 'Enter' });
+      // react-native-web blurs on the next tick.
+      act(() => void vi.runAllTimers());
+    };
+    enter(screen.getByTestId('keeps'));
+    expect(screen.getByTestId('keeps')).toHaveFocus();
+    enter(screen.getByTestId('blurs'));
+    expect(screen.getByTestId('blurs')).not.toHaveFocus();
+  });
+
   it('types the shapes a shared screen writes, and refuses what is not text', () => {
+    expectTypeOf<BoxInputProps['type']>().toEqualTypeOf<'text' | 'search' | 'email' | 'tel' | 'url' | 'number' | 'password' | undefined>();
     const nodes = [
       <BoxInput
         ref={(el) => {
@@ -92,11 +115,19 @@ describe('BoxInput (native)', () => {
       <BoxInput type="file" />,
       // @ts-expect-error a file field's
       <BoxInput accept="image/*" />,
+      // @ts-expect-error a number or a date field's
+      <BoxInput min={1} />,
+      // @ts-expect-error a number or a date field's
+      <BoxInput max={1} />,
+      // @ts-expect-error a number or a date field's
+      <BoxInput step={1} />,
+      // @ts-expect-error a device posts no form
+      <BoxInput name="cep" />,
       // @ts-expect-error an input holds no children
       <BoxInput>x</BoxInput>,
       // @ts-expect-error `sx` is the web's
       <BoxInput sx={{ p: 1 }} />,
     ];
-    expect(nodes).toHaveLength(10);
+    expect(nodes).toHaveLength(14);
   });
 });

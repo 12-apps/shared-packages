@@ -39,44 +39,94 @@ describe('the corners of an element box (native)', () => {
   });
 });
 
+/** What the tests below hand every element box. */
+type Given = { androidElevation?: number; 'data-x'?: string; 'aria-haspopup'?: 'menu'; ref?: React.Ref<unknown> };
+
 /** Each element box, and the react-native part that draws its outer node. */
 const ELEMENTS = [
-  ['BoxButton', 'Pressable', (props: { androidElevation?: number }) => <BoxButton testID="element" {...props} />],
-  ['BoxForm', 'View', (props: { androidElevation?: number }) => <BoxForm testID="element" {...props} />],
-  ['BoxInput', 'TextInput', (props: { androidElevation?: number }) => <BoxInput testID="element" {...props} />],
-  ['BoxImage', 'Image', (props: { androidElevation?: number }) => <BoxImage testID="element" src="/a.png" alt="A pizza" {...props} />],
+  ['BoxButton', 'Pressable', ({ ref, ...props }: Given) => <BoxButton ref={ref as React.Ref<ReactNative.View>} testID="element" {...props} />],
+  ['BoxForm', 'View', ({ ref, ...props }: Given) => <BoxForm ref={ref as React.Ref<ReactNative.View>} testID="element" {...props} />],
+  ['BoxInput', 'TextInput', ({ ref, ...props }: Given) => <BoxInput ref={ref as React.Ref<ReactNative.TextInput>} testID="element" {...props} />],
+  ['BoxImage', 'Image', ({ ref, ...props }: Given) => <BoxImage ref={ref as React.Ref<ReactNative.Image>} testID="element" src="/a.png" alt="A pizza" {...props} />],
 ] as const;
 
-describe.each(ELEMENTS)('%s androidElevation (native)', (_name, part, draw) => {
-  const realOs = ReactNative.Platform.OS;
+const realOs = ReactNative.Platform.OS;
 
-  afterEach(() => {
-    vi.restoreAllMocks();
-    ReactNative.Platform.OS = realOs;
+afterEach(() => {
+  vi.restoreAllMocks();
+  ReactNative.Platform.OS = realOs;
+});
+
+/** The props `node` hands the react-native part that draws it: jsdom and react-native-web drop some from the drawn node. */
+const handedTo = (part: (typeof ELEMENTS)[number][1], node: React.ReactElement, os = realOs) => {
+  ReactNative.Platform.OS = os;
+  const Real = ReactNative[part] as React.ElementType;
+  const seen: { testID?: string; resizeMode?: string; style?: ReactNative.StyleProp<ReactNative.ViewStyle> }[] = [];
+  const Recording = React.forwardRef<unknown, (typeof seen)[number]>((own, ref) => {
+    seen.push(own);
+    return <Real ref={ref} {...own} />;
+  });
+  vi.spyOn(ReactNative as unknown as Record<string, unknown>, part, 'get').mockReturnValue(Recording);
+  render(node);
+  vi.restoreAllMocks();
+  const outer = seen.find((each) => each.testID === 'element');
+  if (outer === undefined) throw new Error(`no ${part} was drawn`);
+  return outer;
+};
+
+describe.each(ELEMENTS)('what %s hands react-native (native)', (_name, part, draw) => {
+  const handed = (props: Given, os: typeof ReactNative.Platform.OS) => handedTo(part, draw(props), os);
+  const elevation = (props: Given, os: typeof ReactNative.Platform.OS) =>
+    ReactNative.StyleSheet.flatten(handed(props, os).style)?.elevation;
+
+  it('raises androidElevation on Android alone, and only when asked', () => {
+    expect(elevation({ androidElevation: 8 }, 'android')).toBe(8);
+    expect(elevation({}, 'android')).toBeUndefined();
+    expect(elevation({ androidElevation: 8 }, 'ios')).toBeUndefined();
   });
 
-  /** The elevation handed to the react-native part: jsdom drops it from the drawn style. */
-  const elevation = (props: { androidElevation?: number }, os: typeof ReactNative.Platform.OS) => {
-    ReactNative.Platform.OS = os;
-    const Real = ReactNative[part] as React.ElementType;
-    const seen: { testID?: string; style?: ReactNative.StyleProp<ReactNative.ViewStyle> }[] = [];
-    const Recording = React.forwardRef<unknown, (typeof seen)[number]>((own, ref) => {
-      seen.push(own);
-      return <Real ref={ref} {...own} />;
-    });
-    vi.spyOn(ReactNative as unknown as Record<string, unknown>, part, 'get').mockReturnValue(Recording);
-    render(draw(props));
-    const outer = seen.find((each) => each.testID === 'element');
-    expect(outer).toBeDefined();
-    return ReactNative.StyleSheet.flatten(outer?.style)?.elevation;
-  };
+  it('keeps the attributes only a browser reads off a device, and on react-native-web', () => {
+    const browsers = { 'data-x': '1', 'aria-haspopup': 'menu' } as const;
+    for (const os of ['ios', 'android'] as const) {
+      const props = handed(browsers, os);
+      expect(props).not.toHaveProperty('data-x');
+      expect(props).not.toHaveProperty('aria-haspopup');
+    }
+    expect(handed(browsers, 'web')).toMatchObject(browsers);
+  });
 
-  it('raises it on Android alone, and only when asked', () => {
-    expect(elevation({ androidElevation: 8 }, 'android')).toBe(8);
-    vi.restoreAllMocks();
-    expect(elevation({}, 'android')).toBeUndefined();
-    vi.restoreAllMocks();
-    expect(elevation({ androidElevation: 8 }, 'ios')).toBeUndefined();
+  it('gives its ref the element it drew', () => {
+    const ref = React.createRef<unknown>();
+    render(draw({ ref }));
+    expect(ref.current).toBe(screen.getByTestId('element'));
+  });
+});
+
+describe('what a shared screen may write and a device does without (native)', () => {
+  it('stops noValidate and loading before react-native', () => {
+    expect(handedTo('View', <BoxForm testID="element" noValidate />)).not.toHaveProperty('noValidate');
+    expect(handedTo('Image', <BoxImage testID="element" src="/a.png" alt="" loading="lazy" />)).not.toHaveProperty('loading');
+  });
+
+  it('never makes a form accessible, which would hide the controls in it on a device', () => {
+    expect(handedTo('View', <BoxForm testID="element" aria-label="Address" />)).not.toHaveProperty('accessible');
+  });
+
+  it("stretches a picture over its box, unless the caller's resizeMode says otherwise", () => {
+    expect(handedTo('Image', <BoxImage testID="element" src="/a.png" alt="" />).resizeMode).toBe('stretch');
+    expect(handedTo('Image', <BoxImage testID="element" src="/a.png" alt="" resizeMode="contain" />).resizeMode).toBe('contain');
+  });
+
+  it('gives a picture no size of its own', () => {
+    const style = ReactNative.StyleSheet.flatten(handedTo('Image', <BoxImage testID="element" src="/a.png" alt="" />).style);
+    for (const key of ['width', 'height', 'minWidth', 'minHeight', 'aspectRatio', 'flexGrow']) expect(style).not.toHaveProperty(key);
+  });
+
+  it('draws no focus ring', () => {
+    const bare = handedTo('Pressable', <BoxButton testID="element" />);
+    const ringed = handedTo('Pressable', <BoxButton testID="element" focusRing={{ width: 2 }} />);
+    expect(ReactNative.StyleSheet.flatten(ringed.style)).toEqual(ReactNative.StyleSheet.flatten(bare.style));
+    expect(ringed).not.toHaveProperty('focusRing');
   });
 });
 

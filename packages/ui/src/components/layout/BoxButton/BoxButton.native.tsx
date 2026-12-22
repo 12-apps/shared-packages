@@ -3,6 +3,7 @@ import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 
 import type { BoxButtonProps } from './BoxButton.types.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 import { FormSubmitContext } from '../BoxForm/BoxForm.submit.native';
@@ -17,15 +18,21 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
   return accessibilityRole === undefined ? { role: 'button' } : { accessibilityRole };
 };
 
-/** The native `BoxButton`: a `Pressable` laid out with `Box`'s resolver, with no look of its own, pressed or not. */
+/**
+ * The native `BoxButton`: a `Pressable` laid out with `Box`'s resolver, with
+ * no look of its own, pressed or not, but a readable ink: a device inherits no
+ * colour, so bare text takes the theme's, not React Native's fixed black.
+ */
 export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, ...props }, ref) => {
   const { style, rest, common, inert } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
   const submit = React.useContext(FormSubmitContext);
+  const { text } = useUiTheme().palette;
   const press = (event: GestureResponderEvent): void => {
     onClick?.(event);
     onPress?.(event);
-    if (type !== 'button' && !event.isDefaultPrevented()) submit?.(event);
+    // The field, not `isDefaultPrevented()`: react-native-web's key press hands over the browser's own event.
+    if (type !== 'button' && !event.defaultPrevented) submit?.(event);
   };
   const off = disabled === true || inert;
   return (
@@ -40,7 +47,7 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
       onPress={press}
       style={[style, own]}
     >
-      {renderTextChildren(children, {})}
+      {renderTextChildren(children, { color: text.primary })}
     </Pressable>
   );
 });

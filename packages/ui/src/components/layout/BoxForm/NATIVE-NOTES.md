@@ -2,3 +2,4 @@
 - Enter on the on-screen keyboard does not submit, and neither does a `Button type="submit"`: give the field an `onSubmitEditing` or the button an `onClick`.
 - `noValidate` is accepted and changes nothing: no field is validated for you. `sx` is refused by the type.
 - The box is never `accessible`, so each control in it stays its own element for a screen reader.
+- Bare text in it is not wrapped, as in a native `Box`: React Native refuses text outside a `Text`, and react-native-web draws it in the page's own ink, black where the page sets none. Write it in a `Text`. A `BoxButton`'s own bare text is wrapped and inked for you.

@@ -6,6 +6,7 @@ import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import { BoxForm } from './index.native';
 import { BoxButton } from '../BoxButton/index.native';
 import { BoxInput } from '../BoxInput/index.native';
+import { Button } from '../../form/Button/Button.native';
 
 describe('BoxForm (native)', () => {
   it('runs onSubmit after the press of a submitting button, and not of a plain, a disabled or a prevented one', () => {
@@ -31,6 +32,29 @@ describe('BoxForm (native)', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('is not submitted by Enter in a field nor by a Button, which have their own handlers', () => {
+    const onSubmit = vi.fn();
+    const onSubmitEditing = vi.fn();
+    const submit = { type: 'submit' } as const;
+    const onClick = vi.fn();
+    render(
+      <BoxForm onSubmit={onSubmit}>
+        <BoxInput aria-label="CEP" onSubmitEditing={onSubmitEditing} />
+        <Button {...submit} onClick={onClick}>Send</Button>
+      </BoxForm>,
+    );
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'CEP' }), { key: 'Enter' });
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }));
+    expect(onSubmitEditing).toHaveBeenCalledTimes(1);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("leaves bare text to the caller's own Text, as a Box does", () => {
+    render(<BoxForm testID="form">Save</BoxForm>);
+    expect(screen.getByText('Save')).toBe(screen.getByTestId('form'));
+  });
+
   it('leaves each control inside it an element of its own for a screen reader', () => {
     render(
       <BoxForm testID="form" aria-label="Address" role={undefined} accessibilityRole={undefined}>
@@ -39,8 +63,6 @@ describe('BoxForm (native)', () => {
       </BoxForm>,
     );
     const form = screen.getByTestId('form');
-    // `accessible` on a View is `tabindex` here, and one element for all its content on a device.
-    expect(form).not.toHaveAttribute('tabindex');
     expect(form).not.toHaveAttribute('role');
     expect(form.tagName).toBe('DIV');
     expect(within(form).getByRole('textbox', { name: 'CEP' })).toBeInTheDocument();

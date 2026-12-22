@@ -1,9 +1,12 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import type { GestureResponderEvent, View } from 'react-native';
 import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 
 import { BoxButton } from './index.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+import { BoxForm } from '../BoxForm/index.native';
 
 describe('BoxButton (native)', () => {
   it('is a pressable laid out by the box props, with no look of its own', () => {
@@ -28,6 +31,50 @@ describe('BoxButton (native)', () => {
     render(<BoxButton type="button">Save</BoxButton>);
     expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument();
     expect(screen.getByText('Save')).not.toBe(screen.getByRole('button'));
+  });
+
+  it.each(['light', 'dark'] as const)("writes bare text in the theme's ink, in %s", (mode) => {
+    const theme = createUiTheme({ mode });
+    render(
+      <UiProvider theme={theme}>
+        <BoxButton type="button">Save</BoxButton>
+        <span data-testid="ink" style={{ color: theme.palette.text.primary }} />
+      </UiProvider>,
+    );
+    expect(getComputedStyle(screen.getByText('Save')).color).toBe(getComputedStyle(screen.getByTestId('ink')).color);
+  });
+
+  describe('the form around it', () => {
+    const inForm = (button: React.ReactElement) => {
+      const onSubmit = vi.fn();
+      render(<BoxForm onSubmit={onSubmit}>{button}</BoxForm>);
+      return onSubmit;
+    };
+    const enter = (el: HTMLElement) => {
+      act(() => el.focus());
+      fireEvent.keyDown(el, { key: 'Enter' });
+      fireEvent.keyUp(el, { key: 'Enter' });
+    };
+
+    // With such a role react-native-web hands over the browser's own key event, not React's.
+    it.each(['tab', 'radio'] as const)('is submitted once by Enter on a %s', (role) => {
+      const onClick = vi.fn();
+      const onSubmit = inForm(<BoxButton role={role} onClick={onClick} testID="b" />);
+      enter(screen.getByTestId('b'));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSubmit).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      ['Enter', enter],
+      ['a press', (el: HTMLElement) => fireEvent.click(el)],
+    ] as const)('is left alone by %s whose event was prevented', (_by, press) => {
+      const onClick = vi.fn((event: GestureResponderEvent) => event.preventDefault());
+      const onSubmit = inForm(<BoxButton role="tab" onClick={onClick} testID="b" />);
+      press(screen.getByTestId('b'));
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
   });
 
   it('is announced as disabled and does nothing then, disabled or inert', () => {
@@ -95,7 +142,15 @@ describe('BoxButton (native)', () => {
       <BoxButton type="reset" />,
       // @ts-expect-error a pressable is no scroller
       <BoxButton scroll="y" />,
+      // @ts-expect-error a pressable lays out no grid
+      <BoxButton columns={2} />,
+      // @ts-expect-error a pressable lays out no grid
+      <BoxButton rows={['auto']} />,
+      // @ts-expect-error a pressable lays out no grid
+      <BoxButton autoRows={{ min: 'min-content', max: 104 }} />,
+      // @ts-expect-error a pressable is no container
+      <BoxButton container="c" />,
     ];
-    expect(nodes).toHaveLength(5);
+    expect(nodes).toHaveLength(9);
   });
 });
