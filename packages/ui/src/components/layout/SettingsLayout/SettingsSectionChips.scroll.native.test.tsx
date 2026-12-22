@@ -51,6 +51,16 @@ const scrolledTo = (left: number, content = CONTENT_WIDTH, strip = STRIP_WIDTH):
   vi.advanceTimersByTime(20);
   fireEvent.scroll(node());
 };
+/** A finger put on the strip and moved by `x` and `y`. */
+const finger = (x: number, y: number): void => {
+  const at = (clientX: number, clientY: number) => {
+    // The page offsets of a finger that scrolls the page stand still.
+    const touch = { identifier: 0, target: node(), force: 1, clientX, clientY, pageX: clientX, pageY: 20 };
+    return { touches: [touch], changedTouches: [touch] };
+  };
+  fireEvent.touchStart(node(), at(100, 20));
+  fireEvent.touchMove(node(), at(100 + x, 20 + y));
+};
 const targets = (): number[] => scroll.mock.calls.map(([to]) => (to as { left: number }).left);
 const behaviors = (): (string | undefined)[] =>
   scroll.mock.calls.map(([to]) => (to as ScrollToOptions).behavior);
@@ -176,12 +186,10 @@ describe('SettingsSectionChips scroll (native)', () => {
       },
     ],
     [
-      'a finger during its own scroll',
+      'a sideways finger during its own scroll',
       () => {
         scrolledTo(40);
-        const touch = { identifier: 0, target: node(), force: 1 };
-        fireEvent.touchStart(node(), { touches: [touch], changedTouches: [touch] });
-        fireEvent.touchMove(node(), { touches: [touch], changedTouches: [touch] });
+        finger(-30, 10);
         scrolledTo(90);
       },
     ],
@@ -224,10 +232,13 @@ describe('SettingsSectionChips scroll (native)', () => {
     expect(targets()).toEqual([164, 58]);
   });
 
-  it('is not stopped by a wheel that scrolls the page', async () => {
+  it.each([
+    ['a wheel', () => fireEvent.wheel(node(), { deltaY: 30 })],
+    ['a finger', () => finger(-10, -30)],
+  ])('is not stopped by %s that scrolls the page', async (_, visit) => {
     await mount('c');
     scrolledTo(40);
-    fireEvent.wheel(node(), { deltaY: 30 });
+    visit();
     scrolledTo(90);
     layout('s-chip-a', CHIP_WIDTH + 40);
     expect(targets()).toEqual([164, 204]);

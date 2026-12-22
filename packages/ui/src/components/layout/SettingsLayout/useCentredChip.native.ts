@@ -1,6 +1,7 @@
 import * as React from 'react';
 import {
   AccessibilityInfo,
+  type GestureResponderEvent,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -37,6 +38,29 @@ function isSidewaysWheel(event: { deltaX?: number; deltaY?: number; shiftKey?: b
   return event.shiftKey === true || Math.abs(event.deltaX ?? 0) > Math.abs(event.deltaY ?? 0);
 }
 
+/** How much steeper than sideways a finger can go and still move the strip: Chromium does so up to about 50 degrees. */
+const SIDEWAYS_FINGER = 1.3;
+
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+
+/**
+ * Where the first finger is on the screen. A browser's page offsets stand still
+ * under a finger that scrolls the page, so its client ones are read; a device has none.
+ */
+function fingerAt({ nativeEvent }: GestureResponderEvent): Point | undefined {
+  const touch: { pageX: number; pageY: number; clientX?: number; clientY?: number } | undefined =
+    nativeEvent.touches[0];
+  return touch && { x: touch.clientX ?? touch.pageX, y: touch.clientY ?? touch.pageY };
+}
+
+/** A finger that moves a row, rather than the page or nothing. */
+function isSidewaysFinger(from: Point | undefined, to: Point | undefined): boolean {
+  return from !== undefined && to !== undefined && Math.abs(to.x - from.x) * SIDEWAYS_FINGER > Math.abs(to.y - from.y);
+}
+
 interface CentredChipOptions {
   /** The chips' ids in order, joined by `chipIdsKey`. */
   idsKey: string;
@@ -54,6 +78,7 @@ export function useCentredChip({ idsKey, activeItemId, spacing }: CentredChipOpt
   const ref = React.useRef<ScrollView>(null);
   const widths = React.useRef(new Map<string, number>());
   const strip = React.useRef(0);
+  const finger = React.useRef<Point | undefined>(undefined);
   const [course] = React.useState(() => new StripCourse());
   const reduced = useReducedMotionRef();
   const { gap, start, end } = spacing;
@@ -96,7 +121,12 @@ export function useCentredChip({ idsKey, activeItemId, spacing }: CentredChipOpt
     },
     onScrollBeginDrag: () => course.drag(),
     // react-native-web reports no drag: a browser's touch and wheel come through these, and a device sends no wheel.
-    onTouchMove: () => course.interrupt(),
+    onTouchStart: (event: GestureResponderEvent) => {
+      finger.current = fingerAt(event);
+    },
+    onTouchMove: (event: GestureResponderEvent) => {
+      if (isSidewaysFinger(finger.current, fingerAt(event))) course.interrupt();
+    },
     ...({ onWheel: (event: object) => isSidewaysWheel(event) && course.interrupt() } as object),
   };
   const onChipLayout = (id: string, event: LayoutChangeEvent): void => {
