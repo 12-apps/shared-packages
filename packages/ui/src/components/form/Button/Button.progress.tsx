@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
+import { themeContrast } from '../../../tokens/contrast';
 import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
@@ -87,14 +88,14 @@ const FILL_ATTR = 'data-button-progress-fill';
 
 /**
  * The look while it fills: the track is the button's colour shaded until its
- * label reads (4.5:1, `Button.progress.colors.ts`), the fill a further shade of
+ * label reads (the theme's `contrast.text`, `Button.progress.colors.ts`), the fill a further shade of
  * it. Hover keeps it — a bar that changes shade under the pointer reads as a
  * second state. The fill grows with a short transition, none under reduced
  * motion.
  */
 export function buttonProgressStyles(theme: Theme, color: string): CSSObject {
   const palette = getColorFromTheme(theme, color);
-  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText);
+  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, themeContrast(theme).text);
   // A gradient is an image, which paints over the track.
   const bar = { backgroundColor: track, backgroundImage: 'none' };
   return {

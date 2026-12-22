@@ -28,6 +28,22 @@ const fill = (): HTMLElement => screen.getByTestId('publish-progress-fill');
 afterEach(() => vi.restoreAllMocks());
 
 describe('Button progress (native)', () => {
+  it('paints a track and a fill that hold the contrast the theme declares (FUT-8028)', () => {
+    const strict = createUiTheme({ contrast: { text: 7 } });
+    const { main, contrastText } = strict.palette.info;
+    const bar = buttonProgressColors(main, contrastText, 7);
+    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText).track);
+    render(
+      <UiProvider theme={strict}>
+        <Button dataTestId="publish" color="info" progress={SENDING}>
+          Publicar
+        </Button>
+      </UiProvider>,
+    );
+    expect(button()).toHaveStyle({ backgroundColor: bar.track });
+    expect(fill()).toHaveStyle({ backgroundColor: bar.fill });
+  });
+
   it('says busy and disabled, and its label replaces the children', () => {
     render(view({ progress: SENDING }));
     expect(screen.getByRole('button', { name: SENDING.label })).toBe(button());

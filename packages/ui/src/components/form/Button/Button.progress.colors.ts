@@ -83,12 +83,15 @@ function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROG
  * track moves TOWARD the ink instead, to the last shade that still reads, and
  * the far-end colour becomes the fill. Either way the label reads on both and
  * the two stay {@link BUTTON_PROGRESS_MIN_SEPARATION} apart.
+ *
+ * `declared` is the theme's `contrast.text`. It raises the minimum, never lowers it.
  */
-export function buttonProgressColors(main: string, ink: string): ButtonProgressColors {
-  const readable = withContrast(main, ink);
+export function buttonProgressColors(main: string, ink: string, declared = BUTTON_PROGRESS_MIN_CONTRAST): ButtonProgressColors {
+  const minimum = Math.max(declared, BUTTON_PROGRESS_MIN_CONTRAST);
+  const readable = withContrast(main, ink, minimum);
   const pushed = awayFromInk(readable, ink, FILL_SHIFT);
   if (getContrastRatio(readable, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION) {
     return { track: readable, fill: pushed };
   }
-  return { track: lastReadableTowardInk(readable, ink), fill: readable };
+  return { track: lastReadableTowardInk(readable, ink, minimum), fill: readable };
 }

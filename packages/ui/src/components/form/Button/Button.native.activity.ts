@@ -42,7 +42,7 @@ export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: 
     return { container: { backgroundColor, borderColor: 'transparent' }, label: { color } };
   }
   if (activity === 'progress') {
-    const { track } = buttonProgressColors(palette.main, palette.contrastText);
+    const { track } = buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text);
     return { container: { backgroundColor: track, borderColor: 'transparent' }, label: { color: palette.contrastText } };
   }
   return null;

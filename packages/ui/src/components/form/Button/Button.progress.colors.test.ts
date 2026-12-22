@@ -44,6 +44,20 @@ describe('Button progress colours keep the label readable (4.5:1)', () => {
     expect(ratio.fill).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
   });
 
+  it.each(['warning', 'info', 'primary'] as const)('holds a declared 7 on %s, light and dark (FUT-8028)', (role) => {
+    for (const mode of ['light', 'dark'] as const) {
+      const theme = createUiTheme({ mode, contrast: { text: 7 } });
+      const { main, contrastText } = theme.palette[role];
+      const { track, fill } = buttonProgressColors(main, contrastText, theme.contrast.text);
+      expect(getContrastRatio(contrastText, track)).toBeGreaterThanOrEqual(7);
+      expect(getContrastRatio(contrastText, fill)).toBeGreaterThanOrEqual(7);
+    }
+  });
+
+  it('never goes under 4.5 for a theme that declares less (FUT-8028)', () => {
+    expect(buttonProgressColors('#e57373', '#fff', 3)).toEqual(buttonProgressColors('#e57373', '#fff'));
+  });
+
   it('keeps the fill apart from the track, so the bar is visible', () => {
     const { main, contrastText } = createTheme().palette.primary;
     const { track, fill } = buttonProgressColors(main, contrastText);

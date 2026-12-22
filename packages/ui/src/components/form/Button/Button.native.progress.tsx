@@ -73,7 +73,7 @@ export function ProgressContent({
       {fraction === null ? null : (
         // Decorative: the label carries the words, `aria-busy` the state.
         <View aria-hidden testID={idFor('progress-track')} style={[styles.clip, { borderRadius: radius }]}>
-          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText).fill} testID={idFor('progress-fill')} />
+          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text).fill} testID={idFor('progress-fill')} />
         </View>
       )}
       <View testID={idFor('progress-label')} style={[styles.label, { gap: theme.spacing(1) }]}>
