@@ -7,6 +7,7 @@ import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
 import { CameraSection } from './CameraSections';
+import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
 
@@ -24,9 +25,10 @@ function queryParam(name: string): string | null {
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
  * the camera. `?view=select-list` renders the places a `Select`'s open list has
  * to escape, and `?view=select-list-document` one on a page whose document
- * scrolls, with no `Screen` around it. The toast container and the Sonner
- * provider are written in the root view, around or beside the `Screen`, as an
- * app writes them.
+ * scrolls, with no `Screen` around it. `?view=form-kinds` renders the children
+ * of an inline form one by one, `&open=dialog` with that overlay open. The toast
+ * container and the Sonner provider are written in the root view, around or
+ * beside the `Screen`, as an app writes them.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -50,6 +52,8 @@ export function App(): React.JSX.Element {
                   <CameraSection />
                 ) : queryParam('view') === 'select-list' ? (
                   <SelectListSections />
+                ) : queryParam('view') === 'form-kinds' ? (
+                  <FormKinds open={queryParam('open')} />
                 ) : (
                   <Gallery />
                 )}

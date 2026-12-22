@@ -11,6 +11,7 @@ import { LightboxControls } from './LightboxControls.native';
 import { LightboxPhoto, LightboxVideo } from './LightboxPhoto.native';
 import { LightboxThumbnails } from './LightboxThumbnails.native';
 import { type LightboxState, type ResolvedLightboxProps, useLightbox } from './useLightbox.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -135,6 +136,8 @@ export const Lightbox = React.forwardRef<LightboxRef, LightboxProps>((given, ref
 });
 
 Lightbox.displayName = 'Lightbox';
+// Drawn in a layer over the screen, open or closed: nothing in place, as `Dialog`.
+(Lightbox as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   ground: { flex: 1, backgroundColor: BACKDROP },

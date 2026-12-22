@@ -7,6 +7,7 @@ import type { FactListProps } from './FactList.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text } from '../../typography/Text/Text.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The native `FactList`: Yoga has no grid, so the list measures itself and
@@ -56,3 +57,5 @@ export const FactList: React.FC<FactListProps> = ({ facts, stackBelow = FACT_LIS
     </View>
   );
 };
+
+(FactList as InlineLevel).inlineLevel = false;

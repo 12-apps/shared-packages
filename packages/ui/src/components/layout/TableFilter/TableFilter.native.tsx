@@ -18,6 +18,7 @@ import {
   TableFilterSection,
 } from './TableFilterFields.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -45,6 +46,7 @@ export function TableFilter({
   );
 }
 TableFilter.displayName = 'TableFilter';
+(TableFilter as InlineLevel).inlineLevel = seenThrough;
 
 const TableFilterLayout = ({ children, style }: TableFilterLayoutProps): React.JSX.Element => {
   const { open } = useTableFilterContext();
@@ -54,6 +56,7 @@ const TableFilterLayout = ({ children, style }: TableFilterLayoutProps): React.J
   return <View style={[styles.layout, { gap: beside ? theme.spacing(2) : 0 }, style]}>{renderTextChildren(children, slotText(theme))}</View>;
 };
 TableFilterLayout.displayName = 'TableFilter.Layout';
+(TableFilterLayout as InlineLevel).inlineLevel = false;
 
 const TableFilterMain = ({ children, style }: TableFilterMainProps): React.JSX.Element => {
   const { open } = useTableFilterContext();
@@ -66,6 +69,7 @@ const TableFilterMain = ({ children, style }: TableFilterMainProps): React.JSX.E
   );
 };
 TableFilterMain.displayName = 'TableFilter.Main';
+(TableFilterMain as InlineLevel).inlineLevel = false;
 
 /** The panel's way from closed (0) to open (1). */
 function usePanelMotion(open: boolean): Animated.Value {
@@ -156,6 +160,7 @@ const TableFilterPanel = ({
   );
 };
 TableFilterPanel.displayName = 'TableFilter.Panel';
+(TableFilterPanel as InlineLevel).inlineLevel = false;
 
 TableFilter.Layout = TableFilterLayout;
 TableFilter.Main = TableFilterMain;

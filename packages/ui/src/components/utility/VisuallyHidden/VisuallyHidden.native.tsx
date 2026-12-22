@@ -3,6 +3,7 @@ import { Text, type TextStyle } from 'react-native';
 
 import type { VisuallyHiddenProps } from './VisuallyHidden.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * One point, out of the flow, its ink transparent: still in the accessibility
@@ -28,3 +29,5 @@ export const VisuallyHidden: React.FC<VisuallyHiddenProps> = ({ children, native
     {children}
   </Text>
 );
+
+(VisuallyHidden as InlineLevel).inlineLevel = true;

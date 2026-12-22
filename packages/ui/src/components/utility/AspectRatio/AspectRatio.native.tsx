@@ -4,6 +4,7 @@ import { type DimensionValue, StyleSheet, View } from 'react-native';
 import { isFractionCap, resolveRatio } from './AspectRatio.base';
 import type { AspectRatioProps } from './AspectRatio.types.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const PERCENT = /^\d+(?:\.\d+)?%$/;
 const PX = /^(\d+(?:\.\d+)?)px$/;
@@ -44,6 +45,8 @@ export function AspectRatio({
     </View>
   );
 }
+
+(AspectRatio as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   outer: { width: '100%' },

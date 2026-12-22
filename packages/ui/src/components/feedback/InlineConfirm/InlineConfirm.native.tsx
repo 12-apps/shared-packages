@@ -17,6 +17,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * Run the act once: pending while its promise is out, the failure kept and
@@ -246,3 +247,4 @@ export function InlineConfirm({
 }
 
 InlineConfirm.displayName = 'InlineConfirm';
+(InlineConfirm as InlineLevel).inlineLevel = ({ open }) => !open;

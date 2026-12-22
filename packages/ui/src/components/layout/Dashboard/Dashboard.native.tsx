@@ -8,6 +8,7 @@ import { DashboardContext, useDashboardContext } from './DashboardContext';
 import { DASHBOARD_GAP_UNITS, DASHBOARD_HEADER } from './Dashboard.metrics';
 import { orderDashboardChildren, type SlottedComponent } from './Dashboard.slots';
 import type { DashboardActionProps, DashboardBodyProps, DashboardHeaderProps, DashboardProps } from './Dashboard.types.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 
 export { markDashboardSlot } from './Dashboard.slots';
 export type { DashboardSlot } from './Dashboard.slots';
@@ -53,6 +54,7 @@ export const Dashboard = ({
 };
 
 Dashboard.displayName = 'Dashboard';
+(Dashboard as InlineLevel).inlineLevel = false;
 
 const DashboardHeader = ({ title, children, style }: DashboardHeaderProps): React.JSX.Element => {
   const theme = useUiTheme();
@@ -92,6 +94,7 @@ const DashboardHeader = ({ title, children, style }: DashboardHeaderProps): Reac
   );
 };
 DashboardHeader.displayName = 'Dashboard.Header';
+(DashboardHeader as InlineLevel).inlineLevel = false;
 (DashboardHeader as SlottedComponent).dashboardSlot = 'header';
 
 const DashboardBody = ({ children, style }: DashboardBodyProps): React.JSX.Element => {
@@ -104,17 +107,20 @@ const DashboardBody = ({ children, style }: DashboardBodyProps): React.JSX.Eleme
   );
 };
 DashboardBody.displayName = 'Dashboard.Body';
+(DashboardBody as InlineLevel).inlineLevel = false;
 (DashboardBody as SlottedComponent).dashboardSlot = 'body';
 
 /** Flexible spacer — everything composed after it is pushed to the end of the row. */
 const DashboardSpacer = (): React.JSX.Element => <View aria-hidden style={{ flexGrow: 1 }} />;
 DashboardSpacer.displayName = 'Dashboard.Spacer';
+(DashboardSpacer as InlineLevel).inlineLevel = false;
 
 /** One control on the header row, laid out as itself. */
 const DashboardAction = ({ children }: DashboardActionProps): React.JSX.Element => (
   <View style={{ flexDirection: 'row' }}>{children}</View>
 );
 DashboardAction.displayName = 'Dashboard.Action';
+(DashboardAction as InlineLevel).inlineLevel = byWhatItHolds;
 
 Dashboard.Header = DashboardHeader;
 Dashboard.Body = DashboardBody;
