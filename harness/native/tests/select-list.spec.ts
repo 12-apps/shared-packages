@@ -142,9 +142,9 @@ test.describe("a Select's open list is above the page", () => {
     await page.mouse.wheel(0, 150);
     await page.keyboard.press('Escape');
     await expect(page.getByRole('listbox')).toHaveCount(0);
-    // A scroll the page had taken would be drawn by now, and nothing puts it back.
-    expect(await field.boundingBox()).toEqual(before);
-    await page.mouse.wheel(0, 150);
-    await expect.poll(async () => (await field.boundingBox())?.y).toBeLessThan(before?.y ?? 0);
+    // A scroll is drawn some time after its wheel, so "it has not moved" proves nothing yet. The
+    // second wheel is a different size: had the page taken the first, it would never rest here.
+    await page.mouse.wheel(0, 100);
+    await expect.poll(async () => (await field.boundingBox())?.y).toBeCloseTo((before?.y ?? 0) - 100, 0);
   });
 });
