@@ -119,4 +119,8 @@ describe('createApiTenantNetwork', () => {
     expect(() => createApiTenantNetwork({ ...base, logger: undefined } as never)).toThrow(/network\.logger/);
     expect(() => createApiTenantNetwork(undefined as never)).toThrow(TenantConfigError);
   });
+
+  it('names the logger error key in full, as ADOPTING.md lists it', () => {
+    expect(() => createApiTenantNetwork({ ...host(), logger: {} } as never)).toThrow(/network\.logger\.error/);
+  });
 });

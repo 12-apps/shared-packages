@@ -58,9 +58,10 @@ const NOT_FOUND: WireResponse = { status: 404, body: { error: 'not-found' } };
 const FORBIDDEN: WireResponse = { status: 403, body: { error: 'forbidden' } };
 const INTERNAL: WireResponse = { status: 500, body: { error: 'internal' } };
 
-function requireFunction(config: object, key: string): void {
-  if (typeof (config as Record<string, unknown>)[key] !== 'function') {
-    throw new TenantConfigError(`network.${key}`, 'must be a function');
+/** `key` is the full config key named in the error (`network.logger.error`), as ADOPTING.md lists it. */
+function requireFunction(bag: object, member: string, key: string): void {
+  if (typeof (bag as Record<string, unknown>)[member] !== 'function') {
+    throw new TenantConfigError(key, 'must be a function');
   }
 }
 
@@ -68,12 +69,12 @@ function assertNetworkConfig<TActor>(config: TenantNetworkServerConfig<TActor>):
   if (config === null || typeof config !== 'object') {
     throw new TenantConfigError('network', 'is required');
   }
-  requireFunction(config, 'isEnabled');
-  requireFunction(config, 'can');
+  requireFunction(config, 'isEnabled', 'network.isEnabled');
+  requireFunction(config, 'can', 'network.can');
   if (config.logger === null || typeof config.logger !== 'object') {
     throw new TenantConfigError('network.logger', 'is required');
   }
-  requireFunction(config.logger, 'error');
+  requireFunction(config.logger, 'error', 'network.logger.error');
 }
 
 type Handler<TActor> = (request: WireRequest<TActor>) => Promise<WireResponse> | WireResponse;
