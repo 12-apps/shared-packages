@@ -373,14 +373,14 @@ describe.each(STORES)("the numbering contract (%s store)", (_name, makeStore) =>
       return { online: online.number, contingency: offline.number };
     }
 
-    /** Runs `before` once, after the note was read and just before the store replaces it. */
-    function atTheReplace(before: () => Promise<unknown>) {
-      let ran = false;
+    /** Runs `before` just before the store replaces the note, after it was read: at the first replace, or at the first `times`. */
+    function atTheReplace(before: () => Promise<unknown>, times = 1) {
+      let ran = 0;
       return (s: FiscalStore): FiscalStore => ({
         ...s,
         createDocument: async (request, build, replace) => {
-          if (replace !== undefined && !ran) {
-            ran = true;
+          if (replace !== undefined && ran < times) {
+            ran += 1;
             await before();
           }
           return s.createDocument(request, build, replace);
@@ -665,6 +665,131 @@ describe.each(STORES)("the numbering contract (%s store)", (_name, makeStore) =>
 
       expect(offline).toMatchObject({ status: "CONTINGENCY", seriesKind: "CONTINGENCY", number: 1 });
       expect((await docs()).find((d) => d.id === read.id)).toMatchObject({ status: "REPLACED", replacedById: offline.id });
+    });
+
+    it("T18 a contingency series with no number left is not a lost race either: SERIES_EXHAUSTED is thrown, and the note is left waiting", async () => {
+      const { service, calls, docs } = await setup(unansweredOnce(), undefined, TOLERANCE_MS);
+      const last = 999_999_999;
+      await service.createIssuingPoint("o", { id: "reg-2", model: "NFCE", onlineSeries: 3, contingencySeries: 4, firstOnlineNumber: 1, firstContingencyNumber: last });
+      expect(await service.issueOffline({ ownerId: "o", subjectId: "sale-2", issuingPointId: "reg-2" })).toMatchObject({ number: last });
+      const read = await service.issue({ ...ISSUE, issuingPointId: "reg-2" });
+      const before = await docs();
+      expect(before).toMatchObject([{ status: "SUBMITTED", series: 3 }]);
+      const made = calls.length;
+
+      await expect(service.takeOffline({ ownerId: "o", documentId: read.id })).rejects.toMatchObject({ code: "SERIES_EXHAUSTED" });
+      expect(await docs()).toEqual(before);
+      expect(calls).toHaveLength(made);
+    });
+
+    it("T19 a PENDING note sent during the call still waits: it goes offline all the same, as a note that was sent", async () => {
+      const race: { land: () => Promise<unknown> } = { land: async () => undefined };
+      const sending: { started: () => void; answer: ((outcome: unknown) => void) | null } = { started: () => undefined, answer: null };
+      let dies = true;
+      const { service, calls, later, docs } = await setup(
+        {
+          ...unansweredOnce(),
+          // The first send hangs until the test answers it; a later sale's does not.
+          issue: async () =>
+            sending.answer !== null
+              ? err("RETRYABLE", { outcomeUnknown: true })
+              : new Promise((resolve) => {
+                  sending.answer = resolve;
+                  sending.started();
+                }),
+        },
+        (s) =>
+          atTheReplace(() => race.land())({
+            ...s,
+            saveTransition: async (previous, t) => {
+              if (dies && t.event.kind === "SUBMIT") throw new Error("process died");
+              return s.saveTransition(previous, t);
+            },
+          }),
+        TOLERANCE_MS,
+      );
+      await service.issue(ISSUE).catch(() => undefined);
+      dies = false;
+      const read = (await docs())[0]!;
+      expect(read).toMatchObject({ status: "PENDING", seriesKind: "ONLINE" });
+      const landed: Array<string | undefined> = [];
+      let sweeping: Promise<unknown> = Promise.resolve();
+      race.land = async () => {
+        later(NEXT_ATTEMPT_MS);
+        const started = new Promise<void>((resolve) => void (sending.started = resolve));
+        sweeping = service.sweep(1);
+        await started;
+        landed.push((await docs())[0]?.status);
+      };
+
+      const offline = await service.takeOffline({ ownerId: "o", documentId: read.id });
+      sending.answer?.(err("RETRYABLE", { outcomeUnknown: true }));
+      await sweeping;
+
+      expect(landed).toEqual(["SUBMITTED"]);
+      expect(offline).toMatchObject({ status: "CONTINGENCY", seriesKind: "CONTINGENCY", number: 1 });
+      const after = await docs();
+      expect(after).toHaveLength(2);
+      expect(after.find((d) => d.id === read.id)).toMatchObject({ status: "REPLACED", replacedById: offline.id, numberVoid: "LOOKUP_FIRST" });
+      expect(calls.filter((c) => c.method === "signContingency")).toHaveLength(1);
+      expect(await nextNumbers(service)).toEqual({ online: 1202, contingency: 2 });
+    });
+
+    /** A note whose sends get `answers` in turn (the last one repeats), the sweep sending it just before each of the first `times` replaces. */
+    async function resentAtTheReplace(answers: ReadonlyArray<ReturnType<typeof err>>, times: number) {
+      const race: { land: () => Promise<unknown> } = { land: async () => undefined };
+      let sends = 0;
+      const made = await setup(
+        { ...unansweredOnce(), issue: async () => answers[Math.min((sends += 1), answers.length) - 1]! },
+        atTheReplace(() => race.land(), times),
+        24 * 60 * 60_000,
+      );
+      const read = await made.service.issue(ISSUE);
+      const landed: Array<string | undefined> = [];
+      race.land = async () => {
+        made.later(3 * 60 * 60_000); // past every back-off, inside the tolerance
+        await made.service.sweep(1);
+        landed.push((await made.docs())[0]?.status);
+      };
+      return { ...made, read, landed };
+    }
+    const UNANSWERED = err("RETRYABLE", { outcomeUnknown: true });
+
+    it("T20 a SUBMITTED note sent again during the call, and unanswered again, still waits: it goes offline all the same", async () => {
+      const { service, calls, docs, read, landed } = await resentAtTheReplace([UNANSWERED], 1);
+
+      const offline = await service.takeOffline({ ownerId: "o", documentId: read.id });
+
+      expect(landed).toEqual(["SUBMITTED"]);
+      expect(offline).toMatchObject({ status: "CONTINGENCY", seriesKind: "CONTINGENCY", number: 1 });
+      const after = await docs();
+      expect(after).toHaveLength(2);
+      expect(after.find((d) => d.id === read.id)).toMatchObject({ status: "REPLACED", replacedById: offline.id, numberVoid: "LOOKUP_FIRST" });
+      expect(calls.map((c) => c.method)).toEqual(["issue", "issue", "signContingency"]);
+      expect(await nextNumbers(service)).toEqual({ online: 1202, contingency: 2 });
+    });
+
+    it("T21 a note that moves before every try, and still waits: CONFLICT after three, with no number drawn", async () => {
+      const { service, calls, docs, read, landed } = await resentAtTheReplace([UNANSWERED], Infinity);
+
+      await expect(service.takeOffline({ ownerId: "o", documentId: read.id })).rejects.toMatchObject({ code: "CONFLICT" });
+
+      expect(landed).toEqual(["SUBMITTED", "SUBMITTED", "SUBMITTED"]);
+      expect((await docs()).map((d) => [d.seriesKind, d.number, d.status])).toEqual([["ONLINE", 1201, "SUBMITTED"]]);
+      expect(calls.filter((c) => c.method === "signContingency")).toHaveLength(0);
+      expect(await nextNumbers(service)).toEqual({ online: 1202, contingency: 1 });
+    });
+
+    it("T22 a note answered before the last try: the answer stands, and is not a conflict", async () => {
+      const { service, calls, docs, read, landed } = await resentAtTheReplace([UNANSWERED, UNANSWERED, UNANSWERED, err("REJECTED", { code: "539" })], Infinity);
+
+      const [outcome] = await Promise.allSettled([service.takeOffline({ ownerId: "o", documentId: read.id })]);
+
+      expect(landed).toEqual(["SUBMITTED", "SUBMITTED", "REJECTED"]);
+      const after = await docs();
+      expect(after).toHaveLength(1);
+      expectLost(outcome!, after[0]!);
+      expect(calls.filter((c) => c.method === "signContingency")).toHaveLength(0);
     });
   });
 });

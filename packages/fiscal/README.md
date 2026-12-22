@@ -195,8 +195,10 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   answered. Any other document is answered as it is, with no call to the
   issuer and no number drawn: a rejected one waits for a person, a replaced
   one is answered REPLACED (not its twin). A document that moves during the
-  call is read again and answered; losing that race is not an error. The
-  note's age is not looked at. A note that would move, of an owner whose
+  call is read again: if it stopped waiting it is answered as it now is, which
+  is not an error; if it still waits (it was sent, or a send went unanswered)
+  the replace is tried again, three times in all, and then `CONFLICT` is
+  thrown with no number drawn. The note's age is not looked at. A note that would move, of an owner whose
   `documentPolicy` is not `ISSUED_HERE`, is refused with `NOT_ISSUABLE`.
   `issue` numbers a sale that has no live document and this never does: for a
   note already read, call this and not `issue` with a deadline of 0.
