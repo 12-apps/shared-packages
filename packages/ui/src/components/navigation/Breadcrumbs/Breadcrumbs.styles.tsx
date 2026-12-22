@@ -3,6 +3,21 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
+import {
+  ACTIVE_CRUMB,
+  BAR_GLASS,
+  BAR_PADDING_X,
+  BAR_RADIUS,
+  barPaddingY,
+  CRUMB_BOX,
+  CRUMB_FOCUS,
+  CRUMB_GLASS,
+  CRUMB_PRESSED_ALPHA,
+  crumbFontSize,
+  LIST_GAP_NARROW,
+  SEPARATOR_ALPHA,
+  separatorGap,
+} from './Breadcrumbs.metrics';
 
 export const slideIn = (theme: Theme) => keyframes`
   from {
@@ -33,21 +48,21 @@ export const pulse = (theme: Theme) => {
 const BAR_VARIANTS: Record<string, (theme: Theme, elevation: number) => CSSObject> = {
   glass: (theme, elevation) => ({
       background:
-        theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, 0.7) : sheen(theme, 0.7),
+        theme.palette.mode === 'dark' ? alpha(uiInk(theme).glassSlate, BAR_GLASS.alpha) : sheen(theme, BAR_GLASS.alpha),
       backdropFilter: `blur(${rem(theme, 10)})`,
       WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
-      border: `1px solid ${alpha(modeInk(theme), 0.1)}`,
+      border: `1px solid ${alpha(modeInk(theme), BAR_GLASS.borderAlpha)}`,
       boxShadow:
         theme.palette.mode === 'dark'
-          ? `0 ${rem(theme, elevation * 4)} ${rem(theme, elevation * 8)} ${shadowInk(theme, 0.3)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, 0.1)}`
-          : `0 ${rem(theme, elevation * 4)} ${rem(theme, elevation * 8)} ${shadowInk(theme, 0.08)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, 0.8)}` }),
+          ? `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.dark)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.dark)}`
+          : `0 ${rem(theme, elevation * BAR_GLASS.offsetPerStep)} ${rem(theme, elevation * BAR_GLASS.blurPerStep)} ${shadowInk(theme, BAR_GLASS.shadow.light)}, inset 0 ${rem(theme, 1)} 0 ${sheen(theme, BAR_GLASS.highlight.light)}` }),
   elevated: (theme, elevation) => ({
       background: theme.palette.background.paper,
       boxShadow: theme.shadows[elevation] || theme.shadows[1],
-      borderRadius: theme.spacing(1.5) }),
+      borderRadius: theme.spacing(BAR_RADIUS.elevated) }),
   outlined: (theme, _elevation) => ({
       border: `1px solid ${theme.palette.divider}`,
-      borderRadius: theme.spacing(1) }) };
+      borderRadius: theme.spacing(BAR_RADIUS.outlined) }) };
 
 // Spacing and colour for the separator glyphs between crumbs.
 const separatorStyles = (
@@ -57,9 +72,9 @@ const separatorStyles = (
   _visualStyle: string | undefined,
 ): CSSObject => ({
   '& .MuiBreadcrumbs-separator': {
-      marginLeft: theme.spacing(size === 'sm' ? 0.5 : size === 'lg' ? 1.5 : 1),
-      marginRight: theme.spacing(size === 'sm' ? 0.5 : size === 'lg' ? 1.5 : 1),
-      opacity: 0.6,
+      marginLeft: theme.spacing(separatorGap(size)),
+      marginRight: theme.spacing(separatorGap(size)),
+      opacity: SEPARATOR_ALPHA,
       transition: 'all 0.2s ease',
       ...(color === 'primary' && {
         color: theme.palette.primary.main }),
@@ -85,8 +100,8 @@ export const breadcrumbsBarStyles = ({
   visualStyle?: string;
   elevation?: number;
 }): CSSObject => ({
-    padding: theme.spacing(size === 'sm' ? 0.75 : size === 'lg' ? 1.5 : 1, 2),
-    borderRadius: theme.spacing(visualStyle === 'glass' ? 2 : 1),
+    padding: theme.spacing(barPaddingY(size), BAR_PADDING_X),
+    borderRadius: theme.spacing(visualStyle === 'glass' ? BAR_RADIUS.glass : BAR_RADIUS.default),
   ...barVariantStyles(theme, visualStyle, elevation),
     animation: `${slideIn(theme)} 0.3s ease-out`,
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -106,7 +121,7 @@ export const breadcrumbsBarStyles = ({
       flexWrap: 'nowrap',
       [theme.breakpoints.down('sm')]: {
         flexWrap: 'wrap',
-        gap: theme.spacing(0.5) } },
+        gap: theme.spacing(LIST_GAP_NARROW) } },
 
     ...separatorStyles(theme, size, color, visualStyle),
 
@@ -140,10 +155,10 @@ const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
       pointerEvents: 'none',
       cursor: 'default',
       color: theme.palette.primary.main,
-      fontWeight: 600,
+      fontWeight: ACTIVE_CRUMB.weight,
 
       ...(visualStyle === 'glass' && {
-        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`,
+        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, CRUMB_GLASS.from)} 0%, ${alpha(theme.palette.primary.main, CRUMB_GLASS.to)} 100%)`,
         animation: `${pulse(theme)} 2s infinite` }) });
 
 // Hover treatment. The tint is a touch stronger on the glass variant so it still
@@ -174,13 +189,13 @@ export const breadcrumbLinkStyles = ({
   ...(active ? linkActiveStyles(theme, visualStyle) : {}),
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(0.5),
+    gap: theme.spacing(CRUMB_BOX.gap),
     textDecoration: 'none',
-    fontSize: rem(theme, size === 'sm' ? 14 : size === 'lg' ? 18 : 16),
-    fontWeight: active ? 600 : 400,
+    fontSize: rem(theme, crumbFontSize(size, false)),
+    fontWeight: active ? ACTIVE_CRUMB.weight : 400,
     color: active ? theme.palette.text.primary : theme.palette.text.secondary,
-    padding: theme.spacing(0.5, 0.75),
-    borderRadius: theme.spacing(0.75),
+    padding: theme.spacing(CRUMB_BOX.wide.y, CRUMB_BOX.wide.x),
+    borderRadius: theme.spacing(CRUMB_BOX.radius),
     position: 'relative',
     overflow: 'hidden',
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
@@ -193,12 +208,12 @@ export const breadcrumbLinkStyles = ({
 
     '&:active': {
       transform: 'translateY(0)',
-      backgroundColor: alpha(theme.palette.primary.main, 0.12) },
+      backgroundColor: alpha(theme.palette.primary.main, CRUMB_PRESSED_ALPHA) },
 
     '&:focus-visible': {
-      outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
-      outlineOffset: rem(theme, 2),
-      backgroundColor: alpha(theme.palette.primary.main, 0.04) },
+      outline: `${rem(theme, CRUMB_FOCUS.width)} solid ${theme.palette.primary.main}`,
+      outlineOffset: rem(theme, CRUMB_FOCUS.offset),
+      backgroundColor: alpha(theme.palette.primary.main, CRUMB_FOCUS.washAlpha) },
 
 
 
@@ -207,8 +222,8 @@ export const breadcrumbLinkStyles = ({
 
     // Mobile responsiveness
     [theme.breakpoints.down('sm')]: {
-      fontSize: rem(theme, size === 'lg' ? 16 : size === 'sm' ? 12 : 14),
-      padding: theme.spacing(0.375, 0.5) } });
+      fontSize: rem(theme, crumbFontSize(size, true)),
+      padding: theme.spacing(CRUMB_BOX.narrow.y, CRUMB_BOX.narrow.x) } });
 
 export const sizeIconMap = {
   xs: 'small',

@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 
 import { Button } from '../../form/Button';
+import { sxRem } from '../../../tokens/relative';
 import { DropdownMenu } from './DropdownMenu';
 import type { DropdownMenuItem } from './DropdownMenu.types';
 
@@ -17,6 +18,7 @@ export function CardKebab({
   items,
   menuLabel,
   dataTestId,
+  tapSize,
 }: {
   items: DropdownMenuItem[];
   /**
@@ -29,13 +31,26 @@ export function CardKebab({
    */
   menuLabel: string;
   dataTestId?: string;
+  /**
+   * The trigger as a square of this many design px (`40`: a fingertip's
+   * target), with no padding and no minimum width, so a row's "⋮" takes the
+   * same room on every row whatever the size's own padding. Unset, the `sm`
+   * text button's own size.
+   */
+  tapSize?: number;
 }): JSX.Element {
   return (
     <DropdownMenu
       size="sm"
       items={items}
       trigger={
-        <Button variant="text" size="sm" aria-label={menuLabel} dataTestId={dataTestId}>
+        <Button
+          variant="text"
+          size="sm"
+          aria-label={menuLabel}
+          dataTestId={dataTestId}
+          {...(tapSize === undefined ? {} : { sx: { minWidth: 0, width: sxRem(tapSize), height: sxRem(tapSize), p: 0 } })}
+        >
           ⋮
         </Button>
       }

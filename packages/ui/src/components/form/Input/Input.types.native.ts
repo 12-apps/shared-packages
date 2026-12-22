@@ -7,6 +7,7 @@ import type {
 } from 'react-native';
 
 import type { InputBaseProps } from './Input.base';
+import type { TextChangeEvent } from '../../../platform/text-change.native';
 
 export type { InputBaseProps, InputSize, InputTone, InputVariant } from './Input.base';
 
@@ -19,9 +20,13 @@ export type { InputBaseProps, InputSize, InputTone, InputVariant } from './Input
  * renderer it is on, and `onPress` is accepted too; both fire when the field is
  * pressed. `style` reaches the box the border is drawn on, which is what `sx`
  * dresses on the web; `inputStyle` reaches the `TextInput` inside it.
+ *
+ * `onChange` answers `event.target.value`, as the web's does, as well as React
+ * Native's `event.nativeEvent.text`; `onChangeText` still hands the text alone.
  */
 export type InputProps = InputBaseProps &
-  Omit<RNTextInputProps, keyof InputBaseProps | 'style'> & {
+  Omit<RNTextInputProps, keyof InputBaseProps | 'style' | 'onChange'> & {
+    onChange?: (event: TextChangeEvent) => void;
     onClick?: (event: GestureResponderEvent) => void;
     onPress?: (event: GestureResponderEvent) => void;
     style?: StyleProp<ViewStyle>;

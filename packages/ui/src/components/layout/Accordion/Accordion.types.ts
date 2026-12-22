@@ -1,32 +1,23 @@
 import type { AccordionProps as MuiAccordionProps } from '@mui/material/Accordion/index.js';
-import type { ReactNode } from 'react';
 
-export type AccordionVariant = 'default' | 'glass' | 'bordered' | 'separated';
+import type {
+  AccordionActionsBaseProps,
+  AccordionBaseProps,
+  AccordionDetailsBaseProps,
+  AccordionSummaryBaseProps,
+} from './Accordion.base';
 
-export interface AccordionProps extends Omit<MuiAccordionProps, 'variant'> {
-  children: React.ReactElement | React.ReactElement[];
-  variant?: AccordionVariant;
-  disabled?: boolean;
-  defaultExpanded?: boolean;
-  expanded?: boolean;
+export type { AccordionVariant } from './Accordion.base';
+
+/** The web `Accordion`: the shared contract, plus everything MUI's own takes. */
+export interface AccordionProps
+  extends AccordionBaseProps,
+    Omit<MuiAccordionProps, 'variant' | 'onChange' | keyof AccordionBaseProps> {
   onChange?: (event: React.SyntheticEvent, expanded: boolean) => void;
-  'data-testid'?: string;
 }
 
-export interface AccordionSummaryProps {
-  children: ReactNode;
-  expandIcon?: ReactNode;
-  disabled?: boolean;
-  'data-testid'?: string;
-}
+export type AccordionSummaryProps = AccordionSummaryBaseProps;
 
-export interface AccordionDetailsProps {
-  children: ReactNode;
-  'data-testid'?: string;
-}
+export type AccordionDetailsProps = AccordionDetailsBaseProps;
 
-export interface AccordionActionsProps {
-  children: ReactNode;
-  disableSpacing?: boolean;
-  'data-testid'?: string;
-}
+export type AccordionActionsProps = AccordionActionsBaseProps;

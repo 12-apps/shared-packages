@@ -10,6 +10,8 @@
  *   `BR-SP`), the shape the schema names, where the example uses older keys.
  * - {@link specEvent} is an `Event` built from its schema's fields; the spec
  *   ships no event example, so the ids are the order example's.
+ *
+ * 99Food's own events are the Open Platform's: {@link foodEvent} (FUT-7706).
  */
 
 export const SPEC_ORDER_ID = "4818e72f-2304-466f-9fe7-af08f34ac4ed";
@@ -145,6 +147,20 @@ export function specEvent(eventType: string, orderId: string = SPEC_ORDER_ID, ev
     createdAt: "2021-05-27T19:38:10.332Z",
     sourceAppId: "b1c9c4f0-6d5e-4b1a-9c4f-0b1c9c4f06d5",
     ...(eventType.startsWith("CANCEL") ? { metadata: { reason: "Item unavailable", code: "UNAVAILABLE_ITEM" } } : {}),
+  };
+}
+
+/**
+ * One delivery of 99Food's Open Platform webhook, as `parseDelivery` answers
+ * it (a 64-bit id is its digits). `data` adds to the order id.
+ */
+export function foodEvent(type: string, orderId: string = SPEC_ORDER_ID, data: Readonly<Record<string, unknown>> = {}) {
+  return {
+    app_id: "1152921557674426643",
+    app_shop_id: SPEC_MERCHANT_ID,
+    type,
+    timestamp: 1592970557,
+    data: { order_id: orderId, ...data },
   };
 }
 

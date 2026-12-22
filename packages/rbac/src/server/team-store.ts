@@ -21,6 +21,7 @@ import {
   lockTenantOwnership,
   readOwnership,
 } from './owner-guard';
+import type { RbacRoleGrantCheckOption } from './role-grant-check';
 import { grantCustomRoleToMember, revokeCustomRoleFromMember } from './team-links';
 import {
   extraRolesOf,
@@ -36,7 +37,8 @@ import {
  * `lib/repositories/membership.ts` + `membership-roles.ts` + the status flip
  * of `tenant-invites.ts`, over the {@link RbacDbClient} seam; the read half
  * lives in `team-roster-read.ts`. What did NOT come along: the seat/quota
- * gates (billing is the host's, answered before delegating) and the
+ * gates (billing is the host's, answered before delegating, or inside a grant
+ * through `roleGrantCheck`) and the
  * accountless invite storage (the optional invites port in the config).
  */
 
@@ -51,6 +53,8 @@ export interface TeamStoreCtx {
   /** The membership role the roster excludes, or `null` when the host has none. */
   customerRole: string | null;
   directory: RbacUserDirectory;
+  /** The host's own condition on a grant (`./role-grant-check`), if any. */
+  roleGrantCheck: RbacRoleGrantCheckOption['roleGrantCheck'];
 }
 
 /**
@@ -220,7 +224,14 @@ async function removeTenantMemberGuarded(
  */
 type TeamStoreConfig<P extends string> = Pick<
   RbacServerConfig<P>,
-  'db' | 'audit' | 'messages' | 'directory' | 'catalog' | 'ownerRoles' | 'customerRole'
+  | 'db'
+  | 'audit'
+  | 'messages'
+  | 'directory'
+  | 'catalog'
+  | 'ownerRoles'
+  | 'customerRole'
+  | 'roleGrantCheck'
 >;
 
 export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): TeamStore {
@@ -230,6 +241,7 @@ export function createTeamStore<P extends string>(config: TeamStoreConfig<P>): T
     ownerRoles: new Set(ownerRolesOf(config)),
     customerRole: config.customerRole,
     directory: config.directory,
+    roleGrantCheck: config.roleGrantCheck,
   };
   /**
    * The context for ONE call, with that caller's words already chosen.

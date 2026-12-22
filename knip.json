@@ -236,6 +236,13 @@
         "src/manifest/web.ts"
       ]
     },
+    "packages/media-player": {
+      "entry": [
+        "src/index.ts",
+        "// The published React entry, reached only by a host's import.",
+        "src/react/index.ts"
+      ]
+    },
     "packages/video-upload": {
       "entry": [
         "src/index.ts",

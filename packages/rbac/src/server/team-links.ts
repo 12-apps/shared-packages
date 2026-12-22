@@ -1,5 +1,5 @@
 import { RbacApiError } from './context';
-import { MEMBERSHIP_SELECT, ROLE_SELECT } from './db';
+import { MEMBERSHIP_SELECT, ROLE_SELECT, type RbacDbClient } from './db';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership } from './owner-guard';
 import type { RbacActorTier } from './roster-policy';
 import type { TeamStoreCtx } from './team-store';
@@ -18,7 +18,10 @@ export async function grantCustomRoleToMember(
   roleName: string,
 ): Promise<void> {
   const db = await ctx.db();
-  const isNewGrant = await db.$transaction(async (tx) => {
+  // The host's condition, if it has one for this grant: what it needs from
+  // outside is read before the transaction opens (`./role-grant-check`).
+  const check = await ctx.roleGrantCheck?.({ tenantId, userId, roleName });
+  const write = async (tx: RbacDbClient): Promise<boolean> => {
     const member = await tx.membership.findUnique({
       where: { userId_clientId: { userId, clientId: tenantId } },
       select: MEMBERSHIP_SELECT,
@@ -30,6 +33,7 @@ export async function grantCustomRoleToMember(
       select: ROLE_SELECT,
     });
     if (!role) throw new RbacApiError(404, ctx.messages.roleNotFound);
+    await check?.beforeWrite(tx, member);
     // Newness from the link's own atomic affected-count (INSERT … ON CONFLICT
     // DO NOTHING), so two concurrent first-grants can't both log.
     const created = await tx.membershipRole.createMany({
@@ -37,7 +41,10 @@ export async function grantCustomRoleToMember(
       skipDuplicates: true,
     });
     return created.count > 0;
-  });
+  };
+  const isNewGrant = await (check?.isolationLevel
+    ? db.$transaction(write, { isolationLevel: check.isolationLevel })
+    : db.$transaction(write));
   if (isNewGrant) {
     await ctx.audit?.({
       clientId: tenantId,
