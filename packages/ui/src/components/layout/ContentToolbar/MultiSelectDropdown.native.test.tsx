@@ -5,6 +5,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 
 import { MultiSelectDropdown } from './index.native';
 import type { MultiSelectDropdownProps } from './MultiSelectDropdown.base';
+import { drawnAt } from '../../../platform/__tests__/laid-out';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
@@ -496,8 +497,7 @@ describe('MultiSelectDropdown (native) options section and clear', () => {
 });
 
 describe('MultiSelectDropdown (native) placement', () => {
-  const at = (x: number, y: number): Promise<void> =>
-    waitFor(() => expect(paper().style.transform).toBe(`translateX(${x}px) translateY(${y}px)`));
+  const at = (x: number, y: number): Promise<void> => waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: x, top: y }));
 
   it.each(['inline', 'pill'] as const)('opens under the %s trigger, right edges flush', async (layoutName) => {
     render(<Held layout={layoutName} />);
