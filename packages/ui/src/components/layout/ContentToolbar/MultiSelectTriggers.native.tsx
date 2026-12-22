@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignSelf: 'flex-start', maxWidth: '100%' },
   shrink: { flexShrink: 1, minWidth: 0 },
   // The inline value shortens before the label that names it does.
-  givesWayFirst: { flexShrink: 1000 },
+  givesWayFirst: { flexShrink: 1000000 },
   cross: {
     borderWidth: FIELD_BORDER_WIDTH,
     borderRightWidth: 0,

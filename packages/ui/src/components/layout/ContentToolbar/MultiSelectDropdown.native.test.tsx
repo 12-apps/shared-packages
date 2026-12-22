@@ -720,7 +720,7 @@ describe('MultiSelectDropdown (native) measures', () => {
     expect(name.style.fontSize).toBe('14px');
     // The value gives way long before the label, down to what keeps it readable.
     expect(styleOf(trigger(), 'flex-shrink', 'min-width', 'padding-left', 'padding-right', 'gap')).toEqual([
-      '1000', '80px', px(1), px(1), px(0.5),
+      '1000000', '80px', px(1), px(1), px(0.5),
     ]);
     // A text button: no fill and no outline of its own.
     expect(styleOf(trigger(), 'background-color', 'border-top-width')).toEqual(['rgba(0, 0, 0, 0)', '0px']);
@@ -800,7 +800,8 @@ describe('MultiSelectDropdown (native) measures', () => {
     ).toEqual(['row', 'center', px(1), px(2), px(2), px(0.75), px(0.75)]);
     const words = within(row).getByText('Bebidas', { exact: false, selector: '[dir="auto"]' });
     expect(words.style.fontSize).toBe('16px');
-    expect(styleOf(words, 'flex-shrink', 'flex-grow')).toEqual(['1', '1']);
+    // A word longer than the row breaks: without the floor at 0 it runs past the panel's edge.
+    expect(styleOf(words, 'flex-shrink', 'flex-grow', 'min-width')).toEqual(['1', '1', '0px']);
     const box = within(row).getByRole('checkbox', { hidden: true });
     expect(handed(box, 'importantForAccessibility')).toBe('no-hide-descendants');
   });

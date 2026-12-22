@@ -282,7 +282,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', minHeight: ROW_MIN_HEIGHT },
   // The checkbox's own touch padding taken back: the row is the target.
   box: { margin: -CHECKBOX_PADDING },
-  rowText: { flexShrink: 1, flexGrow: 1 },
+  rowText: { flexShrink: 1, flexGrow: 1, minWidth: 0 },
   divider: { height: 1 },
   footer: { flexDirection: 'row', justifyContent: 'flex-end', borderTopWidth: 1 },
 });
