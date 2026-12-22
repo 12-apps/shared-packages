@@ -42,6 +42,10 @@
       "default": "./dist/user-avatar.js"
     },
     "./utils": {
+      "react-native": {
+        "types": "./dist/types-native/utils/index.native.d.ts",
+        "default": "./dist/native/utils.js"
+      },
       "types": "./dist/types/utils/index.d.ts",
       "default": "./dist/utils.js"
     },
@@ -54,6 +58,10 @@
       "default": "./dist/tokens.js"
     },
     "./tokens/layers": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/layers.native.d.ts",
+        "default": "./dist/native/tokens/layers.js"
+      },
       "types": "./dist/types/tokens/layers.d.ts",
       "default": "./dist/tokens/layers.js"
     },
