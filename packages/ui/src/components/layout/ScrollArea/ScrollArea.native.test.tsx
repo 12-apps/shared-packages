@@ -12,6 +12,7 @@ import {
   type KeyboardEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type PressableProps,
   type ScrollView,
   type ScrollViewProps,
 } from 'react-native';
@@ -23,8 +24,11 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
-/** What each `ScrollView` was last given: react-native-web drops what only a device reads. */
-const scrollers = vi.hoisted(() => new Map<string, Record<string, unknown>>());
+/** What each `ScrollView` and `Pressable` was last given: react-native-web drops what only a device reads. */
+const { scrollers, pressables } = vi.hoisted(() => ({
+  scrollers: new Map<string, Record<string, unknown>>(),
+  pressables: new Map<string, Record<string, unknown>>(),
+}));
 
 vi.mock('react-native', async (importOriginal) => {
   const native = await importOriginal<typeof import('react-native')>();
@@ -33,7 +37,11 @@ vi.mock('react-native', async (importOriginal) => {
     if (props.testID) scrollers.set(props.testID, props as Record<string, unknown>);
     return createElement(native.ScrollView, { ...props, ref });
   });
-  return { ...native, ScrollView: Spied };
+  const SpiedPressable = forwardRef<View, PressableProps>(function Pressable(props, ref) {
+    if (props.testID) pressables.set(props.testID, props as Record<string, unknown>);
+    return createElement(native.Pressable, { ...props, ref });
+  });
+  return { ...native, ScrollView: Spied, Pressable: SpiedPressable };
 });
 
 const LABEL = 'Itens do pedido';
@@ -79,6 +87,7 @@ let scrollTo: ReturnType<typeof vi.fn>;
 
 beforeEach(() => {
   scrollers.clear();
+  pressables.clear();
   scrollTo = vi.fn();
   Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scrollTo });
 });
@@ -382,6 +391,8 @@ describe('ScrollArea (native) back to the top', () => {
     const button = topButton() as HTMLElement;
     expect(button).toHaveStyle({ width: '40px', height: '40px', borderTopLeftRadius: '20px', backgroundColor: rest });
     expect(button.style.boxShadow).not.toBe('');
+    // 40 dp drawn and 2 more on each side: a 44 dp touch area.
+    expect(pressables.get('scroll-area-to-top')).toMatchObject({ hitSlop: 2 });
     touch(button, 'touchstart', [10, 10], 1000);
     await waitFor(() => expect(button).toHaveStyle({ backgroundColor: held }));
     touch(button, 'touchend', [10, 10], 1100);
