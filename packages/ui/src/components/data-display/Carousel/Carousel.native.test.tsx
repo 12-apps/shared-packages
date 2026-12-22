@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Carousel, type CarouselProps } from './index.native';
 import { arrowPaint, indicatorGround, markPaint, thumbnailPaint } from './Carousel.paint.native';
-import { drag } from '../../../platform/__tests__/touch.fixture';
+import { enteringStyle } from './Carousel.transition.native';
+import { drag, touch } from '../../../platform/__tests__/touch.fixture';
 import { PT_BR_CAROUSEL_COPY } from '../../../pt-BR';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -61,6 +62,17 @@ describe('Carousel on React Native', () => {
     expect(screen.getByTestId('carousel-next-button')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('does not page when it is disabled under the finger', async () => {
+    const onChange = vi.fn();
+    const { update } = await mount({ onChange });
+    touch(slide(0), 'touchstart', [300, 100], 1000);
+    touch(slide(0), 'touchmove', [200, 100], 1100);
+    update({ onChange, disabled: true });
+    touch(slide(0), 'touchend', [100, 100], 1200);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(shown()).toBe(0);
+  });
+
   it('pages from the arrows, the indicators and the thumbnails', async () => {
     await mount({ showThumbnails: true });
     fireEvent.click(screen.getByTestId('carousel-next-button'));
@@ -93,6 +105,48 @@ describe('Carousel on React Native', () => {
     expect(shown()).toBe(1);
     fireEvent.keyDown(frame(), { key: 'Enter' });
     expect(onClick).toHaveBeenCalledExactlyOnceWith(photos()[1], 1);
+  });
+
+  it('takes a key it acts on from the page, and no arrow key while disabled or alone', async () => {
+    const onChange = vi.fn();
+    const { update } = await mount({ onChange });
+    // `fireEvent` answers false once the event's default was prevented.
+    expect(fireEvent.keyDown(frame(), { key: 'ArrowRight' })).toBe(false);
+    expect(fireEvent.keyDown(frame(), { key: 'ArrowDown' })).toBe(true);
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(1);
+    update({ onChange, disabled: true });
+    expect(fireEvent.keyDown(frame(), { key: 'ArrowRight' })).toBe(true);
+    update({ onChange, items: photos(1) });
+    expect(fireEvent.keyDown(frame(), { key: 'ArrowRight' })).toBe(true);
+    expect(onChange).toHaveBeenCalledOnce();
+  });
+
+  it('does not swipe while disabled', async () => {
+    const onChange = vi.fn();
+    await mount({ onChange, disabled: true });
+    swipe(300, 100);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(shown()).toBe(0);
+  });
+
+  it.each<[string, Partial<CarouselProps>, string]>([
+    ['showArrows', {}, 'carousel-navigation'],
+    ['showIndicators', {}, 'carousel-indicators'],
+    ['showIndicators', { indicatorPosition: 'below' }, 'carousel-indicators'],
+    ['showCounter', {}, 'carousel-counter'],
+    ['showThumbnails', {}, 'carousel-thumbnails'],
+  ])('draws what `%s` asks for, and not when it is off (%o)', async (flag, props, id) => {
+    const { update } = await mount({ ...props, [flag]: true });
+    expect(screen.getByTestId(id)).toBeInTheDocument();
+    update({ ...props, [flag]: false });
+    await waitFor(() => expect(screen.queryByTestId(id)).toBeNull());
+  });
+
+  it('writes the counter in white on the photo scrim', async () => {
+    await mount({ showCounter: true });
+    const counter = screen.getByTestId('carousel-counter');
+    expect(counter).toHaveStyle({ color: 'rgb(255, 255, 255)' });
+    expect(counter.parentElement).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.6)' });
   });
 
   it('reports focus and blur', async () => {
@@ -285,6 +339,16 @@ describe('the page turn', () => {
     expect(timing).toHaveBeenCalledExactlyOnceWith(expect.anything(), expect.objectContaining({ toValue: 1, duration: 600 }));
     act(() => start.mock.calls[0]?.[0]({ finished: true }));
     expect(visible()).toEqual([1]);
+  });
+
+  it.each([
+    ['zoom', 'scale(0)'],
+    ['flip', 'translateX(300px)'],
+    ['slide', 'translateY(-200px)'],
+  ] as const)('starts a `%s` turn at %s', (animation, transform) => {
+    const style = enteringStyle(animation, new Animated.Value(0), { width: 300, height: 200 });
+    render(<Animated.View testID="entering" style={style} />);
+    expect(screen.getByTestId('entering').style.transform).toBe(transform);
   });
 
   it('turns at once under reduced motion', async () => {

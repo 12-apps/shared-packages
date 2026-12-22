@@ -1,6 +1,6 @@
 import { fireEvent } from '@testing-library/react';
 
-export type Point = readonly [x: number, y: number];
+type Point = readonly [x: number, y: number];
 
 /** One DOM touch event, as react-native-web's responder system reads it: `down` is every finger still on the glass. */
 export function touch(

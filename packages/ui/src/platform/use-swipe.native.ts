@@ -185,6 +185,11 @@ export function useSwipe({ enabled, onSwipe, axis, slop, distance }: SwipeInput)
     }).panHandlers;
   }, [enabled, axis, slop, distance, drag]);
 
+  // Turned off under a finger: the drag it was reading no longer counts.
+  React.useLayoutEffect(() => {
+    if (!enabled) gesture.current = null;
+  }, [enabled]);
+
   return {
     swipeProps: { ...panHandlers, onTouchEnd: drag.end, onTouchCancel: drag.end, ref },
     swipeStyle: enabled ? webStyle(axis) : undefined,

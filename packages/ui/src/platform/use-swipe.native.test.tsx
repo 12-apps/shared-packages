@@ -110,6 +110,21 @@ describe('useSwipe', () => {
     expect(later).toHaveBeenCalledWith('left');
   });
 
+  it('drops the drag it was reading when it is turned off under the finger, and reads the next one', () => {
+    const { rerender } = render(<Surface />);
+    touch(tap(), 'touchstart', [300, 100], 1000);
+    touch(tap(), 'touchmove', [200, 100], 1100);
+    rerender(<Surface enabled={false} />);
+    touch(tap(), 'touchmove', [100, 100], 1200);
+    touch(tap(), 'touchend', [100, 100], 1300);
+    fireEvent.click(tap());
+    expect(onSwipe).not.toHaveBeenCalled();
+    expect(onPress).not.toHaveBeenCalled();
+    rerender(<Surface />);
+    drag(tap(), [300, 100], [100, 100]);
+    expect(onSwipe).toHaveBeenCalledExactlyOnceWith('left');
+  });
+
   it('never presses at the end of a drag, on either axis, and presses on the next tap', () => {
     render(<Surface />);
     drag(tap(), [300, 100], [100, 100]);
