@@ -1,13 +1,12 @@
-import Button from '@mui/material/Button/index.js';
-import List from '@mui/material/List/index.js';
-import ListItemButton from '@mui/material/ListItemButton/index.js';
-import ListItemText from '@mui/material/ListItemText/index.js';
-import Stack from '@mui/material/Stack/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
-import { Popover } from './Popover';
+import { Popover, type PopoverProps } from './index';
+import { Button } from '../../form/Button';
+import { Box } from '../../layout/Box';
+import { Stack } from '../../layout/Stack';
+import { Heading } from '../../typography/Heading';
+import { Text } from '../../typography/Text';
 
 const meta: Meta<typeof Popover> = {
   title: 'Overlays/Popover',
@@ -21,38 +20,26 @@ const meta: Meta<typeof Popover> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Wrapper for interactive stories
-const PopoverDemo = ({
-  children,
-  ...props
-}: {
-  children?: React.ReactNode;
-  [key: string]: unknown;
-}) => {
-  const [anchorEl, setAnchorEl] = React.useState<HTMLButtonElement | null>(null);
-  const open = Boolean(anchorEl);
+type DemoProps = Partial<PopoverProps> & { label?: string };
 
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleClose = () => {
-    setAnchorEl(null);
-  };
-
+/** A button that opens its popover under itself. A `nonModal` one closes from the same button. */
+const PopoverDemo = ({ children, label = 'Open Popover', ...props }: DemoProps) => {
+  const [anchorEl, setAnchorEl] = React.useState<PopoverProps['anchorEl']>(null);
   return (
     <>
-      <Button variant="contained" onClick={handleClick}>
-        Open Popover
+      <Button
+        onClick={(event) => {
+          const button = event.currentTarget;
+          setAnchorEl((open) => (open === null ? button : null));
+        }}
+      >
+        {label}
       </Button>
       <Popover
-        open={open}
+        open={anchorEl !== null}
         anchorEl={anchorEl}
-        onClose={handleClose}
-        anchorOrigin={{
-          vertical: 'bottom',
-          horizontal: 'left',
-        }}
+        onClose={() => setAnchorEl(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
         {...props}
       >
         {children}
@@ -64,35 +51,37 @@ const PopoverDemo = ({
 export const Default: Story = {
   render: () => (
     <PopoverDemo>
-      <Typography sx={{ p: 2 }}>This is a basic popover content.</Typography>
+      <Box p={2}><Text>This is a basic popover content.</Text></Box>
     </PopoverDemo>
   ),
 };
 
 export const Variants: Story = {
   render: () => (
-    <Stack direction="row" spacing={2}>
+    <Stack direction="row" wrap gap={2}>
       <PopoverDemo variant="default">
-        <Typography sx={{ p: 2 }}>Default variant</Typography>
+        <Box p={2}><Text>Default variant</Text></Box>
       </PopoverDemo>
       <PopoverDemo variant="glass">
-        <Typography sx={{ p: 2 }}>Glass variant</Typography>
+        <Box p={2}><Text>Glass variant</Text></Box>
       </PopoverDemo>
       <PopoverDemo variant="arrow">
-        <Typography sx={{ p: 2 }}>Arrow variant</Typography>
+        <Box p={2}><Text>Arrow variant</Text></Box>
       </PopoverDemo>
     </Stack>
   ),
 };
 
 export const WithEffects: Story = {
+  // `glow` and `pulse` are CSS effects of the web build; the native one draws neither.
+  tags: ['native-skip'],
   render: () => (
-    <Stack direction="row" spacing={2}>
+    <Stack direction="row" wrap gap={2}>
       <PopoverDemo glow>
-        <Typography sx={{ p: 2 }}>Glow effect</Typography>
+        <Box p={2}><Text>Glow effect</Text></Box>
       </PopoverDemo>
       <PopoverDemo pulse>
-        <Typography sx={{ p: 2 }}>Pulse effect</Typography>
+        <Box p={2}><Text>Pulse effect</Text></Box>
       </PopoverDemo>
     </Stack>
   ),
@@ -101,25 +90,15 @@ export const WithEffects: Story = {
 export const ComplexContent: Story = {
   render: () => (
     <PopoverDemo variant="glass" maxWidth={300}>
-      <div style={{ padding: 16 }}>
-        <Typography variant="h6" gutterBottom>
-          Menu Options
-        </Typography>
-        <List dense>
-          <ListItemButton>
-            <ListItemText primary="Profile Settings" />
-          </ListItemButton>
-          <ListItemButton>
-            <ListItemText primary="Account Security" />
-          </ListItemButton>
-          <ListItemButton>
-            <ListItemText primary="Notifications" />
-          </ListItemButton>
-          <ListItemButton>
-            <ListItemText primary="Sign Out" />
-          </ListItemButton>
-        </List>
-      </div>
+      <Box p={2}>
+        <Heading level="h6">Menu Options</Heading>
+        <Stack align="start">
+          <Button variant="text">Profile Settings</Button>
+          <Button variant="text">Account Security</Button>
+          <Button variant="text">Notifications</Button>
+          <Button variant="text">Sign Out</Button>
+        </Stack>
+      </Box>
     </PopoverDemo>
   ),
 };
@@ -127,7 +106,7 @@ export const ComplexContent: Story = {
 export const GlassEffect: Story = {
   render: () => (
     <PopoverDemo variant="glass" glow>
-      <Typography sx={{ p: 3 }}>Glass morphism with glow effect</Typography>
+      <Box p={3}><Text>Glass morphism with glow effect</Text></Box>
     </PopoverDemo>
   ),
 };
@@ -135,31 +114,33 @@ export const GlassEffect: Story = {
 export const WithArrow: Story = {
   render: () => (
     <PopoverDemo variant="arrow">
-      <Typography sx={{ p: 2 }}>Popover with arrow pointing to anchor</Typography>
+      <Box p={2}><Text>Popover with arrow pointing to anchor</Text></Box>
     </PopoverDemo>
   ),
 };
 
 export const DifferentSizes: Story = {
   render: () => (
-    <Stack direction="row" spacing={2}>
+    <Stack direction="row" wrap gap={2}>
       <PopoverDemo maxWidth={200}>
-        <Typography sx={{ p: 2 }}>Small popover (200px max)</Typography>
+        <Box p={2}><Text>Small popover (200px max)</Text></Box>
       </PopoverDemo>
       <PopoverDemo maxWidth={400}>
-        <Typography sx={{ p: 2 }}>Medium popover (400px max)</Typography>
+        <Box p={2}><Text>Medium popover (400px max)</Text></Box>
       </PopoverDemo>
       <PopoverDemo maxWidth={600}>
-        <Typography sx={{ p: 2 }}>Large popover (600px max)</Typography>
+        <Box p={2}><Text>Large popover (600px max)</Text></Box>
       </PopoverDemo>
     </Stack>
   ),
 };
 
 export const CombinedEffects: Story = {
+  // `glow` and `pulse` are CSS effects of the web build; the native one draws neither.
+  tags: ['native-skip'],
   render: () => (
     <PopoverDemo variant="glass" glow pulse>
-      <Typography sx={{ p: 3 }}>Combined glass, glow, and pulse effects</Typography>
+      <Box p={3}><Text>Combined glass, glow, and pulse effects</Text></Box>
     </PopoverDemo>
   ),
 };
@@ -167,9 +148,9 @@ export const CombinedEffects: Story = {
 export const EmptyState: Story = {
   render: () => (
     <PopoverDemo>
-      <div style={{ padding: 24, textAlign: 'center' }}>
-        <Typography color="text.secondary">No content available</Typography>
-      </div>
+      <Box p={3}>
+        <Text color="secondary">No content available</Text>
+      </Box>
     </PopoverDemo>
   ),
 };
@@ -177,9 +158,9 @@ export const EmptyState: Story = {
 export const LoadingState: Story = {
   render: () => (
     <PopoverDemo>
-      <div style={{ padding: 24, textAlign: 'center' }}>
-        <Typography>Loading...</Typography>
-      </div>
+      <Box p={3}>
+        <Text>Loading...</Text>
+      </Box>
     </PopoverDemo>
   ),
 };
@@ -187,9 +168,9 @@ export const LoadingState: Story = {
 export const ErrorState: Story = {
   render: () => (
     <PopoverDemo>
-      <div style={{ padding: 24, textAlign: 'center' }}>
-        <Typography color="error">Error loading content</Typography>
-      </div>
+      <Box p={3}>
+        <Text color="danger">Error loading content</Text>
+      </Box>
     </PopoverDemo>
   ),
 };
@@ -197,15 +178,15 @@ export const ErrorState: Story = {
 // Required story exports for validation
 export const AllVariants: Story = {
   render: () => (
-    <Stack direction="column" spacing={4} alignItems="center">
+    <Stack gap={4} align="center">
       <PopoverDemo variant="default">
-        <Typography sx={{ p: 2 }}>Default variant</Typography>
+        <Box p={2}><Text>Default variant</Text></Box>
       </PopoverDemo>
       <PopoverDemo variant="glass">
-        <Typography sx={{ p: 2 }}>Glass variant with translucent effect</Typography>
+        <Box p={2}><Text>Glass variant with translucent effect</Text></Box>
       </PopoverDemo>
       <PopoverDemo variant="arrow">
-        <Typography sx={{ p: 2 }}>Arrow variant pointing to anchor</Typography>
+        <Box p={2}><Text>Arrow variant pointing to anchor</Text></Box>
       </PopoverDemo>
     </Stack>
   ),
@@ -213,21 +194,21 @@ export const AllVariants: Story = {
 
 export const AllSizes: Story = {
   render: () => (
-    <Stack direction="column" spacing={4} alignItems="center">
+    <Stack gap={4} align="center">
       <PopoverDemo maxWidth={150}>
-        <Typography sx={{ p: 2 }}>Extra small (150px)</Typography>
+        <Box p={2}><Text>Extra small (150px)</Text></Box>
       </PopoverDemo>
       <PopoverDemo maxWidth={250}>
-        <Typography sx={{ p: 2 }}>Small (250px)</Typography>
+        <Box p={2}><Text>Small (250px)</Text></Box>
       </PopoverDemo>
       <PopoverDemo maxWidth={400}>
-        <Typography sx={{ p: 2 }}>Medium (400px)</Typography>
+        <Box p={2}><Text>Medium (400px)</Text></Box>
       </PopoverDemo>
       <PopoverDemo maxWidth={600}>
-        <Typography sx={{ p: 3 }}>Large (600px)</Typography>
+        <Box p={3}><Text>Large (600px)</Text></Box>
       </PopoverDemo>
       <PopoverDemo maxWidth={800}>
-        <Typography sx={{ p: 4 }}>Extra large (800px)</Typography>
+        <Box p={4}><Text>Extra large (800px)</Text></Box>
       </PopoverDemo>
     </Stack>
   ),
@@ -235,24 +216,24 @@ export const AllSizes: Story = {
 
 export const AllStates: Story = {
   render: () => (
-    <Stack direction="column" spacing={4} alignItems="center">
+    <Stack gap={4} align="center">
       <PopoverDemo>
-        <Typography sx={{ p: 2 }}>Normal state</Typography>
+        <Box p={2}><Text>Normal state</Text></Box>
       </PopoverDemo>
       <PopoverDemo>
-        <div style={{ padding: 24, textAlign: 'center' }}>
-          <Typography>Loading...</Typography>
-        </div>
+        <Box p={3}>
+          <Text>Loading...</Text>
+        </Box>
       </PopoverDemo>
       <PopoverDemo>
-        <div style={{ padding: 24, textAlign: 'center' }}>
-          <Typography color="error">Error state</Typography>
-        </div>
+        <Box p={3}>
+          <Text color="danger">Error state</Text>
+        </Box>
       </PopoverDemo>
       <PopoverDemo>
-        <div style={{ padding: 24, textAlign: 'center' }}>
-          <Typography color="text.secondary">Empty state</Typography>
-        </div>
+        <Box p={3}>
+          <Text color="secondary">Empty state</Text>
+        </Box>
       </PopoverDemo>
     </Stack>
   ),
@@ -260,15 +241,15 @@ export const AllStates: Story = {
 
 export const InteractiveStates: Story = {
   render: () => (
-    <Stack direction="row" spacing={4} alignItems="center">
+    <Stack direction="row" wrap gap={4} align="center">
       <PopoverDemo>
-        <Typography sx={{ p: 2 }}>Hover over me</Typography>
+        <Box p={2}><Text>Hover over me</Text></Box>
       </PopoverDemo>
       <PopoverDemo variant="glass" glow>
-        <Typography sx={{ p: 2 }}>Glass with glow on hover</Typography>
+        <Box p={2}><Text>Glass with glow on hover</Text></Box>
       </PopoverDemo>
       <PopoverDemo variant="arrow" pulse>
-        <Typography sx={{ p: 2 }}>Arrow with pulse effect</Typography>
+        <Box p={2}><Text>Arrow with pulse effect</Text></Box>
       </PopoverDemo>
     </Stack>
   ),
@@ -286,15 +267,40 @@ export const Responsive: Story = {
   },
   render: () => (
     <PopoverDemo variant="glass" glow>
-      <div style={{ padding: 24 }}>
-        <Typography variant="h6" gutterBottom>
-          Responsive Popover
-        </Typography>
-        <Typography paragraph>This popover adapts to different screen sizes.</Typography>
-        <Typography variant="body2" color="text.secondary">
+      <Box p={3}>
+        <Heading level="h6">Responsive Popover</Heading>
+        <Text>This popover adapts to different screen sizes.</Text>
+        <Text size="sm" color="secondary">
           Try switching viewport sizes to see responsive behavior.
-        </Typography>
-      </div>
+        </Text>
+      </Box>
+    </PopoverDemo>
+  ),
+};
+
+/** The caller's own corners and caps, and a gap to the anchor, on both renderers. */
+export const PaperStyle: Story = {
+  render: () => (
+    <PopoverDemo paperStyle={{ borderRadius: 14, borderTopLeftRadius: 2, maxWidth: 220, marginTop: 8 }}>
+      <Box p={2}><Text>Rounded corners, 220 wide at most, 8 under its button</Text></Box>
+    </PopoverDemo>
+  ),
+};
+
+/** No ground, edge or shadow: the child draws its own box. */
+export const Bare: Story = {
+  render: () => (
+    <PopoverDemo variant="bare" maxWidth={260} paperStyle={{ marginTop: 8 }}>
+      <Box bg="paper" bordered borderColor="warning" radius="lg" p={2}><Text>The box around this text is the child&apos;s own</Text></Box>
+    </PopoverDemo>
+  ),
+};
+
+/** A notice: no backdrop, the page under it still answers, and the same button closes it. */
+export const NonModal: Story = {
+  render: () => (
+    <PopoverDemo nonModal keepMounted label="Show or hide the notice" paperStyle={{ marginTop: 8 }}>
+      <Box p={2}><Text>The button keeps working while this is open</Text></Box>
     </PopoverDemo>
   ),
 };
