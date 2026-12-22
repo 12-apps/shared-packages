@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { LazyImage } from './LazyImage';
+import { Text } from '../../typography/Text';
 import { DEFAULT_FIELD_HEIGHT, FIELD_HEIGHT_SCALE } from '../../../tokens/field-height.core';
 
 /**
@@ -154,7 +154,7 @@ export const UnsetHeightFallbackClipping: Story = {
     'data-testid': 'fallback-probe',
     fallback: (
       <Box data-testid="fallback-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },
@@ -199,6 +199,8 @@ async function loadedImageRect(canvasElement: HTMLElement, testId: string): Prom
 }
 
 export const WidthOnlyLoadedImageSizesNaturally: Story = {
+  // DOM-only proof: it reads the web `<img>`. The native sizes have their own tests.
+  tags: ['native-skip'],
   // FUT-2805's Decision applies the new default to the PLACEHOLDER only —
   // never the loaded real image, which keeps sizing from `metrics` exactly
   // as before (FUT-2774's `emptyToUnset`): an unset height stays `auto` and
@@ -227,6 +229,8 @@ export const WidthOnlyLoadedImageSizesNaturally: Story = {
 };
 
 export const HeightOnlyLoadedImageSizesNaturally: Story = {
+  // DOM-only proof: it reads the web `<img>`. The native sizes have their own tests.
+  tags: ['native-skip'],
   name: '🔬 FUT-2805: height-only caller, loaded image keeps its natural aspect',
   args: {
     src: LOADS_IMMEDIATELY,
@@ -249,6 +253,8 @@ export const HeightOnlyLoadedImageSizesNaturally: Story = {
 };
 
 export const NeitherSetLoadedImageSizesIntrinsically: Story = {
+  // DOM-only proof: it reads the web `<img>`. The native sizes have their own tests.
+  tags: ['native-skip'],
   // The sharpest proof: with NEITHER axis set, the placeholder default would
   // be a `fieldHeight` square — but the loaded real image is sized from its
   // own intrinsic 120×80, not forced to that square, once it has loaded.
@@ -374,7 +380,7 @@ export const RelativeWidthFallbackContainerSquare: Story = {
     'data-testid': 'rel-width-fallback-probe',
     fallback: (
       <Box data-testid="rel-width-fallback-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },
@@ -400,7 +406,7 @@ export const RelativeHeightFallbackContainerSquare: Story = {
     'data-testid': 'rel-height-fallback-probe',
     fallback: (
       <Box data-testid="rel-height-fallback-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },
@@ -528,7 +534,7 @@ export const RetryTransitionRelativeAxisNoCollapse: Story = {
     'data-testid': 'retry-rel-probe',
     fallback: (
       <Box data-testid="retry-rel-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },

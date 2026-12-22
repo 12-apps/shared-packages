@@ -5,6 +5,7 @@ import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-qu
 import type { MarketplaceAppCredentialsPort } from "./linking-port";
 import type { EngineContext } from "./ports";
 import { insertStatusRow, readStatusRows, settleStatusRow, statusTable, type StatusRow, type StatusRowStep } from "./status-store";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The store's OWN courier carrying a marketplace order, reported to the
@@ -179,7 +180,7 @@ type LogisticsJobOutcome =
 interface LogisticsJobDeps {
   attempt: { attempt: number; maxAttempts: number };
   ref: OutboundOrderRef;
-  retryError: (message: string) => Error;
+  retryError: (message: string, retryAfterMs?: number) => Error;
 }
 
 const skipped = (reason: string): LogisticsJobOutcome => ({ kind: "skipped", reason });
@@ -263,8 +264,13 @@ async function send(run: ChainRun, step: LogisticsStep): Promise<OutboundResult 
   return run.logistics.assignDriver(run.call, run.deps.ref, run.driver);
 }
 
-/** Stamp a step's answer: SENT, a thrown retry, or FAILED (which stops the chain). */
-async function settle(run: ChainRun, step: LogisticsStep, result: OutboundResult | { kind: "invalid"; reason: string }): Promise<string | null> {
+/** Stamp a step's answer: SENT, a thrown retry, or FAILED (which stops the chain). `claimedAt` is the claim's date. */
+async function settle(
+  run: ChainRun,
+  step: LogisticsStep,
+  claimedAt: Date,
+  result: OutboundResult | { kind: "invalid"; reason: string },
+): Promise<string | null> {
   const where = { orderId: run.row.orderId, step: rowStep(step), claimKey: run.key };
   if (result.kind === "accepted") {
     await settleStatusRow(run.table, where, "SENT");
@@ -272,7 +278,8 @@ async function settle(run: ChainRun, step: LogisticsStep, result: OutboundResult
   }
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && run.deps.attempt.attempt < run.deps.attempt.maxAttempts) {
-    throw run.deps.retryError(`logistics ${step} for order ${run.row.orderId}: ${reason}`);
+    const wait = waitThatFits(run.ctx, result.retryAfterMs, { job: SWEPT_JOBS.outbound, askedAt: claimedAt }, run.deps.attempt);
+    throw run.deps.retryError(`logistics ${step} for order ${run.row.orderId}: ${reason}`, wait);
   }
   await settleStatusRow(run.table, where, "FAILED");
   run.ctx.ports.logger.error(`${MARKETPLACE_OUTBOUND_JOB}: logistics ${step} for order ${run.row.orderId} failed: ${reason}`);
@@ -338,10 +345,11 @@ async function releaseHeld(ctx: EngineContext, table: ChainRun["table"], orderId
 async function runChain(run: ChainRun, chain: readonly LogisticsStep[]): Promise<LogisticsJobOutcome> {
   const rows = await readStatusRows(run.table, run.row.orderId, chain.map(rowStep));
   for (const step of chain) {
-    const claim = await claimStep(run, step, rows.find((found) => found.step === rowStep(step)));
+    const found = rows.find((row) => row.step === rowStep(step));
+    const claim = await claimStep(run, step, found);
     if (claim === "sent") continue;
     if (typeof claim === "object") return "wait" in claim ? waitOrSkip(run, chain.at(-1)!, claim.wait) : stopChain(run, chain, claim.stop);
-    const failed = await settle(run, step, await send(run, step));
+    const failed = await settle(run, step, found?.updatedAt ?? run.ctx.ports.clock.now(), await send(run, step));
     if (failed) return stopChain(run, chain, failed);
   }
   return { kind: "done", action: "logistics" };
