@@ -4,74 +4,32 @@ import Portal from '@mui/material/Portal/index.js';
 import React, { createContext, useCallback, useContext, useRef,useState, useMemo } from 'react';
 
 import { rem, sxRem } from '../../../tokens/relative';
+import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 
+import type { SonnerPromiseOptions } from './Sonner.base';
+import {
+  sonnerLifetime,
+  sonnerShortcuts,
+  toSonnerItem,
+  trackPromiseWithToasts,
+  visibleSonners,
+} from './Sonner.core';
+import { createSonnerInstance } from './Sonner.instance';
+import { SONNER_MORE } from './Sonner.metrics';
 import type { SonnerContextType, SonnerItem,SonnerProps } from './Sonner.types';
+import { SonnerToast } from './SonnerToast';
 
 const SonnerContext = createContext<SonnerContextType | null>(null);
 
-const DEFAULT_DURATION_MS = 4000;
-
-const buildToastItem = (
-  toast: Omit<SonnerProps, 'id'>,
-  id: string,
-  type?: SonnerProps['type'],
-): SonnerItem => ({
-  ...toast,
-  id,
-  type: type || toast.type || 'default',
-  createdAt: Date.now(),
-  visible: true });
-
-// Persistent toasts and `duration: 0` stay until dismissed explicitly.
-const scheduleAutoDismiss = (
-  toast: Omit<SonnerProps, 'id'>,
-  id: string,
-  dismiss: (id?: string) => void,
-) => {
-  if (toast.persistent || toast.duration === 0) return;
-
-  window.setTimeout(() => dismiss(id), toast.duration ?? DEFAULT_DURATION_MS);
-};
-
 const EXIT_TRANSITION_MS = 300;
 
-type SonnerPromiseOptions<T> = {
-  loading: React.ReactNode;
-  success: React.ReactNode | ((data: T) => React.ReactNode);
-  error: React.ReactNode | ((error: Error) => React.ReactNode);
-};
+const globalSonner = createSonnerInstance<Partial<SonnerProps>>();
 
-const resolveMessage = <T,>(
-  message: React.ReactNode | ((value: T) => React.ReactNode),
-  value: T,
-): React.ReactNode => (typeof message === 'function' ? message(value) : message);
+// The toast instance for imperative API usage
+export const toast: SonnerContextType = globalSonner.toast;
 
-// Shows a pinned loading toast for the life of a promise, then swaps it for a
-// success or error one. Takes the shortcuts it needs rather than reaching for
-// context, so it is testable on its own.
-const trackPromiseWithToasts = async <T,>(
-  promiseToResolve: Promise<T>,
-  options: SonnerPromiseOptions<T>,
-  toasts: {
-    loading: (message: React.ReactNode) => string;
-    success: (message: React.ReactNode) => string;
-    error: (message: React.ReactNode) => string;
-    dismiss: (id?: string) => void;
-  },
-): Promise<T> => {
-  const toastId = toasts.loading(options.loading);
-
-  try {
-    const data = await promiseToResolve;
-    toasts.dismiss(toastId);
-    toasts.success(resolveMessage(options.success, data));
-    return data;
-  } catch (err) {
-    toasts.dismiss(toastId);
-    toasts.error(resolveMessage(options.error, err instanceof Error ? err : new Error(String(err))));
-    throw err;
-  }
-};
+// Hook to register the global context (used internally by SonnerProvider)
+export const useRegisterGlobalToast = globalSonner.useRegisterGlobalToast;
 
 export const SonnerProvider: React.FC<{
   children: React.ReactNode;
@@ -109,48 +67,26 @@ export const SonnerProvider: React.FC<{
   const addToast = useCallback(
     (toast: Omit<SonnerProps, 'id'>, type?: SonnerProps['type']): string => {
       const id = `sonner-${++toastCounter.current}`;
-      setToasts((prev) => [...prev, buildToastItem(toast, id, type)]);
-      scheduleAutoDismiss(toast, id, dismiss);
+      setToasts((prev) => [...prev, { ...toSonnerItem(toast, id, type), visible: true }]);
+      const lifetime = sonnerLifetime(toast);
+      if (lifetime !== null) window.setTimeout(() => dismiss(id), lifetime);
       return id;
     },
     [dismiss],
   );
 
-  // The six shortcuts differ only by the type they tag and, for loading, by
-  // pinning persistent. Built from one factory rather than six near-identical
-  // useCallback blocks.
-  const makeShortcut = useCallback(
-    (type: SonnerProps['type'], extra?: Partial<SonnerProps>) =>
-      (message: React.ReactNode, options?: Partial<SonnerProps>) =>
-        addToast({ dismissLabel, ...options, ...extra, title: message }, type),
+  const shortcuts = useMemo(
+    () => sonnerShortcuts<Partial<SonnerProps>>(dismissLabel, addToast),
     [addToast],
-  );
-
-  const toast = useMemo(() => makeShortcut('default'), [makeShortcut]);
-  const success = useMemo(() => makeShortcut('success'), [makeShortcut]);
-  const error = useMemo(() => makeShortcut('error'), [makeShortcut]);
-  const warning = useMemo(() => makeShortcut('warning'), [makeShortcut]);
-  const info = useMemo(() => makeShortcut('info'), [makeShortcut]);
-  const loading = useMemo(
-    () => makeShortcut('loading', { persistent: true }),
-    [makeShortcut],
   );
 
   const promise = useCallback(
     <T,>(promiseToResolve: Promise<T>, options: SonnerPromiseOptions<T>): Promise<T> =>
-      trackPromiseWithToasts(promiseToResolve, options, { loading, success, error, dismiss }),
-    [loading, success, error, dismiss],
+      trackPromiseWithToasts(promiseToResolve, options, { ...shortcuts, dismiss }),
+    [shortcuts, dismiss],
   );
 
-  const contextValue: SonnerContextType = {
-    toast,
-    success,
-    error,
-    warning,
-    info,
-    loading,
-    dismiss,
-    promise };
+  const contextValue: SonnerContextType = { ...shortcuts, dismiss, promise };
 
   // Register this context globally for imperative API
   useRegisterGlobalToast(contextValue);
@@ -171,48 +107,43 @@ export const useSonner = (): SonnerContextType => {
   return context;
 };
 
-// A caller-supplied icon always wins; otherwise the type picks one.
-import { SonnerToast } from './SonnerToast';
-
 const SonnerToaster: React.FC<{
   toasts: SonnerItem[];
   onDismiss: (id: string) => void;
   hiddenCountLabel?: (hiddenCount: number) => string;
 }> = ({ toasts, onDismiss, hiddenCountLabel = EN_US_UI_LABELS.sonner.hiddenCount }) => {
   // Limit visible toasts to prevent overflow
-  const MAX_VISIBLE_TOASTS = 5;
-  const visibleToasts = toasts.slice(-MAX_VISIBLE_TOASTS);
-  const hiddenCount = Math.max(0, toasts.length - MAX_VISIBLE_TOASTS);
+  const { visible, hiddenCount } = visibleSonners(toasts);
 
   return (
     <Portal>
       <Box
         sx={{
           position: 'fixed',
-          top: sxRem(16),
-          right: sxRem(16),
-          zIndex: 9999,
+          top: sxRem(TOAST_HOST.padding),
+          right: sxRem(TOAST_HOST.padding),
+          zIndex: TOAST_HOST.zIndex,
           display: 'flex',
           flexDirection: 'column',
           pointerEvents: 'none',
-          maxHeight: (theme) => `calc(100vh - ${rem(theme, 32)})`,
+          maxHeight: (theme) => `calc(100vh - ${rem(theme, 2 * TOAST_HOST.padding)})`,
           overflowY: 'auto',
           overflowX: 'hidden' }}
       >
         {hiddenCount > 0 && (
           <Box
             sx={{
-              p: 1,
-              mb: 0.5,
+              p: SONNER_MORE.paddingUnits,
+              mb: SONNER_MORE.marginBottomUnits,
               textAlign: 'center',
-              fontSize: sxRem(12),
+              fontSize: sxRem(SONNER_MORE.fontSize),
               color: 'text.secondary',
               pointerEvents: 'none' }}
           >
             {hiddenCountLabel(hiddenCount)}
           </Box>
         )}
-        {visibleToasts.map((toast) => (
+        {visible.map((toast) => (
           <Box key={toast.id} sx={{ pointerEvents: 'auto' }}>
             <SonnerToast {...toast} onDismiss={onDismiss} />
           </Box>
@@ -221,99 +152,6 @@ const SonnerToaster: React.FC<{
     </Portal>
   );
 };
-
-// Global toast instance for imperative API
-let globalToastContext: SonnerContextType | null = null;
-
-// Hook to register the global context (used internally by SonnerProvider)
-export const useRegisterGlobalToast = (context: SonnerContextType) => {
-  React.useEffect(() => {
-    globalToastContext = context;
-    return () => {
-      globalToastContext = null;
-    };
-  }, [context]);
-};
-
-// Create a production-ready toast instance for imperative usage
-const createToastInstance = (): SonnerContextType => {
-  const warnNoProvider = () => {
-    // Use a more React-appropriate warning mechanism
-    if (typeof window !== 'undefined' && window.console && window.console.warn) {
-      window.console.warn('Sonner: No SonnerProvider found. Please wrap your app with SonnerProvider.');
-    }
-  };
-
-  const methods: SonnerContextType = {
-    toast: (message: React.ReactNode, options?: Partial<SonnerProps>) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return 'no-provider';
-      }
-      return globalToastContext.toast(message, options);
-    },
-    success: (message: React.ReactNode, options?: Partial<SonnerProps>) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return 'no-provider';
-      }
-      return globalToastContext.success(message, options);
-    },
-    error: (message: React.ReactNode, options?: Partial<SonnerProps>) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return 'no-provider';
-      }
-      return globalToastContext.error(message, options);
-    },
-    warning: (message: React.ReactNode, options?: Partial<SonnerProps>) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return 'no-provider';
-      }
-      return globalToastContext.warning(message, options);
-    },
-    info: (message: React.ReactNode, options?: Partial<SonnerProps>) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return 'no-provider';
-      }
-      return globalToastContext.info(message, options);
-    },
-    loading: (message: React.ReactNode, options?: Partial<SonnerProps>) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return 'no-provider';
-      }
-      return globalToastContext.loading(message, options);
-    },
-    dismiss: (id?: string) => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        return;
-      }
-      globalToastContext.dismiss(id);
-    },
-    promise: async <T,>(
-      promiseToResolve: Promise<T>,
-      options: {
-        loading: React.ReactNode;
-        success: React.ReactNode | ((data: T) => React.ReactNode);
-        error: React.ReactNode | ((error: Error) => React.ReactNode);
-      },
-    ): Promise<T> => {
-      if (!globalToastContext) {
-        warnNoProvider();
-        throw new Error('No SonnerProvider found');
-      }
-      return globalToastContext.promise(promiseToResolve, options);
-    } };
-
-  return methods;
-};
-
-// Export toast instance for imperative API usage
-export const toast = createToastInstance();
 
 // Export Toaster as alias for SonnerProvider for stories compatibility
 export const Toaster: React.FC<{

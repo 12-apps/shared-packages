@@ -15,39 +15,29 @@ import React from 'react';
 
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { TOAST_HOST } from '../toast-host/toast-host.metrics';
 
-import type { SonnerItem } from './Sonner.types';
-import type { SonnerProps } from './Sonner.types';
+import { sonnerAnnouncement } from './Sonner.core';
+import { SONNER, SONNER_ACTIONS, SONNER_GLASS, SONNER_MINIMAL, SONNER_TEXT } from './Sonner.metrics';
+import type { SonnerItem, SonnerProps } from './Sonner.types';
 
 const renderToastIcon = (theme: Theme, icon: SonnerProps['icon'], type: SonnerProps['type']) => {
   if (icon) return icon;
 
   switch (type) {
     case 'success':
-      return <SuccessIcon sx={{ fontSize: sxRem(20), color: 'success.main' }} />;
+      return <SuccessIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'success.main' }} />;
     case 'error':
-      return <ErrorIcon sx={{ fontSize: sxRem(20), color: 'error.main' }} />;
+      return <ErrorIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'error.main' }} />;
     case 'warning':
-      return <WarningIcon sx={{ fontSize: sxRem(20), color: 'warning.main' }} />;
+      return <WarningIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'warning.main' }} />;
     case 'info':
-      return <InfoIcon sx={{ fontSize: sxRem(20), color: 'info.main' }} />;
+      return <InfoIcon sx={{ fontSize: sxRem(SONNER.icon), color: 'info.main' }} />;
     case 'loading':
-      return <CircularProgress size={rem(theme, 16)} />;
+      return <CircularProgress size={rem(theme, SONNER.spinner)} />;
     default:
       return null;
   }
-};
-
-// Errors and toasts flagged important interrupt the screen reader; the rest wait
-// for the next pause. Computed once instead of duplicating the same condition
-// across the role and aria-live attributes.
-const resolveToastAnnouncement = (important: boolean, type: SonnerProps['type']) => {
-  const interrupts = important || type === 'error';
-
-  return {
-    role: interrupts ? 'alert' : 'status',
-    live: (interrupts ? 'assertive' : 'polite') as 'assertive' | 'polite',
-  };
 };
 
 const buildToastStyles = (
@@ -55,9 +45,10 @@ const buildToastStyles = (
   variant: SonnerProps['variant'],
   visible: boolean,
 ): CSSObject => {
+  const { shadow } = SONNER_GLASS;
   const baseStyles: CSSObject = {
-    borderRadius: theme.spacing(1.5),
-    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: theme.spacing(SONNER.radiusUnits),
+    border: `${SONNER.borderWidth}px solid ${theme.palette.divider}`,
     backgroundColor: theme.palette.background.paper,
     boxShadow: theme.shadows[4],
     transition: theme.transitions.create(['all', 'transform', 'opacity'], {
@@ -71,10 +62,10 @@ const buildToastStyles = (
     case 'glass':
       return {
         ...baseStyles,
-        backgroundColor: alpha(theme.palette.background.paper, 0.1),
-        backdropFilter: `blur(${rem(theme, 20)})`,
-        border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
-        boxShadow: `${rems(theme, 0, 8, 32)} ${shadowInk(theme, 0.1)}`,
+        backgroundColor: alpha(theme.palette.background.paper, SONNER_GLASS.paperAlpha),
+        backdropFilter: `blur(${rem(theme, SONNER_GLASS.blur)})`,
+        border: `${SONNER.borderWidth}px solid ${alpha(theme.palette.primary.main, SONNER_GLASS.borderAlpha)}`,
+        boxShadow: `${rems(theme, 0, shadow.offsetY, shadow.blur)} ${shadowInk(theme, shadow.alpha)}`,
       };
 
     case 'minimal':
@@ -83,7 +74,7 @@ const buildToastStyles = (
         backgroundColor: theme.palette.background.default,
         border: 'none',
         boxShadow: 'none',
-        borderLeft: `${rem(theme, 4)} solid ${theme.palette.primary.main}`,
+        borderLeft: `${rem(theme, SONNER_MINIMAL.barWidth)} solid ${theme.palette.primary.main}`,
         borderRadius: 0,
       };
 
@@ -106,9 +97,9 @@ const ToastContent: React.FC<{
       <Typography
         variant="body2"
         sx={{
-          fontWeight: important ? 600 : 500,
+          fontWeight: important ? SONNER_TEXT.importantWeight : SONNER_TEXT.titleWeight,
           color: 'text.primary',
-          mb: description ? 0.5 : 0,
+          mb: description ? SONNER_TEXT.titleGapUnits : 0,
         }}
       >
         {title}
@@ -116,13 +107,13 @@ const ToastContent: React.FC<{
     )}
 
     {description && (
-      <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: sxRem(14) }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', fontSize: sxRem(SONNER_TEXT.descriptionSize) }}>
         {description}
       </Typography>
     )}
 
     {(action || cancel) && (
-      <Box sx={{ display: 'flex', gap: 1, mt: 1.5 }}>
+      <Box sx={{ display: 'flex', gap: SONNER_ACTIONS.gapUnits, mt: SONNER_ACTIONS.marginTopUnits }}>
         {action && (
           <ToastActionButton action={action} buttonVariant="contained" />
         )}
@@ -140,7 +131,11 @@ const ToastActionButton: React.FC<{
     size="small"
     onClick={action.onClick}
     variant={buttonVariant}
-    sx={{ fontSize: sxRem(12), py: 0.5, px: 1.5 }}
+    sx={{
+      fontSize: sxRem(SONNER_ACTIONS.fontSize),
+      py: SONNER_ACTIONS.paddingVerticalUnits,
+      px: SONNER_ACTIONS.paddingHorizontalUnits,
+    }}
   >
     {action.label}
   </Button>
@@ -162,7 +157,7 @@ export const SonnerToast: React.FC<SonnerItem & { onDismiss: (id: string) => voi
   onDismiss,
 }) => {
   const theme = useTheme();
-  const announcement = resolveToastAnnouncement(important, type);
+  const announcement = sonnerAnnouncement(important, type);
 
   const handleDismiss = () => {
     onDismiss(id);
@@ -176,15 +171,15 @@ export const SonnerToast: React.FC<SonnerItem & { onDismiss: (id: string) => voi
         aria-atomic="true"
         sx={{
           ...buildToastStyles(theme, variant, visible),
-          p: 2,
+          p: SONNER.paddingUnits,
           mb: 1,
           // 356–400 on desktop; on a phone, the viewport less the toaster's 16px
           // inset on each side, so the stack never starts off the left edge.
-          minWidth: `min(${rem(theme, 356)}, calc(100vw - ${rem(theme, 32)}))`,
-          maxWidth: `min(${rem(theme, 400)}, calc(100vw - ${rem(theme, 32)}))`,
+          minWidth: `min(${rem(theme, SONNER.minWidth)}, calc(100vw - ${rem(theme, 2 * TOAST_HOST.padding)}))`,
+          maxWidth: `min(${rem(theme, SONNER.maxWidth)}, calc(100vw - ${rem(theme, 2 * TOAST_HOST.padding)}))`,
           display: 'flex',
           alignItems: 'flex-start',
-          gap: 1.5,
+          gap: SONNER.gapUnits,
         }}
       >
         {renderToastIcon(theme, icon, type)}
