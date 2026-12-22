@@ -179,7 +179,7 @@ interface ControlProps {
  */
 function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID }: ControlProps): React.JSX.Element {
   const { variant, color, size, animated, loading, onIcon, offIcon, onText, offText } = props;
-  const { restingTrack, controlStyle } = React.useContext(SwitchInternalsContext);
+  const { restingTrack, controlStyle, controlRef } = React.useContext(SwitchInternalsContext);
   const geometry: SwitchGeometry = geometryOf(size, props.trackWidth, props.trackHeight);
   const look = lookOf(variant);
   const palette = switchPalette(theme, color);
@@ -192,6 +192,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
 
   return (
     <Pressable
+      ref={controlRef}
       testID={testID}
       role="checkbox"
       aria-label={(rest['aria-label'] as string | undefined) ?? props.label}
