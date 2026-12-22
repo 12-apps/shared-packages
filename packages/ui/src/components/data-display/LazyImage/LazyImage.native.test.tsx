@@ -207,6 +207,16 @@ describe('LazyImage (native) forwarded props', () => {
     expect(screen.getByTestId('lazy-image-skeleton').style.backgroundColor).toMatch(/0\.15\)$/);
   });
 
+  it('names the placeholder by placeholderAlt', () => {
+    render(<LazyImage src="a.png" alt="Banana" loadingState="placeholder" placeholder="p.png" placeholderAlt="Prévia" />);
+    expect(request('placeholder').alt).toBe('Prévia');
+  });
+
+  it('rounds the skeleton by borderRadius', () => {
+    render(<LazyImage src="a.png" alt="Banana" borderRadius={12} />);
+    expect(screen.getByTestId('lazy-image-skeleton')).toHaveStyle({ borderTopLeftRadius: '12px' });
+  });
+
   it('names the fallback picture by fallbackAlt', () => {
     render(<LazyImage src="a.png" alt="Banana" fallback="b.png" fallbackAlt="Sem foto" />);
     fail('img');
@@ -272,6 +282,18 @@ describe('LazyImage (native) srcSet', () => {
     expect(pickSource('a.png', 'two files', 100, 1)).toBe('a.png');
     expect(pickSource('a.png', ' one.png ', 100, 2)).toBe('one.png');
     expect(retryUri('a.png?v=2', 1)).toBe('a.png?v=2&retry=1');
+  });
+
+  it('reads commas, bare URLs and a missing 1x as a browser does', () => {
+    const pick = (set: string, density = 1) => pickSource('src.png', set, 100, density);
+    for (const set of ['one.png,', ',one.png', 'one.png ,']) expect(pick(set, 2)).toBe('one.png');
+    expect(pick(',')).toBe('src.png');
+    expect(pick('a.png, b.png')).toBe('a.png');
+    expect(pick('a.png, b.png', 2)).toBe('a.png');
+    expect(pick('a.png, b.png 2x')).toBe('a.png');
+    expect(pick('b.png 2x')).toBe('src.png');
+    expect(pick('one.png 2x,', 2)).toBe('one.png');
+    expect(pick('one.png foo')).toBe('src.png');
   });
 });
 

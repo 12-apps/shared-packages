@@ -36,24 +36,28 @@ interface Candidate {
   unit: 'w' | 'x';
 }
 
-// One candidate: a URL with no space (it may hold commas), then its descriptor.
-const CANDIDATE = /(\S+)\s+(\d+(?:\.\d+)?)([wx])\s*(?:,|$)/g;
+// One candidate: a URL with no space (commas inside it stay, around it they do
+// not), then whatever it says before the next comma.
+const CANDIDATE = /[\s,]*(\S*[^\s,])(?:,+|([^,]*))/g;
+const DESCRIPTOR = /^(?:(\d+(?:\.\d+)?)([wx]))?$/;
 
+/** The readable candidates; one with no descriptor is `1x`, and the first of two alike wins. */
 const candidatesOf = (srcSet: string): Candidate[] =>
-  Array.from(srcSet.matchAll(CANDIDATE), ([, uri, size, unit]) => ({
-    uri: uri as string,
-    size: Number(size),
-    unit: unit as Candidate['unit'],
-  })).sort((a, b) => a.size - b.size);
+  Array.from(srcSet.matchAll(CANDIDATE)).flatMap(([, uri, rest = '']) => {
+    const read = DESCRIPTOR.exec(rest.trim());
+    return read ? [{ uri: uri as string, size: Number(read[1] ?? 1), unit: (read[2] ?? 'x') as Candidate['unit'] }] : [];
+  }).filter((one, index, all) => all.findIndex(({ size, unit }) => size === one.size && unit === one.unit) === index);
 
 /**
  * The `srcSet` file for a box `width` dp wide at `density` pixels per dp: the
- * smallest that covers it, else the largest. A `srcSet` that is one bare URL is
- * that file; any other with no readable candidate leaves `src`.
+ * smallest that covers it, else the largest. As in a browser, `src` is the `1x`
+ * of a density list that names none, and a list with nothing readable leaves it.
  */
 export function pickSource(src: string, srcSet: string, width: number, density: number): string {
-  const candidates = candidatesOf(srcSet);
+  const listed = candidatesOf(srcSet);
+  if (src && !listed.some(({ size, unit }) => unit === 'w' || size === 1)) listed.push({ uri: src, size: 1, unit: 'x' });
+  const candidates = listed.sort((a, b) => a.size - b.size);
   const needed = (unit: Candidate['unit']): number => (unit === 'w' ? Math.ceil(width * density) : density);
   const chosen = candidates.find(({ size, unit }) => size >= needed(unit)) ?? candidates.at(-1);
-  return chosen?.uri ?? (/^\S+$/.test(srcSet.trim()) ? srcSet.trim() : src);
+  return chosen?.uri ?? src;
 }
