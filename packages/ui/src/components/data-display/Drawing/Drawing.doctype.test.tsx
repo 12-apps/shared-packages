@@ -79,6 +79,17 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     expect(bodyOf(declaring(subset, '<text>&e;</text>'))).toBe('<text>&e;</text>');
   });
 
+  it.each([
+    ['a double-quoted value', '<!ENTITY a "<!-- x">'],
+    ['a single-quoted value', "<!ENTITY a '<!-- x'>"],
+    ['a processing instruction', '<?x <!-- ?>'],
+    ['a SYSTEM literal', '<!ENTITY a SYSTEM "<!--">'],
+    ['a PUBLIC literal', '<!ENTITY a PUBLIC "<!--" "a.svg">'],
+    ['a parameter entity', '<!ENTITY % a "<!-- x">'],
+  ])('reads what follows a comment opener in %s', (_case, subset) => {
+    expect(bodyOf(declaring(`${subset}<!ENTITY b "2">`, '<text>&b;</text>'))).toBe('<text>2</text>');
+  });
+
   it('leaves a billion laughs as written', () => {
     const laughs = [
       '<!ENTITY l0 "ha">',

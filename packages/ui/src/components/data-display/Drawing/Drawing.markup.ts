@@ -13,12 +13,13 @@ const ROOT_TAG = /^<svg(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/;
 const OWN_COLOR = /(?<![-\w])color\s*[=:]/;
 
 /**
- * A comment, taken whole so nothing in it is read, or `<!ENTITY name "text">`
- * with plain text: one that names another entity or holds markup is left out.
- * A comment left open runs to the end, so each character is read once.
+ * `<!ENTITY name "text">` with plain text (one that names another entity or holds
+ * markup is left out), or a comment, a processing instruction or a quoted literal,
+ * taken whole so nothing in it is read. One left open runs to the end, so each
+ * character is read once.
  */
 const ENTITY =
-  /<!--[\s\S]*?(?:-->|$)|<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<]{0,1024})"|'([^'&<]{0,1024})')\s*>/g;
+  /<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<]{0,1024})"|'([^'&<]{0,1024})')\s*>|"[^"]*(?:"|$)|'[^']*(?:'|$)/g;
 const REFERENCE = /&([A-Za-z_:][\w.:-]*);/g;
 /**
  * A part XML takes literally, matched whole so nothing inside it is replaced;
