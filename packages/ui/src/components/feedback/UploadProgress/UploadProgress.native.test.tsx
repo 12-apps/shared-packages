@@ -8,6 +8,14 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return {
+    ...actual,
+    Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } },
+  };
+});
+
 const COPY: UploadProgressCopy = {
   preparing: 'Adjusting the photo',
   sending: 'Sending photo',
@@ -90,9 +98,7 @@ describe('UploadProgress (native): what each stage says', () => {
 });
 
 describe('UploadProgress (native): what is announced', () => {
-  const realOS = Platform.OS;
   afterEach(() => {
-    Platform.OS = realOS;
     vi.restoreAllMocks();
   });
 
@@ -110,7 +116,7 @@ describe('UploadProgress (native): what is announced', () => {
   it('speaks each stage once on iOS, which has no live region', () => {
     const speak = vi.fn();
     Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: speak });
-    Platform.OS = 'ios';
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     const { rerender } = render(<UploadProgress progress={null} copy={COPY} />);
     expect(speak).not.toHaveBeenCalled();
     rerender(<UploadProgress progress={SENDING} copy={COPY} />);

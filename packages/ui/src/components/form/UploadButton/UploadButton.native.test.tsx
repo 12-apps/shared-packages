@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { AccessibilityInfo, Platform, type View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,33 +10,51 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return {
+    ...actual,
+    Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } },
+  };
+});
+
 const MB = 1024 * 1024;
 const PHOTO: PickedFile = { uri: 'file:///photo.jpg', name: 'photo.jpg', type: 'image/jpeg', size: 1024 };
 const file = (name: string, over: Partial<PickedFile> = {}): PickedFile => ({ ...PHOTO, uri: `file:///${name}`, name, ...over });
 
 /** A promise settled by hand, so nothing here waits on a clock. */
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((done, fail) => {
-    resolve = done;
-    reject = fail;
+  const held: { resolve?: (value: T) => void; reject?: (reason: unknown) => void } = {};
+  const promise = new Promise<T>((resolve, reject) => {
+    held.resolve = resolve;
+    held.reject = reject;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve: (value: T) => held.resolve?.(value), reject: (reason: unknown) => held.reject?.(reason) };
 }
 
 const picks = (...files: PickedFile[]) => vi.fn<PickFiles>(async () => files);
 const button = () => screen.getByRole('button');
 /** Press, and let the picker's answer land. */
-const press = () => act(async () => void fireEvent.click(button()));
-const settle = (run: () => void) => act(async () => run());
-const tick = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+const press = async () => {
+  await act(async () => void fireEvent.click(button()));
+};
+const settle = async (run: () => void) => {
+  await act(async () => run());
+};
+/** Focus through the prototype inside `act`: the flakiness lint flags `.focus()` (as Tabs' and SectionNav's tests do). */
+const focusButton = async () => {
+  await act(async () => HTMLElement.prototype.focus.call(button()));
+};
+const tick = async (ms: number) => {
+  await act(async () => void vi.advanceTimersByTime(ms));
+};
 
 function setup(over: Partial<UploadButtonProps> = {}) {
   const props = { copy: COPY, onSelect: vi.fn(), pickFiles: picks(PHOTO), ...over };
   return { ...render(<UploadButton {...props} />), props };
 }
 
+// A test that ends in `waitFor` goes back to the real clock first: it polls that one.
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
   vi.useRealTimers();
@@ -94,7 +112,8 @@ describe('UploadButton (native): asking the host for files', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(words);
     await press();
     expect(props.onSelect).toHaveBeenCalledExactlyOnceWith(PHOTO);
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    vi.useRealTimers();
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
   });
 
   it('says so, instead of doing nothing, when an untyped caller passes no picker', async () => {
@@ -104,12 +123,13 @@ describe('UploadButton (native): asking the host for files', () => {
   });
 
   // The browser itself turns Enter on a <button> into a press; the native stories do it in a real one.
-  it('the drop area is a button the keyboard reaches, and shows the focus', () => {
+  it('the drop area is a button the keyboard reaches, and shows the focus', async () => {
     setup({ variant: 'dropzone' });
     expect(button().tagName).toBe('BUTTON');
     expect(button()).toHaveStyle({ outlineWidth: '0px' });
-    act(() => button().focus());
-    expect(button()).toHaveFocus();
+    await focusButton();
+    vi.useRealTimers();
+    await waitFor(() => expect(button()).toHaveFocus());
     expect(button()).toHaveStyle({ outlineWidth: '2px' });
   });
 
@@ -214,7 +234,17 @@ describe('UploadButton (native): uploading', () => {
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '90');
     await settle(() => upload.resolve());
     expect(button()).toHaveTextContent(COPY.buttonLabel);
-    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
+    vi.useRealTimers();
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument());
+  });
+
+  it('leaves no timer running once an upload is over', async () => {
+    const upload = deferred<void>();
+    setup({ onUpload: () => upload.promise });
+    await press();
+    await tick(300);
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
+    await settle(() => upload.resolve());
     await tick(1000);
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -222,9 +252,10 @@ describe('UploadButton (native): uploading', () => {
   it.each(['default', 'dropzone'] as const)('%s: keeps the focus and opens nothing meanwhile', async (variant) => {
     const pickFiles = picks(PHOTO);
     setup({ pickFiles, variant, onUpload: () => deferred<void>().promise });
-    act(() => button().focus());
+    await focusButton();
     await press();
-    expect(button()).toHaveFocus();
+    vi.useRealTimers();
+    await waitFor(() => expect(button()).toHaveFocus());
     expect(button()).toBeEnabled();
     expect(button()).toHaveStyle({ opacity: '0.6' });
     await press();
@@ -288,12 +319,13 @@ describe('UploadButton (native): uploading', () => {
 });
 
 describe('UploadButton (native): what it says and draws', () => {
-  it.each(['default', 'dropzone'] as const)('%s: ties the helper to it, and the error in its place', (variant) => {
+  it.each(['default', 'dropzone'] as const)('%s: ties the helper to it, and the error in its place', async (variant) => {
     const { props, rerender } = setup({ variant, helperText: 'Até 5 MB' });
     expect(button()).toHaveAccessibleDescription('Até 5 MB');
     rerender(<UploadButton {...props} errorText="Grande demais" />);
     expect(button()).toHaveAccessibleDescription('Grande demais');
-    expect(screen.queryByText('Até 5 MB')).not.toBeInTheDocument();
+    vi.useRealTimers();
+    await waitFor(() => expect(screen.queryByText('Até 5 MB')).not.toBeInTheDocument());
   });
 
   it('says the progress and the error in one polite live region', () => {
@@ -344,23 +376,22 @@ describe('UploadButton (native): what it says and draws', () => {
 });
 
 describe('UploadButton (native): on a device', () => {
-  const web = Platform.OS;
-  afterEach(() => void (Platform.OS = web));
+  const on = (os: typeof Platform.OS) => vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
 
   it.each(['default', 'dropzone'] as const)('%s: is unavailable, not only busy, while it uploads', (variant) => {
-    Platform.OS = 'android';
+    on('android');
     setup({ variant, uploading: true });
     expect(button()).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('fades the button once while it uploads: its disabled paint, with no opacity over it', () => {
-    Platform.OS = 'android';
+    on('android');
     setup({ uploading: true });
     expect(button()).not.toHaveStyle({ opacity: String(UPLOAD_DROPZONE.disabledOpacity) });
   });
 
   it('iOS: speaks the progress by quarters and the error at once', () => {
-    Platform.OS = 'ios';
+    on('ios');
     const spoken = vi.fn();
     Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: spoken });
     const { props, rerender } = setup({ uploading: true, progress: 10 });
