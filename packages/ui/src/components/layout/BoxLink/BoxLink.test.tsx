@@ -56,6 +56,15 @@ const drawn = (node: React.ReactElement): object => {
   unmount();
   return result;
 };
+/** Every CSS rule written for an element's generated class, `:hover` among them, with the class name taken out. */
+const rulesOf = (el: HTMLElement): string => {
+  const name = Array.from(el.classList).find((each) => /^css-/.test(each)) ?? 'no generated class';
+  return Array.from(document.styleSheets, (sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+    .flat()
+    .filter((rule) => rule.includes(name))
+    .map((rule) => rule.replaceAll(name, 'x'))
+    .join('\n');
+};
 /** Clicks the link, and says whether the browser was left to follow it. */
 const follow = (init: MouseEventInit = {}, el: HTMLElement = link()): boolean => {
   const clicked = createEvent.click(el, { button: 0, ...init });
@@ -253,13 +262,11 @@ describe('BoxLink (web), the anchor', () => {
     const said = { none: { textDecoration: 'none' }, hover, always: { textDecoration: 'underline' } } as const;
     const rules = (node: React.ReactElement): string => {
       const { unmount } = inRouter(node);
-      const name = Array.from(link().classList).find((each) => /^css-/.test(each));
-      const css = Array.from(document.styleSheets, (sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
-        .flat()
-        .filter((rule) => name !== undefined && rule.includes(name))
-        .map((rule) => rule.replaceAll(name ?? '', 'x'));
-      unmount();
-      return css.join('\n');
+      try {
+        return rulesOf(link());
+      } finally {
+        unmount();
+      }
     };
     for (const underline of ['none', 'hover', 'always'] as const) {
       for (const address of [{ to: '/x/config' }, { href: '/x' }]) {
