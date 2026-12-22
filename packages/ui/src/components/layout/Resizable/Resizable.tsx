@@ -4,14 +4,15 @@ import React, { useMemo } from 'react';
 
 import { remPx } from '../../../tokens/relative';
 
+import { defaultHandles } from './Resizable.geometry';
 import {
   axisPx,
-  defaultHandles,
   handleStyle,
   resolveResizableProps,
   startSizePx,
 } from './Resizable.helpers';
 import { useResize } from './Resizable.hooks';
+import { RESIZABLE } from './Resizable.metrics';
 import type { ResizableProps } from './Resizable.types';
 
 export const Resizable: React.FC<ResizableProps> = (rawProps) => {
@@ -64,11 +65,11 @@ export const Resizable: React.FC<ResizableProps> = (rawProps) => {
         width: size.width,
         height: size.height,
         border: `1px solid ${theme.palette.divider}`,
-        borderRadius: theme.spacing(0.5),
+        borderRadius: theme.spacing(RESIZABLE.radiusUnits),
         overflow: 'hidden',
         userSelect: isResizing ? 'none' : 'auto',
         '&:hover .resize-handle': {
-          opacity: 0.3,
+          opacity: RESIZABLE.hoverOpacity,
         },
       }}
     >
