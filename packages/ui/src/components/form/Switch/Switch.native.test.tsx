@@ -190,6 +190,17 @@ describe('Switch (native)', () => {
     expect(screen.getByTestId('s')).toHaveTextContent('OFF');
   });
 
+  // The thumb covers only part of the other word, and each ink is for one ground.
+  it('shows only the word of the state it is in, the on one in the ink of the fill', () => {
+    const { rerender } = render(<Switch dataTestId="s" variant="label" onText="ON" offText="OFF" checked />);
+    expect(screen.getByText('ON')).toHaveStyle({ color: theme.palette.primary.contrastText, opacity: 1 });
+    expect(screen.getByText('OFF')).toHaveStyle({ opacity: 0 });
+
+    rerender(<Switch dataTestId="s" variant="label" onText="ON" offText="OFF" checked={false} />);
+    expect(screen.getByText('ON')).toHaveStyle({ opacity: 0 });
+    expect(screen.getByText('OFF')).toHaveStyle({ color: theme.palette.text.secondary, opacity: 1 });
+  });
+
   it('sets the label in MUI body2 at 500, and the error hue when it errs', () => {
     const { rerender } = render(<Switch dataTestId="s" label="Som" description="Alto" />);
     const label = screen.getByTestId('s-label');

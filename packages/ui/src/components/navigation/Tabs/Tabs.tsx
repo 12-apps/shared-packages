@@ -18,7 +18,7 @@ import {
   TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { tabsRootStyles } from './Tabs.styles';
+import { TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -210,6 +210,7 @@ const TabLabel: React.FC<{
       )}
       {item.closable && (
         <CloseButton
+          className={TAB_CLOSE_CLASS}
           onClick={(e) => onClose(e, item.id)}
           role="button"
           tabIndex={0}

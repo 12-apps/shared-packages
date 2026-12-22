@@ -151,6 +151,21 @@ const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): st
   return inkOver(fills, palette.contrastText || absoluteInk(theme).white, inkPair(theme));
 };
 
+/**
+ * The words of the `label` variant on the CHECKED track: the `on` one, in the
+ * ink of the fill, and not the `off` one. The thumb covers only part of the word
+ * of the other state, whose grey has no ground here, and in the ink of the fill
+ * it would run into a thumb of that same ink. The resting track mirrors it.
+ */
+const checkedWords = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
+  '&::before': {
+    content: `"${flags.onText ?? ''}"`,
+    left: theme.spacing(TRACK_LABEL.insetUnits),
+    color: checkedInk(theme, flags, palette),
+  },
+  '&::after': { content: '""' },
+});
+
 /** The checked track: the filled bar behind the thumb once the switch is on. */
 const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
   backgroundColor: palette.main,
@@ -167,6 +182,7 @@ const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): 
     backgroundSize: '200% 100%',
     animation: `${shimmerAnimation} ${seconds(SWITCH_GRADIENT.shimmerMs)} ease infinite`,
   }),
+  ...(showsTrackLabels(flags.customVariant, flags.onText, flags.offText) && checkedWords(theme, flags, palette)),
 });
 
 const switchBaseSx = (
@@ -295,12 +311,9 @@ const thumbSx = (
   }),
 });
 
-/** The on/off wording the `label` variant prints inside the track. */
+/** The wording of the `label` variant: the `off` word at rest, {@link checkedWords} once checked. */
 const trackLabels = (
   theme: Theme,
-  flags: SwitchFlags,
-  palette: ColorPalette,
-  onText?: string,
   offText?: string,
 ): CSSObject => ({
   display: 'flex',
@@ -320,15 +333,6 @@ const trackLabels = (
     transform: 'translateY(-50%)',
     zIndex: 1,
   },
-  ...(onText && {
-    '&::before': {
-      content: `"${onText}"`,
-      left: theme.spacing(TRACK_LABEL.insetUnits),
-      // The `on` word sits at the end the thumb travels TO, which is the
-      // filled half of the track once checked.
-      color: checkedInk(theme, flags, palette),
-    },
-  }),
   ...(offText && {
     '&::after': {
       content: `"${offText}"`,
@@ -367,7 +371,7 @@ const trackSx = (
         background: `linear-gradient(${SWITCH_GRADIENT.resting.angleDeg}deg, ${alpha(palette.light || palette.main, SWITCH_GRADIENT.resting.lightAlpha)}, ${alpha(palette.main, SWITCH_GRADIENT.resting.mainAlpha)})`,
       }),
     ...(showsTrackLabels(customVariant, onText, offText) &&
-      trackLabels(theme, flags, palette, onText, offText)),
+      trackLabels(theme, offText)),
   };
 };
 

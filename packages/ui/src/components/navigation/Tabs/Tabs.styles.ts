@@ -1,9 +1,12 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
-import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { themeHoverFill } from '../../../tokens/contrast';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { rem, rems } from '../../../tokens/relative';
+
+/** The close affordance's class, so the strip can ink it for the ground of its variant. */
+export const TAB_CLOSE_CLASS = 'UiTabs-close';
 
 const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
     ...(size === 'sm' && {
@@ -55,6 +58,15 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
           boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(theme.palette.primary.main, PILL_TAB.shadow.opacity)}`,
           '&:hover': {
             backgroundColor: themeHoverFill(theme, theme.palette.primary),
+          },
+          // On the solid pill the page's grey and the error hue have no ground
+          // of their own: the glyph takes the fill's ink, as `closeLook` does.
+          [`& .${TAB_CLOSE_CLASS}`]: {
+            color: theme.palette.primary.contrastText,
+            '&:hover': {
+              color: theme.palette.primary.contrastText,
+              backgroundColor: alpha(theme.palette.primary.contrastText, TAB_CLOSE.hoverWash),
+            },
           },
         },
       },

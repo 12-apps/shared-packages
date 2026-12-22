@@ -413,6 +413,22 @@ describe('the ink on a tenant-coloured track (FUT-1924)', () => {
   });
 });
 
+describe('the words of the `label` variant', () => {
+  it('shows only the word of the state it is in, the on one in the ink of the fill', () => {
+    const theme = themed(PALE_BRAND);
+    const sx = switchSx(theme, { customVariant: 'label', onText: 'ON', offText: 'OFF' });
+    const resting = sx['& .MuiSwitch-track'] as CSSObject;
+    const base = sx['& .MuiSwitch-switchBase'] as CSSObject;
+    const checked = (base['&.Mui-checked'] as CSSObject)['& + .MuiSwitch-track'] as CSSObject;
+
+    expect(resting['&::before']).toBeUndefined();
+    expect(resting['&::after']).toMatchObject({ content: '"OFF"', color: theme.palette.text.secondary });
+    expect(checked['&::before']).toMatchObject({ content: '"ON"', color: DARK_INK });
+    // The thumb covers only part of the off word, and its grey is for the resting track.
+    expect(checked['&::after']).toEqual({ content: '""' });
+  });
+});
+
 describe('the iOS shadows scale with the type like every other length (FUT-2598)', () => {
   /** The `box-shadow` the web gives the iOS thumb and track under `theme`. */
   const iosShadows = (theme: Theme) => {

@@ -86,16 +86,22 @@ function usePulse(enabled: boolean): { opacity?: Animated.AnimatedInterpolation<
   };
 }
 
-/** The wording the `label` variant prints inside the track, both halves at once. */
+/**
+ * The wording the `label` variant prints inside the track: the word of the
+ * state it is in. The thumb covers only part of the other one, whose ink is for
+ * the ground of the other state. It keeps its place, so neither word moves.
+ */
 function TrackLabels({
   theme,
   onText,
   offText,
+  checked,
   contrastText,
 }: {
   theme: UiTheme;
   onText?: string;
   offText?: string;
+  checked: boolean;
   contrastText: string;
 }): React.JSX.Element {
   const inset = theme.spacing(TRACK_LABEL.insetUnits);
@@ -106,8 +112,8 @@ function TrackLabels({
   };
   return (
     <View style={styles.trackLabels}>
-      <RNText style={[base, { color: contrastText, marginLeft: inset }]}>{onText ?? ''}</RNText>
-      <RNText style={[base, { color: theme.palette.text.secondary, marginRight: inset }]}>
+      <RNText style={[base, { color: contrastText, marginLeft: inset, opacity: checked ? 1 : 0 }]}>{onText ?? ''}</RNText>
+      <RNText style={[base, { color: theme.palette.text.secondary, marginRight: inset, opacity: checked ? 0 : 1 }]}>
         {offText ?? ''}
       </RNText>
     </View>
@@ -209,6 +215,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
           theme={theme}
           onText={onText}
           offText={offText}
+          checked={checked}
           contrastText={checkedInk(paint, palette)}
         />
       ) : null}
