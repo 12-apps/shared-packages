@@ -153,7 +153,6 @@ const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): st
   return inkOver(fills, palette.contrastText || absoluteInk(theme).white, inkPair(theme));
 };
 
-/** The gradient's stops, each held under the ink that {@link checkedInk} chose over them. */
 const heldStops = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string[] =>
   stopsUnderInk([palette.light || palette.main, palette.main, palette.dark || palette.main], checkedInk(theme, flags, palette), absoluteInk(theme), themeContrast(theme).text);
 

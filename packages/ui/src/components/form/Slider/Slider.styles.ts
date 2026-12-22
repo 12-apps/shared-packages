@@ -2,6 +2,8 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
+import { themeContrast } from '../../../tokens/contrast';
+import { fillUnderInk } from '../../../tokens/hold-contrast';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
@@ -228,9 +230,9 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
     borderRadius: gradient ? rem(theme, 8) : '50% 50% 50% 0',
     backgroundColor: bubbleBackground(palette, Boolean(gradient), Boolean(glass)),
     background: gradient
-      ? `linear-gradient(135deg, ${palette.light}, ${palette.main})`
+      ? `linear-gradient(135deg, ${fillUnderInk(palette.light ?? palette.main, String(palette.contrastText), absoluteInk(theme), themeContrast(theme).text)}, ${palette.main})`
       : 'unset',
-    color: palette.contrastText,
+    color: gradient ? palette.contrastText : undefined,
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,

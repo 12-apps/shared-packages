@@ -93,7 +93,6 @@ export const worstRatio = (color: string, against: readonly string[], min: numbe
   }
 };
 
-/** Whether `ink` reads on `fill` at `min`. */
 export const holdsAt = (fill: string, ink: string, min: number): boolean => worstRatio(ink, [fill], min) >= min;
 
 /**
