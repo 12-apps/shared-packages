@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { PickerSheet } from './PickerSheet';
 import type { PickerSheetItem } from './PickerSheet.types';
@@ -128,9 +128,8 @@ export const LongList: Story = {
   },
 };
 
-/** An arrow key leaves the cursor on `testId`, whole inside the list. */
-async function arrowUpTo(testId: string): Promise<void> {
-  await userEvent.keyboard('{ArrowUp}');
+/** The cursor is on `testId`, whole inside the list. */
+async function cursorOn(testId: string): Promise<void> {
   const row = page.getByTestId(testId);
   await waitFor(() => expect(search()).toHaveAttribute('aria-activedescendant', row.id));
   await waitFor(() => {
@@ -141,6 +140,16 @@ async function arrowUpTo(testId: string): Promise<void> {
     // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
     expect(bottom).toBeLessThanOrEqual(list.bottom + 1);
   });
+}
+
+async function arrowUpTo(testId: string): Promise<void> {
+  await userEvent.keyboard('{ArrowUp}');
+  await cursorOn(testId);
+}
+
+async function arrowDownTo(testId: string): Promise<void> {
+  await userEvent.keyboard('{ArrowDown}');
+  await cursorOn(testId);
 }
 
 /** A search moves the rows it keeps: the cursor stays inside the list on its way up and round again. */
@@ -158,6 +167,28 @@ export const CursorStaysInView: Story = {
     await userEvent.clear(search());
     await waitFor(() => expect(rows()).toHaveLength(25));
     await arrowUpTo('picker-item-row-24');
+    // Two keys at once, from the end: round to the first row, and a query that puts another in its place.
+    await fireEvent.keyDown(search(), { key: 'ArrowDown' });
+    await fireEvent.change(search(), { target: { value: '1' } });
+    await waitFor(() => expect(rows()).toHaveLength(12));
+    await cursorOn('picker-item-row-1');
+  },
+};
+
+/** On a page zoomed by CSS a box on the screen and the list's scroll count in different pixels: the cursor stays in. */
+export const CursorOnAZoomedPage: Story = {
+  args: { items: LONG_ITEMS.slice(1) },
+  play: async () => {
+    const root = document.documentElement;
+    const { zoom } = root.style;
+    root.style.zoom = '2';
+    try {
+      await waitFor(() => expect(search()).toBeVisible());
+      await userEvent.click(search());
+      for (const testId of rows().map(String)) await arrowDownTo(testId);
+    } finally {
+      root.style.zoom = zoom;
+    }
   },
 };
 

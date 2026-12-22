@@ -265,6 +265,8 @@ describe('PickerSheet on React Native: the search', () => {
       moveQuietly(y);
       send('p-list', 'onScroll', { contentOffset: { y } });
     };
+    vi.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(scrolled);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(() => view.listHeight);
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function top(this: HTMLElement) {
       return topOf(this.getAttribute('data-testid'));
     });
@@ -291,7 +293,8 @@ describe('PickerSheet on React Native: the search', () => {
     act(() => void vi.runAllTimers());
   };
 
-  it('scrolls the list no more than the cursor needs', () => {
+  it.each(['web', 'ios'] as const)('scrolls the list no more than the cursor needs on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
     show();
     layRows();
     arrow('ArrowDown');
@@ -359,7 +362,20 @@ describe('PickerSheet on React Native: the search', () => {
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 38, animated: false });
   });
 
-  it('drops the scroll of a row the cursor has left before it was measured', () => {
+  it('has scrolled to the first row before a key typed at once puts another in its place', () => {
+    show({ items: [{ id: 'tall', label: 'Refeições' }, ...categories(5)] });
+    const list = layRows();
+    list.move(148);
+    // No timer runs between the two keys: whatever the first one left waiting is still waiting.
+    fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    search('categoria');
+    act(() => void vi.runAllTimers());
+    expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-a').id);
+    expect(list.scrolled()).toBe(0);
+  });
+
+  it('drops, on a device, the scroll of a row the cursor has left before it was measured', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     show({ items: categories(6) });
     layRows();
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
