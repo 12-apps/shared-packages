@@ -293,6 +293,10 @@
       "default": "./dist/data-display/LazyImage.js"
     },
     "./data-display/Lightbox": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Lightbox/index.native.d.ts",
+        "default": "./dist/native/data-display/Lightbox.js"
+      },
       "types": "./dist/types/components/data-display/Lightbox/index.d.ts",
       "default": "./dist/data-display/Lightbox.js"
     },

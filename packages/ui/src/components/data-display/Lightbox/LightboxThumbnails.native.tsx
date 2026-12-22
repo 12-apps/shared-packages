@@ -29,24 +29,27 @@ export function LightboxThumbnails({ items, currentIndex, insets, testId, onSele
         style={styles.strip}
         contentContainerStyle={styles.frames}
       >
-        {items.map((item, index) => (
-          <Pressable
-            key={`${item.src}-${index}`}
-            testID={testId(`thumbnail-${index}`)}
-            role="button"
-            aria-label={item.alt || copy.thumbnailFallback(index + 1)}
-            accessibilityState={{ selected: index === currentIndex }}
-            hitSlop={PANEL.stripGap / 2}
-            onPress={() => onSelect(index)}
-            style={[styles.frame, index === currentIndex && styles.current]}
-          >
-            {isImageItem(item) ? (
-              <Image source={{ uri: item.src }} resizeMode="cover" fadeDuration={0} accessible={false} style={styles.photo} />
-            ) : (
-              <Icon name="PlayArrow" size={THUMBNAIL.glyph} color={GLYPH_INK} />
-            )}
-          </Pressable>
-        ))}
+        {items.map((item, index) => {
+          const label = item.alt || copy.thumbnailFallback(index + 1);
+          return (
+            <Pressable
+              key={`${item.src}-${index}`}
+              testID={testId(`thumbnail-${index}`)}
+              role="button"
+              aria-label={label}
+              accessibilityState={{ selected: index === currentIndex }}
+              hitSlop={PANEL.stripGap / 2}
+              onPress={() => onSelect(index)}
+              style={[styles.frame, index === currentIndex && styles.current]}
+            >
+              {isImageItem(item) ? (
+                <Image source={{ uri: item.src }} resizeMode="cover" fadeDuration={0} accessible={false} aria-label={label} style={styles.photo} />
+              ) : (
+                <Icon name="PlayArrow" size={THUMBNAIL.glyph} color={GLYPH_INK} />
+              )}
+            </Pressable>
+          );
+        })}
       </ScrollView>
     </View>
   );

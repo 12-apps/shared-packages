@@ -327,7 +327,7 @@ describe('the words and the filmstrip', () => {
     expect(byId('Pressable', 'thumbnail-0')).toMatchObject({ role: 'button', hitSlop: 4 });
 
     const picture = propsOf('Image', (props) => props.resizeMode === 'cover');
-    expect(picture).toMatchObject({ source: { uri: items[2]!.src }, fadeDuration: 0, accessible: false });
+    expect(picture).toMatchObject({ source: { uri: items[2]!.src }, fadeDuration: 0, accessible: false, 'aria-label': items[2]!.alt });
     expect(StyleSheet.flatten(picture.style as object)).toEqual({ width: '100%', height: '100%' });
     const glyph = screen.getByTestId('lightbox-thumbnail-3').querySelector('svg')!;
     expect([glyph.getAttribute('width'), glyph.outerHTML.includes(GLYPH_INK)]).toEqual(['16', true]);
