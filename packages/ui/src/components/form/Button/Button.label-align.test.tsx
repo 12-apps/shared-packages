@@ -30,3 +30,14 @@ describe('Button labelAlign (web)', () => {
     expect(button().outerHTML.toLowerCase()).not.toContain('labelalign');
   });
 });
+
+describe('Button wrapLabel (web)', () => {
+  it('is exactly the button it was, since the web label already wraps, and never reaches the DOM', () => {
+    const { rerender } = render(<Button dataTestId="b">Ligar notificações neste aparelho</Button>);
+    const before = { className: button().className, html: button().outerHTML };
+    rerender(<Button dataTestId="b" wrapLabel>Ligar notificações neste aparelho</Button>);
+    expect(button().className).toBe(before.className);
+    expect(button().outerHTML).toBe(before.html);
+    expect(button()).not.toHaveStyle({ whiteSpace: 'nowrap' });
+  });
+});

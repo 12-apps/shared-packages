@@ -275,6 +275,8 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       active,
       underline,
       weight, minTapHeight, inline, labelAlign,
+      // The web label already wraps: nothing to do, and it never reaches the element.
+      wrapLabel: _wrapLabel,
       children,
       disabled,
       progress,
