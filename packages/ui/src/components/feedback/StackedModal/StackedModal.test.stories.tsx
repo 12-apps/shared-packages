@@ -1509,10 +1509,11 @@ export const LoadingPanelFocusesTheDialog: Story = {
     await keyDown(dialog);
     // Loaded with the focus still on the dialog: it moves on, as an open with no loading would.
     await finishLoading(dialog);
-    const save = within(dialog).getByRole('button', { name: 'Save' });
-    await waitFor(() => expect(save).toHaveFocus());
+    // Save on a wide panel; the field on a phone, where the actions are the footer. Close is hidden.
+    const first = dialog.querySelector<HTMLElement>('button, input') as HTMLElement;
+    await waitFor(() => expect(first).toHaveFocus());
     // Still held, the key pressed during the loading reaches nothing.
-    await expect(await held(save)).toBe(false);
+    await expect(await held(first)).toBe(false);
   },
 };
 
@@ -1543,9 +1544,9 @@ export const LoadingEndLeavesAControlFocused: Story = {
   render: () => <Loading />,
   play: async () => {
     const dialog = await openedLoading();
-    await userEvent.tab();
-    await userEvent.tab();
+    // Focused directly: how many Tabs reach it depends on the panel's width.
     const cancel = within(dialog).getByRole('button', { name: 'Cancel' });
+    cancel.focus();
     await waitFor(() => expect(cancel).toHaveFocus());
     await finishLoading(dialog);
     await afterTheSlide();
