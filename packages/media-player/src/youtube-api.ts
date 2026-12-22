@@ -45,7 +45,7 @@ export interface YouTubeApi {
 }
 
 interface YouTubeWindow {
-  YT?: Partial<YouTubeApi>;
+  YT?: Partial<YouTubeApi> & { loading?: number };
   onYouTubeIframeAPIReady?: () => void;
 }
 
@@ -66,12 +66,29 @@ function existingScript(): HTMLScriptElement | null {
   return document.querySelector<HTMLScriptElement>('script[src^="https://www.youtube.com/iframe_api"]');
 }
 
+const WIDGET_SELECTOR = 'script#www-widgetapi-script';
+
+/**
+ * Forgets a load that died half way, so the next attempt really asks again.
+ * `iframe_api` only sets `YT.loading = 1` and adds a second file (`www-widgetapi.js`);
+ * when that one fails, `YT.loading` stays 1 and no later `iframe_api` adds it again.
+ * Only called once nothing is ready: a ready `YT` is never touched.
+ */
+function forgetHalfLoad(): void {
+  if (available() !== null) return;
+  document.querySelectorAll(`script[src^="https://www.youtube.com/iframe_api"], ${WIDGET_SELECTOR}`).forEach((tag) => {
+    tag.remove();
+  });
+  const yt = win().YT;
+  if (yt !== undefined && yt.loading) yt.loading = 0;
+}
+
 function request(): Promise<YouTubeApi> {
   return new Promise<YouTubeApi>((resolve, reject) => {
     const previous = win().onYouTubeIframeAPIReady;
     let settled = false;
     let script: HTMLScriptElement | null = existingScript();
-    const ownScript = script === null;
+    const watched = new WeakSet<Element>();
     // The API calls this when it is ready. The host's own callback, if any, still runs first.
     const ours = (): void => {
       try {
@@ -80,7 +97,16 @@ function request(): Promise<YouTubeApi> {
         succeed();
       }
     };
-    const checker = setInterval(() => succeed(), CHECK_MS);
+    // The second file is added by YouTube's own loader: its failure ends the wait too.
+    const watch = (tag: Element | null): void => {
+      if (tag === null || watched.has(tag)) return;
+      watched.add(tag);
+      tag.addEventListener('error', fail);
+    };
+    const checker = setInterval(() => {
+      succeed();
+      watch(document.querySelector(WIDGET_SELECTOR));
+    }, CHECK_MS);
     const deadline = setTimeout(() => fail(), LOAD_TIMEOUT_MS);
     function settle(): void {
       settled = true;
@@ -97,17 +123,23 @@ function request(): Promise<YouTubeApi> {
     }
     function fail(): void {
       if (settled) return;
+      if (available() !== null) {
+        succeed();
+        return;
+      }
       settle();
-      // A failed script is removed, so the next attempt asks again instead of waiting on a dead tag.
-      if (ownScript) script?.remove();
+      // A failed load leaves nothing behind (tags, `YT.loading`), the host's own dead tag included, so the next attempt asks again.
+      forgetHalfLoad();
       reject(new Error('The YouTube IFrame API did not load'));
     }
     win().onYouTubeIframeAPIReady = ours;
-    if (script === null) {
+    if (script !== null) {
+      watch(script);
+    } else {
       script = document.createElement('script');
       script.async = true;
       script.src = API_URL;
-      script.addEventListener('error', fail);
+      watch(script);
       document.head.appendChild(script);
     }
   });

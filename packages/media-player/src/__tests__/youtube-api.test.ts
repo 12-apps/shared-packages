@@ -106,3 +106,140 @@ describe('loadYouTubeApi', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 });
+
+type LoaderWindow = { YT?: { loading?: number; Player?: unknown } };
+
+/** What YouTube's own `iframe_api` does when it runs: it marks `YT.loading` and adds a second file, once. */
+function runIframeApi(): void {
+  const w = window as unknown as LoaderWindow;
+  w.YT = w.YT ?? { loading: 0 };
+  if (w.YT.loading) return;
+  w.YT.loading = 1;
+  const widget = document.createElement('script');
+  widget.id = 'www-widgetapi-script';
+  widget.src = 'https://www.youtube.com/s/player/x/www-widgetapi.js';
+  document.head.appendChild(widget);
+}
+
+const widgetTags = (): HTMLScriptElement[] => Array.from(document.querySelectorAll('script#www-widgetapi-script'));
+const loadingFlag = (): number | undefined => (window as unknown as LoaderWindow).YT?.loading;
+
+/** The second file arrives: the API is ready and calls back. */
+function widgetArrives(): void {
+  installFakeYouTube();
+  api().onYouTubeIframeAPIReady?.();
+}
+
+describe('a load that dies half way', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    document.head.querySelectorAll('script').forEach((tag) => tag.remove());
+  });
+
+  it('asks for the second file again after only that file failed', async () => {
+    const { loadYouTubeApi } = await freshLoader();
+    const first = loadYouTubeApi().catch((error: unknown) => error);
+    runIframeApi();
+    expect(loadingFlag()).toBe(1);
+    await vi.advanceTimersByTimeAsync(300);
+    widgetTags()[0]?.dispatchEvent(new Event('error'));
+    await expect(first).resolves.toBeInstanceOf(Error);
+    expect(widgetTags()).toHaveLength(0);
+    expect(scripts()).toHaveLength(0);
+    expect(loadingFlag()).toBe(0);
+
+    const retry = loadYouTubeApi();
+    expect(scripts()).toHaveLength(1);
+    runIframeApi();
+    expect(widgetTags()).toHaveLength(1);
+    widgetArrives();
+    await expect(retry).resolves.toHaveProperty('Player', FakePlayer);
+  });
+
+  it('gives the same recovery when the second file never answers', async () => {
+    const { loadYouTubeApi } = await freshLoader();
+    const first = loadYouTubeApi().catch((error: unknown) => error);
+    runIframeApi();
+    await vi.advanceTimersByTimeAsync(61_000);
+    await expect(first).resolves.toBeInstanceOf(Error);
+    expect(widgetTags()).toHaveLength(0);
+    expect(loadingFlag()).toBe(0);
+  });
+
+  it('replaces a dead tag of the host, which gave no signal, after the wait', async () => {
+    const hostScript = document.createElement('script');
+    hostScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(hostScript);
+    const { loadYouTubeApi } = await freshLoader();
+    const first = loadYouTubeApi().catch((error: unknown) => error);
+    await vi.advanceTimersByTimeAsync(61_000);
+    await expect(first).resolves.toBeInstanceOf(Error);
+    expect(hostScript.isConnected).toBe(false);
+
+    const retry = loadYouTubeApi();
+    expect(scripts()).toHaveLength(1);
+    expect(scripts()[0]).not.toBe(hostScript);
+    runIframeApi();
+    widgetArrives();
+    await expect(retry).resolves.toBeDefined();
+  });
+
+  it('replaces the host tag the moment it reports an error', async () => {
+    const hostScript = document.createElement('script');
+    hostScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(hostScript);
+    const { loadYouTubeApi } = await freshLoader();
+    const first = loadYouTubeApi().catch((error: unknown) => error);
+    hostScript.dispatchEvent(new Event('error'));
+    await expect(first).resolves.toBeInstanceOf(Error);
+    expect(scripts()).toHaveLength(0);
+  });
+
+  it('leaves a host load that is still going alone until it answers', async () => {
+    const hostScript = document.createElement('script');
+    hostScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(hostScript);
+    const { loadYouTubeApi } = await freshLoader();
+    const loading = loadYouTubeApi();
+    runIframeApi();
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(hostScript.isConnected).toBe(true);
+    expect(widgetTags()).toHaveLength(1);
+    expect(loadingFlag()).toBe(1);
+    widgetArrives();
+    await expect(loading).resolves.toBeDefined();
+    expect(hostScript.isConnected).toBe(true);
+  });
+
+  it('never touches an API that is ready, even when a tag reports an error', async () => {
+    const hostScript = document.createElement('script');
+    hostScript.src = 'https://www.youtube.com/iframe_api';
+    document.head.appendChild(hostScript);
+    const { loadYouTubeApi } = await freshLoader();
+    const loading = loadYouTubeApi();
+    installFakeYouTube();
+    (window as unknown as LoaderWindow).YT = { ...(window as unknown as LoaderWindow).YT, loading: 1 };
+    hostScript.dispatchEvent(new Event('error'));
+    await expect(loading).resolves.toHaveProperty('Player', FakePlayer);
+    expect(hostScript.isConnected).toBe(true);
+    expect(loadingFlag()).toBe(1);
+  });
+
+  it('shares one new request between two slots that retry together', async () => {
+    const { loadYouTubeApi } = await freshLoader();
+    const first = loadYouTubeApi().catch((error: unknown) => error);
+    runIframeApi();
+    await vi.advanceTimersByTimeAsync(61_000);
+    await first;
+
+    const one = loadYouTubeApi();
+    const two = loadYouTubeApi();
+    expect(scripts()).toHaveLength(1);
+    runIframeApi();
+    widgetArrives();
+    await expect(one).resolves.toBeDefined();
+    await expect(two).resolves.toBeDefined();
+    expect(widgetTags()).toHaveLength(1);
+  });
+});
+
