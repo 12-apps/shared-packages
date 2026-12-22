@@ -137,7 +137,8 @@ test.describe('the overlays of the native build', () => {
     await expect(paper).toHaveCount(0);
 
     await page.getByTestId('popover-open').click();
-    await expect(paper).toBeVisible();
+    // The dialog role, not the paper: react-native-web hears Escape only once the modal is active.
+    await expect(page.getByRole('dialog')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(paper).toHaveCount(0);
   });
