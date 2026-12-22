@@ -87,6 +87,19 @@ test.describe('with a finger', () => {
   });
 });
 
+for (const [id, text, message] of [
+  ['last', 'zzz', 'Nenhum produto encontrado'],
+  ['loading', 'pão', 'Buscando...'],
+  ['failed', 'pão', 'Não foi possível buscar. Tente de novo.'],
+] as const) {
+  test(`${id}: with no option to offer, the list says "${message}"`, async ({ page }) => {
+    await openPage(page, 390, 844);
+    await typeIn(page, id, text);
+    await expect(listOf(page).getByText(message, { exact: true })).toBeVisible();
+    await expect(page.getByRole('option')).toHaveCount(0);
+  });
+}
+
 test('the list hangs from its field, at its width, and goes with it', async ({ page }) => {
   await openPage(page, 1280, 800);
   await typeIn(page, 'last', 'p');

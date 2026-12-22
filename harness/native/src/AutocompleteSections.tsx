@@ -24,10 +24,10 @@ const MANY = Array.from({ length: 40 }, (_, index) => named(`Produto ${index + 1
 const CHOSEN = ['Pão de queijo', 'Pastel de feira', 'Suco de laranja', 'Café coado', 'Bolo de cenoura', 'Coxinha', 'Brigadeiro']
   .map((label) => named(label));
 
-type CaseProps = Partial<AutocompleteProps> & { id: string };
+type CaseProps = Partial<AutocompleteProps> & { id: string; onType?: () => void };
 
 /** An `Autocomplete` that says what was picked, so a spec reads the pick and not only the closing. */
-function Field({ id, value: start = '', selectedItems: chosen = [], ...props }: CaseProps): React.JSX.Element {
+function Field({ id, value: start = '', selectedItems: chosen = [], onType, ...props }: CaseProps): React.JSX.Element {
   const [value, setValue] = React.useState(start);
   const [selectedItems, setSelectedItems] = React.useState(chosen);
   const [picked, setPicked] = React.useState('');
@@ -42,13 +42,34 @@ function Field({ id, value: start = '', selectedItems: chosen = [], ...props }: 
         countLabel={(count) => `${count} opções`}
         {...props}
         value={value}
-        onChange={setValue}
+        onChange={(text) => {
+          setValue(text);
+          onType?.();
+        }}
         selectedItems={selectedItems}
         onSelectedItemsChange={setSelectedItems}
         onSelect={(item) => setPicked(item.label ?? '')}
       />
       <Text testID={`${id}-picked`}>{`Escolhido: ${picked}`}</Text>
     </Stack>
+  );
+}
+
+/** A source that is asked at each letter and fails at once: the list opens on its loading row, then says so. */
+function FailedCase(): React.JSX.Element {
+  const [isLoading, setLoading] = React.useState(false);
+  React.useEffect(() => {
+    if (isLoading) setLoading(false);
+  }, [isLoading]);
+  return (
+    <Field
+      id="failed"
+      async
+      isLoading={isLoading}
+      onType={() => setLoading(true)}
+      suggestions={[]}
+      copy={{ ...COPY, noResults: 'Não foi possível buscar. Tente de novo.' }}
+    />
   );
 }
 
@@ -115,7 +136,7 @@ export function AutocompleteSections(): React.JSX.Element {
       <UsableModalCase />
       <Field id="chips" multiple selectedItems={CHOSEN} />
       <Field id="loading" async isLoading suggestions={[]} />
-      <Field id="failed" async suggestions={[]} copy={{ ...COPY, noResults: 'Não foi possível buscar. Tente de novo.' }} />
+      <FailedCase />
       <Field id="disabled" disabled value="Pão de queijo" />
       <Field id="many" suggestions={MANY} />
       <Field id="bottom" />
