@@ -25,8 +25,6 @@ export interface MarketplaceOrderRowsWire {
   needCutlery?: boolean | null;
   /** This delivery's code on the marketplace's hand-over page. Never a phone extension. */
   locator?: string | null;
-  /** The code the marketplace's own courier collects the order by. Drawn only when `display` is true. */
-  handoverCode?: { code: string; display: boolean } | null;
   /**
    * The code of the order's pickup. Send it only where the store may READ it:
    * a code the store checks at the counter, by typing what the courier says,

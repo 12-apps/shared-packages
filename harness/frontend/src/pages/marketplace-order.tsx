@@ -14,7 +14,7 @@ import { web } from './marketplace-connections';
  * adoption the connections page makes. Each part is drawn once, on the facts
  * that reach it: an acceptance the marketplace never took, a cancel it
  * refused, the reasons for the cancel dialog, and the fact rows with a long
- * note and a hidden hand-over code. `?mode=dark` wraps the page in the dark
+ * note and a hand-over code that must not show. `?mode=dark` wraps the page in the dark
  * palette.
  */
 
@@ -35,8 +35,9 @@ const ORDER: MarketplaceFactsWire = {
   note: 'Sem cebola no lanche.\nTocar o interfone 42, o portão da rua fica fechado depois das 20h.',
   needCutlery: false,
   locator: '87654321'.repeat(9),
-  handoverCode: { code: '9031', display: false },
   pickupCode: '4417',
+  // Not a field of the facts: what a host that passes the engine's code by mistake sends.
+  ...{ handoverCode: { code: '9031', display: false } },
 };
 
 function Order(): JSX.Element {

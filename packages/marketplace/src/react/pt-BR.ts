@@ -62,7 +62,6 @@ export const PT_BR_MARKETPLACE_WEB_COPY: MarketplaceWebCopy = {
       note: 'Observação do cliente',
       cutlery: (needed) => (needed ? 'Talheres: enviar' : 'Talheres: não enviar'),
       locator: (code) => `Localizador: ${code}`,
-      handoverCode: (code) => `Código de coleta: ${code}`,
       pickupCode: (code) => `Código de retirada: ${code}`,
     },
   },

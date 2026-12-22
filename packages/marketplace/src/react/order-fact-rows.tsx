@@ -13,25 +13,23 @@ function stated(value: string | null | undefined): string | null {
   return text === '' ? null : text;
 }
 
-/** One line per fact the marketplace stated, in the order they are read. A hidden hand-over code yields no line at all. */
+/** One line per fact the marketplace stated, in the order they are read. */
 function factLines(facts: MarketplaceOrderRowsWire, copy: MarketplaceFactRowsCopy, testIds: MarketplaceOrderTestIds): { testId: string; text: string }[] {
   const cutlery = facts.needCutlery ?? null;
   const locator = stated(facts.locator);
   const pickup = stated(facts.pickupCode);
-  const handover = facts.handoverCode?.display === true ? stated(facts.handoverCode.code) : null;
   return [
     { testId: testIds.cutlery, text: cutlery === null ? null : copy.cutlery(cutlery) },
     { testId: testIds.locator, text: locator === null ? null : copy.locator(locator) },
     { testId: testIds.pickupCode, text: pickup === null ? null : copy.pickupCode(pickup) },
-    { testId: testIds.handoverCode, text: handover === null ? null : copy.handoverCode(handover) },
   ].filter((line): line is { testId: string; text: string } => line.text !== null);
 }
 
 /**
  * The order's own facts, one row each: the buyer's note as the amber note
  * block staff screens already draw (a rule in the warning role at its left,
- * its lines as the buyer broke them), then cutlery, the locator and the codes
- * as secondary lines. A fact the marketplace did not state draws no row, and
+ * its lines as the buyer broke them), then cutlery, the locator and the pickup
+ * code as secondary lines. A fact the marketplace did not state draws no row, and
  * with none stated nothing is drawn. Every row wraps whole, a long word too.
  */
 export function BoundOrderFacts({ config, facts }: { config: MarketplaceWebConfig; facts: MarketplaceFactsWire | null | undefined }): JSX.Element | null {

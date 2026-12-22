@@ -39,7 +39,6 @@ describe('the fact rows', () => {
     ['cutlery declined', { needCutlery: false }, IDS.cutlery, 'Talheres: não enviar'],
     ['the locator', { locator: '87654321' }, IDS.locator, 'Localizador: 87654321'],
     ['the pickup code', { pickupCode: '4417' }, IDS.pickupCode, 'Código de retirada: 4417'],
-    ['a hand-over code to show', { handoverCode: { code: '9031', display: true } }, IDS.handoverCode, 'Código de coleta: 9031'],
   ] as [string, MarketplaceOrderRowsWire, string, string][])('draws %s as one row, and no other', (_name, rows, testId, text) => {
     const { container } = drawRows(rows);
     expect(screen.getByTestId(testId).textContent).toBe(text);
@@ -57,8 +56,8 @@ describe('the fact rows', () => {
 
   it.each([
     ['absent', {}],
-    ['null', { note: null, needCutlery: null, locator: null, handoverCode: null, pickupCode: null }],
-    ['blank', { note: ' \n ', locator: ' ', handoverCode: { code: ' ', display: true }, pickupCode: '' }],
+    ['null', { note: null, needCutlery: null, locator: null, pickupCode: null }],
+    ['blank', { note: ' \n ', locator: ' ', pickupCode: '' }],
   ] as [string, MarketplaceOrderRowsWire][])('draws nothing when every fact is %s', (_name, rows) => {
     expect(drawRows(rows).container.innerHTML).toBe('');
   });
@@ -72,7 +71,6 @@ describe('the fact rows', () => {
     ['the note', { note: LONG }, `${IDS.note}-text`],
     ['the locator', { locator: LONG }, IDS.locator],
     ['the pickup code', { pickupCode: LONG }, IDS.pickupCode],
-    ['the hand-over code', { handoverCode: { code: LONG, display: true } }, IDS.handoverCode],
   ] as [string, MarketplaceOrderRowsWire, string][])('wraps %s whole when it is long, never cut', (_name, rows, testId) => {
     drawRows(rows);
     const row = screen.getByTestId(testId);
@@ -81,22 +79,24 @@ describe('the fact rows', () => {
     expect(getComputedStyle(row).textOverflow).not.toBe('ellipsis');
   });
 
-  it('never lets a hidden hand-over code into the page: no text, title, label or attribute', () => {
-    const { baseElement } = drawRows({ locator: '87654321', handoverCode: { code: '9031', display: false } });
-    expect(screen.getByTestId(IDS.locator)).toBeTruthy();
-    expect(screen.queryAllByTestId(IDS.handoverCode)).toHaveLength(0);
+  /** What a host that spreads the engine's order would send: the marketplace asks that no screen shows this code. */
+  const withHandover = (rows: MarketplaceOrderRowsWire, display: boolean): MarketplaceOrderRowsWire =>
+    Object.assign({}, rows, { handoverCode: { code: '9031', display } });
+
+  it.each([[false], [true]])('never lets a hand-over code into the page, sent with display %s: no text, title, label or attribute', (display) => {
+    drawRows(withHandover({ locator: '87654321' }, display));
+    expect(screen.getByTestId(IDS.facts).textContent).toBe('Localizador: 87654321');
     expect(document.documentElement.outerHTML).not.toContain('9031');
-    expect(baseElement.textContent).not.toContain('coleta');
   });
 
-  it('draws nothing at all when a hidden hand-over code is the only fact', () => {
-    expect(drawRows({ handoverCode: { code: '9031', display: false } }).container.innerHTML).toBe('');
+  it('draws nothing at all when a hand-over code is the only fact', () => {
+    expect(drawRows(withHandover({}, false)).container.innerHTML).toBe('');
   });
 
   it('speaks en-US from the en-US pack', () => {
-    const rows = { note: 'No onion', needCutlery: false, locator: '87654321', pickupCode: '4417', handoverCode: { code: '9031', display: true } };
+    const rows = { note: 'No onion', needCutlery: false, locator: '87654321', pickupCode: '4417' };
     expect(drawRows(rows, EN_US_MARKETPLACE_WEB_COPY).container.textContent).toBe(
-      "Customer's noteNo onionCutlery: do not sendLocator: 87654321Pickup code: 4417Collection code: 9031",
+      "Customer's noteNo onionCutlery: do not sendLocator: 87654321Pickup code: 4417",
     );
   });
 });

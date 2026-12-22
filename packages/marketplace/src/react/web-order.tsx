@@ -23,7 +23,7 @@ export interface WebMarketplaceOrder {
   useCopy: () => MarketplaceOrderCopy;
   /** The alert of an order whose acceptance the marketplace never took; nothing on any other. */
   Notice: (props: { facts: Facts }) => JSX.Element | null;
-  /** The order's note, cutlery, locator and codes, one row each; nothing when none is stated. */
+  /** The order's note, cutlery, locator and pickup code, one row each; nothing when none is stated. */
   Facts: (props: { facts: Facts }) => JSX.Element | null;
   /** The cancel dialog's marketplace reasons. */
   ReasonSelect: (props: MarketplaceReasonSelectProps) => JSX.Element;

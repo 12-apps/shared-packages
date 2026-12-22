@@ -134,7 +134,6 @@ const { surface } = webWiringHost.adoptWeb({
             note: 'order-marketplace-note',
             cutlery: 'order-marketplace-cutlery',
             locator: 'order-marketplace-locator',
-            handoverCode: 'order-marketplace-handover-code',
             pickupCode: 'order-marketplace-pickup-code',
           },
         },

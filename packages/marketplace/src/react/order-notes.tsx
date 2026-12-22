@@ -1,4 +1,4 @@
-import { useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
@@ -78,23 +78,6 @@ export function boundStepAction(
   );
 }
 
-/**
- * The open reason menu. A marketplace's own list carries its own words, so a
- * reason can be longer than the field: each option wraps whole, inside the
- * field's width and the screen, so the person reads every word of what is sent
- * to the marketplace. The closed field keeps its ellipsis.
- */
-function useReasonMenu(): { ref: RefObject<HTMLDivElement | null>; onOpen: () => void; MenuProps: object } {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const [width, setWidth] = useState<number | null>(null);
-  const cap = width === null ? 'calc(100vw - 32px)' : `min(${width}px, calc(100vw - 32px))`;
-  return {
-    ref,
-    onOpen: () => setWidth(ref.current?.getBoundingClientRect().width ?? null),
-    MenuProps: { slotProps: { paper: { sx: { maxWidth: cap, '& .MuiMenuItem-root': { whiteSpace: 'normal', overflowWrap: 'anywhere' } } } } },
-  };
-}
-
 export interface MarketplaceReasonSelectProps {
   facts: MarketplaceFactsWire;
   value: string | null;
@@ -104,25 +87,22 @@ export interface MarketplaceReasonSelectProps {
 /**
  * The cancel dialog's marketplace reasons, beside the store's own reason and
  * never in its place. The dialog's sentence says the cancellation is asked of
- * the marketplace.
+ * the marketplace. The words are the marketplace's own, so a reason can be
+ * longer than the field: each wraps whole in the open list.
  */
 export function BoundReasonSelect({ config, facts, value, onChange }: Bound & MarketplaceReasonSelectProps): JSX.Element {
   const copy = config.useCopy().order;
-  const menu = useReasonMenu();
   return (
-    <Box ref={menu.ref}>
-      <Select
-        label={copy.reason(facts.name)}
-        fullWidth
-        size="sm"
-        value={value ?? ''}
-        onChange={(event) => onChange(String(event.target.value))}
-        options={facts.reasons.map((reason) => ({ value: reason.code, label: reason.label }))}
-        data-testid={config.order.testIds.reason}
-        onOpen={menu.onOpen}
-        MenuProps={menu.MenuProps}
-        required
-      />
-    </Box>
+    <Select
+      label={copy.reason(facts.name)}
+      fullWidth
+      size="sm"
+      value={value ?? ''}
+      onChange={(event) => onChange(String(event.target.value))}
+      options={facts.reasons.map((reason) => ({ value: reason.code, label: reason.label }))}
+      data-testid={config.order.testIds.reason}
+      wrapOptions
+      required
+    />
   );
 }

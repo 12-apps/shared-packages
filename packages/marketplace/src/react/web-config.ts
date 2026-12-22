@@ -85,7 +85,6 @@ export interface MarketplaceOrderTestIds {
   note: string;
   cutlery: string;
   locator: string;
-  handoverCode: string;
   pickupCode: string;
 }
 

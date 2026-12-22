@@ -21,13 +21,12 @@ test.afterEach(() => {
   expect(problems).toEqual([]);
 });
 
-test('draws one row per fact, and nothing of a hidden hand-over code', async ({ page }) => {
+test('draws one row per fact, and nothing of a hand-over code', async ({ page }) => {
   await page.goto('/#/marketplace-order');
   await expect(page.getByTestId('order-marketplace-note-text')).toContainText('Tocar o interfone 42');
   await expect(page.getByTestId('order-marketplace-cutlery')).toHaveText('Talheres: não enviar');
   await expect(page.getByTestId('order-marketplace-locator')).toContainText('Localizador: 87654321');
   await expect(page.getByTestId('order-marketplace-pickup-code')).toHaveText('Código de retirada: 4417');
-  await expect(page.getByTestId('order-marketplace-handover-code')).toHaveCount(0);
   expect(await page.content()).not.toContain('9031');
 });
 
@@ -61,6 +60,27 @@ test('the notice and the refused cancel each open the marketplace in a new tab',
   await expect(opens.first()).toHaveAttribute('target', '_blank');
   await expect(page.getByTestId('marketplace-harness-step')).toContainText('Cancelar no 99Food');
   await expect(page.getByRole('button', { name: 'Cancelar só aqui' })).toBeVisible();
+});
+
+test('at 320 a long reason wraps whole in the open list, inside the field', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/#/marketplace-order');
+  await page.getByRole('combobox', { name: 'Motivo no 99Food' }).click();
+  const field = await page.getByTestId('order-cancel-marketplace-reason').boundingBox();
+  const option = page.getByRole('option', { name: /^Problemas de sistema na loja/ });
+  const { lines, spill, width } = await option.evaluate((row) => {
+    const text = document.createRange();
+    text.selectNodeContents(row);
+    const box = row.getBoundingClientRect();
+    return {
+      lines: new Set([...text.getClientRects()].map((line) => Math.round(line.top))).size,
+      spill: text.getBoundingClientRect().right - box.right,
+      width: row.offsetWidth,
+    };
+  });
+  expect(lines).toBeGreaterThan(1);
+  expect(spill).toBeLessThanOrEqual(0.5);
+  expect(width).toBeLessThanOrEqual(Math.ceil(field?.width ?? 0));
 });
 
 test('the reason field answers the marketplace code that was picked', async ({ page }) => {

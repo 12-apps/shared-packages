@@ -7,8 +7,6 @@ export interface MarketplaceFactRowsCopy {
   note: string;
   cutlery: (needed: boolean) => string;
   locator: (code: string) => string;
-  /** The code the marketplace's own courier collects the order by. */
-  handoverCode: (code: string) => string;
   pickupCode: (code: string) => string;
 }
 

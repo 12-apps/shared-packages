@@ -59,7 +59,6 @@ export const EN_US_MARKETPLACE_WEB_COPY: MarketplaceWebCopy = {
       note: "Customer's note",
       cutlery: (needed) => (needed ? 'Cutlery: send' : 'Cutlery: do not send'),
       locator: (code) => `Locator: ${code}`,
-      handoverCode: (code) => `Collection code: ${code}`,
       pickupCode: (code) => `Pickup code: ${code}`,
     },
   },

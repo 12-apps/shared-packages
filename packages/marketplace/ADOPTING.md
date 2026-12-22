@@ -1419,7 +1419,6 @@ createWebMarketplace({
       note: "order-marketplace-note", // its text is `<note>-text`
       cutlery: "order-marketplace-cutlery",
       locator: "order-marketplace-locator",
-      handoverCode: "order-marketplace-handover-code",
       pickupCode: "order-marketplace-pickup-code",
     },
   },
@@ -1456,7 +1455,7 @@ it also holds the store's own reason and the message to the buyer),
 `marketplace-cancel-here.tsx` (its PIN and audit row; it is handed to
 `stepAction`), and `use-marketplace-cancel-facts.ts` (the host's API).
 
-**The rows.** Five optional fields of the facts, one row each. Absent, null or
+**The rows.** Four optional fields of the facts, one row each. Absent, null or
 blank draws no row, and a long value wraps whole.
 
 | Field | Row (pt-BR) | From |
@@ -1465,13 +1464,14 @@ blank draws no row, and a long value wraps whole.
 | `needCutlery` | "Talheres: enviar" or "Talheres: não enviar" | `.needCutlery`; null is "did not say", so no row |
 | `locator` | "Localizador: ..." | `.locator`; never part of the phone |
 | `pickupCode` | "Código de retirada: ..." | see below |
-| `handoverCode` | "Código de coleta: ..." | `.handoverCode`, only with `display: true` |
 
 - **No server sends them yet.** The first host's
-  `apps/web/lib/marketplace/order-facts.ts` returns none of the five: until it
+  `apps/web/lib/marketplace/order-facts.ts` returns none of the four: until it
   does, `Facts` draws nothing and the screen is unchanged.
-- **`handoverCode` with `display: false`**: the row draws nothing, but a code
-  sent to the browser is in the response. Send null instead.
+- **`NormalizedMarketplaceOrder.handoverCode` is not one of them, and the host
+  never passes it**: the marketplace asks that no screen shows it. The block has
+  no field, row or word for it, and a code sent to the browser anyway would be
+  readable in the response. Keep it on the server.
 - **`pickupCode`**: send it only for an order whose code the store may read.
   Where the store checks the code the courier says (§10, every iFood order
   today), leave it out: showing it would undo the check.

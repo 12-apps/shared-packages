@@ -31,7 +31,6 @@ export const ORDER_TEST_IDS: MarketplaceOrderTestIds = {
   note: 'order-marketplace-note',
   cutlery: 'order-marketplace-cutlery',
   locator: 'order-marketplace-locator',
-  handoverCode: 'order-marketplace-handover-code',
   pickupCode: 'order-marketplace-pickup-code',
 };
 
