@@ -63,6 +63,7 @@
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
   "feedback/Toast": "src/components/feedback/Toast/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
+  "layout/ContentToolbar": "src/components/layout/ContentToolbar/index.native.ts",
   "layout/Dashboard": "src/components/layout/Dashboard/index.native.ts",
   "utility/Storage": "src/components/utility/Storage/index.native.ts",
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",

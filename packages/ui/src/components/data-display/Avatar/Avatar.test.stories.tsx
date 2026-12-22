@@ -168,6 +168,12 @@ export const KeyboardNavigation: Story = {
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
 
+    // The avatars fade in, and until the browser draws the first frame of that
+    // fade they are still hidden: no role, and nothing a user could click.
+    await waitFor(() => {
+      expect(canvas.getAllByRole('button')).toHaveLength(3);
+    });
+
     await step('Tab navigation verification', async () => {
       const firstAvatar = canvas.getByTestId('first-avatar');
       const secondAvatar = canvas.getByTestId('second-avatar');
