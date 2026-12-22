@@ -10,6 +10,8 @@ import {
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
+import CssBaseline from '@12-apps/ui/mui/CssBaseline';
+import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
 import { Text } from '@12-apps/ui/typography/Text';
 
 /**
@@ -124,7 +126,7 @@ function demoNetwork(): NetworkTeamSnapshot {
   };
 }
 
-export function RbacNetworkTeamPage(): JSX.Element {
+function NetworkTeamDemo(): JSX.Element {
   const port = useMemo(() => createMemoryNetworkTeamPort(demoNetwork()), []);
   const [notice, setNotice] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
@@ -168,5 +170,19 @@ export function RbacNetworkTeamPage(): JSX.Element {
         }}
       />
     </Box>
+  );
+}
+
+/** `?mode=dark` in the hash's query wraps the page in the dark palette, as the other harness pages do. */
+export function RbacNetworkTeamPage(): JSX.Element {
+  const dark = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('mode') === 'dark';
+  const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);
+  return theme ? (
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <NetworkTeamDemo />
+    </ThemeProvider>
+  ) : (
+    <NetworkTeamDemo />
   );
 }

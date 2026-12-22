@@ -64,7 +64,7 @@ function RoleGroupView(props: {
   const { testId } = props;
   return (
     <Stack gap={0.25} dataTestId={testId}>
-      <Text variant="caption" color="secondary" weight="medium">
+      <Text variant="caption" fade={false} color="secondary" weight="medium">
         {props.title}
       </Text>
       {props.roles.map((role) => (
@@ -133,7 +133,7 @@ export function AccessBlockView(props: AccessBlockViewProps): JSX.Element {
         />
       ))}
       {block.placeId === words.tree.rootId && (
-        <Text variant="caption" color="secondary" dataTestId={`${testId}-root-note`}>
+        <Text variant="caption" fade={false} color="secondary" dataTestId={`${testId}-root-note`}>
           {copy.panel.rootNote}
         </Text>
       )}

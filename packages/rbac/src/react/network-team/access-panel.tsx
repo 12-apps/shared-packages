@@ -110,7 +110,7 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
               dataTestId="network-team-panel-failure"
             />
           )}
-          <Text variant="caption" color="secondary">
+          <Text variant="caption" fade={false} color="secondary">
             {copy.panel.scope}
           </Text>
           {draft.blocks.map((block, index) => (

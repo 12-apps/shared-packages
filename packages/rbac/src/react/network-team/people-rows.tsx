@@ -67,7 +67,7 @@ function TeamRow(props: TeamRowProps): JSX.Element {
         <Text weight="medium" truncate>
           {props.title}
         </Text>
-        <Text variant="caption" color={props.late ? 'danger' : 'secondary'} truncate>
+        <Text variant="caption" fade={false} color={props.late ? 'danger' : 'secondary'} truncate>
           {props.subtitle}
         </Text>
         {props.chips.length > 0 && (
@@ -170,7 +170,7 @@ export function UnitBlockView(props: UnitBlockViewProps): JSX.Element {
   return (
     <Stack gap={0.5} py={1.5} dataTestId={testId}>
       <Text weight="semibold">{placeLabel(words, block.place.id)}</Text>
-      <Text variant="caption" color="secondary" dataTestId={`${testId}-count`}>
+      <Text variant="caption" fade={false} color="secondary" dataTestId={`${testId}-count`}>
         {blockCount(words.copy, block)}
       </Text>
       <Stack divider>
