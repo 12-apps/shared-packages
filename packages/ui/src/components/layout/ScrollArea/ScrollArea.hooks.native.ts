@@ -76,7 +76,6 @@ export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled,
   const viewport = React.useRef<Extent>({ width: 0, height: 0 });
 
   const follow = (event: ScrollEvent): void => {
-    if (disabled) return;
     setPast(event.nativeEvent.contentOffset.y > threshold);
   };
 

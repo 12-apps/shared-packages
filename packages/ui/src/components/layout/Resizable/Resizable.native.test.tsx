@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { ScrollView, View, type AccessibilityActionEvent, type ViewProps } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, type AccessibilityActionEvent, type ViewProps } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Resizable, RESIZABLE_LABELS, type ResizableProps, type ResizeHandle } from './index.native';
@@ -29,6 +29,21 @@ const box = () => screen.getByTestId('box');
 const handle = (name: ResizeHandle) => screen.getByTestId(`box-handle-${name}`);
 const mark = (name: ResizeHandle) => screen.getByTestId(`box-handle-${name}-mark`);
 const sizeOf = () => [getComputedStyle(box()).width, getComputedStyle(box()).height];
+
+/** The style a handle was given, before react-native-web reads it. */
+const givenStyle = (name: ResizeHandle) =>
+  StyleSheet.flatten((views.get(`box-handle-${name}`) as ViewProps).style) as Record<string, unknown>;
+
+/** `Platform.OS` for one render: the package's tests run on react-native-web. */
+function onAndroid(run: () => void): void {
+  const before = Platform.OS;
+  Platform.OS = 'android';
+  try {
+    run();
+  } finally {
+    Platform.OS = before;
+  }
+}
 
 const resizable = (props: Partial<ResizableProps> = {}) => (
   <Resizable testID="box" width={200} height={100} {...props}>
@@ -148,6 +163,9 @@ describe('Resizable (native) drag', () => {
     expect(sizeOf()).toEqual(['230px', '100px']);
     rerender(resizable({ width: 300 }));
     expect(sizeOf()).toEqual(['300px', '100px']);
+    rerender(resizable({ width: 300, height: 140 }));
+    expect(sizeOf()).toEqual(['300px', '140px']);
+    rerender(resizable({ width: 300 }));
     pull('right', 10, 0);
     expect(sizeOf()).toEqual(['310px', '100px']);
   });
@@ -170,6 +188,37 @@ describe('Resizable (native) handles', () => {
     expect(handle('bottomRight')).toHaveStyle({ width: '44px', height: '44px', right: '-44px', bottom: '-44px' });
     expect(handle('topLeft')).toHaveStyle({ width: '44px', height: '44px', left: '-44px', top: '-44px' });
     expect(container.firstElementChild).toHaveStyle({ paddingTop: '44px', paddingRight: '44px', paddingBottom: '44px', paddingLeft: '44px' });
+  });
+
+  it('lays each along its whole edge of the box, with the mark a finger-width off it', () => {
+    render(resizable({ handles: ['right', 'bottom', 'topLeft'] }));
+    expect(box().parentElement).toHaveStyle({ width: '200px', height: '100px' });
+    expect(handle('bottom')).toHaveStyle({ height: '44px', bottom: '-44px', left: '0px', right: '0px' });
+    expect(mark('right')).toHaveStyle({ left: '8px', top: '0px', bottom: '0px' });
+    expect(mark('bottom')).toHaveStyle({ top: '8px', left: '0px', right: '0px' });
+    expect(mark('topLeft')).toHaveStyle({ right: '6px', bottom: '6px', borderTopLeftRadius: '4px' });
+  });
+
+  it.each<[ResizeHandle, string]>([
+    ['top', 'ns-resize'],
+    ['right', 'ew-resize'],
+    ['bottom', 'ns-resize'],
+    ['left', 'ew-resize'],
+    ['topRight', 'nesw-resize'],
+    ['bottomRight', 'nwse-resize'],
+    ['bottomLeft', 'nesw-resize'],
+    ['topLeft', 'nwse-resize'],
+  ])('%s shows a browser which way it drags, and keeps the page still under it', (name, cursor) => {
+    render(resizable({ handles: [name] }));
+    expect(givenStyle(name)).toMatchObject({ cursor, touchAction: 'none', userSelect: 'none' });
+  });
+
+  it('asks a device for none of that', () => {
+    onAndroid(() => {
+      render(resizable());
+    });
+    expect(givenStyle('right')).not.toHaveProperty('cursor');
+    expect(givenStyle('right')).not.toHaveProperty('touchAction');
   });
 
   it('keeps no room on a side with no handle, and shows none when disabled', async () => {
@@ -218,6 +267,18 @@ describe('Resizable (native) for a screen reader', () => {
     expect(right).not.toHaveAttribute('aria-valuetext');
     expect(handle('bottom')).toHaveAttribute('aria-valuenow', '100');
     expect(handle('bottomRight')).toHaveAttribute('aria-valuetext', '200 × 100');
+  });
+
+  it('reads whole numbers', () => {
+    render(resizable({ width: 200.4, height: 99.6 }));
+    expect(handle('right')).toHaveAttribute('aria-valuenow', '200');
+    expect(handle('bottomRight')).toHaveAttribute('aria-valuetext', '200 × 100');
+  });
+
+  it('steps by at least 1 when the limits are close', () => {
+    render(resizable({ minWidth: 195, maxWidth: 203 }));
+    act11y('right', 'increment');
+    expect(sizeOf()).toEqual(['201px', '100px']);
   });
 
   it('takes the names in the host language, one or all', () => {

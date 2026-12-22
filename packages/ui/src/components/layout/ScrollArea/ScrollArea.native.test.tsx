@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as React from 'react';
 import {
   AccessibilityInfo,
+  Animated,
   Keyboard,
   Platform,
   TextInput,
@@ -17,8 +18,9 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollArea, type ScrollAreaProps } from './index.native';
+import { touch } from '../../../platform/__tests__/touch.fixture';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { getContrastRatio, blend } from '../../../tokens/color';
+import { alpha, blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 /** What each `ScrollView` was last given: react-native-web drops what only a device reads. */
@@ -118,12 +120,13 @@ describe('ScrollArea (native) region', () => {
   });
 
   it('draws a ring for its own focus and none for a field inside it', () => {
-    render(<Area><TextInput testID="campo" /></Area>);
+    const theme = createUiTheme({ mode: 'light' });
+    render(<UiProvider theme={theme}><Area><TextInput testID="campo" /></Area></UiProvider>);
     const matches = vi.spyOn(HTMLElement.prototype, 'matches').mockReturnValue(true);
     fireEvent.focusIn(screen.getByTestId('campo'));
     expect(viewport()).not.toHaveStyle({ outlineStyle: 'solid' });
     fireEvent.focusIn(viewport());
-    expect(viewport()).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '-2px' });
+    expect(viewport()).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '-2px', outlineColor: theme.palette.primary.main });
     fireEvent.focusOut(viewport());
     expect(viewport()).not.toHaveStyle({ outlineStyle: 'solid' });
     matches.mockRestore();
@@ -142,7 +145,8 @@ describe('ScrollArea (native) size', () => {
   });
 
   it('puts the padding inside the scroller, and the caller style on the box', () => {
-    render(<Area contentPadding={2} style={{ marginTop: 5 }} />);
+    render(<Area contentPadding={2} style={{ marginTop: 5 }} nativeID="itens" />);
+    expect(document.getElementById('itens')).toBe(area());
     expect(contentOf(viewport())).toHaveStyle({ paddingTop: '16px', paddingLeft: '16px' });
     expect(area()).toHaveStyle({ marginTop: '5px' });
   });
@@ -167,16 +171,36 @@ describe('ScrollArea (native) direction', () => {
       keyboardShouldPersistTaps: 'handled',
       automaticallyAdjustKeyboardInsets: true,
       scrollEnabled: true,
+      scrollEventThrottle: 16,
     });
     expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('horizontal');
   });
 
+  it('leaves the scrollbar to come and go unless told', () => {
+    render(<Area />);
+    expect(scrollers.get('scroll-area-viewport')).toMatchObject({ persistentScrollbar: false });
+  });
+
   it('scrolls sideways, with content at least as wide as the area and text no wider', () => {
-    render(<Area orientation="horizontal" contentPadding={1}>texto</Area>);
+    const onScroll = vi.fn();
+    const scrollRef = React.createRef<ScrollView>();
+    render(<Area orientation="horizontal" contentPadding={1} onScroll={onScroll} scrollRef={scrollRef}>texto</Area>);
+    expect(contentOf(viewport())).toHaveStyle({ paddingLeft: '8px', alignItems: 'flex-start' });
+    expect(screen.getByText('texto')).not.toHaveStyle({ maxWidth: '0px' });
+    scroll(viewport(), { left: 40 });
+    expect(onScroll).toHaveBeenCalledTimes(1);
+    expect(scrollRef.current).not.toBeNull();
     layOut(viewport(), 200, 100);
     expect(scrollers.get('scroll-area-viewport')).toMatchObject({ horizontal: true, nestedScrollEnabled: true });
     expect(contentOf(contentOf(viewport()))).toHaveStyle({ minWidth: '184px' });
     expect(screen.getByText('texto')).toHaveStyle({ maxWidth: '184px' });
+  });
+
+  it('pads the content of a two-way area, fills its height and makes way for the iOS keyboard', () => {
+    render(<Area orientation="both" contentPadding={1} />);
+    expect(scrollers.get('scroll-area-viewport')).toMatchObject({ automaticallyAdjustKeyboardInsets: true });
+    expect(contentOf(viewport())).toHaveStyle({ flexGrow: '1' });
+    expect(contentOf(sideways())).toHaveStyle({ paddingLeft: '8px', paddingTop: '8px', alignItems: 'flex-start' });
   });
 
   it('scrolls both ways and tells the caller both positions in each event', () => {
@@ -200,9 +224,9 @@ describe('ScrollArea (native) direction', () => {
 });
 
 describe('ScrollArea (native) states', () => {
-  it('stands still and silent when disabled', () => {
+  it.each(['vertical', 'both'] as const)('stands still and silent when disabled, %s', (orientation) => {
     const onScroll = vi.fn();
-    render(<Area disabled onScroll={onScroll} {...withButton} />);
+    const { rerender } = render(<Area disabled orientation={orientation} onScroll={onScroll} {...withButton} />);
     expect(viewport()).toHaveAttribute('tabindex', '-1');
     expect(viewport()).toHaveStyle({ pointerEvents: 'none' });
     expect(scrollers.get('scroll-area-viewport')).toMatchObject({ scrollEnabled: false });
@@ -211,10 +235,16 @@ describe('ScrollArea (native) states', () => {
     } as NativeSyntheticEvent<NativeScrollEvent>));
     expect(onScroll).not.toHaveBeenCalled();
     expect(topButton()).toBeNull();
+    // Moved by its caller meanwhile: the way back is there once it can be touched.
+    rerender(<Area orientation={orientation} {...withButton} />);
+    expect(topButton()).not.toBeNull();
   });
 
   it('dims the content under a spinner while loading, and says so once', () => {
-    const { rerender } = render(<Area {...withButton} />);
+    const theme = createUiTheme({ mode: 'light' });
+    const { rerender } = render(<Area {...withButton} />, {
+      wrapper: ({ children }) => <UiProvider theme={theme}>{children}</UiProvider>,
+    });
     scroll(viewport(), { top: 500 });
     expect(topButton()).not.toBeNull();
     rerender(<Area loading {...withButton} />);
@@ -222,13 +252,14 @@ describe('ScrollArea (native) states', () => {
     expect(viewport()).toHaveAttribute('aria-busy', 'true');
     expect(viewport()).toHaveStyle({ opacity: '0.5', pointerEvents: 'none' });
     const spinner = screen.getByRole('progressbar', { hidden: true });
-    expect(spinner.closest('[aria-hidden="true"]')).not.toBeNull();
+    expect(spinner.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
+    expect(spinner.innerHTML).toContain(theme.palette.primary.main);
   });
 
   it('centres what stands in for missing content, in the quieter ink', () => {
     const theme = createUiTheme({ mode: 'light' });
-    render(<UiProvider theme={theme}><Area orientation="horizontal" emptyContent="Nada aqui">{null}</Area></UiProvider>);
-    expect(contentOf(viewport())).toHaveStyle({ minHeight: '200px', alignItems: 'center', justifyContent: 'center', flexGrow: '1' });
+    render(<UiProvider theme={theme}><Area orientation="horizontal" contentPadding={1} emptyContent="Nada aqui">{null}</Area></UiProvider>);
+    expect(contentOf(viewport())).toHaveStyle({ minHeight: '216px', alignItems: 'center', justifyContent: 'center', flexGrow: '1' });
     expect(screen.getByText('Nada aqui')).toHaveStyle({ color: theme.palette.text.secondary });
     expect(scrollers.get('scroll-area-viewport')).not.toHaveProperty('horizontal');
   });
@@ -262,6 +293,57 @@ describe('ScrollArea (native) back to the top', () => {
     await waitFor(() => expect(topButton()).not.toBeNull());
     scroll(viewport(), { top: 0 });
     await waitFor(() => expect(topButton()).toBeNull());
+  });
+
+  it('grows in and shrinks away, or is simply there for a person who asked for less motion', async () => {
+    // Under test the timing jumps to its end, so what is asked of it is read instead.
+    const timing = vi.spyOn(Animated, 'timing');
+    const zoom = () => (screen.getByTestId('scroll-area-to-top').parentElement as HTMLElement).style.transform;
+    motion(false);
+    const { unmount } = render(<Area {...withButton} />);
+    await settle();
+    scroll(viewport(), { top: 200 });
+    expect(timing.mock.lastCall?.[1]).toMatchObject({ toValue: 1, duration: 225 });
+    expect(zoom()).toBe('scale(1)');
+    scroll(viewport(), { top: 0 });
+    await waitFor(() => expect(timing.mock.lastCall?.[1]).toMatchObject({ toValue: 0, duration: 195 }));
+    unmount();
+    motion(true);
+    render(<Area {...withButton} />);
+    await settle();
+    timing.mockClear();
+    scroll(viewport(), { top: 200 });
+    expect(timing).not.toHaveBeenCalled();
+    expect(zoom()).toBe('scale(1)');
+  });
+
+  it('stays while a two-way area is moved sideways, and needs asking for', async () => {
+    motion(true);
+    const { rerender } = render(<Area orientation="both" {...withButton} />);
+    await settle();
+    scroll(viewport(), { top: 200 });
+    scroll(sideways(), { left: 40 });
+    expect(topButton()).not.toBeNull();
+    rerender(<Area {...({ orientation: 'both', scrollToTopLabel: TOP } as Partial<ScrollAreaProps>)} />);
+    expect(topButton()).toBeNull();
+  });
+
+  it.each(['default', 'glass'] as const)('is a raised round button that answers a finger and a keyboard, %s', async (variant) => {
+    const theme = createUiTheme({ mode: 'light' });
+    const { main, dark } = theme.palette.primary;
+    const [rest, held] = variant === 'glass' ? [alpha(main, 0.2), alpha(main, 0.3)] : [main, dark];
+    render(<UiProvider theme={theme}><Area {...withButton} variant={variant} /></UiProvider>);
+    scroll(viewport(), { top: 200 });
+    const button = topButton() as HTMLElement;
+    expect(button).toHaveStyle({ width: '40px', height: '40px', borderTopLeftRadius: '20px', backgroundColor: rest });
+    expect(button.style.boxShadow).not.toBe('');
+    touch(button, 'touchstart', [10, 10], 1000);
+    await waitFor(() => expect(button).toHaveStyle({ backgroundColor: held }));
+    touch(button, 'touchend', [10, 10], 1100);
+    await waitFor(() => expect(button).toHaveStyle({ backgroundColor: rest }));
+    vi.spyOn(HTMLElement.prototype, 'matches').mockReturnValue(true);
+    fireEvent.focusIn(button);
+    expect(button).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '2px', outlineColor: main });
   });
 
   it('stays for the way out when motion is wanted', async () => {
@@ -353,11 +435,21 @@ describe('ScrollArea (native) under the soft keyboard', () => {
 
   it.each([
     ['as tall as its content, in a page that scrolls', {}, 600],
+    ['as tall as its content but for a rounding', {}, 600.4],
+    ['as tall as its two-way content and the padding', { orientation: 'both' as const, contentPadding: 1 }, 584],
     ['scrolling sideways', { orientation: 'horizontal' as const, height: 600 }, 600],
   ])('leaves an area %s alone', (_name, props, contentHeight) => {
     settled(props, contentHeight);
     keyboardAt(500);
     expect(area()).not.toHaveStyle({ paddingBottom: '200px' });
+  });
+
+  it('measures again when the area itself is laid out anew', () => {
+    settled({}, 1500);
+    keyboardAt(500);
+    vi.mocked(UIManager.measureInWindow).mockImplementation((_node, done) => done(0, 100, 390, 500));
+    layOut(area(), 390, 500);
+    expect(area()).toHaveStyle({ paddingBottom: '100px' });
   });
 
   it('leaves the room to iOS, which insets the scroller itself', () => {
