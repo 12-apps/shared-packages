@@ -90,6 +90,37 @@ export {
   type TenantDomainTlsAnswer,
   type TenantDomainTlsConfig,
 } from './domains/server';
+export {
+  TENANT_INHERITANCE_PORT_METHODS,
+  TenantInheritanceError,
+  applyChange,
+  createTenantInheritance,
+  isOffered,
+  previewChange,
+  resolveItem,
+  resolveSwitches,
+  sameValue,
+  validateInheritance,
+  validateInheritancePort,
+  type FieldEffect,
+  type InheritanceChange,
+  type InheritanceImpact,
+  type InheritanceRules,
+  type InheritanceState,
+  type ItemSource,
+  type KeptReason,
+  type PlaceEffect,
+  type PlacedSwitch,
+  type PlacedValue,
+  type ResolveInput,
+  type ResolvedField,
+  type ResolvedItem,
+  type ResolvedSwitch,
+  type TenantInheritance,
+  type TenantInheritanceConfig,
+  type TenantInheritanceErrorCode,
+  type TenantInheritancePort,
+} from './inherit';
 export { TenantConfigError, validateCoreConfig, validatePort, validateSlugs, validateTreePort } from './validate';
 export type { DeepReadonly, TenantReadings, TenantRefusalKind } from './core';
 export {

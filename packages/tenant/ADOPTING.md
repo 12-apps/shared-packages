@@ -7,7 +7,7 @@ Two halves, one factory each, one config object each. Nothing is optional.
 import { createApiTenant } from '@12-apps/tenant/server';
 import { mountTenant } from '@12-apps/tenant/hono';
 
-const tenant = createApiTenant({ statuses, ids, copy, port }); // + tree, slugs, lifecycle: each opt-in
+const tenant = createApiTenant({ statuses, ids, copy, port }); // + tree, inheritance, slugs, lifecycle: each opt-in
 mountTenant(app, tenant); // mounts nothing: hosts keep their own route modules
 
 // frontend
@@ -178,6 +178,70 @@ Keep it distinguishable from a grant on the parent tenant itself: a scope that
 names "the tenants below X" must never be the same string as X's own. And
 wherever you gather the holders of grants by scope, gather the WHOLE chain
 above a tenant, not only its parent.
+
+### Inheritance down the tree (opt-in, `@12-apps/tenant/inherit`, on top of the tree)
+
+An **item** (anything the host keeps per place) has a **source**, the place it
+was created at, and holds at the source and every place below it. Each of its
+**fields** is followed or overridden per place: a place with no value of its
+own follows the nearest value above it; a place that sets one overrides that
+field only; `follow` drops the place's own value and it follows again.
+
+**Switches** are yes/no rules with a default, set per place: the nearest place
+on the path that sets one wins, so a group can make an exception to the rule
+above it and a place inside the group an exception to the group's. A field may
+be **gated** by a switch: a value below the source applies only while the
+switch is on at the place that set it.
+
+An own value is **kept, never deleted**, when it stops applying: its switch is
+off, the item locks the field, or the item is no longer offered at the place.
+The field then shows the value above it with `kept: { value, reason }`, and the
+own value comes back by itself when it applies again.
+
+```ts
+const tenant = createApiTenant({
+  ...config,
+  tree,
+  inheritance: {
+    fields: ['title', 'amount'],                       // the host's field names
+    switches: { changeAmount: true, changeTitle: false }, // each switch's default
+    gates: { amount: 'changeAmount', title: 'changeTitle' }, // field -> switch
+    port: {
+      itemSource: (itemId, tx) => …, // { sourceId, offeredAt: ids | null (everywhere below), locked: fields } | null — one read
+      itemValues: (itemId, tx) => …, // every { placeId, field, value } of the item — one read
+      switchesAt: (placeIds, tx) => …, // every { placeId, switchId, on } at those places — one read
+      setValue: (itemId, placeId, field, value, tx) => …, // upsert ON tx
+      dropValue: (itemId, placeId, field, tx) => …,       // delete ON tx; true when a row went
+    },
+  },
+});
+```
+
+`inheritance` needs `tree` (`TenantConfigError`, key `inheritance`); every key
+is checked at startup by name (`inheritance.port.setValue`,
+`inheritance.gates.amount`). `tenant.inheritance` answers:
+
+- `resolve(itemId, placeId)`: offered or not, and per field `value`, `from`
+  (the place that set it), `following`, `inherited` (what it would follow) and
+  any `kept` value;
+- `switchesOf(placeId)`: each switch with the place that decided it (`null`:
+  the default);
+- `set(itemId, placeId, field, value, tx)`: at the source, its own edit; below
+  it, an override, refused (`TenantInheritanceError`) when the field is
+  `locked`, the item is `not-offered` there, or the gate is off (`forbidden`);
+- `follow(itemId, placeId, field, tx)`: back to following;
+- `preview(itemId, change)`: what a change would do at the source and every
+  place below it, writing nothing. A change is a value (`{ kind: 'value' }`,
+  `value: undefined` drops it), a switch (`{ kind: 'switch' }`, `on: undefined`
+  drops the exception), the reach (`{ kind: 'offered', offeredAt }`) or the
+  locks (`{ kind: 'locked', locked }`). It lists only the places where
+  something happens: the item `added` or `removed`, switches flipped, and per
+  field `moves` (a follower's value changes), `notice` (an overriding place
+  whose followed value changed: before, after and its own), `kept` and
+  `restored`, with `counts` of each. Write the change yourself, then.
+
+The package stores nothing and has no table for this: the values and switches
+are your rows.
 
 ### Slug resolution (opt-in)
 
