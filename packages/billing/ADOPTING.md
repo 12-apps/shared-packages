@@ -44,6 +44,19 @@ const billingLayer = createBillingLayer<EntitlementMap<AppFeature>, LifecycleSta
 Both tables must name every status; an omission throws at construction rather
 than defaulting a state you never considered into one you did.
 
+### Pricing per unit
+
+Where the host multiplies a unit count by a price by hand, hand both to
+`createUnitPricing({ currency }).cycle(...)` and persist the charge it returns
+as it is: its `lines`, its `units` and its `idempotencyKey` (a unique index on
+the key is what makes a retried job charge once). A host that also bills
+usage composes the two with `createUsagePricing().compose({ base:
+units.base(input), ... })`. A unit joining a paid year calls `prorate`, with
+the host's time zone. A change of plan or period goes through
+`scheduleChange`, `undoChange` and `nextCharge` on the terms the host stores,
+and the subscribe and switch flows run `createRootGuard({ isRoot })` first.
+See the README's "Pricing per unit".
+
 ## 2. Collection
 
 `createSubscriptionCollection` binds the payments package's cycle collector to
