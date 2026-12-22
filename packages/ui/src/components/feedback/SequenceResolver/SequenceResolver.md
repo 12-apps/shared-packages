@@ -31,7 +31,7 @@ data-sized and shrinks while you go.
 - **Either way the body is the only scroll region**: the handle, header and progress stay
   put while a long step scrolls under them, so it is never cut off and Back/close never
   scroll away.
-- **< 600px**: the `Dialog` inset `bottom-sheet` variant, at most 95% of the dynamic
+- **< 600px**: the `Dialog` `bottom-sheet` variant (flush with the screen's edges), at most 95% of the dynamic
   viewport, scrolling inside; a drag handle on top is decoration only (the sheet does not
   drag). Every header and footer target is at least 44px tall there.
 - **Without `overview` the header is the one it always was**: Back with its word, the step label
@@ -172,6 +172,6 @@ is one call to the host's inverse.
 
 ## Related
 
-- `Dialog` — the surface (default and inset `bottom-sheet` variants).
+- `Dialog` — the surface (default and `bottom-sheet` variants).
 - `Progress` — the bar.
 - `StackedModal`, `Stepper` — see "When to use it".

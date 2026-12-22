@@ -100,7 +100,7 @@ function Slot({
 }
 
 /** One line of text under or over the field, or nothing at all. */
-function Line({
+export function Line({
   text,
   style,
   onPress,
@@ -144,7 +144,7 @@ function labelText(label: string | undefined, required: boolean): string | undef
 }
 
 /** The focus flag the border and the label are drawn from, and the handlers that keep it. */
-function useFocusState(
+export function useFocusState(
   onFocus: RNTextInputProps['onFocus'],
   onBlur: RNTextInputProps['onBlur'],
 ): {
@@ -172,7 +172,7 @@ function useFocusState(
  * A `FormLabel` or a `FormMessage` that points at the field by id reaches it the
  * same way; the field's own `label`, name and hint win over theirs.
  */
-function useLabelledField(
+export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
   inactive: boolean,
   props: InputProps,

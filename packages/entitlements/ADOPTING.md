@@ -144,6 +144,50 @@ await db.subscription.update({ ... });
 await entitlements.invalidate(clientId);   // ← never skip this
 ```
 
+### Tenants in a tree (optional)
+
+If your tenants nest and the plan lives on the root, give the engine your tree
+and answer the root's plan on the source:
+
+```ts
+export const entitlements = createEntitlements({
+  // ...as above
+  tree: {
+    // Every tenant below the root, at any depth; never the root itself.
+    descendantsOf: (rootId) => findDescendantIds(rootId),
+  },
+});
+
+const source: EntitlementSource<AppFeature> = {
+  async load(tenantId) {
+    // ONE statement: the tenant's row joined to its root's plan row.
+    const row = await loadTenantWithRootPlan(tenantId);
+    return {
+      plan: toEntitlementMap(row.plan),
+      planKey: row.planKey,
+      overrides: toEntitlementMap(row.overrides),
+      settings: toSettingsMap(row.settings),
+      status: row.status,
+      // Absent for a standalone tenant, a root, or a tenant you decide still
+      // answers from its own plan. `null` only when the tenant must inherit
+      // and no root plan was found: the engine then throws
+      // InheritedPlanMissingError instead of resolving a free plan.
+      ...(row.inherits ? { inheritedPlan: row.rootPlan ?? null } : {}),
+    };
+  },
+};
+```
+
+Which tenants inherit is your decision; the package only applies it. On a write
+to the root's plan or status, drop the whole subtree and report what failed:
+
+```ts
+const { failed } = await entitlements.invalidateSubtree(rootId);
+for (const { tenantId, error } of failed) reportCacheError(tenantId, error);
+```
+
+`createApiEntitlements` takes the same `tree` option and passes it to its engine.
+
 ## 5. Wrap a guard for your routes / actions
 
 One thin wrapper, used by every route handler, server action and page.
@@ -253,6 +297,8 @@ separate.
 ## Gotchas checklist
 
 - [ ] **Invalidate the cache on every write.** TTL is a backstop, not correctness.
+      A write to a root's plan in a tenant tree uses `invalidateSubtree(rootId)`,
+      and reports its `failed` ids.
 - [ ] **Check-then-act is not atomic** — enforce quotas in the insert's
       transaction wherever an overage matters.
 - [ ] **Never intersect permissions with entitlements** — you lose 402-vs-403

@@ -160,17 +160,26 @@ function contextRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
         // Same gate as the member-detail read: the context exposes invite
         // e-mails and per-member role assignments.
         await requirePermission(deps, actor, gatesOf(deps.config).readTeam, locale);
-        const [customRoles, assignableRoles, pendingInvites] = await Promise.all([
-          deps.team.listTenantMemberExtraRoles(actor.tenantId),
-          deps.roles.listAssignableRoleNames(actor.tenantId),
+        const [held, assignable, pendingInvites] = await Promise.all([
+          deps.team.readTenantMemberExtraRoles(actor.tenantId),
+          deps.roles.listAssignableRoles(actor.tenantId),
           deps.config.invites?.listPending(actor.tenantId) ?? Promise.resolve([]),
         ]);
         return ok({
-          customRolesByMember: [...customRoles.entries()].map(([userId, names]) => ({
+          customRolesByMember: [...held.extras.entries()].map(([userId, names]) => ({
             userId,
             roles: names,
           })),
-          assignableRoles,
+          assignableRoles: assignable.map((role) => role.name),
+          // Stated only when a name missing from the lists above means "not
+          // held"; without it the role dialog trusts the tier, as it always did.
+          ...(held.kindsKnown && assignable.every((role) => role.kind !== undefined)
+            ? {
+                customRoleNames: assignable
+                  .filter((role) => role.kind === 'CUSTOM')
+                  .map((role) => role.name),
+              }
+            : {}),
           pendingInvites,
           invitesEnabled: Boolean(deps.config.invites),
           invitesResendable: Boolean(deps.config.invites?.resend),

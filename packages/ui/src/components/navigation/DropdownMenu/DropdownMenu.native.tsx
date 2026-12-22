@@ -20,6 +20,7 @@ import {
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -306,6 +307,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
           role="menu"
           testID={testID}
           onLayout={panel.onLayout}
+          onFocus={claimFocus}
           style={[
             paperStyle(theme, variant),
             panel.style,
