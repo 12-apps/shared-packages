@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { food, refusing, runCancel } from "../99food/__tests__/order-calls";
 import type { MarketplaceAdapter } from "../core/adapter";
 import { ownReasonsOf, reasonsForOrder, resolveReason } from "../core/registry";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
+import { TENANT } from "./harness";
 
 /**
  * `MarketplaceAdapter.reasonApplies`: which static reasons an order takes, by
@@ -40,5 +42,16 @@ describe("reasonApplies", () => {
     expect(reasonsForOrder(plain, null, null)).toEqual(all());
     expect(ownReasonsOf(plain, null, null)).toBeNull();
     expect(ownReasonsOf(picky, null, null)).toEqual(all().slice(1));
+  });
+
+  it("holds in the job that sends the cancel: a stored reason not for this order's carrier is never sent", async () => {
+    const http = food();
+    const { h, orderId } = await refusing(http, "store", "1060");
+    h.patchAcceptance(orderId, { deliveredBy: "MARKETPLACE" });
+
+    await runCancel(h, orderId);
+
+    expect(http.calls()).toEqual([]);
+    expect((await h.engine.orderStates(TENANT, [orderId])).get(orderId)?.cancellationFailure).toBe("UNREACHABLE");
   });
 });
