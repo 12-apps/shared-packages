@@ -25,18 +25,18 @@ test.describe('the native Calendar', () => {
     expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('keeps the last column inside a centred host at 320', async ({ page }) => {
-    await page.setViewportSize({ width: 320, height: 800 });
+  test('gives a centred host its full columns, and narrows for a 320 screen', async ({ page }) => {
+    const centredBox = async (testId: string) => {
+      const box = await page.getByTestId('calendar-centred').getByTestId(testId).boundingBox();
+      if (!box) throw new Error(`${testId} has no box`);
+      return { left: box.x, right: box.x + box.width, width: box.width };
+    };
     await openGallery(page);
-    const calendar = page.getByTestId('calendar-centred');
-    await calendar.scrollIntoViewIfNeeded();
-    const month = await calendar.getByTestId('calendar-month-0').boundingBox();
-    const saturday = await calendar.getByTestId('calendar-date-14').boundingBox();
-    if (!month || !saturday) throw new Error('the centred calendar has no box');
-    expect(saturday.x + saturday.width).toBeLessThanOrEqual(month.x + month.width + 1);
-    expect(month.x + month.width).toBeLessThanOrEqual(320);
-    // Every column at the width the screen gives it: 30 is under a seventh of what the padding leaves.
-    expect(saturday.width).toBeGreaterThan(30);
+    expect((await centredBox('calendar-date-14')).width).toBeCloseTo(44, 0);
+    await page.setViewportSize({ width: 320, height: 800 });
+    // 15 March 2026 is a Sunday and the 14th a Saturday: the first column and the last.
+    await expect.poll(async () => (await centredBox('calendar-date-15')).left).toBeGreaterThanOrEqual(16);
+    await expect.poll(async () => (await centredBox('calendar-date-14')).right).toBeLessThanOrEqual(304);
   });
 
   test('bands a range as one unbroken strip', async ({ page }) => {
