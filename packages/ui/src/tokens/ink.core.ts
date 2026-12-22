@@ -29,6 +29,9 @@ export const TIMING_PHASES = {
   response: '#FF9800',
 } as const;
 
+/** `HtmlFrame`'s ground, light and night: the paper an e-mail or a printed page is written for. */
+export const DOCUMENT_PAPER = '#FFFFFF';
+
 /** `MapPreview`'s ground for the terrain and satellite map types. */
 export const MAP_SURFACE = {
   terrainFrom: '#8BC34A',

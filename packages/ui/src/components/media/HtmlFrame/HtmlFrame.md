@@ -13,7 +13,7 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
 |---|---|---|
 | `html` | `string` | the whole document, `<!doctype html>` to `</html>` |
 | `title` | `string` | required: the frame's accessible name |
-| `width` | `number` `'50%'` | default `'100%'` |
+| `width` | `number` `'50%'` | default `'100%'`; a number is design px, as `Box`'s `width` |
 | `height` | `number` `'50%'` | required; a longer document scrolls inside. A percentage needs a parent with a height of its own |
 | `testID` / `dataTestId` / `data-testid` | `string` | default `html-frame` |
 

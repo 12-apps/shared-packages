@@ -2,9 +2,10 @@ import * as React from 'react';
 import { View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
-import { HTML_FRAME_GROUND, HTML_FRAME_TEST_ID, HTML_FRAME_WIDTH } from './HtmlFrame.metrics';
+import { HTML_FRAME_TEST_ID, HTML_FRAME_WIDTH } from './HtmlFrame.metrics';
 import type { HtmlFrameProps } from './HtmlFrame.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { DOCUMENT_PAPER } from '../../../tokens/ink.core';
 
 /** Where the web view puts a document it is handed as a string. */
 const OWN_DOCUMENT = 'about:blank';
@@ -28,7 +29,7 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
   const source = React.useMemo(() => ({ html }), [html]);
 
   return (
-    <View testID={resolveTestId(ids, HTML_FRAME_TEST_ID)} style={{ width, height, backgroundColor: HTML_FRAME_GROUND }}>
+    <View testID={resolveTestId(ids, HTML_FRAME_TEST_ID)} style={{ width, height, backgroundColor: DOCUMENT_PAPER }}>
       <WebView
         source={source}
         accessibilityLabel={title}
@@ -41,7 +42,7 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
         allowsLinkPreview={false}
         // Android: the document scrolls inside a screen that scrolls too.
         nestedScrollEnabled
-        style={{ flex: 1, backgroundColor: HTML_FRAME_GROUND }}
+        style={{ flex: 1, backgroundColor: DOCUMENT_PAPER }}
       />
     </View>
   );

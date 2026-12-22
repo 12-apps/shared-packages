@@ -19,12 +19,12 @@ describe('HtmlFrame (web)', () => {
   it('is white with no border, as wide as its parent unless told', () => {
     render(<HtmlFrame html={HTML} title="Welcome" height={640} />);
     expect(screen.getByTestId('html-frame')).toHaveStyle({
-      display: 'block', width: '100%', height: '640px', borderTopWidth: '0px', backgroundColor: '#ffffff',
+      display: 'block', width: '100%', height: '40rem', borderTopWidth: '0px', backgroundColor: '#ffffff',
     });
   });
 
-  it('takes px or a percentage on both sides', () => {
+  it('takes design px or a percentage on both sides', () => {
     render(<HtmlFrame html={HTML} title="Welcome" width={320} height="50%" dataTestId="phone" />);
-    expect(screen.getByTestId('phone')).toHaveStyle({ width: '320px', height: '50%' });
+    expect(screen.getByTestId('phone')).toHaveStyle({ width: '20rem', height: '50%' });
   });
 });

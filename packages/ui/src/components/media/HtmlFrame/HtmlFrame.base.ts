@@ -10,7 +10,7 @@
  * outputs.
  */
 
-/** px (dp on native), or a percentage of the parent. */
+/** Design px, as `Box`'s `width` (dp on native), or a percentage of the parent. */
 export type HtmlFrameSize = number | `${number}%`;
 
 export interface HtmlFrameBaseProps {
