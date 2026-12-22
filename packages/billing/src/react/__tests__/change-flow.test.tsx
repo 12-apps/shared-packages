@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+/** The change at the next charge: the dialog, its confirmation and its undo. */
+import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { deferred, ready, renderScreen } from "./render";
+
+afterEach(cleanup);
+
+const open = (): void => {
+  fireEvent.click(screen.getByTestId("billing-change-plan"));
+};
+const radios = (): HTMLElement[] => screen.getAllByRole("radio");
+const checked = (): string[] => radios().map((radio) => radio.getAttribute("aria-checked") ?? "");
+const choose = (index: number): void => {
+  fireEvent.click(radios()[index] as HTMLElement);
+};
+const period = (name: "Yearly" | "Monthly"): HTMLElement => screen.getByRole("button", { name });
+// A loading button is aria-disabled rather than natively disabled, so it keeps focus.
+const disabled = (testId: string): boolean => screen.getByTestId(testId).getAttribute("aria-disabled") === "true";
+const gone = async (testId: string): Promise<void> => {
+  await waitFor(() => expect(screen.queryByTestId(testId)).toBeNull());
+};
+
+const scheduled = {
+  target: { kind: "PLAN" as const, plan: "max", interval: "YEAR" as const },
+  effectiveAt: new Date("2027-01-14T12:00:00Z"),
+};
+
+describe("the change dialog", () => {
+  it("opens on the period NOT paid today, with the current plan chosen and the options in order", () => {
+    renderScreen();
+    open();
+    expect(period("Yearly").getAttribute("aria-pressed")).toBe("true");
+    expect(radios().map((radio) => radio.getAttribute("data-testid"))).toEqual([
+      "billing-option-plan:max",
+      "billing-option-free",
+    ]);
+    expect(checked()).toEqual(["true", "false"]);
+    expect(screen.queryByText("$96 a year")).not.toBeNull();
+    expect(screen.getByText("Move to max YEAR?")).toBeDefined();
+  });
+
+  it("marks the current plan on the period paid today and leaves only Back there", () => {
+    renderScreen();
+    open();
+    fireEvent.click(period("Monthly"));
+    expect(screen.getByText("$10 a month · current plan")).toBeDefined();
+    expect(screen.getByText("That is already the plan.")).toBeDefined();
+    expect(screen.queryByTestId("billing-confirm-change")).toBeNull();
+    expect(screen.getByTestId("billing-back")).toBeDefined();
+  });
+
+  it("starts over on each opening", async () => {
+    renderScreen();
+    open();
+    choose(1);
+    fireEvent.click(screen.getByTestId("billing-back"));
+    await gone("billing-change-dialog");
+    open();
+    expect(checked()).toEqual(["true", "false"]);
+  });
+
+  it("changes nothing when closed", async () => {
+    const { props } = renderScreen();
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await gone("billing-change-dialog");
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+  });
+
+  it("marks the chosen option and closes once the host has it", async () => {
+    const attempt = deferred();
+    const onScheduleChange = vi.fn(() => attempt.promise);
+    renderScreen({ onScheduleChange });
+    open();
+    choose(1);
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    expect(onScheduleChange).toHaveBeenCalledWith({ kind: "FREE" });
+    expect(disabled("billing-confirm-change")).toBe(true);
+    attempt.resolve();
+    await gone("billing-change-dialog");
+  });
+
+  it("leaves everything as it was when the host rejects, with the button enabled again", async () => {
+    const attempt = deferred();
+    renderScreen({ onScheduleChange: () => attempt.promise });
+    open();
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    attempt.reject(new Error("refused"));
+    await waitFor(() => expect(disabled("billing-confirm-change")).toBe(false));
+    expect(screen.getByTestId("billing-change-dialog")).toBeDefined();
+    expect(screen.queryByTestId("billing-pending")).toBeNull();
+  });
+});
+
+describe("a change waiting", () => {
+  it("shows under the total and is undone, the button disabled meanwhile", async () => {
+    const attempt = deferred();
+    const onUndoChange = vi.fn(() => attempt.promise);
+    const screenOf = renderScreen({ view: ready({ scheduled }), onUndoChange });
+    expect(screen.getByTestId("billing-pending").textContent).toContain("Moves to max YEAR on 2027-01-14");
+    fireEvent.click(screen.getByTestId("billing-undo"));
+    expect(disabled("billing-undo")).toBe(true);
+    attempt.resolve();
+    await waitFor(() => expect(disabled("billing-undo")).toBe(false));
+    expect(onUndoChange).toHaveBeenCalledTimes(1);
+    // The host re-reads and hands the account back with nothing waiting.
+    screenOf.update({ view: ready() });
+    expect(screen.queryByTestId("billing-pending")).toBeNull();
+  });
+});
+
+describe("to the month from a year paid by Pix", () => {
+  const yearByPix = ready({ plan: { id: "max", name: "Max", interval: "YEAR" }, payment: { method: "pix" } });
+
+  it("asks for the card first and marks the change only once it is saved", async () => {
+    const { props } = renderScreen({ view: yearByPix });
+    open();
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    expect(screen.getByTestId("billing-card-panel")).toBeDefined();
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("save card"));
+    expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" });
+    await gone("billing-change-dialog");
+  });
+
+  it("marks nothing when the card form is closed", async () => {
+    const { props } = renderScreen({ view: yearByPix });
+    open();
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    const close = screen.getAllByRole("button", { name: "Close" });
+    fireEvent.click(close[close.length - 1] as HTMLElement);
+    await gone("billing-card-panel");
+    expect(props.onScheduleChange).not.toHaveBeenCalled();
+  });
+
+  it("needs no card to move to free", () => {
+    const { props } = renderScreen({ view: yearByPix });
+    open();
+    choose(1);
+    fireEvent.click(screen.getByTestId("billing-confirm-change"));
+    expect(screen.queryByTestId("billing-card-panel")).toBeNull();
+    expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "FREE" });
+  });
+});
