@@ -1,4 +1,5 @@
-- XML entities in text are not decoded (`react-native-svg`): `&amp;` is drawn as written. Write the character itself.
+- XML entities in text are not decoded (`react-native-svg`): `&amp;` is drawn as written. Write the character itself. The entities a DOCTYPE declares with plain text are written out on both renderers.
+- Some attributes are parsed in native code that does not catch its own errors, so they are checked first (`Drawing.device.ts`): a `d` or `points` is cut at its first error, and a value the device cannot read is left out.
 - A `<style>` block and `class` selectors are not applied; use presentation attributes. A tag `react-native-svg` does not know draws nothing.
 - The parser is lenient: XML broken inside the root (a mismatched tag) may draw in part, where the web leaves the box empty.
 - An `<image>` with a remote `href` may be fetched on a device, where the web's `<img>` loads nothing: keep the document self-contained.
