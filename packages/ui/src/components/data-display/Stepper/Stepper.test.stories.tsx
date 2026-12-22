@@ -707,3 +707,24 @@ export const DarkOffWhiteContrast: Story = {
     await expect(idleConnectorOf(canvasElement)).not.toBe(disabled.fill);
   },
 };
+
+/**
+ * FUT-7124: a vertical step's label sits right under its circle, where the focus
+ * ring and its halo would paint over an accent. The pixels need a real Tab and
+ * pointer, so `.storybook/test-runner.ts` reads them (`trustedStepLabel`).
+ */
+export const VerticalFocusLabel: Story = {
+  tags: ['native-skip'],
+  globals: { theme: 'light' },
+  parameters: { trustedStepLabel: true },
+  args: { steps: [{ id: 'accent', label: 'Óleo' }], activeId: '', variant: 'non-linear', orientation: 'vertical' },
+  render: (args) => (
+    <Box sx={{ display: 'flex', gap: 3, p: 2, bgcolor: 'background.paper' }}>
+      {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+        <div key={size} data-testid={`label-${size}`}>
+          <Stepper {...args} size={size} />
+        </div>
+      ))}
+    </Box>
+  ),
+};

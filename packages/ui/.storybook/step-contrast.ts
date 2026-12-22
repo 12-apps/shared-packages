@@ -21,6 +21,8 @@ const readStepPaint = async (page: Page, testId: string) => {
  * once its transition has settled. Selected by `parameters.trustedStepHover`.
  */
 export const runTrustedStepHover = async (page: Page) => {
+  // The page outlives a story, so the pointer may still rest where a step now is.
+  await page.mouse.move(0, 0);
   // The current step (lit) and the idle one: the two grounds a hover repaints.
   for (const testId of ['stepper-step-icon-1', 'stepper-step-icon-2']) {
     // eslint-disable-next-line no-await-in-loop -- one pointer, one step at a time
@@ -82,18 +84,56 @@ const tabTo = async (page: Page, testId: string) => {
   assert.fail(`tabTo: Tab never reached [data-testid="${testId}"]`);
 };
 
-/** Longer than MUI's ripple takes to cover the circle. */
-const RIPPLE_SETTLE_MS = 600;
+/**
+ * Waits for whatever still runs on the circle. Storybook holds a story's
+ * animations paused on their last frame under the test runner and turns
+ * transitions off, so a paused one is already what the screen paints, and waiting
+ * for its end would never return.
+ */
+const settleStep = async (page: Page, testId: string) => {
+  await page.getByTestId(testId).evaluate(async (node) => {
+    const running = node.getAnimations({ subtree: true }).filter((animation) => animation.playState === 'running');
+    await Promise.allSettled(running.map((animation) => animation.finished));
+  });
+};
+
+const rippleOf = (testId: string) => `[data-testid="${testId}"] .MuiTouchRipple-ripple`;
 
 const assertPainted = async (page: Page, testId: string, state: string) => {
-  await page.waitForTimeout(RIPPLE_SETTLE_MS);
+  await settleStep(page, testId);
   const ratio = await paintedRatio(page, testId);
   assert.ok(ratio >= 4.5, `${testId}: ${state} digit paints at ${ratio.toFixed(2)}:1`);
 };
 
+/** A finger held on the step: no `:hover` matches, so only the resting styles paint under the ripple. */
+const assertTouchHeld = async (page: Page, testId: string) => {
+  const step = page.getByTestId(testId);
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  // A ripple still leaving from the mouse press would be measured with this one.
+  await page.waitForSelector(rippleOf(testId), { state: 'detached' });
+  const box = await step.boundingBox();
+  assert.ok(box, `assertTouchHeld: no bounding box for [data-testid="${testId}"]`);
+  const session = await page.context().newCDPSession(page);
+  const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+  try {
+    // MUI holds a touch ripple back 80 ms, in case the touch is a scroll.
+    await page.waitForSelector(rippleOf(testId), { state: 'attached' });
+    assert.equal(await step.evaluate((node) => node.matches(':hover')), false, `${testId}: the touch hovered`);
+    await assertPainted(page, testId, 'held by touch');
+  } finally {
+    // A cancel, not a lift: a lift is a tap, which clicks and leaves the step hovered. In a
+    // `finally`, so a failed story leaves no finger down for the next one.
+    await session.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await session.detach();
+  }
+};
+
 /**
  * FUT-7124: a step's glyph must still read with keyboard focus, with the pointer
- * over the focused step, and held down. Selected by `parameters.trustedStepPress`.
+ * over the focused step, held down, and held by touch. Selected by
+ * `parameters.trustedStepPress`.
  */
 export const runTrustedStepPress = async (page: Page) => {
   // Done, current and idle.
@@ -115,8 +155,105 @@ export const runTrustedStepPress = async (page: Page) => {
     // eslint-disable-next-line no-await-in-loop -- see above
     await page.mouse.down();
     // eslint-disable-next-line no-await-in-loop -- see above
+    await page.waitForSelector(rippleOf(testId), { state: 'attached' });
+    // eslint-disable-next-line no-await-in-loop -- see above
     await assertPainted(page, testId, 'pressed');
     // eslint-disable-next-line no-await-in-loop -- see above
     await page.mouse.up();
   }
+  // Touch holds the two grounds, the lit one and the idle one, once every mouse press is done.
+  for (const testId of ['stepper-step-icon-1', 'stepper-step-icon-2']) {
+    // eslint-disable-next-line no-await-in-loop -- one finger
+    await assertTouchHeld(page, testId);
+  }
+};
+
+/**
+ * How the outline or halo of a focused circle reaches the letters of its label:
+ * `erased` letter pixels that changed, and `touched` new dark pixels right beside
+ * a letter. Only pixels at 3:1 or more on the ground count as dark, which leaves
+ * out the circle's grey edge at the top of the label's box.
+ */
+const labelDamage = async (page: Page, rest: Buffer, now: Buffer) =>
+  page.evaluate(
+    async ([before, after]) => {
+      const decode = async (data: string) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${data}`;
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('labelDamage: no 2d context');
+        context.drawImage(image, 0, 0);
+        return context.getImageData(0, 0, canvas.width, canvas.height);
+      };
+      const [a, b] = [await decode(before ?? ''), await decode(after ?? '')];
+      const channel = (value: number) =>
+        value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4;
+      const luminance = ({ data }: ImageData, at: number) =>
+        0.2126 * channel(data[at] ?? 0) + 0.7152 * channel(data[at + 1] ?? 0) + 0.0722 * channel(data[at + 2] ?? 0);
+      // The bottom row is always bare ground.
+      const ground = luminance(a, (a.height - 1) * a.width * 4);
+      const dark = (shot: ImageData, at: number) => {
+        const own = luminance(shot, at);
+        return (Math.max(own, ground) + 0.05) / (Math.min(own, ground) + 0.05) >= 3;
+      };
+      const offsets = [-1, 0, 1].flatMap((dy) => [-1, 0, 1].map((dx) => [dx, dy] as const));
+      let [letters, erased, touched] = [0, 0, 0];
+      for (let pixel = 0; pixel < a.width * a.height; pixel += 1) {
+        const [x, y, at] = [pixel % a.width, Math.floor(pixel / a.width), pixel * 4];
+        if (dark(a, at)) {
+          letters += 1;
+          if ([0, 1, 2].some((c) => Math.abs((a.data[at + c] ?? 0) - (b.data[at + c] ?? 0)) > 8)) erased += 1;
+        } else if (dark(b, at)) {
+          const beside = offsets.some(([dx, dy]) => {
+            const [nx, ny] = [x + dx, y + dy];
+            return nx >= 0 && nx < a.width && ny >= 0 && ny < a.height && dark(a, (ny * a.width + nx) * 4);
+          });
+          if (beside) touched += 1;
+        }
+      }
+      return { letters, erased, touched };
+    },
+    [rest.toString('base64'), now.toString('base64')],
+  );
+
+/** One line per state whose outline or halo reached the label. */
+const damageLines = (size: string, states: Record<string, { erased: number; touched: number }>): string[] =>
+  Object.entries(states)
+    .filter(([, { erased, touched }]) => erased + touched > 0)
+    .map(([state, { erased, touched }]) => `${size} ${state}: ${erased} erased, ${touched} touched`);
+
+/**
+ * FUT-7124: a vertical step's label sits right under its circle, and neither the
+ * focus ring nor its halo may take anything from the letters. One stepper per
+ * size, each in a `label-<size>` box. Selected by `parameters.trustedStepLabel`.
+ */
+export const runTrustedStepLabel = async (page: Page) => {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const reached: string[] = [];
+  for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
+    const step = page.getByTestId(`label-${size}`).getByTestId('stepper-step-icon-0');
+    const label = page.getByTestId(`label-${size}`).getByTestId('stepper-step-label-0');
+    // eslint-disable-next-line no-await-in-loop -- one pointer and one keyboard
+    await page.mouse.move(0, 0);
+    // eslint-disable-next-line no-await-in-loop -- see above
+    const rest = await label.screenshot();
+    // eslint-disable-next-line no-await-in-loop -- see above
+    await page.keyboard.press('Tab');
+    // eslint-disable-next-line no-await-in-loop -- see above
+    assert.ok(await step.evaluate((node) => node === document.activeElement), `${size}: Tab missed the step`);
+    // eslint-disable-next-line no-await-in-loop -- see above
+    const focused = await labelDamage(page, rest, await label.screenshot());
+    // eslint-disable-next-line no-await-in-loop -- see above
+    await step.hover();
+    // eslint-disable-next-line no-await-in-loop -- see above
+    const hovered = await labelDamage(page, rest, await label.screenshot());
+    assert.ok(focused.letters > 0, `${size}: no letters found in the label`);
+    reached.push(...damageLines(size, { focused, 'focused and hovered': hovered }));
+  }
+  assert.deepEqual(reached, [], 'the focus ring reaches the label');
 };

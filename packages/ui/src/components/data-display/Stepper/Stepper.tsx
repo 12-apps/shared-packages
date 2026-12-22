@@ -73,9 +73,15 @@ function circlePaint(theme: Theme, lit: boolean) {
 
 const StepButton = styled(Button, {
   shouldForwardProp: (prop) =>
-    !['isActive', 'isCompleted', 'clickable', 'stepSize'].includes(prop as string),
-})<{ isActive: boolean; isCompleted: boolean; clickable: boolean; stepSize: SizeValue }>(
-  ({ theme, isActive, isCompleted, clickable, stepSize }) => {
+    !['isActive', 'isCompleted', 'clickable', 'stepSize', 'orientation'].includes(prop as string),
+})<{
+  isActive: boolean;
+  isCompleted: boolean;
+  clickable: boolean;
+  stepSize: SizeValue;
+  orientation: 'horizontal' | 'vertical';
+}>(
+  ({ theme, isActive, isCompleted, clickable, stepSize, orientation }) => {
     const paint = circlePaint(theme, isActive || isCompleted);
     // A filled circle, so it takes the filled Button's focus and press (FUT-7124): a ring
     // instead of the pulsate, and a ripple under the digit that moves the fill away from it.
@@ -91,6 +97,8 @@ const StepButton = styled(Button, {
       ...rippleUnderLabelStyles(),
       ...press(paint.rest),
       ...focusRingStyles(theme, 'solid'),
+      // Vertical: a focused circle keeps its ring close and does not grow, off the label.
+      ...(orientation === 'vertical' ? { '&&&.Mui-focusVisible': { outlineOffset: 0, transform: 'none' } } : {}),
       cursor: clickable ? 'pointer' : 'default',
       pointerEvents: clickable ? 'auto' : 'none',
       transition: theme.transitions.create(['background-color', 'transform'], {
@@ -144,6 +152,8 @@ const StepLabel = styled(Box, {
   marginTop: orientation === 'horizontal' ? rem(theme, 8) : 0,
   // Last resort only: a single word wider than the whole row may break.
   overflowWrap: orientation === 'horizontal' ? 'break-word' : undefined,
+  // Positioned, a vertical label paints over the focus ring's halo (FUT-7124); nothing moves.
+  position: orientation === 'vertical' ? 'relative' : undefined,
 }));
 
 type StepSize = SizeValue;
@@ -188,14 +198,20 @@ interface StepPartProps {
 
 /** The step circle: a check when completed, otherwise the 1-based index. */
 const StepCircle: React.FC<
-  StepPartProps & { isCompleted: boolean; isClickable: boolean; onClick: () => void }
-> = ({ step, index, isActive, isCompleted, isClickable, size, labelVariant, onClick, labels }) => {
+  StepPartProps & {
+    isCompleted: boolean;
+    isClickable: boolean;
+    orientation: 'horizontal' | 'vertical';
+    onClick: () => void;
+  }
+> = ({ step, index, isActive, isCompleted, isClickable, orientation, size, labelVariant, onClick, labels }) => {
   return (
     <StepButton
       isActive={isActive}
       isCompleted={isCompleted}
       clickable={isClickable}
       stepSize={size}
+      orientation={orientation}
       onClick={onClick}
       disabled={step.disabled}
       aria-current={isActive ? 'step' : undefined}
@@ -300,6 +316,7 @@ const StepperItem: React.FC<StepItemProps> = ({
           isActive={isActive}
           isCompleted={isCompleted}
           isClickable={isClickable}
+          orientation={orientation}
           size={size}
           labelVariant={labelVariant}
           labels={labels}

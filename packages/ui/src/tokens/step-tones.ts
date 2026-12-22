@@ -1,4 +1,4 @@
-import { getContrastRatio } from './color';
+import { blend, decomposeColor, getContrastRatio } from './color';
 import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY, type InkChoices } from './ink-over';
 
 /** The ratio a step's digit is held to in dark mode (WCAG's for body text). */
@@ -33,22 +33,29 @@ export function stepFills({ palette }: StepTonesTheme): { idle: string; hover: s
   };
 }
 
+/** The contrast `ink` paints at on `fill`: a translucent ink is composited first. */
+function paintedContrast(ink: string, fill: string): number {
+  return getContrastRatio(blend(fill, ink, decomposeColor(ink).values[3] ?? 1), fill);
+}
+
 /**
  * A digit's ink over a step's fill. Light mode states `lightInk` as it always
- * has. Dark mode keeps it only while it reads on the fill ({@link inkOver}), and
- * under {@link DIGIT_MIN_CONTRAST} takes whichever ink reads best: `inkOver`'s
- * margin would hold a theme's off-white at 4.24:1 where white reads 4.61:1.
+ * has. Dark mode takes whichever of `lightInk` and {@link inkOver}'s answer
+ * paints better, and under {@link DIGIT_MIN_CONTRAST} whichever ink paints
+ * best: `inkOver`'s margin would hold a theme's off-white at 4.24:1 where white
+ * reads 4.61:1. The scores here are of the composited ink, so the 87% dark ink
+ * never wins as if it were solid black.
  */
 export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
   if (theme.palette.mode !== 'dark') return lightInk;
   const kept = inkOver([fill], lightInk, inks);
   const { light, dark } = inks ?? { light: LIGHT_TEXT_PRIMARY, dark: DARK_TEXT_PRIMARY };
   try {
-    if (getContrastRatio(kept, fill) >= DIGIT_MIN_CONTRAST) return kept;
-    return [light, dark].reduce(
-      (best, ink) => (getContrastRatio(ink, fill) > getContrastRatio(best, fill) ? ink : best),
-      kept,
-    );
+    const better = (best: string, ink: string): string =>
+      paintedContrast(ink, fill) > paintedContrast(best, fill) ? ink : best;
+    const held = better(kept, lightInk);
+    if (paintedContrast(held, fill) >= DIGIT_MIN_CONTRAST) return held;
+    return [light, dark].reduce(better, held);
   } catch {
     return kept;
   }
