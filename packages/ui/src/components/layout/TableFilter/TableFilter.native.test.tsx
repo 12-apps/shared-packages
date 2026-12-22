@@ -121,6 +121,112 @@ describe('TableFilter (native) panel', () => {
     expect(panel()).toHaveStyle({ width: '0px' });
   });
 
+  describe('while the panel slides', () => {
+    // The test ends each slide itself, and closes by a press: React gives a press and an animation's end different priorities.
+    let slides: { end: () => void; stopped: boolean }[];
+    let change: (reduced: boolean) => void;
+    const lastEnds = (): void => { act(() => slides.at(-1)?.end()); };
+    const setting = (reduced: boolean): void => { act(() => change(reduced)); };
+    const press = (): void => { fireEvent.click(screen.getByRole('button', { name: 'Alternar' })); };
+    // The held slides never move the opacity, so this reads `display`, which is what takes the content away.
+    const drawn = (): boolean => {
+      for (let el: Element | null = screen.getByTestId('clear-all'); el; el = el.parentElement) {
+        if (getComputedStyle(el).display === 'none') return false;
+      }
+      return true;
+    };
+    const mount = (opened = false): { unmount: () => void } => {
+      function Host(): React.JSX.Element {
+        const [open, setOpen] = React.useState(opened);
+        return <><button type="button" onClick={() => setOpen(!open)}>Alternar</button><Shell open={open} /></>;
+      }
+      return render(<Host />);
+    };
+
+    beforeEach(() => {
+      slides = [];
+      vi.spyOn(Animated, 'timing').mockImplementation(() => {
+        let done: Animated.EndCallback | undefined;
+        const finish = (finished: boolean): void => { const once = done; done = undefined; once?.({ finished }); };
+        const slide = { end: () => finish(true), stopped: false };
+        return {
+          start: (end?: Animated.EndCallback) => { done = end; slides.push(slide); },
+          stop: () => { slide.stopped = true; finish(false); },
+        } as unknown as Animated.CompositeAnimation;
+      });
+      vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation((_event, listener) => {
+        change = listener as unknown as (reduced: boolean) => void;
+        return { remove: () => undefined } as unknown as EmitterSubscription;
+      });
+    });
+
+    it.each([PHONE, DESKTOP])('stays drawn to the end of a close that follows a finished opening, at %i', (width) => {
+      windowOf(width);
+      mount();
+      lastEnds();
+      press();
+      lastEnds();
+      press();
+      expect(drawn()).toBe(true);
+      lastEnds();
+      expect(drawn()).toBe(false);
+    });
+
+    it('stays drawn when an opening interrupts the close, and through the next close', () => {
+      mount(true);
+      lastEnds();
+      press();
+      press();
+      expect(drawn()).toBe(true);
+      lastEnds();
+      press();
+      expect(drawn()).toBe(true);
+      lastEnds();
+      expect(drawn()).toBe(false);
+    });
+
+    it('stays drawn to the end of a close that interrupts the opening', () => {
+      mount();
+      lastEnds();
+      press();
+      press();
+      expect(drawn()).toBe(true);
+      lastEnds();
+      expect(drawn()).toBe(false);
+    });
+
+    it('leaves at once when reduced motion comes on in the middle of a close', () => {
+      mount(true);
+      lastEnds();
+      press();
+      setting(true);
+      expect(slides.at(-1)?.stopped).toBe(true);
+      expect(drawn()).toBe(false);
+      press();
+      expect(drawn()).toBe(true);
+      press();
+      expect(drawn()).toBe(false);
+    });
+
+    it('slides shut again once reduced motion goes off', () => {
+      mount(true);
+      setting(true);
+      setting(false);
+      press();
+      expect(drawn()).toBe(true);
+      lastEnds();
+      expect(drawn()).toBe(false);
+    });
+
+    it('stops the slide of a panel that unmounts', () => {
+      const { unmount } = mount(true);
+      lastEnds();
+      press();
+      unmount();
+      expect(slides.at(-1)?.stopped).toBe(true);
+    });
+  });
+
   it('follows the window through open and closed, and lets go of it at the end', () => {
     vi.mocked(ReactNative.useWindowDimensions).mockRestore(); // the real hook: its state and its listener are the point
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);

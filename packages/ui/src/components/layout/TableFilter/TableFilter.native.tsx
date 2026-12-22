@@ -80,9 +80,14 @@ function usePanelMotion(open: boolean): { progress: Animated.Value; drawn: boole
 
   React.useEffect(() => {
     const toValue = open ? 1 : 0;
+    // Never set while open. React keeps even a set to the same value, and would apply it over the `true` that a press
+    // on close sets above, so the content would go before the slide starts.
+    const arrive = (): void => {
+      if (!open) setLeaving(false);
+    };
     if (reduced) {
       progress.setValue(toValue);
-      setLeaving(false);
+      arrive();
       return undefined;
     }
     const motion = Animated.timing(progress, {
@@ -93,7 +98,7 @@ function usePanelMotion(open: boolean): { progress: Animated.Value; drawn: boole
       useNativeDriver: false,
     });
     motion.start(({ finished }) => {
-      if (finished) setLeaving(false);
+      if (finished) arrive();
     });
     return () => motion.stop();
   }, [open, progress, reduced]);
