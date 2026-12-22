@@ -10,7 +10,8 @@ export interface BoxLinkRouteProps extends AnchorProps, BoxLinkRoute {}
 export interface BoxLinkAddressProps extends AnchorProps, BoxLinkAddress {}
 
 /**
- * The web `BoxLink`: every `Box` prop, `sx` included, an `<a>`'s own
- * attributes and events, and either `to` or `href`, never both.
+ * The web `BoxLink`: every `Box` prop, an `<a>`'s own attributes and events,
+ * and either `to` or `href`, never both. `sx`, `className` and `style` are for
+ * existing code only: they go when their count is zero, and never hold a colour.
  */
 export type BoxLinkProps = BoxLinkRouteProps | BoxLinkAddressProps;

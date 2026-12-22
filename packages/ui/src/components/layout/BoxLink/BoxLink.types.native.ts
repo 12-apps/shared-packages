@@ -16,6 +16,7 @@ interface PressableLinkProps
   rel?: string;
   onClick?: (event: GestureResponderEvent) => void;
   onPress?: (event: GestureResponderEvent) => void;
+  /** For existing code only: it goes when its count is zero, and never holds a colour. */
   style?: StyleProp<ViewStyle>;
 }
 
@@ -28,6 +29,7 @@ export interface BoxLinkAddressProps extends PressableLinkProps, BoxLinkAddress 
 /**
  * The native `BoxLink`: the neutral `Box` props, a `Pressable`'s own, and
  * either `to` or `href`, never both. `onClick` keeps its web name; `onPress`
- * is accepted too, and both fire.
+ * is accepted too, and both fire. There is no `sx` and no `className`, and
+ * `style` is for existing code only, never for a colour.
  */
 export type BoxLinkProps = BoxLinkRouteProps | BoxLinkAddressProps;

@@ -16,13 +16,14 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
 
 | prop | type | notes |
 |---|---|---|
-| every `Box` prop | | `p`, `gap`, `direction`, `bg`, `bordered`, `focusRing`…; `sx` on the web |
+| every `Box` prop | | `p`, `gap`, `direction`, `bg`, `bordered`, `focusRing`… |
 | `to` | `string \| { pathname?, search?, hash? }` | a screen of the host, through its router |
 | `replace` | `boolean` | with `to`. Left out, only a link to the current address replaces the entry |
 | `state` | `unknown` | with `to` |
 | `href` | `string \| undefined` | a plain anchor. `to` or `href`, never both |
 | `underline` | `'none' \| 'hover' \| 'always'` | the line under its text. Left out, the browser's own, which underlines |
-| `target`, `rel`, `title`, `className`, `style`, `aria-*`, `onClick`… | the `<a>`'s | an inline handler reads its event's type |
+| `target`, `rel`, `title`, `aria-*`, `onClick`… | the `<a>`'s | an inline handler reads its event's type |
+| `sx`, `className`, `style` | | for existing code only, see below |
 | `ref` | `HTMLAnchorElement` | |
 
 - `to` needs a `NavigationProvider` above it and throws its error without one;
@@ -41,7 +42,10 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
   inside writes its own ink, but the underline stays the browser's blue.
   `underline="none"` drops the line, `"hover"` draws it under a pointer alone,
   and the web's `color` (`"inherit"`, `"text.primary"`…) gives the anchor and its
-  line an ink. An `sx` still wins over both.
+  line an ink.
+- `sx`, `className` and `style` are for existing code only. They go when their
+  count is zero, and they never hold a colour. New code uses the `Box` props and
+  `underline`; until they go, an `sx` still wins over both.
 - `underline="none"` on a link inside a sentence leaves only its colour to tell
   it apart. Keep it for a card, a row or a chip.
 
