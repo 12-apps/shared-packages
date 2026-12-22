@@ -9,6 +9,7 @@ import type { DrawerProps } from './Drawer.types.native';
 import { edgePanelLength } from './EdgePanel.native';
 import { Drawer, DrawerContent, DrawerHeader } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 vi.mock('react-native', async (importOriginal) => {
@@ -188,9 +189,20 @@ describe('Drawer (native)', () => {
     expect(paper()).toHaveStyle({ maxHeight: '100%', maxWidth: '100%' });
   });
 
-  it('washes a glass drawer and rules it with the primary', () => {
-    renderDrawer({ variant: 'glass' });
-    expect(paper()).toHaveStyle({ backgroundColor: 'rgba(255, 255, 255, 0.1)', borderTopWidth: '1px' });
+  it.each(['light', 'dark'] as const)('hides the page behind a %s glass drawer, which has no blur', (mode) => {
+    const theme = createUiTheme({ mode });
+    render(
+      <UiProvider theme={theme}>
+        <Drawer open onClose={vi.fn()} variant="glass" dataTestId="d">
+          <DrawerHeader>Filtros</DrawerHeader>
+        </Drawer>
+      </UiProvider>,
+    );
+    expect(paper()).toHaveStyle({
+      backgroundColor: alpha(theme.palette.background.paper, 0.92),
+      borderTopWidth: '1px',
+      borderTopColor: alpha(theme.palette.primary.main, 0.2),
+    });
   });
 
   it('reads its paper and its text from the dark theme', () => {

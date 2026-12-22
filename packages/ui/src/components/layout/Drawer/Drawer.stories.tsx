@@ -24,6 +24,7 @@ import type { DrawerVariant } from './Drawer.types';
 import { Text } from '../../typography/Text';
 import { Button as UiButton } from '../../form/Button';
 import { Input } from '../../form/Input';
+import { Box as UiBox } from '../Box';
 import { Stack as UiStack } from '../Stack';
 
 const meta: Meta<typeof Drawer> = {
@@ -762,16 +763,38 @@ export const CappedPanel: Story = {
   ),
 };
 
+/** Glass over a page full of text: the drawer's own words stay the ones that read. */
+export const GlassOverText: Story = {
+  render: () => (
+    <UiBox bg="default" p={2} gap={2}>
+      {Array.from({ length: 8 }, (_, index) => (
+        <Text key={index}>{LONG_TEXT}</Text>
+      ))}
+      <Drawer open onClose={() => {}} variant="glass">
+        <DrawerHeader onClose={() => {}} closeLabel="Fechar">
+          Filtros
+        </DrawerHeader>
+        <DrawerContent>
+          <UiStack gap={2}>
+            <Text>Mesas com pedido aberto</Text>
+            <Text variant="caption">Atualizado agora</Text>
+          </UiStack>
+        </DrawerContent>
+      </Drawer>
+    </UiBox>
+  ),
+};
+
 /** The two slots with no `Drawer` around them: the header and body of a docked panel. */
 export const SlotsAlone: Story = {
   render: () => (
-    <>
+    <UiBox bg="default">
       <DrawerHeader onClose={() => {}} closeLabel="Fechar painel">
         Comanda
       </DrawerHeader>
       <DrawerContent>
         <Text>{LONG_TEXT}</Text>
       </DrawerContent>
-    </>
+    </UiBox>
   ),
 };

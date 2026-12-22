@@ -50,4 +50,8 @@ describe('Drawer paperStyle (web)', () => {
     expect(paper.maxWidth).toBe('');
     expect(paper.marginInline).toBe('');
   });
+
+  it('keeps the thin glass wash, which the native build cannot blur', () => {
+    expect(paperOf({ variant: 'glass' }).backgroundColor).toBe('rgba(255, 255, 255, 0.1)');
+  });
 });

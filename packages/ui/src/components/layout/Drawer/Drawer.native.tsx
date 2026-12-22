@@ -28,7 +28,7 @@ const bodyText = (theme: UiTheme): TextStyle => ({
 function glassSurface(theme: UiTheme): ViewStyle {
   const { shadow } = DRAWER_GLASS;
   return {
-    backgroundColor: alpha(theme.palette.background.paper, DRAWER_GLASS.backgroundAlpha),
+    backgroundColor: alpha(theme.palette.background.paper, DRAWER_GLASS.nativeBackgroundAlpha),
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: alpha(theme.palette.primary.main, DRAWER_GLASS.borderAlpha),

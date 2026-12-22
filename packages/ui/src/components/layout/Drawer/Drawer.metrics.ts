@@ -8,9 +8,13 @@ export const DRAWER_WIDTH = 280;
 /** MUI's `theme.shadows[16]`, the elevation a temporary drawer's paper rests at. */
 export const DRAWER_PAPER_SHADOW = ELEVATION_SHADOWS[16];
 
-/** `glass`: a 0.1 wash of the paper behind a 20px blur, inside a primary hairline. */
+/**
+ * `glass`: a 0.1 wash of the paper behind a 20px blur, inside a primary hairline.
+ * Native has no blur to hide the page's words, so its wash is nearly opaque.
+ */
 export const DRAWER_GLASS = {
   backgroundAlpha: 0.1,
+  nativeBackgroundAlpha: 0.92,
   blurPx: 20,
   borderAlpha: 0.2,
   shadow: { offsetY: 8, blurRadius: 32, alpha: 0.1 },
