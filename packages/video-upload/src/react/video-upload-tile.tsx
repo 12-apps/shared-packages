@@ -99,7 +99,7 @@ export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upl
         direction="column"
         align="center"
         justify="center"
-        gap={4}
+        gap={0.5}
         dataTestId={`${dataTestId}-press`}
       >
         <Icon name={phase === 'empty' ? 'Add' : phase === 'failed' ? 'ErrorOutline' : 'Warning'} color={phase === 'empty' ? 'primary' : phase === 'failed' ? 'danger' : 'warning'} />
@@ -129,10 +129,12 @@ export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upl
         {ready && upload.posterUrl ? <Poster url={upload.posterUrl} dataTestId={`${dataTestId}-poster`} /> : null}
         {ready ? (
           <Box position="absolute" inset={0} align="center" justify="center">
-            <Icon name="PlayArrow" color="inherit" />
+            <Box width={28} height={28} radius="full" bg="paper" align="center" justify="center">
+              <Icon name="PlayArrow" size="sm" color="inherit" />
+            </Box>
           </Box>
         ) : phase === 'sending' ? (
-          <Box position="absolute" inset={0} align="center" justify="center" px={6}>
+          <Box position="absolute" inset={0} align="center" justify="center" px={0.75}>
             <Text variant="caption" weight="bold" color="secondary" align="center" lines={1}>
               {labels.sending}
             </Text>
@@ -140,17 +142,19 @@ export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upl
         ) : null}
         {ready && labels.ready ? (
           <Box position="absolute" top={4} left={4}>
-            <Chip label={labels.ready} size="xs" variant="soft" weight="bold" color="primary" />
+            <Chip label={labels.ready} size="xs" variant="filled" weight="bold" color="primary" />
           </Box>
         ) : null}
         {phase === 'converting' ? (
-          <Box position="absolute" top={4} left={4}>
-            <Chip label={labels.converting} size="xs" variant="soft" weight="bold" color="warning" />
+          <Box position="absolute" inset={0} align="center" justify="center">
+            <Text variant="caption" weight="bold" color="warning" align="center" lines={1}>
+              {labels.converting}
+            </Text>
           </Box>
         ) : null}
         {ready && upload.asset?.durationSeconds ? (
-          <Box position="absolute" right={4} bottom={4} bg="inverse" radius="sm" px={4}>
-            <Text variant="caption" ink="onFill" size={11} weight="bold" tabularNums>
+          <Box position="absolute" right={4} bottom={4} bg="inverse" radius="sm" px={0.5}>
+            <Text variant="caption" ink="inverse" size={11} weight="bold" tabularNums>
               {formatDuration(upload.asset.durationSeconds)}
             </Text>
           </Box>
@@ -174,7 +178,7 @@ export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upl
     <Box position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} dataTestId={dataTestId}>
       {body}
       {removable ? (
-        <Box position="absolute" top={-10} right={-10} zIndex={1}>
+        <Box position="absolute" top={-12} right={-12} zIndex={1}>
           <Button
             variant="solid"
             color="neutral"

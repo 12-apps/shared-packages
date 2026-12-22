@@ -1,0 +1,212 @@
+import { truncateSync, writeFileSync } from 'node:fs';
+
+import { expect, test, type Page, type Route } from '@playwright/test';
+
+/**
+ * `@12-apps/video-upload/react` read off the PUBLISHED web build in a real browser.
+ *
+ * The API is stubbed with `page.route`: what is proved here that jsdom cannot is the
+ * real `XMLHttpRequest` (its upload and its refusals), the real `File` reading, the
+ * tile at a phone and a desktop width, and that a refused file never leaves the tab.
+ * `HARNESS_SHOTS` names a folder for the screenshots a run gate keeps.
+ */
+const SHOTS = process.env.HARNESS_SHOTS ?? 'test-results';
+const SCREENS = [
+  { name: '390', width: 390, height: 844 },
+  { name: '1280', width: 1280, height: 800 },
+  { name: '1920', width: 1920, height: 1080 },
+] as const;
+
+/** The first bytes of a camera MP4: an `ftyp` box, brand `isom`. The server sniffs these, never the name. */
+function mp4(extraBytes = 64): Buffer {
+  const brand = Buffer.from('isom', 'latin1');
+  const head = Buffer.alloc(24);
+  head.writeUInt32BE(24, 0);
+  head.write('ftyp', 4, 'latin1');
+  brand.copy(head, 8);
+  head.write('isom', 16, 'latin1');
+  head.write('avc1', 20, 'latin1');
+  return Buffer.concat([head, Buffer.alloc(extraBytes)]);
+}
+
+const keyOf = (route: Route): string => {
+  const match = /\/uploads\/video\/([^/]+)\/status/.exec(route.request().url());
+  return decodeURIComponent(match?.[1] ?? '');
+};
+
+const statusAnswer = (route: Route, state: Record<string, unknown>) =>
+  route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { videoKey: keyOf(route), ...state } }) });
+
+const open = async (page: Page, query = '') => {
+  await page.goto(`/#/video-upload${query ? `?${query}` : ''}`);
+  await expect(page.getByTestId('video-upload-page')).toBeVisible();
+};
+
+const shoot = async (page: Page, name: string) => {
+  for (const screen of SCREENS) {
+    await page.setViewportSize({ width: screen.width, height: screen.height });
+    await page.screenshot({ path: `${SHOTS}/video-upload/${name}-${screen.name}.png` });
+  }
+};
+
+const tileSize = async (page: Page) => (await page.getByTestId('vu-tile').boundingBox()) ?? { width: 0, height: 0 };
+
+test('the empty tile is 96x72 and offers the file picker', async ({ page }) => {
+  await open(page);
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: empty');
+  const box = await tileSize(page);
+  expect([box.width, box.height]).toEqual([96, 72]);
+  await expect(page.locator('input[type="file"]')).toHaveAttribute('accept', /video\/mp4/);
+  await shoot(page, 'empty');
+});
+
+test('a video that is still converting is followed again when the screen reopens', async ({ page }) => {
+  let asked = 0;
+  await page.route('**/api/uploads/video/*/status', (route) => {
+    asked += 1;
+    return asked < 2 ? statusAnswer(route, { status: 'processing' }) : statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 });
+  });
+  await open(page, 'state=converting');
+  await expect(page.getByTestId('vu-tile-converting')).toBeVisible();
+  const box = await tileSize(page);
+  expect([box.width, box.height]).toEqual([96, 72]);
+  await shoot(page, 'converting');
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready', { timeout: 15_000 });
+  await expect(page.getByTestId('vu-saved')).toHaveText('saved: ready');
+});
+
+test('a ready video shows its poster, its length and a remove button of a usable size', async ({ page }) => {
+  await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 }));
+  await open(page, 'state=ready');
+  await expect(page.getByTestId('vu-tile-ready')).toBeVisible();
+  await expect(page.getByTestId('vu-tile')).toContainText('0:20');
+  await expect(page.getByTestId('vu-tile-poster')).toBeVisible();
+  const remove = page.getByTestId('vu-tile-remove');
+  const target = await remove.boundingBox();
+  expect(target?.width ?? 0).toBeGreaterThanOrEqual(24);
+  expect(target?.height ?? 0).toBeGreaterThanOrEqual(24);
+  await shoot(page, 'ready');
+  await remove.click();
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: empty');
+  await expect(page.getByTestId('vu-saved')).toHaveText('saved: none');
+});
+
+test('a poster that does not load leaves the neutral ground, never a broken image', async ({ page }) => {
+  await page.route('**/video-upload/poster.png', (route) => route.fulfill({ status: 404 }));
+  await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 }));
+  await open(page, 'state=ready');
+  await expect(page.getByTestId('vu-tile-ready')).toBeVisible();
+  await expect(page.getByTestId('vu-tile-poster')).toHaveCount(0);
+  await expect(page.getByTestId('vu-tile')).toContainText('0:20');
+  await shoot(page, 'ready-no-poster');
+});
+
+test('a failed status says its own reason, and a cause says it more exactly', async ({ page }) => {
+  await page.route('**/api/uploads/video/*/status', (route) =>
+    statusAnswer(route, { status: 'failed', reason: 'conversion_failed', cause: 'resolution_too_high' }),
+  );
+  await open(page, 'state=converting');
+  await expect(page.getByTestId('vu-tile-press')).toBeVisible({ timeout: 15_000 });
+  const message = page.getByTestId('video-upload-failure-message');
+  await expect(message).toBeVisible();
+  await expect(message).toContainText(/resolu/i);
+  const box = await tileSize(page);
+  expect([box.width, box.height]).toEqual([96, 72]);
+  await shoot(page, 'failed');
+});
+
+test('a 60 MB file is refused before any request leaves the tab', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) requests.push(request.url());
+  });
+  await open(page);
+  // Playwright refuses a buffer over 50 MB, so the file is a sparse one on disk: a real
+  // 60 MB `File` whose first bytes are an MP4's, without allocating them.
+  const big = test.info().outputPath('grande.mp4');
+  writeFileSync(big, mp4());
+  truncateSync(big, 60 * 1024 * 1024);
+  await page.locator('input[type="file"]').setInputFiles(big);
+  const message = page.getByTestId('video-upload-failure-message');
+  await expect(message).toContainText('50');
+  expect(requests).toEqual([]);
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: failed');
+  await shoot(page, 'refused-too-large');
+});
+
+test('a file that is not a video is refused by its bytes, whatever its name says', async ({ page }) => {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/api/')) requests.push(request.url());
+  });
+  await open(page);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'filme.mp4', mimeType: 'video/mp4', buffer: Buffer.from('apenas texto, nada de video') });
+  await expect(page.getByTestId('video-upload-failure-message')).toBeVisible();
+  expect(requests).toEqual([]);
+});
+
+test('a pick goes up, is followed through its conversion and ends ready', async ({ page }) => {
+  let release: () => void = () => undefined;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let posted = 0;
+  await page.route('**/api/uploads/video', async (route) => {
+    posted += 1;
+    await held;
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { videoKey: 'videos/store/11111111-1111-4111-8111-111111111111/video.mp4', status: 'processing' } }),
+    });
+  });
+  let asked = 0;
+  await page.route('**/api/uploads/video/*/status', (route) => {
+    asked += 1;
+    return asked < 2 ? statusAnswer(route, { status: 'processing' }) : statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 });
+  });
+  await open(page);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'cardapio.mp4', mimeType: '', buffer: mp4(4096) });
+  await expect(page.getByTestId('vu-tile-sending')).toBeVisible();
+  const box = await tileSize(page);
+  expect([box.width, box.height]).toEqual([96, 72]);
+  await shoot(page, 'sending');
+  release();
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready', { timeout: 20_000 });
+  expect(posted).toBe(1);
+});
+
+test('a connection lost during the upload shows the failure with a retry that sends again', async ({ page }) => {
+  let posted = 0;
+  await page.route('**/api/uploads/video', async (route) => {
+    posted += 1;
+    if (posted === 1) {
+      await route.abort('connectionreset');
+      return;
+    }
+    await route.fulfill({
+      status: 201,
+      contentType: 'application/json',
+      body: JSON.stringify({ data: { videoKey: 'videos/store/22222222-2222-4222-8222-222222222222/video.mp4', status: 'processing' } }),
+    });
+  });
+  await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'processing' }));
+  await open(page);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'cardapio.mp4', mimeType: 'video/mp4', buffer: mp4(4096) });
+  await expect(page.getByTestId('video-upload-failure-message')).toBeVisible();
+  const box = await tileSize(page);
+  expect([box.width, box.height]).toEqual([96, 72]);
+  await shoot(page, 'offline');
+  await page.getByTestId('video-upload-failure-retry').click();
+  await expect(page.getByTestId('vu-tile-converting')).toBeVisible();
+  expect(posted).toBe(2);
+});
+
+test('a 401 during the upload says the session ended', async ({ page }) => {
+  await page.route('**/api/uploads/video', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ error: 'unauthorized' }) }),
+  );
+  await open(page);
+  await page.locator('input[type="file"]').setInputFiles({ name: 'cardapio.mp4', mimeType: 'video/mp4', buffer: mp4(4096) });
+  await expect(page.getByTestId('video-upload-failure-message')).toContainText(/sess/i);
+});

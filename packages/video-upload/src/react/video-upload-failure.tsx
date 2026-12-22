@@ -28,14 +28,14 @@ export function VideoUploadFailure({ upload, labels, dataTestId = 'video-upload-
   const { failure } = upload;
   if (!failure) return null;
   return (
-    <Box direction="column" gap={8} dataTestId={dataTestId}>
-      <Box direction="row" gap={6} align="start">
+    <Box direction="column" gap={1} dataTestId={dataTestId}>
+      <Box direction="row" gap={0.75} align="start">
         <Icon name="ErrorOutline" color="danger" size="sm" />
         <Text variant="body" color="danger" dataTestId={`${dataTestId}-message`}>
           {failure.message}
         </Text>
       </Box>
-      <Box direction="row" gap={8}>
+      <Box direction="row" gap={1}>
         {failure.retryable ? (
           <Button variant="outline" size="sm" icon={<Icon name="Refresh" size="sm" />} onClick={upload.retry} dataTestId={`${dataTestId}-retry`}>
             {labels.retry}
