@@ -11,4 +11,10 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - Beside a long label the inline value keeps 80 px, and a long value shortens before the label does.
 - A trigger stays one line: a value or a pill label longer than its room ends in an ellipsis. Menu rows wrap.
 - While the keyboard is up the menu moves above it and its list scrolls; the web has no soft keyboard to make room for.
+- The menu is a `dialog` holding `checkbox` rows, where the web's is a `menu` of `menuitem`, while the trigger still says `aria-haspopup="menu"`.
+- No arrow, Home, End or type-ahead movement between rows. On the web the arrows move and Tab closes the menu.
+- A stacked menu is never narrower than 180 px; the web's takes the trigger's width, even a smaller one.
+- On a device the focus is not given back to the trigger when the menu closes: React Native's `focus()` on a view does nothing unless a feature flag is on.
+- The menu is placed with a percentage translate, so it needs the New Architecture.
+- "Clear" changes size on the first tick: 14 px at weight 500 while disabled, 12 px at 400 once enabled. The web's is 12 px at 400 in both.
 - `data-testid` names the trigger, `-clear`, `-search`, `-no-results`, and on native also `-paper` and `-backdrop`.
