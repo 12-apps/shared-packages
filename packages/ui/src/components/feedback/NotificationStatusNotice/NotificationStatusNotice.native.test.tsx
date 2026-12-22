@@ -80,8 +80,23 @@ describe('NotificationStatusNotice (native)', () => {
     expect(action.style.borderTopWidth).toBe('1px');
     expect(action.style.borderTopColor).toBe(toRgb(alpha(main, MESSAGE_BUTTON.borderAlpha)));
     expect(action.style.marginTop).toBe(`${theme.spacing(MESSAGE_BUTTON.marginTopUnits)}px`);
-    // Capped at the message's width: a long label ends in an ellipsis there.
+    // Capped at the message's width, where a long label breaks into lines.
     expect(action.style.maxWidth).toBe('100%');
+  });
+
+  it('wraps a long action label onto more lines, as the web does, never cutting it', () => {
+    render(
+      <>
+        <NotificationStatusNotice status="disabled" title="x" enableLabel="Ligar notificações neste aparelho" onEnable={vi.fn()} />
+        <NotificationStatusNotice status="blocked" title="y" stepsToggleLabel="Ver como habilitar de novo neste aparelho" steps={STEPS} />
+      </>,
+    );
+    for (const label of ['Ligar notificações neste aparelho', 'Ver como habilitar de novo neste aparelho']) {
+      const text = screen.getByText(label);
+      expect(text).not.toHaveStyle({ whiteSpace: 'nowrap' });
+      expect(text).not.toHaveStyle({ textOverflow: 'ellipsis' });
+      expect(text).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+    }
   });
 
   it('keeps the steps behind a disclosure that says whether it is open, and lists them in order', async () => {

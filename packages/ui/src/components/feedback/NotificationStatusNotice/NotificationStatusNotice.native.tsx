@@ -69,7 +69,8 @@ function useNoticeInk(status: NotificationStatusNoticeProps['status']): NoticeIn
         borderWidth: 1,
         borderColor: alpha(look.palette.main, MESSAGE_BUTTON.borderAlpha),
         // A web button is as wide as its label up to the message's width, then
-        // its label wraps; a native one keeps its label's width unless capped.
+        // its label wraps; a native one keeps its label's width unless capped,
+        // and its `wrapLabel` breaks the label into lines at that cap.
         maxWidth: '100%',
       },
     };
@@ -100,6 +101,7 @@ function EnableAction({ props, testId, noticeInk }: ActionProps<DisabledNoticePr
         onClick={props.onEnable}
         dataTestId={`${testId}-enable`}
         style={noticeInk.buttonEdge}
+        wrapLabel
       >
         {props.enableLabel}
       </Button>
@@ -151,6 +153,7 @@ function BlockedSteps({ props, testId, noticeInk }: ActionProps<BlockedNoticePro
         onClick={() => setOpen((was) => !was)}
         dataTestId={`${testId}-steps-toggle`}
         style={noticeInk.buttonEdge}
+        wrapLabel
       >
         {props.stepsToggleLabel}
       </Button>
