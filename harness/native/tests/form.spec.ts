@@ -180,6 +180,78 @@ test.describe('the form components of the native build', () => {
     });
   }
 
+  // What the web gives each in an inline form, measured on its web build at both widths.
+  const TAKES_A_LINE = ['form-label', 'form-message', 'form-field', 'form-control', 'heading', 'paragraph', 'alert', 'text-align', 'text-truncate', 'text-lines', 'confirm-full'];
+  const SHARES = ['text', 'visually-hidden', 'confirm-action', 'dropdown-menu'];
+  const DRAWS_NOTHING = ['dialog', 'usable-modal', 'stacked-modal', 'top-layer', 'fixed-layer', 'portal'];
+
+  /** The buttons before and after a kind, and the width it is drawn at beside that of its form. */
+  async function lineOf(page: Page, kind: string): Promise<{ broken: boolean; width: number; form: number }> {
+    const [form, before, after] = [
+      await boxOf(page, `kind-${kind}`),
+      await boxOf(page, `kind-${kind}-before`),
+      await boxOf(page, `kind-${kind}-after`),
+    ];
+    const width = await page.getByTestId(`kind-${kind}`).evaluate((el) => {
+      // The form, the row it lays its children in, the line the kind was given, and the kind.
+      const line = el.firstElementChild?.children[1];
+      return (line?.firstElementChild ?? line)?.getBoundingClientRect().width ?? 0;
+    });
+    return { broken: after.y >= before.y + before.height, width, form: form.width };
+  }
+
+  async function openKinds(page: Page, width: number, open?: string): Promise<void> {
+    await page.setViewportSize({ width, height: 700 });
+    await page.goto(`/?view=form-kinds${open ? `&open=${open}` : ''}`);
+    await expect(page.getByTestId('kind-late-toggle')).toBeAttached();
+  }
+
+  for (const width of [320, 390]) {
+    test(`an inline Form gives each kind of child the line the web gives it at ${width}`, async ({ page }) => {
+      await openKinds(page, width);
+      for (const kind of TAKES_A_LINE) {
+        const line = await lineOf(page, kind);
+        expect(line.broken, kind).toBe(true);
+        expect(line.width, kind).toBeCloseTo(line.form, 0);
+      }
+      for (const kind of [...SHARES, ...DRAWS_NOTHING, 'inline-confirm']) expect((await lineOf(page, kind)).broken, kind).toBe(false);
+    });
+
+    test(`an overlay opened in an inline Form moves nothing in it at ${width}`, async ({ page }) => {
+      for (const kind of DRAWS_NOTHING) {
+        await openKinds(page, width, kind);
+        await expect(page.getByText('Aberto'), kind).toBeVisible();
+        expect((await lineOf(page, kind)).broken, kind).toBe(false);
+      }
+      for (const [kind, words] of [['confirm-action', 'Remover o item?'], ['dropdown-menu', 'Transferir']] as const) {
+        await openKinds(page, width);
+        await page.getByTestId(`kind-${kind}-trigger`).click();
+        await expect(page.getByText(words)).toBeVisible();
+        expect((await lineOf(page, kind)).broken, kind).toBe(false);
+      }
+      await openKinds(page, width, 'inline-confirm');
+      const confirm = await lineOf(page, 'inline-confirm');
+      expect(confirm.broken).toBe(true);
+      expect(confirm.width).toBeCloseTo(confirm.form, 0);
+    });
+
+    test(`a caller's component takes a line of an inline Form only while it draws something at ${width}`, async ({ page }) => {
+      await openKinds(page, width);
+      const broken = async (): Promise<boolean> => (await lineOf(page, 'late')).broken;
+      const closed = (await boxOf(page, 'kind-late')).height;
+      await expect.poll(broken).toBe(false);
+      for (let turn = 0; turn < 2; turn += 1) {
+        await page.getByTestId('kind-late-toggle').click();
+        await expect.poll(broken).toBe(true);
+        const line = await lineOf(page, 'late');
+        expect(line.width).toBeCloseTo(line.form, 0);
+        await page.getByTestId('kind-late-toggle').click();
+        await expect.poll(broken).toBe(false);
+        expect((await boxOf(page, 'kind-late')).height).toBeCloseTo(closed, 0);
+      }
+    });
+  }
+
   test('Input insets its value by the same total the web pads it', async ({ page }) => {
     await openGallery(page);
     // The web draws the outline on a sibling fieldset, so MUI's padding is the

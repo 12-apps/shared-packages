@@ -6,6 +6,7 @@ import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
 import { CameraSection } from './CameraSections';
+import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
@@ -20,7 +21,8 @@ function queryParam(name: string): string | null {
  * asks for one (a spec shoots the gallery in both). `?view=overlays` renders
  * the overlay sections alone, so a viewport-sized shot holds them, and
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
- * the camera. The toast container is written in the root view, beside the
+ * the camera. `?view=form-kinds` renders the children of an inline form one by
+ * one, `&open=dialog` with that overlay open. The toast container is written in the root view, beside the
  * `Screen`, as an app writes it.
  */
 export function App(): React.JSX.Element {
@@ -39,6 +41,8 @@ export function App(): React.JSX.Element {
               </Stack>
             ) : queryParam('view') === 'camera' ? (
               <CameraSection />
+            ) : queryParam('view') === 'form-kinds' ? (
+              <FormKinds open={queryParam('open')} />
             ) : (
               <Gallery />
             )}
