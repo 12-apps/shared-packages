@@ -5,52 +5,38 @@ import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { absoluteInk, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
+import {
+  ACCENT_ALPHA,
+  CHECK_MARK,
+  CHEVRON,
+  CHIP,
+  EMPTY,
+  FOOTER,
+  LIST,
+  MARK,
+  METRICS,
+  PANEL_HEAD,
+  PANEL_SHADOW,
+  PINNED,
+  ROW,
+  SECTION_HEAD,
+  SHEET,
+  SKELETON,
+  TRIGGER,
+  TRIGGER_CHEVRON,
+  TRIGGER_CLEAR,
+  TRIGGER_COUNT,
+} from './CategorySelect.metrics';
 
-/**
- * The prototype's METRICS, verbatim, in the design's px.
- *
- * Every number here is lifted from the approved design and is intentionally
- * not derived from `theme.spacing`: the design is specified on a half-pixel
- * type scale (13.5px rows, 1.5px checkbox borders) that an 8px spacing grid
- * cannot express without rounding the look away. Each is drawn through
- * `rem()` (the theme's type scale) where it is read, so it follows a density
- * mode exactly — `sheetBreakpoint` excepted, which is a media-query width.
- *
- * The trigger's CORNER and HEIGHT are the other exception: it is a field, so it
- * takes the theme's field radius and field height (`tokens/field-radius`,
- * `tokens/field-height`) and lines up with the inputs and filter pills beside it.
- *
- * COLOURS are the deliberate exception — they come from the theme, because a
- * tenant can white-label the palette (a hard-coded indigo would survive the
- * rebrand and the rest of the screen would not) and because the library ships a
- * dark mode. On the default light indigo theme the tokens below resolve to the
- * prototype's own values.
- */
-export const METRICS = {
-  panelWidthPx: 340,
-  panelRadiusPx: 14,
-  listMaxHeightPx: 290,
-  sheetListMaxHeightPx: 340,
-  rowHeightPx: 36,
-  sheetRowHeightPx: 42,
-  rowRadiusPx: 8,
-  boxSizePx: 18,
-  chevronButtonPx: 22,
-  /** Extra left padding per level of nesting. */
-  rowIndentStepPx: 14,
-  footerButtonPx: 32,
-  sheetFooterButtonPx: 38,
-  /** Below this width the panel becomes a bottom sheet. */
-  sheetBreakpoint: 480,
-} as const;
+// Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
 /** Accent family, derived so a white-labelled palette carries through. */
 const accent = (theme: Theme) => ({
   main: theme.palette.primary.main,
   ink: theme.palette.primary.dark,
-  soft: alpha(theme.palette.primary.main, 0.08),
-  edge: alpha(theme.palette.primary.main, 0.28),
-  ring: alpha(theme.palette.primary.main, 0.15),
+  soft: alpha(theme.palette.primary.main, ACCENT_ALPHA.soft),
+  edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
+  ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),
 });
 
 /** The closed control. `selected` swaps it to the accent-tinted "has filter" skin. */
@@ -59,67 +45,77 @@ export const triggerSx = (theme: Theme, selected: boolean, open: boolean): CSSOb
   return {
     display: 'flex',
     alignItems: 'center',
-    gap: rem(theme, 8),
+    gap: rem(theme, TRIGGER.gap),
     height: fieldHeight(theme),
-    padding: rems(theme, 0, 10, 0, 12),
+    padding: rems(theme, 0, TRIGGER.paddingEnd, 0, TRIGGER.paddingStart),
     borderRadius: fieldRadiusPx(theme),
     border: `1px solid ${open || selected ? brand.edge : fieldEdge(theme)}`,
     background: selected ? brand.soft : theme.palette.background.paper,
     color: selected ? brand.ink : theme.palette.text.primary,
     font: 'inherit',
-    fontSize: rem(theme, 13),
+    fontSize: rem(theme, TRIGGER.fontSize),
     cursor: 'pointer',
     maxWidth: '100%',
     transition: 'border-color .12s, box-shadow .12s',
-    boxShadow: open ? `0 0 0 ${rem(theme, 3)} ${brand.ring}` : 'none',
+    boxShadow: open ? `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${brand.ring}` : 'none',
     '&:hover': { borderColor: open || selected ? brand.edge : theme.palette.text.disabled },
     '&:focus-visible': {
       outline: 'none',
       borderColor: brand.main,
-      boxShadow: `0 0 0 ${rem(theme, 3)} ${alpha(brand.main, 0.18)}`,
+      boxShadow: `0 0 0 ${rem(theme, TRIGGER.ringWidth)} ${alpha(brand.main, ACCENT_ALPHA.focusRing)}`,
     },
-    '&:disabled': { opacity: 0.5, cursor: 'default' },
+    '&:disabled': { opacity: TRIGGER.disabledOpacity, cursor: 'default' },
   };
 };
 
 /** The count pill inside the trigger. */
 export const triggerCountSx = (theme: Theme): CSSObject => ({
-  fontWeight: 600,
-  fontSize: rem(theme, 11),
-  lineHeight: 1,
+  fontWeight: TRIGGER_COUNT.fontWeight,
+  fontSize: rem(theme, TRIGGER_COUNT.fontSize),
+  lineHeight: TRIGGER_COUNT.lineHeight,
   background: theme.palette.primary.main,
   color: theme.palette.primary.contrastText,
-  borderRadius: rem(theme, 999),
-  padding: rems(theme, 3, 6),
-  minWidth: rem(theme, 18),
+  borderRadius: rem(theme, TRIGGER_COUNT.radius),
+  padding: rems(theme, TRIGGER_COUNT.paddingY, TRIGGER_COUNT.paddingX),
+  minWidth: rem(theme, TRIGGER_COUNT.minWidth),
   textAlign: 'center',
 });
 
 /** The trigger's inline clear (×) and the chevron. */
 export const triggerClearSx = (theme: Theme): CSSObject => ({
-  width: rem(theme, 20),
-  height: rem(theme, 20),
+  width: rem(theme, TRIGGER_CLEAR.size),
+  height: rem(theme, TRIGGER_CLEAR.size),
   flex: '0 0 auto',
   border: 0,
   background: 'transparent',
-  borderRadius: rem(theme, 5),
+  borderRadius: rem(theme, TRIGGER_CLEAR.radius),
   display: 'grid',
   placeItems: 'center',
   cursor: 'pointer',
   color: 'inherit',
-  opacity: 0.6,
+  opacity: TRIGGER_CLEAR.opacity,
   padding: 0,
-  '&:hover': { background: alpha(absoluteInk(theme).black, 0.08), opacity: 1 },
+  '&:hover': { background: alpha(absoluteInk(theme).black, TRIGGER_CLEAR.hoverInkAlpha), opacity: 1 },
 });
 
 export const triggerChevronSx = (theme: Theme, open: boolean): CSSObject => ({
-  width: rem(theme, 14),
-  height: rem(theme, 14),
+  width: rem(theme, TRIGGER_CHEVRON.size),
+  height: rem(theme, TRIGGER_CHEVRON.size),
   flex: '0 0 auto',
-  opacity: 0.55,
+  opacity: TRIGGER_CHEVRON.opacity,
   transition: 'transform .15s',
-  transform: open ? 'rotate(180deg)' : 'none',
+  transform: open ? `rotate(${TRIGGER_CHEVRON.openRotateDeg}deg)` : 'none',
 });
+
+/** One layer of the panel's shadow per entry of {@link PANEL_SHADOW}. */
+const panelShadow = (theme: Theme): string => {
+  const { near, far } = PANEL_SHADOW;
+  const ink = uiInk(theme).panelShadowInk;
+  return [
+    `${rems(theme, near.x, near.y, near.blur)} ${alpha(ink, near.alpha)}`,
+    `${rems(theme, far.x, far.y, far.blur, far.spread)} ${alpha(ink, far.alpha)}`,
+  ].join(', ');
+};
 
 /** The floating panel. */
 export const panelSx = (theme: Theme): CSSObject => ({
@@ -128,7 +124,7 @@ export const panelSx = (theme: Theme): CSSObject => ({
   background: theme.palette.background.paper,
   border: `1px solid ${theme.palette.divider}`,
   borderRadius: rem(theme, METRICS.panelRadiusPx),
-  boxShadow: `${rems(theme, 0, 1, 2)} ${alpha(uiInk(theme).panelShadowInk, 0.05)}, ${rems(theme, 0, 18, 40, -12)} ${alpha(uiInk(theme).panelShadowInk, 0.28)}`,
+  boxShadow: panelShadow(theme),
   display: 'flex',
   flexDirection: 'column',
   overflow: 'hidden',
@@ -138,49 +134,54 @@ export const panelSx = (theme: Theme): CSSObject => ({
 export const sheetSx = (theme: Theme): CSSObject => ({
   width: '100%',
   maxWidth: 'none',
-  borderRadius: rems(theme, 18, 18, 0, 0),
+  borderRadius: rems(theme, SHEET.radius, SHEET.radius, 0, 0),
   borderBottom: 0,
   position: 'relative',
-  paddingTop: rem(theme, 4),
+  paddingTop: rem(theme, SHEET.paddingTop),
   '&::before': {
     content: '""',
     position: 'absolute',
-    top: rem(theme, 7),
+    top: rem(theme, SHEET.handleTop),
     left: '50%',
     transform: 'translateX(-50%)',
-    width: rem(theme, 36),
-    height: rem(theme, 4),
-    borderRadius: rem(theme, 2),
+    width: rem(theme, SHEET.handleWidth),
+    height: rem(theme, SHEET.handleHeight),
+    borderRadius: rem(theme, SHEET.handleRadius),
     background: theme.palette.divider,
   },
 });
 
 export const panelHeadSx = (theme: Theme, sheet: boolean): CSSObject => ({
-  padding: sheet ? rems(theme, 18, 10, 8) : rems(theme, 10, 10, 8),
+  padding: rems(
+    theme,
+    sheet ? PANEL_HEAD.sheetPaddingTop : PANEL_HEAD.paddingTop,
+    PANEL_HEAD.paddingX,
+    PANEL_HEAD.paddingBottom,
+  ),
   borderBottom: `1px solid ${theme.palette.divider}`,
 });
 
 export const pinnedSx = (theme: Theme): CSSObject => ({
-  padding: rems(theme, 9, 10),
+  padding: rems(theme, PINNED.paddingY, PINNED.paddingX),
   borderBottom: `1px solid ${theme.palette.divider}`,
-  background: alpha(theme.palette.primary.main, 0.03),
+  background: alpha(theme.palette.primary.main, ACCENT_ALPHA.pinnedTray),
 });
 
 export const pinnedLabelSx = (theme: Theme): CSSObject => ({
-  fontWeight: 600,
-  fontSize: rem(theme, 10),
-  lineHeight: 1,
-  letterSpacing: '.08em',
+  fontWeight: PINNED.labelFontWeight,
+  fontSize: rem(theme, PINNED.labelFontSize),
+  lineHeight: PINNED.labelLineHeight,
+  letterSpacing: `${PINNED.labelLetterSpacingEm}em`,
   textTransform: 'uppercase',
   color: theme.palette.text.secondary,
-  marginBottom: rem(theme, 7),
+  marginBottom: rem(theme, PINNED.labelMarginBottom),
 });
 
 export const chipWrapSx = (theme: Theme): CSSObject => ({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: rem(theme, 5),
-  maxHeight: rem(theme, 74),
+  gap: rem(theme, PINNED.chipGap),
+  maxHeight: rem(theme, PINNED.chipsMaxHeight),
   overflow: 'auto',
 });
 
@@ -190,28 +191,28 @@ export const chipSx = (theme: Theme): CSSObject => {
   return {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: rem(theme, 5),
-    fontSize: rem(theme, 12),
+    gap: rem(theme, CHIP.gap),
+    fontSize: rem(theme, CHIP.fontSize),
     background: brand.soft,
     color: brand.ink,
     border: `1px solid ${brand.edge}`,
-    borderRadius: rem(theme, 7),
-    padding: rems(theme, 3, 4, 3, 8),
+    borderRadius: rem(theme, CHIP.radius),
+    padding: rems(theme, CHIP.paddingY, CHIP.paddingEnd, CHIP.paddingY, CHIP.paddingStart),
     '& button': {
       border: 0,
       background: 'transparent',
       color: 'inherit',
       cursor: 'pointer',
       padding: 0,
-      width: rem(theme, 16),
-      height: rem(theme, 16),
-      borderRadius: rem(theme, 4),
+      width: rem(theme, CHIP.removeSize),
+      height: rem(theme, CHIP.removeSize),
+      borderRadius: rem(theme, CHIP.removeRadius),
       display: 'grid',
       placeItems: 'center',
-      opacity: 0.65,
-      fontSize: rem(theme, 13),
-      lineHeight: 1,
-      '&:hover': { background: alpha(theme.palette.primary.main, 0.16), opacity: 1 },
+      opacity: CHIP.removeOpacity,
+      fontSize: rem(theme, CHIP.removeFontSize),
+      lineHeight: CHIP.removeLineHeight,
+      '&:hover': { background: alpha(theme.palette.primary.main, ACCENT_ALPHA.chipRemoveHover), opacity: 1 },
     },
   };
 };
@@ -219,8 +220,8 @@ export const chipSx = (theme: Theme): CSSObject => {
 export const listSx = (theme: Theme, sheet: boolean): CSSObject => ({
   overflow: 'auto',
   maxHeight: rem(theme, sheet ? METRICS.sheetListMaxHeightPx : METRICS.listMaxHeightPx),
-  padding: rems(theme, 6, 6, 8),
-  scrollPadding: rems(theme, 8, 0),
+  padding: rems(theme, LIST.paddingTop, LIST.paddingX, LIST.paddingBottom),
+  scrollPadding: rems(theme, LIST.scrollPaddingY, 0),
   overscrollBehavior: 'contain',
 });
 
@@ -228,8 +229,8 @@ export const listSx = (theme: Theme, sheet: boolean): CSSObject => ({
 export const rowSx = (theme: Theme, active: boolean, sheet: boolean): CSSObject => ({
   display: 'flex',
   alignItems: 'center',
-  gap: rem(theme, 8),
-  padding: rems(theme, 0, 8),
+  gap: rem(theme, ROW.gap),
+  padding: rems(theme, 0, ROW.paddingX),
   height: rem(theme, sheet ? METRICS.sheetRowHeightPx : METRICS.rowHeightPx),
   borderRadius: rem(theme, METRICS.rowRadiusPx),
   cursor: 'pointer',
@@ -239,14 +240,19 @@ export const rowSx = (theme: Theme, active: boolean, sheet: boolean): CSSObject 
   border: 0,
   textAlign: 'left',
   font: 'inherit',
-  background: active ? alpha(theme.palette.primary.main, 0.08) : 'transparent',
-  boxShadow: active ? `inset 0 0 0 ${rem(theme, 1)} ${alpha(theme.palette.primary.main, 0.3)}` : 'none',
+  background: active ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow) : 'transparent',
+  boxShadow: active
+    ? `inset 0 0 0 ${rem(theme, ROW.activeEdgeWidth)} ${alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRowEdge)}`
+    : 'none',
   '&:hover': {
     background: active
-      ? alpha(theme.palette.primary.main, 0.08)
+      ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow)
       : theme.palette.action.hover,
   },
-  '&:focus-visible': { outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`, outlineOffset: rem(theme, 1) },
+  '&:focus-visible': {
+    outline: `${rem(theme, ROW.focusOutlineWidth)} solid ${theme.palette.primary.main}`,
+    outlineOffset: rem(theme, ROW.focusOutlineOffset),
+  },
 });
 
 /**
@@ -266,15 +272,15 @@ export const rowNameSx = (theme: Theme, isCategory: boolean): CSSObject => ({
   whiteSpace: 'nowrap',
   overflow: 'hidden',
   textOverflow: 'ellipsis',
-  fontSize: rem(theme, 13.5),
-  fontWeight: isCategory ? 600 : 450,
+  fontSize: rem(theme, ROW.nameFontSize),
+  fontWeight: isCategory ? ROW.categoryFontWeight : ROW.nameFontWeight,
   color: isCategory ? theme.palette.text.primary : theme.palette.text.secondary,
 });
 
 export const rowMetaSx = (theme: Theme, selected: boolean): CSSObject => ({
-  font: `500 ${rem(theme, 11)}/1 ui-monospace, SFMono-Regular, Menlo, monospace`,
+  font: `${ROW.metaFontWeight} ${rem(theme, ROW.metaFontSize)}/${ROW.metaLineHeight} ui-monospace, SFMono-Regular, Menlo, monospace`,
   color: selected ? theme.palette.primary.main : theme.palette.text.secondary,
-  fontWeight: selected ? 600 : 500,
+  fontWeight: selected ? ROW.selectedMetaFontWeight : ROW.metaFontWeight,
   flex: '0 0 auto',
 });
 
@@ -282,8 +288,8 @@ export const rowMetaSx = (theme: Theme, selected: boolean): CSSObject => ({
 export const markSx = (theme: Theme): CSSObject => ({
   background: uiInk(theme).highlightMark,
   color: 'inherit',
-  borderRadius: rem(theme, 2),
-  padding: rems(theme, 0, 1),
+  borderRadius: rem(theme, MARK.radius),
+  padding: rems(theme, 0, MARK.paddingX),
 });
 
 export const chevronButtonSx = (theme: Theme, open: boolean): CSSObject => ({
@@ -292,14 +298,19 @@ export const chevronButtonSx = (theme: Theme, open: boolean): CSSObject => ({
   flex: '0 0 auto',
   border: 0,
   background: 'transparent',
-  borderRadius: rem(theme, 6),
+  borderRadius: rem(theme, CHEVRON.radius),
   display: 'grid',
   placeItems: 'center',
   cursor: 'pointer',
   color: theme.palette.text.secondary,
   padding: 0,
   '&:hover': { background: theme.palette.action.hover, color: theme.palette.text.primary },
-  '& svg': { width: rem(theme, 12), height: rem(theme, 12), transition: 'transform .15s', transform: open ? 'rotate(90deg)' : 'none' },
+  '& svg': {
+    width: rem(theme, CHEVRON.iconSize),
+    height: rem(theme, CHEVRON.iconSize),
+    transition: 'transform .15s',
+    transform: open ? `rotate(${CHEVRON.openRotateDeg}deg)` : 'none',
+  },
 });
 
 /** The tri-state checkbox: unchecked, checked, or the partial bar. */
@@ -307,21 +318,25 @@ export const checkboxSx = (theme: Theme, state: 'off' | 'partial' | 'on'): CSSOb
   width: rem(theme, METRICS.boxSizePx),
   height: rem(theme, METRICS.boxSizePx),
   flex: '0 0 auto',
-  border: `${rem(theme, 1.5)} solid ${state === 'off' ? theme.palette.divider : theme.palette.primary.main}`,
-  borderRadius: rem(theme, 5),
+  border: `${rem(theme, CHECK_MARK.borderWidth)} solid ${state === 'off' ? theme.palette.divider : theme.palette.primary.main}`,
+  borderRadius: rem(theme, CHECK_MARK.radius),
   background: state === 'off' ? theme.palette.background.paper : theme.palette.primary.main,
   display: 'grid',
   placeItems: 'center',
   transition: 'background .1s, border-color .1s',
-  '& svg': { width: rem(theme, 12), height: rem(theme, 12), color: theme.palette.primary.contrastText },
+  '& svg': {
+    width: rem(theme, CHECK_MARK.iconSize),
+    height: rem(theme, CHECK_MARK.iconSize),
+    color: theme.palette.primary.contrastText,
+  },
 });
 
 /** The partial bar drawn inside a half-selected checkbox. */
 export const checkboxBarSx = (theme: Theme): CSSObject => ({
-  width: rem(theme, 9),
-  height: rem(theme, 2),
+  width: rem(theme, CHECK_MARK.barWidth),
+  height: rem(theme, CHECK_MARK.barHeight),
   background: theme.palette.primary.contrastText,
-  borderRadius: rem(theme, 1),
+  borderRadius: rem(theme, CHECK_MARK.barRadius),
 });
 
 export const radioSx = (theme: Theme, on: boolean): CSSObject => ({
@@ -331,47 +346,51 @@ export const radioSx = (theme: Theme, on: boolean): CSSObject => ({
   borderRadius: '50%',
   background: theme.palette.background.paper,
   border: on
-    ? `${rem(theme, 5.5)} solid ${theme.palette.primary.main}`
-    : `${rem(theme, 1.5)} solid ${theme.palette.divider}`,
+    ? `${rem(theme, CHECK_MARK.radioOnBorderWidth)} solid ${theme.palette.primary.main}`
+    : `${rem(theme, CHECK_MARK.borderWidth)} solid ${theme.palette.divider}`,
   boxSizing: 'border-box',
 });
 
 export const sectionHeadSx = (theme: Theme): CSSObject => ({
-  fontWeight: 600,
-  fontSize: rem(theme, 10),
-  lineHeight: 1,
-  letterSpacing: '.08em',
+  fontWeight: SECTION_HEAD.fontWeight,
+  fontSize: rem(theme, SECTION_HEAD.fontSize),
+  lineHeight: SECTION_HEAD.lineHeight,
+  letterSpacing: `${SECTION_HEAD.letterSpacingEm}em`,
   textTransform: 'uppercase',
   color: theme.palette.text.secondary,
-  padding: rems(theme, 9, 8, 6),
+  padding: rems(theme, SECTION_HEAD.paddingTop, SECTION_HEAD.paddingX, SECTION_HEAD.paddingBottom),
 });
 
 export const footerSx = (theme: Theme): CSSObject => ({
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  gap: rem(theme, 8),
-  padding: rems(theme, 9, 10),
+  gap: rem(theme, FOOTER.gap),
+  padding: rems(theme, FOOTER.paddingY, FOOTER.paddingX),
   borderTop: `1px solid ${theme.palette.divider}`,
   background: theme.palette.action.hover,
 });
 
 export const emptySx = (theme: Theme): CSSObject => ({
-  padding: rems(theme, 26, 18),
+  padding: rems(theme, EMPTY.paddingY, EMPTY.paddingX),
   textAlign: 'center',
   color: theme.palette.text.secondary,
   '& strong': {
     display: 'block',
     color: theme.palette.text.primary,
-    fontSize: rem(theme, 13.5),
-    marginBottom: rem(theme, 4),
+    fontSize: rem(theme, EMPTY.titleFontSize),
+    marginBottom: rem(theme, EMPTY.titleMarginBottom),
   },
-  '& p': { margin: rems(theme, 0, 0, 12), fontSize: rem(theme, 12.5), lineHeight: 1.5 },
+  '& p': {
+    margin: rems(theme, 0, 0, EMPTY.bodyMarginBottom),
+    fontSize: rem(theme, EMPTY.bodyFontSize),
+    lineHeight: EMPTY.bodyLineHeight,
+  },
 });
 
 /** Skeleton row used while the catalogue loads. */
 export const skeletonSx = (theme: Theme): CSSObject => ({
   height: rem(theme, METRICS.rowHeightPx),
-  margin: rems(theme, 4, 6),
+  margin: rems(theme, SKELETON.marginY, SKELETON.marginX),
   borderRadius: rem(theme, METRICS.rowRadiusPx),
 });
