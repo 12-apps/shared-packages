@@ -9,7 +9,7 @@ import {
 } from "../core/types";
 import { readMoney } from "./order-money";
 import { readPayments } from "./order-payment";
-import { centsAt, codeAt, disclosed, hiddenAt, isMasked, listAt, momentAt } from "./order-read";
+import { centsAt, codeAt, disclosed, hiddenAt, listAt, momentAt, withoutMark } from "./order-read";
 
 /**
  * The 99Food adapter's order reader (FUT-7707): the `data` of an `orderNew`
@@ -55,11 +55,12 @@ function readWeight(item: unknown): string | null {
   return weight === null ? null : `${weight} g`;
 }
 
-/** A `remark`, of an item or of the order: a text in the docs' bodies, a list in their field table. */
+/** A `remark`, of an item or of the order: a text in the docs' bodies, a list in their field table. Never with 99Food's mark. */
 function readRemark(source: unknown): string[] {
   const texts = listAt(source, "remark").flatMap((entry) => (typeof entry === "string" && entry.trim() !== "" ? [entry.trim()] : []));
   const text = firstString(source, [["remark"]]);
-  return texts.length > 0 || text === null ? texts : [text];
+  const said = texts.length > 0 || text === null ? texts : [text];
+  return said.map(withoutMark).filter((words) => words !== null);
 }
 
 /** What the kitchen reads on a line: the weight, then the item's `remark`. */
@@ -69,7 +70,7 @@ function readLineNote(item: unknown): string | null {
 }
 
 /** The buyer's note on the whole order, never a line's. */
-const readOrderNote = (order: unknown): string | null => readRemark(order).filter((text) => !isMasked(text)).join(" · ") || null;
+const readOrderNote = (order: unknown): string | null => readRemark(order).join(" · ") || null;
 
 /**
  * One item as one line. `app_item_id` is the store's own id for it, and is

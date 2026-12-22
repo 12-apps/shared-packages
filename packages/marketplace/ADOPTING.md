@@ -895,6 +895,8 @@ host that shows one keeps it on its own order.
 - Null and absent mean the same: the marketplace did not say. Show nothing; a
   null `needCutlery` is not "no cutlery".
 - **`display: false`: no screen, receipt or log shows the code.**
+- No note, of the order or of a line, holds 99Food's mark for hidden data: it is
+  taken out and the buyer's own words stay.
 - `buyer.name` never holds 99Food's mark for hidden data. It is the first name
   alone when the last is hidden, and null when the first is missing too. The
   raw event in `marketplace_inbox_events.payload` stays as 99Food sent it: never

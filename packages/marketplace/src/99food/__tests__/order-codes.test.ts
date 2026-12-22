@@ -49,7 +49,7 @@ describe("the note on the whole order", () => {
     }
   });
 
-  it.each([undefined, null, "", "  ", [], ["", " "], [null, {}], {}, "Privacy  Protection"])("[guard] %j is no note", (remark) => {
+  it.each([undefined, null, "", "  ", [], ["", " "], [null, {}], {}])("[guard] %j is no note", (remark) => {
     expect(must(storeDelivery({ remark })).note).toBeNull();
   });
 
@@ -60,10 +60,58 @@ describe("the note on the whole order", () => {
   });
 });
 
+describe("99Food's mark in a remark", () => {
+  /** The same `remark` on the order and on its one line. */
+  function notesOf(remark: unknown) {
+    const order = must(storeDelivery({ remark, order_items: [{ app_item_id: "A", name: "A", amount: 1, sku_price: 100, remark }] }));
+    return { order: order.note, line: order.lines[0]?.note };
+  }
+
+  it.each([
+    "privacy protection",
+    " Privacy\u00a0 PROTECTION. ",
+    "(privacy protection)",
+    "privacy protection, PrivacyProtection",
+    ["privacy protection"],
+    ["Privacy Protection", " "],
+  ])("[guard] %j alone is no note, on the order or on a line", (remark) => {
+    expect(notesOf(remark)).toEqual({ order: null, line: null });
+  });
+
+  it.each([
+    ["sem cebola privacy protection", "sem cebola"],
+    ["sem cebola. PRIVACY  PROTECTION", "sem cebola"],
+    ["Privacy\tProtection - sem cebola!", "sem cebola!"],
+    ["sem sal, privacyprotection, sem cebola", "sem sal, sem cebola"],
+    ["sem sal - (Privacy Protection) sem cebola", "sem sal - sem cebola"],
+    ["sem privacy protection privacy protection cebola", "sem cebola"],
+    ["sem sal, privacy privacy protection protection", "sem sal"],
+    ["sem sal\nprivacy protection\nsem cebola", "sem sal\nsem cebola"],
+    ["- 1/2 sem cebola (alergia) privacy protection", "- 1/2 sem cebola (alergia)"],
+    [["sem sal", "Privacy Protection", "sem cebola; privacy protection"], "sem sal · sem cebola"],
+  ])("[guard] beside a real note, %j, only the mark goes, on the order and on a line", (remark, note) => {
+    expect(notesOf(remark)).toEqual({ order: note, line: note });
+  });
+
+  it("[guard] a weighed line keeps its weight when its remark is the mark alone", () => {
+    const item = { app_item_id: "A", name: "A", amount: 1, sku_price: 100, sales_type: "Weight", weight: 350, remark: "privacy protection" };
+    expect(must(storeDelivery({ order_items: [item] })).lines[0]?.note).toBe("350 g");
+  });
+
+  it.each(["política de privacidade - ok ...", "privacy, please", "data protection"])("[guard] a note without it, %j, is untouched", (remark) => {
+    expect(notesOf(remark)).toEqual({ order: remark, line: remark });
+  });
+});
+
 describe("the locator", () => {
   it("[guard] is the store's courier's, its leading zeros kept", () => {
     expect(must(storeDelivery()).locator).toBe("00000003");
-    expect(must(storeDelivery({ delivery_type: undefined })).locator).toBe("00000003");
+  });
+
+  it.each([undefined, null, 7, "1"])("[guard] with a delivery_type of %j nobody says who carries the order: the locator is kept", (delivery_type) => {
+    const order = must(storeDelivery({ delivery_type }));
+    expect(order.deliveredBy).toBeNull();
+    expect(order.locator).toBe("00000003");
   });
 
   it.each([undefined, null, "", "  ", "privacy protection"])("[guard] %j is no locator", (locator) => {
@@ -89,6 +137,12 @@ describe("the hand-over code", () => {
     // The store delivery's example does carry a `handover_code`.
     expect(must(storeDelivery()).handoverCode).toBeNull();
     expect(must(pickup({ handover_code: "0002" })).handoverCode).toBeNull();
+  });
+
+  it.each([undefined, null, 7, "1"])("[guard] is null with a delivery_type of %j: nobody says 99Food carries the order", (delivery_type) => {
+    const order = must(platformDelivery({ delivery_type, handover_code: "0002" }));
+    expect(order.deliveredBy).toBeNull();
+    expect(order.handoverCode).toBeNull();
   });
 });
 
@@ -130,8 +184,8 @@ describe("the hidden name", () => {
 });
 
 describe("the subsidy split", () => {
-  // Listed item types, and one in no page of the docs.
-  it.each([1, 2, 10, 11, 77, undefined])("[guard] is read from the amounts, whatever promo_type is: %s", (promo_type) => {
+  // Every type the docs list on the items or the order, and one in no page of theirs.
+  it.each([1, 2, 4, 10, 11, 34, 100, 101, 77, undefined])("[guard] is read from the amounts, whatever promo_type is: %s", (promo_type) => {
     const discountsOf = (shop_subside_price: number) =>
       must(storeDelivery({ price: { order_price: 5000, items_discount: 1000 }, promotions: [{ promo_type, promo_discount: 1000, shop_subside_price }] })).discounts;
     expect(discountsOf(400)).toEqual([{ cents: 400, sponsor: "MERCHANT" }, { cents: 600, sponsor: "MARKETPLACE" }]);
