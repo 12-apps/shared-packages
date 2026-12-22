@@ -3,6 +3,7 @@ import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 
 import type { BoxButtonProps } from './BoxButton.types.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 import { FormSubmitContext } from '../BoxForm/BoxForm.submit.native';
 
@@ -45,3 +46,4 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
 });
 
 BoxButton.displayName = 'BoxButton';
+(BoxButton as RowReadable).rowReadable = true;

@@ -205,7 +205,7 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
  * `androidElevation`, on Android only and only when the caller sets it: a
  * `zIndex` box that names none gets no new shadow and no new order.
  */
-const elevationOf = (elevation: number | undefined): ViewStyle | null =>
+export const elevationOf = (elevation: number | undefined): ViewStyle | null =>
   elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
 
 /**

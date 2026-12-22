@@ -3,6 +3,7 @@ import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
 import type { BoxImageProps } from './BoxImage.types.native';
 import { isDecorative, NATIVE_RESIZE_MODE } from '../../data-display/Image/Image.metrics';
+import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 
 /** What the picture tells a screen reader: its `alt`, nothing when `alt` is empty, and React Native's own silence with none. */
@@ -33,3 +34,4 @@ export const BoxImage = React.forwardRef<React.ComponentRef<typeof Image>, BoxIm
 );
 
 BoxImage.displayName = 'BoxImage';
+(BoxImage as RowReadable).rowReadable = true;
