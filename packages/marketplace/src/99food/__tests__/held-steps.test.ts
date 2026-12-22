@@ -6,7 +6,7 @@ import type { OutboundJobPayload } from "../../core/outbound-queue";
 import { TENANT, type Harness } from "../../__tests__/harness";
 import { drainQueue } from "../../__tests__/waiting-queue";
 import { EXPIRED, answer, tokenAnswer } from "./open-platform";
-import { LAST, MINUTE, accepted, food, runConfirm, runStep, steps, wait } from "./order-calls";
+import { LAST, MINUTE, accepted, event, food, runConfirm, runStep, steps, wait } from "./order-calls";
 
 /* eslint-disable test-flakiness/no-test-isolation --
    Every case builds its OWN harness and its own 99Food inside the case: the
@@ -181,6 +181,21 @@ describe("a held step", () => {
     expect(await sweep(h)).toEqual([]);
     expect(steps(h)).toEqual([]);
     expect(http.calls()).toEqual([]);
+  });
+
+  it("[N5] 99Food finishes the order while the hand-over is held: the event is followed, and nothing is told after the confirm", async () => {
+    const http = food();
+    const { h, orderId } = await accepted(http, "store");
+    await runStep(h, orderId, "READY", LAST);
+    await runStep(h, orderId, "HANDED_OVER", LAST);
+
+    expect(await event(h, "orderFinish")).toEqual({ kind: "moved", orderId, lifecycle: "CONCLUDED" });
+
+    expect(h.lifecycleCalls).toHaveLength(1);
+    expect(steps(h)).toEqual(["CONCLUDED NOTED"]);
+    await runConfirm(h, orderId);
+    expect(await sweep(h)).toEqual([]);
+    expect(http.calls()).toEqual(["confirm"]);
   });
 
   it("[N5] the store cancels while the confirm is in flight, and 99Food refuses the cancellation: the step is told then", async () => {

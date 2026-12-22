@@ -2,6 +2,7 @@ import type { MarketplaceAdapter } from "./adapter";
 import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, stepPayload, type OutboundJobPayload } from "./outbound-queue";
 import type { EngineContext } from "./ports";
 import { insertStatusRow, statusTable, type StatusRowStep, type StatusTable } from "./status-store";
+import type { MarketplaceLifecycle } from "./types";
 
 /**
  * The steps that wait for the store's confirm (FUT-5673, FUT-7708), for a
@@ -18,6 +19,9 @@ import { insertStatusRow, statusTable, type StatusRowStep, type StatusTable } fr
  *   predicated on the held one, and the step is queued once under it;
  * - the confirm failed, or the order ended: the row is dropped;
  * - still owed, or a cancellation request stands: left held.
+ *
+ * The marketplace may also announce the step itself while it is held: that is
+ * news, never an echo of ours, and {@link dropAnnounced} lets the claim go.
  *
  * It runs after every confirm stamp, right after a step is held (the confirm
  * may have been stamped in between), and from the outbound sweep, which covers
@@ -147,11 +151,27 @@ export async function settleHeldSteps(ctx: EngineContext, order: HeldOrder): Pro
   try {
     return await settle(ctx, order);
   } catch (error) {
-    ctx.ports.logger.warn(
-      `${MARKETPLACE_OUTBOUND_JOB}: the steps held for order ${order.orderId} were not settled; the outbound sweep will: ` +
-        (error instanceof Error ? error.message : String(error)),
-    );
+    ctx.ports.logger.error(`${MARKETPLACE_OUTBOUND_JOB}: the steps held for order ${order.orderId} were not settled; the outbound sweep will`, error);
     return 0;
+  }
+}
+
+/** The held steps a marketplace's own word overtakes: a CONCLUDED ends every one, the courier's too. */
+const OVERTAKEN: Record<MarketplaceLifecycle, readonly StatusRowStep[] | "all"> = {
+  DISPATCHED: ["READY", "DISPATCHED"],
+  COLLECTED: ["READY", "DISPATCHED", "HANDED_OVER"],
+  CONCLUDED: "all",
+};
+
+/**
+ * The marketplace announced where the order is: the held steps it overtakes are
+ * let go, so its note can take the row and the confirm tells none of them.
+ */
+export async function dropAnnounced(ctx: EngineContext, table: StatusTable, order: HeldOrder, lifecycle: MarketplaceLifecycle): Promise<void> {
+  if (!ctx.registry.get(order.provider)?.capabilities.statusAfterConfirm) return;
+  const overtaken = OVERTAKEN[lifecycle];
+  for (const claim of await heldClaims(table, order)) {
+    if (overtaken === "all" || overtaken.includes(claim.step)) await dropClaim(table, { orderId: order.orderId, ...claim });
   }
 }
 
