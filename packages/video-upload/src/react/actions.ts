@@ -4,7 +4,7 @@ import { halt, type Ctl } from './control';
 import { startSend } from './send';
 import { EMPTY } from './view';
 
-export interface Actions {
+interface Actions {
   pick: (file: File) => void;
   retry: () => void;
   abort: () => void;

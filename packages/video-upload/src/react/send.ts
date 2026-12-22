@@ -10,7 +10,7 @@ import { EMPTY, type VideoAsset, type View } from './view';
 /** The check in the browser, the one POST with its progress, and what its answer means. */
 
 /** Show a failure, unless the pick it belongs to is gone. */
-export function fail(ctl: Ctl, run: number, kind: WebFailureKind, again: View['again']): void {
+function fail(ctl: Ctl, run: number, kind: WebFailureKind, again: View['again']): void {
   if (!ctl.mounted.current || ctl.run.current !== run) return;
   const failure = failureOf(kind, ctl.binding.current.messages);
   ctl.setView({ stage: 'failed', fraction: null, asset: null, failure, again: failure.retryable ? again : null });
