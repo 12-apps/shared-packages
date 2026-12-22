@@ -20,9 +20,6 @@ const END = String.raw`(?:km ?)?\d+(?:[.,]\d+)?(?:/\d+(?:[.,]\d+)?)?`;
  */
 const NUMBERS = new RegExp(String.raw`^(?:d[eo] ${END} (?:ao? ${END}|ao fim)|ate (?:o )?${END})(?: \(.*\))?$`);
 
-/** Numbers told as a stretch or a kilometre inside a text: "do km 5", "de 500", "km 5". */
-const STRETCH_WORDS = /(?:^| )(?:d[eo]|ate|km) \d/;
-
 /** Lower case, no accents, single spaces. */
 function plain(text: string): string {
   return text
@@ -42,11 +39,6 @@ function parted(street: string): { name: string; last: string } | null {
   return name === '' ? null : { name, last: plain(street.slice(at + SEPARATOR.length)) };
 }
 
-/** Whether `street` still ends in numbers of a form {@link NUMBERS} does not read ("Avenida Um - entre 500 e 600"). */
-function hasUnreadNumbers(street: string): boolean {
-  return /\d/.test(parted(street)?.last ?? '') || STRETCH_WORDS.test(plain(street));
-}
-
 /** `street` without its trailing numbers, or as it is. */
 function withoutNumbers(street: string): string {
   const parts = parted(street);
@@ -56,14 +48,17 @@ function withoutNumbers(street: string): string {
 /**
  * The street's name, its trailing range cut. Only whole trailing parts that
  * are a range go, so a name with a dash or a number of its own ("Rua 5 -
- * Setor Sul") stays as it is. A stretch goes whole or not at all: after
- * numbers this does not read, the side stays too, because the numbers without
- * their side would name both. Never empty for a street that was not.
+ * Setor Sul") stays as it is. Never empty for a street that was not.
+ *
+ * A stretch goes whole or not at all: numbers left without their side would
+ * name both. So a side with no range read before it is cut only from a text
+ * with no digit. The price is that a numbered name keeps a side of its own
+ * ("Rua 25 de Janeiro - lado par"): its number and a stretch's look alike.
  */
 export function withoutRange(street: string | null): string | null {
   if (street === null) return null;
   const parts = parted(street);
   if (parts === null || !SIDE.test(parts.last)) return withoutNumbers(street);
   const name = withoutNumbers(parts.name);
-  return name === parts.name && hasUnreadNumbers(name) ? street : name;
+  return name === parts.name && /\d/.test(name) ? street : name;
 }

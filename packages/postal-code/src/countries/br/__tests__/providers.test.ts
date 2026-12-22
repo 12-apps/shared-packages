@@ -78,6 +78,33 @@ const UNKNOWN_STRETCHES = [
   'Avenida Um - a partir de 500 - lado par',
   'Rodovia Um, do km 5 ao km 9 - lado par',
   'Rodovia Um km 5 - lado par',
+  'Avenida Um, 500 a 600 - lado par',
+  'Avenida Um 500 a 600 - lado par',
+  'Avenida Um (de 5 a 9) - lado par',
+  'Avenida Um, de nº 5 a 9 - lado par',
+  'Rodovia BR-101, km5 a km9 - lado par',
+  'Avenida Um - 500 a 600 - Centro - lado par',
+  // A number that is the name's own reads the same as one of a stretch.
+  'Rua 25 de Janeiro - lado par',
+  'Rodovia BR-101 - lado par',
+];
+
+/** Streets with digits in any shape, none of them a range the cut reads. */
+const NUMBERED_PREFIXES = [
+  'Rua 5',
+  'Rua 25 de Janeiro',
+  'Rua C-137',
+  'Rodovia BR-101',
+  'Rodovia Um km5',
+  'Rodovia Um, km 139/140',
+  'Avenida Um, nº 5',
+  'Avenida Um 5-9',
+  'Avenida Um (5 a 9)',
+  'Avenida Um [de 5 a 9]',
+  'Avenida Um: 1.500 e 1.600',
+  'Avenida Um - 5º ao 9º',
+  'Avenida Um - 5 - Centro',
+  'Avenida Um - Jardim (Fase 2)',
 ];
 
 const WHOLE_NAMES = [
@@ -127,10 +154,18 @@ describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) 
     expect(await streetOf(street)).toBe(name);
   });
 
-  it('cuts a side alone after a name with a number', async () => {
-    expect(await streetOf('Rua 25 de Janeiro - lado par')).toBe('Rua 25 de Janeiro');
-    expect(await streetOf('Rodovia BR-101 - lado par')).toBe('Rodovia BR-101');
-    expect(await streetOf('Rua 5 - Setor Sul - lado par')).toBe('Rua 5 - Setor Sul');
+  it('cuts a side alone after a name with no number', async () => {
+    expect(await streetOf('Avenida Um - lado par')).toBe('Avenida Um');
+    expect(await streetOf('Rua Um - Setor Sul - lado ímpar')).toBe('Rua Um - Setor Sul');
+  });
+
+  it.each(NUMBERED_PREFIXES)('answers "%s" bare after a range it reads, and as it came after a side alone', async (prefix) => {
+    for (const side of ['', ' - lado par', ' - lado ímpar', ' - LADO IMPAR']) {
+      expect(await streetOf(`${prefix}${side}`)).toBe(`${prefix}${side}`);
+      for (const range of ['de 1 a 99', 'até 610/611', 'do km 47,001 ao fim']) {
+        expect(await streetOf(`${prefix} - ${range}${side}`)).toBe(prefix);
+      }
+    }
   });
 
   it.each(UNKNOWN_STRETCHES)('leaves "%s" whole, never without its side alone', async (street) => {
