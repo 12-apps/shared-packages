@@ -1459,10 +1459,11 @@ interface LoadingProps {
   hideClose?: boolean;
   noActions?: boolean;
   disableFocusTrap?: boolean;
+  untrappedCover?: boolean;
 }
 
 /** A panel whose loading the story turns on and off, under a second panel it can bring up. */
-const Loading = ({ opensLoading = true, hideClose = true, noActions, disableFocusTrap }: LoadingProps) => {
+const Loading = ({ opensLoading = true, hideClose = true, noActions, disableFocusTrap, untrappedCover }: LoadingProps) => {
   const [open, setOpen] = React.useState(false);
   const [covered, setCovered] = React.useState(false);
   const [loading, setLoading] = React.useState(opensLoading);
@@ -1500,7 +1501,13 @@ const Loading = ({ opensLoading = true, hideClose = true, noActions, disableFocu
           <input aria-label="Note" />
         </StackedModalContent>
       </StackedModal>
-      <StackedModal open={covered} onClose={() => setCovered(false)} navigationTitle="Cover" modalId="loading-cover">
+      <StackedModal
+        disableFocusTrap={untrappedCover}
+        open={covered}
+        onClose={() => setCovered(false)}
+        navigationTitle="Cover"
+        modalId="loading-cover"
+      >
         <StackedModalContent>
           <Typography>Over the loading panel</Typography>
         </StackedModalContent>
@@ -1644,6 +1651,43 @@ export const LoadingPanelBackOnTopSavesNothing: Story = {
     await afterTheSlide();
     await holdsTheFocus(dialog, 'Loading');
     await expect(saved).toHaveBeenCalledTimes(0);
+  },
+};
+
+export const LoadingLeavesAFieldInALayerAbove: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  render: () => <Loading opensLoading={false} disableFocusTrap />,
+  play: async () => {
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    const above = document.body.appendChild(document.createElement('input'));
+    try {
+      above.focus();
+      await startLoading(dialog);
+      await afterTheSlide();
+      await waitFor(() => expect(above).toHaveFocus());
+    } finally {
+      above.remove();
+    }
+  },
+};
+
+export const LoadingCoveredPanelTakesNoFocus: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it (NATIVE-NOTES).
+  tags: ['native-skip'],
+  render: () => <Loading opensLoading={false} untrappedCover />,
+  play: async () => {
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    loads.dispatchEvent(new Event(COVER));
+    await within(document.body).findByRole('dialog', { name: 'Cover' });
+    await afterTheSlide();
+    (document.activeElement as HTMLElement).blur();
+    await waitFor(() => expect(document.body).toHaveFocus());
+    await startLoading(dialog);
+    await afterTheSlide();
+    await waitFor(() => expect(document.body).toHaveFocus());
   },
 };
 
