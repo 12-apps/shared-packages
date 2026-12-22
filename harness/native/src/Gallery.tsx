@@ -11,6 +11,7 @@ import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
@@ -189,6 +190,7 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <StatCardSection />
       <ChartSection />
+      <ResizeAndScrollSection />
       <ShareBarSection />
       <InputSection />
       <SelectSection />
