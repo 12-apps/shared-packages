@@ -1036,6 +1036,14 @@
       "types": "./dist/types/components/media/QrCamera/index.d.ts",
       "default": "./dist/media/QrCamera.js"
     },
+    "./media/VideoEmbed": {
+      "react-native": {
+        "types": "./dist/types-native/components/media/VideoEmbed/index.native.d.ts",
+        "default": "./dist/native/media/VideoEmbed.js"
+      },
+      "types": "./dist/types/components/media/VideoEmbed/index.d.ts",
+      "default": "./dist/media/VideoEmbed.js"
+    },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",
       "default": "./dist/_internal/icons/glyphs/*.js"
@@ -1115,7 +1123,8 @@
     "react-native-svg": ">=15.0.0",
     "react-native-safe-area-context": ">=5.0.0",
     "zod": ">=4.0.0",
-    "expo-camera": ">=57.0.0"
+    "expo-camera": ">=57.0.0",
+    "react-native-webview": ">=13.3.0"
   },
   "dependencies": {
     "@12-apps/forms-core": "workspace:*",
@@ -1171,6 +1180,7 @@
     "react-native-safe-area-context": "5.7.0",
     "react-native-svg": "15.15.5",
     "react-native-web": "0.20.0",
+    "react-native-webview": "13.16.1",
     "react-router-dom": "^7.1.1",
     "start-server-and-test": "^2.1.2",
     "storybook": "^9.1.10",
@@ -1221,6 +1231,9 @@
       "optional": true
     },
     "expo-camera": {
+      "optional": true
+    },
+    "react-native-webview": {
       "optional": true
     }
   }
