@@ -16,3 +16,21 @@ export {
   type TenantNetworkServerConfig,
   type TenantNetworkTree,
 } from './server';
+export {
+  TENANT_PLACE_HOOKS,
+  TenantPlaceError,
+  createTenantPlaces,
+  type TenantPlaceCreate,
+  type TenantPlaceErrorCode,
+  type TenantPlaceHooks,
+  type TenantPlaces,
+  type TenantPlacesOptions,
+} from './places';
+export {
+  TENANT_PLACE_KINDS,
+  TENANT_PLACES_PORT_METHODS,
+  type TenantPlace,
+  type TenantPlaceDraft,
+  type TenantPlaceKind,
+  type TenantPlacesPort,
+} from '../port';
