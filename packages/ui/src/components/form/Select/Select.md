@@ -97,6 +97,9 @@ import { MenuSelect } from '@12-apps/ui/form/Select';
 Use it on a page with a load budget when the list is short or ordered (days,
 languages). Anywhere else, `Select` is the default.
 
+Under Metro `@12-apps/ui/form/MenuSelect` is the native `Select`, which has no
+search box to leave out.
+
 ## Visual Variants
 
 ### Default
