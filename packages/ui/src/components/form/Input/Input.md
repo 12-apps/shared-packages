@@ -144,6 +144,8 @@ import { Input } from '@12-apps/ui/form/Input/outlined';
 
 **What stays the same:** `__tests__/outlined-entry.test.tsx` renders both entries from the same props and compares the DOM. `__tests__/outlined-reachability.test.ts` fails if `FilledInput` or MUI's `Input` becomes reachable from this entry or from `CepField`.
 
+**On React Native** the same subpath resolves to the native `Input` with the same three variants, and `onChange` answers `event.target.value` there too. What it leaves out is in `outlined/NATIVE-NOTES.md`.
+
 **Reachable only through this subpath.** The entry is not re-exported from `form/Input` or from the `form` barrel, where a second `Input` would collide.
 
 ## Accessibility
