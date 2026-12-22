@@ -13,6 +13,7 @@ import * as React from 'react';
 export function ChoiceRowPieces(): React.JSX.Element {
   const [long, setLong] = React.useState(false);
   const [offer, setOffer] = React.useState(false);
+  const [sending, setSending] = React.useState(false);
   return (
     <Box gap={2} testID="choice-pieces">
       <ChoiceRow label="Receipt" maxWidth={480} dataTestId="choice-short">
@@ -57,6 +58,35 @@ export function ChoiceRowPieces(): React.JSX.Element {
             <Text>Trabalho agora</Text>
           </RowButton>
         </ChoiceRow>
+      </Box>
+      <Box maxWidth={320}>
+        <ChoiceRow dataTestId="choice-full">
+          <Button fullWidth testID="choice-full-a">Print</Button>
+          <Button fullWidth variant="outline" testID="choice-full-b">Send</Button>
+        </ChoiceRow>
+      </Box>
+      <Box maxWidth={320}>
+        <ChoiceRow dataTestId="choice-full-long">
+          <Button fullWidth testID="choice-full-long-a">Print the customer copy</Button>
+          <Button fullWidth variant="outline" testID="choice-full-long-b">Send</Button>
+        </ChoiceRow>
+      </Box>
+      <Box maxWidth={320}>
+        <ChoiceRow dataTestId="choice-progress">
+          <Button progress={{ fraction: sending ? 0.5 : null, label: sending ? 'Sending the photo, about 5 s' : 'Sending' }} testID="choice-progress-a">
+            Publish
+          </Button>
+          <Button variant="outline" onPress={() => setSending((was) => !was)} testID="choice-progress-b">Back</Button>
+        </ChoiceRow>
+      </Box>
+      <Box direction="row" gap={1} maxWidth={480} testID="choice-beside-room">
+        <Box flex={1}>
+          <ChoiceRow dataTestId="choice-beside">
+            <Button testID="choice-beside-a">Print</Button>
+            <Button variant="outline" testID="choice-beside-b">Send it later</Button>
+          </ChoiceRow>
+        </Box>
+        <Button fullWidth testID="choice-beside-next">Continue</Button>
       </Box>
       <ChoiceRow maxWidth={480} dataTestId="choice-one">
         <Button testID="choice-one-a">Continue</Button>

@@ -66,7 +66,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect(wrapped.cut).toBe(false);
 
       // No sideways scroll comes from the rows: each ends inside the window.
-      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-cards', 'choice-edge-buttons', 'choice-edge-cards', 'choice-one', 'choice-three']) {
+      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-cards', 'choice-edge-buttons', 'choice-edge-cards', 'choice-full', 'choice-full-long', 'choice-progress', 'choice-one', 'choice-three']) {
         expect((await rect(page, id)).right).toBeLessThanOrEqual(width);
       }
       await page.getByTestId('choice-pieces').screenshot({ path: `${SHOTS}/native-choice-row-${width}-${mode}.png` });
@@ -112,6 +112,63 @@ test('a larger system font stacks a pair that no longer fits', async ({ page }) 
   expect(await labelOf(page, 'choice-changed-a', 'Again')).toEqual({ lines: 1, cut: false });
   await page.getByTestId('choice-changed').screenshot({ path: `${SHOTS}/native-choice-row-large-font.png` });
 });
+
+/** What the option's hidden copy measures, and what the option itself is on one line, as the browser lays it out. */
+const naturalWidths = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((option: HTMLElement) => {
+    const copy = option.nextElementSibling?.firstElementChild?.firstElementChild as HTMLElement;
+    const held = option.style.cssText;
+    option.style.cssText = `${held}; width: max-content; flex-grow: 0; align-self: flex-start;`;
+    const own = option.getBoundingClientRect().width;
+    option.style.cssText = held;
+    return { copy: copy.getBoundingClientRect().width, own };
+  });
+
+for (const width of [320, 1280] as const) {
+  test(`fullWidth options fill their columns, or their rows, at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect.poll(() => layoutOf(page, 'choice-full')).toBe('beside');
+    await expect.poll(() => layoutOf(page, 'choice-full-long')).toBe('stacked');
+    for (const id of ['choice-full-a', 'choice-full-b', 'choice-full-long-a', 'choice-full-long-b']) {
+      const { copy, own } = await naturalWidths(page, id);
+      expect(copy).toBeCloseTo(own, 1);
+    }
+  });
+
+  test(`an option that shows progress is measured by its words at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const option = page.getByTestId('choice-progress-a');
+    for (const [words, layout] of [
+      ['Sending', 'beside'],
+      ['Sending the photo, about 5 s', 'stacked'],
+      ['Sending', 'beside'],
+    ] as const) {
+      await expect(option).toHaveText(words);
+      await expect.poll(() => layoutOf(page, 'choice-progress')).toBe(layout);
+      const { copy, own } = await naturalWidths(page, 'choice-progress-a');
+      expect(copy).toBeCloseTo(own, 1);
+      expect(await labelOf(page, 'choice-progress-a', words)).toEqual({ lines: 1, cut: false });
+      // Found once by test id, and read once.
+      await expect(page.getByTestId('choice-progress-a-progress-label')).toHaveCount(1);
+      await expect(page.getByRole('button', { name: words, exact: true })).toHaveCount(1);
+      expect((await page.getByTestId('choice-progress').ariaSnapshot()).split(words)).toHaveLength(2);
+      await page.getByTestId('choice-progress-b').click();
+    }
+  });
+
+  test(`a ChoiceRow beside a fullWidth button shares their row at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect.poll(() => layoutOf(page, 'choice-beside')).toBe(width === 320 ? 'stacked' : 'beside');
+    const [room, row, next] = [await rect(page, 'choice-beside-room'), await rect(page, 'choice-beside'), await rect(page, 'choice-beside-next')];
+    // The button keeps its label's width, the row has the rest, and nothing leaves the room.
+    expect(row.right + 8).toBeCloseTo(next.left, 0);
+    expect(next.right).toBeCloseTo(room.right, 0);
+    expect(await labelOf(page, 'choice-beside-next', 'Continue')).toEqual({ lines: 1, cut: false });
+  });
+}
 
 /**
  * The pair at one row width, once its layout events have landed: every
