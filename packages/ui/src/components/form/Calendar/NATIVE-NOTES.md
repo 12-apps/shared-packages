@@ -8,7 +8,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - Month, weekday and day names come from `Intl`, with the options other ported components already use. The web lanes run them on a browser's `Intl`; Hermes' own output has not been read on a device.
 - The tab stop, the arrow keys and the roles `grid`, `gridcell` and `columnheader` reach the web build of this file (React Native Web) and a hardware keyboard there. React Native core sends no key events to a view and has no `gridcell`: on a phone each day is announced by its full date, with its selected and disabled states.
 - A month or year that cannot be picked is skipped by the arrow keys of the pick grids: React Native Web makes it a disabled button, which cannot take focus. The web's stop on it.
-- A day is 44 tall, never under it, but seven columns do not reach 44 across below a 308 wide month: about 39 on a 320 screen. The web's day is 40 at most.
+- A day is 44 tall at every width, and 44 across from a 308 wide month up (the web's month stops at 304). Seven columns cannot reach 44 across in less: about 39 on a 320 screen edge to edge, 34 inside a 16 page margin.
 - The dark paper is the theme's flat paper: MUI lightens an elevated dark surface with an overlay, which no ported surface draws.
 - The month titles and names follow MUI's default type sizes. A theme that changes MUI's `h6` or `body1` changes the web only.
 - iOS reads no label on a container that is not itself an accessible element: `ariaLabel` and the month's name on its grid reach Android and the web.

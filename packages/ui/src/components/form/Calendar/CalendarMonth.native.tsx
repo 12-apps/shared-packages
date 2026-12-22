@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text as RNText, View, type TextStyle, type ViewS
 
 import { getMonthName } from './Calendar.dates';
 import { captionOf } from './Calendar.look';
-import { MONTH_SIZE, TOUCH_TARGET, WEEKDAY_FONT_SIZE, WEEKDAY_ROW_HEIGHT } from './Calendar.metrics';
+import { MONTH_SIZE, TOUCH_TARGET, WEEKDAY_FONT_SIZE, WEEKDAY_ROW_HEIGHT, WEEK_COLUMNS } from './Calendar.metrics';
 import type { CalendarProps, DayCellContext, MonthMatrix } from './Calendar.types.native';
 import { CalendarDayCell } from './CalendarDay.native';
 import type { CalendarLabels } from '../../../copy/labels';
@@ -122,8 +122,9 @@ export function MonthDays({ matrix, weekdayNames, dayContext }: MonthDaysProps):
 
 /**
  * A month's box: its share of the row, stopping at a month's own width unless
- * it fills. The inner view asks for that width where nothing else gives one (a
- * centred host), and gives way below it.
+ * it fills. Where nothing else gives a width (a centred host), a strip with no
+ * height asks for it: its seven pieces wrap, so it never holds the month wider
+ * than the room there is. A fixed width would.
  */
 export function MonthFrame({
   index,
@@ -136,7 +137,14 @@ export function MonthFrame({
 }): React.JSX.Element {
   return (
     <View testID={`calendar-month-${index}`} style={[styles.month, fill ? null : styles.monthCeiling]}>
-      <View style={fill ? styles.fill : styles.monthWidth}>{children}</View>
+      {fill ? null : (
+        <View aria-hidden style={styles.sizer}>
+          {Array.from({ length: WEEK_COLUMNS }, (_, column) => (
+            <View key={column} style={styles.sizerColumn} />
+          ))}
+        </View>
+      )}
+      {children}
     </View>
   );
 }
@@ -189,13 +197,16 @@ export function CalendarMonth({
   );
 }
 
+/** Seven columns, each a touch target wide: 4 over the web's month. */
+const MONTH_WIDTH = WEEK_COLUMNS * TOUCH_TARGET;
+
 const COLUMN: ViewStyle = { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 };
 
 const styles = StyleSheet.create({
   month: { flexGrow: 1, flexShrink: 1, flexBasis: MONTH_SIZE.basis, minWidth: 0 },
-  monthCeiling: { maxWidth: MONTH_SIZE.maxWidth },
-  monthWidth: { width: MONTH_SIZE.maxWidth, maxWidth: '100%' },
-  fill: { width: '100%' },
+  monthCeiling: { maxWidth: MONTH_WIDTH },
+  sizer: { flexDirection: 'row', flexWrap: 'wrap', height: 0 },
+  sizerColumn: { width: TOUCH_TARGET },
   header: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH_TARGET },
   title: COLUMN,
   hostTitle: { alignItems: 'center' },
