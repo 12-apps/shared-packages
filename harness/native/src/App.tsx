@@ -17,6 +17,26 @@ function queryParam(name: string): string | null {
   return new URLSearchParams(search).get(name);
 }
 
+/** What the `Screen` holds: the sections of one view, or the whole gallery. */
+function Sections({ view }: { view: string | null }): React.JSX.Element {
+  switch (view) {
+    case 'overlays':
+      return (
+        <Stack gap={3} testID="gallery-overlays">
+          <OverlaySections />
+        </Stack>
+      );
+    case 'camera':
+      return <CameraSection />;
+    case 'select-list':
+      return <SelectListSections />;
+    case 'form-kinds':
+      return <FormKinds open={queryParam('open')} />;
+    default:
+      return <Gallery />;
+  }
+}
+
 /**
  * Exercise the published screen boundary and every native component through
  * Metro. The scheme is the system's, unless `?mode=dark` or `?mode=light`
@@ -44,19 +64,7 @@ export function App(): React.JSX.Element {
               <SelectListDocument />
             ) : (
               <Screen dataTestId="app-root" p={2} gap={3}>
-                {queryParam('view') === 'overlays' ? (
-                  <Stack gap={3} testID="gallery-overlays">
-                    <OverlaySections />
-                  </Stack>
-                ) : queryParam('view') === 'camera' ? (
-                  <CameraSection />
-                ) : queryParam('view') === 'select-list' ? (
-                  <SelectListSections />
-                ) : queryParam('view') === 'form-kinds' ? (
-                  <FormKinds open={queryParam('open')} />
-                ) : (
-                  <Gallery />
-                )}
+                <Sections view={queryParam('view')} />
               </Screen>
             )}
           </SonnerProvider>
