@@ -254,7 +254,23 @@ the routes and files their failures under `video-upload`.
 wired host binds its `http.create` to the config of section 4, without the three
 Hono fields. The package declares no table, job or setting.
 
-## 12. Coming from 1.0
+## 12. The web half
+
+```tsx
+const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWebVideoUpload({
+  apiBase: '/api', core: videoUploads, mediaUrl: (key) => assetUrl(key),
+});
+```
+
+- Pass the `core` of section 2: the browser then checks with the server's limits, allowlist and key prefix (`core.posterKeyOf` carries your prefix, so `mediaUrl` is all it needs).
+- Save what `onChange` gives you and pass it back as `asset` when the screen opens: a conversion still running is followed again.
+- Persist `cause` with the failed row (section 5). A host that does not store it loses only the more exact sentence.
+- Every word on the tile is yours (`labels`): the package writes only the refusal and failure sentences, in `pt-BR` and `en-US`.
+- Place `VideoUploadFailure` **below** the row of tiles; the tile is 96 by 72 and the sentence does not fit it.
+- A screen that opens a menu from the tile passes `onAdd` and calls `upload.openPicker()` from the menu's item, inside the press.
+- Removing a video while it converts is allowed; the server's file is the reclaim's (section 8).
+
+## 13. Coming from 1.0
 
 Two exports of the root entry are gone, each replaced by the one in
 `@12-apps/storage`:

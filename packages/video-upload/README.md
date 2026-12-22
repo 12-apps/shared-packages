@@ -8,7 +8,7 @@ The server half (`./server`) adds the upload, source-URL and status routes, the
 body of the conversion job and the reclaim. The conversion itself is a port
 (`transcoder`), and so are the rows, the queue and the object store.
 `createFfmpegTranscoder` is that port over the host's own ffmpeg. The React half
-comes in a later release.
+(`./react`) sends the file, follows the conversion and draws the video tile.
 
 To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 
@@ -18,6 +18,7 @@ To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 |---|---|
 | `@12-apps/video-upload` | the core: isomorphic, no I/O |
 | `@12-apps/video-upload/server` | `createApiVideoUpload(config)`, the ports it takes, and `createFfmpegTranscoder(config)` |
+| `@12-apps/video-upload/react` | `createWebVideoUpload({ apiBase, core, ... })`: the bound `useVideoUpload()`, `VideoUploadTile` and `VideoUploadFailure` (`react` and `@12-apps/ui` are its peers; no server entry imports it) |
 | `@12-apps/video-upload/hono` | `videoUploadRouter(config)`, the routes as a Hono router (`hono` is an optional peer) |
 | `@12-apps/video-upload/server/testing` | `createFakeTranscoder`, `FAKE_CONVERSION` and `createMemoryVideoRecords`, for a host's tests |
 | `@12-apps/video-upload/manifest` | `videoUploadManifest`, the wiring manifest |
@@ -224,7 +225,7 @@ judged by `isLegalScope` of `@12-apps/storage`.
 |---|---|
 | `processing` | nothing more |
 | `ready` | `durationSeconds`, `width`, `height` |
-| `failed` | `reason`: `too_long`, `conversion_failed` or `source_unreachable` |
+| `failed` | `reason`: `too_long`, `conversion_failed` or `source_unreachable`, and for a `conversion_failed` an optional `cause`: `resolution_too_high` or `format_unsupported` |
 
 1. The upload creates the row (`processing`), stores the original and queues one
    job. If storing or queueing fails, the row turns `failed`, the original is
@@ -265,5 +266,47 @@ key or another prefix's key as `videoKey`.
 
 `VIDEO_UPLOAD_MESSAGES['pt-BR' | 'en-US'](context)` returns the copy for every
 problem, with the host's limits in it (`context`: `maxBytes`, `maxSeconds`,
-`maxPerScope`). `VideoUploadProblemError` carries a problem, its status and a
+`maxPerScope`). A `cause` has its own, more exact sentence (`VIDEO_FAILURE_CAUSE_MESSAGES`). A host that does not store `cause` loses only that sentence: the person is told the generic one. A `cause` an older client does not know reads as the generic sentence too.
+
+`VideoUploadProblemError` carries a problem, its status and a
 message; `isVideoUploadProblem` narrows to it.
+
+## `./react`
+
+```tsx
+import { createVideoUploadCore } from '@12-apps/video-upload';
+import { createWebVideoUpload } from '@12-apps/video-upload/react';
+
+// The SAME core the server is built with: limits, allowlist and key prefix are imported, never copied.
+const core = createVideoUploadCore({ limits, keyPrefix: 'videos' });
+export const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWebVideoUpload({
+  apiBase: '/api',
+  core,
+  mediaUrl: (key) => `/media/${key}`, // where the poster is served; absent: a neutral ground
+});
+```
+
+`useVideoUpload({ asset, onChange })` takes the video the host holds (`{ videoKey, status?, durationSeconds?, reason?, cause? }` or `null`) and tells
+the host, through `onChange`, each time the asset is accepted, settles, fails or is removed (`null`). It gives
+`phase` (`empty`, `sending`, `converting`, `ready`, `failed`, `offline`), `progress`, `failure` (the sentence and whether a retry can help),
+`pick(file)`, `retry()`, `abort()`, `remove()`, `dismissFailure()`, `openPicker()` and `posterUrl`.
+
+What it does, and what it leaves out on purpose:
+
+- **Checks first.** The size is checked before the file is read, then the leading bytes against the core's allowlist: a refused file sends no request. The
+  declared type and the file name are never trusted (an empty or wrong type is fine).
+- **Sends with progress** through `XMLHttpRequest`, one request, the bytes raw. A second file picked while one is sending replaces it.
+- **Follows the conversion** by asking the status route with back-off (1 s, then x1.5, up to 10 s) until `ready` or `failed`. A hidden tab waits and asks at once when it is shown; `online` asks at once;
+  a 401 stops with the session sentence; the poll gives up after 15 minutes.
+- **A screen that reopens** on an asset still `processing` follows it again.
+- **Unmount** aborts the send and the polling and leaks nothing; the server goes on converting. It is StrictMode safe.
+- **`remove()` during a conversion is allowed.** A late status answer never brings the video back; the server's file is the reclaim's job
+  (`reclaim.deleteIfOrphaned` / `sweep`).
+- **No object URLs and no browser-read duration.** The duration shown is the server's (`ready`'s `durationSeconds`); the browser's reading is only a hint and refuses nothing.
+- **Every refusal has its own sentence**, in `pt-BR` and `en-US` (`locale`), and the host may override any (`messages`).
+
+`VideoUploadTile` is 96 by 72 in every state, so a row of photo tiles never jumps. Its words (`add`, `sending`, `converting`, `failed`, `offline`, `remove`, ...) are all the host's `labels`:
+the package has no product word. Pressing the empty tile opens the file picker, or calls `onAdd` when the host opens a menu first (then it calls `upload.openPicker()` from the menu's item).
+It is built only from `@12-apps/ui` components.
+
+`VideoUploadFailure` is the sentence of the refusal or failure, and the retry: place it **below** the row, since the sentence does not fit a 96 px tile.
