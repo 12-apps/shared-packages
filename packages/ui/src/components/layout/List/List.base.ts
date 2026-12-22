@@ -12,10 +12,36 @@ import type * as React from 'react';
  * This file imports no MUI and no react-native: it is in both declaration
  * outputs.
  */
+/**
+ * One column: a number is a share of the width the other columns leave, as in
+ * `Columns`; `'auto'` is as wide as the widest cell any row has in it.
+ */
+export type ListTrack = number | 'auto';
+
+export interface ListColumns {
+  /** The columns, first to last: `[1, 'auto', 'auto']` is a text that fills, then two actions. */
+  tracks: readonly ListTrack[];
+  /**
+   * The list's OWN width, in px, from which the columns are on. Below it each
+   * cell of a row takes a line of its own. Without it they are always on.
+   */
+  from?: number;
+  /** Between the columns, in spacing units. Default 0. */
+  gap?: number;
+  /** Between a row's cells while each takes a line of its own, in spacing units. Default 0. */
+  stackGap?: number;
+}
+
 export interface ListBaseProps {
   children?: React.ReactNode;
   /** Between rows, in spacing units (`1.5` is 12px). Default 0. */
   gap?: number;
+  /**
+   * Column tracks every row shares: each `List.Cell` sits in the column it
+   * names, so an action starts at one edge in every row, whichever cells a
+   * row has. Without it a row lays out its own children.
+   */
+  columns?: ListColumns;
   /** The list's accessible name, when the heading above it does not give one. */
   'aria-label'?: string;
   testID?: string;
@@ -24,6 +50,19 @@ export interface ListBaseProps {
 }
 
 export interface ListItemBaseProps {
+  children?: React.ReactNode;
+  /** Padding above and below the row, in spacing units. Default 0. */
+  py?: number;
+  /** A hairline in the theme's divider along one edge of the row: `'top'` on every row but the first. */
+  bordered?: 'top' | 'bottom';
+  testID?: string;
+  dataTestId?: string;
+  'data-testid'?: string;
+}
+
+export interface ListCellBaseProps {
+  /** The column the cell sits in, counted from 1. A row's cells are given in column order, one per column. */
+  column: number;
   children?: React.ReactNode;
   testID?: string;
   dataTestId?: string;

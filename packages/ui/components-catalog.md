@@ -666,8 +666,8 @@ Components for structuring and organizing page layouts.
 
 ### List
 **Purpose**: A plain list: rows in a column with a gap, no bullets, indent or margin (web AND React Native)
-**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`
-**Features**: `gap` in spacing units, `List.Item`; a `Card as="li"` is a row of its own
+**Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`; rows that end in optional buttons or links which must start at one edge
+**Features**: `gap` in spacing units, `List.Item` (`py`, a `bordered` hairline on one edge); a `Card as="li"` is a row of its own; `columns` (`tracks` such as `[1, 'auto', 'auto']`, `from` the list's own width, `gap`, `stackGap`) with `List.Cell column={n}` lines the rows' actions up in shared columns, a row that lacks one included: a subgrid on the web, measured widths on native
 **Native**: yes
 **Location**: `src/components/layout/List`
 **Docs**: `src/components/layout/List/List.md`
