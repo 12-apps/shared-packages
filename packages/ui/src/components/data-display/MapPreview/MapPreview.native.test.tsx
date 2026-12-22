@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
@@ -41,22 +41,19 @@ const button = (name: string): HTMLElement => screen.getByRole('button', { name 
 
 type Point = readonly [x: number, y: number];
 
-let clock = 0;
-
 const touch = (target: HTMLElement, kind: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[], ended: Point[] = []): void => {
-  clock += 16;
   const asTouches = (list: Point[], from = 0) =>
     list.map(([x, y], index) => ({ identifier: from + index, target, pageX: x, pageY: y, clientX: x, clientY: y, force: 1 }));
   const touches = asTouches(points);
   const changedTouches = kind === 'touchEnd' ? asTouches(ended, points.length) : touches;
-  fireEvent[kind](target, { touches, targetTouches: touches, changedTouches, timeStamp: clock });
+  fireEvent[kind](target, { touches, targetTouches: touches, changedTouches });
 };
 
 /** One finger down at the origin, through every point, and up at the last. */
-const slide = (target: HTMLElement, ...path: Point[]): void => {
+const slide = (target: HTMLElement, ...points: Point[]): void => {
   touch(target, 'touchStart', [[0, 0]]);
-  for (const point of path) touch(target, 'touchMove', [point]);
-  touch(target, 'touchEnd', [], [path.at(-1) ?? [0, 0]]);
+  for (const point of points) touch(target, 'touchMove', [point]);
+  touch(target, 'touchEnd', [], [points[points.length - 1] ?? [0, 0]]);
 };
 
 const search = (address: string): void => {
@@ -68,9 +65,6 @@ const search = (address: string): void => {
 const answerAddress = () => act(() => vi.advanceTimersByTimeAsync(300));
 
 describe('MapPreview (native)', () => {
-  beforeEach(() => {
-    clock = 1000;
-  });
   afterEach(() => {
     cleanup();
     vi.useRealTimers();
@@ -199,7 +193,7 @@ describe('MapPreview (native)', () => {
 
     it('leaves them out when the host does', () => {
       draw({ showControls: false });
-      expect(screen.queryByRole('button')).toBeNull();
+      expect(screen.queryAllByRole('button')).toHaveLength(0);
     });
   });
 
@@ -286,6 +280,16 @@ describe('MapPreview (native)', () => {
       expect(mapName()).toContain('20.0100');
     });
 
+    it('starts each slide where the last one left the marker, and tells the handler of now', () => {
+      const [first, second] = [vi.fn(), vi.fn()];
+      const { redraw } = draw({ interactive: true, onMarkerDrag: first });
+      slide(map(), [100, 0]);
+      redraw({ interactive: true, onMarkerDrag: second });
+      slide(map(), [100, 0]);
+      expect(first).toHaveBeenCalledTimes(1);
+      expect(second.mock.calls).toEqual([[{ lat: 10, lng: expect.closeTo(20.02, 6) }]]);
+    });
+
     it('goes to a new place', () => {
       const { redraw } = draw();
       redraw({ center: { lat: -5, lng: 7 } });
@@ -333,9 +337,9 @@ describe('MapPreview (native)', () => {
       const { redraw } = draw();
       expect(screen.getByTestId('map-marker')).toBeInTheDocument();
       redraw({ markers });
-      expect(screen.queryByTestId('map-marker')).toBeNull();
+      expect(screen.queryAllByTestId('map-marker')).toHaveLength(0);
       redraw({ marker: false });
-      expect(screen.queryByTestId('map-marker')).toBeNull();
+      expect(screen.queryAllByTestId('map-marker')).toHaveLength(0);
     });
   });
 
@@ -380,7 +384,7 @@ describe('MapPreview (native)', () => {
   });
 
   describe('fullscreen', () => {
-    it('opens in a dialog with its state, closes by the same button, and gives the focus back', () => {
+    it('opens in a dialog with its state, closes by the same button, and gives the focus back', async () => {
       draw({ zoom: 3 });
       fireEvent.click(button('Aproximar'));
       expect(button('Tela cheia')).toHaveAttribute('aria-expanded', 'false');
@@ -390,10 +394,10 @@ describe('MapPreview (native)', () => {
       expect(mapName()).toContain('zoom 4');
       const close = within(dialog).getByTestId('fullscreen-button');
       expect(close).toHaveAttribute('aria-expanded', 'true');
-      expect(close).toHaveFocus();
+      await waitFor(() => expect(close).toHaveFocus());
       fireEvent.click(close);
-      expect(screen.queryByRole('dialog')).toBeNull();
-      expect(button('Tela cheia')).toHaveFocus();
+      expect(screen.queryAllByRole('dialog')).toHaveLength(0);
+      await waitFor(() => expect(button('Tela cheia')).toHaveFocus());
     });
 
     it.each([
@@ -418,15 +422,16 @@ describe('MapPreview (native)', () => {
     });
 
     it('does not take the focus when it is first drawn', () => {
+      const focus = vi.spyOn(HTMLElement.prototype, 'focus');
       draw();
-      expect(document.body).toHaveFocus();
+      expect(focus).not.toHaveBeenCalled();
     });
 
     it('closes when the platform asks: Back, or Escape in a browser', () => {
       draw();
       fireEvent.click(button('Tela cheia'));
       fireEvent.keyUp(document, { key: 'Escape' });
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(screen.queryAllByRole('dialog')).toHaveLength(0);
       expect(button('Tela cheia')).toHaveAttribute('aria-expanded', 'false');
     });
 
@@ -499,9 +504,9 @@ describe('MapPreview (native)', () => {
         ['400', '200', '270', '1'],
       ]);
       redraw({ heatmapData });
-      expect(screen.queryByTestId('map-heatmap')).toBeNull();
+      expect(screen.queryAllByTestId('map-heatmap')).toHaveLength(0);
       redraw({ showHeatmap: true });
-      expect(screen.queryByTestId('map-heatmap')).toBeNull();
+      expect(screen.queryAllByTestId('map-heatmap')).toHaveLength(0);
     });
 
     it('draws the route in the colour of the host', () => {

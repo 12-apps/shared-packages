@@ -6,10 +6,10 @@ const CONTROLS = ['zoom-in-button', 'zoom-out-button', 'center-button', 'map-typ
 
 const open = async (page: Page): Promise<Locator> => {
   await page.goto('/');
-  const map = page.getByTestId('map-interactive');
-  await map.scrollIntoViewIfNeeded();
-  await expect(map.getByTestId('map-preview-container')).toBeVisible();
-  return map;
+  const opened = page.getByTestId('map-interactive');
+  await opened.scrollIntoViewIfNeeded();
+  await expect(opened.getByTestId('map-preview-container')).toBeVisible();
+  return opened;
 };
 
 const boxOf = async (locator: Locator) => {
@@ -27,12 +27,12 @@ const inside = (a: Box, b: Box): boolean =>
 for (const width of [320, 390, 768]) {
   test(`at ${width} no piece over the map covers another or leaves it`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    const map = await open(page);
-    const frame = await boxOf(map.getByTestId('map-field'));
+    const over = await open(page);
+    const frame = await boxOf(over.getByTestId('map-field'));
     const pieces = await Promise.all(
       [...CONTROLS, 'map-compass', 'map-search', 'coordinates-display', 'map-scale'].map(async (id) => ({
         id,
-        box: await boxOf(map.getByTestId(id)),
+        box: await boxOf(over.getByTestId(id)),
       })),
     );
     for (const [index, one] of pieces.entries()) {
@@ -46,19 +46,19 @@ for (const width of [320, 390, 768]) {
 
 test('a map 200 px tall keeps every control on it, 44 px each', async ({ page }) => {
   await open(page);
-  const map = page.getByTestId('map-still');
-  const frame = await boxOf(map.getByTestId('map-field'));
+  const short = page.getByTestId('map-still');
+  const frame = await boxOf(short.getByTestId('map-field'));
   for (const id of CONTROLS) {
-    const box = await boxOf(map.getByTestId(id));
+    const box = await boxOf(short.getByTestId(id));
     expect(inside(box, frame), `${id} leaves the map`).toBe(true);
     expect([box.width, box.height]).toEqual([44, 44]);
   }
 });
 
 test('a slide beside the controls moves the marker and the host hears where', async ({ page }) => {
-  const map = await open(page);
+  const slid = await open(page);
   await expect(page.getByTestId('map-place')).toHaveText(START);
-  const box = await boxOf(map.getByTestId('map-field'));
+  const box = await boxOf(slid.getByTestId('map-field'));
   const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
   await page.mouse.move(x, y);
   await page.mouse.down();
@@ -66,31 +66,34 @@ test('a slide beside the controls moves the marker and the host hears where', as
   await page.mouse.up();
   await expect(page.getByTestId('map-place')).not.toHaveText(START);
   const [lat = '', lng = ''] = (await page.getByTestId('map-place').innerText()).split(' ');
-  await expect(map.getByTestId('coordinates-display')).toContainText(lat);
-  await expect(map.getByTestId('coordinates-display')).toContainText(lng);
+  await expect(slid.getByTestId('coordinates-display')).toContainText(lat);
+  await expect(slid.getByTestId('coordinates-display')).toContainText(lng);
 });
 
 test('only the map a finger moves keeps the finger; the other scrolls the page', async ({ page }) => {
-  const map = await open(page);
-  await expect(map.getByTestId('map-field')).toHaveCSS('touch-action', 'none');
+  const preview = await open(page);
+  await expect(preview.getByTestId('map-field')).toHaveCSS('touch-action', 'none');
   const still = page.getByTestId('map-still').getByTestId('map-field');
   await expect(still).not.toHaveCSS('touch-action', 'none');
 });
 
 test('fullscreen fills the window, closes on Escape and gives the focus back', async ({ page }) => {
-  const map = await open(page);
-  const opener = map.getByTestId('fullscreen-button');
+  const preview = await open(page);
+  const opener = preview.getByTestId('fullscreen-button');
   await opener.click();
   const full = page.getByTestId('map-fullscreen');
   await expect(full).toBeVisible();
   expect(await boxOf(full)).toEqual({ x: 0, y: 0, width: 420, height: 900 });
+  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
   await expect(full.getByTestId('fullscreen-button')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(full).toBeHidden();
+  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
   await expect(opener).toBeFocused();
 });
 
 test('the first frame is the last one: nothing over the map moves once drawn', async ({ page }) => {
+  /* eslint-disable test-flakiness/no-animation-wait -- it waits for nothing: it reads the layout of every frame painted, which is what is under test. */
   await page.addInitScript(() => {
     const seen = new Set<string>();
     (window as unknown as { mapFrames: Set<string> }).mapFrames = seen;
@@ -108,6 +111,7 @@ test('the first frame is the last one: nothing over the map moves once drawn', a
     };
     requestAnimationFrame(look);
   });
+  /* eslint-enable test-flakiness/no-animation-wait */
   await open(page);
   const count = (): Promise<string[]> =>
     page.evaluate(() => [...(window as unknown as { mapFrames: Set<string> }).mapFrames]);
