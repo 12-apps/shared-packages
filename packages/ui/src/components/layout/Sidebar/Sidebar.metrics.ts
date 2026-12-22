@@ -26,12 +26,12 @@ export const SIDEBAR_NATIVE_THEME = {
 } as const;
 
 /** The width in force, as the caller wrote it. */
-export function sidebarWidth({
-  variant,
-  open = true,
-  width,
-  collapsedWidth,
-}: Pick<SidebarBaseProps, 'variant' | 'open' | 'width' | 'collapsedWidth'>): number {
+export function sidebarWidth(
+  variant: SidebarBaseProps['variant'],
+  open: boolean,
+  width: number | undefined,
+  collapsedWidth: number | undefined,
+): number {
   return variant === 'collapsible' && !open
     ? (collapsedWidth ?? SIDEBAR_WIDTH.collapsed)
     : (width ?? SIDEBAR_WIDTH.open);

@@ -36,7 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   void _onToggle;
   const theme = useTheme();
 
-  const currentWidth = sidebarWidth({ variant, open, width, collapsedWidth });
+  const currentWidth = sidebarWidth(variant, open, width, collapsedWidth);
 
   const getVariantStyles = () => {
     switch (variant) {

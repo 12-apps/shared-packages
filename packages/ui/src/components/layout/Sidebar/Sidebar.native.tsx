@@ -89,12 +89,12 @@ function useWidth(target: number, glides: boolean): ViewStyle['width'] | Animate
 
 /** The native `Sidebar`: the web's four looks, as tall as its parent instead of the window. */
 export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
-  { children, variant = 'fixed', open, width, collapsedWidth, position = 'left', style, ...rest },
+  { children, variant = 'fixed', open = true, width, collapsedWidth, position = 'left', style, ...rest },
   ref,
 ) {
   const theme = useUiTheme();
   const still = useReducedMotion();
-  const drawnWidth = useWidth(sidebarWidth({ variant, open, width, collapsedWidth }), variant === 'collapsible' && !still);
+  const drawnWidth = useWidth(sidebarWidth(variant, open, width, collapsedWidth), variant === 'collapsible' && !still);
 
   return (
     <Animated.View
