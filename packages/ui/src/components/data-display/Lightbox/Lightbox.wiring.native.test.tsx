@@ -11,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetProps, photoArrives, photoProps, propsOf } from './__tests__/native.fixture';
 import { Lightbox, type LightboxProps } from './index.native';
 import { BACKDROP, CONTROL_GROUND, DISABLED_INK, GLYPH_INK, THUMBNAIL_TILE, WORDS_GROUND, WORDS_INK } from './Lightbox.paint.native';
+import RestartAlt from '../../../icons/glyphs/RestartAlt';
+import ZoomIn from '../../../icons/glyphs/ZoomIn';
+import ZoomOut from '../../../icons/glyphs/ZoomOut';
 import { ICON_PATHS, type IconName } from '../../../icons/paths.generated';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { PT_BR_LIGHTBOX_COPY } from '../../../pt-BR';
@@ -200,6 +203,17 @@ it('draws a broken picture where the photo did not come', async () => {
   await mount();
   act(() => photoProps().onError?.());
   expect(screen.getByTestId('lightbox-image').innerHTML).toContain(drawn('BrokenImage'));
+});
+
+it.each([
+  ['zoom-in', PT_BR_LIGHTBOX_COPY.zoomIn, ZoomIn],
+  ['zoom-out', PT_BR_LIGHTBOX_COPY.zoomOut, ZoomOut],
+  ['zoom-reset', PT_BR_LIGHTBOX_COPY.resetZoom, RestartAlt],
+])('draws on %s its own glyph and no other', async (suffix, label, { paths }) => {
+  await mount();
+  const button = screen.getByRole('button', { name: label });
+  expect(button).toBe(screen.getByTestId(`lightbox-${suffix}`));
+  expect([...button.querySelectorAll('path')].map((path) => path.getAttribute('d'))).toEqual(paths);
 });
 
 describe('the swipe', () => {
