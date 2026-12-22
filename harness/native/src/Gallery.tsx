@@ -5,7 +5,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
-import { AvatarSection, BadgeSection, ChipSection, ProgressSection, SkeletonSection } from './DataSections';
+import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
@@ -15,6 +15,7 @@ import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSect
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import { ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -172,6 +173,7 @@ export function Gallery(): React.JSX.Element {
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
+      <ToastSection />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />
@@ -180,6 +182,7 @@ export function Gallery(): React.JSX.Element {
       <BadgeSection onCount={onCount} />
       <ProgressSection />
       <SkeletonSection />
+      <LazyImageSection />
       <HeatMapSection />
       <StatCardSection />
       <InputSection />
