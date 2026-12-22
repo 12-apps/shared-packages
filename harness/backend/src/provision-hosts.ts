@@ -47,7 +47,7 @@ import {
 import { applyOnboardingMigrations, onboardingHost } from './onboarding-host';
 import { pwaHost } from './pwa-host';
 import { routingHost } from './routing-host';
-import { createTenantNetworkTables, reseedTenantNetwork } from './tenant-network-db';
+import { provisionTenantNetwork } from './tenant-network-db';
 import { tenantNetworkHost } from './tenant-network-host';
 import { applyRbacMigrations } from './rbac-db';
 import { rbacHost, reseedRbac } from './rbac-host';
@@ -97,9 +97,7 @@ async function provisionStored(pg: PGlite) {
   // HOST's — the authorization engine behind the permission fan-out.
   await applyNotificationMigrations(pg);
   await createNotificationHostTables(pg);
-  // FUT-8347: the network's places, a host table (the package ships none).
-  await createTenantNetworkTables(pg);
-  await reseedTenantNetwork(pg);
+  await provisionTenantNetwork(pg); // the network's places: a host table, the package ships none
   const notifications = notificationsHost(pg);
   await reseedNotifications(pg, notifications);
   // 12-16: the outbox table, again out of the package's own tarball.

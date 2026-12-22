@@ -49,7 +49,7 @@ function cookieOf(person: string | null): Record<string, string> {
 }
 
 function call(path: string, person: string | null, method = 'GET', body?: unknown): Promise<Response> {
-  const json = body === undefined ? {} : { 'content-type': 'application/json' };
+  const json: Record<string, string> = body === undefined ? {} : { 'content-type': 'application/json' };
   return Promise.resolve(
     backend.app.request(`${BASE}${path}`, {
       method,

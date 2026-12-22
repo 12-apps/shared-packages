@@ -76,6 +76,12 @@ export async function reseedTenantNetwork(pg: PGlite): Promise<void> {
   }
 }
 
+/** Create the table and seed it: what `provisionStored` runs once per backend. */
+export async function provisionTenantNetwork(pg: PGlite): Promise<void> {
+  await createTenantNetworkTables(pg);
+  await reseedTenantNetwork(pg);
+}
+
 const COLUMNS = `id, kind, parent_id AS "parentId", path, name, address, code`;
 
 /** The upper bound of a path's subtree under byte order: the prefix with its last "/" turned into "0". */
