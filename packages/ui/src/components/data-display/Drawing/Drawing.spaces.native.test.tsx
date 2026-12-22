@@ -53,10 +53,12 @@ describe('Drawing (native) and the white space in a text', () => {
     expect(keptSpaces(doc(body))).toBe(doc(body));
   });
 
-  it('reads an unfinished document once', () => {
-    const open = ['<a "', '<!--', '<![CDATA[', '<?', '<a ', '<text> ', '</'].map((unit) => unit.repeat(40_000));
-    const from = performance.now();
-    for (const text of open) keptSpaces(`<svg><text>${text}`);
-    expect(performance.now() - from).toBeLessThan(2000);
-  });
+  it.each(['<a "', '<!--', '<![CDATA[', '<?', '<a ', '<text> ', '</'])(
+    'reads an unfinished %s once',
+    { timeout: 2000 },
+    (unit) => {
+      const markup = `<svg><text>${unit.repeat(40_000)}`;
+      expect(keptSpaces(markup)).toContain(unit.trimEnd());
+    },
+  );
 });

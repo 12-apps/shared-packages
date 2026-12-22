@@ -74,25 +74,33 @@ function blank(parts: string[], line: Line, run: string, preserve: boolean): voi
   if (text.length + before.length < run.length) wait();
 }
 
+/** A part that is not a tag, or a tag as it is written: what it draws, and the part itself. */
+function write(parts: string[], line: Line, inside: Open, part: string, run?: string, data?: string): void {
+  if (inside.drawn && run !== undefined && !/\S/.test(run)) {
+    blank(parts, line, run, inside.preserve);
+    return;
+  }
+  if (inside.drawn) draw(parts, line, run ?? data ?? '');
+  parts.push(part);
+}
+
+/** Into the element a tag opens, or out of the one it closes. */
+function enter(stack: Open[], line: Line, closes: boolean, name: string, attributes: string): void {
+  const inside = stack[stack.length - 1] as Open;
+  if (!closes) stack.push(opened(inside, name, attributes));
+  else if (stack.length > 1) stack.pop();
+  // Out of the `<text>`: white space still waiting is at its end, where a browser drops it.
+  if (inside.drawn && !(stack[stack.length - 1] as Open).drawn) Object.assign(line, { spaced: true, pending: null });
+}
+
 /** The document with the white space a browser draws in its `<text>`s kept for the parser. */
 export function keptSpaces(markup: string): string {
   const parts: string[] = [];
   const stack: Open[] = [{ preserve: false, drawn: false }];
   const line: Line = { spaced: true, pending: null };
   for (const [part, data, closing, name, attributes = '', selfClosing, run] of markup.matchAll(PART)) {
-    const inside = stack[stack.length - 1] as Open;
-    if (run !== undefined && inside.drawn && !/\S/.test(run)) {
-      blank(parts, line, run, inside.preserve);
-      continue;
-    }
-    if (inside.drawn && (run !== undefined || data !== undefined)) draw(parts, line, run ?? data ?? '');
-    parts.push(part);
-    if (name === undefined || selfClosing === '/') continue;
-    if (closing === '/') {
-      if (stack.length > 1) stack.pop();
-    } else stack.push(opened(inside, name, attributes));
-    // Out of the `<text>`: white space still waiting is at its end, where a browser drops it.
-    if (!(stack[stack.length - 1] as Open).drawn && inside.drawn) Object.assign(line, { spaced: true, pending: null });
+    write(parts, line, stack[stack.length - 1] as Open, part, run, data);
+    if (name !== undefined && selfClosing !== '/') enter(stack, line, closing === '/', name, attributes);
   }
   return parts.join('');
 }

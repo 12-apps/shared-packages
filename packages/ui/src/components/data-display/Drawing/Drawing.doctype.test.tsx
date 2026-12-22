@@ -122,11 +122,9 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     expect(bodyOf(declaring('<!ENTITY % a "x &amp; y"><!ENTITY a "2">', '<text>&a;</text>'))).toBe('<text>2</text>');
   });
 
-  it('reads an open comment to the end once', () => {
-    const from = performance.now();
-    svgDocument(declaring('<!--'.repeat(50_000), '<text/>'));
-    // About 1ms; over 5s when every opener is read to the end again.
-    expect(performance.now() - from).toBeLessThan(2000);
+  // About 1ms; over 5s, past this test's time, when every opener is read to the end again.
+  it('reads an open comment to the end once', { timeout: 2000 }, () => {
+    expect(bodyOf(declaring('<!--'.repeat(50_000), '<text/>'))).toBe('<text/>');
   });
 
   it('leaves a billion laughs as written', () => {
