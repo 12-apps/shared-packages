@@ -5,6 +5,7 @@ import { AuditLogPage } from './audit-log';
 import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
+import { TenantNetworkPage } from './tenant-network';
 import { McpAiConnectPage } from './mcp-ai-connect';
 import { MediaPlayerPage } from './media-player';
 import { VideoUploadPage } from './video-upload';
@@ -232,6 +233,13 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/discounts',
     group: 'backoffice',
     Component: DiscountsPage,
+  },
+  {
+    slug: 'tenant-network',
+    title: 'Network',
+    pkg: '@12-apps/tenant',
+    group: 'backoffice',
+    Component: TenantNetworkPage,
   },
   {
     slug: 'mcp-ai-connect',
