@@ -55,17 +55,19 @@ export interface PictureProps {
 }
 
 function useFade(shown: boolean, fadeMs: number): Animated.Value {
-  const [opacity] = React.useState(() => new Animated.Value(shown || fadeMs === 0 ? 1 : 0));
+  // No fade to make: visible from the start, loaded or not.
+  const target = shown || fadeMs === 0 ? 1 : 0;
+  const [opacity] = React.useState(() => new Animated.Value(target));
   React.useEffect(() => {
     const animation = Animated.timing(opacity, {
-      toValue: shown || fadeMs === 0 ? 1 : 0,
+      toValue: target,
       duration: fadeMs,
       easing: Easing.inOut(Easing.ease),
       useNativeDriver: Platform.OS !== 'web',
     });
     animation.start();
     return () => animation.stop();
-  }, [opacity, shown, fadeMs]);
+  }, [opacity, target, fadeMs]);
   return opacity;
 }
 
@@ -98,6 +100,8 @@ export function Picture({ uri, alt, label, objectFit, role, testID, shown, fadeM
         source={{ uri }}
         {...nameProps(label || alt, role)}
         resizeMode={LAZY_IMAGE_RESIZE_MODE[objectFit]}
+        // The fade is `useFade`'s; Android would add its own 300 ms one.
+        fadeDuration={0}
         onLoad={handleLoad}
         onError={handleError}
         testID={testID}

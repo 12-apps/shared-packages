@@ -18,12 +18,12 @@ const axisLength = (value: string | number | undefined): Axis =>
   isFraction(value) ? `${value * 100}%` : nativeLength(value);
 
 /**
- * The box's own size. Set lengths rule, never wider than the parent (the web's
- * container has `max-width: 100%`). A picture that loaded gives the box its
- * shape, and its size when neither axis is set. Until then (and behind a
- * `ReactNode` fallback) the box borrows the set axis, or the field height, so
- * the request and what stands for it have somewhere to be. A failure with no
- * fallback leaves only what was set.
+ * The box's own size. Set lengths rule, and the box is never wider than the
+ * parent (on the web only the `<img>` has `max-width: 100%`, not its
+ * container). A picture that loaded gives the box its shape, and its size when
+ * neither axis is set. Until then (and behind a `ReactNode` fallback) the box
+ * borrows the set axis, or the field height, so the request and what stands for
+ * it have somewhere to be. A failure with no fallback leaves only what was set.
  */
 function boxStyle(theme: UiTheme, props: ResolvedNativeProps, failed: boolean, size: PictureSize | null): ViewStyle {
   const width = nativeLength(props.width);
@@ -81,7 +81,7 @@ function LazyImageBox({ props }: { props: ResolvedNativeProps }): React.JSX.Elem
           role={props.role}
           objectFit={props.objectFit}
           testID={`${props['data-testid']}-img`}
-          shown={!props.fadeIn || request.status === 'loaded'}
+          shown={request.status === 'loaded'}
           fadeMs={props.fadeIn ? props.fadeInDuration : 0}
           onLoad={request.handleLoad}
           onError={request.handleError}

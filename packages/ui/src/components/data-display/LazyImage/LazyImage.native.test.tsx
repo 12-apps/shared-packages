@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Text, View } from 'react-native';
+import { Animated, PixelRatio, Text, View } from 'react-native';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { pickSource, retryUri } from './LazyImage.metrics';
@@ -15,11 +15,17 @@ interface Request {
   alt?: string;
   testID: string;
   resizeMode: string;
+  fadeDuration?: number;
+  accessible?: boolean;
+  role?: string;
+  'aria-label'?: string;
+  'aria-hidden'?: boolean;
   onLoad?: (event: unknown) => void;
   onError?: (event: unknown) => void;
 }
 
 const requests = new Map<string, Request>();
+const spinner: { size?: unknown; color?: unknown } = {};
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -28,7 +34,11 @@ vi.mock('react-native', async (importOriginal) => {
     return React.createElement(actual.View, { testID: props.testID });
   };
   const getSize = (_uri: string, success: (width: number, height: number) => void) => success(300, 150);
-  return { ...actual, Image: Object.assign(Image, { getSize }) };
+  const ActivityIndicator = (props: { size?: unknown; color?: unknown; testID: string }) => {
+    Object.assign(spinner, { size: props.size, color: props.color });
+    return React.createElement(actual.View, { testID: props.testID });
+  };
+  return { ...actual, ActivityIndicator, Image: Object.assign(Image, { getSize }) };
 });
 
 const layout: { notify?: ResizeObserverCallback } = {};
@@ -124,6 +134,94 @@ describe('LazyImage (native) rendering and props', () => {
   });
 });
 
+/** The opacity the picture is drawn at: its fading wrapper's. */
+const opacityOf = (part: string): number =>
+  Number(screen.getByTestId(`lazy-image-${part}`).parentElement?.style.opacity || 1);
+
+describe('LazyImage (native) fade', () => {
+  // react-native-web swaps `Animated` for a mock that jumps to the end when
+  // NODE_ENV is test, so the duration is read off the animation asked for.
+  it('hides the picture until it loads, then fades it in over fadeInDuration', () => {
+    const timing = vi.spyOn(Animated, 'timing');
+    render(<LazyImage src="a.png" alt="Banana" width={100} fadeInDuration={1000} />);
+    expect(opacityOf('img')).toBe(0);
+    load('img');
+    expect(opacityOf('img')).toBe(1);
+    expect(timing.mock.lastCall?.[1]).toMatchObject({ toValue: 1, duration: 1000 });
+    timing.mockRestore();
+  });
+
+  it('shows the picture at once with fadeIn off', () => {
+    render(<LazyImage src="a.png" alt="Banana" width={100} fadeIn={false} />);
+    expect(opacityOf('img')).toBe(1);
+  });
+
+  it('turns Android own fade off on every picture it draws', () => {
+    render(<LazyImage src="a.png" alt="Banana" loadingState="placeholder" placeholder="low.png" fallback="b.png" />);
+    expect(request('img').fadeDuration).toBe(0);
+    expect(request('placeholder').fadeDuration).toBe(0);
+    fail('img');
+    expect(request('fallback').fadeDuration).toBe(0);
+  });
+});
+
+describe('LazyImage (native) forwarded props', () => {
+  it('names the picture by aria-label over alt, and hands on its role', () => {
+    render(<LazyImage src="a.png" alt="Banana" aria-label="Banana da terra" role="img" />);
+    expect(request('img')).toMatchObject({ 'aria-label': 'Banana da terra', accessible: true, role: 'img' });
+  });
+
+  it('marks a picture with an empty alt decorative', () => {
+    render(<LazyImage src="a.png" alt="" />);
+    expect(request('img')).toMatchObject({ accessible: false, 'aria-hidden': true });
+  });
+
+  it('announces no load start with lazy off', () => {
+    const onLoadStart = vi.fn();
+    render(<LazyImage src="a.png" alt="Banana" lazy={false} onLoadStart={onLoadStart} />);
+    expect(onLoadStart).not.toHaveBeenCalled();
+  });
+
+  it('puts borderRadius and style on the box', () => {
+    render(<LazyImage src="a.png" alt="Banana" borderRadius={12} style={{ marginTop: 7 }} />);
+    expect(screen.getByTestId('lazy-image')).toHaveStyle({ borderTopLeftRadius: '12px', marginTop: '7px' });
+  });
+
+  it('hands spinnerProps to the spinner', () => {
+    render(<LazyImage src="a.png" alt="Banana" loadingState="spinner" spinnerProps={{ size: 18, color: '#123456' }} />);
+    expect(spinner).toEqual({ size: 18, color: '#123456' });
+  });
+
+  it('hands skeletonProps.variant to the skeleton', () => {
+    render(<LazyImage src="a.png" alt="Banana" width={64} height={64} skeletonProps={{ variant: 'circular' }} />);
+    expect(screen.getByTestId('lazy-image-skeleton')).toHaveStyle({ borderTopLeftRadius: '9999px' });
+  });
+
+  it('names the fallback picture by fallbackAlt', () => {
+    render(<LazyImage src="a.png" alt="Banana" fallback="b.png" fallbackAlt="Sem foto" />);
+    fail('img');
+    expect(request('fallback').alt).toBe('Sem foto');
+  });
+});
+
+describe('LazyImage (native) request', () => {
+  it('keeps the same load and error handlers across renders', () => {
+    const { rerender } = render(<LazyImage src="a.png" alt="Banana" onLoad={() => {}} />);
+    const { onLoad, onError } = request('img');
+    rerender(<LazyImage src="a.png" alt="Banana prata" onLoad={() => {}} />);
+    expect(request('img').alt).toBe('Banana prata');
+    expect(request('img').onLoad).toBe(onLoad);
+    expect(request('img').onError).toBe(onError);
+  });
+
+  it('retires a placeholder that cannot be read, and keeps asking for the picture', async () => {
+    render(<LazyImage src="a.png" alt="Banana" loadingState="placeholder" placeholder="low.png" />);
+    fail('placeholder');
+    await waitFor(() => expect(screen.queryByTestId('lazy-image-placeholder')).not.toBeInTheDocument());
+    expect(screen.getByTestId('lazy-image-img')).toBeInTheDocument();
+  });
+});
+
 describe('LazyImage (native) srcSet', () => {
   const srcSet = 'small.png 160w, mid.png 320w, big.png 640w';
 
@@ -132,6 +230,23 @@ describe('LazyImage (native) srcSet', () => {
     expect(requests.has('lazy-image-img')).toBe(false);
     measure(screen.getByTestId('lazy-image'), 300);
     await waitFor(() => expect(request('img')?.source.uri).toBe('mid.png'));
+  });
+
+  it('counts the screen density in the file it asks for', async () => {
+    const density = vi.spyOn(PixelRatio, 'get').mockReturnValue(2);
+    render(<LazyImage src="a.png" srcSet={srcSet} alt="Banana" width="100%" height={80} />);
+    measure(screen.getByTestId('lazy-image'), 300);
+    await waitFor(() => expect(request('img')?.source.uri).toBe('big.png'));
+    density.mockRestore();
+  });
+
+  it('keeps its file when the box gets smaller', async () => {
+    render(<LazyImage src="a.png" srcSet={srcSet} alt="Banana" width="100%" height={80} />);
+    measure(screen.getByTestId('lazy-image'), 300);
+    await waitFor(() => expect(request('img')?.source.uri).toBe('mid.png'));
+    measure(screen.getByTestId('lazy-image'), 100);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(request('img').source.uri).toBe('mid.png');
   });
 
   it('takes the largest for a box with no width of its own', () => {

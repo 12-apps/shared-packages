@@ -7,3 +7,5 @@
 - `onLoad` and `onError` receive React Native's events.
 - `spinnerProps.thickness` does nothing and `size` must be a number. The spinner stands on a disc of the page's paper colour, not a white sheen, so it keeps its contrast in dark mode.
 - Text handed to `fallback` as content (a number, a list of strings) is drawn in the body text colour on an opaque ground; a `string` is a picture's address, as on the web. Elements inside a `fallback` do not inherit a text colour. A string fallback that cannot be read leaves its name on that ground, where a browser draws its broken-picture glyph beside it.
+- The box is never wider than its parent. On the web only the `<img>` is capped, so a sized box wider than its parent overflows there.
+- A density `srcSet` (`2x`) with neither axis set draws at the file's own pixels as dp; a browser divides them by the density.
