@@ -102,7 +102,7 @@ export class StripCourse {
     this.position = offset;
     this.furthest = furthest;
     if (this.arrived) {
-      this.settle(this.aim, offset);
+      this.settle(this.aim, this.end);
       return;
     }
     if (offset >= this.low - OFF_COURSE && offset <= this.high + OFF_COURSE) return;
@@ -116,9 +116,13 @@ export class StripCourse {
     return this.low === this.high;
   }
 
-  /** Widths come rounded to whole pixels, so their sum can aim past the real end: the end is then where it arrives. */
+  /** Where the aim ends up: widths come rounded to whole pixels, so their sum can aim past the real end. */
+  private get end(): number {
+    return Math.min(this.aim, this.furthest);
+  }
+
   private get arrived(): boolean {
-    return Math.abs(this.position - Math.min(this.aim, this.furthest)) <= OFF_COURSE;
+    return Math.abs(this.position - this.end) <= OFF_COURSE;
   }
 
   /** A doubted scroll that has not arrived: the visitor stopped it, and has the strip where it is now. */
@@ -126,7 +130,7 @@ export class StripCourse {
     return this.doubted && !this.arrived;
   }
 
-  /** At rest at `offset`, which for a scroll that arrived is not quite its `aim`. */
+  /** At rest at `offset`, short of `aim` when the strip ends before it. */
   private settle(aim: number, offset = aim): void {
     this.aim = aim;
     this.low = offset;

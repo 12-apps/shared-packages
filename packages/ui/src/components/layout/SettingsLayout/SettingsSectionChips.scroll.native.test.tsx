@@ -201,6 +201,12 @@ describe('SettingsSectionChips scroll (native)', () => {
         scrolledTo(50);
       },
     ],
+    [
+      'a slow scroll away, a pixel at a time',
+      () => {
+        for (const left of [164, 163, 162]) scrolledTo(left);
+      },
+    ],
   ])('leaves the strip alone after %s, until the open section changes', async (_, visit) => {
     const { rerender } = await mount('c');
     visit();
