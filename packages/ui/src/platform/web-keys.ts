@@ -18,6 +18,8 @@
 export interface WebKeyEvent {
   key: string;
   preventDefault: () => void;
+  /** True on each keydown a held key sends after its first. */
+  repeat?: boolean;
 }
 
 export type WebKeyHandler = (event: WebKeyEvent) => void;

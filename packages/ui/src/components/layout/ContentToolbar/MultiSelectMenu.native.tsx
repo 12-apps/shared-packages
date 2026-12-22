@@ -79,7 +79,8 @@ function CheckboxRow({ label, count, checked, onToggle, inks }: RowProps): React
         if (event.key !== ' ') return;
         // Or a browser scrolls the list too, and the row leaves the view.
         event.preventDefault();
-        onToggle(!checked);
+        // A held key repeats; one press is one toggle.
+        if (!event.repeat) onToggle(!checked);
       })}
       style={({ pressed }) => [
         styles.row,

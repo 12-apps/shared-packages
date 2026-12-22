@@ -292,6 +292,16 @@ describe('MultiSelectDropdown (native) menu', () => {
     expect(onToggle).toHaveBeenCalledWith('lanches', true);
   });
 
+  it('toggles once while Space is held, and keeps the list still', () => {
+    const onToggle = vi.fn();
+    render(<Held onToggle={onToggle} />);
+    openMenu();
+    expect(fireEvent.keyDown(option('Lanches'), { key: ' ' })).toBe(false);
+    expect(fireEvent.keyDown(option('Lanches'), { key: ' ', repeat: true })).toBe(false);
+    fireEvent.keyUp(option('Lanches'), { key: ' ' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+  });
+
   it('draws the box as a picture, out of reach of a screen reader, the keyboard and the pointer', () => {
     render(<Held initial={['lanches']} />);
     openMenu();
