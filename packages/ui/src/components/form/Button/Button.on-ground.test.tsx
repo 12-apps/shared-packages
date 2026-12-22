@@ -13,6 +13,7 @@ import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { blend } from '../../../tokens/color';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/hover-fill';
 import { createUiTheme } from '../../../tokens/theme';
 import { Chip } from '../../data-display/Chip';
@@ -90,6 +91,11 @@ describe.each(['light', 'dark'] as const)('words on a ground of another colour, 
       expect(stops.every((stop) => !stop.startsWith('rgba'))).toBe(true);
       expectRead(theme, '.MuiDialog-paper', stops, paper.color, text);
       const row = inkOf(screen.getByText('Um'));
+      const paperRules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules] as CSSStyleRule[]);
+      const own = (selector: string) => [...document.querySelector('.MuiDialog-paper')!.classList].some((name) => selector.startsWith(`.${name}.${name} .MuiListItemButton-root`));
+      const washes = paperRules.filter(({ selectorText = '', style }) => own(selectorText) && style.length > 0);
+      expect(washes).toHaveLength(2);
+      for (const { style } of washes) for (const stop of stops) expect(exactSeen(row, inkOn(style.getPropertyValue('background-color'), stop)), 'a lit row').toBeGreaterThan(exactSeen(row, stop));
       for (const stop of stops) expect(exactSeen(row, stop)).toBeGreaterThanOrEqual(Math.min(text, Math.max(exactSeen('#fff', stop), exactSeen('#000', stop))));
       unmount();
     }
@@ -121,11 +127,13 @@ describe('a stated danger on a gradient Card', () => {
     return rules.filter(({ selectorText = '' }) => selectorText.includes('data-page-ink="danger"') && element.matches(selectorText));
   };
 
-  it.each(['light', 'dark'] as const)('%s: it reads as the theme declares, or as well as a colour can', (mode) => {
+  const BRANDS = ['#0E9F6E', 'rgba(21, 101, 192, 0.6)'];
+  it.each(BRANDS.flatMap((brand) => [['light', brand], ['dark', brand]] as const))('%s, %s: it reads as the theme declares, or as well as a colour can', (mode, brand) => {
     for (const text of [4.5, 7]) {
-      const { unmount } = show(themeOf(mode, text), <Card variant="gradient" dataTestId="card"><Button variant="outline" color="danger" dataTestId="b">Excluir</Button></Card>);
+      const { unmount } = show(themeOf(mode, text, brand), <Card variant="gradient" dataTestId="card"><Button variant="outline" color="danger" dataTestId="b">Excluir</Button></Card>);
       const [rule] = onCard(screen.getByTestId('b'));
-      const stops = stopsOf(getComputedStyle(screen.getByTestId('card')).background);
+      const paper = themeOf(mode, text).palette.background.paper;
+      const stops = stopsOf(getComputedStyle(screen.getByTestId('card')).background).map((stop) => inkOn(stop, paper));
       const reads = (ink: string) => Math.min(...stops.map((stop) => exactSeen(ink, stop)));
       expect(reads(rule!.style.color)).toBeGreaterThanOrEqual(Math.min(text, Math.max(reads('#fff'), reads('#000'))) - 0.01);
       unmount();
@@ -144,4 +152,11 @@ describe('a stated danger on a gradient Card', () => {
     );
     for (const id of ['a', 'b', 'c']) expect(onCard(screen.getByTestId(id)), id).toEqual([]);
   });
+});
+
+it('a Link in a brand that contrast moved reads on the tint of a gradient Modal as the typed one did', () => {
+  const theme = themeOf('light', 4.5);
+  show(theme, <Link to="/a" dataTestId="link">a</Link>);
+  const dimmed = '#74837e';
+  expect(exactSeen(getComputedStyle(screen.getByTestId('link')).color, dimmed)).toBeGreaterThanOrEqual(exactSeen('#0E9F6E', dimmed));
 });
