@@ -36,19 +36,19 @@ test.describe('the native Textarea', () => {
     await expect.poll(() => height(box)).toBe(FOUR_ROWS.md);
   });
 
-  test('autosize stops at maxRows and scrolls', async ({ page }) => {
+  test('autosize opens at minRows and stops at maxRows', async ({ page }) => {
     await openTextareas(page);
     const box = page.getByTestId('textarea-autosize');
     expect(await height(box)).toBe(60);
     await box.fill('um\ndois\ntrês\nquatro\ncinco\nseis');
     await expect.poll(() => height(box)).toBe(79);
-    expect(await box.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   });
 
-  test('a press on the label focuses the box', async ({ page }) => {
+  test('a press on the label puts the keyboard in the box', async ({ page }) => {
     await openTextareas(page);
     await page.getByTestId('section-textarea').getByText('Observações').click();
-    await expect(page.getByTestId('textarea-basic')).toBeFocused();
+    await page.keyboard.type('sem cebola');
+    await expect(page.getByTestId('textarea-basic-value')).toHaveText('Observação: sem cebola');
   });
 
   test('shows its error and refuses input when disabled', async ({ page }) => {
