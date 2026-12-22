@@ -110,6 +110,13 @@ simply stops happening:
   times, or, for a scheduled job, more starts than its attempts plus that) is
   failed as a terminal dead-letter instead of being restarted forever. The
   lock and stall numbers are configurable per queue through `stall`.
+- **An error can say how long to wait.** A handler that throws an error with
+  `retryAfterMs` (milliseconds) has its next attempt wait that long, when that
+  is longer than the job's own backoff for this attempt. Over 2 minutes, or
+  anything but a finite number above 0, it is ignored and the backoff applies.
+  It adds no attempt: the last one still fails for good. An honoured wait logs
+  one info line instead of the failure's error line; `events.onJobFailed` still
+  fires, with `terminal: false`.
 - The `inline` driver honours `attempts` but not delays or schedules, and both
   omissions are logged rather than silent. It is refused in production —
   by name, by env var and by instance.
