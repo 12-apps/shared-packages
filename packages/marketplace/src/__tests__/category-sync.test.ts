@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { MarketplaceAdapter } from "../core/adapter";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
 import type { CatalogueItem, PushCatalogue } from "../core/catalogue-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
@@ -440,6 +441,89 @@ describe("one iFood category held by two of the host's", () => {
 
     expect(ifood.patches()).toEqual([]);
     expect(categoryRows(h)).toMatchObject([{ externalId: null }, { externalId: "cat-1" }]);
+  });
+});
+
+const ifoodAdapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+
+/** iFood's adapter under another provider's name, with the catalogue half given. */
+const marketplace = (provider: string, catalogue: MarketplaceAdapter["catalogue"]): MarketplaceAdapter => ({ ...ifoodAdapter, provider, catalogue });
+
+describe("a marketplace that cannot rename a category", () => {
+  it("answers unsupported, whether it takes pushes or reads the menu, and nothing is asked of it", async () => {
+    const adapters = [
+      marketplace("PULLY", { mode: "pull", menuDocument: () => ({}), notifyMenuChanged: async () => ({ kind: "accepted" }) }),
+      marketplace("PUSHY", { ...(ifoodAdapter.catalogue as PushCatalogue), updateCategory: undefined }),
+      marketplace("NO_CATALOGUE", undefined),
+      ifoodAdapter,
+    ];
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [], options: { adapters } });
+    for (const provider of ["PULLY", "PUSHY", "NO_CATALOGUE"]) await h.connect(provider);
+
+    expect(await ask(h)).toEqual({
+      marketplaces: [
+        { provider: "IFOOD", outcome: "queued" },
+        { provider: "NO_CATALOGUE", outcome: "unsupported" },
+        { provider: "PULLY", outcome: "unsupported" },
+        { provider: "PUSHY", outcome: "unsupported" },
+      ],
+    });
+
+    expect(asks(h)).toMatchObject([{ provider: "IFOOD" }]);
+    expect(await h.engine.categorySyncState(TENANT)).toMatchObject([{ provider: "IFOOD" }]);
+    expect(ifood.http.requests).toEqual([]);
+  });
+});
+
+describe("a host that has not bound the port", () => {
+  it("asks for nothing, and a renamed category is found or created by its new name, as before", async () => {
+    const { h, ifood, items } = await mount({ host: [], held: [{ id: "cat-1", name: "Burgers" }], options: { categories: undefined } });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    expect(await ask(h)).toEqual({ marketplaces: [] });
+    expect(await h.engine.categorySyncState(TENANT)).toEqual([]);
+    items["p-1"] = { ...BURGER, categoryName: "Lanches" };
+    await publish(h);
+
+    expect(asks(h)).toEqual([]);
+    expect(ifood.posts()).toHaveLength(1);
+    expect(categoryRows(h)).toMatchObject([{ name: "Lanches", externalId: "cat-created-2" }]);
+  });
+});
+
+describe("another store's categories, and another marketplace's of the same store", () => {
+  it("are never touched, whatever ids they share", async () => {
+    const adapters = [ifoodAdapter, marketplace("OTHER", ifoodAdapter.catalogue)];
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-1", name: "Burgers" }], options: { adapters } });
+    await h.connect("OTHER");
+    await h.engine.saveIntegration({
+      clientId: "tenant-2",
+      provider: "IFOOD",
+      enabled: true,
+      externalMerchantId: "merchant-2",
+      autoAccept: false,
+      credentials: { clientId: "app-id", clientSecret: "app-secret", webhookSecret: null },
+    });
+    for (const other of ["merchant-OTHER", "merchant-2"]) ifood.merchants[other] = [{ id: "cat-1", name: "Burgers" }];
+    const row = { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" };
+    for (const owner of [{}, { provider: "OTHER" }, { clientId: "tenant-2" }]) stored(h, { ...row, ...owner });
+    await ask(h);
+    await h.engine.syncCategories({ clientId: "tenant-2" });
+    const mine = asks(h).find((job) => job.clientId === TENANT && job.provider === "IFOOD")!;
+
+    expect(await h.engine.runCategorySync(mine, LAST)).toEqual({ kind: "done", renamed: 1 });
+
+    expect(ifood.patches().map(({ url }) => url)).toEqual([`${MERCHANT}/catalogs/cg-default/categories/cat-1`]);
+    expect(categoryRows(h).map(({ name }) => name)).toEqual(["Lanches", "Burgers", "Burgers"]);
+    const states = [...(await h.engine.categorySyncState(TENANT)), ...(await h.engine.categorySyncState("tenant-2"))];
+    expect(states.map(({ provider, state }) => [provider, state])).toEqual([["IFOOD", "SENT"], ["OTHER", "SENDING"], ["IFOOD", "SENDING"]]);
+  });
+
+  it("asks only the marketplace named, when one is", async () => {
+    const { h } = await mount({ host: [], held: [], options: { adapters: [ifoodAdapter, marketplace("OTHER", ifoodAdapter.catalogue)] } });
+    await h.connect("OTHER");
+
+    expect(await h.engine.syncCategories({ clientId: TENANT, provider: "OTHER" })).toEqual({ marketplaces: [{ provider: "OTHER", outcome: "queued" }] });
   });
 });
 
