@@ -86,7 +86,7 @@ Components for displaying data, visualizations, and information to users.
 ### CardKit
 **Purpose**: The furniture an admin list's cards and row menus sit in — everything above `BaseCard` that is the same shape for every entity
 **Use Cases**: Kind cards and their kebab menus, expanded list-card bodies, confirm-before-deleting from a row or a selection
-**Features**: `CardKebab` (accessible name required, never defaulted), `rowActionsToMenuItems` so one `RowAction[]` drives the grid and the card alike, `CardActionsProvider` (tenant + refresh + one shared error snackbar, and it throws outside its provider), the body parts `DetailColumns`/`Fact`/`Ledger`/`BodyHeading`/`TagList`, and the two confirm hooks — `useRowConfirm` for a grid selection, `useRemoveConfirm` for a self-contained menu
+**Features**: `CardKebab` (accessible name required, never defaulted; `tapSize` draws the trigger as a square of that many px, e.g. 40, on web and native), `rowActionsToMenuItems` so one `RowAction[]` drives the grid and the card alike, `CardActionsProvider` (tenant + refresh + one shared error snackbar, and it throws outside its provider), the body parts `DetailColumns`/`Fact`/`Ledger`/`BodyHeading`/`TagList`, and the two confirm hooks — `useRowConfirm` for a grid selection, `useRemoveConfirm` for a self-contained menu
 **Types**: `KindCardProps`, `KindListCardProps`, `RowConfirmCopy`, `CardWriteResult`, `CardFactProps`, `CardLedgerLine`
 **Location**: `src/components/data-display/CardKit`
 **Docs**: `src/components/data-display/CardKit/CardKit.md`
@@ -447,7 +447,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label) and `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -529,6 +529,7 @@ Components for user input and form interactions.
 **Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), icons, prefix/suffix, disabled/readonly states
 **Location**: `src/components/form/Input`
 **Docs**: `src/components/form/Input/Input.md`
+**Native**: yes, both `@12-apps/ui/form/Input` and `@12-apps/ui/form/Input/outlined`: `onChange` answers `event.target.value` as on the web; gaps in `NATIVE-NOTES.md`.
 
 ### InputOTP
 **Purpose**: One-time password input (web AND React Native)
@@ -683,7 +684,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end of a flex parent; in a plain web block an auto top or bottom margin is 0), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, and `selected`/`hover`, the theme's action grounds), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end of a flex parent; in a plain web block an auto top or bottom margin is 0), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, and `selected`/`hover`, the theme's action grounds), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), and a `below` entry `{ phoneOrTouch: true }` that holds under `md` or on a coarse pointer (always on native), for the separator before a `Button` `inline` action, `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -776,6 +777,14 @@ Components for structuring and organizing page layouts.
 **Native**: yes
 **Location**: `src/components/layout/RowButton`
 **Docs**: `src/components/layout/RowButton/RowButton.md`
+
+### TargetCard
+**Purpose**: A card whose heading holds the one button and whose whole surface is that button's target — one tab stop, the heading kept in the outline
+**Use Cases**: A tile that opens one thing (a device type, a report, an area of settings), in a grid or a list
+**Features**: Heading level (`h2` by default), optional decorative icon, text under the heading, `as` (`li`, `article`), every `Box` layout prop over a bordered paper column; web turns the border primary on hover, rings the card while the button has keyboard focus and keeps a 40px button; native is one `Pressable` named by the heading, primary border while pressed; `ref` reaches the button
+**Native**: yes
+**Location**: `src/components/layout/TargetCard`
+**Docs**: `src/components/layout/TargetCard/TargetCard.md`
 
 ### TableFilter
 **Purpose**: Compound filter-panel that slides in beside table content
@@ -1035,10 +1044,11 @@ Components for text formatting and display.
 General-purpose utility components.
 
 ### Icon
-**Purpose**: One glyph name on both renderers (web AND React Native)
+**Purpose**: One glyph on both renderers (web AND React Native)
 **Use Cases**: Any glyph a ported component or a cross-platform screen draws
-**Features**: `name` from `src/icons/glyphs.json`, `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
-**Location**: `src/icons` (import path `@12-apps/ui/icons`)
+**Features**: `name` from `src/icons/glyphs.json` (83 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name (319 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
+**Location**: `src/icons` (import path `@12-apps/ui/icons`; one glyph: `@12-apps/ui/icons/glyphs/<Name>`)
+**Docs**: `src/icons/Icon.md`
 **Glyphs for devices**: `TvOutlined`, `ScaleOutlined`, `PrintOutlined`, `CreditScoreOutlined`, `LocalAtmOutlined`, `DeliveryDiningOutlined`, `LocalDiningOutlined`, `LockOutlined`
 **Native**: yes.
 

@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import type { StatusStep } from "../core/adapter";
+import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
+import type { MarketplaceLifecycle } from "../core/types";
 import { createNinetyNineFoodAdapter } from "../99food";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../99food/en-US";
-import { API_BASE as OD_BASE, specEvent } from "../99food/__tests__/fixtures";
+import { API_BASE as OD_BASE, foodEvent, specEvent } from "../99food/__tests__/fixtures";
+import { createKeetaAdapter } from "../keeta";
+import { KEETA_ADAPTER_COPY_EN_US } from "../keeta/en-US";
 import { createRappiAdapter } from "../rappi";
 import { RAPPI_ADAPTER_COPY_EN_US } from "../rappi/en-US";
 import { API_BASE as RAPPI_BASE, PORTAL as RAPPI_PORTAL, PORTAL_ORDER_ID, portalOtherEvent, TOKEN_URL } from "../rappi/__tests__/fixtures";
@@ -67,39 +70,67 @@ const run = (h: ReturnType<typeof mounted>["h"], orderId: string, step: StatusSt
 const calls = (http: ReturnType<typeof scriptedHttp>) =>
   http.requests.filter((r) => !r.url.endsWith("/token") && r.url !== TOKEN_URL.SANDBOX).map((r) => `${r.method} ${r.url}`);
 
-describe("99Food (Open Delivery v1.7.1)", () => {
+/** What each event type names, and one of them applied to an order the store holds. */
+async function followsLifecycle(input: {
+  adapter: MarketplaceAdapter;
+  event: (type: string) => unknown;
+  names: readonly (readonly [type: string, lifecycle: MarketplaceLifecycle | null])[];
+  applied: readonly [type: string, lifecycle: MarketplaceLifecycle];
+}): Promise<void> {
+  const { provider } = input.adapter;
+  const followed = createHarness({ lifecycle: ["moved"], adapters: [input.adapter] });
+  await followed.connect(provider);
+  await followed.seedAcceptance({
+    clientId: TENANT,
+    orderId: "o-od",
+    provider,
+    externalOrderId: "od-1",
+    status: "ACCEPTED",
+    deliveredBy: "MERCHANT",
+  });
+
+  for (const [type, lifecycle] of input.names) {
+    const event = followed.engine.normalize(provider, input.event(type));
+    expect(event?.eventType).toBe(type);
+    expect(event?.lifecycle ?? null).toBe(lifecycle);
+  }
+  const [type, lifecycle] = input.applied;
+  const payload = input.event(type);
+  const target = await followed.engine.target(TENANT, provider);
+  const outcome = await followed.engine.deliver({
+    clientId: TENANT,
+    event: followed.engine.normalize(provider, payload)!,
+    payload,
+    settings: { autoAccept: false, ackSlaSeconds: 300, followStatus: target?.followStatus },
+  });
+
+  expect(outcome).toEqual({ kind: "moved", orderId: "o-od", lifecycle });
+}
+
+describe("Open Delivery's lifecycle events, through Keeta", () => {
+  it("[O12] DISPATCHED and CONCLUDED events name their lifecycle; the engine applies them", async () => {
+    await followsLifecycle({
+      adapter: createKeetaAdapter({
+        copy: KEETA_ADAPTER_COPY_EN_US,
+        apiBaseUrl: { PRODUCTION: "https://keeta.test", SANDBOX: "https://keeta-sandbox.test" },
+      }),
+      event: (type) => specEvent(type, "od-1"),
+      names: [["DISPATCHED", "DISPATCHED"], ["CONCLUDED", "CONCLUDED"], ["CONFIRMED", null]],
+      applied: ["DISPATCHED", "DISPATCHED"],
+    });
+  });
+});
+
+describe("99Food (Open Platform events, Open Delivery v1.7.1 calls)", () => {
   const OD = (id: string, action: string) => `POST ${OD_BASE}/v1/orders/${id}/${action}`;
 
-  it("[O12] DISPATCHED and CONCLUDED events name their lifecycle; the engine applies them", async () => {
-    const followed = createHarness({
-      lifecycle: ["moved"],
-      adapters: [createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US })],
+  it("[O12] orderFinish names CONCLUDED and no other order event names a step; the engine applies it", async () => {
+    await followsLifecycle({
+      adapter: createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
+      event: (type) => foodEvent(type, "od-1"),
+      names: [["orderFinish", "CONCLUDED"], ["orderReady", null], ["orderConfirm", null]],
+      applied: ["orderFinish", "CONCLUDED"],
     });
-    await followed.connect("NINETY_NINE_FOOD");
-    await followed.seedAcceptance({
-      clientId: TENANT,
-      orderId: "o-od",
-      provider: "NINETY_NINE_FOOD",
-      externalOrderId: "od-1",
-      status: "ACCEPTED",
-      deliveredBy: "MERCHANT",
-    });
-
-    for (const [type, lifecycle] of [["DISPATCHED", "DISPATCHED"], ["CONCLUDED", "CONCLUDED"], ["CONFIRMED", null]] as const) {
-      const payload = specEvent(type, "od-1");
-      const event = followed.engine.normalize("NINETY_NINE_FOOD", payload);
-      expect(event?.lifecycle ?? null).toBe(lifecycle);
-    }
-    const payload = specEvent("DISPATCHED", "od-1");
-    const target = await followed.engine.target(TENANT, "NINETY_NINE_FOOD");
-    const outcome = await followed.engine.deliver({
-      clientId: TENANT,
-      event: followed.engine.normalize("NINETY_NINE_FOOD", payload)!,
-      payload,
-      settings: { autoAccept: false, ackSlaSeconds: 300, followStatus: target?.followStatus },
-    });
-
-    expect(outcome).toEqual({ kind: "moved", orderId: "o-od", lifecycle: "DISPATCHED" });
   });
 
   it("[P8b] READY for every kind, DISPATCHED for a merchant bag", async () => {

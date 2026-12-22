@@ -83,6 +83,28 @@ export const Kebab: Story = {
   ),
 };
 
+export const KebabTapSize: Story = {
+  name: 'CardKebab · tapSize',
+  parameters: {
+    docs: {
+      description: {
+        story: '`tapSize={40}`: the ⋮ is a 40px square with no padding, so it takes the same room on every row and a fingertip reaches it.',
+      },
+    },
+  },
+  render: () => (
+    <CardKebab
+      menuLabel="Mais ações do iFood"
+      dataTestId="story-kebab-square"
+      tapSize={40}
+      items={[
+        { id: 'reconnect', label: 'Reconectar', onClick: () => {} },
+        { id: 'disconnect', label: 'Desconectar', onClick: () => {} },
+      ]}
+    />
+  ),
+};
+
 export const KebabFromRowActions: Story = {
   name: 'CardKebab · from RowAction[]',
   parameters: {

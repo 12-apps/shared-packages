@@ -4,20 +4,15 @@ import RemoveIcon from '@mui/icons-material/Remove';
 import Box from '@mui/material/Box/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import { useTheme, type Theme } from '@mui/material/styles/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { Skeleton } from '../../layout/Skeleton/Skeleton';
 
-import type {
-  StatCardDelta,
-  StatCardDeltaDirection,
-  StatCardDeltaTone,
-  StatCardProps,
-} from './StatCard.types';
+import { deltaAriaLabel, deltaTone, deltaToneColor } from './stat-card-delta';
+import { STAT_CARD_METRICS as M } from './StatCard.metrics';
+import type { StatCardDelta, StatCardDeltaDirection, StatCardProps } from './StatCard.types';
 import { rem, sxRem } from '../../../tokens/relative';
-import { darken, lighten } from '../../../tokens/color';
-import { readableInk, roleInk, tintOver } from '../HeatMap/heat-map-colors';
 
 /** The arrow each direction renders (decorative — the text carries the meaning). */
 const DIRECTION_ICON: Record<StatCardDeltaDirection, typeof ArrowUpwardIcon> = {
@@ -26,59 +21,17 @@ const DIRECTION_ICON: Record<StatCardDeltaDirection, typeof ArrowUpwardIcon> = {
   neutral: RemoveIcon,
 };
 
-/** How each direction reads to a screen reader when no `ariaLabel` is given. */
-const DIRECTION_WORD: Record<StatCardDeltaDirection, string> = {
-  up: 'Increase of',
-  down: 'Decrease of',
-  neutral: 'Change of',
-};
-
-/** A direction's natural tone, used when the caller doesn't override it. */
-const IMPLIED_TONE: Record<StatCardDeltaDirection, StatCardDeltaTone> = {
-  up: 'positive',
-  down: 'negative',
-  neutral: 'neutral',
-};
-
-/**
- * A fall's ink (FUT-145): the WARNING role, never `error`. Red beside green on a
- * staff screen reads as a failure, and a figure that moved the wrong way has
- * not failed. The role's own shade for the mode where it reads at 4.5:1 on the
- * card, else a deeper step of it, else the palette's contrast text; the arrow
- * beside it carries the direction either way, so colour is never the only signal.
- */
-function statCardFallInk(theme: Theme): string {
-  const ground = tintOver(theme, theme.palette.warning.main, 0);
-  const shade = roleInk(theme, 'warning');
-  const deeper = theme.palette.mode === 'dark' ? lighten(shade, 0.3) : darken(shade, 0.25);
-  return readableInk(theme, ground, [shade, deeper]);
-}
-
-/** Resolve a tone to its semantic palette colour (never a hardcoded hex). */
-function toneColor(tone: StatCardDeltaTone, theme: Theme): string {
-  if (tone === 'positive') return theme.palette.success.main;
-  if (tone === 'negative') return statCardFallInk(theme);
-  return theme.palette.text.secondary;
-}
-
-/** The screen-reader sentence for a delta: caller override, else generated. */
-function deltaAriaLabel(delta: StatCardDelta): string {
-  if (delta.ariaLabel) return delta.ariaLabel;
-  const suffix = delta.label ? ` ${delta.label}` : '';
-  return `${DIRECTION_WORD[delta.direction]} ${delta.value}${suffix}`;
-}
-
 /** The delta row: a decorative arrow plus the pre-formatted change and context. */
 function DeltaRow({ delta, testId }: { delta: StatCardDelta; testId: string }): React.JSX.Element {
   const theme = useTheme();
-  const tone = delta.tone ?? IMPLIED_TONE[delta.direction];
+  const tone = deltaTone(delta);
   const Icon = DIRECTION_ICON[delta.direction];
-  const color = toneColor(tone, theme);
+  const color = deltaToneColor(tone, theme);
 
   return (
     <Stack
       direction="row"
-      spacing={0.5}
+      spacing={M.gap}
       sx={{ alignItems: 'center', flexWrap: 'wrap' }}
       data-testid={testId}
       data-direction={delta.direction}
@@ -86,7 +39,7 @@ function DeltaRow({ delta, testId }: { delta: StatCardDelta; testId: string }): 
     >
       {/* The arrow duplicates what the aria-label already says, so it is hidden
           from assistive tech rather than read twice. */}
-      <Icon aria-hidden="true" sx={{ fontSize: sxRem(16), color }} />
+      <Icon aria-hidden="true" sx={{ fontSize: sxRem(M.arrow), color }} />
       <Typography
         variant="body2"
         component="span"
@@ -116,7 +69,7 @@ function LabelRow({
 }): React.JSX.Element {
   const theme = useTheme();
   return (
-    <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+    <Stack direction="row" spacing={M.labelGap} sx={{ alignItems: 'center' }}>
       {icon && (
         <Box
           aria-hidden="true"
@@ -150,9 +103,9 @@ function ValueRow({
     return (
       <Skeleton
         variant="rectangular"
-        height={rem(theme, 28)}
-        width="60%"
-        borderRadius={4}
+        height={rem(theme, M.valueSkeletonHeight)}
+        width={M.valueSkeletonWidth}
+        borderRadius={M.skeletonRadius}
         data-testid={`${testId}-value-skeleton`}
       />
     );
@@ -189,9 +142,9 @@ function DeltaSlot({
     return (
       <Skeleton
         variant="rectangular"
-        height={rem(theme, 16)}
-        width="40%"
-        borderRadius={4}
+        height={rem(theme, M.deltaSkeletonHeight)}
+        width={M.deltaSkeletonWidth}
+        borderRadius={M.skeletonRadius}
         data-testid={`${testId}-delta-skeleton`}
       />
     );
@@ -226,8 +179,8 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          gap: theme.spacing(0.5),
-          padding: theme.spacing(2),
+          gap: theme.spacing(M.gap),
+          padding: theme.spacing(M.padding),
           borderRadius: theme.shape.borderRadius / 4,
           border: `1px solid ${theme.palette.divider}`,
           backgroundColor: theme.palette.background.paper,
