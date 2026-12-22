@@ -121,7 +121,7 @@ function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args
     },
     part: (chosen, disabled, first, previousChosen) => ({
       ...grouped.part(chosen, disabled, first, previousChosen),
-      // Equal parts: a row that hugs them sizes each from the widest label (the sizers).
+      // Equal parts: a row that hugs them holds every label at the widest one's width.
       flexBasis: args.fullWidth ? 0 : 'auto',
       flexGrow: 1,
       flexShrink: 1,
@@ -129,6 +129,8 @@ function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args
       paddingHorizontal: 0,
       flexDirection: 'row',
       ...(chosen ? {} : { backgroundColor: paper }),
+      // A quiet choice is ringed by a border: every part keeps its room, so they stay equal.
+      ...(args.quiet ? { borderWidth: FIELD_BORDER_WIDTH, borderColor: chosen ? theme.palette.text.secondary : 'transparent' } : {}),
       ...(disabled ? { backgroundColor: chosen ? greyed.chosenGround : greyed.ground } : {}),
     }),
     label: (chosen, disabled) => ({
@@ -202,44 +204,52 @@ const styles = StyleSheet.create({
   framedContent: { flexShrink: 0, maxWidth: '100%', overflow: 'hidden', alignItems: 'center' },
   framedRow: { flexDirection: 'row', alignItems: 'center', gap: 8, maxWidth: '100%' },
   framedLabel: { flexShrink: 1, minWidth: 0 },
-  // Takes a width, never a height, and is neither seen nor spoken.
-  sizer: { height: 0, overflow: 'hidden', opacity: 0 },
 });
 
 /**
  * A `framed` part's label, on one line, between two spacers that shrink before
- * the label is cut. `sizers` (a control that hugs its parts) are every option's
- * label, unseen, so each part is as wide as the widest.
+ * the label is cut. A control that hugs its parts holds each label at `width`,
+ * the widest one's, so the parts are equal; `onMeasure` reports this one's.
  */
-function FramedContent({ option, sidePadding, labelStyle, sizers }: {
+function FramedContent({ option, sidePadding, labelStyle, width, onMeasure }: {
   option: ToggleOption;
   sidePadding: number;
   labelStyle: TextStyle;
-  sizers: readonly ToggleOption[];
+  width: number;
+  onMeasure: ((width: number) => void) | undefined;
 }): React.JSX.Element {
   const spacer = <View style={{ width: sidePadding, flexShrink: 1 }} />;
-  const row = (entry: ToggleOption) => (
-    <View style={styles.framedRow}>
-      {entry.icon}
-      <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
-        {entry.label}
-      </RNText>
-    </View>
-  );
   return (
     <>
       {spacer}
-      <View style={styles.framedContent}>
-        {row(option)}
-        {sizers.map((entry) => (
-          <View key={entry.value} aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={styles.sizer}>
-            {row(entry)}
-          </View>
-        ))}
+      <View style={[styles.framedContent, width > 0 ? { width } : null]}>
+        <View style={styles.framedRow} onLayout={onMeasure && ((event) => onMeasure(event.nativeEvent.layout.width))}>
+          {option.icon}
+          <RNText numberOfLines={1} style={[labelStyle, styles.framedLabel]}>
+            {option.label}
+          </RNText>
+        </View>
       </View>
       {spacer}
     </>
   );
+}
+
+/**
+ * Each `framed` label's measured width, for a control that hugs its parts: the
+ * widest of the options drawn, a point over so a rounded-down measure cuts nothing.
+ */
+function useWidestLabel(options: readonly ToggleOption[], hugs: boolean): {
+  widest: number;
+  measure: (value: string) => ((width: number) => void) | undefined;
+} {
+  const [widths, setWidths] = React.useState<Readonly<Record<string, number>>>({});
+  const widest = Math.max(0, ...options.map((option) => widths[option.value] ?? 0));
+  if (!hugs) return { widest: 0, measure: () => undefined };
+  return {
+    widest: widest > 0 ? Math.ceil(widest) + 1 : 0,
+    measure: (value) => (width) => setWidths((known) => (known[value] === width ? known : { ...known, [value]: width })),
+  };
 }
 
 /** The paint for the props' look. */
@@ -266,7 +276,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   const theme = useUiTheme();
   const multiple = variant === 'multiple';
   const paint = paintFor(theme, props);
-  const sizers = props.look === 'framed' && props.fullWidth === false ? options : [];
+  const labels = useWidestLabel(options, props.look === 'framed' && props.fullWidth === false);
 
   const press = (option: ToggleOption) => (event: GestureResponderEvent) => {
     if (busy) return;
@@ -306,7 +316,13 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
                 <RNText style={paint.label(chosen, off)}>{option.label}</RNText>
               </View>
             ) : (
-              <FramedContent option={option} sidePadding={paint.sidePadding} labelStyle={paint.label(chosen, off)} sizers={sizers} />
+              <FramedContent
+                option={option}
+                sidePadding={paint.sidePadding}
+                labelStyle={paint.label(chosen, off)}
+                width={labels.widest}
+                onMeasure={labels.measure(option.value)}
+              />
             )}
           </Pressable>
         );

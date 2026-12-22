@@ -111,7 +111,7 @@ function selectedSx(theme: Theme, palette: Palette, gradient: boolean, steady: b
  * shadow, so the option does not grow when chosen). The ring and the ink carry
  * the choice, never a brand colour.
  */
-function quietSelectedSx(theme: Theme) {
+function quietSelectedSx(theme: Theme, steady: boolean) {
   const ring = rem(theme, FIELD_BORDER_WIDTH * 2);
   const hairline = `inset 0 0 0 ${rem(theme, FIELD_BORDER_WIDTH)} ${theme.palette.text.secondary}`;
   const chosen = {
@@ -121,16 +121,12 @@ function quietSelectedSx(theme: Theme) {
   };
   return {
     '&.Mui-selected': chosen,
-    '&.Mui-selected:hover': { ...chosen, backgroundColor: alpha(theme.palette.text.primary, 0.12) },
+    '&.Mui-selected:hover': steady ? chosen : { ...chosen, backgroundColor: alpha(theme.palette.text.primary, 0.12) },
     '&.Mui-selected.Mui-focusVisible': chosen,
     '&.Mui-focusVisible': { outline: `${ring} solid ${theme.palette.text.primary}`, outlineOffset: ring },
   };
 }
 
-/**
- * A part's size: the size's padding and type, the theme's field height, and
- * 500, with the caller's grouped sizing over them (`segmented`/`fit` outrank it).
- */
 /** Each size's side and block padding and type size, in design px. */
 const SIZE_MAP = {
   xs: { block: 4, side: 8, fontSize: 12 },
@@ -142,6 +138,10 @@ const SIZE_MAP = {
 
 const sizeOf = (size: string) => SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
 
+/**
+ * A part's size: the size's padding and type, the theme's field height, and
+ * 500, with the caller's grouped sizing over them (`segmented`/`fit` outrank it).
+ */
 function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): Record<string, unknown> {
   const { block, side, fontSize } = sizeOf(size);
   return {
@@ -208,7 +208,7 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
               paddingBottom: 0,
               ...(framed ? { ...framedPartSx(sidePadding), ...framedRestSx(theme) } : {}),
 
-              ...(selection === 'quiet' ? quietSelectedSx(theme) : selectedSx(theme, colorPalette, gradient, framed)),
+              ...(selection === 'quiet' ? quietSelectedSx(theme, framed) : selectedSx(theme, colorPalette, gradient, framed)),
               ...(framed ? framedDisabledSx(theme) : {}),
             }}
           >

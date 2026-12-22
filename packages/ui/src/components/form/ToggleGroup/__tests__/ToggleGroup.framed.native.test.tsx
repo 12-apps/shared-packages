@@ -1,8 +1,9 @@
 /** `look="framed"` on native (FUT-8176): the frame, the parts, the inks, the press, disabled and quiet. */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { ThemeScope } from '../../../../provider/ThemeScope.native';
 import { createUiTheme } from '../../../../tokens/theme';
 import { ToggleGroup } from '../ToggleGroup.native';
 import { surfaceDisabledOf } from '../ToggleGroup.tones';
@@ -17,6 +18,29 @@ function css(colour: string): string {
   probe.style.color = colour;
   return probe.style.color;
 }
+
+const layout: { notify?: ResizeObserverCallback } = {};
+
+/** react-native-web reports `onLayout` through this; jsdom lays nothing out. */
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+function layOut(element: HTMLElement, width: number): void {
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 20 });
+  act(() => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  });
+}
+
+beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+afterAll(() => vi.unstubAllGlobals());
 
 const options = [
   { value: 'windows', label: 'Windows' },
@@ -38,6 +62,19 @@ describe('ToggleGroup look="framed" (native)', () => {
     expect([style.borderTopWidth, style.borderTopLeftRadius, style.paddingTop, style.paddingLeft]).toEqual(['1px', '6px', '4px', '4px']);
     expect([style.borderTopColor, style.backgroundColor]).toEqual([css(palette.divider), css(palette.background.paper)]);
     expect([style.alignSelf, style.flexDirection]).toEqual(['stretch', 'row']);
+  });
+
+  it('takes the paper of the host theme around it, frame and unchosen parts', () => {
+    const base = createUiTheme();
+    const host = { ...base, palette: { ...base.palette, background: { ...base.palette.background, paper: '#fde68a' } } };
+    render(
+      <ThemeScope theme={host}>
+        <ToggleGroup look="framed" variant="exclusive" options={options} value="windows" dataTestId="os" />
+      </ThemeScope>,
+    );
+    for (const id of ['os', 'os-item-linux']) {
+      expect(getComputedStyle(screen.getByTestId(id)).backgroundColor).toBe(css('#fde68a'));
+    }
   });
 
   it('draws equal grouped parts: margin, field corner, field height, no side padding of their own', () => {
@@ -73,17 +110,26 @@ describe('ToggleGroup look="framed" (native)', () => {
     expect(getComputedStyle(group).borderTopColor).toBe(css(palette.divider));
   });
 
-  it('hugs its parts, each as wide as the widest label, which is neither seen nor spoken', () => {
+  it('hugs its parts, holding every label at the widest one\'s width', async () => {
     const { group, part } = draw({ fullWidth: false });
     expect(getComputedStyle(group).alignSelf).toBe('flex-start');
     expect(getComputedStyle(part('linux')).flexBasis).toBe('auto');
-    const sizers = part('linux').querySelectorAll('[aria-hidden="true"]');
-    expect(Array.from(sizers, (sizer) => sizer.textContent)).toEqual(['Windows', 'Linux', 'Android']);
-    expect([getComputedStyle(sizers[0]!).height, getComputedStyle(sizers[0]!).opacity]).toEqual(['0px', '0']);
+    layOut(screen.getByText('Windows').parentElement!, 62);
+    layOut(screen.getByText('Linux').parentElement!, 38);
+    await waitFor(() => {
+      for (const value of ['windows', 'linux', 'android']) {
+        expect(part(value).children[1]).toHaveStyle({ width: '63px' });
+      }
+    });
   });
 
-  it('adds no sizers over the row', () => {
-    expect(draw().part('linux').querySelector('[aria-hidden="true"]')).toBeNull();
+  it('draws each label once, and holds no width over the row, measured or not', async () => {
+    const { part } = draw();
+    expect(screen.getAllByText('Windows')).toHaveLength(1);
+    layOut(screen.getByText('Windows').parentElement!, 62);
+    // react-native-web hands a layout over on a timer.
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect((part('windows').children[1] as HTMLElement).style.width).toBe('');
   });
 
   it('draws unchosen parts on paper in the text ink, the chosen one filled', () => {
@@ -113,10 +159,12 @@ describe('ToggleGroup look="framed" (native)', () => {
     expect(ink('Windows')).toBe(css(greyed.chosenInk));
   });
 
-  it('leaves the quiet choice the grouped look\'s own', () => {
+  it('leaves the quiet choice the grouped look\'s own, the parts still equal', () => {
     const { part } = draw({ selection: 'quiet' });
     const style = getComputedStyle(part('windows'));
     expect([style.backgroundColor, style.borderTopWidth]).toEqual([css(palette.action.selected), '1px']);
     expect(ink('Windows')).toBe(css(palette.text.primary));
+    expect(getComputedStyle(part('linux')).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(part('linux')).borderTopColor).toBe('rgba(0, 0, 0, 0)');
   });
 });

@@ -128,6 +128,7 @@ describe('ToggleGroup look="framed": inks and pointer', () => {
     expect(style.color).toBe(INK);
     expect(style.boxShadow).toContain('inset');
     expect(style.backgroundColor).not.toBe(MAIN);
+    expect(ruleStyle(windows, ':hover')['background-color']).toBe(ruleStyle(windows)['background-color']);
   });
 
   it('adds the focus ring in the chosen colour', () => {
