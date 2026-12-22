@@ -25,7 +25,7 @@ function Field({ heard, ...props }: Partial<DayBoundInputProps> & { heard?: (bou
 }
 
 const field = (): HTMLInputElement => screen.getByTestId<HTMLInputElement>('day');
-const type = (value: string): void => {
+const setText = (value: string): void => {
   fireEvent.change(field(), { target: { value } });
 };
 
@@ -41,10 +41,10 @@ describe('DayBoundInput (native)', () => {
   it('masks what is typed, and applies only a whole day', () => {
     const heard = vi.fn();
     render(<Field heard={heard} />);
-    type('0508');
+    setText('0508');
     expect(field()).toHaveValue('05/08');
     expect(heard).not.toHaveBeenCalled();
-    type('05/082026');
+    setText('05/082026');
     expect(field()).toHaveValue('05/08/2026');
     expect(heard).toHaveBeenLastCalledWith('2026-08-05');
   });
@@ -52,27 +52,27 @@ describe('DayBoundInput (native)', () => {
   it('opens the bound when it is emptied', () => {
     const heard = vi.fn();
     render(<Field value="2026-08-05" heard={heard} />);
-    type('');
+    setText('');
     expect(heard).toHaveBeenLastCalledWith(undefined);
   });
 
   it('reads an ISO day put into a field that already holds one as THAT day', () => {
     render(<Field value="2026-08-05" />);
-    type('05/08/20262026-10-01');
+    setText('05/08/20262026-10-01');
     expect(field()).toHaveValue('01/10/2026');
   });
 
   it('takes no eleventh character', () => {
     const heard = vi.fn();
     render(<Field value="2026-08-05" heard={heard} />);
-    type('05/108/2026');
+    setText('05/108/2026');
     expect(field()).toHaveValue('05/08/2026');
     expect(heard).not.toHaveBeenCalled();
   });
 
   it('marks a day that does not exist, says so, and keeps it when left', () => {
     render(<Field value="2026-08-05" invalidMessage="Data inválida" />);
-    type('31/02/2026');
+    setText('31/02/2026');
     fireEvent.blur(field());
     expect(field()).toHaveValue('31/02/2026');
     expect(field()).toHaveAttribute('aria-invalid', 'true');
@@ -81,7 +81,7 @@ describe('DayBoundInput (native)', () => {
 
   it('puts the applied day back over a half-typed one when it is left', () => {
     render(<Field value="2026-08-05" />);
-    type('05/0');
+    setText('05/0');
     fireEvent.blur(field());
     expect(field()).toHaveValue('05/08/2026');
   });

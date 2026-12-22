@@ -75,7 +75,7 @@ const quick = (id: string): HTMLElement => screen.getByTestId(`drp-quick-${id}`)
 const status = (): HTMLElement => screen.getByTestId('drp-status');
 const month = (): string => screen.getByTestId('calendar-header').textContent;
 const day = (n: number): HTMLElement => screen.getByTestId(`calendar-date-${n}`);
-const type = (which: 'from' | 'to', value: string): void => {
+const setText = (which: 'from' | 'to', value: string): void => {
   fireEvent.change(field(which), { target: { value } });
 };
 
@@ -106,7 +106,7 @@ describe('DateRangePicker (native): three views of one range', () => {
   it('a typed day moves the months and keeps the other end', () => {
     const heard = vi.fn();
     render(<Host heard={heard} />);
-    type('from', '02/03/2026');
+    setText('from', '02/03/2026');
     expect(month()).toBe('March 2026');
     expect(heard).toHaveBeenLastCalledWith(
       { from: '2026-03-02', to: '2026-08-12' },
@@ -132,7 +132,7 @@ describe('DateRangePicker (native): three views of one range', () => {
 
   it('marks a reversed pair on both fields and in the line, and swaps nothing', () => {
     render(<Host />);
-    type('to', '01/08/2026');
+    setText('to', '01/08/2026');
     expect(field('from')).toHaveAttribute('aria-invalid', 'true');
     expect(field('to')).toHaveAttribute('aria-invalid', 'true');
     expect(field('to')).toHaveAttribute('aria-describedby', status().id);
@@ -141,7 +141,7 @@ describe('DateRangePicker (native): three views of one range', () => {
 
   it('refuses a typed range over the cap', () => {
     render(<Host maxRangeDays={10} />);
-    type('to', '30/08/2026');
+    setText('to', '30/08/2026');
     expect(status()).toHaveTextContent(/10/);
     expect(field('to')).toHaveAttribute('aria-invalid', 'true');
   });
@@ -202,6 +202,7 @@ describe('DateRangePicker (native): options', () => {
     render(<Host disabled label="Período" heard={heard} />);
     expect(screen.getByRole('group', { name: 'Período' })).toBe(root());
     expect(root()).toHaveAttribute('aria-disabled', 'true');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('drp-quick-list')).toBeNull();
     fireEvent.click(day(20));
     expect(heard).not.toHaveBeenCalled();
@@ -209,17 +210,18 @@ describe('DateRangePicker (native): options', () => {
     expect(field('from')).toHaveAttribute('readonly');
   });
 
-  it('draws only the quick ranges it is given, and no column for none', () => {
+  it('draws only the quick ranges it is given, and no column for none', async () => {
     const { rerender } = render(<Host quickRanges={createQuickRanges({ today: 'Hoje' }).slice(0, 1)} />);
     expect(within(screen.getByTestId('drp-quick-list')).getAllByRole('button')).toHaveLength(1);
     expect(quick('today')).toHaveTextContent('Hoje');
     rerender(<Host quickRanges={[]} />);
-    expect(screen.queryByTestId('drp-quick-list')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('drp-quick-list')).toBeNull());
   });
 
   it("takes the caller's own fields, a bare string included", () => {
     render(<Host renderFields={({ placement, disabled }) => `${placement} ${String(disabled)}`} />);
     expect(screen.getByText('below false')).toBeInTheDocument();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('drp-from')).toBeNull();
   });
 
@@ -239,6 +241,7 @@ describe('DateRangePicker (native): layout', () => {
   it('phone: one month under a row of pills that scrolls, each a touch target', () => {
     windowOf(390);
     render(<Host numberOfMonths={2} />);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('calendar-month-1')).toBeNull();
     expect(quick('today')).toHaveStyle({ minHeight: '44px', borderTopLeftRadius: '9999px' });
     expect(quick('today').parentElement).toHaveStyle({ flexDirection: 'row' });
@@ -294,7 +297,7 @@ describe('DateRangePicker (native): a live line on iOS', () => {
     Object.assign(AccessibilityInfo, { announceForAccessibilityWithOptions: speak });
     render(<Host />);
     expect(speak).not.toHaveBeenCalled();
-    type('to', '01/08/2026');
+    setText('to', '01/08/2026');
     expect(speak).toHaveBeenCalledWith(status().textContent, { queue: true });
   });
 });
@@ -329,7 +332,7 @@ describe('DateRangePicker (native): inside a dialog', () => {
   it('is unmounted while a day is half typed, without a word', () => {
     const complain = vi.spyOn(console, 'error');
     render(<Panel />);
-    type('from', '1');
+    setText('from', '1');
     fireEvent.click(screen.getByText('toggle'));
     expect(complain).not.toHaveBeenCalled();
   });

@@ -51,12 +51,13 @@ describe('DateRangePicker (native): the months take the options', () => {
     expect(heard.mock.calls).toEqual([[{ from: '2027-02-10', to: '2027-02-12' }]]);
   });
 
-  it('a second tap on the start is a one-day range, unless it is told not', () => {
-    const { unmount } = render(<Host />);
+  it('a second tap on the start is a one-day range', () => {
+    render(<Host />);
     fireEvent.click(day(10));
     expect(heard).toHaveBeenLastCalledWith({ from: '2027-02-10', to: '2027-02-10' });
-    unmount();
-    heard.mockReset();
+  });
+
+  it('a second tap on the start is no range when told not', () => {
     render(<Host allowSameDayRange={false} />);
     fireEvent.click(day(10));
     expect(heard).not.toHaveBeenCalled();
@@ -129,6 +130,7 @@ describe('DateRangePicker (native): the entries and the fields', () => {
     const entry = screen.getByTestId('date-range-picker-quick-today');
     // jsdom matches `:focus-visible` to nothing on its own.
     vi.spyOn(entry, 'matches').mockReturnValue(true);
+    // eslint-disable-next-line test-flakiness/no-focus-check -- a synchronous event inside act; the ring is the assertion, not where the focus is.
     fireEvent.focus(entry);
     expect(entry).toHaveStyle({ outlineWidth: '2px', outlineColor: theme.palette.primary.main });
     fireEvent.blur(entry);

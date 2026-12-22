@@ -53,6 +53,7 @@ test.describe('the native DateRangePicker', () => {
 
   test('stands the fields beside the months on a wide screen, from the first frame it paints', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
+    /* eslint-disable test-flakiness/no-animation-wait -- the painted frames are what is under test: this records them, it waits for none. */
     await page.addInitScript(() => {
       const frames: boolean[] = [];
       Object.assign(window, { rangeFrames: frames });
@@ -64,6 +65,7 @@ test.describe('the native DateRangePicker', () => {
       };
       requestAnimationFrame(sample);
     });
+    /* eslint-enable test-flakiness/no-animation-wait */
     await openGallery(page);
     const frames = () => page.evaluate(() => (window as unknown as { rangeFrames: boolean[] }).rangeFrames);
     await expect.poll(async () => (await frames()).length).toBe(20);
@@ -76,11 +78,11 @@ test.describe('the native DateRangePicker', () => {
     const from = page.getByTestId('range-in-dialog-from');
     const value = page.getByTestId('range-dialog-value');
 
-    await open.focus();
-    await page.keyboard.press('Enter');
+    await open.press('Enter');
     await expect(from).toHaveValue('08/03/2026');
     await page.keyboard.press('Escape');
     await expect(from).toBeHidden();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(open).toBeFocused();
 
     await open.click();
