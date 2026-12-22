@@ -103,7 +103,7 @@
     "kind": "exempt",
     "why": "anchorEl.offsetWidth measured at runtime so the menu matches the trigger's width; the design minimum already goes through sxRem"
   },
-  "packages/ui/src/components/layout/Resizable/Resizable.helpers.ts — raw-number-length ×2": {
+  "packages/ui/src/components/layout/Resizable/Resizable.geometry.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "the drag result is the start px plus the pointer pixels moved, clamped to bounds already put through remPx; a runtime measurement, not a design size"
   },
