@@ -90,11 +90,11 @@ Then("the enrollment is stamped with the operator's identity", async ({ page }) 
 Then(
   "that beta tallies {int} enabled of {int} enrolled",
   async ({ page, journey }, enabled: number, total: number) => {
-    // The machine-readable tally the tile carries beside its copy — the copy
+    // The machine-readable tally the box around the tile carries — the copy
     // is the host's to override, the numbers are not.
-    const tile = flagTile(page, journey.openKey);
-    await expect(tile).toHaveAttribute("data-enabled-count", String(enabled));
-    await expect(tile).toHaveAttribute("data-grant-count", String(total));
+    const tally = page.getByTestId(`ff-flag-tally-${journey.openKey}`);
+    await expect(tally).toHaveAttribute("data-enabled-count", String(enabled));
+    await expect(tally).toHaveAttribute("data-grant-count", String(total));
   },
 );
 

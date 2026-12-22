@@ -7,6 +7,8 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // The native lane has its own config: vitest.native.config.ts.
+    exclude: ['**/node_modules/**', 'src/**/*.native.test.{ts,tsx}'],
     coverage: {
       provider: 'v8',
       reporter: ['text', 'json', 'html'],

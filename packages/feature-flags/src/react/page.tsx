@@ -1,24 +1,77 @@
 /**
- * The management screen: pick a flag, see its testers, add one by email,
- * toggle or revoke. Plain React on purpose — no query cache, no router, no
- * UI-kit dependency: the host styles the `ff-*` class hooks with its own
- * system, and the data is a beta cohort, small enough that "refetch after
- * every write" IS the cache policy.
+ * The management screen, one page for the web and React Native: pick a flag,
+ * see its testers, add one by email, toggle or revoke. Drawn only from
+ * `@12-apps/ui` pieces that have a native build. Each person is one block, not
+ * a table row, since a phone has no room for four columns.
+ *
+ * It draws no scroll container: the host's screen frame owns scrolling.
  */
 
-import { useCallback, useEffect, useState, type FormEvent, type JSX } from "react";
+import { Alert } from "@12-apps/ui/data-display/Alert";
+import { Button } from "@12-apps/ui/form/Button";
+import { Input } from "@12-apps/ui/form/Input";
+import { Box } from "@12-apps/ui/layout/Box";
+import { List } from "@12-apps/ui/layout/List";
+import { Panel } from "@12-apps/ui/layout/Panel";
+import { RowButton } from "@12-apps/ui/layout/RowButton";
+import { Stack } from "@12-apps/ui/layout/Stack";
+import { Heading } from "@12-apps/ui/typography/Heading";
+import { Text } from "@12-apps/ui/typography/Text";
+import { useState, type JSX } from "react";
 
 import type { FlagSummary, GrantView, OrphanGrantSummary } from "../index";
 import type { FeatureFlagsApiClient, GrantsPage } from "./api";
 import { formatCopy, type FeatureFlagsCopy } from "./copy";
+import { grantActions, pageCount, useFlagsState, type FlagsState } from "./page-state";
 
 interface PageProps {
   api: FeatureFlagsApiClient;
   copy: FeatureFlagsCopy;
 }
 
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message.trim() !== "" ? error.message : fallback;
+/**
+ * The HTML standard's own test for `<input type="email">`: the panel's form
+ * turns the browser's check off, and a native field validates nothing.
+ */
+const EMAIL =
+  /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*$/;
+
+function FlagRow(props: {
+  copy: FeatureFlagsCopy;
+  flag: FlagSummary;
+  selected: boolean;
+  onSelect: (key: string) => void;
+}): JSX.Element {
+  const { flag, selected } = props;
+  const tally = formatCopy(props.copy.tally, { enabled: flag.enabledCount, total: flag.grantCount });
+  const spoken = [flag.label, flag.key, tally, flag.description].filter((part) => part !== null);
+  return (
+    <RowButton
+      aria-label={spoken.join(", ")}
+      pressed={selected}
+      onClick={() => props.onSelect(flag.key)}
+      direction="column"
+      align="stretch"
+      gap={0.5}
+      p={1.5}
+      radius="md"
+      bordered
+      borderColor={selected ? "primary" : undefined}
+      borderWidth={selected ? 2 : 1}
+      testID={`ff-flag-${flag.key}`}
+    >
+      <Text weight="semibold">{flag.label}</Text>
+      <Box alignSelf="start">
+        <Text variant="code" size="sm">
+          {flag.key}
+        </Text>
+      </Box>
+      <Text size="sm" color="secondary">
+        {tally}
+      </Text>
+      {flag.description === null ? null : <Text size="sm">{flag.description}</Text>}
+    </RowButton>
+  );
 }
 
 function FlagList(props: {
@@ -28,36 +81,30 @@ function FlagList(props: {
   onSelect: (key: string) => void;
 }): JSX.Element {
   if (props.flags.length === 0) {
-    return <p data-testid="ff-flags-empty">{props.copy.flagsEmpty}</p>;
+    return <Text testID="ff-flags-empty">{props.copy.flagsEmpty}</Text>;
   }
   return (
-    <ul className="ff-flag-list" data-testid="ff-flag-list">
+    <List gap={1} testID="ff-flag-list">
       {props.flags.map((flag) => (
-        <li key={flag.key}>
-          <button
-            type="button"
-            className={flag.key === props.selected ? "ff-flag ff-flag--selected" : "ff-flag"}
-            data-testid={`ff-flag-${flag.key}`}
-            // The machine-readable tally beside the copy: the packaged
-            // journeys assert these, so a host that overrides every string
-            // still runs them unchanged.
+        <List.Item key={flag.key}>
+          {/* The machine-readable tally beside the copy: the packaged journeys
+              assert these on the web, so a host that overrides every string
+              still runs them unchanged. */}
+          <Box
+            testID={`ff-flag-tally-${flag.key}`}
             data-grant-count={flag.grantCount}
             data-enabled-count={flag.enabledCount}
-            aria-pressed={flag.key === props.selected}
-            onClick={() => props.onSelect(flag.key)}
           >
-            <span className="ff-flag__label">{flag.label}</span>
-            <code className="ff-flag__key">{flag.key}</code>
-            <span className="ff-flag__tally">
-              {formatCopy(props.copy.tally, { enabled: flag.enabledCount, total: flag.grantCount })}
-            </span>
-            {flag.description === null ? null : (
-              <span className="ff-flag__description">{flag.description}</span>
-            )}
-          </button>
-        </li>
+            <FlagRow
+              copy={props.copy}
+              flag={flag}
+              selected={flag.key === props.selected}
+              onSelect={props.onSelect}
+            />
+          </Box>
+        </List.Item>
       ))}
-    </ul>
+    </List>
   );
 }
 
@@ -67,17 +114,17 @@ function Orphans(props: {
 }): JSX.Element | null {
   if (props.orphans.length === 0) return null;
   return (
-    <section className="ff-orphans" data-testid="ff-orphans">
-      <h3>{props.copy.orphansTitle}</h3>
-      <p>{props.copy.orphansHint}</p>
-      <ul>
+    <Stack gap={1} testID="ff-orphans">
+      <Heading level="h3">{props.copy.orphansTitle}</Heading>
+      <Text>{props.copy.orphansHint}</Text>
+      <List gap={0.5}>
         {props.orphans.map((orphan) => (
-          <li key={orphan.flagKey}>
-            <code>{orphan.flagKey}</code> — {orphan.grantCount}
-          </li>
+          <List.Item key={orphan.flagKey}>
+            <Text>{`${orphan.flagKey} — ${orphan.grantCount}`}</Text>
+          </List.Item>
         ))}
-      </ul>
-    </section>
+      </List>
+    </Stack>
   );
 }
 
@@ -89,37 +136,47 @@ function GrantRow(props: {
   onRevoke: (grant: GrantView) => void;
 }): JSX.Element {
   const { copy, grant } = props;
+  const person = grant.email ?? grant.userId;
+  const toggle = grant.enabled ? copy.disable : copy.enable;
   return (
-    <tr data-testid={`ff-grant-${grant.userId}`} data-enabled={grant.enabled ? "true" : "false"}>
-      <td>
-        <span className="ff-grant__email">{grant.email ?? grant.userId}</span>
-        {grant.name === null ? null : <span className="ff-grant__name"> {grant.name}</span>}
-        <span className="ff-grant__granted-by">
-          {" "}
-          {copy.grantedByPrefix} {grant.grantedBy}
-        </span>
-      </td>
-      <td>{grant.note ?? ""}</td>
-      <td>{grant.enabled ? copy.statusOn : copy.statusOff}</td>
-      <td>
-        <button
-          type="button"
-          data-testid={`ff-toggle-${grant.userId}`}
+    <Stack
+      gap={0.5}
+      p={1.5}
+      radius="md"
+      bordered
+      testID={`ff-grant-${grant.userId}`}
+      // Machine-readable beside the copy, for the packaged journeys on the web.
+      data-enabled={grant.enabled ? "true" : "false"}
+    >
+      <Text weight="semibold">{person}</Text>
+      {grant.name === null ? null : <Text size="sm">{grant.name}</Text>}
+      <Text size="sm" color="secondary">{`${copy.grantedByPrefix} ${grant.grantedBy}`}</Text>
+      {grant.note === null || grant.note === "" ? null : (
+        <Text size="sm">{`${copy.thNote}: ${grant.note}`}</Text>
+      )}
+      <Text size="sm">{`${copy.thStatus}: ${grant.enabled ? copy.statusOn : copy.statusOff}`}</Text>
+      <Stack direction="row" gap={1} wrap pt={0.5}>
+        <Button
+          variant="outline"
+          aria-label={`${toggle}: ${person}`}
           disabled={props.busy}
           onClick={() => props.onToggle(grant)}
+          testID={`ff-toggle-${grant.userId}`}
         >
-          {grant.enabled ? copy.disable : copy.enable}
-        </button>
-        <button
-          type="button"
-          data-testid={`ff-revoke-${grant.userId}`}
+          {toggle}
+        </Button>
+        <Button
+          variant="outline"
+          color="danger"
+          aria-label={`${copy.revoke}: ${person}`}
           disabled={props.busy}
           onClick={() => props.onRevoke(grant)}
+          testID={`ff-revoke-${grant.userId}`}
         >
           {copy.revoke}
-        </button>
-      </td>
-    </tr>
+        </Button>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -130,120 +187,47 @@ function AddGrantForm(props: {
 }): JSX.Element {
   const [email, setEmail] = useState("");
   const [note, setNote] = useState("");
-  const submit = (event: FormEvent): void => {
-    event.preventDefault();
-    props.onAdd(email, note);
+  // A phone keyboard's suggestion leaves a trailing space, which a browser strips too.
+  const address = email.trim();
+  const blocked = props.busy || !EMAIL.test(address);
+  const submit = (): void => {
+    if (blocked) return;
+    props.onAdd(address, note);
     setEmail("");
     setNote("");
   };
   return (
-    <form className="ff-add" onSubmit={submit}>
-      <label>
-        {props.copy.addEmailLabel}
-        <input
+    <Panel
+      title={<Heading level="h3">{props.copy.addSubmit}</Heading>}
+      submit={{
+        label: props.busy ? props.copy.adding : props.copy.addSubmit,
+        disabled: blocked,
+        dataTestId: "ff-add-submit",
+      }}
+      onSubmit={submit}
+    >
+      <Stack gap={1.5}>
+        <Input
           type="email"
+          label={props.copy.addEmailLabel}
           required
           value={email}
-          data-testid="ff-add-email"
           onChange={(event) => setEmail(event.target.value)}
+          testID="ff-add-email"
         />
-      </label>
-      <label>
-        {props.copy.addNoteLabel}
-        <input
+        <Input
           type="text"
+          label={props.copy.addNoteLabel}
           value={note}
-          data-testid="ff-add-note"
           onChange={(event) => setNote(event.target.value)}
+          testID="ff-add-note"
         />
-      </label>
-      <button type="submit" data-testid="ff-add-submit" disabled={props.busy}>
-        {props.busy ? props.copy.adding : props.copy.addSubmit}
-      </button>
-    </form>
+      </Stack>
+    </Panel>
   );
 }
 
-interface FlagsState {
-  flags: readonly FlagSummary[] | null;
-  orphans: readonly OrphanGrantSummary[];
-  selected: string | null;
-  page: number;
-  grants: GrantsPage | null;
-  error: string | null;
-  busy: boolean;
-  select: (key: string) => void;
-  setPage: (update: (current: number) => number) => void;
-  run: (work: () => Promise<unknown>) => void;
-}
-
-function useFlagsState(api: FeatureFlagsApiClient, copy: FeatureFlagsCopy): FlagsState {
-  const [flags, setFlags] = useState<readonly FlagSummary[] | null>(null);
-  const [orphans, setOrphans] = useState<readonly OrphanGrantSummary[]>([]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [grants, setGrants] = useState<GrantsPage | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  // Writes bump this so both effects refetch — the whole cache policy.
-  const [version, setVersion] = useState(0);
-
-  useEffect(() => {
-    let cancelled = false;
-    api
-      .listFlags()
-      .then((result) => {
-        if (cancelled) return;
-        setFlags(result.flags);
-        setOrphans(result.orphans);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setError(messageOf(cause, copy.loadError));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api, copy.loadError, version]);
-
-  useEffect(() => {
-    if (selected === null) return undefined;
-    let cancelled = false;
-    setGrants(null);
-    api
-      .listGrants(selected, page)
-      .then((result) => {
-        if (!cancelled) setGrants(result);
-      })
-      .catch((cause: unknown) => {
-        if (!cancelled) setError(messageOf(cause, copy.loadError));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [api, copy.loadError, selected, page, version]);
-
-  const run = useCallback(
-    (work: () => Promise<unknown>): void => {
-      setBusy(true);
-      setError(null);
-      work()
-        .then(() => setVersion((current) => current + 1))
-        .catch((cause: unknown) => setError(messageOf(cause, copy.loadError)))
-        .finally(() => setBusy(false));
-    },
-    [copy.loadError],
-  );
-
-  const select = useCallback((key: string): void => {
-    setSelected(key);
-    setPage(1);
-    setError(null);
-  }, []);
-
-  return { flags, orphans, selected, page, grants, error, busy, select, setPage, run };
-}
-
-function GrantsTable(props: {
+function GrantList(props: {
   copy: FeatureFlagsCopy;
   grants: GrantsPage;
   busy: boolean;
@@ -251,60 +235,53 @@ function GrantsTable(props: {
   onRevoke: (grant: GrantView) => void;
 }): JSX.Element {
   if (props.grants.items.length === 0) {
-    return <p data-testid="ff-grants-empty">{props.copy.grantsEmpty}</p>;
+    return <Text testID="ff-grants-empty">{props.copy.grantsEmpty}</Text>;
   }
   return (
-    <table className="ff-grants-table">
-      <thead>
-        <tr>
-          <th>{props.copy.thUser}</th>
-          <th>{props.copy.thNote}</th>
-          <th>{props.copy.thStatus}</th>
-          <th>{props.copy.thActions}</th>
-        </tr>
-      </thead>
-      <tbody>
-        {props.grants.items.map((grant) => (
+    <List gap={1} aria-label={props.copy.thUser}>
+      {props.grants.items.map((grant) => (
+        <List.Item key={grant.userId}>
           <GrantRow
-            key={grant.userId}
             copy={props.copy}
             grant={grant}
             busy={props.busy}
             onToggle={props.onToggle}
             onRevoke={props.onRevoke}
           />
-        ))}
-      </tbody>
-    </table>
+        </List.Item>
+      ))}
+    </List>
   );
 }
 
 function Paginator(props: { copy: FeatureFlagsCopy; state: FlagsState }): JSX.Element | null {
   const { copy, state } = props;
   if (state.grants === null) return null;
-  const pages = Math.max(1, Math.ceil(state.grants.total / state.grants.perPage));
+  const pages = pageCount(state.grants);
   return (
-    <nav className="ff-paginator" aria-label={copy.pageOf}>
-      <button
-        type="button"
-        data-testid="ff-prev"
-        disabled={state.page <= 1 || state.busy}
-        onClick={() => state.setPage((current) => Math.max(1, current - 1))}
-      >
-        {copy.prev}
-      </button>
-      <span data-testid="ff-page-of">
+    <Stack gap={1}>
+      <Text testID="ff-page-of">
         {formatCopy(copy.pageOf, { page: state.page, pages, total: state.grants.total })}
-      </span>
-      <button
-        type="button"
-        data-testid="ff-next"
-        disabled={state.page >= pages || state.busy}
-        onClick={() => state.setPage((current) => current + 1)}
-      >
-        {copy.next}
-      </button>
-    </nav>
+      </Text>
+      <Stack direction="row" gap={1}>
+        <Button
+          variant="outline"
+          disabled={state.page <= 1 || state.busy}
+          onClick={() => state.setPage((current) => Math.max(1, current - 1))}
+          testID="ff-prev"
+        >
+          {copy.prev}
+        </Button>
+        <Button
+          variant="outline"
+          disabled={state.page >= pages || state.busy}
+          onClick={() => state.setPage((current) => current + 1)}
+          testID="ff-next"
+        >
+          {copy.next}
+        </Button>
+      </Stack>
+    </Stack>
   );
 }
 
@@ -314,31 +291,22 @@ function GrantsSection(props: {
   state: FlagsState;
   selected: string;
 }): JSX.Element {
-  const { api, copy, state, selected } = props;
+  const { copy, state } = props;
+  const actions = grantActions(props.api, state, props.selected);
   return (
-    <section className="ff-grants" data-testid="ff-grants">
-      <AddGrantForm
-        copy={copy}
-        busy={state.busy}
-        onAdd={(email, note) =>
-          state.run(() =>
-            api.grantByEmail(selected, note.trim() === "" ? { email } : { email, note }),
-          )
-        }
-      />
+    <Stack gap={2} testID="ff-grants">
+      <AddGrantForm copy={copy} busy={state.busy} onAdd={actions.add} />
       {state.grants === null ? null : (
-        <GrantsTable
+        <GrantList
           copy={copy}
           grants={state.grants}
           busy={state.busy}
-          onToggle={(row) =>
-            state.run(() => api.setGrant(selected, row.userId, { enabled: !row.enabled }))
-          }
-          onRevoke={(row) => state.run(() => api.revoke(selected, row.userId))}
+          onToggle={actions.toggle}
+          onRevoke={actions.revoke}
         />
       )}
       <Paginator copy={copy} state={state} />
-    </section>
+    </Stack>
   );
 }
 
@@ -346,25 +314,23 @@ export function FeatureFlagsPage(props: PageProps): JSX.Element {
   const { api, copy } = props;
   const state = useFlagsState(api, copy);
   return (
-    <div className="ff-page">
-      <header className="ff-header">
-        <h2>{copy.title}</h2>
-        <p>{copy.subtitle}</p>
-      </header>
+    <Stack gap={2}>
+      <Box>
+        <Heading level="h2">{copy.title}</Heading>
+        <Text color="secondary">{copy.subtitle}</Text>
+      </Box>
       {state.error === null ? null : (
-        <p role="alert" className="ff-error" data-testid="ff-error">
-          {state.error}
-        </p>
+        <Alert variant="danger" description={state.error} testID="ff-error" />
       )}
       {state.flags === null ? null : (
         <FlagList copy={copy} flags={state.flags} selected={state.selected} onSelect={state.select} />
       )}
       {state.selected === null ? (
-        <p data-testid="ff-select-prompt">{copy.selectPrompt}</p>
+        <Text testID="ff-select-prompt">{copy.selectPrompt}</Text>
       ) : (
         <GrantsSection api={api} copy={copy} state={state} selected={state.selected} />
       )}
       <Orphans copy={copy} orphans={state.orphans} />
-    </div>
+    </Stack>
   );
 }

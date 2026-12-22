@@ -43,6 +43,9 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // The management screen was bundled. It is one page for both platforms, so
+  // the MUI and emotion lines below are what say it drew the native pieces.
+  ['the @12-apps/feature-flags/react page', 'ff-flag-list'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],

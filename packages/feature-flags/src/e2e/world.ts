@@ -4,7 +4,8 @@ import type { Page } from "@playwright/test";
  * The port a HOST implements to run the packaged beta-cohort journeys
  * — the report-builder arrangement: the scenarios and their steps
  * ship here, every assertion reads a test id or data attribute this package's
- * own screen renders (`ff-flag-<key>`, `ff-grant-<userId>`, `data-enabled`,
+ * own screen renders (`ff-flag-<key>`, `ff-grant-<userId>` with its
+ * `data-enabled`, `ff-flag-tally-<key>` with its `data-enabled-count` and
  * `data-grant-count`), and what is NOT portable is everything around them.
  *
  * That is the whole of this port: how the host routes to the flags surface,
