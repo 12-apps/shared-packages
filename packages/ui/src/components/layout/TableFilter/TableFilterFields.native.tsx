@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, Pressable, StyleSheet, Text as RNText, View, type TextInput } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text as RNText, View } from 'react-native';
 
 import { fieldLabel, filterText, slotText, useCovering } from './TableFilter.look.native';
 import { TABLE_FILTER } from './TableFilter.metrics';
@@ -12,6 +12,7 @@ import type {
   TableFilterSectionProps,
 } from './TableFilter.types.native';
 import { useTableFilterContext } from './TableFilterContext';
+import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeyDown } from '../../../platform/aria';
@@ -26,15 +27,7 @@ const idOf = (testId: string | undefined, part: string): string | undefined =>
 /** The browser would blur the field, and so commit its draft, before the clear button's press. */
 const keepFieldFocus = { onMouseDown: (event: { preventDefault: () => void }) => event.preventDefault() };
 
-/** A field of a panel that closes gives the keyboard back, which commits its draft as leaving it does. */
-function useBlurOnClose(): React.RefObject<TextInput | null> {
-  const { open } = useTableFilterContext();
-  const field = React.useRef<TextInput>(null);
-  React.useEffect(() => {
-    if (!open) field.current?.blur();
-  }, [open]);
-  return field;
-}
+const keywordText = (value: string): string => value;
 
 export const TableFilterKeyword = ({
   value,
@@ -46,12 +39,7 @@ export const TableFilterKeyword = ({
   const { copy } = useTableFilterContext();
   const theme = useUiTheme();
   const field = useBlurOnClose();
-  const [draft, setDraft] = React.useState(value);
-  const [seen, setSeen] = React.useState(value);
-  if (seen !== value) {
-    setSeen(value);
-    setDraft(value);
-  }
+  const [draft, setDraft] = useDraft(value, keywordText);
 
   const commit = (): void => {
     if (draft !== value) onChange(draft);
@@ -177,6 +165,7 @@ export function TableFilterCheckboxField<TValue extends string = string>({
 TableFilterCheckboxField.displayName = 'TableFilter.CheckboxField';
 
 const boundText = (bound: number | undefined): string => (bound == null ? '' : String(bound));
+const isBound = (draft: string, bound: number | undefined): boolean => parseTypedBound(draft) === bound;
 
 /**
  * One bound. It keeps the text as typed, because `1.` and `-` are on the way to
@@ -194,12 +183,7 @@ function RangeBound({
   testID?: string;
 }): React.JSX.Element {
   const input = useBlurOnClose();
-  const [draft, setDraft] = React.useState(boundText(bound));
-  const [seen, setSeen] = React.useState(bound);
-  if (!Object.is(seen, bound)) {
-    setSeen(bound);
-    if (parseTypedBound(draft) !== bound) setDraft(boundText(bound));
-  }
+  const [draft, setDraft] = useDraft(bound, boundText, isBound);
   return (
     <Input
       ref={input}
@@ -213,7 +197,7 @@ function RangeBound({
         onChange(parseTypedBound(text));
       }}
       onBlur={() => {
-        if (parseTypedBound(draft) !== bound || bound === undefined) setDraft(boundText(bound));
+        if (!isBound(draft, bound) || bound === undefined) setDraft(boundText(bound));
       }}
       {...field}
     />

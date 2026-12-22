@@ -10,6 +10,7 @@ import type {
   TableFilterProps,
 } from './TableFilter.types.native';
 import { TableFilterContext, useTableFilterContext } from './TableFilterContext';
+import { ClearCountContext } from './TableFilterDraft.native';
 import {
   TableFilterCheckboxField,
   TableFilterKeyword,
@@ -108,6 +109,11 @@ const TableFilterPanel = ({
   const covering = useCovering();
   const { progress, drawn } = usePanelMotion(open);
   const panel = React.useRef<View>(null);
+  const [clears, setClears] = React.useState(0);
+  const clearAll = (): void => {
+    setClears((count) => count + 1);
+    onClearAll();
+  };
   const { overlap, onLayout } = useWindowKeyboardOverlap(panel);
   useEscapeKey(() => onOpenChange(false), { active: open && covering });
 
@@ -143,13 +149,13 @@ const TableFilterPanel = ({
             <Pressable
               role="button"
               testID={clearTestId}
-              onPress={onClearAll}
+              onPress={clearAll}
               hitSlop={CLEAR_HIT_SLOP}
               style={styles.clear}
             >
               <RNText style={[filterText(theme, TABLE_FILTER.labelFont), styles.clearText]}>{copy.clearAllFilters}</RNText>
             </Pressable>
-            {renderTextChildren(children, slotText(theme))}
+            <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
           </View>
         </ScrollView>
       </Animated.View>

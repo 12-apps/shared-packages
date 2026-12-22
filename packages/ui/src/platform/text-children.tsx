@@ -29,11 +29,13 @@ const isText = (child: React.ReactNode): child is string | number =>
  *
  * `toArray` numbers each fragment's children from zero, so an element out of a
  * fragment takes the fragment's own key in front: two fragments never clash.
+ * React escapes a caller's `:` in a key and follows its own with no dot, so the
+ * `:.` of the join is in no other key.
  */
 function flatten(children: React.ReactNode, path = ''): React.ReactNode[] {
   return React.Children.toArray(children).flatMap((child) => {
     if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return [child];
-    const key = `${path}${child.key}`;
+    const key = path === '' ? String(child.key) : `${path}:${child.key}`;
     if (child.type === React.Fragment) return flatten(child.props.children, key);
     return [path === '' ? child : React.cloneElement(child, { key })];
   });

@@ -3,6 +3,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import type {
   TableFilterLayoutProps as WebLayoutProps,
   TableFilterMainProps as WebMainProps,
+  TableFilterRangeFieldProps as WebRangeFieldProps,
 } from './TableFilter.types';
 
 export type {
@@ -12,7 +13,6 @@ export type {
   TableFilterPanelProps,
   TableFilterProps,
   TableFilterRange,
-  TableFilterRangeFieldProps,
   TableFilterSectionProps,
 } from './TableFilter.types';
 
@@ -25,3 +25,6 @@ export interface TableFilterLayoutProps extends Omit<WebLayoutProps, 'className'
 export interface TableFilterMainProps extends Omit<WebMainProps, 'className'> {
   style?: StyleProp<ViewStyle>;
 }
+
+/** The web's props without `step`: a native field has no stepper. */
+export type TableFilterRangeFieldProps = Omit<WebRangeFieldProps, 'step'>;

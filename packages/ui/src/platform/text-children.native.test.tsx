@@ -67,6 +67,21 @@ describe('renderTextChildren', () => {
     errors.mockRestore();
   });
 
+  it('keeps an element apart from a fragment whose key holds a dot or a colon', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <Host>
+        <React.Fragment key="x"><View /></React.Fragment>
+        <View key="x.0" />
+        <View key="x:.0" />
+        {[<React.Fragment key="y"><View /></React.Fragment>, <View key="y:.0" />]}
+      </Host>,
+    );
+    expect(screen.getByTestId('host').childElementCount).toBe(5);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('draws no leftover when a mapped list gains a lead and then loses an item', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const view = (lead: string | null, names: string[]): React.JSX.Element => (

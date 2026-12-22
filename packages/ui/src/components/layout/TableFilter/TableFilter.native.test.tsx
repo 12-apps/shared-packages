@@ -268,6 +268,94 @@ describe('TableFilter.Keyword (native)', () => {
   });
 });
 
+/** A finger on a button does not blur a text field, so no test here sends a blur before the press. */
+describe('TableFilter (native) drafts under a finger', () => {
+  const commits = vi.fn();
+  function Shop({ open, keyword: startKeyword = '', range = {} }: { open?: boolean; keyword?: string; range?: TableFilterRange }): React.JSX.Element {
+    const [keyword, setKeyword] = React.useState(startKeyword);
+    const [price, setPrice] = React.useState(range);
+    const [drinks, setDrinks] = React.useState(false);
+    return (
+      <Shell open={open} onClearAll={() => { setKeyword(''); setPrice({}); }}>
+        <TableFilter.Keyword value={keyword} onChange={(next) => { commits(next); setKeyword(next); }} testId="kw" />
+        <TableFilter.CheckboxField
+          label="Categoria"
+          options={[{ value: 'drinks', label: 'Bebidas' }]}
+          selected={new Set(drinks ? ['drinks'] : [])}
+          onToggle={(_value, checked) => setDrinks(checked)}
+          testId="cat"
+        />
+        <TableFilter.RangeField label="Preço" value={price} onChange={(next) => { commits(next); setPrice(next); }} testId="price" />
+      </Shell>
+    );
+  }
+  const clearAll = (): void => { fireEvent.click(screen.getByTestId('clear-all')); };
+  beforeEach(() => commits.mockClear());
+
+  it.each(['', 'arroz'])('clears a keyword that was typed over "%s" and never committed, for good', async (keyword) => {
+    render(<Shop keyword={keyword} />);
+    change('kw', 'arroz inte');
+    clearAll();
+    await shows('kw', '');
+    fireEvent.blur(input('kw'));
+    expect(input('kw')).toHaveValue('');
+    expect(commits).not.toHaveBeenCalled();
+  });
+
+  it('commits nothing when the panel closes after a clear', async () => {
+    const { rerender } = render(<Shop />);
+    const blur = vi.spyOn(input('kw'), 'blur').mockImplementation(() => { fireEvent.blur(input('kw')); });
+    change('kw', 'arroz');
+    clearAll();
+    rerender(<Shop open={false} />);
+    expect(blur).toHaveBeenCalledTimes(1);
+    await shows('kw', '');
+    expect(commits).not.toHaveBeenCalled();
+  });
+
+  it('clears the text of a bound that is no number yet', async () => {
+    render(<Shop range={{ min: 5 }} />);
+    change('price-max', '-');
+    await shows('price-max', '-');
+    commits.mockClear();
+    clearAll();
+    await shows('price-min', '');
+    await shows('price-max', '');
+    fireEvent.blur(input('price-max'));
+    expect(commits).not.toHaveBeenCalled();
+  });
+
+  it('keeps what a host does not clear', async () => {
+    const onChange = vi.fn();
+    render(<Shell><TableFilter.Keyword value="arroz" onChange={onChange} testId="kw" /></Shell>);
+    change('kw', 'arroz inte');
+    clearAll();
+    await shows('kw', 'arroz');
+    fireEvent.blur(input('kw'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('drops an uncommitted keyword from its own clear button', async () => {
+    render(<Shop />);
+    change('kw', 'arroz');
+    fireEvent.click(screen.getByTestId('kw-clear'));
+    await shows('kw', '');
+    fireEvent.blur(input('kw'));
+    expect(commits).not.toHaveBeenCalled();
+  });
+
+  it('keeps an uncommitted keyword while an option is toggled, and commits it once', async () => {
+    render(<Shop />);
+    change('kw', 'arroz');
+    fireEvent.click(screen.getByTestId('cat-drinks'));
+    await waitFor(() => expect(screen.getByTestId('cat-drinks')).toBeChecked());
+    expect(input('kw')).toHaveValue('arroz');
+    expect(commits).not.toHaveBeenCalled();
+    fireEvent.blur(input('kw'));
+    expect(commits).toHaveBeenCalledExactlyOnceWith('arroz');
+  });
+});
+
 describe('TableFilter.Section and CheckboxField (native)', () => {
   it('titles a section, and toggles an option from its words', () => {
     const onToggle = vi.fn();
