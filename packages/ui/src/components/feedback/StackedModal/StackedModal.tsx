@@ -38,7 +38,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
   } = props;
 
   const {
-    dialogRef, modalRole, isAnimating, showSkeleton, zIndex, isMobile, canGoBack, isRoot,
+    dialogRef, focusOnEntered, keyGuard, modalRole, isAnimating, showSkeleton, zIndex, isMobile, canGoBack, isRoot,
     handleBack, handleClose,
   } = usePanelChrome({
     open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose,
@@ -73,6 +73,9 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
       panelSize={size}
       panelWidth={panelWidth}
       TransitionComponent={SlideTransition}
+      TransitionProps={{ onEntered: focusOnEntered }}
+      disableEnforceFocus={disableFocusTrap}
+      {...keyGuard}
       maxWidth={maxWidth}
       disableEscapeKeyDown={!closeOnEsc}
       hideBackdrop={disableBackdrop}
