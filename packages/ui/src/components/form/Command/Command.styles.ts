@@ -7,7 +7,8 @@ import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
-import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
+import { accentFor, rem } from '../../../tokens/scales';
+import { filledGround } from '../Button/Button.on-ground';
 
 type CommandVariant = NonNullable<CommandProps['variant']>;
 type CommandColor = NonNullable<CommandProps['color']>;
@@ -58,11 +59,10 @@ const surfaceStyles = (
         backdropFilter: `blur(${rem(theme, 20)})`,
         border: `1px solid ${alpha(accentFor(theme, color).main, 0.2)}`,
       };
-    case 'gradient':
-      return {
-        background: `linear-gradient(135deg, ${accentFor(theme, color).main}, ${themeHoverFill(theme, accentFor(theme, color))})`,
-        color: accentFor(theme, color).contrastText,
-      };
+    case 'gradient': {
+      const { from, hover, inks } = filledGround(theme, color, '.MuiDialog-paper', 'main');
+      return { background: `linear-gradient(135deg, ${from}, ${hover})`, ...inks };
+    }
     case 'elevated':
       return { boxShadow: theme.shadows[8] };
     case 'minimal':
@@ -85,7 +85,7 @@ export const commandInkTheme = (theme: Theme, variant: CommandVariant, color: Co
   const grounds = glassGrounds(theme);
   const ink = (own: string): string =>
     variant === 'gradient'
-      ? accentFor(theme, color).contrastText
+      ? filledGround(theme, color, '.MuiDialog-paper', 'main').ink
       : holdContrast(inkOn(own, grounds[0] ?? own), grounds, themeContrast(theme).text, absoluteInk(theme));
   const { text, action } = theme.palette;
   return {

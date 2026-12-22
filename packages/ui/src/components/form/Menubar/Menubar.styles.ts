@@ -4,12 +4,10 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { MenubarProps } from './Menubar.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { fillUnderInk, holdContrast } from '../../../tokens/hold-contrast';
+import { holdContrast } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
-import { filledPair } from '../../../tokens/hover-fill';
-import { opaqueRole } from '../../../tokens/palette-role';
 import { accentFor, rem } from '../../../tokens/scales';
-import { quietButtonsOn } from '../Button/Button.on-ground';
+import { filledGround } from '../Button/Button.on-ground';
 
 type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
@@ -41,23 +39,14 @@ const seeThroughInk = (theme: Theme, paper: number): string => {
   return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
 };
 
-/**
- * A bar filled with a role, and the one ink of what sits on it, held as a filled chip's is.
- * `from` starts the gradient, which ends on `hover`. A menu is a portal, or its own paper.
- */
-const onFill = (theme: Theme, color: Color, gradient = false) => {
-  const min = themeContrast(theme).text;
-  const { main, light, ...role } = opaqueRole(theme, accentFor(theme, color));
-  const { ink, hover } = filledPair({ main, ...role }, min);
-  const from = gradient ? fillUnderInk(light, ink, absoluteInk(theme), min) : main;
-  return { from, hover, ink: { color: ink, ...quietButtonsOn(theme, { within: '.MuiToolbar-root', fills: [from], ink, hover }) } };
-};
+/** A bar filled with a role. A menu is a portal, or its own paper. */
+const onFill = (theme: Theme, color: Color, gradient = false) => filledGround(theme, color, '.MuiToolbar-root', gradient ? 'light' : undefined);
 
 const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
   if (transparent) return { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) };
   if (color === 'neutral') return { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary };
-  const { from, ink } = onFill(theme, color);
-  return { backgroundColor: from, ...ink };
+  const { from, inks } = onFill(theme, color);
+  return { backgroundColor: from, ...inks };
 };
 
 interface MenubarStyleFlags {
@@ -88,8 +77,8 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
 
   gradient: (theme, { color, gradient }) => {
     // `neutral` borrows primary for the gradient, as this branch always did.
-    const { from, hover, ink } = onFill(theme, color === 'neutral' ? 'primary' : color, gradient);
-    return { background: gradient ? `linear-gradient(135deg, ${from}, ${hover})` : from, ...ink };
+    const { from, hover, inks } = onFill(theme, color === 'neutral' ? 'primary' : color, gradient);
+    return { background: gradient ? `linear-gradient(135deg, ${from}, ${hover})` : from, ...inks };
   },
 
   elevated: (theme, { blur, elevation }) => ({

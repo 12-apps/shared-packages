@@ -121,6 +121,8 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
+      // Its ink was picked for the page: a ground of another colour picks one that reads there (`wordsOn`).
+      data-on-ground={variant === 'soft' ? (color === 'neutral' ? '' : color) : undefined}
       sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, inline, dashed })}
       {...props}
     />

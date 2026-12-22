@@ -248,7 +248,7 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
 
 /**
  * The colour a button with no fill states, `''` for the default: its ink was picked for the page, so a
- * ground of another colour picks one that reads there (`quietButtonsOn`). Where a `className` or an `sx`
+ * ground of another colour picks one that reads there (`pageInksOn`). Where a `className` or an `sx`
  * may colour it too, it is named apart: the ground offers the ink, and a colour the caller typed wins.
  */
 function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): { 'data-page-ink'?: string; 'data-own-paint'?: string } {
