@@ -9,9 +9,10 @@ import { describe, expect, it } from 'vitest';
 import { exactSeen } from './measure';
 import { paintFor } from '../../components/form/Button/Button.native';
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
+import { rowStyle } from '../../components/form/PickerSheet/PickerSheet.look.native';
 import { crumbInk, pressStateStyle } from '../../components/navigation/Breadcrumbs/Breadcrumbs.look.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
-import { inkOn } from '../hold-contrast';
+import { inkOn, rgbaValues } from '../hold-contrast';
 import { roleAsText } from '../palette-role';
 import { createUiTheme, type UiTheme } from '../theme';
 
@@ -40,6 +41,20 @@ describe('a wash on React Native is painted from the brand as typed', () => {
     const { backgroundColor } = pressStateStyle(look, { pressed: true, focused: false });
     expect(seen(crumbInk(look, false), backgroundColor, look.theme.palette.background.default)).toBeGreaterThanOrEqual(5.48);
   });
+});
+
+it.each(['light', 'dark'] as const)('a selected PickerSheet row is washed in the brand as typed, %s', (mode) => {
+  const theme = at(mode, 7, GREEN);
+  const ground = String(rowStyle(theme, { selected: true, active: false, pressed: false }).backgroundColor);
+  expect(rgbaValues(ground).slice(0, 3)).toEqual(rgbaValues(GREEN).slice(0, 3));
+});
+
+it.each(['light', 'dark'] as const)('a see-through filled Chip is painted solid, so its label reads on any ground, %s', (mode) => {
+  const theme = at(mode, 7, 'rgba(21, 101, 192, 0.6)');
+  const { container, pressed, label } = chipPaint(theme, 'filled', 'primary', false);
+  for (const fill of [container.backgroundColor, pressed.backgroundColor]) {
+    for (const ground of ['#000000', '#ffffff']) expect(seen(label.color, fill, ground)).toBeGreaterThanOrEqual(7);
+  }
 });
 
 describe('a role that moved, written as text on a gradient Card', () => {

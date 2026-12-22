@@ -29,6 +29,7 @@ import type {
   CommandListProps,
   CommandProps,
 } from './Command.types';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 
 export { CommandEmpty, CommandLoading, CommandSeparator } from './Command.parts';
@@ -297,12 +298,12 @@ const CommandItemComponent: React.FC<CommandItemProps> = ({
         py: 1.5,
         px: 2,
         '&:hover': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.08),
+          backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
         },
         '&.Mui-selected': {
-          backgroundColor: alpha(theme.palette.primary.main, 0.12),
+          backgroundColor: alpha(tintOf(theme.palette.primary), 0.12),
           '&:hover': {
-            backgroundColor: alpha(theme.palette.primary.main, 0.16),
+            backgroundColor: alpha(tintOf(theme.palette.primary), 0.16),
           },
         },
         ...style,

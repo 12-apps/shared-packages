@@ -5,17 +5,26 @@
  * of its own, so it is painted from the brand as the host typed it, at rest, hovered and pressed.
  */
 import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles';
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { exactSeen } from './measure';
 import { Chip } from '../../components/data-display/Chip/Chip';
+import { Dialog } from '../../components/feedback/Dialog';
+import { Modal, ModalContent } from '../../components/feedback/Modal';
 import { Button } from '../../components/form/Button/Button';
+import { Command } from '../../components/form/Command/Command';
+import { PickerSheet } from '../../components/form/PickerSheet';
 import { RadioGroup } from '../../components/form/RadioGroup/RadioGroup';
 import { SettingsSectionChips } from '../../components/layout/SettingsLayout/SettingsSectionChips';
 import { Breadcrumbs } from '../../components/navigation/Breadcrumbs/Breadcrumbs';
+import { CommandPalette } from '../../components/navigation/CommandPalette/CommandPalette';
+import { ContextMenu } from '../../components/navigation/ContextMenu';
+import { DropdownMenu } from '../../components/navigation/DropdownMenu';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
+import { Code } from '../../components/typography/Code';
+import { PT_BR_COMMAND_PALETTE_COPY } from '../../pt-BR';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { blend } from '../color';
 import { rgbaValues } from '../hold-contrast';
@@ -34,6 +43,14 @@ const PARTS: [string, ReactElement][] = [
   ['Tabs pills', <Tabs closeTabLabel="Fechar" variant="pills" value="a" onChange={() => undefined} items={[{ id: 'a', label: 'Um', content: null }, { id: 'b', label: 'Dois', content: null }]} />],
   ['RadioGroup rows', <RadioGroup variant="rows" value="" options={OPTIONS} />],
   ['RadioGroup segments', <RadioGroup variant="segments" value="" options={OPTIONS} />],
+  ['Dialog gradient', <Dialog open gradient title="Pedido" onClose={() => undefined}>Texto</Dialog>],
+  ['Modal gradient', <Modal open gradient onClose={() => undefined}><ModalContent>Texto</ModalContent></Modal>],
+  ['Command row', <Command open items={[{ id: 'a', label: 'Mesa' }]} />],
+  ['CommandPalette row', <CommandPalette open onClose={() => undefined} copy={PT_BR_COMMAND_PALETTE_COPY} commands={[{ id: 'a', label: 'Mesa', category: 'Geral', action: () => undefined }]} />],
+  ['PickerSheet row', <PickerSheet open onClose={() => undefined} kicker="Passo" title="Mesa" searchPlaceholder="Buscar" searchLabel="Buscar" closeLabel="Fechar" foot="1" onPick={() => undefined} items={[{ id: 'a', label: 'Um', selected: true }]} />],
+  ['DropdownMenu row', <DropdownMenu items={[{ id: 'a', label: 'Um' }, { id: 'b', label: 'Dois', color: 'primary' }]} trigger={<button>menu</button>} />],
+  ['Code inline', <Code variant="inline">a = 1</Code>],
+  ['Code highlight', <Code variant="highlight">a = 1</Code>],
   ['Settings strip', <SettingsSectionChips items={[{ id: 'a', label: 'Marca', href: '#' }, { id: 'b', label: 'Horários', href: '#', status: 'attention' }]} activeItemId="a" ariaLabel="Seções" linkComponent="a" testIdPrefix="s" />],
 ];
 
@@ -45,10 +62,12 @@ const rules = (): string[] => {
     .flatMap((sheet) => Array.from(sheet.cssRules).map((rule) => rule.cssText))
     .filter((css) => classes.some((name) => css.includes(`.${name}`)));
 };
-/** Every see-through colour painted as a ground, as `r,g,b`. MUI's own hover on the radio control lies under no text. */
+/** MUI's own washes that lie under no text here: the radio control's, a scrollbar's, a menu row's that is never selected. */
+const NOT_UNDER_TEXT = /MuiRadio-root:hover|scrollbar|focusVisible|hover: none|MuiMenuItem-root\.Mui-selected/u;
+/** Every see-through colour painted as a ground, as `r,g,b`; the later of two rules of one selector is the one painted. */
 const washes = (): string[] =>
-  rules()
-    .filter((css) => !css.includes('MuiRadio-root:hover'))
+  Array.from(new Map(rules().map((css) => [css.slice(0, css.indexOf('{')), css])).values())
+    .filter((css) => !NOT_UNDER_TEXT.test(css))
     .flatMap((css) => css.match(/background(?:-color|-image)?:[^;}]+/gu) ?? [])
     .flatMap((ground) => ground.match(/rgba\([^)]+\)/gu) ?? [])
     .map(rgb);
@@ -60,9 +79,21 @@ describe.each(['light', 'dark'] as const)('a wash is painted from the brand as t
     const { main, declared } = theme.palette.primary as unknown as { main: string; declared: { main: string } };
     expect(rgb(main)).not.toBe(rgb(declared.main));
     render(<ThemeProvider theme={theme}>{part}</ThemeProvider>);
+    const trigger = screen.queryByText('menu');
+    if (trigger) fireEvent.click(trigger);
     expect(washes()).toContain(rgb(declared.main));
     expect(washes()).not.toContain(rgb(main));
   });
+});
+
+it.each(['light', 'dark'] as const)('a hovered ContextMenu row is washed in the brand as typed, %s', (mode) => {
+  const theme = themeAt(mode);
+  const { main, declared } = theme.palette.primary as unknown as { main: string; declared: { main: string } };
+  render(<ThemeProvider theme={theme}><ContextMenu items={[{ id: 'a', label: 'Um' }]}><div>area</div></ContextMenu></ThemeProvider>);
+  fireEvent.contextMenu(screen.getByText('area'));
+  expect(washes()).toContain(rgb(declared.main));
+  expect(washes()).not.toContain(rgb(main));
+  cleanup();
 });
 
 it.each(['light', 'dark'] as const)('the ground of a Settings entry that needs attention is mixed from the warning as typed, %s', (mode) => {
@@ -70,6 +101,15 @@ it.each(['light', 'dark'] as const)('the ground of a Settings entry that needs a
   const { main, declared } = palette.warning as unknown as { main: string; declared: { main: string } };
   expect(main).not.toBe(declared.main);
   expect(softSignal({ palette } as Theme, 'warning')).toBe(softSignal({ palette: { ...palette, warning: { ...palette.warning, main: declared.main, declared: undefined } } } as unknown as Theme, 'warning'));
+});
+
+it.each(['light', 'dark'] as const)('a see-through filled Chip is painted solid, so its label reads on any ground, %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } })));
+  render(<ThemeProvider theme={theme}><Chip label="Novo" color="primary" onClick={() => undefined} /></ThemeProvider>);
+  const { backgroundColor, color } = getComputedStyle(document.querySelector('.MuiChip-root') as HTMLElement);
+  expect(rgbaValues(backgroundColor)[3] ?? 1).toBe(1);
+  expect(exactSeen(color, backgroundColor)).toBeGreaterThanOrEqual(7);
+  cleanup();
 });
 
 /** A tooltip bubble is not a ground the theme knows, so the label on it must not pay for a hair's miss on the page. */
