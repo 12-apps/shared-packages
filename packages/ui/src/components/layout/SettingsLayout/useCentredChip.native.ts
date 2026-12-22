@@ -120,14 +120,18 @@ export function useCentredChip({ idsKey, activeItemId, spacing }: CentredChipOpt
       course.report({ offset: contentOffset.x, furthest: contentSize.width - layoutMeasurement.width });
     },
     onScrollBeginDrag: () => course.drag(),
-    // react-native-web reports no drag: a browser's touch and wheel come through these, and a device sends no wheel.
+    // react-native-web reports no drag: a browser's gestures come through these. A device sends no wheel, and no key.
     onTouchStart: (event: GestureResponderEvent) => {
       finger.current = fingerAt(event);
     },
     onTouchMove: (event: GestureResponderEvent) => {
-      if (isSidewaysFinger(finger.current, fingerAt(event))) course.interrupt();
+      if (isSidewaysFinger(finger.current, fingerAt(event))) course.doubt();
     },
-    ...({ onWheel: (event: object) => isSidewaysWheel(event) && course.interrupt() } as object),
+    ...({
+      onWheel: (event: object) => isSidewaysWheel(event) && course.doubt(),
+      // An arrow scrolls the strip and Tab brings the next chip into view; both stop a glide.
+      onKeyDown: () => course.doubt(),
+    } as object),
   };
   const onChipLayout = (id: string, event: LayoutChangeEvent): void => {
     widths.current.set(id, event.nativeEvent.layout.width);

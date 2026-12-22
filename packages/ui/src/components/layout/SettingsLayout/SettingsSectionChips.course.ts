@@ -46,7 +46,9 @@ export interface ScrollReport {
  *
  * The strip knows where it sent itself, so its own scroll only reports offsets
  * between where it was and where it is going. A report outside that stretch is
- * the visitor's (a wheel, a scrollbar, the keyboard), and so is any drag.
+ * the visitor's (a wheel, a scrollbar, the keyboard), and so is any drag. One
+ * inside it can be either after a gesture that may have stopped the strip's own
+ * scroll, so that is told by whether the strip still arrived.
  */
 export class StripCourse {
   private position = 0;
@@ -54,21 +56,26 @@ export class StripCourse {
   private low = 0;
   private high = 0;
   private taken = false;
+  private furthest = Infinity;
+  private doubted = false;
+  private restart = false;
 
   /** Whether the visitor has scrolled since {@link release}. */
   get visitorScrolled(): boolean {
-    return this.taken;
+    return this.taken || this.stopped;
   }
 
   /** The open section or the sections changed: the strip may move itself again. */
   release(): void {
+    this.restart = this.stopped;
+    this.doubted = false;
     this.taken = false;
   }
 
   /** Sets off for `target`; false when the strip is already there or on its way. */
   headFor(target: number): boolean {
-    if (Math.abs(target - this.aim) < SCROLL_AIM_SLACK) return false;
-    if (this.low === this.high && Math.abs(target - this.position) < SCROLL_AIM_SLACK) {
+    if (!this.restart && Math.abs(target - this.aim) < SCROLL_AIM_SLACK) return false;
+    if (this.resting && Math.abs(target - this.position) < SCROLL_AIM_SLACK) {
       this.settle(target);
       return false;
     }
@@ -76,24 +83,25 @@ export class StripCourse {
     this.low = Math.min(this.position, this.aim, target);
     this.high = Math.max(this.position, this.aim, target);
     this.aim = target;
+    this.restart = false;
     return true;
   }
 
-  /** A finger took the strip. */
+  /** The visitor has the strip. */
   drag(): void {
     this.taken = true;
     this.settle(this.position);
   }
 
-  /** A wheel or a touch that may scroll it: the strip's own scroll is over, so any further move is the visitor's. */
-  interrupt(): void {
-    this.settle(this.position);
+  /** A gesture that may stop the strip's own scroll: a browser drops some of them until that scroll is over. */
+  doubt(): void {
+    this.doubted = !this.resting;
   }
 
   report({ offset, furthest }: ScrollReport): void {
     this.position = offset;
-    // Widths come rounded to whole pixels, so their sum can aim past the real end: the end is then where it arrives.
-    if (Math.abs(offset - Math.min(this.aim, furthest)) <= OFF_COURSE) {
+    this.furthest = furthest;
+    if (this.arrived) {
       this.settle(this.aim, offset);
       return;
     }
@@ -104,10 +112,26 @@ export class StripCourse {
     this.settle(offset);
   }
 
+  private get resting(): boolean {
+    return this.low === this.high;
+  }
+
+  /** Widths come rounded to whole pixels, so their sum can aim past the real end: the end is then where it arrives. */
+  private get arrived(): boolean {
+    return Math.abs(this.position - Math.min(this.aim, this.furthest)) <= OFF_COURSE;
+  }
+
+  /** A doubted scroll that has not arrived: the visitor stopped it, and has the strip where it is now. */
+  private get stopped(): boolean {
+    return this.doubted && !this.arrived;
+  }
+
   /** At rest at `offset`, which for a scroll that arrived is not quite its `aim`. */
   private settle(aim: number, offset = aim): void {
     this.aim = aim;
     this.low = offset;
     this.high = offset;
+    this.doubted = false;
+    this.restart = false;
   }
 }

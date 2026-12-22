@@ -193,6 +193,14 @@ describe('SettingsSectionChips scroll (native)', () => {
         scrolledTo(90);
       },
     ],
+    [
+      'a key during its own scroll',
+      () => {
+        scrolledTo(90);
+        fireEvent.keyDown(node(), { key: 'ArrowLeft' });
+        scrolledTo(50);
+      },
+    ],
   ])('leaves the strip alone after %s, until the open section changes', async (_, visit) => {
     const { rerender } = await mount('c');
     visit();
@@ -244,6 +252,19 @@ describe('SettingsSectionChips scroll (native)', () => {
     expect(targets()).toEqual([164, 204]);
   });
 
+  it.each([
+    ['a sideways wheel', () => fireEvent.wheel(node(), { deltaX: 30 })],
+    ['a sideways finger', () => finger(-30, 10)],
+    ['a key', () => fireEvent.keyDown(node(), { key: 'ArrowDown' })],
+  ])('is not stopped by %s the browser drops during its scroll', async (_, visit) => {
+    await mount('c');
+    scrolledTo(40);
+    visit();
+    for (const left of [90, 164]) scrolledTo(left);
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    expect(targets()).toEqual([164, 204]);
+  });
+
   it('is not stopped by the browser pushing a narrower strip back to its end', async () => {
     await mount('e');
     scrolledTo(FURTHEST);
@@ -260,6 +281,25 @@ describe('SettingsSectionChips scroll (native)', () => {
     for (const left of [130, 58]) scrolledTo(left);
     layout('s-chip-a', CHIP_WIDTH + 40);
     expect(targets()).toEqual([FURTHEST, 58, 98]);
+  });
+
+  it('nor by one that arrives after the key that opened the other section', async () => {
+    const { rerender } = await mount('e');
+    scrolledTo(100);
+    fireEvent.keyDown(node(), { key: 'Enter' });
+    rerender(strip('b'));
+    for (const left of [130, 58]) scrolledTo(left);
+    layout('s-chip-a', CHIP_WIDTH + 40);
+    expect(targets()).toEqual([FURTHEST, 58, 98]);
+  });
+
+  it('sets off again for the same place when a key stopped it and the sections change', async () => {
+    const { rerender } = await mount('c');
+    scrolledTo(90);
+    fireEvent.keyDown(node(), { key: 'ArrowLeft' });
+    scrolledTo(50);
+    rerender(strip('c', ['a', 'b', 'c', 'd']));
+    expect(targets()).toEqual([164, 164]);
   });
 
   it('nor by one of a scroll the other way', async () => {
