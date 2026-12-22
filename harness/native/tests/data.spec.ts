@@ -7,7 +7,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
  * react-native-web render of the PUBLISHED native build and compare them with
  * the very tables the web MUI build reads (`Chip.metrics.ts`,
  * `Avatar.metrics.ts`, `Badge.metrics.ts`, `Progress.metrics.ts`,
- * `Skeleton.metrics.ts`). A number that drifts on one renderer fails here.
+ * `Skeleton.metrics.ts`, `HeatMap.metrics.ts`, `StatCard.metrics.ts`). A number that drifts on one renderer fails here.
  */
 
 /** `chipMuiSize`: MUI gives a chip two heights, so xs/sm are small and md up are medium. */
@@ -39,6 +39,14 @@ const boxHeight = async (locator: Locator): Promise<number> => {
   const box = await locator.boundingBox();
   return box?.height ?? -1;
 };
+
+/** How wide the words themselves are drawn, which a box that clips them would not say. */
+const textWidth = (locator: Locator): Promise<number> =>
+  locator.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el.querySelector('[dir="auto"]') ?? el);
+    return range.getBoundingClientRect().width;
+  });
 
 async function openGallery(page: Page): Promise<void> {
   await page.goto('/');
@@ -141,5 +149,108 @@ test.describe('the data-display components of the native build', () => {
       await expect(page.getByTestId(`skeleton-counted-${index}`)).toBeVisible();
     }
     await expect(page.getByTestId('skeleton-counted-3')).toHaveCount(0);
+  });
+});
+
+/** `HeatMap.metrics.ts` and `StatCard.metrics.ts`: the numbers both renderers read. */
+const HEAT_MAP = { cellHeight: 30, transposedCellHeight: 28, radius: 4 } as const;
+const STAT_CARD = { padding: 16, valueSkeleton: 28, deltaSkeleton: 16 } as const;
+
+test.describe('the figures of the native build', () => {
+  test('renders the HeatMap and StatCard sections', async ({ page }) => {
+    await openGallery(page);
+    await expect(page.getByTestId('section-heat-map')).toBeVisible();
+    await expect(page.getByTestId('section-stat-card')).toBeVisible();
+    await page.getByTestId('section-heat-map').screenshot({ path: 'test-results/data-heat-map.png' });
+    await page.getByTestId('section-stat-card').screenshot({ path: 'test-results/data-stat-card.png' });
+  });
+
+  test('HeatMap tints each side and names every cell by its place and figure', async ({ page }) => {
+    await openGallery(page);
+    const cell = (place: string): Locator => page.getByTestId(`heat-map-basic-cell-${place}`);
+    const tones = {
+      'mon-8': 'below-strong',
+      'mon-9': 'below',
+      'mon-10': 'above',
+      'mon-11': 'above-strong',
+      'tue-8': 'empty',
+      'tue-9': 'empty',
+      'wed-11': 'blank',
+    };
+    for (const [place, tone] of Object.entries(tones)) {
+      await expect(cell(place), place).toHaveAttribute('data-tone', tone);
+    }
+    await expect(page.getByRole('table', { name: 'Custo por dia e hora' })).toBeVisible();
+    await expect(cell('mon-9')).toHaveAttribute('aria-label', 'Seg, 9h, 48%');
+    await expect(cell('mon-10')).toHaveAttribute('aria-label', 'Seg, 10h, 55% acima da meta');
+    await expect(cell('tue-8')).toHaveAttribute('aria-label', 'Ter, 8h, — sem venda na hora');
+    await expect(cell('tue-9')).toHaveAttribute('aria-label', 'Ter, 9h, — sem custo na hora');
+    expect(await boxHeight(cell('mon-8'))).toBe(HEAT_MAP.cellHeight);
+    expect(await px(cell('mon-8'), 'border-top-left-radius')).toBe(HEAT_MAP.radius);
+    const grounds = await Promise.all(
+      ['mon-8', 'mon-9', 'mon-10', 'mon-11'].map((place) =>
+        cell(place).evaluate((el) => getComputedStyle(el).backgroundColor),
+      ),
+    );
+    expect(new Set(grounds).size).toBe(4);
+    await expect(page.getByTestId('heat-map-basic-legend')).toContainText('sem custo na hora');
+  });
+
+  test('HeatMap turns a day of hours round at a phone’s width, and keeps every column inside it', async ({ page }) => {
+    await openGallery(page);
+    await expect(page.getByTestId('heat-map-basic')).toHaveAttribute('data-transposed', 'false');
+    const day = page.getByTestId('heat-map-day');
+    await expect(day).toHaveAttribute('data-transposed', 'true');
+    expect(await boxHeight(page.getByTestId('heat-map-day-cell-mon-23'))).toBe(HEAT_MAP.transposedCellHeight);
+    await expect(page.getByTestId('heat-map-day-legend')).toHaveCount(0);
+    for (const grid of ['heat-map-day-cell-mon-23', 'heat-map-basic-cell-mon-11']) {
+      const [cell, section] = await Promise.all([
+        page.getByTestId(grid).boundingBox(),
+        page.getByTestId('section-heat-map').boundingBox(),
+      ]);
+      if (!cell || !section) throw new Error(`${grid} is not on the page`);
+      expect(cell.x + cell.width, grid).toBeLessThanOrEqual(section.x + section.width);
+    }
+  });
+
+  test('StatCard is a group named by its label, with its delta, icon and hint', async ({ page }) => {
+    await openGallery(page);
+    const card = page.getByRole('group', { name: 'Receita' });
+    await expect(card).toHaveAttribute('data-testid', 'stat-card-full');
+    expect(await px(card, 'padding-top')).toBe(STAT_CARD.padding);
+    await expect(page.getByTestId('stat-card-full-value')).toHaveText('R$ 12.480,00');
+    await expect(page.getByTestId('stat-card-full-hint')).toHaveText('Últimos 30 dias');
+    await expect(page.getByTestId('stat-card-full-delta')).toHaveAttribute('data-tone', 'positive');
+    await expect(page.getByTestId('stat-card-text-icon-delta')).toHaveAttribute('data-tone', 'negative');
+    await expect(page.getByLabel('Alta de 12% em relação a ontem')).toHaveText('+12%');
+    await expect(page.getByTestId('stat-card-text-icon-value')).toHaveText('0');
+  });
+
+  test('StatCard sets a text icon in a Text, in the label’s ink', async ({ page }) => {
+    await openGallery(page);
+    const slot = page.getByTestId('stat-card-text-icon-icon');
+    await expect(slot).toHaveText('★');
+    // A string directly in a View is what React Native throws on.
+    expect(
+      await slot.evaluate((el) => Array.from(el.childNodes).filter((node) => node.nodeType === Node.TEXT_NODE).length),
+    ).toBe(0);
+    const ink = await page.getByTestId('stat-card-text-icon-label').evaluate((el) => getComputedStyle(el).color);
+    await expect(slot.locator('> *')).toHaveCSS('color', ink);
+  });
+
+  test('StatCard loads in place and wraps a long value whole', async ({ page }) => {
+    await openGallery(page);
+    await expect(page.getByTestId('stat-card-loading')).toHaveAttribute('aria-busy', 'true');
+    await expect(page.getByTestId('stat-card-loading-label')).toHaveText('Ticket médio');
+    await expect(page.getByTestId('stat-card-loading-value')).toHaveCount(0);
+    expect(await boxHeight(page.getByTestId('stat-card-loading-value-skeleton'))).toBe(STAT_CARD.valueSkeleton);
+    expect(await boxHeight(page.getByTestId('stat-card-loading-delta-skeleton'))).toBe(STAT_CARD.deltaSkeleton);
+    const value = page.getByTestId('stat-card-narrow-value');
+    await expect(value).toHaveText('R$ 1.234.567.890,00');
+    const [text, box] = await Promise.all([textWidth(value), value.boundingBox()]);
+    expect(text).toBeGreaterThan(0);
+    expect(text).toBeLessThanOrEqual(box?.width ?? 0);
+    // One line of `h6` is 32px: the value took two.
+    expect(await boxHeight(value)).toBeGreaterThan(32);
   });
 });

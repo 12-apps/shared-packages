@@ -123,8 +123,8 @@ for (const mode of ['light', 'dark'] as const) {
       const lines = await code.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
       expect(lines).toBe(1);
 
-      // Every device glyph drew a path.
-      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined']) {
+      // Every device glyph drew a path, and so did the one imported from `icons/glyphs/`.
+      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined', 'LockOpenOutlined']) {
         expect(await page.getByTestId(`pieces-glyph-${name}`).locator('path').count()).toBeGreaterThan(0);
       }
 

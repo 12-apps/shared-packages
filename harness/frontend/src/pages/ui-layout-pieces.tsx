@@ -1,4 +1,5 @@
 import { Icon } from '@12-apps/ui/icons';
+import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
@@ -162,6 +163,7 @@ function Pieces() {
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} dataTestId={`pieces-glyph-${name}`} />
         ))}
+        <Icon glyph={LockOpenOutlined} size="lg" label="LockOpenOutlined" dataTestId="pieces-glyph-LockOpenOutlined" />
       </Stack>
     </Box>
   );
