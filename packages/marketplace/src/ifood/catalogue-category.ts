@@ -11,11 +11,8 @@ import { call, failureOf, ok, parse, type Failure } from "./catalogue-call";
  * `./catalogue.ts`.
  */
 
-/** No id is another category's: what a caller that is not finding one for a row passes. */
-const NONE_HELD: ReadonlySet<string> = new Set();
-
 /** The id of the category named `name`, from a category list, never one in `held`. ESTIMATED: the list answers an array of `{ id, name }`. */
-function categoryIdIn(body: string, name: string, held: ReadonlySet<string>): string | null {
+function categoryIdIn(body: string, name: string, held: ReadonlySet<string> = new Set()): string | null {
   const parsed = parse(body);
   if (!Array.isArray(parsed)) return null;
   const wanted = name.trim().toLowerCase();
@@ -41,7 +38,7 @@ export async function catalogOf(ctx: CategoryCallContext): Promise<{ catalogId: 
 }
 
 /** The category named `name` in the catalog, or null; the failure that ended the read otherwise. */
-async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held = NONE_HELD): Promise<{ id: string | null } | Failure> {
+async function findCategoryIn(ctx: CatalogueCallContext, catalogId: string, name: string, held: ReadonlySet<string>): Promise<{ id: string | null } | Failure> {
   const listed = await call(ctx, "GET", categoriesPath(catalogId));
   if ("kind" in listed) return listed;
   if (!ok(listed)) return failureOf(listed);
@@ -81,6 +78,14 @@ type CategoryOf = Pick<CatalogueItem, "categoryName" | "hostCategoryId">;
 export const categoryId = (ctx: CatalogueCallContext, item: CategoryOf, catalogId?: string): Promise<{ id: string } | Failure> =>
   ctx.category(item.categoryName, (held) => findOrCreateCategory(ctx, item.categoryName, held, catalogId), item.hostCategoryId);
 
+/** Whether iFood still has the category a refused PUT was sent with; null when its list does not say. */
+async function stillThere(ctx: CatalogueCallContext, catalogId: string, name: string, used: string): Promise<boolean | null> {
+  const listed = await call(ctx, "GET", categoriesPath(catalogId));
+  if ("kind" in listed || !ok(listed)) return null;
+  if (!ctx.categoriesRenamedInPlace) return categoryIdIn(listed.body, name) === used;
+  return Array.isArray(parse(listed.body)) ? categoryIdsIn(listed.body).has(used) : null;
+}
+
 /**
  * Whether a refused PUT was refused because the stored category is gone (the
  * store deleted it on iFood's portal, FUT-7680): iFood's refusal does not say
@@ -90,6 +95,8 @@ export const categoryId = (ctx: CatalogueCallContext, item: CategoryOf, catalogI
  * means the stored one is stale. The status iFood answers for an unknown
  * category is not pinned (it was ESTIMATED 400 or 404, and a refusal on QA on
  * 2026-12-21 named the old id yet did not recover), so no status is assumed.
+ * Where the category sync renames in place (FUT-7684) the name may be behind,
+ * and only the id's absence from the list says so.
  * When the list cannot be read, a refusal whose body names the id it was sent
  * is taken as stale too. Answers the catalog it read when it could, so the find
  * again reads no second `/catalogs` (FUT-6257); null when not stale.
@@ -104,9 +111,8 @@ export async function categoryWentStale(
   const namesUsed = put.body.includes(used);
   const catalog = await catalogOf(ctx);
   if ("kind" in catalog) return namesUsed ? {} : null;
-  const found = await findCategoryIn(ctx, catalog.catalogId, name);
-  if ("kind" in found) return namesUsed ? catalog : null;
-  return found.id !== used ? catalog : null;
+  const there = await stillThere(ctx, catalog.catalogId, name, used);
+  return (there ?? !namesUsed) ? null : catalog;
 }
 
 /** The `PUT /items` answer and the category id it was sent with. */

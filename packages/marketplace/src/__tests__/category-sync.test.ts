@@ -480,6 +480,54 @@ describe("a new category under a name another one is leaving", () => {
   });
 });
 
+describe("an item iFood refuses while its category's rename is pending", () => {
+  const refusedItem: Answer = (request) => (request.method === "PUT" ? { status: 400, body: '{"message":"price is not valid"}' } : null);
+
+  it("keeps the category's id: it is still on iFood, under the old name", async () => {
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [{ id: "cat-1", name: "Burgers" }],
+      answer: refusedItem,
+      items: { "p-1": { ...BURGER, categoryName: "Lanches" } },
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    expect(await publish(h)).toMatchObject({ kind: "failed", reason: "REFUSED" });
+
+    expect(ifood.posts()).toEqual([]);
+    expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: "cat-1" }]);
+  });
+
+  it("still lets go of an id iFood no longer has, and creates the category once", async () => {
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [],
+      answer: (request) => (request.body?.includes("cat-1") ? refusedItem(request) : null),
+      items: { "p-1": { ...BURGER, categoryName: "Lanches" } },
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-created-1", name: "Lanches" }]);
+    expect(categoryRows(h)).toMatchObject([{ name: "Lanches", externalId: "cat-created-1" }]);
+  });
+
+  it("keeps the id when the list it reads is not a list", async () => {
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [],
+      answer: (request) => refusedItem(request) ?? (request.url.endsWith("/categories") ? { status: 200, body: "{}" } : null),
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    await publish(h);
+
+    expect(ifood.posts()).toEqual([]);
+    expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
+  });
+});
+
 const ifoodAdapter = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
 
 /** iFood's adapter under another provider's name, with the catalogue half given. */

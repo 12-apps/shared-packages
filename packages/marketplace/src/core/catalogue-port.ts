@@ -222,6 +222,12 @@ export interface CatalogueCallContext extends AdapterCallContext {
   /** The host's image loader: the bytes behind an item's `imageUrl`, or null when it cannot load them. */
   loadImage(url: string): Promise<CatalogueImage | null>;
   /**
+   * The category sync renames this connection's categories in place
+   * (FUT-7684): a stored one may still have its old name on the marketplace,
+   * so whether it is there is read by its id, never by its name.
+   */
+  categoriesRenamedInPlace?: boolean;
+  /**
    * The marketplace's id for the host category `name`: the one the engine
    * stored for this connection, else `resolve()` (the adapter's find-or-create)
    * run by ONE publish at a time and stored. A second publish into a category
