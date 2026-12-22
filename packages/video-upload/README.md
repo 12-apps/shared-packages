@@ -18,7 +18,7 @@ To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 |---|---|
 | `@12-apps/video-upload` | the core: isomorphic, no I/O |
 | `@12-apps/video-upload/server` | `createApiVideoUpload(config)`, the ports it takes, and `createFfmpegTranscoder(config)` |
-| `@12-apps/video-upload/react` | `createWebVideoUpload({ apiBase, core, ... })`: the bound `useVideoUpload()`, `VideoUploadTile` and `VideoUploadActions` (`react` and `@12-apps/ui` are its peers; no server entry imports it) |
+| `@12-apps/video-upload/react` | `createWebVideoUpload({ apiBase, core, ... })`: the bound `useVideoUpload()`, `VideoUploadTile` and `VideoUploadActions` (`@12-apps/ui` is a dependency of the package and `react` and `react-dom` are its optional peers; no server entry imports any of them) |
 | `@12-apps/video-upload/hono` | `videoUploadRouter(config)`, the routes as a Hono router (`hono` is an optional peer) |
 | `@12-apps/video-upload/server/testing` | `createFakeTranscoder`, `FAKE_CONVERSION` and `createMemoryVideoRecords`, for a host's tests |
 | `@12-apps/video-upload/manifest` | `videoUploadManifest`, the wiring manifest |
@@ -266,7 +266,7 @@ key or another prefix's key as `videoKey`.
 
 `VIDEO_UPLOAD_MESSAGES['pt-BR' | 'en-US'](context)` returns the copy for every
 problem, with the host's limits in it (`context`: `maxBytes`, `maxSeconds`,
-`maxPerScope`). A `cause` has its own, more exact sentence (`VIDEO_FAILURE_CAUSE_MESSAGES`). A host that does not store `cause` loses only that sentence: the person is told the generic one. A `cause` an older client does not know reads as the generic sentence too.
+`maxPerScope`). A `cause` has its own, more exact sentence (`VIDEO_FAILURE_CAUSE_MESSAGES`). A host that does not store `cause` loses only that sentence: the person is told the generic one. A `cause` this `./react` does not know reads as the generic sentence too. A server whose state schema is strict about `cause` (the host's own `videoStateSchema`, when it is not this package's) would reject the body before this client reads it: keep the server and this client on the same version.
 
 `VideoUploadProblemError` carries a problem, its status and a
 message; `isVideoUploadProblem` narrows to it.
@@ -289,7 +289,7 @@ export const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWeb
 `useVideoUpload({ asset, onChange })` takes the video the host holds (`{ videoKey, status?, durationSeconds?, reason?, cause? }` or `null`) and tells
 the host, through `onChange`, each time the asset is accepted, settles, fails or is removed (`null`). It gives
 `phase` (`empty`, `sending`, `converting`, `ready`, `failed`, `offline`), `progress`, `failure` (the sentence and whether a retry can help),
-`pick(file)`, `retry()`, `abort()`, `remove()`, `dismissFailure()`, `openPicker()`, `posterUrl` and `landRef` (the tile's own; the focus lands there after a remove or a cancel).
+`pick(file)`, `retry()`, `abort()`, `remove()`, `dismissFailure()`, `openPicker()`, `posterUrl` and `landRef` (the tile's own; the focus lands there after a pick, a retry, a close, a cancel or a remove, and never later than the action).
 
 What it does, and what it leaves out on purpose:
 
@@ -297,7 +297,10 @@ What it does, and what it leaves out on purpose:
   declared type and the file name are never trusted (an empty or wrong type is fine).
 - **Sends with progress** through `XMLHttpRequest`, one request, the bytes raw. A second file picked while one is sending replaces it.
 - **Follows the conversion** by asking the status route with back-off (1 s, then x1.5, up to 10 s) until `ready` or `failed`. A hidden tab waits and asks at once when it is shown; `online` asks at once;
-  a 401 stops with the session sentence; the poll gives up after 15 minutes.
+  a 401 stops with the session sentence; the poll gives up after 15 minutes of VISIBLE time, and a tab that comes back always asks once before giving up.
+  A request that gets no answer says nothing while it is a few (the tile stays "converting"); a long run of them says the video is on the server and keeps converting, with **Remove video** still there, and the polling goes on with back-off.
+  A 404 is its own state: the sentence says the video no longer exists on the server, with no retry, and **Close** clears it for the host (`onChange(null)`).
+- **A host that changes its asset.** A different `asset.videoKey` aborts a send in flight (nothing of it reaches the new `onChange`) and the tile shows the new asset; the same key on a re-render changes nothing. Pass a React `key={product.id}` on the component that calls the hook when one screen edits several products: a change of owner that keeps the same key cannot be seen.
 - **A screen that reopens** on an asset still `processing` follows it again.
 - **Unmount** aborts the send and the polling and leaks nothing; the server goes on converting. It is StrictMode safe.
 - **`remove()` during a conversion is allowed.** A late status answer never brings the video back; the server's file is the reclaim's job
@@ -310,5 +313,5 @@ the package has no product word. Nothing but its marks sits on the picture: the 
 It is built only from `@12-apps/ui` components.
 
 `VideoUploadActions` is everything that can be done to the video, as labelled buttons of at least 44 px: **Remove video** (ready or converting), **Cancel upload** (sending; it keeps a video that was there before),
-and, when it failed, the sentence of the refusal with **Try again** (only when trying again can help) and **Close**. Place it **below** the row, since the sentence does not fit a 96 px tile.
+and, when it failed, the sentence of the refusal with **Try again** (only when trying again can help) and **Close**. **Close** over a message about a video still converting closes only the message and goes on following it; over a failed or deleted video the host holds it clears that video for the host too (`onChange(null)`); over a send that failed it returns to what was there before. **Cancel upload** over a replacement returns to the video that was there, a converting one included. The message is a live region (`role="alert"`), the tile's state a polite one, and both progress bars are named. Place it **below** the row, since the sentence does not fit a 96 px tile.
 Its four button words are the package's (`pt-BR` and `en-US`, by `locale`); pass `labels={{ remove: '...' }}` to replace any. After a remove or a cancel the focus moves to the tile, so a keyboard is not left on a button that is gone.

@@ -268,6 +268,8 @@ const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUp
 - Every word on the tile is yours (`labels`): the package writes the refusal and failure sentences and the four button words (remove, cancel, retry, close), in `pt-BR` and `en-US`.
 - Place `VideoUploadActions` **below** the row of tiles: remove, cancel, and the failure with its retry. The tile is 96 by 72, nothing but its marks sits on the picture, and the sentence does not fit it.
 - A screen that opens a menu from the tile passes `onAdd` and calls `upload.openPicker()` from the menu's item, inside the press.
+- One screen that edits several products: give the component that calls `useVideoUpload` a React `key={product.id}`. A different `asset.videoKey` aborts a send in flight and shows the new asset, but a product change that keeps the same key (or none) cannot be seen, and its upload would be saved to the wrong owner.
+- Close clears what the host holds when the video failed or no longer exists (`onChange(null)`); over a conversion it closes only the message. Handle `onChange(null)` as "no video".
 - Removing a video while it converts is allowed; the server's file is the reclaim's (section 8).
 
 ## 13. Coming from 1.0
