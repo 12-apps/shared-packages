@@ -4,12 +4,15 @@ import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY, type InkChoices } from 
 /** The ratio a step's digit is held to in dark mode (WCAG's for body text). */
 const DIGIT_MIN_CONTRAST = 4.5;
 
+/** The least a disabled digit is held to in dark mode: dim, and still there. */
+const DISABLED_MIN_CONTRAST = 2.5;
+
 /** The slice of a theme both renderers share: MUI's on the web, `UiTheme` on native. */
 export interface StepTonesTheme {
   palette: {
     mode: 'light' | 'dark';
     grey: Record<300 | 400 | 600 | 700 | 800, string>;
-    text: { primary: string };
+    text: { primary: string; secondary: string; disabled: string };
   };
 }
 
@@ -58,5 +61,23 @@ export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: strin
     return [light, dark].reduce(better, held);
   } catch {
     return kept;
+  }
+}
+
+/**
+ * A disabled step's digit ink (FUT-8133). Light mode keeps `text.disabled`, and
+ * so does a night theme whose disabled ink still shows on the step's disabled
+ * fill. A store's night colours solve that ink for the page, not for this
+ * circle (1.74:1), so there the muted body ink stands in.
+ */
+export function stepDisabledInk(theme: StepTonesTheme, inks?: InkChoices): string {
+  const { mode, text } = theme.palette;
+  if (mode !== 'dark') return text.disabled;
+  const fill = stepFills(theme).disabled;
+  try {
+    const shows = [text.disabled, text.secondary].find((ink) => paintedContrast(ink, fill) >= DISABLED_MIN_CONTRAST);
+    return shows ?? stepInkOver(theme, fill, text.primary, inks);
+  } catch {
+    return text.disabled;
   }
 }

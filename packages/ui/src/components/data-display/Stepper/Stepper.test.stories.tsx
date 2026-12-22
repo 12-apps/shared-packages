@@ -709,6 +709,50 @@ export const DarkOffWhiteContrast: Story = {
 };
 
 /**
+ * A store's night theme as the storefront builds it for a green brand, with its
+ * ink on the text Button written at `&&`: that outranks a plain styled rule.
+ */
+const storeNight = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: { main: '#1B7F3B', dark: '#006D2C', contrastText: '#F7FEF8' },
+    text: { primary: '#EDF1EE', secondary: '#959996', disabled: '#646764' },
+    grey: { 600: '#707771', 700: '#5D635E', 800: '#3E443F' },
+  },
+  components: {
+    MuiButton: { styleOverrides: { root: { '&&': { color: '#4FA866', '&:hover': { color: '#4FA866' } } } } },
+  },
+});
+
+/** FUT-8133: the circle's ink wins over a host's Button ink, on a store's night colours too. */
+export const StoreNightInk: Story = {
+  // A host's MUI `styleOverrides` exist on the web only.
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  parameters: { trustedStepHover: true },
+  args: toneArgs,
+  decorators: [
+    (Story) => (
+      <ThemeProvider theme={storeNight}>
+        <Box sx={{ bgcolor: 'background.default', p: 2, width: 480, maxWidth: '100%' }}>
+          <Story />
+        </Box>
+      </ThemeProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    for (const lit of [0, 1]) {
+      await expect(paintOf(canvasElement, lit).ink).toBe('rgb(247, 254, 248)');
+      await expect(paintOf(canvasElement, lit).ratio).toBeGreaterThanOrEqual(4.5);
+    }
+    await expect(paintOf(canvasElement, 2).ratio).toBeGreaterThanOrEqual(4.5);
+    // The theme's own disabled ink reads 1.74:1 on this fill.
+    await expect(paintOf(canvasElement, 3).ratio).toBeGreaterThanOrEqual(2.5);
+    await expect(paintOf(canvasElement, 3).ratio).toBeLessThan(paintOf(canvasElement, 2).ratio);
+  },
+};
+
+/**
  * FUT-7124: a vertical step's label sits right under its circle, where the focus
  * ring and its halo would paint over an accent. The pixels need a real Tab and
  * pointer, so `.storybook/test-runner.ts` reads them (`trustedStepLabel`).
