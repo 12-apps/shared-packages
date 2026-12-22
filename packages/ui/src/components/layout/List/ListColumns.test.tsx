@@ -84,7 +84,6 @@ describe('List columns (web)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
-    document.documentElement.style.fontSize = '';
   });
 
   it('stays a <ul> of <li>, the cells the rows’ own children', () => {
@@ -153,7 +152,10 @@ describe('List columns (web)', () => {
   });
 
   it('raises `from` with the base font', () => {
-    document.documentElement.style.fontSize = '20px';
+    const computed = window.getComputedStyle.bind(window);
+    vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudo) =>
+      element === document.documentElement ? ({ fontSize: '20px' } as CSSStyleDeclaration) : computed(element, pseudo),
+    );
     renderAt(700, downloads(640));
     expect(style('full').flexDirection).toBe('column');
     resizeTo(screen.getByTestId('list'), 800);

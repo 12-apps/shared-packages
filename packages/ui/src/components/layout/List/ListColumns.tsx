@@ -16,7 +16,8 @@ interface Rows {
   tracks: readonly ListTrack[];
   /** The columns are on: the list is wide enough. */
   aligned: boolean;
-  stackGap: number;
+  /** The space between stacked cells, as a CSS length. */
+  stackGap: string;
 }
 
 /** The columns of the list a row belongs to; `null` in a list that declares none. */
@@ -62,15 +63,17 @@ export function ColumnsList({ children, gap = 0, columns, 'aria-label': ariaLabe
         '& > *': { gridColumn: '1 / -1' },
       }}
     >
-      <RowsContext.Provider value={{ tracks, aligned, stackGap: theme.spacing(columns.stackGap ?? 0) }}>{children}</RowsContext.Provider>
+      <RowsContext.Provider value={{ tracks, aligned, stackGap: `${theme.spacing(columns.stackGap ?? 0)}px` }}>{children}</RowsContext.Provider>
     </MuiBox>
   );
 }
 
-/** `rowLook` for `sx`, which would read a bare padding number as spacing units. */
-export function rowSx(look: Pick<ListItemProps, 'py' | 'bordered'>, theme: UiTheme) {
-  const { paddingTop, paddingBottom, ...hairline } = rowLook(look, theme);
-  return { ...hairline, ...(paddingTop === undefined ? {} : { paddingTop: `${paddingTop}px`, paddingBottom: `${paddingBottom}px` }) };
+/** `rowLook` for `sx`, its padding as a CSS length: `sx` reads a bare number as spacing units. */
+export function rowSx({ py, bordered }: Pick<ListItemProps, 'py' | 'bordered'>, theme: UiTheme) {
+  const hairline = rowLook({ bordered }, theme);
+  if (py === undefined) return hairline;
+  const space = `${theme.spacing(py)}px`;
+  return { ...hairline, paddingTop: space, paddingBottom: space };
 }
 
 /** A row's `<li>` in a list with columns: the list's own tracks, or its cells one under another. */
@@ -84,7 +87,7 @@ export function ColumnsItem({ children, py, bordered, rows, ...ids }: ListItemPr
         ...rowSx({ py, bordered }, theme),
         ...(rows.aligned
           ? { display: 'grid', gridTemplateColumns: 'subgrid', alignItems: 'center' }
-          : { display: 'flex', flexDirection: 'column', gap: `${rows.stackGap}px` }),
+          : { display: 'flex', flexDirection: 'column', gap: rows.stackGap }),
       }}
     >
       {children}
