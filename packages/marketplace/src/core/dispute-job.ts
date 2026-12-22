@@ -3,6 +3,7 @@ import { MARKETPLACE_DISPUTE_ANSWER_JOB, alternativesOf, disputeTable, findDispu
 import { enqueueDisputeAnswer } from "./disputes";
 import { readOutboundConnection } from "./integration";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The `marketplace.dispute-answer` job (FUT-6099): sends one claimed answer
@@ -24,7 +25,7 @@ export type DisputeAnswerOutcome =
 
 /** Thrown so the queue retries. */
 export class DisputeAnswerRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "DisputeAnswerRetryError";
   }
@@ -88,7 +89,10 @@ async function settleSend(
   if (result.kind === "refused") {
     return result.code === "ALREADY_ANSWERED" ? stampAnswered(ctx, table, row, "ALREADY_ANSWERED") : giveBack(ctx, table, row, result.code);
   }
-  if (attempt.attempt < attempt.maxAttempts) throw new DisputeAnswerRetryError(`dispute ${row.disputeId}: ${result.reason}`);
+  if (attempt.attempt < attempt.maxAttempts) {
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.disputeAnswer, askedAt: row.answeredAt }, attempt);
+    throw new DisputeAnswerRetryError(`dispute ${row.disputeId}: ${result.reason}`, wait);
+  }
   return giveBack(ctx, table, row, "UNREACHABLE");
 }
 
@@ -115,7 +119,7 @@ export async function runDisputeAnswer(
 const SWEEP_BATCH = 100;
 
 /** An answer still SENDING past this is owed: the job's three attempts are long over. */
-const DISPUTE_STALE_MS = 10 * 60_000;
+const DISPUTE_STALE_MS = SWEPT_JOBS.disputeAnswer.sweepAgeMs;
 /** Past this the marketplace has long settled it on its own clock: given back OPEN, UNREACHABLE. */
 const DISPUTE_GIVE_UP_MS = 24 * 60 * 60_000;
 
