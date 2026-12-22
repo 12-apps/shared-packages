@@ -16,10 +16,11 @@ import {
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { holdContrast, LABEL_MIN_CONTRAST } from '../Button/Button.hover';
+import { LABEL_MIN_CONTRAST } from '../Button/Button.hover';
 import { fieldDisabledOf } from '../ToggleGroup/ToggleGroup.tones';
 
 export interface ToggleState {
@@ -75,7 +76,7 @@ function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor)
       borderWidth: variant === 'outline' ? TOGGLE_OUTLINE_BORDER_PX : FIELD_BORDER_WIDTH,
       ...lifted,
     },
-    ink: color === 'primary' ? tone.contrastText : holdContrast(tone.contrastText, [tone.main], theme.contrast.text, ABSOLUTE_INK),
+    ink: color === 'primary' ? tone.contrastText : holdContrast(tone.contrastText, paintedOver([tone.main], pageGrounds(theme)), theme.contrast.text, ABSOLUTE_INK),
   };
 }
 

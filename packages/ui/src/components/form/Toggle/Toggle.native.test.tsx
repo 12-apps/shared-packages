@@ -391,4 +391,17 @@ describe.each(['light', 'dark'] as const)('Toggle (native): a declared 7 in %s',
     const best = Math.min(7, Math.max(getContrastRatio('#fff', main), getContrastRatio('#000', main)));
     for (const variant of ['default', 'outline'] as const) expect(worst(on, variant, color), variant).toBeGreaterThanOrEqual(best);
   });
+
+  it.each([4.5, 7])('chooses the ink of a selected translucent brand on what it paints, at %s', (text) => {
+    const seed = 'rgba(21,101,192,.6)';
+    const on = createUiTheme({ mode, contrast: { text }, palette: { primary: seed, secondary: seed } });
+    const { default: page, paper } = on.palette.background;
+    for (const color of ['primary', 'secondary'] as const) {
+      const { frame, ink } = togglePaint(on, { variant: 'default', color, selected: true, disabled: false });
+      for (const surface of [page, paper]) {
+        const ground = inkOn(String(frame.backgroundColor), surface);
+        expect(getContrastRatio(inkOn(ink, ground), ground), color).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
 });

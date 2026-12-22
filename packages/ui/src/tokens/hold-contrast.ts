@@ -45,8 +45,7 @@ export const inkOn = (ink: string, surface: string): string => {
 
 /**
  * Whether `color` lets what is under it through. Such a FILL has no ratio of its
- * own (it depends on a ground this module cannot see), so it is kept as typed:
- * measuring the ink over the bare fill walked a half-transparent seed to black.
+ * own, so it is kept as typed.
  */
 export const isTranslucent = (color: string): boolean => {
   try {

@@ -14,9 +14,8 @@ export {
 } from '../../../tokens/hold-contrast';
 export type { Absolutes } from '../../../tokens/hold-contrast';
 
-/** The default of the theme's `contrast.text`; a component with a theme reads the theme. */
+/** The defaults of the theme's `contrast.text` and `contrast.nonText`; a component with a theme reads the theme. */
 export const LABEL_MIN_CONTRAST = DEFAULT_CONTRAST.text;
-/** The default of the theme's `contrast.nonText`. */
 export const BOUNDARY_MIN_CONTRAST = DEFAULT_CONTRAST.nonText;
 
 /** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds. */
