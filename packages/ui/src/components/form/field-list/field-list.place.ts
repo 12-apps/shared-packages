@@ -31,20 +31,21 @@ function zoomOf(layer: AnchorRect, layoutWidth: number | null): number {
  * THE LIST'S PLACE: UNDER ITS FIELD AND AS WIDE, OVER IT WHERE THERE IS MORE ROOM.
  *
  * Its height gives way instead of its place: it never leaves the field's edge
- * to fit, it scrolls. The keyboard's top ends the layer. The boxes are measured
- * in the window; `layoutWidth`, the layer's width as it was laid out, says how
+ * to fit, it scrolls. `visibleEnd` is where the window stops showing the layer: the
+ * keyboard's top, or the end of a browser window over a longer document. The
+ * boxes are measured in the window; `layoutWidth`, the layer's width as it was laid out, says how
  * much a page zoomed by CSS stretched them.
  */
 export function placeFieldList(
   { field, layer, content }: FieldListBoxes,
-  { maxHeight, keyboardTop, layoutWidth }: { maxHeight: number; keyboardTop: number | null; layoutWidth: number | null },
+  { maxHeight, visibleEnd, layoutWidth }: { maxHeight: number; visibleEnd: number | null; layoutWidth: number | null },
 ): FieldListPlace {
   const zoom = zoomOf(layer, layoutWidth);
   const layerEnd = layer.y + layer.height;
-  const end = keyboardTop === null ? layerEnd : Math.min(layerEnd, keyboardTop);
+  const end = visibleEnd === null ? layerEnd : Math.min(layerEnd, visibleEnd);
   const fieldEnd = field.y + field.height;
   const under = (end - fieldEnd) / zoom - EDGE_GAP;
-  const over = (field.y - layer.y) / zoom - EDGE_GAP;
+  const over = (field.y - Math.max(layer.y, 0)) / zoom - EDGE_GAP;
   const wanted = Math.min(content.height / zoom, maxHeight);
   const goesOver = wanted > under && over > under;
   return {

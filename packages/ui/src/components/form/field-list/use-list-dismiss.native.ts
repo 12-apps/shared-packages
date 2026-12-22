@@ -11,6 +11,8 @@ interface Dismissal {
   onTouchStart: () => void;
   /** For what holds the field. */
   escapeKeys: object;
+  /** For the field and for the list: VoiceOver's own gesture to leave, unset while there is nothing to leave. */
+  onAccessibilityEscape: (() => void) | undefined;
 }
 
 /**
@@ -56,5 +58,5 @@ export function useListDismiss(open: boolean, onDismiss: () => void): Dismissal 
   const onTouchStart = React.useCallback(() => {
     inside.current = true;
   }, []);
-  return { onTouchStart, escapeKeys };
+  return { onTouchStart, escapeKeys, onAccessibilityEscape: open ? onDismiss : undefined };
 }

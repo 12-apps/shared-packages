@@ -34,19 +34,19 @@ function Spoken({ text }: { text: string }): React.JSX.Element | null {
 export function FieldWithList({ children, open, onDismiss, spoken, ...list }: FieldWithListProps): React.JSX.Element {
   const field = React.useRef<View>(null);
   const hosted = React.useContext(PortalContext) !== null;
-  const { onTouchStart, escapeKeys } = useListDismiss(open, onDismiss);
+  const { escapeKeys, ...ways } = useListDismiss(open, onDismiss);
   return (
     <View {...escapeKeys}>
-      <View ref={field} collapsable={false} onTouchStart={onTouchStart}>
+      <View ref={field} collapsable={false} {...ways}>
         {children}
       </View>
       <Spoken text={open ? spoken : ''} />
       {open ? (
         <Portal>
           {hosted ? (
-            <FloatingList {...list} field={field} onTouchStart={onTouchStart} />
+            <FloatingList {...list} field={field} {...ways} />
           ) : (
-            <InlineList {...list} onTouchStart={onTouchStart} />
+            <InlineList {...list} {...ways} />
           )}
         </Portal>
       ) : null}

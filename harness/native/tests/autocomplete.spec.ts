@@ -139,3 +139,82 @@ test('the arrows keep the option under the cursor in view, and Enter picks it', 
   await page.keyboard.press('Enter');
   await expect(page.getByTestId('many-picked')).toHaveText('Escolhido: Produto 31');
 });
+
+for (const { name, opens, id } of [
+  { name: 'Dialog', opens: 'autocomplete-dialog-open', id: 'in-dialog' },
+  { name: 'UsableModal', opens: 'autocomplete-usable-open', id: 'in-usable' },
+]) {
+  test(`in a ${name} the focus stays in the field, and Enter takes only what is highlighted`, async ({ page }) => {
+    await openPage(page, 390, 800);
+    await page.getByTestId(opens).click();
+    const field = fieldOf(page, id);
+    const picked = page.getByTestId(`${id}-picked`);
+    await field.click();
+    await field.evaluate((input) => {
+      const moves: string[] = [];
+      Object.assign(window, { moves });
+      input.addEventListener('blur', () => moves.push('blur'));
+      document.addEventListener('focusin', (event) => moves.push((event.target as Element).outerHTML.slice(0, 80)));
+    });
+    await page.keyboard.press('Enter');
+    await expect(picked).toHaveText('Escolhido: ');
+
+    await page.keyboard.type('p');
+    const active = page.locator('[role="option"][aria-selected="true"]');
+    await page.keyboard.press('ArrowDown');
+    await expect(active).toHaveCount(1);
+    const highlighted = (await active.textContent()) ?? '';
+    await page.keyboard.press('Enter');
+    await expect(picked).toHaveText(`Escolhido: ${highlighted}`);
+    await expect(listOf(page)).toHaveCount(0);
+
+    // Nothing is highlighted in a closed list: Enter leaves the text and the pick as they are.
+    await page.keyboard.press('Enter');
+    await expect(field).toHaveValue(highlighted);
+
+    await field.fill('');
+    await page.keyboard.type('p');
+    await page.getByRole('option', { name: 'Pastel de feira' }).click();
+    await expect(picked).toHaveText('Escolhido: Pastel de feira');
+    await page.keyboard.press('Enter');
+    await expect(picked).toHaveText('Escolhido: Pastel de feira');
+
+    await field.fill('');
+    await page.keyboard.type('p');
+    await expect(listOf(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(listOf(page)).toHaveCount(0);
+    await page.keyboard.press('Enter');
+    await expect(picked).toHaveText('Escolhido: Pastel de feira');
+    await expect(field).toHaveValue('p');
+    expect(await page.evaluate(() => (window as unknown as { moves: string[] }).moves)).toEqual([]);
+  });
+}
+
+for (const { at, block, side } of [
+  { at: 'top', block: 'start', side: 'under' },
+  { at: 'bottom', block: 'end', side: 'over' },
+] as const) {
+  test(`at the ${at} of a window whose document scrolls, the list is ${side} its field and goes with it`, async ({ page }) => {
+    await openPage(page, 390, 700);
+    // The gallery scrolls in a box of its own; a host page is as long as what it holds.
+    await page.addStyleTag({
+      content: 'html, body { height: auto !important; overflow: visible !important } #root { height: 2600px !important }',
+    });
+    const box = page.getByTestId('autocomplete-container').filter({ has: fieldOf(page, 'many') });
+    await box.evaluate((element, edge) => element.scrollIntoView({ block: edge }), block);
+    await fieldOf(page, 'many').click();
+    await page.keyboard.type('p');
+    const gap = async (): Promise<number> => {
+      const [list, field] = [await listOf(page).boundingBox(), await box.boundingBox()];
+      if (!list || !field || list.y < 0 || list.y + list.height > 700) return Infinity;
+      return Math.abs(side === 'under' ? list.y - (field.y + field.height) : field.y - (list.y + list.height));
+    };
+    await expect.poll(gap).toBeLessThan(1);
+    const before = await page.evaluate(() => window.scrollY);
+    await page.mouse.move(380, 350);
+    await page.mouse.wheel(0, side === 'under' ? -60 : 60);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).not.toBe(before);
+    await expect.poll(gap).toBeLessThan(1);
+  });
+}

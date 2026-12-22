@@ -5,7 +5,7 @@ import { placeFieldList } from './field-list.place';
 const LAYER = { x: 0, y: 0, width: 390, height: 800 };
 const field = (y: number) => ({ x: 16, y, width: 358, height: 56 });
 const content = (height: number) => ({ x: 16, y: 0, width: 358, height });
-const free = { maxHeight: 300, keyboardTop: null, layoutWidth: 390 };
+const free = { maxHeight: 300, visibleEnd: null, layoutWidth: 390 };
 
 describe('placeFieldList', () => {
   it('sits on the field, as wide as it, no taller than its cap', () => {
@@ -23,10 +23,10 @@ describe('placeFieldList', () => {
   });
 
   it('ends above the keyboard, and scrolls where neither side has room for it whole', () => {
-    const place = placeFieldList({ field: field(200), layer: LAYER, content: content(900) }, { ...free, keyboardTop: 500 });
+    const place = placeFieldList({ field: field(200), layer: LAYER, content: content(900) }, { ...free, visibleEnd: 500 });
     expect(place).toMatchObject({ top: 256, maxHeight: 236 });
     expect(
-      placeFieldList({ field: field(200), layer: LAYER, content: content(900) }, { ...free, keyboardTop: 400 }),
+      placeFieldList({ field: field(200), layer: LAYER, content: content(900) }, { ...free, visibleEnd: 400 }),
     ).toMatchObject({ bottom: 600, maxHeight: 192 });
   });
 
@@ -34,6 +34,16 @@ describe('placeFieldList', () => {
     expect(placeFieldList({ field: field(900), layer: LAYER, content: content(300) }, free)).toMatchObject({ bottom: -100 });
     const tall = { x: 0, y: 4, width: 390, height: 796 };
     expect(placeFieldList({ field: tall, layer: LAYER, content: content(300) }, free).maxHeight).toBe(0);
+  });
+
+  it('keeps to the window over a document longer than it, scrolled or not', () => {
+    const long = { ...LAYER, height: 2400 };
+    expect(
+      placeFieldList({ field: field(700), layer: long, content: content(300) }, { ...free, visibleEnd: 800 }),
+    ).toMatchObject({ bottom: 1700, maxHeight: 300 });
+    expect(
+      placeFieldList({ field: field(200), layer: { ...long, y: -1000 }, content: content(900) }, { ...free, visibleEnd: 400 }),
+    ).toMatchObject({ bottom: 1200, maxHeight: 192 });
   });
 
   it('answers in the layer own px: a layer that starts lower, and one zoomed by CSS', () => {

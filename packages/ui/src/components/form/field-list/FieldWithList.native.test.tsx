@@ -15,7 +15,11 @@ import { Dialog } from '../../feedback/Dialog/Dialog.native';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
-  return { ...actual, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+  // VoiceOver's escape goes up the views to the first that answers, as a DOM event does. No browser event is
+  // like it, and react-native-web drops the prop, so it is driven here through one nothing else listens for.
+  const View = ({ onAccessibilityEscape, ...props }: React.ComponentProps<typeof actual.View>) =>
+    React.createElement(actual.View, { ...props, onContextMenu: onAccessibilityEscape } as object);
+  return { ...actual, View, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
 });
 
 type Box = [x: number, y: number, width: number, height: number];
@@ -194,6 +198,17 @@ describe('ways out', () => {
     touch(screen.getByTestId('b-field'));
     expect(screen.queryByTestId('a-paper')).toBeNull();
     expect(screen.getByTestId('b-paper')).toBeInTheDocument();
+  });
+
+  it.each(['field', 'row-1'])("closes on VoiceOver's escape from the %s, picking nothing, and only while it is open", (from) => {
+    const dismissed = vi.fn();
+    const { rerender } = draw(<Subject onDismiss={dismissed} />);
+    fireEvent.contextMenu(screen.getByTestId(from));
+    expect(dismissed).toHaveBeenCalledOnce();
+    expect(picked).not.toHaveBeenCalled();
+    rerender(<UiProvider><PortalHost><Subject open={false} onDismiss={dismissed} /></PortalHost></UiProvider>);
+    fireEvent.contextMenu(screen.getByTestId('field'));
+    expect(dismissed).toHaveBeenCalledOnce();
   });
 
   it('listens for no Back in a browser, which has none', () => {

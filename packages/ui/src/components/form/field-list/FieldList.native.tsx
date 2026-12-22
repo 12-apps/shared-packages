@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
 import { listContentStyle, messageTextStyle, paperStyle, rowStyle } from './field-list.look.native';
 import { FIELD_LIST } from './field-list.metrics';
@@ -14,7 +14,7 @@ import { useCursorScroll, type CursorScroll } from '../PickerSheet/PickerSheet.c
 type ListProps = Pick<
   FieldWithListProps,
   'listId' | 'label' | 'rows' | 'activeIndex' | 'onHover' | 'message' | 'paperTestID' | 'listTestID'
-> & { onTouchStart: () => void };
+> & { onTouchStart: () => void; onAccessibilityEscape: (() => void) | undefined };
 
 interface RowProps {
   row: FieldListRow;
@@ -63,12 +63,13 @@ function Message({ text, busy }: FieldListMessage): React.JSX.Element {
 
 /** The paper and what scrolls in it. It never takes the focus from the field. */
 function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): React.JSX.Element {
-  const { listId, label, rows, activeIndex, onHover, message, scroll, style, onTouchStart } = props;
+  const { listId, label, rows, activeIndex, onHover, message, scroll, style } = props;
   const theme = useUiTheme();
   return (
     <View
       testID={props.paperTestID}
-      onTouchStart={onTouchStart}
+      onTouchStart={props.onTouchStart}
+      onAccessibilityEscape={props.onAccessibilityEscape}
       {...webKeepsFocus()}
       style={[paperStyle(theme), styles.paper, style]}
     >
@@ -102,15 +103,23 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
 /** Before it has a place it is laid out and not seen, so the ids the field names are there at once. */
 const UNPLACED: ViewStyle = { opacity: 0, left: 0, top: 0 };
 
+/** Where the window stops showing the page: at the keyboard, or at its own end in a browser, whose document may be longer. */
+function useVisibleEnd(): number | null {
+  const keyboardTop = useKeyboardTop({ alreadyUp: true });
+  const { height } = useWindowDimensions();
+  // No height is a window not measured yet.
+  return Platform.OS === 'web' && height > 0 ? height : keyboardTop;
+}
+
 /** The list over the whole page, on its field's edge wherever the field goes. */
 export function FloatingList({ field, ...list }: ListProps & { field: React.RefObject<View | null> }): React.JSX.Element {
   const layer = React.useRef<View>(null);
   const [layoutWidth, setLayoutWidth] = React.useState<number | null>(null);
   const scroll = useCursorScroll(list.activeIndex);
-  const keyboardTop = useKeyboardTop({ alreadyUp: true });
+  const visibleEnd = useVisibleEnd();
   const boxes = useFollowedBoxes({ field, layer, content: scroll.contentRef });
   const place: FieldListPlace | null =
-    boxes && placeFieldList(boxes, { maxHeight: FIELD_LIST.maxHeight, keyboardTop, layoutWidth });
+    boxes && placeFieldList(boxes, { maxHeight: FIELD_LIST.maxHeight, visibleEnd, layoutWidth });
   return (
     <View
       ref={layer}

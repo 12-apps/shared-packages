@@ -1,4 +1,5 @@
 import { Dialog } from '@12-apps/ui/feedback/Dialog';
+import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Autocomplete, type AutocompleteOption, type AutocompleteProps } from '@12-apps/ui/form/Autocomplete';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
@@ -65,10 +66,31 @@ function DialogCase(): React.JSX.Element {
   );
 }
 
+function UsableModalCase(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} testID="autocomplete-usable-open">
+        Abrir painel
+      </Button>
+      <UsableModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Novo item"
+        backLabel="Voltar"
+        closeLabel="Fechar"
+        dataTestId="autocomplete-usable"
+      >
+        <Field id="in-usable" />
+      </UsableModal>
+    </>
+  );
+}
+
 /**
  * The places where a page used to cover or cut a list under a field: last in a
  * card with a card after it, in a parent that hides its overflow, in a scrolled
- * box, in a dialog and at the bottom of the window. Then the field's states.
+ * box, in the two dialogs and at the bottom of the window. Then the field's states.
  */
 export function AutocompleteSections(): React.JSX.Element {
   return (
@@ -90,6 +112,7 @@ export function AutocompleteSections(): React.JSX.Element {
         <View style={{ height: 200 }} />
       </ScrollView>
       <DialogCase />
+      <UsableModalCase />
       <Field id="chips" multiple selectedItems={CHOSEN} />
       <Field id="loading" async isLoading suggestions={[]} />
       <Field id="failed" async suggestions={[]} copy={{ ...COPY, noResults: 'Não foi possível buscar. Tente de novo.' }} />
