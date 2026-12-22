@@ -125,20 +125,26 @@ test('the list hangs from its field, at its width, and goes with it', async ({ p
   await hangs();
 });
 
-test('in a dialog every option is reachable, and Escape closes the list before the dialog', async ({ page }) => {
-  for (const width of [320, 390, 1280]) {
-    await openPage(page, width, 800);
-    await page.getByTestId('autocomplete-dialog-open').click();
-    await typeIn(page, 'in-dialog', 'p');
-    await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
-    await page.keyboard.press('Escape');
-    await expect(listOf(page)).toHaveCount(0);
-    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself
-    await expect(fieldOf(page, 'in-dialog')).toBeFocused();
-    await page.keyboard.press('Escape');
-    await expect(fieldOf(page, 'in-dialog')).toHaveCount(0);
-  }
-});
+for (const { name, opens, id } of [
+  { name: 'Dialog', opens: 'autocomplete-dialog-open', id: 'in-dialog' },
+  { name: 'StackedModal', opens: 'autocomplete-stacked-open', id: 'in-stacked' },
+  { name: 'Drawer', opens: 'autocomplete-drawer-open', id: 'in-drawer' },
+]) {
+  test(`in a ${name} every option is reachable, and Escape closes the list before it`, async ({ page }) => {
+    for (const width of [320, 390, 1280]) {
+      await openPage(page, width, 800);
+      await page.getByTestId(opens).click();
+      await typeIn(page, id, 'p');
+      await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(listOf(page)).toHaveCount(0);
+      // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself
+      await expect(fieldOf(page, id)).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(fieldOf(page, id)).toHaveCount(0);
+    }
+  });
+}
 
 test('in a bottom sheet every option is reachable, and the open list leaves the sheet where it was', async ({ page }) => {
   for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as const) {
@@ -184,6 +190,7 @@ for (const { name, opens, id } of [
   { name: 'Dialog', opens: 'autocomplete-dialog-open', id: 'in-dialog' },
   { name: 'bottom sheet', opens: 'autocomplete-sheet-open', id: 'in-sheet' },
   { name: 'UsableModal', opens: 'autocomplete-usable-open', id: 'in-usable' },
+  { name: 'Drawer', opens: 'autocomplete-drawer-open', id: 'in-drawer' },
 ]) {
   test(`in a ${name} the focus stays in the field, and Enter takes only what is highlighted`, async ({ page }) => {
     await openPage(page, 390, 800);

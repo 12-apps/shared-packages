@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
@@ -24,13 +24,12 @@ import {
   DialogTitledContext,
   dialogBodyTextStyle,
 } from './DialogParts.native';
-import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { ModalLayer } from '../../../platform/modal-layer.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
-import { PortalRoot, useModalPortals } from '../../utility/Portal/PortalHost.native';
 
 // The shared stories import all four names from `./Dialog`, which resolves here
 // under Metro and in the native Storybook; the slots live in their own file to
@@ -111,64 +110,59 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // A persistent dialog refuses both routes out that are not a button: the
   // backdrop and Escape (which `Modal` routes through `onRequestClose`).
   const dismiss = persistent ? undefined : onClose;
-  const portals = useModalPortals(dismiss);
 
-  // Edge-to-edge defeats the `SOFT_INPUT_ADJUST_RESIZE` that `Modal` asks for,
-  // so the window never shrinks for the keyboard and nothing else moves the
-  // paper: the overlay measures how much of it the keyboard covers and takes
-  // that off the paper's room itself (FUT-3021).
-  const keyboard = useKeyboardOverlap();
   // The keyboard's overlap already covers the home indicator: never both.
-  const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - keyboard.overlap);
-  const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
+  const lookAt = (overlap: number) => {
+    const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - overlap);
+    return dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
+  };
+  const look = lookAt(0);
 
   return (
-    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
-      <PortalRoot store={portals.store}>
+    <ModalLayer
+      open={open}
+      onRequestDismiss={dismiss}
+      backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(glass) }}
+      layerStyle={look.overlay}
+      liftStyle={(overlap) => dialogKeyboardLift(theme, shape, overlap, phone)}
+      {...modalProps}
+    >
+      {(overlap) => (
         <View
-          style={[look.overlay, dialogKeyboardLift(theme, shape, keyboard.overlap, phone)]}
-          onLayout={keyboard.onLayout}
+          testID={testID}
+          style={[lookAt(overlap).paper, style]}
         >
-          <Pressable
-            aria-hidden
-            tabIndex={-1}
-            testID={`${testID}-backdrop`}
-            onPress={dismiss}
-            style={[StyleSheet.absoluteFill, dialogBackdrop(glass)]}
-          />
-          <View testID={testID} style={[look.paper, style]}>
-            {shape === 'sheet' ? (
-              <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
-            ) : null}
-            {pulse ? (
-              <PulseRing
-                color={theme.palette.primary.main}
-                radius={look.radius}
-                squareFoot={look.squareFoot}
-                spread={DIALOG_PULSE.spread}
-                durationMs={DIALOG_PULSE.durationMs}
-                fadeAt={DIALOG_PULSE.fadeAt}
-                opacity={DIALOG_PULSE.alpha}
-                testID={`${testID}-pulse`}
+          {shape === 'sheet' ? (
+            <View aria-hidden testID={`${testID}-grip`} style={dialogSheetGrip(theme)} />
+          ) : null}
+          {pulse ? (
+            <PulseRing
+              color={theme.palette.primary.main}
+              radius={look.radius}
+              squareFoot={look.squareFoot}
+              spread={DIALOG_PULSE.spread}
+              durationMs={DIALOG_PULSE.durationMs}
+              fadeAt={DIALOG_PULSE.fadeAt}
+              opacity={DIALOG_PULSE.alpha}
+              testID={`${testID}-pulse`}
+            />
+          ) : null}
+          <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
+            {title ? (
+              <DialogHeader
+                title={title}
+                subtitle={description}
+                showCloseButton={showCloseButton}
+                closeLabel={closeLabel}
+                onClose={onClose}
+                dataTestId={testID}
               />
             ) : null}
-            <DialogTitledContext.Provider value={Boolean(title) || hasHeaderChild(children)}>
-              {title ? (
-                <DialogHeader
-                  title={title}
-                  subtitle={description}
-                  showCloseButton={showCloseButton}
-                  closeLabel={closeLabel}
-                  onClose={onClose}
-                  dataTestId={testID}
-                />
-              ) : null}
-              {bodyOf(theme, children, Boolean(title))}
-            </DialogTitledContext.Provider>
-          </View>
+            {bodyOf(theme, children, Boolean(title))}
+          </DialogTitledContext.Provider>
         </View>
-      </PortalRoot>
-    </Modal>
+      )}
+    </ModalLayer>
   );
 }
 

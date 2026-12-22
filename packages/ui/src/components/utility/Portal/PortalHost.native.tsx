@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { createPortalStore, PortalContext, type PortalStore } from './portal-store.native';
 import type { PortalHostProps } from './Portal.types.native';
@@ -22,11 +22,15 @@ function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | nul
   );
 }
 
+interface PortalRootProps extends PortalHostProps, Pick<ViewProps, 'onFocus'> {
+  store: PortalStore;
+}
+
 /** What a host mounts over a store: the app, then the layer its portals are drawn in. */
-export function PortalRoot({ store, children }: PortalHostProps & { store: PortalStore }): React.JSX.Element {
+export function PortalRoot({ store, onFocus, children }: PortalRootProps): React.JSX.Element {
   return (
     <PortalContext.Provider value={store}>
-      <View style={styles.root} onTouchStart={store.touched}>
+      <View style={styles.root} onTouchStart={store.touched} onFocus={onFocus}>
         {children}
         <PortalLayer store={store} />
       </View>

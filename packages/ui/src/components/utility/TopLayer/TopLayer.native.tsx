@@ -2,6 +2,7 @@ import * as React from 'react';
 import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
@@ -54,7 +55,7 @@ export function TopLayer({
     // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
     // so it carries the name.
     <Modal visible={open} transparent onRequestClose={portals.onRequestClose} aria-label={label}>
-      <PortalRoot store={portals.store}>
+      <PortalRoot store={portals.store} onFocus={claimFocus}>
         <View testID={dataTestId} style={styles.layer}>
           {children}
         </View>

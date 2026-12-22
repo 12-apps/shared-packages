@@ -15,6 +15,7 @@ import {
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -302,7 +303,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       aria-describedby={layout.descId}
       aria-hidden={hidden || undefined}
     >
-      <PortalRoot store={portals.store}>
+      <PortalRoot store={portals.store} onFocus={claimFocus}>
         <View
           pointerEvents={hidden ? 'none' : 'auto'}
           style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}

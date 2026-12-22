@@ -1,9 +1,11 @@
 import { Dialog } from '@12-apps/ui/feedback/Dialog';
+import { StackedModal, StackedModalProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Autocomplete, type AutocompleteOption, type AutocompleteProps } from '@12-apps/ui/form/Autocomplete';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Card } from '@12-apps/ui/layout/Card';
+import { Drawer, DrawerContent, DrawerHeader } from '@12-apps/ui/layout/Drawer';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
@@ -115,6 +117,44 @@ function UsableModalCase(): React.JSX.Element {
   );
 }
 
+function StackedModalCase(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <StackedModalProvider>
+      <Button onClick={() => setOpen(true)} testID="autocomplete-stacked-open">
+        Abrir painel empilhado
+      </Button>
+      <StackedModal
+        open={open}
+        onClose={() => setOpen(false)}
+        navigationTitle="Novo item"
+        backLabel="Voltar"
+        dataTestId="autocomplete-stacked"
+      >
+        <Field id="in-stacked" />
+      </StackedModal>
+    </StackedModalProvider>
+  );
+}
+
+function DrawerCase(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  const close = (): void => setOpen(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} testID="autocomplete-drawer-open">
+        Abrir gaveta
+      </Button>
+      <Drawer open={open} onClose={close} dataTestId="autocomplete-drawer">
+        <DrawerHeader onClose={close} closeLabel="Fechar gaveta">Novo item</DrawerHeader>
+        <DrawerContent>
+          <Field id="in-drawer" />
+        </DrawerContent>
+      </Drawer>
+    </>
+  );
+}
+
 /**
  * The places where a page used to cover or cut a list under a field: last in a
  * card with a card after it, in a parent that hides its overflow, in a scrolled
@@ -142,6 +182,8 @@ export function AutocompleteSections(): React.JSX.Element {
       <DialogCase id="dialog" label="Abrir modal" />
       <DialogCase id="sheet" label="Abrir folha" variant="bottom-sheet" />
       <UsableModalCase />
+      <StackedModalCase />
+      <DrawerCase />
       <Field id="chips" multiple selectedItems={CHOSEN} />
       <Field id="loading" async isLoading suggestions={[]} />
       <FailedCase />

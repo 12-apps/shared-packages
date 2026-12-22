@@ -1,13 +1,15 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Portal, PortalHost } from './index.native';
 import { PortalContext } from './portal-store.native';
+import { fieldOf } from '../../../platform/focused-field.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { StackedModal, StackedModalProvider } from '../../feedback/StackedModal/StackedModal.native';
 import { UsableModal } from '../../feedback/UsableModal/UsableModal.native';
+import { Drawer } from '../../layout/Drawer/Drawer.native';
 import { TopLayer } from '../TopLayer/TopLayer.native';
 
 type Shell = (props: { onClose: () => void; children: React.ReactNode }) => React.JSX.Element;
@@ -21,6 +23,7 @@ const MODALS: [string, Shell][] = [
       <StackedModal open backLabel="Voltar" navigationTitle="Filtro" onClose={onClose}>{children}</StackedModal>
     </StackedModalProvider>
   )],
+  ['Drawer', ({ onClose, children }) => <Drawer open onClose={onClose}>{children}</Drawer>],
   ['TopLayer', ({ onClose, children }) => <TopLayer open label="Filtro" onClose={onClose}>{children}</TopLayer>],
 ];
 
@@ -45,6 +48,13 @@ function Floating({ onDismiss }: { onDismiss: () => void }) {
 
 /** react-native-web hands Escape to `onRequestClose`, where Android sends Back. */
 const back = () => fireEvent.keyUp(document, { key: 'Escape' });
+
+const focus = (node: HTMLElement): void => {
+  act(() => {
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the focus event is what is under test; it is dispatched before `focus()` returns.
+    node.focus();
+  });
+};
 
 describe.each(MODALS)('the host inside %s (native)', (_name, Shell) => {
   it('draws a portal in its own window, above the app host', () => {
@@ -77,6 +87,25 @@ describe.each(MODALS)('the host inside %s (native)', (_name, Shell) => {
     expect(screen.queryAllByText('flutuante')).toHaveLength(0);
     back();
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the focus of a portalled field from whatever renders the modal', () => {
+    const seen: unknown[] = [];
+    const page = (Around: Shell) => (
+      <View onFocus={(event) => seen.push(fieldOf(event))}>
+        <Around onClose={vi.fn()}><Portal><TextInput testID="field" /></Portal></Around>
+      </View>
+    );
+    // The app's own host claims nothing: there the field is where the focus says it is.
+    const { unmount } = render(page(PortalHost));
+    focus(screen.getByTestId('field'));
+    expect(seen).toEqual([screen.getByTestId('field')]);
+    unmount();
+    seen.length = 0;
+    render(page(Shell));
+    focus(screen.getByTestId('field'));
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.filter(Boolean)).toEqual([]);
   });
 });
 

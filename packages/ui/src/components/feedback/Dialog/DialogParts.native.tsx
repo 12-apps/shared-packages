@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text as RNText,
@@ -11,7 +10,6 @@ import {
 
 import {
   DIALOG_ACTIONS,
-  DIALOG_CLOSE_BUTTON,
   DIALOG_CONTENT_PADDING_UNITS,
   DIALOG_HEADER_CHILDREN_PADDING_UNITS,
   DIALOG_TITLE,
@@ -24,7 +22,7 @@ import type {
   DialogHeaderProps,
 } from './Dialog.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { Icon } from '../../../icons/Icon.native';
+import { CloseButton } from '../../../platform/close-button.native';
 import { childTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -67,32 +65,6 @@ export const dialogSubtitleStyle = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.secondary,
   marginTop: theme.spacing(DIALOG_TITLE.subtitleGapUnits),
 });
-
-function CloseButton({
-  onPress,
-  testID,
-  label,
-}: {
-  onPress: () => void;
-  testID: string;
-  label: string;
-}): React.JSX.Element {
-  const theme = useUiTheme();
-  return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      testID={testID}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.close,
-        pressed ? { backgroundColor: theme.palette.action.hover } : null,
-      ]}
-    >
-      <Icon name="Close" size={DIALOG_CLOSE_BUTTON.iconSize} color={theme.palette.text.secondary} />
-    </Pressable>
-  );
-}
 
 export function DialogHeader({
   children,
@@ -152,6 +124,7 @@ export function DialogHeader({
         <CloseButton
           onPress={onClose}
           label={closeLabel}
+          color={theme.palette.text.secondary}
           testID={childTestId(others, 'close', 'dialog')}
         />
       ) : null}
@@ -251,12 +224,6 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flexShrink: 1,
-  },
-  close: {
-    padding: DIALOG_CLOSE_BUTTON.padding,
-    borderRadius: 9999,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   content: {
     flexGrow: 1,
