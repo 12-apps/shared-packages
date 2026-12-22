@@ -10,7 +10,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Text } from '@12-apps/ui/typography/Text';
 
-import type { VideoUploadState } from './use-video-upload';
+import type { VideoPhase, VideoUploadState } from './use-video-upload';
 
 /** The words the tile shows. Every one is the host's: the package has no product word. */
 export interface VideoUploadTileLabels {
@@ -72,6 +72,140 @@ function Poster({ url, dataTestId }: { url: string; dataTestId: string }) {
   );
 }
 
+type PressPhase = 'empty' | 'failed' | 'offline';
+
+/** The icon and colour of each tile that can be pressed. */
+const PRESS_LOOK = {
+  empty: { icon: 'Add', color: 'primary' },
+  failed: { icon: 'ErrorOutline', color: 'danger' },
+  offline: { icon: 'Warning', color: 'warning' },
+} as const;
+
+function isPressPhase(phase: VideoPhase): phase is PressPhase {
+  return phase === 'empty' || phase === 'failed' || phase === 'offline';
+}
+
+/** The tile that asks for a file: empty, or failed and offline (a press tries again). */
+function PressTile({
+  phase,
+  labels,
+  onPress,
+  dataTestId,
+}: {
+  phase: PressPhase;
+  labels: VideoUploadTileLabels;
+  onPress: () => void;
+  dataTestId: string;
+}) {
+  const { icon, color } = PRESS_LOOK[phase];
+  const first = { empty: labels.add, failed: labels.failed, offline: labels.offline }[phase];
+  return (
+    <RowButton
+      aria-label={phase === 'empty' ? labels.add : `${first}. ${labels.add}`}
+      onClick={onPress}
+      width={TILE_WIDTH}
+      height={TILE_HEIGHT}
+      radius="md"
+      bordered
+      bg={phase === 'empty' ? 'default' : 'sunken'}
+      direction="column"
+      align="center"
+      justify="center"
+      gap={0.5}
+      dataTestId={`${dataTestId}-press`}
+    >
+      <Icon name={icon} color={color} />
+      <Text variant="caption" weight="bold" color={color} align="center" lines={1}>
+        {first}
+      </Text>
+      {phase === 'empty' && labels.addHint ? (
+        <Text variant="caption" size={11} color="secondary" align="center" lines={1}>
+          {labels.addHint}
+        </Text>
+      ) : null}
+    </RowButton>
+  );
+}
+
+/** One short word in the middle of the tile. */
+function Word({ color, children }: { color: 'secondary' | 'warning'; children: string }) {
+  return (
+    <Box position="absolute" inset={0} align="center" justify="center" px={0.75}>
+      <Text variant="caption" weight="bold" color={color} align="center" lines={1}>
+        {children}
+      </Text>
+    </Box>
+  );
+}
+
+/** What lies over a ready tile: the play mark, the chip and the length. */
+function ReadyOverlay({ upload, labels, dataTestId }: { upload: VideoUploadState; labels: VideoUploadTileLabels; dataTestId: string }) {
+  const seconds = upload.asset?.durationSeconds;
+  return (
+    <>
+      {upload.posterUrl ? <Poster url={upload.posterUrl} dataTestId={`${dataTestId}-poster`} /> : null}
+      <Box position="absolute" inset={0} align="center" justify="center">
+        <Box width={28} height={28} radius="full" bg="paper" align="center" justify="center">
+          <Icon name="PlayArrow" size="sm" color="inherit" />
+        </Box>
+      </Box>
+      {labels.ready ? (
+        <Box position="absolute" top={4} left={4}>
+          <Chip label={labels.ready} size="xs" variant="filled" weight="bold" color="primary" />
+        </Box>
+      ) : null}
+      {seconds ? (
+        <Box position="absolute" right={4} bottom={4} bg="inverse" radius="sm" px={0.5}>
+          <Text variant="caption" ink="inverse" size={11} weight="bold" tabularNums>
+            {formatDuration(seconds)}
+          </Text>
+        </Box>
+      ) : null}
+    </>
+  );
+}
+
+/** The bar along the foot of a tile that is sending (with its value) or converting (running). */
+function Bar({ upload, dataTestId }: { upload: VideoUploadState; dataTestId: string }) {
+  const sending = upload.phase === 'sending';
+  const value = sending && upload.progress !== null ? { value: Math.round(upload.progress * 100) } : {};
+  return (
+    <Box position="absolute" left={0} right={0} bottom={0}>
+      <Progress variant="linear" size="sm" color={sending ? 'primary' : 'warning'} {...value} dataTestId={`${dataTestId}-progress`} />
+    </Box>
+  );
+}
+
+/** The tile that holds a video: sending, converting or ready. */
+function VideoBody({ upload, labels, dataTestId }: { upload: VideoUploadState; labels: VideoUploadTileLabels; dataTestId: string }) {
+  const { phase } = upload;
+  return (
+    <Box position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} radius="md" bordered bg="sunken" overflow="hidden" dataTestId={`${dataTestId}-${phase}`}>
+      {phase === 'ready' ? <ReadyOverlay upload={upload} labels={labels} dataTestId={dataTestId} /> : null}
+      {phase === 'sending' ? <Word color="secondary">{labels.sending}</Word> : null}
+      {phase === 'converting' ? <Word color="warning">{labels.converting}</Word> : null}
+      {phase === 'ready' ? null : <Bar upload={upload} dataTestId={dataTestId} />}
+    </Box>
+  );
+}
+
+function RemoveButton({ label, onRemove, dataTestId }: { label: string; onRemove: () => void; dataTestId: string }) {
+  return (
+    <Box position="absolute" top={-12} right={-12} zIndex={1}>
+      <Button
+        variant="solid"
+        color="neutral"
+        size="sm"
+        minTapHeight={40}
+        icon={<Icon name="Close" size="sm" />}
+        aria-label={label}
+        onClick={onRemove}
+        dataTestId={`${dataTestId}-remove`}
+      />
+    </Box>
+  );
+}
+
 /**
  * The tile of one video, 96 by 72, in the state of `upload.phase`: empty, sending (with the
  * bar), converting, ready (the poster, a play mark and the length), failed and offline. The
@@ -80,117 +214,14 @@ function Poster({ url, dataTestId }: { url: string; dataTestId: string }) {
  */
 export function VideoUploadTile({ upload, labels, onAdd, dataTestId = 'video-upload-tile' }: VideoUploadTileProps) {
   const { phase } = upload;
-  const pressable = phase === 'empty' || phase === 'failed' || phase === 'offline';
-  const removable = phase === 'sending' || phase === 'converting' || phase === 'ready';
-  const add = onAdd ?? upload.openPicker;
-
-  let body;
-  if (pressable) {
-    const first = phase === 'empty' ? labels.add : phase === 'failed' ? labels.failed : labels.offline;
-    body = (
-      <RowButton
-        aria-label={phase === 'empty' ? labels.add : `${first}. ${labels.add}`}
-        onClick={add}
-        width={TILE_WIDTH}
-        height={TILE_HEIGHT}
-        radius="md"
-        bordered
-        bg={phase === 'empty' ? 'default' : 'sunken'}
-        direction="column"
-        align="center"
-        justify="center"
-        gap={0.5}
-        dataTestId={`${dataTestId}-press`}
-      >
-        <Icon name={phase === 'empty' ? 'Add' : phase === 'failed' ? 'ErrorOutline' : 'Warning'} color={phase === 'empty' ? 'primary' : phase === 'failed' ? 'danger' : 'warning'} />
-        <Text variant="caption" weight="bold" color={phase === 'empty' ? 'primary' : phase === 'failed' ? 'danger' : 'warning'} align="center" lines={1}>
-          {first}
-        </Text>
-        {phase === 'empty' && labels.addHint ? (
-          <Text variant="caption" size={11} color="secondary" align="center" lines={1}>
-            {labels.addHint}
-          </Text>
-        ) : null}
-      </RowButton>
-    );
-  } else {
-    const ready = phase === 'ready';
-    body = (
-      <Box
-        position="relative"
-        width={TILE_WIDTH}
-        height={TILE_HEIGHT}
-        radius="md"
-        bordered
-        bg="sunken"
-        overflow="hidden"
-        dataTestId={`${dataTestId}-${phase}`}
-      >
-        {ready && upload.posterUrl ? <Poster url={upload.posterUrl} dataTestId={`${dataTestId}-poster`} /> : null}
-        {ready ? (
-          <Box position="absolute" inset={0} align="center" justify="center">
-            <Box width={28} height={28} radius="full" bg="paper" align="center" justify="center">
-              <Icon name="PlayArrow" size="sm" color="inherit" />
-            </Box>
-          </Box>
-        ) : phase === 'sending' ? (
-          <Box position="absolute" inset={0} align="center" justify="center" px={0.75}>
-            <Text variant="caption" weight="bold" color="secondary" align="center" lines={1}>
-              {labels.sending}
-            </Text>
-          </Box>
-        ) : null}
-        {ready && labels.ready ? (
-          <Box position="absolute" top={4} left={4}>
-            <Chip label={labels.ready} size="xs" variant="filled" weight="bold" color="primary" />
-          </Box>
-        ) : null}
-        {phase === 'converting' ? (
-          <Box position="absolute" inset={0} align="center" justify="center">
-            <Text variant="caption" weight="bold" color="warning" align="center" lines={1}>
-              {labels.converting}
-            </Text>
-          </Box>
-        ) : null}
-        {ready && upload.asset?.durationSeconds ? (
-          <Box position="absolute" right={4} bottom={4} bg="inverse" radius="sm" px={0.5}>
-            <Text variant="caption" ink="inverse" size={11} weight="bold" tabularNums>
-              {formatDuration(upload.asset.durationSeconds)}
-            </Text>
-          </Box>
-        ) : null}
-        {!ready ? (
-          <Box position="absolute" left={0} right={0} bottom={0}>
-            <Progress
-              variant="linear"
-              size="sm"
-              color={phase === 'sending' ? 'primary' : 'warning'}
-              {...(phase === 'sending' && upload.progress !== null ? { value: Math.round(upload.progress * 100) } : {})}
-              dataTestId={`${dataTestId}-progress`}
-            />
-          </Box>
-        ) : null}
-      </Box>
-    );
-  }
-
   return (
     <Box position="relative" width={TILE_WIDTH} height={TILE_HEIGHT} dataTestId={dataTestId}>
-      {body}
-      {removable ? (
-        <Box position="absolute" top={-12} right={-12} zIndex={1}>
-          <Button
-            variant="solid"
-            color="neutral"
-            size="sm"
-            minTapHeight={40}
-            icon={<Icon name="Close" size="sm" />}
-            aria-label={labels.remove}
-            onClick={upload.remove}
-            dataTestId={`${dataTestId}-remove`}
-          />
-        </Box>
-      ) : null}
+      {isPressPhase(phase) ? (
+        <PressTile phase={phase} labels={labels} onPress={onAdd ?? upload.openPicker} dataTestId={dataTestId} />
+      ) : (
+        <VideoBody upload={upload} labels={labels} dataTestId={dataTestId} />
+      )}
+      {isPressPhase(phase) ? null : <RemoveButton label={labels.remove} onRemove={upload.remove} dataTestId={dataTestId} />}
       <FilePicker ref={upload.pickerRef} accept={upload.accept} onFiles={(files) => files[0] && upload.pick(files[0])} />
     </Box>
   );
