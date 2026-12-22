@@ -817,6 +817,10 @@
       "default": "./dist/navigation/SectionNav.js"
     },
     "./navigation/Tabs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Tabs/index.native.d.ts",
+        "default": "./dist/native/navigation/Tabs.js"
+      },
       "types": "./dist/types/components/navigation/Tabs/index.d.ts",
       "default": "./dist/navigation/Tabs.js"
     },

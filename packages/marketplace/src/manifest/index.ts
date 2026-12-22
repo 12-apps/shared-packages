@@ -2,7 +2,7 @@
  * `@12-apps/marketplace/manifest` — the SHARED wiring manifest.
  *
  * The owner's second rule, "this base engine must be a separate lib that
- * implements the wiring package", is this file and `./server`:
+ * implements the wiring package", is this file, `./server` and `./web`:
  *
  * - `permissions` — `marketplace:manage` (connect, map) and
  *   `marketplace:decide` (answer the queue). The host decides which roles
@@ -17,9 +17,12 @@
  * - `observability` — failures file under `marketplace`.
  * - `server` — `http` (the webhook and the seven routes) and `jobs` (the two
  *   sweeps and the outbound call).
+ * - `web` — `surface` (`./manifest/web`: `createWebMarketplace`), the
+ *   connections card a host renders inside its own marketplaces settings
+ *   page. It routes nothing, so it suggests no `areas`; the acceptance queue
+ *   and the refusal dialog stay the host's.
  *
- * No `web`: the screens that draw the queue and the refusal dialog are the
- * host's. No `notifications`: an arriving order is the host's news to tell.
+ * No `notifications`: an arriving order is the host's news to tell.
  *
  * `@12-apps/wiring` is a TYPE-ONLY dependency here: the manifest is a plain
  * `satisfies`-checked value, and the producer's assertions run in this
@@ -39,4 +42,5 @@ export const marketplaceManifest = {
   db: { partial: "prisma/marketplace.prisma", migrations: "prisma/migrations" },
   observability: { namespace: "marketplace" },
   server: ["http", "jobs"],
+  web: ["surface"],
 } as const satisfies PackageManifest;
