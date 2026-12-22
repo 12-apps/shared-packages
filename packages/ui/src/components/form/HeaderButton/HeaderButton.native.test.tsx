@@ -105,6 +105,16 @@ describe('HeaderButton (native)', () => {
     expect(styleOf(screen.getByText('Voltar')).color).not.toBe(ink);
   });
 
+  it('fades the icon of a disabled button, which may be all it draws', () => {
+    atWidth(320);
+    const faded = (): boolean => screen.getByTestId('glyph').closest('[style*="opacity: 0.38"]') !== null;
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
+    expect(faded()).toBe(false);
+
+    rerender(<HeaderButton text="Voltar" icon={icon} disabled />);
+    expect(faded()).toBe(true);
+  });
+
   it('shares its line', () => {
     expect((HeaderButton as InlineLevel).inlineLevel).toBe(true);
   });

@@ -7,3 +7,5 @@ export const HEADER_BUTTON_FONT_SIZE = 16;
 export const HEADER_BUTTON_PADDING_UNITS = { collapsed: 1, expanded: 2 } as const;
 /** The smallest touch target on a phone (docs RESPONSIVE §4.2), used natively. */
 export const HEADER_BUTTON_MIN_TAP = 40;
+/** MUI's `action.disabledOpacity`: how a disabled button's icon fades natively, where no glyph takes its ink. */
+export const HEADER_BUTTON_DISABLED_ICON_OPACITY = 0.38;

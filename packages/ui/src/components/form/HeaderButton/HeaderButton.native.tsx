@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Text, type TextStyle } from 'react-native';
+import { Text, View, type TextStyle } from 'react-native';
 
 import { Button } from '../Button/Button.native';
 import type { ButtonVariant } from '../Button/Button.base';
@@ -12,6 +12,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import {
   HEADER_BUTTON_COLLAPSE_BELOW,
+  HEADER_BUTTON_DISABLED_ICON_OPACITY,
   HEADER_BUTTON_FONT_SIZE,
   HEADER_BUTTON_GAP_UNITS,
   HEADER_BUTTON_MIN_TAP,
@@ -87,7 +88,7 @@ export function HeaderButton({
     <Button
       variant={VARIANTS[variant]}
       color={COLORS[color]}
-      icon={icon}
+      icon={disabled ? <View style={{ opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY }}>{icon}</View> : icon}
       disabled={disabled}
       onClick={onClick}
       dataTestId={dataTestId}
