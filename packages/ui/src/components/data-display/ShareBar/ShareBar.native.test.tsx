@@ -52,14 +52,14 @@ async function layOut(width: number): Promise<void> {
 const readerScale = (fontScale: number) =>
   vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 390, height: 800, scale: 1, fontScale });
 
-const SEGMENTS = [
+const sales = () => [
   { key: 'pix', label: 'Pix', value: 4500 },
   { key: 'card', label: 'Cartão', value: 3500 },
   { key: 'cash', label: 'Dinheiro', value: 2000 },
   { key: 'voucher', label: 'Vale', value: 0 },
 ];
 
-const BASE: ShareBarProps = { segments: SEGMENTS, label: 'Vendas por forma de pagamento', dataTestId: 'pay' };
+const BASE: ShareBarProps = { segments: sales(), label: 'Vendas por forma de pagamento', dataTestId: 'pay' };
 
 const tree = (props: Partial<ShareBarProps>, mode: 'light' | 'dark' = 'light') => (
   <UiProvider theme={{ mode }}>
@@ -157,7 +157,11 @@ describe('ShareBar (native)', () => {
 
     it('takes a part’s own colour, for its segment and its swatch, and keeps the others’ places', () => {
       const own = createUiTheme({ mode: 'light' }).palette.primary.dark;
-      draw({ segments: SEGMENTS.map((part) => (part.key === 'pix' ? { ...part, color: own } : part)) });
+      const segments = [
+        { key: 'pix', label: 'Pix', value: 60, color: own },
+        { key: 'card', label: 'Cartão', value: 40 },
+      ];
+      draw({ segments });
       const palette = shareBarPalette(createUiTheme({ mode: 'light' }));
       expect(styleOf(segment('pix')).backgroundColor).toBe(css(own));
       expect(styleOf(swatch('pix')).backgroundColor).toBe(css(own));
@@ -251,7 +255,7 @@ describe('ShareBar (native)', () => {
     it('is one stop per part for a device’s screen reader, its swatch left out', () => {
       draw();
       const stops = viewSpy.mock.calls.map(([props]) => props).filter((props) => props.accessible === true);
-      expect(stops.map((props) => props.testID)).toEqual(SEGMENTS.map(({ key }) => `pay-item-${key}`));
+      expect(stops.map((props) => props.testID)).toEqual(sales().map(({ key }) => `pay-item-${key}`));
       expect(swatch('pix')).toHaveAttribute('aria-hidden', 'true');
     });
 
@@ -326,7 +330,7 @@ describe('ShareBar (native)', () => {
     it('follows new figures without measuring again', async () => {
       const { rerender } = draw();
       await layOut(280);
-      rerender(tree({ segments: SEGMENTS.map((part) => ({ ...part, value: part.key === 'cash' ? 9 : 1 })) }));
+      rerender(tree({ segments: sales().map((part) => ({ ...part, value: part.key === 'cash' ? 9 : 1 })) }));
       expect(screen.getAllByRole('listitem').map((row) => row.textContent)).toEqual([
         'Pix9%',
         'Cartão8%',
@@ -339,7 +343,7 @@ describe('ShareBar (native)', () => {
 
   it('takes its test id under any of the three names, else share-bar', () => {
     const only = (props: Partial<ShareBarProps>) =>
-      render(<ShareBar segments={SEGMENTS} label="Vendas" {...props} />).container.firstElementChild?.getAttribute('data-testid');
+      render(<ShareBar segments={sales()} label="Vendas" {...props} />).container.firstElementChild?.getAttribute('data-testid');
     expect(only({ testID: 'a' })).toBe('a');
     expect(only({ 'data-testid': 'b' })).toBe('b');
     expect(only({ dataTestId: 'c' })).toBe('c');
