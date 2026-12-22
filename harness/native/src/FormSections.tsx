@@ -1,3 +1,4 @@
+import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
 import { Input } from '@12-apps/ui/form/Input';
@@ -6,6 +7,7 @@ import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
+import { Card } from '@12-apps/ui/layout/Card';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
@@ -112,7 +114,6 @@ export function ToggleSection({ onCount }: { onCount: () => void }): React.JSX.E
   );
 }
 
-/** The label and the field come from two entries of the tarball: they meet only if both share one registry. */
 const inlineField = (id: string, label: string): React.JSX.Element => (
   <FormField name={id} label={label} dataTestId={id}>
     <Input id={id} fullWidth />
@@ -155,6 +156,33 @@ function InlineBasis({ id, scroll }: { id: string; scroll?: boolean }): React.JS
   );
 }
 
+const Shift = React.createContext('');
+const Titled = ({ children }: React.PropsWithChildren): React.JSX.Element => (
+  <FormField name="form-held-component" label="Lote" dataTestId="form-held-component">
+    {children}
+  </FormField>
+);
+const Drawn = (): React.JSX.Element => <Box flex={1}>{inlineField('form-held-drawn', 'Quadra')}</Box>;
+
+/** Fields an inline form holds through something else, and a box its `style` places over them. */
+function InlineHeld(): React.JSX.Element {
+  return (
+    <Form variant="inline" dataTestId="form-held">
+      <Titled>
+        <Input id="form-held-component" fullWidth />
+      </Titled>
+      <Shift.Provider value="dia">{inlineField('form-held-provider', 'Bloco')}</Shift.Provider>
+      <React.Suspense fallback={null}>{inlineField('form-held-suspense', 'Torre')}</React.Suspense>
+      <Card>{inlineField('form-held-card', 'Sala')}</Card>
+      <Drawn />
+      <Button icon={<Icon name="Search" size="sm" />} aria-label="Buscar" dataTestId="form-held-search" />
+      <Button icon={<Icon name="Search" size="sm" />} aria-label="Limpar" dataTestId="form-held-clear" />
+      <Box dataTestId="form-held-over" style={{ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, pointerEvents: 'none' }} />
+    </Form>
+  );
+}
+
+/** The label and the field come from two entries of the tarball: they meet only if both share one registry. */
 export function FormSection(): React.JSX.Element {
   return (
     <Section title="Form" testID="section-form">
@@ -203,6 +231,7 @@ export function FormSection(): React.JSX.Element {
         <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
       </Form>
       <InlineRows />
+      <InlineHeld />
       <InlineBasis id="fixed" />
       <InlineBasis id="scroller" scroll />
     </Section>
