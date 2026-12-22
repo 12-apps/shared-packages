@@ -462,8 +462,9 @@ digits, as an integer) and the store's token. The engine's own jobs make them.
 | hands over a pickup | `finish` | the same |
 
 A delivery by 99Food ends at `ready` for the store, and no order has a dispatch
-call. A step waits for the confirm (`statusAfterConfirm`), and is not sent for
-an order whose confirm failed for good.
+call. A step waits for the confirm (`statusAfterConfirm`) however long the confirm
+takes, is then told once, and is not sent for an order whose confirm failed for
+good.
 
 **The answer is the outcome** (`asyncCancellationOutcome: false`): a cancel
 99Food takes is CONFIRMED at once, and its `orderCancel` then changes nothing.

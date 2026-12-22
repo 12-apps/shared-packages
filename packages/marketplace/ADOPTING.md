@@ -637,7 +637,7 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | D5 | a fleet bag's DISPATCHED | skipped | skipped, unchanged | same |
 | S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood, and 99Food since FUT-7708) | sent | retried, no row, no call (FUT-5673 item 1) | same |
 | S2 | the confirm failed (`confirm_failed_at`) | sent | skipped ("the marketplace never took the store's confirm"), no row | same |
-| S3 | still owed on the last attempt | sent | skipped, never sent before the confirm | same |
+| S3 | still owed on the last attempt | sent | skipped, never sent before the confirm, and held (a `SENDING` row of its own, FUT-7708): once the confirm goes through the step is told, once; if the confirm fails or the order ends, the row is dropped | `__tests__/held-steps.test.ts` |
 | S4 | the confirm taken | sent | sent, unchanged | same |
 | S5 | Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged | none |
 | T1 | the store's iFood token 30 s from its `expiresIn` | renewed (60 s margin) | used: "Renove tokens … apenas quando expirados, não antecipadamente" (Order `homologation`) | `ifood/__tests__/token.test.ts` |

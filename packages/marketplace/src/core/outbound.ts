@@ -8,6 +8,7 @@ import {
   rejectConfirmed,
   tellCancellationFailed,
 } from "./cancellation-outcome";
+import { dropSkippedRelease, settleHeldSteps } from "./held-steps";
 import { readOutboundConnection, type OutboundConnection } from "./integration";
 import { enqueueReasonsRefresh, refreshOrderReasons } from "./order-reasons";
 import type { OutboundJobPayload } from "./outbound-queue";
@@ -119,13 +120,14 @@ function confirmSkip(row: OutboundRow, adapter: MarketplaceAdapter): string | nu
   return null;
 }
 
-/** The stamps one confirm outcome writes, predicated on the confirm still being owed. */
-async function stampConfirm(ctx: EngineContext, row: OutboundRow, succeeded: boolean, now: Date): Promise<void> {
+/** The stamps one confirm outcome writes, predicated on the confirm still being owed, then the steps that waited for it. */
+async function stampConfirm(ctx: EngineContext, clientId: string, row: OutboundRow, succeeded: boolean, now: Date): Promise<void> {
   const db = await ctx.ports.db();
   await db.marketplaceAcceptance.updateMany({
     where: { orderId: row.orderId, confirmedAt: null, confirmFailedAt: null },
     data: succeeded ? { confirmedAt: now } : { confirmFailedAt: now },
   });
+  await settleHeldSteps(ctx, { clientId, orderId: row.orderId, provider: row.provider });
 }
 
 /**
@@ -271,8 +273,8 @@ async function runConfirm(
     attempt,
     { askedAt: row.acknowledgedAt },
     // A confirmed order's reasons change (iFood's codes before and after confirmation): read them again.
-    () => stampConfirm(ctx, row, true, now).then(() => enqueueReasonsRefresh(ctx, { ...payload, provider: row.provider })),
-    () => stampConfirm(ctx, row, false, now),
+    () => stampConfirm(ctx, payload.clientId, row, true, now).then(() => enqueueReasonsRefresh(ctx, { ...payload, provider: row.provider })),
+    () => stampConfirm(ctx, payload.clientId, row, false, now),
   );
 }
 
@@ -369,8 +371,11 @@ async function runOnce(ctx: EngineContext, payload: OutboundJobPayload, attempt:
   const adapter = ctx.registry.get(row.provider);
   if (!adapter) return { kind: "skipped", reason: `no adapter for ${row.provider}` };
   const deps = { attempt, ref: refOf(row), retryError: (m: string, wait?: number) => new OutboundRetryError(m, wait) };
-  if (payload.action === "status") return runStatus(ctx, payload, row, adapter, deps);
-  if (payload.action === "logistics") return runLogistics(ctx, payload, row, adapter, deps);
+  if (payload.action === "status" || payload.action === "logistics") {
+    const outcome = await (payload.action === "status" ? runStatus : runLogistics)(ctx, payload, row, adapter, deps);
+    if (outcome.kind === "skipped") await dropSkippedRelease(ctx, payload, attempt);
+    return outcome;
+  }
   if (payload.action === "validatePickupCode") return runPickupCode(ctx, payload, row, adapter, deps);
   return payload.action === "confirm" ? runConfirm(ctx, payload, row, adapter, attempt) : runCancellation(ctx, payload, row, adapter, attempt);
 }
