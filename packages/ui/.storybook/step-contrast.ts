@@ -227,6 +227,29 @@ const damageLines = (size: string, states: Record<string, { erased: number; touc
     .map(([state, { erased, touched }]) => `${size} ${state}: ${erased} erased, ${touched} touched`);
 
 /**
+ * A click and then a key: the browser matches `:focus-visible`, but MUI adds no
+ * `.Mui-focusVisible`, so this is a second way to the ring.
+ */
+const clickThenKey = async (page: Page, size: string) => {
+  const step = page.getByTestId(`label-${size}`).getByTestId('stepper-step-icon-0');
+  const label = page.getByTestId(`label-${size}`).getByTestId('stepper-step-label-0');
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const rest = await label.screenshot();
+  await step.click();
+  await page.keyboard.press('Shift');
+  // As one string: an object from the page is not deep-strict-equal to one from here.
+  const ring = await step.evaluate(
+    (node) => `${node.matches(':focus-visible')} ${node.classList.contains('Mui-focusVisible')}`,
+  );
+  assert.equal(ring, 'true false', `${size}: click then key took another way to the ring`);
+  const onStep = await labelDamage(page, rest, await label.screenshot());
+  await page.mouse.move(0, 0);
+  const away = await labelDamage(page, rest, await label.screenshot());
+  return damageLines(size, { 'clicked, key, pointer on the step': onStep, 'clicked, key, pointer away': away });
+};
+
+/**
  * FUT-7124: a vertical step's label sits right under its circle, and neither the
  * focus ring nor its halo may take anything from the letters. One stepper per
  * size, each in a `label-<size>` box. Selected by `parameters.trustedStepLabel`.
@@ -254,6 +277,11 @@ export const runTrustedStepLabel = async (page: Page) => {
     const hovered = await labelDamage(page, rest, await label.screenshot());
     assert.ok(focused.letters > 0, `${size}: no letters found in the label`);
     reached.push(...damageLines(size, { focused, 'focused and hovered': hovered }));
+  }
+  // Once every Tab is done: a click would move the Tab order.
+  for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
+    // eslint-disable-next-line no-await-in-loop -- see above
+    reached.push(...(await clickThenKey(page, size)));
   }
   assert.deepEqual(reached, [], 'the focus ring reaches the label');
 };

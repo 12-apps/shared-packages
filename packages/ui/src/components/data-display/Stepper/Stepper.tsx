@@ -98,7 +98,7 @@ const StepButton = styled(Button, {
       ...press(paint.rest),
       ...focusRingStyles(theme, 'solid'),
       // Vertical: a focused circle keeps its ring close and does not grow, off the label.
-      ...(orientation === 'vertical' ? { '&&&.Mui-focusVisible': { outlineOffset: 0, transform: 'none' } } : {}),
+      ...(orientation === 'vertical' ? { '&&&.Mui-focusVisible, &&&:focus-visible': { outlineOffset: 0, transform: 'none' } } : {}),
       cursor: clickable ? 'pointer' : 'default',
       pointerEvents: clickable ? 'auto' : 'none',
       transition: theme.transitions.create(['background-color', 'transform'], {
