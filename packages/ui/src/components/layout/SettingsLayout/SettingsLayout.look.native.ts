@@ -52,8 +52,13 @@ function softWarning({ palette }: UiTheme): string {
   return blend(palette.background.paper, palette.warning.main, STATUS_MARK_SOFT_OPACITY);
 }
 
-/** 13px body text, with no tracking: the web's chip is a button, which drops the body's letter spacing. */
-function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
+/** The ink of what is open, a chip's or a row's: the primary's step that reads on its own wash. */
+export function openInk({ palette: { mode, primary } }: UiTheme): string {
+  return primary[mode === 'dark' ? 'light' : 'dark'];
+}
+
+/** Small body text, with no tracking: the web draws it with `font: inherit` or in a button, which drop the body's letter spacing. */
+export function smallTextStyle(theme: UiTheme, fontSize: number): TextStyle {
   return { ...muiTypeStyle(theme, 'body1', fontSize), letterSpacing: 0 };
 }
 
@@ -117,11 +122,10 @@ export function chipPillStyle(theme: UiTheme, state: ChipState): ViewStyle {
 }
 
 export function chipTextStyle(theme: UiTheme, active: boolean): TextStyle {
-  const { mode, primary, text } = theme.palette;
   return {
     ...smallTextStyle(theme, CHIP.fontSize),
     fontWeight: `${active ? CHIP.activeWeight : CHIP.weight}`,
-    color: active ? primary[mode === 'dark' ? 'light' : 'dark'] : text.secondary,
+    color: active ? openInk(theme) : theme.palette.text.secondary,
   };
 }
 

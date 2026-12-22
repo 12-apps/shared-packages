@@ -1,6 +1,7 @@
 import { EntitlementRequiredError, QuotaExceededError } from './errors';
 import { isExceeded, remainingOf } from './quota';
 import { resolveAll, resolveEntitlement } from './resolve';
+import { applyInheritedPlan } from './tree';
 import type {
   EntitlementCache,
   EntitlementDecision,
@@ -9,7 +10,9 @@ import type {
   FeatureRegistry,
   PlanCatalog,
   QuotaDecision,
+  SubtreeInvalidation,
   TenantEntitlementState,
+  EntitlementsTreePort,
   UsageCounter,
 } from './types';
 
@@ -33,10 +36,21 @@ export interface EntitlementsConfig<F extends string, K extends string> {
   cacheTtlSeconds?: number;
   /** Cache key prefix. Defaults to `'entitlements'`. */
   cacheKeyPrefix?: string;
+  /**
+   * Port: the host's tenant tree. Required only by
+   * {@link EntitlementsEngine.invalidateSubtree}; resolution never reads it
+   * (the root's plan arrives on the source's answer, `inheritedPlan`).
+   */
+  tree?: EntitlementsTreePort | null;
 }
 
 export interface EntitlementsEngine<F extends string> {
-  /** Raw tenant state, read through the cache. */
+  /**
+   * Tenant state, read through the cache, with the root's plan layer folded in
+   * when the source answered `inheritedPlan` (so `plan`, `planKey` and
+   * `status` are the root's). Throws {@link InheritedPlanMissingError} for an
+   * explicit `inheritedPlan: null`.
+   */
   load(tenantId: string): Promise<TenantEntitlementState<F>>;
   /** Resolve one feature. Never throws for a denial — inspect `.enabled`. */
   check(tenantId: string, feature: F): Promise<EntitlementDecision<F>>;
@@ -70,6 +84,21 @@ export interface EntitlementsEngine<F extends string> {
   toSnapshot(tenantId: string): Promise<EntitlementSnapshot<F>>;
   /** Drop cached state. Call on ANY plan / override / settings / status write. */
   invalidate(tenantId: string): Promise<void>;
+  /**
+   * Drop the cached state of `rootId` and of every tenant below it, at any
+   * depth, read from the `tree` port's `descendantsOf`. Call on a write to a
+   * root's plan or status, which every tenant below it inherits.
+   *
+   * - `descendantsOf` failing rejects with its error, before any key is
+   *   dropped.
+   * - A `del` failing for one key does not stop the others: every key is
+   *   attempted, and the failed ones are answered in `failed` so the host
+   *   reports them (they self-heal at the cache TTL).
+   * - No cache configured: nothing is cached, so nothing is read or dropped.
+   *
+   * Throws when the engine was built without a `tree` port.
+   */
+  invalidateSubtree(rootId: string): Promise<SubtreeInvalidation>;
 }
 
 /** Resolved config, threaded to the module-level workers below. */
@@ -79,6 +108,7 @@ interface EngineCtx<F extends string> {
   source: EntitlementSource<F>;
   usage: UsageCounter<F> | null;
   cache: EntitlementCache | null;
+  tree: EntitlementsTreePort | null;
   ttl: number;
   key(tenantId: string): string;
 }
@@ -127,20 +157,62 @@ async function writeCache(
   await cache.set(key, value, ttl).catch(() => undefined);
 }
 
-/** Read tenant state through the cache, tolerating a poisoned or absent one. */
+/**
+ * Read tenant state through the cache, tolerating a poisoned or absent one,
+ * and fold the root's plan layer in. ONE source read per miss: the root's plan
+ * arrives on the same answer (`inheritedPlan`), never from a second `load`.
+ *
+ * The source's answer is cached as it came, and folded on every read. An
+ * answer with `inheritedPlan: null` throws before it is written, so the
+ * refusal is never cached and the next read asks the source again.
+ */
 async function loadState<F extends string>(
   ctx: EngineCtx<F>,
   tenantId: string,
 ): Promise<TenantEntitlementState<F>> {
-  if (!ctx.cache) return ctx.source.load(tenantId);
+  if (!ctx.cache) {
+    return applyInheritedPlan(await ctx.source.load(tenantId), tenantId);
+  }
 
   const key = ctx.key(tenantId);
   const cached = await readCache<F>(ctx.cache, key);
-  if (cached !== null) return cached;
+  if (cached !== null) return applyInheritedPlan(cached, tenantId);
 
   const state = await ctx.source.load(tenantId);
+  const layered = applyInheritedPlan(state, tenantId);
   await writeCache(ctx.cache, key, JSON.stringify(state), ctx.ttl);
-  return state;
+  return layered;
+}
+
+/**
+ * Drop the root's key and every descendant's. Every key is attempted even when
+ * one fails; a `descendantsOf` failure rejects before anything is dropped.
+ */
+async function invalidateSubtreeOf<F extends string>(
+  ctx: EngineCtx<F>,
+  rootId: string,
+): Promise<SubtreeInvalidation> {
+  if (!ctx.tree) {
+    throw new Error(
+      'invalidateSubtree: the engine was built without a `tree` port (EntitlementsTreePort).',
+    );
+  }
+  const cache = ctx.cache;
+  if (!cache) return { dropped: [], failed: [] };
+
+  const below = await ctx.tree.descendantsOf(rootId);
+  const ids = [...new Set([rootId, ...below])];
+  const outcomes = await Promise.allSettled(
+    ids.map((tenantId) => cache.del(ctx.key(tenantId))),
+  );
+
+  const result: SubtreeInvalidation = { dropped: [], failed: [] };
+  outcomes.forEach((outcome, i) => {
+    const tenantId = ids[i] as string;
+    if (outcome.status === 'fulfilled') result.dropped.push(tenantId);
+    else result.failed.push({ tenantId, error: outcome.reason });
+  });
+  return result;
 }
 
 async function checkOne<F extends string>(
@@ -228,6 +300,7 @@ export function createEntitlements<F extends string, K extends string = string>(
     source: config.source,
     usage: config.usage ?? null,
     cache: config.cache ?? null,
+    tree: config.tree ?? null,
     ttl: config.cacheTtlSeconds ?? 300,
     key: (tenantId) => `${prefix}:${tenantId}`,
   };
@@ -281,5 +354,7 @@ export function createEntitlements<F extends string, K extends string = string>(
     async invalidate(tenantId) {
       if (ctx.cache) await ctx.cache.del(ctx.key(tenantId));
     },
+
+    invalidateSubtree: (rootId) => invalidateSubtreeOf(ctx, rootId),
   };
 }
