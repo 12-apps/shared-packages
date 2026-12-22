@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { TextInput } from 'react-native';
 import { describe, expect, it } from 'vitest';
@@ -18,13 +18,13 @@ const Bare = React.forwardRef<TextInput, { disabled?: boolean }>(({ disabled = f
 Bare.displayName = 'Bare';
 
 describe('useLabelledField (native), called with no props', () => {
-  it('renders the field unnamed, and still hands on its ref and the press of its label', () => {
+  it('renders the field unnamed, and still hands on its ref and the press of its label', async () => {
     const ref = React.createRef<TextInput>();
     render(<Bare ref={ref} />);
     const field = screen.getByTestId('field');
     expect(ref.current).toBe(field);
     expect(field).not.toHaveAttribute('aria-label');
     fireEvent.click(screen.getByText('label'));
-    expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
   });
 });
