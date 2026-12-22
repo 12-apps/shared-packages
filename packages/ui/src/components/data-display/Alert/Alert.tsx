@@ -4,7 +4,7 @@ import Box from '@mui/material/Box/index.js';
 import Collapse from '@mui/material/Collapse/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { absoluteInk, modeInk } from '../../../tokens/ink';
@@ -81,6 +81,9 @@ function pointerShadow(
     [`inset 0 0 0 100vmax ${alpha(ink, alpha_)}`, glowShadow].filter(Boolean).join(', ');
 }
 
+/** What a block says about the icon's slot. */
+const slotOf = (block: CSSObject): CSSObject => (block['.MuiAlert-icon'] ?? {}) as CSSObject;
+
 const StyledAlert = styled(MuiAlert, {
   shouldForwardProp: (prop) =>
     !['customVariant', 'customColor', 'glow', 'pulse', 'animate'].includes(prop as string),
@@ -95,6 +98,8 @@ const StyledAlert = styled(MuiAlert, {
 
   const withTint = pointerShadow(theme, colorPalette, Boolean(glow), customVariant);
   const ink = pointerInkStyles(theme, customVariant);
+  const layout = alertLayoutStyles(theme, colorPalette);
+  const look = alertVariantStyles(theme, customVariant, colorPalette);
 
   return {
     borderRadius: theme.spacing(ALERT_RADIUS_UNITS),
@@ -104,7 +109,7 @@ const StyledAlert = styled(MuiAlert, {
     animation: animate ? `${fadeInScale(theme)} ${seconds(FADE_IN.ms)} ease-out` : 'none',
     willChange: 'transform, opacity',
 
-    ...alertLayoutStyles(theme, colorPalette, animate),
+    ...layout,
     ...ink.rest,
 
     // Hover: one tint step, and nothing that moves. An alert is a surface
@@ -166,7 +171,10 @@ const StyledAlert = styled(MuiAlert, {
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
-    ...alertVariantStyles(theme, customVariant, colorPalette),
+    ...look,
+    // Both name the icon's slot: the layout places it, the look colours it. A
+    // spread alone would keep only the colour, so the two are added together.
+    '.MuiAlert-icon': { ...slotOf(layout), ...slotOf(look) },
     ...alertEmphasisStyles(theme, colorPalette, Boolean(glow), Boolean(pulse)),
   };
 });

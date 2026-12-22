@@ -254,6 +254,9 @@ An alert with no title, or with `showIcon={false}`, has no title line for the
 icon, so `'title'` renders as `'gutter'`. A call site that must differ passes
 `iconPlacement`, which wins over the theme. Web only.
 
+In the gutter a 22px icon sits on the first line, 14px from the words, in every
+variant; on the web it does not move on mount.
+
 ## Testing
 
 ### Test IDs
