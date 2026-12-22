@@ -69,6 +69,7 @@ These are the seams hosts most often re-implement by accident:
 | `gateway.captureCharge` | takes the money an AUTHORIZED charge only holds, and persists the PAID it answers (FUT-4082); `UnsupportedOperationError` where the provider cannot |
 | `gateway.quoteInstallments` | the provider's own price for a card charge in 2..12, the buyer paying the interest (FUT-4382) — what to show before paying; a typed `refusal` where the provider quotes none |
 | `attemptIdempotencyKey` | the per-attempt key that keeps a repriced order from being handed the old amount |
+| `spreadTenders(bills, tenders)` | which part of each tender pays each bill when one payment settles several (FUT-8072): exact to the cent on both sides, in the order given. Tenders come net of change; a total that does not match, or an amount that is not whole cents, is a typed `refusal` with nothing spread |
 | `createCaptureRecompose({ stores })`, `judgeCapture` | a Pix sale with lines written off after its charge was raised (FUT-1262), after the payment: the total rewritten to the live one, a partial over-capture recorded and alerted, a full write-off refunded whole (recorded when it cannot be) |
 
 ### A card refused as PagBank 400 (FUT-6219)
