@@ -259,6 +259,19 @@ function useKeptEnd(keep: boolean) {
 }
 
 /**
+ * The content width, as the web's grid and container queries measure it (round 1 B1, B3). A scroller
+ * measures the View that arranges its children, which is that box whatever `style` pads it with. That
+ * View is there for every such scroller, so a new `style` never remounts the children.
+ */
+function useContentWidth(scroll: boolean, measures: boolean, merged: HorizontalInsets, onLayout: BoxProps['onLayout']) {
+  const outer = useMeasure<View>();
+  const arranged = useMeasure<View>();
+  if (scroll && measures) return { width: arranged.width, layoutHandler: onLayoutProp(onLayout), arrangedLayout: arranged.onLayout };
+  const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, outer.onLayout) } : onLayoutProp(onLayout);
+  return { width: contentWidth(outer.width, merged), layoutHandler, arrangedLayout: undefined };
+}
+
+/**
  * The native `Box`: a `View` with the same resolved numbers the web `Box` puts
  * in `sx`. With `scroll`, the `View` holds a vertical `ScrollView` that takes
  * the layout arranging the children (see `splitScrollLayout`).
@@ -266,8 +279,6 @@ function useKeptEnd(keep: boolean) {
 /** Everything a native box resolves from its props: its own layout, the grid's cells, and what it measures. */
 function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, style: BoxProps['style'], onLayout: BoxProps['onLayout']) {
   const theme = useUiTheme();
-  const measured = useMeasure<View>();
-  const arranged = useMeasure<View>();
   const outer = useContainerWidths();
   // `below`: the entries whose container is under their width, written over the box's own props.
   const { props: own, hidden } = applyBelow(props, outer);
@@ -275,17 +286,12 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const grid = resolveBoxGrid(layout);
   const base = nativeBoxLayout(resolveBoxLayout(layout, theme));
   const measures = grid !== null || layout.container !== undefined;
-  // The content box, as the web's grid and container queries measure it (round 1 B1, B3). A scroller
-  // measures the View that arranges its children, which is that box whatever `style` pads it with. That
-  // View is there for every such scroller, so a new `style` never remounts the children.
-  const measuresInside = Boolean(layout.scroll) && measures;
-  const width = measuresInside ? arranged.width : contentWidth(measured.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
+  const merged = StyleSheet.flatten([base, style]) as HorizontalInsets;
+  const { width, layoutHandler, arrangedLayout } = useContentWidth(Boolean(layout.scroll), measures, merged, onLayout);
   const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
-  const layoutHandler = measures && !measuresInside ? { onLayout: bothLayouts(onLayout, measured.onLayout) } : onLayoutProp(onLayout);
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, width);
   const corner = cornerStyle(layout.radius, theme);
-  const arrangedLayout = measuresInside ? arranged.onLayout : undefined;
   return { layout, rest, grid, cells, resolved, corner, hidden, width, inside, layoutHandler, arrangedLayout };
 }
 
