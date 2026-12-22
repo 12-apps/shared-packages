@@ -48,6 +48,15 @@ export const FIT_PART: SegmentPart = {
 /** The `framed` look's frame, design px: its corner and the padding round the parts. */
 export const FRAMED_FRAME = { radius: 6, padding: 4 } as const;
 
+/** Each grouped or framed part's side and block padding and type size on the web, design px. */
+export const SIZE_MAP = {
+  xs: { block: 4, side: 8, fontSize: 12 },
+  sm: { block: 6, side: 12, fontSize: 14 },
+  md: { block: 8, side: 16, fontSize: 16 },
+  lg: { block: 10, side: 20, fontSize: 18 },
+  xl: { block: 12, side: 24, fontSize: 20 },
+};
+
 /** A grouped part's label weights, the numbers `Text` draws them at. */
 export const GROUPED_LABEL_WEIGHTS = { medium: 500, semibold: 600, bold: 700 } as const;
 

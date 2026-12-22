@@ -1,6 +1,6 @@
 /** `look="framed"` on the web (FUT-8176): the frame, the parts, the inks, the pointer, disabled and quiet. */
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -157,7 +157,7 @@ describe('ToggleGroup look="framed": disabled and busy', () => {
       expect([style.backgroundColor, style.color]).toEqual(['rgb(224, 224, 224)', INK]);
       expect(ruleStyle(windows).background).toBe('#e0e0e0');
       expect(windows).toHaveAttribute('aria-pressed', 'true');
-      document.body.innerHTML = '';
+      cleanup();
     }
   });
 

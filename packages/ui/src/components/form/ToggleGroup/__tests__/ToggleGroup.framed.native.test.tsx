@@ -1,5 +1,5 @@
 /** `look="framed"` on native (FUT-8176): the frame, the parts, the inks, the press, disabled and quiet. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -153,7 +153,7 @@ describe('ToggleGroup look="framed" (native)', () => {
     const { part } = draw();
     expect(getComputedStyle(part('android')).backgroundColor).toBe(css(greyed.ground));
     expect(ink('Android')).toBe(css(greyed.ink));
-    document.body.innerHTML = '';
+    cleanup();
     const off = draw({ disabled: true });
     expect(getComputedStyle(off.part('windows')).backgroundColor).toBe(css(greyed.chosenGround));
     expect(ink('Windows')).toBe(css(greyed.chosenInk));

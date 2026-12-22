@@ -252,10 +252,13 @@ function useWidestLabel(options: readonly ToggleOption[], hugs: boolean): {
   };
 }
 
+/** The palette entry `color` names; `primary` for one the theme has none of. */
+const fillOf = (theme: UiTheme, color: string) => theme.palette[color as ColorValue] ?? theme.palette.primary;
+
 /** The paint for the props' look. */
 function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {
   const { color = 'primary', size = 'md', look = 'grouped', tone = 'surface', fullWidth } = props;
-  const fill = theme.palette[color as ColorValue] ?? theme.palette.primary;
+  const fill = fillOf(theme, color);
   if (look === 'grouped' || look === 'framed') {
     const args = { quiet: props.selection === 'quiet', sizing: groupedSizing(props) };
     return look === 'framed'

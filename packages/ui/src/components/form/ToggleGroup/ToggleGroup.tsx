@@ -7,7 +7,7 @@ import React, { forwardRef } from 'react';
 
 import { FRAMED_CONTENT_SX, FRAMED_LABEL_SX, framedDisabledSx, framedPartSx, framedRestSx } from './ToggleGroup.framed';
 import { useKeepFocus } from './ToggleGroup.keep-focus';
-import { groupedSizing, type GroupedSizing } from './ToggleGroup.metrics';
+import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
@@ -127,15 +127,6 @@ function quietSelectedSx(theme: Theme, steady: boolean) {
   };
 }
 
-/** Each size's side and block padding and type size, in design px. */
-const SIZE_MAP = {
-  xs: { block: 4, side: 8, fontSize: 12 },
-  sm: { block: 6, side: 12, fontSize: 14 },
-  md: { block: 8, side: 16, fontSize: 16 },
-  lg: { block: 10, side: 20, fontSize: 18 },
-  xl: { block: 12, side: 24, fontSize: 20 },
-};
-
 const sizeOf = (size: string) => SIZE_MAP[size as keyof typeof SIZE_MAP] ?? SIZE_MAP.md;
 
 /**
@@ -153,6 +144,13 @@ function partSizeSx(theme: Theme, size: string, sizing: GroupedSizing): Record<s
     // The theme's field height for the size, or the caller's; the label centres in it.
     minHeight: sizing.minHeight === undefined ? fieldHeight(theme, asFieldSize(size)) : rem(theme, sizing.minHeight),
   };
+}
+
+/** What `framed` changes on the control: no glass, and the side padding its parts' spacers take. */
+function framedSetup(theme: Theme, size: string, sizing: GroupedSizing, glass: boolean, look: ToggleGroupProps['look']) {
+  const framed = look === 'framed';
+  const sidePadding = sizing.px === undefined ? rem(theme, sizeOf(size).side) : theme.spacing(sizing.px);
+  return { framed, sidePadding, glassy: glass && !framed };
 }
 
 export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
@@ -177,15 +175,14 @@ export const ToggleGroup = forwardRef<HTMLDivElement, ToggleGroupProps>(
     const keep = useKeepFocus(ref, { options, value, dataTestId, disabled: props.disabled === true });
     const sizing = groupedSizing(props);
     const { group, rest } = splitLook(theme, colorPalette, keep.picking(onChange), props);
-    const framed = props.look === 'framed';
-    const sidePadding = sizing.px === undefined ? rem(theme, sizeOf(size).side) : theme.spacing(sizing.px);
+    const { framed, sidePadding, glassy } = framedSetup(theme, size, sizing, glass, props.look);
 
     return (
       <StyledToggleGroup
         ref={keep.ref}
         customColor={color}
         customSize={size}
-        glass={glass && !framed}
+        glass={glassy}
         value={value}
         exclusive={variant === 'exclusive' || variant === 'single'}
         data-testid={dataTestId}
