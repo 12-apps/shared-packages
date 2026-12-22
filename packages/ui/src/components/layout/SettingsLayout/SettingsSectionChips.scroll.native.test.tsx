@@ -44,13 +44,17 @@ const node = (): HTMLElement => screen.getByTestId('s-chips');
 const layout = (id: string, width: number): void =>
   act(() => recorded.get(id)!.onLayout({ nativeEvent: { layout: { width } } }));
 
-/** The browser reports the strip at `left`. */
-const scrolledTo = (left: number, content = CONTENT_WIDTH, strip = STRIP_WIDTH): void => {
+/** Where the browser has the strip, and its sizes, before it reports them. */
+const placed = (left: number, content = CONTENT_WIDTH, strip = STRIP_WIDTH): void => {
   Object.defineProperties(node(), {
     scrollLeft: { configurable: true, value: left },
     scrollWidth: { configurable: true, value: content },
     offsetWidth: { configurable: true, value: strip },
   });
+};
+/** The browser reports the strip at `left`. */
+const scrolledTo = (left: number, content?: number, strip?: number): void => {
+  placed(left, content, strip);
   vi.advanceTimersByTime(20);
   fireEvent.scroll(node());
 };
@@ -464,6 +468,73 @@ describe('SettingsSectionChips scroll (native)', () => {
       layout('s-chips', 600);
       layout('s-chips', STRIP_WIDTH);
       expect(targets()).toEqual([FURTHEST, FURTHEST]);
+    });
+
+    describe('and the end is back before its scroll was judged', () => {
+      /** Where the strip is left while everything fits, and while the last label is 80px shorter. */
+      const PUSHES: [string, number, number, number][] = [
+        ['the strip was wider', 0, CONTENT_WIDTH, 600],
+        ['a label was shorter', FURTHEST - 80, CONTENT_WIDTH - 80, STRIP_WIDTH],
+      ];
+
+      it.each(PUSHES.flatMap((push) => [20, 60, 90].map((ms) => [...push, ms] as const)))(
+        'runs the centring a key held up: %s (left at %i, content %i, strip %i, for %i ms)',
+        async (_, left, content, width, ms) => {
+          await mount('d');
+          for (const at of [90, 180, 270]) scrolledTo(at);
+          key('Shift');
+          scrolledTo(left, content, width);
+          layout('s-chips', width);
+          layout('s-chip-e', CHIP_WIDTH - (CONTENT_WIDTH - content));
+          act(() => void vi.advanceTimersByTime(ms));
+          // react-native-web reports once more by itself, with the sizes of that moment.
+          placed(left);
+          layout('s-chips', STRIP_WIDTH);
+          layout('s-chip-e', CHIP_WIDTH);
+          settled();
+          expect(targets()).toEqual([270, 270]);
+        },
+      );
+
+      it('runs it too when the key came after the push', async () => {
+        await mount('d');
+        scrolledTo(FURTHEST - 80, CONTENT_WIDTH - 80);
+        key('Shift');
+        scrolledTo(FURTHEST - 80);
+        settled();
+        expect(targets()).toEqual([270, 270]);
+      });
+
+      it('leaves the strip to a visitor who stops the next scroll where that end was', async () => {
+        await mount('e');
+        scrolledTo(FURTHEST - 50, CONTENT_WIDTH - 50);
+        layout('s-chip-a', CHIP_WIDTH - 50);
+        layout('s-chip-a', CHIP_WIDTH);
+        key('ArrowLeft');
+        scrolledTo(FURTHEST - 49.5);
+        settled();
+        layout('s-chip-a', CHIP_WIDTH + 40);
+        expect(targets()).toEqual([FURTHEST, FURTHEST - 50, FURTHEST]);
+      });
+
+      it('leaves the strip to a visitor who scrolls on from that end', async () => {
+        await mount('e');
+        scrolledTo(FURTHEST - 50, CONTENT_WIDTH - 50);
+        key('ArrowLeft');
+        for (const left of [FURTHEST - 50, FURTHEST - 80]) scrolledTo(left);
+        settled();
+        layout('s-chip-a', CHIP_WIDTH + 40);
+        expect(targets()).toEqual([FURTHEST]);
+      });
+
+      it('has arrived when its scroll goes on to its aim', async () => {
+        await mount('d');
+        scrolledTo(FURTHEST - 80, CONTENT_WIDTH - 80);
+        for (const left of [260, 270]) scrolledTo(left);
+        settled();
+        layout('s-chip-a', CHIP_WIDTH + 40);
+        expect(targets()).toEqual([270, 310]);
+      });
     });
   });
 

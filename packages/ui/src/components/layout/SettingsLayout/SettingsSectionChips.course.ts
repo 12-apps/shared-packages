@@ -44,9 +44,19 @@ interface Glide {
   readonly aim?: number;
   /** The visitor did something that may have stopped it. */
   readonly touched?: boolean;
+  /** The end it is judged against, once it has been reported ({@link endFor}). */
+  readonly end?: number;
 }
 
 const landed = (offset: number, on: number): boolean => Math.abs(offset - on) <= SCROLL_LANDED_SLACK;
+
+/**
+ * The end a glide is judged against. An end that pushed the strip back can move
+ * away again before the verdict: while the strip still rests on it, that end
+ * counts, or the push would look like the visitor's own stop.
+ */
+const endFor = ({ end }: Glide, { offset, furthest }: ScrollReport): number =>
+  end !== undefined && landed(offset, Math.max(0, end)) ? end : furthest;
 
 /**
  * Tells the visitor's scroll from the strip's own.
@@ -95,7 +105,9 @@ export class StripCourse {
 
   report(now: ScrollReport): void {
     const { offset } = this.at;
-    if (!this.glide) {
+    if (this.glide) {
+      this.glide = { ...this.glide, end: endFor(this.glide, now) };
+    } else {
       // Kept where it came to rest, or a slow scroll would pass a pixel at a time.
       if (landed(now.offset, offset)) return;
       const pushedBack = now.offset < offset && now.offset >= now.furthest - SCROLL_LANDED_SLACK;
@@ -110,7 +122,8 @@ export class StripCourse {
     const { offset, furthest } = this.at;
     this.glide = undefined;
     // Widths come rounded to whole pixels, so their sum can aim past the real end.
-    if (glide?.aim !== undefined && !landed(offset, Math.max(0, Math.min(glide.aim, furthest)))) this.taken = true;
+    const end = glide?.end ?? furthest;
+    if (glide?.aim !== undefined && !landed(offset, Math.max(0, Math.min(glide.aim, end)))) this.taken = true;
     return glide?.touched === true;
   }
 }
