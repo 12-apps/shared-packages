@@ -86,6 +86,11 @@ describe('Popover nonModal', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('is drawn at the height of a tooltip, over the bars and the dialogs of the page', () => {
+    render(<Popover nonModal open anchorEl={anchor()}>Aviso</Popover>);
+    expect(getComputedStyle(screen.getByTestId('popover-content')).zIndex).toBe(String(createTheme().zIndex.tooltip));
+  });
+
   it('is a modal popover without the prop', () => {
     render(<Popover open anchorEl={anchor()}>Aviso</Popover>);
     expect(document.querySelector('.MuiBackdrop-root')).not.toBeNull();
