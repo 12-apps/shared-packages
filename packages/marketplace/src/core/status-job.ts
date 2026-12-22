@@ -1,4 +1,5 @@
 import type { MarketplaceAdapter, OutboundOrderRef, OutboundResult, StatusStep } from "./adapter";
+import { CONFIRM_OWED, confirmGate, holdStep, type ConfirmGate } from "./held-steps";
 import { readOutboundConnection, type OutboundConnection } from "./integration";
 import { MARKETPLACE_OUTBOUND_JOB, type OutboundJobPayload } from "./outbound-queue";
 import type { EngineContext, MarketplaceDb } from "./ports";
@@ -18,8 +19,9 @@ export { failLogisticsJob, runLogistics } from "./logistics";
  * 1. the acceptance is ACCEPTED and no cancellation request stands, and the
  *    marketplace took the store's confirm (`confirmedAt`, FUT-5673), for a
  *    marketplace that states `statusAfterConfirm` (iFood): while the confirm
- *    is still owed the job is retried, and once it failed (`confirmFailedAt`)
- *    or on the last attempt it is skipped; any other marketplace never waits;
+ *    is still owed the job is retried, on the last attempt the step is held
+ *    for it (`./held-steps.ts`), and once it failed (`confirmFailedAt`) the
+ *    job is skipped; any other marketplace never waits;
  * 2. the adapter states the step and takes it for this kind of order;
  * 3. the host says the order still holds the step (a dispatch undone inside
  *    the board's undo window sends nothing);
@@ -76,20 +78,6 @@ function acceptanceSkip(row: StatusJobRow): string | null {
   return standing ? `a cancellation request is ${row.cancellationStatus}` : null;
 }
 
-/**
- * Rule 1's second half (FUT-5673): why the confirm stops the job, or null once
- * the marketplace took it. Still owed and attempts left: retried.
- */
-function confirmSkip(row: StatusJobRow, adapter: MarketplaceAdapter, deps: StatusJobDeps): string | null {
-  // Only a marketplace that states it (iFood, FUT-5673): every other one tells its steps as before.
-  if (!adapter.capabilities.statusAfterConfirm || row.confirmedAt) return null;
-  if (row.confirmFailedAt) return "the marketplace never took the store's confirm";
-  if (deps.attempt.attempt < deps.attempt.maxAttempts) {
-    throw deps.retryError(`status for order ${row.orderId}: the store's confirm has not reached the marketplace yet`);
-  }
-  return "the store's confirm has not reached the marketplace";
-}
-
 /** Why rules 2 and 3 stop the job, or null. Rule 3 asks the host, so it comes last. */
 async function adapterAndHostSkip(
   ctx: EngineContext,
@@ -106,6 +94,23 @@ async function adapterAndHostSkip(
   const holds = ctx.ports.order.statusHolds;
   if (!holds) return "the host binds no statusHolds, so it cannot say the order still holds the step";
   return (await holds.call(ctx.ports.order, payload.clientId, row.orderId, step)) ? null : `the order no longer holds ${step}`;
+}
+
+/** Rules 1 to 3: whether the step is sent now, held for the confirm, or stopped. */
+async function rulesOneToThree(
+  ctx: EngineContext,
+  payload: OutboundJobPayload,
+  step: StatusStep,
+  row: StatusJobRow,
+  adapter: MarketplaceAdapter,
+  deps: StatusJobDeps,
+): Promise<ConfirmGate> {
+  const ended = acceptanceSkip(row);
+  if (ended) return { stop: ended };
+  const gate = confirmGate(row, adapter, deps, "status");
+  if (typeof gate === "object") return gate;
+  const stopped = await adapterAndHostSkip(ctx, payload, step, row, adapter);
+  return stopped ? { stop: stopped } : gate;
 }
 
 /** The opened connection, or why the store has none (disconnected, no secrets, secrets that do not open). */
@@ -209,8 +214,8 @@ export async function runStatus(
 ): Promise<StatusJobOutcome> {
   const step = payload.step;
   if (!step) return skipped("a status call names no step");
-  const stopped = acceptanceSkip(row) ?? confirmSkip(row, adapter, deps) ?? (await adapterAndHostSkip(ctx, payload, step, row, adapter));
-  if (stopped) return skipped(stopped);
+  const gate = await rulesOneToThree(ctx, payload, step, row, adapter, deps);
+  if (typeof gate === "object") return skipped(gate.stop);
   const db = await ctx.ports.db();
   const table = statusTable(db);
   if (!table) return skipped("the host has not composed the status model");
@@ -224,6 +229,10 @@ export async function runStatus(
     return skipped(connection);
   }
   const key = payload.claimKey ?? "";
+  if (gate === "hold") {
+    await holdStep(ctx, table, { clientId: payload.clientId, orderId: row.orderId, provider: row.provider }, step, key);
+    return skipped(CONFIRM_OWED);
+  }
   const claimed = await claim(ctx, table, payload, row, step, key);
   if (typeof claimed === "string") return skipped(claimed);
   const before = await sendPrerequisite(ctx, { table, payload, row, step, key, claimedAt: claimed, connection, adapter }, deps);
