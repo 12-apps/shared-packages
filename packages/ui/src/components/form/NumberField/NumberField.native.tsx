@@ -19,6 +19,9 @@ import type { InlineLevel } from '../../../platform/inline-level';
 const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
 const FLUSH = { paddingLeft: 0, paddingRight: 0 } as const;
 
+/** The field's own `hint`, else the one it was handed, as by a `Tooltip` around it. */
+const hintOf = (own: string | undefined, handed: string | undefined): string | undefined => own ?? handed;
+
 /**
  * The native `NumberField`: the web's digits-only field on the native `Input`.
  *
@@ -67,7 +70,7 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
         onBlur?.(event);
       }}
       onKeyPress={handleKeyPress}
-      accessibilityHint={hint}
+      accessibilityHint={hintOf(hint, rest.accessibilityHint)}
       accessibilityActions={STEP_ACTIONS}
       onAccessibilityAction={handleAction}
       role="spinbutton"

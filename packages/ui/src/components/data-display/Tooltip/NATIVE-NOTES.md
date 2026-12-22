@@ -7,3 +7,4 @@
 - `placement`, `arrow`, `glass`, `glow`, `pulse`, `open`, `onOpen`, `onClose` and the other MUI `Tooltip` props are web-only. The bubble opens under an anchor in the window's upper half and over one in its lower half, lined up with the anchor's nearer side. A `maxWidth` of 1 or less is a share of the window (of the parent on the web).
 - The bubble goes to the nearest `PortalHost`; with none it draws where the tooltip is written, under what comes after it, and `Portal` warns. Inside a `Dialog` or another React Native `Modal` it needs a `PortalHost` in that modal, or it is drawn behind it (FUT-8189).
 - It needs React Native's New Architecture, as `Popover` does.
+- The hint read is the `FormMessage`s the child lists in `aria-describedby`, then the title; a hint set on the child itself wins over both.

@@ -13,6 +13,7 @@ import { closeDelay, tooltipLook } from './Tooltip.look.native';
 import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
+import { useLabelledBy } from '../../../platform/field-focus.native';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import type { TakesTooltipPress } from '../../../platform/tooltip-press';
@@ -41,6 +42,7 @@ interface ChildProps extends TakesTooltipPress {
   onPressIn?: Press;
   onLongPress?: Press;
   accessibilityHint?: string;
+  'aria-describedby'?: string;
   testID?: string;
   'data-testid'?: string;
   role?: PressableProps['role'];
@@ -287,6 +289,17 @@ function useSide(open: boolean, anchor: View | null) {
 }
 
 /**
+ * What is read as the hint: the `FormMessage`s that describe the child, then the
+ * title. Handed on as a hint, it would otherwise stand in the place of a field's
+ * own error. A hint the child was given still wins over it.
+ */
+function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode): string | undefined {
+  const describedBy = child.props['aria-describedby'];
+  const { hint: message } = useLabelledBy({ id: undefined, describedBy, focus: undefined });
+  return [message, plainText(title)].filter(Boolean).join(' ') || undefined;
+}
+
+/**
  * The native `Tooltip`: a long press shows the hint, and so does a tap on a
  * child that has none of its own. The bubble takes no touch, so the page under
  * it stays usable; it closes on a second tap on the trigger, on Android's Back
@@ -298,6 +311,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
   const [anchor, setAnchor] = React.useState<View | null>(null);
   const bubble = useBubble(title);
   const { above, ...corners } = useSide(bubble.open, anchor);
+  const said = useSaid(children as React.ReactElement<ChildProps>, title);
 
   const active = !isEmptyTitle(title);
   const id = resolveTestId(props);
@@ -309,7 +323,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
       <Trigger
         child={children as React.ReactElement<ChildProps>}
         active={active}
-        hint={plainText(title) ?? undefined}
+        hint={said}
         testID={part('trigger')}
         coverTestID={part('cover')}
         bubble={bubble}
