@@ -940,6 +940,14 @@
       "types": "./dist/types/components/navigation/Link/index.d.ts",
       "default": "./dist/navigation/Link.js"
     },
+    "./data-display/Drawing": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Drawing/index.native.d.ts",
+        "default": "./dist/native/data-display/Drawing.js"
+      },
+      "types": "./dist/types/components/data-display/Drawing/index.d.ts",
+      "default": "./dist/data-display/Drawing.js"
+    },
     "./data-display/QRCode": {
       "react-native": {
         "types": "./dist/types-native/components/data-display/QRCode/index.native.d.ts",
