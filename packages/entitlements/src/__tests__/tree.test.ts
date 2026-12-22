@@ -89,8 +89,11 @@ function engineOver(
 ) {
   const source = countingSource(states);
   const tree = memoryTree();
-  const engine = createEntitlements({ features: FEATURES, plans: PLANS, source, cache, tree });
-  return { engine, source, tree };
+  return {
+    engine: createEntitlements({ features: FEATURES, plans: PLANS, source, cache, tree }),
+    source,
+    tree,
+  };
 }
 
 describe('inheritedPlan: a tenant below a root resolves from the root plan layer', () => {
