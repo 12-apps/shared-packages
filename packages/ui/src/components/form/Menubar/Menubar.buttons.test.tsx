@@ -109,10 +109,39 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
   });
 });
 
+/** Every way a caller also paints a Button, none of which types a colour. */
+const PAINTED = { className: { className: 'mine' }, 'sx list': { sx: [{ mt: 1 }] }, 'sx function': { sx: () => ({ mt: 1 }) } } as const;
+
+describe.each(['light', 'dark'] as const)('a Button with its own className or sx, on a filled bar (%s)', (mode) => {
+  it.each(COLORS)('on %s: the bar offers an ink that reads at rest and hovered, and the Button yields to it', (color) => {
+    for (const text of [4.5, 7]) {
+      for (const [name, own] of Object.entries(PAINTED)) {
+        const theme = themeOf(mode, '#0E9F6E', text);
+        const { unmount } = show(theme, <Button variant="outline" {...own} dataTestId="b">Sair</Button>, { color });
+        const button = screen.getByTestId('b');
+        const offered = fromBar(button);
+        for (const ground of [String(barStyles(theme, { ...FLAGS, color, variant: 'default', gradient: false }).backgroundColor), offered['--ground-hover']!]) {
+          const best = Math.max(exactSeen('#fff', ground), exactSeen('#000', ground));
+          expect(exactSeen(offered['--ground-ink']!, ground), `${name} on ${ground}`).toBeGreaterThanOrEqual(Math.min(text, best));
+        }
+        expect(getComputedStyle(button).color).toMatch(/^var\(--ground-ink, /);
+        expect(offered).not.toHaveProperty('color');
+        unmount();
+      }
+    }
+  });
+});
+
 describe('what keeps its own ink', () => {
   const theme = themeOf('light');
+  it('a colour typed in `sx`: the bar only offers its own', () => {
+    show(theme, <Button variant="text" sx={{ color: 'rgb(1, 2, 3)' }} dataTestId="b">Sair</Button>);
+    const button = screen.getByTestId('b');
+    expect(Object.keys(fromBar(button)).filter((name) => !name.startsWith('--ground-'))).toEqual([]);
+    expect(getComputedStyle(button).color).toBe('rgb(1, 2, 3)');
+  });
+
   it.each([
-    ['a stated `sx` colour', <Button key="b" variant="text" sx={{ color: 'rgb(1, 2, 3)' }} dataTestId="b">Sair</Button>],
     ['a filled button', <Button key="b" dataTestId="b">Sair</Button>],
     ['a disabled button', <Button key="b" variant="outline" disabled dataTestId="b">Sair</Button>],
   ])('%s', (_name, button) => {

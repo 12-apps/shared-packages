@@ -5,6 +5,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { resolveButtonProps } from './Button.helpers';
+import { yieldToGround } from './Button.on-ground';
 import { pressRippleStyles } from './Button.ripple';
 import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
@@ -45,8 +46,10 @@ const StyledButton = styled(MuiButton, {
   busy?: boolean;
   underline?: boolean;
   labelAlign?: ButtonProps['labelAlign'];
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign }) => {
+  'data-own-paint'?: string;
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign, 'data-own-paint': ownPaint }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
+  const painted = buttonVariantStyles(theme, customVariant, colorPalette, customColor);
 
   return {
     textTransform: 'none',
@@ -60,7 +63,7 @@ const StyledButton = styled(MuiButton, {
     ...pressRippleStyles(theme, pulse ? undefined : customVariant, buttonInk(theme, customVariant, colorPalette, customColor), colorPalette.main),
     ...iconAlignmentStyles(theme),
     ...onFillText(customVariant),
-    ...buttonVariantStyles(theme, customVariant, colorPalette, customColor),
+    ...(ownPaint === undefined ? painted : yieldToGround(painted)),
     ...buttonEmphasisStyles(theme, colorPalette, glow, pulse, customVariant, customColor),
     ...(progressing ? buttonProgressStyles(theme, customColor) : {}),
     ...(held ? buttonHeldStyles(theme) : {}),
@@ -245,12 +248,13 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
 
 /**
  * The colour a button with no fill states, `''` for the default: its ink was picked for the page, so a
- * ground of another colour picks one that reads there (`quietButtonsOn`). A `className` or an `sx` may
- * colour it: kept, `undefined`.
+ * ground of another colour picks one that reads there (`quietButtonsOn`). Where a `className` or an `sx`
+ * may colour it too, it is named apart: the ground offers the ink, and a colour the caller typed wins.
  */
-function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): string | undefined {
-  const ownInk = sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx);
-  return variant !== 'solid' && variant !== 'gradient' && className === undefined && !ownInk ? (color ?? '') : undefined;
+function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): { 'data-page-ink'?: string; 'data-own-paint'?: string } {
+  if (variant === 'solid' || variant === 'gradient') return {};
+  const ownInk = className !== undefined || (sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx));
+  return { [ownInk ? 'data-own-paint' : 'data-page-ink']: color ?? '' };
 }
 
 /**
@@ -340,7 +344,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
-        data-page-ink={pageInk(rawProps)}
+        {...pageInk(rawProps)}
         {...props}
         className={mergedClassName}
       >

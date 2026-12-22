@@ -82,6 +82,20 @@ describe('a quiet Button in a bubble of the other mode, at a declared 7', () => 
     }
   });
 
+  it.each(other)('$name $bubble on a $mode page: one with its own className yields to an ink that reads, a typed colour stays', ({ name, mode, bubble }) => {
+    for (const own of [{ className: 'mine' }, { sx: { color: 'rgb(1, 2, 3)' } }]) {
+      const { unmount } = show(name, mode, bubble, <Button variant="outline" {...own} dataTestId="b">Desfazer</Button>);
+      const element = screen.getByTestId('b');
+      const { backgroundColor } = getComputedStyle(element.closest('.MuiTooltip-tooltip') as HTMLElement);
+      const offered = fromBubble(element);
+      expect(exactSeen(offered['--ground-ink']!, backgroundColor)).toBeGreaterThanOrEqual(7);
+      expect(exactSeen(offered['--ground-ink']!, offered['--ground-hover']!)).toBeGreaterThanOrEqual(7);
+      expect(offered).not.toHaveProperty('color');
+      expect(getComputedStyle(element).color).toMatch('sx' in own ? /^rgb\(1, 2, 3\)$/ : /^var\(--ground-ink, /);
+      unmount();
+    }
+  });
+
   it.each(same)('$name $bubble on a $mode page: the ink of the page reads there, and stays', ({ name, mode, bubble }) => {
     show(name, mode, bubble, <Button variant="outline" dataTestId="b">Desfazer</Button>);
     expect(fromBubble(screen.getByTestId('b'))).toEqual({});
@@ -90,7 +104,6 @@ describe('a quiet Button in a bubble of the other mode, at a declared 7', () => 
   it.each([
     ['a filled one', <Button key="b" dataTestId="b">Desfazer</Button>],
     ['a disabled one', <Button key="b" variant="outline" disabled dataTestId="b">Desfazer</Button>],
-    ['one with its own `sx` colour', <Button key="b" variant="text" sx={{ color: 'rgb(1, 2, 3)' }} dataTestId="b">Desfazer</Button>],
     ['one on a paper in the bubble', <Card key="b"><Button variant="outline" dataTestId="b">Desfazer</Button></Card>],
   ])('%s keeps its own look', (_name, node) => {
     show('Tooltip', 'light', 'default', node);
