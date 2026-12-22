@@ -556,3 +556,20 @@ export const RoundedScroller: Story = {
     </Box>
   ),
 };
+
+/**
+ * A rounded scroller padded by `style` (FUT-8111): the padding goes with the content and the scroller
+ * clips at its border, so the first letter is whole on both renderers.
+ */
+export const PaddedRoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingInline: 16 }, { paddingInline: 8 }, { padding: 4 }, { padding: 8 }].map((style, index) => (
+        <Box key={index} scroll direction="column" height={80} width={150} radius={24} bordered bg="paper" style={style} dataTestId={`padded-${index}`}>
+          <Text>Hello</Text>
+          <Text>{JSON.stringify(style)}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};

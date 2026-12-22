@@ -310,6 +310,23 @@ describe('Box (native), scroll', () => {
     }
   });
 
+  // On the web a padded scroller clips at its border, so the padding never cuts the content.
+  it.each([
+    ['paddingHorizontal 16', { paddingHorizontal: 16 }, { paddingLeft: '16px', paddingRight: '16px' }],
+    ['paddingHorizontal 8', { paddingHorizontal: 8 }, { paddingLeft: '8px', paddingRight: '8px' }],
+    ['paddingLeft and paddingRight 16', { paddingLeft: 16, paddingRight: 16 }, { paddingLeft: '16px', paddingRight: '16px' }],
+    ['paddingTop 16 alone', { paddingTop: 16 }, { paddingTop: '16px' }],
+    ['padding 4', { padding: 4 }, { paddingTop: '4px', paddingLeft: '4px' }],
+    ['padding 8', { padding: 8 }, { paddingTop: '8px', paddingLeft: '8px' }],
+  ])('puts a style\'s %s around the content, and keeps the scroller\'s corner', (_name, style, padded) => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ ...style, marginTop: 2 }} dataTestId="s" />);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: '24px', borderBottomRightRadius: '24px' });
+    expect(scroller.firstElementChild).toHaveStyle(padded);
+    expect(box).toHaveStyle({ marginTop: '2px' });
+    expect(box.style.paddingLeft).toBe('');
+    expect(box.style.paddingTop).toBe('');
+  });
+
   it('keeps the heading role of its component on the box', () => {
     const { box } = draw(<Box component="h2" scroll dataTestId="s" />);
     expect(box).toHaveAttribute('role', 'heading');

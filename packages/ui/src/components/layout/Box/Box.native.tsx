@@ -240,6 +240,20 @@ function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
 }
 
 /**
+ * A scrolling box's `style`, its padding apart: padding arranges the content,
+ * as the `p` props do, so the scroller fills the box and clips at its border,
+ * as the web's `overflow: auto` does, and never cuts the padded content.
+ */
+function splitStylePadding(style: BoxProps['style']): { around: ViewStyle; padding: ViewStyle } {
+  const around: Record<string, unknown> = {};
+  const padding: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries({ ...StyleSheet.flatten(style) })) {
+    (key.startsWith('padding') ? padding : around)[key] = value;
+  }
+  return { around, padding };
+}
+
+/**
  * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
  * layout and content-size change, and taps that reach a control while the
  * keyboard is open.
@@ -312,9 +326,10 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   }
 
   const { box, content } = splitScrollLayout(resolved);
+  const { around, padding } = splitStylePadding(style);
   return (
-    <View ref={ref} style={[box, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={[styles.fill, scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content]}
+    <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+      <ScrollView style={[styles.fill, scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>
