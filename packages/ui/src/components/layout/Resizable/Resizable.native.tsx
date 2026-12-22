@@ -49,6 +49,15 @@ function useResize({ width, height, bounds, onResize }: ResizeInput) {
   };
 }
 
+type Limits = Pick<ResizableProps, 'minWidth' | 'maxWidth' | 'minHeight' | 'maxHeight'>;
+
+const boundsOf = ({
+  minWidth = DEFAULT_BOX_PX.min,
+  maxWidth = DEFAULT_BOX_PX.max,
+  minHeight = DEFAULT_BOX_PX.min,
+  maxHeight = DEFAULT_BOX_PX.max,
+}: Limits): Bounds => ({ width: { min: minWidth, max: maxWidth }, height: { min: minHeight, max: maxHeight } });
+
 /** Room for the touch areas on the sides that have a handle, so none of them lies over a neighbour. */
 function handleRoom(handles: readonly ResizeHandle[]): ViewStyle {
   const room = (side: 'top' | 'right' | 'bottom' | 'left'): number =>
@@ -76,10 +85,10 @@ export function Resizable(props: ResizableProps): React.JSX.Element {
     variant = 'both',
     width = DEFAULT_BOX_PX.start,
     height = DEFAULT_BOX_PX.start,
-    minWidth = DEFAULT_BOX_PX.min,
-    maxWidth = DEFAULT_BOX_PX.max,
-    minHeight = DEFAULT_BOX_PX.min,
-    maxHeight = DEFAULT_BOX_PX.max,
+    minWidth,
+    maxWidth,
+    minHeight,
+    maxHeight,
     onResize,
     disabled = false,
     handles = defaultHandles(variant),
@@ -88,7 +97,7 @@ export function Resizable(props: ResizableProps): React.JSX.Element {
     ...rest
   } = props;
   const theme = useUiTheme();
-  const bounds: Bounds = { width: { min: minWidth, max: maxWidth }, height: { min: minHeight, max: maxHeight } };
+  const bounds = boundsOf({ minWidth, maxWidth, minHeight, maxHeight });
   const { size, ...actions } = useResize({ width, height, bounds, onResize });
   const shown = disabled ? [] : handles;
 

@@ -7,6 +7,7 @@ import {
   type ScrollView,
 } from 'react-native';
 
+import { SCROLL_AREA } from './ScrollArea.metrics';
 import type { ScrollAreaProps } from './ScrollArea.types.native';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 
@@ -59,7 +60,7 @@ export function useKeyboardRoom({ fixed, sideways }: { fixed: boolean; sideways:
 }
 
 interface ScrollInput {
-  threshold: number;
+  threshold: number | undefined;
   disabled: boolean;
   onScroll: ScrollAreaProps['onScroll'];
 }
@@ -68,7 +69,7 @@ interface ScrollInput {
  * The position of a two-way area lives in two scrollers, one inside the other.
  * The caller gets one event for both, like the web's, whichever of them moved.
  */
-export function useScrollPosition({ threshold, disabled, onScroll }: ScrollInput) {
+export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled, onScroll }: ScrollInput) {
   const [past, setPast] = React.useState(false);
   const offset = React.useRef({ x: 0, y: 0 });
   const content = React.useRef<Extent>({ width: 0, height: 0 });

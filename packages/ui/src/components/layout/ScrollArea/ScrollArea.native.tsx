@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, type ScrollView, type ViewStyle } from 'react-native';
 
 import { bothLayouts, useKeyboardRoom, useScroller, useScrollPosition } from './ScrollArea.hooks.native';
 import { SCROLL_AREA, sharePercent } from './ScrollArea.metrics';
@@ -26,6 +26,12 @@ function areaBox({ width = '100%', height = '100%', maxWidth, maxHeight }: Pick<
   return { fixed, box };
 }
 
+/** What the area holds. The empty state reads from its middle, so it scrolls down only. */
+function contentOf({ children, emptyContent, orientation = 'vertical' }: Pick<ScrollAreaProps, 'children' | 'emptyContent' | 'orientation'>) {
+  const empty = !children && Boolean(emptyContent);
+  return empty ? { empty, shown: emptyContent, axis: 'vertical' as const } : { empty, shown: children, axis: orientation };
+}
+
 function LoadingIndicator(): React.JSX.Element {
   const { palette } = useUiTheme();
   // The region says it is busy, so the spinner has nothing to add.
@@ -33,6 +39,31 @@ function LoadingIndicator(): React.JSX.Element {
     <View aria-hidden style={[StyleSheet.absoluteFill, { pointerEvents: 'none', alignItems: 'center', justifyContent: 'center' }]}>
       <ActivityIndicator size={Platform.OS === 'ios' ? 'large' : 40} color={palette.primary.main} />
     </View>
+  );
+}
+
+interface BackToTopProps extends Pick<ScrollAreaProps, 'scrollToTopButton' | 'scrollToTopLabel' | 'smoothScroll' | 'variant'> {
+  /** The area takes no touch: locked, or busy. */
+  idle: boolean;
+  visible: boolean;
+  bottom: number;
+  testId: string;
+  scroller: React.RefObject<ScrollView | null>;
+}
+
+/** The way back to the top, for an area that asked for it and can be touched. */
+function BackToTop({
+  scrollToTopButton, scrollToTopLabel, smoothScroll = true, variant, idle, scroller, ...rest
+}: BackToTopProps): React.JSX.Element | null {
+  const reduced = useReducedMotion();
+  if (!scrollToTopButton || !scrollToTopLabel || idle) return null;
+  return (
+    <ScrollToTopButton
+      {...rest}
+      glass={variant === 'glass'}
+      label={scrollToTopLabel}
+      onPress={() => scroller.current?.scrollTo({ y: 0, animated: smoothScroll && !reduced })}
+    />
   );
 }
 
@@ -46,18 +77,17 @@ function LoadingIndicator(): React.JSX.Element {
  */
 export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
   const {
-    regionLabel, children, emptyContent, orientation = 'vertical', smoothScroll = true, variant = 'default',
-    scrollToTopButton = false, scrollToTopLabel, scrollToTopThreshold = SCROLL_AREA.threshold,
+    regionLabel, children, emptyContent, orientation, smoothScroll, variant,
+    scrollToTopButton, scrollToTopLabel, scrollToTopThreshold,
     alwaysShowScrollbar = false, disabled = false, loading = false, testId = 'scroll-area',
     width, height, maxWidth, maxHeight, contentPadding = 0, scrollRef, onScroll, onResize, onLayout, style, ...rest
   } = props;
   const theme = useUiTheme();
-  const reduced = useReducedMotion();
   const { fixed, box } = areaBox({ width, height, maxWidth, maxHeight });
   const { scroller, setScroller } = useScroller(scrollRef);
   const position = useScrollPosition({ threshold: scrollToTopThreshold, disabled, onScroll });
   const keyboard = useKeyboardRoom({ fixed, sideways: orientation === 'horizontal' });
-  const empty = !children && Boolean(emptyContent);
+  const { empty, shown, axis } = contentOf({ children, emptyContent, orientation });
   const id = resolveTestId(rest, testId) ?? testId;
 
   return (
@@ -70,7 +100,7 @@ export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
     >
       <ScrollAreaViewport
         regionLabel={regionLabel}
-        orientation={empty ? 'vertical' : orientation}
+        orientation={axis}
         disabled={disabled}
         loading={loading}
         alwaysShowScrollbar={alwaysShowScrollbar}
@@ -82,19 +112,20 @@ export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
         noteHeight={keyboard.noteHeight}
         onResize={onResize}
       >
-        {empty ? emptyContent : children}
+        {shown}
       </ScrollAreaViewport>
       {loading && <LoadingIndicator />}
-      {scrollToTopButton && scrollToTopLabel && !disabled && !loading && (
-        <ScrollToTopButton
-          visible={position.past}
-          glass={variant === 'glass'}
-          label={scrollToTopLabel}
-          bottom={SCROLL_AREA.buttonInset + keyboard.overlap}
-          testId={`${id}-to-top`}
-          onPress={() => scroller.current?.scrollTo({ y: 0, animated: smoothScroll && !reduced })}
-        />
-      )}
+      <BackToTop
+        scrollToTopButton={scrollToTopButton}
+        scrollToTopLabel={scrollToTopLabel}
+        smoothScroll={smoothScroll}
+        variant={variant}
+        idle={disabled || loading}
+        visible={position.past}
+        bottom={SCROLL_AREA.buttonInset + keyboard.overlap}
+        testId={`${id}-to-top`}
+        scroller={scroller}
+      />
     </View>
   );
 }

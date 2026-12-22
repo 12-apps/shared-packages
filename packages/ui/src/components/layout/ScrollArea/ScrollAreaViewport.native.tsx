@@ -82,6 +82,47 @@ function WideContent({ width, onLayout, children }: {
   );
 }
 
+interface TwoWayScrollerProps extends Pick<ScrollAreaViewportProps, 'setScroller' | 'position' | 'noteHeight' | 'padding' | 'testId'> {
+  /** What the outer scroller carries: the region's name, state, ring and size. */
+  region: ScrollViewProps;
+  /** What both scrollers do alike. */
+  behaviour: ScrollViewProps;
+  /** The content, which says how tall it is. */
+  children: (onLayout: (event: LayoutChangeEvent) => void) => React.ReactNode;
+}
+
+/** A sideways scroller inside a vertical one: React Native's scrolls one way only. */
+function TwoWayScroller({
+  region, behaviour, setScroller, position, noteHeight, padding, testId, children,
+}: TwoWayScrollerProps): React.JSX.Element {
+  return (
+    <ScrollView
+      {...region}
+      ref={setScroller}
+      automaticallyAdjustKeyboardInsets
+      onScroll={position.onAxisScroll('y')}
+      onContentSizeChange={(_width, height) => {
+        position.content.current = { ...position.content.current, height };
+      }}
+      // The sideways scroller fills a taller area, so a swipe under short content moves it too.
+      contentContainerStyle={{ flexGrow: 1 }}
+    >
+      <ScrollView
+        {...behaviour}
+        horizontal
+        onScroll={position.onAxisScroll('x')}
+        onContentSizeChange={(width) => {
+          position.content.current = { ...position.content.current, width };
+        }}
+        contentContainerStyle={{ padding, alignItems: 'flex-start' }}
+        testID={`${testId}-sideways`}
+      >
+        {children(({ nativeEvent }) => noteHeight('content', nativeEvent.layout.height + 2 * padding))}
+      </ScrollView>
+    </ScrollView>
+  );
+}
+
 /** The view that scrolls: one scroller, or for `both` a sideways one inside the vertical one. */
 export function ScrollAreaViewport({
   regionLabel, orientation, disabled, loading, alwaysShowScrollbar, padding, empty, testId,
@@ -135,30 +176,9 @@ export function ScrollAreaViewport({
 
   if (orientation === 'both') {
     return (
-      <ScrollView
-        {...region}
-        ref={setScroller}
-        automaticallyAdjustKeyboardInsets
-        onScroll={position.onAxisScroll('y')}
-        onContentSizeChange={(_width, height) => {
-          position.content.current = { ...position.content.current, height };
-        }}
-        // The sideways scroller fills a taller area, so a swipe under short content moves it too.
-        contentContainerStyle={{ flexGrow: 1 }}
-      >
-        <ScrollView
-          {...behaviour}
-          horizontal
-          onScroll={position.onAxisScroll('x')}
-          onContentSizeChange={(width) => {
-            position.content.current = { ...position.content.current, width };
-          }}
-          contentContainerStyle={{ padding, alignItems: 'flex-start' }}
-          testID={`${testId}-sideways`}
-        >
-          {wide(({ nativeEvent }) => noteHeight('content', nativeEvent.layout.height + 2 * padding))}
-        </ScrollView>
-      </ScrollView>
+      <TwoWayScroller region={region} behaviour={behaviour} setScroller={setScroller} position={position} noteHeight={noteHeight} padding={padding} testId={testId}>
+        {wide}
+      </TwoWayScroller>
     );
   }
 
