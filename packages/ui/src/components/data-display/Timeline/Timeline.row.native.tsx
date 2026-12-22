@@ -18,13 +18,13 @@ import {
   dotStyle,
   focusRing,
   liftedStyle,
+  plainDiscStyle,
   timestampStyle,
   titleStyle,
   toggleStyle,
   type Scale,
 } from './Timeline.styles.native';
 import type { TimelineLabels } from '../../../copy/labels';
-import circle from '../../../icons/glyphs/Circle';
 import { Icon, type IconProps } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { webAria } from '../../../platform/aria';
@@ -79,7 +79,7 @@ function Dot({ item, pulsing, scale }: { item: TimelineItem; pulsing: boolean; s
           })}
         </View>
       ) : (
-        <Icon glyph={circle} size={scale(M.dot.plainIconSize)} color={paper} testID="item-icon-default" />
+        <View testID="item-icon-default" style={plainDiscStyle(theme, scale)} />
       )}
     </Animated.View>
   );

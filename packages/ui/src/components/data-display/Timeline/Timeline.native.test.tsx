@@ -170,10 +170,13 @@ describe('the dot of a timeline entry (native)', () => {
     const icon = screen.getByTestId('icon-CheckCircle');
     expect(icon).toHaveAttribute('width', '19.2');
     expect(icon).toHaveAttribute('fill', '#fff');
-    expect(screen.getAllByTestId('item-icon-default').map((disc) => [disc.getAttribute('width'), disc.getAttribute('fill')])).toEqual([
-      ['12.8', '#fff'],
-      ['12.8', '#fff'],
+    // MUI's Circle fills 20 of its 24 units: 10.67 px of the 12.8 px icon.
+    const discs = screen.getAllByTestId('item-icon-default').map((disc) => getComputedStyle(disc));
+    expect(discs.map(({ width, height }) => [parseFloat(width).toFixed(2), parseFloat(height).toFixed(2)])).toEqual([
+      ['10.67', '10.67'],
+      ['10.67', '10.67'],
     ]);
+    expect(discs.map(({ backgroundColor }) => backgroundColor)).toEqual(['rgb(255, 255, 255)', 'rgb(255, 255, 255)']);
   });
 
   it('draws any other icon as given, and wraps a bare word', () => {

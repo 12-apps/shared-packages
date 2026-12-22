@@ -25,6 +25,16 @@ export const dotStyle = (theme: UiTheme, scale: Scale, color: string = theme.pal
   boxShadow: drop(M.dot.shadow.offsetY, M.dot.shadow.blurRadius, alpha(color, M.dot.shadow.alpha)),
 });
 
+/** The dot of an entry with no icon: MUI's Circle fills 20 of the 24 units of its icon. */
+const PLAIN_DISC = (M.dot.plainIconSize * 20) / 24;
+
+export const plainDiscStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
+  width: scale(PLAIN_DISC),
+  height: scale(PLAIN_DISC),
+  borderRadius: scale(PLAIN_DISC) / 2,
+  backgroundColor: theme.palette.background.paper,
+});
+
 /** The line from this dot to the next one: across the gap between two entries, or the web's own length. */
 export const connectorStyle = (theme: UiTheme, scale: Scale, horizontal: boolean): ViewStyle => ({
   position: 'absolute',
