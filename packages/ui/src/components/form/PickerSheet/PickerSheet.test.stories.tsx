@@ -128,6 +128,30 @@ export const LongList: Story = {
   },
 };
 
+/** A search moves the rows it keeps: the cursor stays inside the list on its way up and round again. */
+export const CursorStaysInView: Story = {
+  args: { items: LONG_ITEMS },
+  play: async () => {
+    await waitFor(() => expect(page.getByRole('dialog', { name: 'Categoria' })).toBeVisible());
+    await userEvent.type(search(), '1');
+    await waitFor(() => expect(rows()).toHaveLength(12));
+    const upwards = [...rows()].reverse();
+    for (const testId of [...upwards, upwards[0]]) {
+      await userEvent.keyboard('{ArrowUp}');
+      const row = page.getByTestId(String(testId));
+      await waitFor(() => expect(search()).toHaveAttribute('aria-activedescendant', row.id));
+      await waitFor(() => {
+        const list = page.getByRole('listbox').getBoundingClientRect();
+        const { top, bottom } = row.getBoundingClientRect();
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
+        expect(top).toBeGreaterThanOrEqual(list.top - 1);
+        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
+        expect(bottom).toBeLessThanOrEqual(list.bottom + 1);
+      });
+    }
+  },
+};
+
 function Reopening(): React.JSX.Element {
   const [open, setOpen] = useState(true);
   return (

@@ -105,6 +105,7 @@ beforeEach(() => {
 
 afterEach(() => {
   setWidth(0);
+  vi.useRealTimers();
   vi.restoreAllMocks();
 });
 
@@ -235,19 +236,68 @@ describe('PickerSheet on React Native: the search', () => {
     expect(onPick).toHaveBeenCalledExactlyOnceWith('drinks');
   });
 
+  /**
+   * Rows 48 high (98 for the one named `tall`), 2 apart, placed by their order NOW, in a list 100 high.
+   * As in a browser, a row that only moves reports no new layout.
+   */
+  const layRows = (): void => {
+    vi.useFakeTimers();
+    const heightOf = (row: string | null): number => (row === 'p-item-tall' ? 98 : 48);
+    const topOf = (row: string | null): number => {
+      const drawn = rows();
+      return drawn.slice(0, Math.max(0, drawn.indexOf(row))).reduce((sum, above) => sum + heightOf(above) + 2, 0);
+    };
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function top(this: HTMLElement) {
+      return topOf(this.getAttribute('data-testid'));
+    });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
+      return heightOf(this.getAttribute('data-testid'));
+    });
+    const layout = { x: 0, y: 0, width: 300, height: 100 };
+    (last('testID', 'p-list').onLayout as (e: unknown) => void)({ nativeEvent: { layout } });
+  };
+  const arrow = (key: 'ArrowUp' | 'ArrowDown'): void => {
+    fireEvent.keyDown(field(), { key });
+    act(() => void vi.runAllTimers());
+  };
+  const scrolled = (y: number): void =>
+    (last('testID', 'p-list').onScroll as (e: unknown) => void)({ nativeEvent: { contentOffset: { y } } });
+
   it('scrolls the list no more than the cursor needs', () => {
     show();
-    const lay = (testID: string, y: number, height: number) =>
-      (last('testID', testID).onLayout as (e: unknown) => void)({ nativeEvent: { layout: { x: 0, y, width: 300, height } } });
-    lay('p-list', 0, 100);
-    rows().forEach((row, index) => lay(String(row), index * 50, 48));
-    fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    layRows();
+    arrow('ArrowDown');
     expect(scrollTo).not.toHaveBeenCalled();
-    fireEvent.keyDown(field(), { key: 'ArrowUp' });
+    arrow('ArrowUp');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 98, animated: false });
-    (last('testID', 'p-list').onScroll as (e: unknown) => void)({ nativeEvent: { contentOffset: { y: 98 } } });
-    fireEvent.keyDown(field(), { key: 'ArrowDown' });
+    scrolled(98);
+    arrow('ArrowDown');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
+  });
+
+  it('follows the cursor to where a filter moved the rows, up and across the top', () => {
+    const kept = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, label: `Categoria ${id}` }));
+    // The query drops the tall first row, so every kept one moves up and none changes size.
+    show({ items: [{ id: 'tall', label: 'Refeições' }, ...kept] });
+    layRows();
+    search('categoria');
+    act(() => void vi.runAllTimers());
+    arrow('ArrowUp');
+    expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-e').id);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
+    scrolled(148);
+    arrow('ArrowUp');
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    arrow('ArrowUp');
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 100, animated: false });
+    scrolled(100);
+    arrow('ArrowUp');
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 50, animated: false });
+    scrolled(50);
+    arrow('ArrowUp');
+    arrow('ArrowUp');
+    expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-e').id);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
   });
 
   it('shows its focus with the accent, and no ring of the browser', () => {

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, ScrollView, Text, TextInput, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useCursorScroll } from './PickerSheet.cursor.native';
 import {
@@ -126,15 +126,17 @@ interface RowProps {
   active: boolean;
   depth: number;
   onPress: () => void;
-  onLayout: (event: LayoutChangeEvent) => void;
+  /** Set on the row under the cursor alone. */
+  pressRef: React.Ref<View> | undefined;
   children: React.ReactNode;
 }
 
 /** The press surface an item and the create row share. */
-function Row({ selected, active, depth, children, ...rest }: RowProps): React.JSX.Element {
+function Row({ selected, active, depth, pressRef, children, ...rest }: RowProps): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <Pressable
+      ref={pressRef}
       role="option"
       aria-selected={selected}
       {...rest}
@@ -176,7 +178,7 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
   const { state, listId, rowId, createLabel, createMeta, emptyText, dataTestId } = props;
   const { view, activeIndex, cursorShown, choose } = state;
   const theme = useUiTheme();
-  const { listProps, onRowLayout } = useCursorScroll(activeIndex);
+  const { listProps, contentRef, activeRowRef } = useCursorScroll(activeIndex);
   if (view.rowCount === 0) {
     const text = emptyText?.(view.query);
     return text ? <EmptyText text={text} dataTestId={dataTestId} /> : null;
@@ -188,7 +190,7 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
     id: rowId(index),
     active: index === drawn,
     onPress: () => choose(index),
-    onLayout: onRowLayout(index),
+    pressRef: index === activeIndex ? activeRowRef : undefined,
   });
   return (
     <ScrollView
@@ -198,40 +200,41 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
       keyboardShouldPersistTaps="handled"
       testID={`${dataTestId}-list`}
       style={listStyle(theme)}
-      contentContainerStyle={listContentStyle(theme)}
       {...listProps}
     >
-      {view.items.map((item, index) => (
-        <Row
-          key={item.id}
-          {...row(index)}
-          testID={`${dataTestId}-item-${item.id}`}
-          selected={item.selected ?? false}
-          depth={searching ? 0 : (item.indent ?? 0)}
-        >
-          <View style={fillStyle}>
-            <Text style={rowLabelStyle(theme)}>{item.label}</Text>
-            {item.meta ? <Text style={rowMetaStyle(theme)}>{item.meta}</Text> : null}
-          </View>
-          {item.selected ? (
-            <View testID={`${dataTestId}-check-${item.id}`}>
-              <Icon name="Check" size={checkGlyphSize(theme)} color={theme.palette.primary.main} />
+      <View ref={contentRef} style={listContentStyle(theme)}>
+        {view.items.map((item, index) => (
+          <Row
+            key={item.id}
+            {...row(index)}
+            testID={`${dataTestId}-item-${item.id}`}
+            selected={item.selected ?? false}
+            depth={searching ? 0 : (item.indent ?? 0)}
+          >
+            <View style={fillStyle}>
+              <Text style={rowLabelStyle(theme)}>{item.label}</Text>
+              {item.meta ? <Text style={rowMetaStyle(theme)}>{item.meta}</Text> : null}
             </View>
-          ) : null}
-        </Row>
-      ))}
-      {view.canCreate && createLabel ? (
-        <Row {...row(createIndex)} testID={`${dataTestId}-create`} selected={false} depth={0}>
-          <View style={fillStyle}>
-            <Text style={createLabelStyle(theme)}>{createLabel(view.query)}</Text>
-            {createMeta ? (
-              <Text testID={`${dataTestId}-create-meta`} style={rowMetaStyle(theme)}>
-                {createMeta(view.query)}
-              </Text>
+            {item.selected ? (
+              <View testID={`${dataTestId}-check-${item.id}`}>
+                <Icon name="Check" size={checkGlyphSize(theme)} color={theme.palette.primary.main} />
+              </View>
             ) : null}
-          </View>
-        </Row>
-      ) : null}
+          </Row>
+        ))}
+        {view.canCreate && createLabel ? (
+          <Row {...row(createIndex)} testID={`${dataTestId}-create`} selected={false} depth={0}>
+            <View style={fillStyle}>
+              <Text style={createLabelStyle(theme)}>{createLabel(view.query)}</Text>
+              {createMeta ? (
+                <Text testID={`${dataTestId}-create-meta`} style={rowMetaStyle(theme)}>
+                  {createMeta(view.query)}
+                </Text>
+              ) : null}
+            </View>
+          </Row>
+        ) : null}
+      </View>
     </ScrollView>
   );
 }
