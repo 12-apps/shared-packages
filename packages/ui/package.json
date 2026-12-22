@@ -341,6 +341,10 @@
       "default": "./dist/data-display/Timeline.js"
     },
     "./data-display/TimingDiagram": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/TimingDiagram/index.native.d.ts",
+        "default": "./dist/native/data-display/TimingDiagram.js"
+      },
       "types": "./dist/types/components/data-display/TimingDiagram/index.d.ts",
       "default": "./dist/data-display/TimingDiagram.js"
     },
