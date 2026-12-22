@@ -5,7 +5,15 @@ import { rem } from '../../../tokens/relative';
 import { geometryOf } from '../../form/Switch/Switch.metrics';
 import { CARD_BORDER_WIDTH, CARD_RADIUS_UNITS } from '../Card/Card.metrics';
 
-import { SETTING_CARD, SETTING_GROUP_INACTIVE_OPACITY } from './SettingCard.metrics';
+import {
+  SETTING_CARD,
+  SETTING_GROUP_INACTIVE_OPACITY,
+  SETTING_HINT_GLYPH_TOP,
+  SETTING_SPACE,
+  SUMMARY_MAX_LINES,
+} from './SettingCard.metrics';
+
+export { SUMMARY_MAX_LINES } from './SettingCard.metrics';
 
 /**
  * The attribute an open `SettingCard` carries, which `SettingGrid` reads to
@@ -38,8 +46,8 @@ export const surfaceStyles = (theme: Theme, open: boolean): CSSObject => ({
   minWidth: 0,
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing(1.5),
-  padding: theme.spacing(2.5),
+  gap: theme.spacing(SETTING_SPACE.cardGap),
+  padding: theme.spacing(SETTING_SPACE.cardPadding),
   backgroundColor: theme.palette.background.paper,
   border: `${CARD_BORDER_WIDTH}px solid ${open ? theme.palette.primary.main : theme.palette.divider}`,
   borderRadius: theme.spacing(CARD_RADIUS_UNITS.lg),
@@ -54,8 +62,8 @@ export const surfaceStyles = (theme: Theme, open: boolean): CSSObject => ({
 export const flatStyles = (theme: Theme): CSSObject => ({
   display: 'flex',
   flexDirection: 'column',
-  gap: theme.spacing(0.5),
-  padding: theme.spacing(1.25, 0),
+  gap: theme.spacing(SETTING_SPACE.rowGap),
+  padding: theme.spacing(SETTING_SPACE.rowPaddingY, 0),
   minWidth: 0,
 });
 
@@ -79,9 +87,6 @@ export const titleStyles = (theme: Theme): CSSObject => ({
   minWidth: 0,
   overflowWrap: 'anywhere',
 });
-
-/** The most lines a card's summary shows before the rest goes behind the [i]. */
-export const SUMMARY_MAX_LINES = 2;
 
 /**
  * Two lines at most, cut with an ellipsis. Visual only: the whole sentence stays
@@ -114,9 +119,9 @@ export const hintStyles = (theme: Theme): CSSObject => ({
   ...descriptionStyles(theme),
   display: 'flex',
   alignItems: 'flex-start',
-  gap: theme.spacing(1),
+  gap: theme.spacing(SETTING_SPACE.hintGap),
   // Centre the 16px glyph on the first 20px line; later lines wrap under the text.
-  '& > svg': { flexShrink: 0, marginTop: rem(theme, 2) },
+  '& > svg': { flexShrink: 0, marginTop: rem(theme, SETTING_HINT_GLYPH_TOP) },
 });
 
 export const errorStyles = (theme: Theme): CSSObject => ({
@@ -129,7 +134,7 @@ export const actionsStyles = (theme: Theme): CSSObject => ({
   display: 'flex',
   flexWrap: 'wrap',
   justifyContent: 'flex-end',
-  gap: theme.spacing(1),
+  gap: theme.spacing(SETTING_SPACE.actionsGap),
   marginTop: 'auto',
 });
 

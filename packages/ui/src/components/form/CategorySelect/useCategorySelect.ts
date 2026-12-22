@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 
 import {
   buildCategoryGroups,
@@ -91,8 +91,15 @@ function useDraftSelection(initial: readonly string[]): DraftState {
   return { draft, setDraft, toggleCategory, toggleSubcategory };
 }
 
+/** What the panel needs of its trigger once it closes: to hand focus back. */
+interface Focusable {
+  focus(): void;
+}
+
 /** Everything the panel and trigger need to render and drive one select. */
-export interface CategorySelectState extends ExpansionState, DraftState {
+export interface CategorySelectState<T extends Focusable = Focusable>
+  extends ExpansionState,
+    DraftState {
   open: boolean;
   query: string;
   /** Groups after the search filter — what is actually on screen. */
@@ -107,7 +114,7 @@ export interface CategorySelectState extends ExpansionState, DraftState {
   setActiveIndex: (next: number) => void;
   openPanel: () => void;
   closePanel: () => void;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
+  triggerRef: RefObject<T | null>;
 }
 
 interface UseCategorySelectArgs {
@@ -124,14 +131,14 @@ interface UseCategorySelectArgs {
  * publishes, dismissing discards. Opening re-seeds the draft from the applied
  * value, which is what makes "cancel" mean cancel.
  */
-export function useCategorySelect({
+export function useCategorySelect<T extends Focusable = Focusable>({
   options,
   selected,
-}: UseCategorySelectArgs): CategorySelectState {
+}: UseCategorySelectArgs): CategorySelectState<T> {
   const [open, setOpen] = useState(false);
   const [query, setQueryState] = useState('');
   const [activeIndex, setActiveIndex] = useState(-1);
-  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const triggerRef = useRef<T | null>(null);
 
   const allGroups = useMemo(() => buildCategoryGroups(options), [options]);
   const visibleGroups = useMemo(

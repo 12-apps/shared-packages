@@ -73,6 +73,20 @@ export interface ButtonBaseProps {
   disabled?: boolean;
 
   /**
+   * Fills the room across its container. Web: MUI's `fullWidth` (`width:
+   * 100%`). Native: stretched in a column. In a row it fills only as a direct
+   * child of a `Box` or `Stack` laid out as a row, where it grows from its
+   * label's width into the room nothing else holds, and two such buttons share
+   * that room. An `inline` button keeps its label's width in a row: it is not
+   * filled. So does a button where a sibling asks for the room
+   * (`flex` or `grow`) or is one the row cannot read (any component but `Box`,
+   * `Stack`, `Text`, `Button` and React Native's `View`, `Text`, `Image`,
+   * `Pressable` and `TextInput`, or a generator, `Set` or context), where it has
+   * a `width` of its own, and in a row drawn by anything else (a bare `View`).
+   */
+  fullWidth?: boolean;
+
+  /**
    * A press leaves the keyboard focus where it was. On the web the button
    * cancels its `mousedown`'s default — the step that moves focus onto it —
    * so the field the person (or a card reader typing into it) was writing in
