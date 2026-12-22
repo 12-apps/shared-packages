@@ -633,6 +633,8 @@ const VirtualizedGridInScrollArea: React.FC<VirtualizedGridInScrollAreaProps> = 
 };
 
 export const NumberedSquaresGrid: Story = {
+  // Reads the position off the scroll event's DOM target.
+  tags: ['native-skip'],
   parameters: {
     docs: {
       description: {
