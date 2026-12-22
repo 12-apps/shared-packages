@@ -119,6 +119,11 @@ const option = (name: string): HTMLElement => screen.getByRole('checkbox', { nam
 const openMenu = (): void => {
   fireEvent.click(trigger());
 };
+/** A press on the backdrop: it answers to the touch itself, not to a click. */
+const pressOutside = (): void => {
+  fireEvent.mouseDown(screen.getByTestId('roles-backdrop'));
+  fireEvent.mouseUp(screen.getByTestId('roles-backdrop'));
+};
 const closed = (): Promise<void> => waitFor(() => expect(screen.queryByTestId('roles-paper')).toBeNull());
 const search = (): HTMLInputElement => screen.getByTestId('roles-search') as HTMLInputElement;
 const type = (value: string): void => {
@@ -179,7 +184,7 @@ describe('MultiSelectDropdown (native) triggers', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Limpar seleção' })).toBeNull());
     openMenu();
     fireEvent.click(option('Lanches'));
-    fireEvent.click(screen.getByTestId('roles-backdrop'));
+    pressOutside();
     await closed();
     expect(trigger()).toHaveTextContent('Papéis (1)');
     onOpenChange.mockClear();
@@ -303,6 +308,28 @@ describe('MultiSelectDropdown (native) menu', () => {
     expect(screen.getByRole('dialog', { name: 'Papéis' })).toContainElement(paper());
   });
 
+  it('puts the focus on the first option, as the web menu, and never on the backdrop', async () => {
+    render(<Held />);
+    openMenu();
+    await waitFor(() => expect(option('Bebidas (12)')).toHaveFocus());
+    // Focus that leaves the menu, as Tab past either end does, comes back to it.
+    act(() => trigger().focus());
+    expect(screen.getByTestId('roles-backdrop')).not.toHaveFocus();
+    expect(paper()).toContainElement(document.activeElement as HTMLElement);
+  });
+
+  it.each([false, true])('gives the focus back to the trigger on close, searchable: %s', async (searchable) => {
+    render(<Held searchable={searchable} />);
+    for (const dismiss of [pressOutside, () => fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' })]) {
+      act(() => trigger().focus());
+      openMenu();
+      await waitFor(() => expect(searchable ? search() : option('Bebidas (12)')).toHaveFocus());
+      dismiss();
+      await closed();
+      await waitFor(() => expect(trigger()).toHaveFocus());
+    }
+  });
+
   it('closes on a press outside and on Back, saying so, and not on a press inside', async () => {
     const onOpenChange = vi.fn();
     render(<Held onOpenChange={onOpenChange} />);
@@ -311,8 +338,10 @@ describe('MultiSelectDropdown (native) menu', () => {
     fireEvent.click(paper());
     expect(onOpenChange).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('roles-backdrop')).toHaveAttribute('aria-hidden', 'true');
-    expect(screen.getByTestId('roles-backdrop')).toHaveAttribute('tabindex', '-1');
-    fireEvent.click(screen.getByTestId('roles-backdrop'));
+    expect(screen.getByTestId('roles-backdrop')).not.toHaveAttribute('tabindex');
+    const cover = css(screen.getByTestId('roles-backdrop'));
+    expect([cover.position, cover.top, cover.right, cover.bottom, cover.left]).toEqual(['absolute', '0px', '0px', '0px', '0px']);
+    pressOutside();
     await closed();
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
     openMenu();
@@ -376,7 +405,7 @@ describe('MultiSelectDropdown (native) search', () => {
     render(<Held searchable />);
     openMenu();
     type('lan');
-    fireEvent.click(screen.getByTestId('roles-backdrop'));
+    pressOutside();
     await closed();
     openMenu();
     expect(search().value).toBe('');

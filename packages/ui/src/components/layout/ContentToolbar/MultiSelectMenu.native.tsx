@@ -246,6 +246,23 @@ function useMenuPlace(anchorRef: React.RefObject<View | null>, open: boolean, ma
 }
 
 /**
+ * What a press outside lands on. A bare `View` and not a `Pressable`: a
+ * `Pressable` always carries a `tabindex` on react-native-web, and the `Modal`
+ * gives the focus to the first thing that will take it, hidden or not.
+ */
+function Backdrop({ testID, onPress }: { testID: string | undefined; onPress: () => void }): React.JSX.Element {
+  return (
+    <View
+      aria-hidden
+      testID={testID}
+      onStartShouldSetResponder={() => true}
+      onResponderRelease={onPress}
+      style={StyleSheet.absoluteFill}
+    />
+  );
+}
+
+/**
  * The (optional) search box, the checkbox list, the optional "Options" section
  * and the "Clear" footer, in a layer over everything. The search and the footer
  * stay put; what is between them scrolls. A press outside or Back closes it; a
@@ -257,10 +274,19 @@ export function MultiSelectMenu<TValue extends string>(props: MultiSelectMenuPro
   const place = useMenuPlace(anchorRef, open, matchAnchorWidth);
   const inks = menuInks(theme, place.surface);
   const part = (name: string): string | undefined => (testId === undefined ? undefined : `${testId}-${name}`);
+  // Back to the trigger on every way out. The `Modal` returns it to what had it
+  // as the menu opened, which with a search field is that field itself. A tick
+  // later: its focus trap is still up as this runs and would take it back.
+  React.useEffect(() => {
+    if (!open) return undefined;
+    return () => {
+      setTimeout(() => anchorRef.current?.focus(), 0);
+    };
+  }, [open, anchorRef]);
   return (
     <TopLayer open={open} onClose={close} label={label}>
       <View style={StyleSheet.absoluteFill} onLayout={place.keyboard.onLayout}>
-        <Pressable aria-hidden tabIndex={-1} testID={part('backdrop')} onPress={close} style={StyleSheet.absoluteFill} />
+        <Backdrop testID={part('backdrop')} onPress={close} />
         <View testID={part('paper')} onLayout={place.onLayout} style={place.style}>
           {showSearch ? <SearchField {...props} inks={inks} /> : null}
           <ScrollView
