@@ -124,6 +124,24 @@ describe('ChoiceRow (web), measured', () => {
     expect(columns()).toBe(ONE_COLUMN);
   });
 
+  it('measures again when a late web font arrives, and stops listening when it leaves', () => {
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true });
+    try {
+      const { unmount } = render(two());
+      browser.widths = { ...browser.widths, B: 197 };
+      expect(columns()).toBe(EQUAL_COLUMNS);
+      act(() => void fonts.dispatchEvent(new Event('loadingdone')));
+      expect(columns()).toBe(ONE_COLUMN);
+
+      const removed = vi.spyOn(fonts, 'removeEventListener');
+      unmount();
+      expect(removed).toHaveBeenCalledWith('loadingdone', expect.any(Function));
+    } finally {
+      Reflect.deleteProperty(document, 'fonts');
+    }
+  });
+
   it('keeps the options mounted when it stacks', () => {
     render(two());
     const before = screen.getByTestId('a');
