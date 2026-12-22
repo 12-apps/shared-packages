@@ -19,9 +19,8 @@ import type {
 
 /**
  * The INBOUND half every Open Delivery adapter shares (Abrasel's standard;
- * Keeta speaks v1.5.0 with its own changes; 99Food's order is still read as
- * v1.7.1's until FUT-7707, its events no longer). Each reader takes the
- * provider id the result is stamped with.
+ * Keeta speaks v1.5.0 with its own changes). Each reader takes the provider
+ * id the result is stamped with.
  *
  * Open Delivery splits what iFood sends at once: the webhook's `Event` names
  * an order (`eventId`, `eventType`, `orderId`, `orderURL`, `createdAt`) and
