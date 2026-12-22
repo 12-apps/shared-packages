@@ -24,7 +24,7 @@ interface MediaSlotBase {
    */
   stallSeconds: number;
   /**
-   * Called at most once per attempt (a mount, or a change of `src` or `kind`), with the reason. The slot has already
+   * Called at most once per attempt (a mount, or a change of `src`, `videoId` or `kind`), with the reason. The slot has already
    * stopped and released the media when it is called, and it never retries.
    */
   onFail?: (reason: MediaFailReason) => void;
@@ -60,8 +60,8 @@ export interface MediaSlotYouTubeProps extends MediaSlotBase {
 export type MediaSlotProps = MediaSlotImageProps | MediaSlotVideoProps | MediaSlotYouTubeProps;
 
 /**
- * The verdict of ONE ATTEMPT. An attempt is a mount, or a change of `src` or
- * `kind` (`MediaSlot` keys this component on both, so React makes a new one):
+ * The verdict of ONE ATTEMPT. An attempt is a mount, or a change of `src`,
+ * `videoId` or `kind` (`MediaSlot` keys this component on both, so React makes a new one):
  * its verdict, its `reported` latch and its guard live and die with it, and a
  * verdict from an old attempt can never reach the new one's `onFail`. No other
  * prop starts an attempt: a new `onFail` is read from `latest` when the verdict

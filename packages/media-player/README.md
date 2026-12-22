@@ -43,7 +43,7 @@ slide starts again from the beginning.
 | `videoId` | `youtube` only: the 11-character video id (see `parseYouTubeUrl`). A new value is a new source. |
 | `poster` | a still of the media. A `youtube` slot defaults to the video's own thumbnail (`i.ytimg.com`, 16:9); `poster=""` shows none. Shown before the first frame and after a failure, and the source of a video's blurred copy. An image shows it while it loads (after a 200 ms grace, so a fast load shows none) and after a failure. **A host should always pass a poster**: without one a slow or failed slide is plain black. |
 | `fit` | `'contain-on-blur'` or `'cover'`. |
-| `stallSeconds` | required, for both kinds: seconds without playback progress (a video) or without the image loading (an image) before the slide is a stall. No default: the right number depends on the host's network. |
+| `stallSeconds` | required, for every kind: seconds without playback progress (a video or a YouTube video) or without the image loading (an image) before the slide is a stall. No default: the right number depends on the host's network. |
 | `onFail` | `(reason: MediaFailReason) => void`; the reasons are in the table below. |
 | `alt` | what the picture shows, in the host's words; empty is decorative. The package carries no copy. |
 | `dataTestId` | default `media-slot`. |
@@ -70,7 +70,7 @@ no `backdrop-filter`.
 ## Failure
 
 `onFail(reason)` is called **at most once per attempt**, with the reason that came
-first. An attempt is a mount, or a change of `src` or `kind`; nothing else (a new
+first. An attempt is a mount, or a change of `src`, `videoId` or `kind`; nothing else (a new
 `onFail`, `stallSeconds`, `fit`, `poster`) starts one or restarts the video:
 
 | reason | when |
@@ -137,8 +137,9 @@ the other kinds, with the poster as the blurred fill.
 - **The poster stays until the picture is clean.** After each first start YouTube
   draws its own title bar, channel, "more videos" and share buttons for 3 to 4 s
   even with `controls: 0` (measured on a real video). The poster covers the player
-  for 4.5 s after the first start, so the viewer never sees them. A restart of the
-  loop is shown at once. This also means a YouTube slot shows its poster for the
+  for 4.5 s after the first start, so the viewer never sees them. After the video has
+  ended once, its restart is shown at once: on a clip shorter than 4.5 s YouTube may
+  still be drawing its title bar then. This also means a YouTube slot shows its poster for the
   first 5 or so seconds: pass a good one, or accept the thumbnail.
 - **The frame is 16:9.** It is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
@@ -146,7 +147,8 @@ the other kinds, with the poster as the blurred fill.
 - **A host's own `window.YT` and `onYouTubeIframeAPIReady` are kept.** The script is
   loaded once for every slot; if the host already loaded the API (or has its own
   script tag) no second one is added, and the host's ready callback is chained and
-  restored. A failed load removes its own tag, so the next attempt tries again.
+  restored. A load that fails, or dies half way (the second file YouTube's script adds never arrives), is cleaned up: its tags, a dead tag of the host's included, and the
+  loader's `YT.loading` mark are removed, so the next attempt asks YouTube again with no page reload. A `window.YT` that is ready, or a load of the host's that is still under way, is never touched.
 - Error 2, 5, 100, 101 and 150 each fire `onFail` once; the script not loading is
   `offline`; no progress is `stall`. A source change, an unmount or a failure
   destroys the player (no iframe, no sound, no polling is left), and a late event
@@ -167,8 +169,13 @@ The package calls these URLs, and a host with a Content-Security-Policy must all
 - **Ads and branding.** The package cannot turn them off. A monetised video can
   show ads, and YouTube branding (a logo, the watermark) may appear in the frame.
   Prefer videos the host owns, and know that a looping ad is YouTube's choice.
-- A device that blocks third-party frames, or a video whose owner disallows
-  embedding, fails as `embed-blocked`.
+- A video whose owner disallows embedding fails as `embed-blocked`. A device or a
+  CSP that blocks the scripts or the frame ends as `offline` (the player never
+  becomes ready), so a `frame-src` or `script-src` mistake looks like that.
+- **Privacy.** The player's frame is on the privacy-enhanced host, but the API script
+  comes from `www.youtube.com`, whose answer sets cookies (`YSC`,
+  `VISITOR_INFO1_LIVE`) on `.youtube.com`. A host with a consent rule must cover that
+  request.
 
 ### `parseYouTubeUrl(input)`
 
@@ -176,4 +183,5 @@ Returns the video id or `null`. Accepts `https` URLs on `youtube.com`,
 `www.youtube.com`, `m.youtube.com` (`/watch?v=<id>`, `/shorts/<id>`, `/embed/<id>`,
 `/live/<id>`) and `youtu.be/<id>`. Refuses a non-YouTube host, `http`, a URL with
 credentials or a port, a playlist-only URL, an id that is not 11 characters of
-`A-Z a-z 0-9 _ -`, `/embed/videoseries`, and anything that is not a string.
+`A-Z a-z 0-9 _ -`, `/embed/videoseries` and `/embed/live_stream` (a playlist and a
+channel's live, 11 characters each but no video), and anything that is not a string.
