@@ -14,6 +14,7 @@ import { styled, useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { highlightLabel, type MatchMode } from './Autocomplete.helpers';
+import { AUTOCOMPLETE_GAP_UNITS, AUTOCOMPLETE_SPINNER, GHOST_TEXT, MATCH_WEIGHT, SUGGESTION_LIST } from './Autocomplete.metrics';
 import type { SuggestionItemState, SuggestionType } from './Autocomplete.types';
 import type { AutocompleteCopy } from '../../../copy';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
@@ -22,7 +23,7 @@ import { rem, sxRem } from '../../../tokens/relative';
 const StyledPopper = styled(Popper)(({ theme }) => ({
   zIndex: theme.zIndex.tooltip,
   width: '100%',
-  maxHeight: rem(theme, 300),
+  maxHeight: rem(theme, SUGGESTION_LIST.maxHeight),
   overflow: 'auto',
   // Popper.js writes the computed position (and stamps `data-popper-placement`)
   // in a layout effect that can land AFTER the first paint. Until it does, the
@@ -36,7 +37,7 @@ const StyledPopper = styled(Popper)(({ theme }) => ({
 const InlineSuggestionDisplay = styled('div')(({ theme }) => ({
   position: 'absolute',
   pointerEvents: 'none',
-  left: rem(theme, 14), // Match TextField padding
+  left: rem(theme, GHOST_TEXT.left), // Match TextField padding
   top: '50%',
   transform: 'translateY(-50%)',
   fontSize: 'inherit',
@@ -53,14 +54,14 @@ const UserTextTwin = styled('span')({
 
 const GhostText = styled('span')(({ theme }) => ({
   color: theme.palette.text.secondary,
-  opacity: 0.6,
+  opacity: GHOST_TEXT.opacity,
 }));
 
 const ChipContainer = styled(Box)(({ theme }) => ({
   display: 'flex',
   flexWrap: 'wrap',
-  gap: theme.spacing(0.5),
-  marginBottom: theme.spacing(1),
+  gap: theme.spacing(AUTOCOMPLETE_GAP_UNITS.chips),
+  marginBottom: theme.spacing(AUTOCOMPLETE_GAP_UNITS.underChips),
 }));
 
 /** Leading icon for a typed suggestion (search vs. link); null for untyped items. */
@@ -130,7 +131,7 @@ export function AutocompleteInput(props: AutocompleteInputProps): React.JSX.Elem
         className={props.inputClassName}
         InputProps={{
           startAdornment: props.startAdornment,
-          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, 20)} /> : undefined,
+          endAdornment: props.isLoading ? <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER.field)} /> : undefined,
         }}
         inputProps={{
           role: 'combobox',
@@ -201,11 +202,11 @@ export function DefaultSuggestion<T>({
       sx={{
         display: 'flex',
         alignItems: 'center',
-        gap: 1,
+        gap: AUTOCOMPLETE_GAP_UNITS.row,
         width: '100%',
         // Bold every run the query matched, in any match mode but fuzzy — not
         // only a prefix, even under `startsWith` (not a yellow <mark> highlight).
-        '& mark': { backgroundColor: 'transparent', color: 'inherit', fontWeight: 700 },
+        '& mark': { backgroundColor: 'transparent', color: 'inherit', fontWeight: MATCH_WEIGHT },
       }}
     >
       {suggestionTypeIcon(getSuggestionType(item))}
@@ -234,8 +235,8 @@ export function LoadingRow({ label }: { label: string }): React.JSX.Element {
   const theme = useTheme();
   return (
     <ListItem>
-      <Box display="flex" alignItems="center" gap={1}>
-        <CircularProgress size={rem(theme, 16)} />
+      <Box display="flex" alignItems="center" gap={AUTOCOMPLETE_GAP_UNITS.row}>
+        <CircularProgress size={rem(theme, AUTOCOMPLETE_SPINNER.row)} />
         <Typography variant="body2" color="text.secondary">
           {label}
         </Typography>
@@ -318,13 +319,13 @@ export function SuggestionListBox<T>({
       disablePortal={!portal}
       modifiers={[SAME_WIDTH_MODIFIER]}
     >
-      <Paper elevation={8} className={listClassName} data-testid="suggestions-dropdown">
+      <Paper elevation={SUGGESTION_LIST.elevation} className={listClassName} data-testid="suggestions-dropdown">
         <List
           ref={listRef}
           role="listbox"
           id={listId}
           dense
-          sx={{ maxHeight: sxRem(300), overflow: 'auto' }}
+          sx={{ maxHeight: sxRem(SUGGESTION_LIST.maxHeight), overflow: 'auto' }}
           data-testid="suggestions-list"
         >
           {items.map((item, index) => (
