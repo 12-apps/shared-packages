@@ -1,16 +1,17 @@
 import { describe, expect, it } from "vitest";
 
-import type { MarketplaceAdapter, OutboundResult } from "../../core/adapter";
+import type { MarketplaceAdapter, MarketplaceHttpRequest, OutboundResult } from "../../core/adapter";
 import { pacedCall } from "../../core/call-pace";
 import { MARKETPLACE_FETCH_ORDER_JOB, type FetchOrderJobPayload } from "../../core/fetch-order";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { throughQueue, type Attempt } from "../../__tests__/waiting-queue";
-import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER, normalizeOpenDeliveryOrder } from "..";
+import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import type { NinetyNineFoodRequest } from "../client";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
 import { ninetyNineFoodStoreCall, ninetyNineFoodStoreToken } from "../token";
-import { SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent, specOrder } from "./fixtures";
+import { SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent } from "./fixtures";
 import { EXPIRED, REFRESHED, answer, openPlatform, store, tokenAnswer } from "./open-platform";
+import { orderAnswer, storeDelivery } from "./order-bodies";
 
 /**
  * FUT-7876 through 99Food's token limits: the token port names the time left
@@ -19,8 +20,8 @@ import { EXPIRED, REFRESHED, answer, openPlatform, store, tokenAnswer } from "./
  * the queue are fakes on one clock. [guard] marks a case that already held
  * before FUT-7876.
  *
- * The adapter's own order calls are still Open Delivery's, so `mounted` puts
- * the fetch and the confirm on the Open Platform call the token port serves.
+ * The fetch is the adapter's own. Its confirm is still Open Delivery's, so
+ * `mounted` puts that one on the Open Platform call the token port serves.
  */
 
 const SECOND = 1_000;
@@ -67,6 +68,10 @@ describe("the time the token port asks a job to wait", () => {
   });
 });
 
+/** The detail of the order asked for, for the connected shop. */
+const detail = (request: MarketplaceHttpRequest) =>
+  orderAnswer(storeDelivery({ order_id: new URL(request.url).searchParams.get("order_id"), shop: { app_shop_id: SPEC_MERCHANT_ID } }));
+
 /**
  * 99Food as FUT-6196 recorded it, on a clock: one `get` per 30 s, and a token
  * that lives {@link LIFE} once a refresh made it. The store starts with an
@@ -92,11 +97,12 @@ function limitedPlatform(clock: { ms: number }, failedRefreshes: number) {
   return scriptedHttp((request) => {
     if (request.url.endsWith("/authtoken/get")) return get();
     if (request.url.endsWith("/authtoken/refresh")) return refresh();
+    if (new URL(request.url).pathname === "/v1/order/order/detail") return detail(request);
     return answer(0, "ok");
   });
 }
 
-/** The 99Food adapter, its fetch and its confirm made as the store on the Open Platform. */
+/** The 99Food adapter, its confirm made as the store on the Open Platform. */
 function openPlatformAdapter(): MarketplaceAdapter {
   const call = async (ctx: Parameters<typeof ninetyNineFoodStoreCall>[0], request: NinetyNineFoodRequest): Promise<OutboundResult> => {
     const said = await ninetyNineFoodStoreCall(ctx, request);
@@ -105,12 +111,6 @@ function openPlatformAdapter(): MarketplaceAdapter {
   };
   return {
     ...createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
-    fetchOrder: async (ctx, { externalOrderId }) => {
-      const said = await call(ctx, { method: "GET", path: "/v1/order/order/detail", fields: { order_id: externalOrderId } });
-      if (said.kind !== "accepted") return said;
-      const order = normalizeOpenDeliveryOrder(specOrder(externalOrderId), { missingStreetNumber: "n/a" });
-      return order ? { kind: "order", order } : { kind: "refused", status: 0, message: "unreadable order" };
-    },
     confirm: (ctx, order) => call(ctx, { method: "POST", path: "/v1/order/order/confirm", fields: { order_id: order.externalOrderId } }),
   };
 }
