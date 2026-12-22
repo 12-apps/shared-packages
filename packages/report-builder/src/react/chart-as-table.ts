@@ -1,5 +1,4 @@
-import type { ChartSpec } from "@12-apps/ui/charts";
-
+import type { ReportChartSpec } from "../chart-spec";
 import type { ReportRender, ReportTableColumn } from "./reports-api";
 
 /**
@@ -22,7 +21,7 @@ import type { ReportRender, ReportTableColumn } from "./reports-api";
  * anyone can read precisely or pivot on. A table exists to be read precisely,
  * so a compact axis becomes a decimal column.
  */
-function columnFormat(chartSpec: ChartSpec): ReportTableColumn["format"] {
+function columnFormat(chartSpec: ReportChartSpec): ReportTableColumn["format"] {
   const charted = chartSpec.numberFormat;
   return charted === "brl" || charted === "percent" || charted === "integer"
     ? charted
@@ -44,7 +43,7 @@ export function chartColumnsOf(
   return render.tableColumns ?? chartTableColumns(render.chartSpec);
 }
 
-export function chartTableColumns(chartSpec: ChartSpec): ReportTableColumn[] {
+export function chartTableColumns(chartSpec: ReportChartSpec): ReportTableColumn[] {
   const format = columnFormat(chartSpec);
   return [
     {

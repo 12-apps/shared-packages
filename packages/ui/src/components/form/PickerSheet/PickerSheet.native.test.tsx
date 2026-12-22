@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PickerSheet, type PickerSheetProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { measureInWindowLate } from '../../../__tests__/device-host.native';
 
 type Props = Record<string, unknown>;
 const recorded: Props[] = [];
@@ -376,6 +377,7 @@ describe('PickerSheet on React Native: the search', () => {
 
   it('drops, on a device, the scroll of a row the cursor has left before it was measured', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    measureInWindowLate();
     show({ items: categories(6) });
     layRows();
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
