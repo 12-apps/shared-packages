@@ -34,6 +34,7 @@
   "navigation/Breadcrumbs": "src/components/navigation/Breadcrumbs/index.native.ts",
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
   "navigation/DropdownMenu": "src/components/navigation/DropdownMenu/index.native.ts",
+  "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",
   "data-display/Banner": "src/components/data-display/Banner/index.native.ts",
   "data-display/Stepper": "src/components/data-display/Stepper/index.native.ts",
@@ -65,5 +66,6 @@
   "layout/CardGrid": "src/components/layout/CardGrid/index.native.ts",
   "data-display/HeatMap": "src/components/data-display/HeatMap/index.native.ts",
   "data-display/StatCard": "src/components/data-display/StatCard/index.native.ts",
-  "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts"
+  "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts",
+  "form/SearchPalette": "src/components/form/SearchPalette/index.native.ts"
 }
