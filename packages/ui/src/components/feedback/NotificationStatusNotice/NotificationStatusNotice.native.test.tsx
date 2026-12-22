@@ -16,7 +16,6 @@ import { createUiTheme } from '../../../tokens/theme';
  * native Storybook; this covers what they do not (the look's numbers, the
  * root's `style`, the dark theme, an empty step list).
  */
-const theme = createUiTheme();
 const STEPS: readonly [string, string, string] = ['Abra as configurações do site.', 'Toque em Notificações.', 'Escolha Permitir.'];
 
 describe('NotificationStatusNotice (native)', () => {
@@ -46,6 +45,7 @@ describe('NotificationStatusNotice (native)', () => {
         <NotificationStatusNotice status="unavailable" title="d" dataTestId="unavailable" />
       </>,
     );
+    const theme = createUiTheme();
     const surface = (variant: 'success' | 'warning' | 'info') =>
       alertLook(theme, { variant, color: undefined, glow: false, pulse: false }).root.backgroundColor;
     expect(screen.getByTestId('enabled').style.backgroundColor).toBe(toRgb(surface('success')));
@@ -75,22 +75,24 @@ describe('NotificationStatusNotice (native)', () => {
   it('edges the action in the status hue, as the web does a button inside an Alert', () => {
     render(<NotificationStatusNotice status="disabled" title="x" enableLabel="Ligar" onEnable={vi.fn()} />);
     const action = screen.getByTestId('notification-status-notice-enable');
+    const theme = createUiTheme();
     const main = alertLook(theme, { variant: 'warning', color: undefined, glow: false, pulse: false }).palette.main;
     expect(action.style.borderTopWidth).toBe('1px');
     expect(action.style.borderTopColor).toBe(toRgb(alpha(main, MESSAGE_BUTTON.borderAlpha)));
     expect(action.style.marginTop).toBe(`${theme.spacing(MESSAGE_BUTTON.marginTopUnits)}px`);
-    // Capped at the message's width, so a long label wraps as the web's does.
+    // Capped at the message's width: a long label ends in an ellipsis there.
     expect(action.style.maxWidth).toBe('100%');
   });
 
-  it('keeps the steps behind a disclosure that says whether it is open, and lists them in order', () => {
+  it('keeps the steps behind a disclosure that says whether it is open, and lists them in order', async () => {
     render(<NotificationStatusNotice status="blocked" title="Bloqueadas." stepsToggleLabel="Habilitar novamente" steps={STEPS} />);
     const toggle = screen.getByTestId('notification-status-notice-steps-toggle');
     const list = screen.getByTestId('notification-status-notice-steps');
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveAttribute('aria-controls', list.id);
-    expect(list).not.toBeVisible();
+    expect(list).toBeInTheDocument();
+    expect(list).toHaveStyle({ display: 'none' });
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
@@ -103,7 +105,7 @@ describe('NotificationStatusNotice (native)', () => {
 
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(list).not.toBeVisible();
+    await waitFor(() => expect(list).not.toBeVisible());
   });
 
   it('starts open when asked, and draws an empty list for no steps', () => {
