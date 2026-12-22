@@ -20,7 +20,7 @@ export const ICON_SIZES: Record<SizeValue, number> = {
  * exports by default, and what `<Icon glyph={…} />` draws on both renderers.
  */
 export interface IconGlyph {
-  /** The MUI name, without `Icon`: `LockOpenOutlined`. */
+  /** The MUI name, without `Icon`: `LockOpenOutlined`. One exception: `ForkKnife`, whose MUI name the vocabulary gate refuses. */
   readonly name: string;
   /** The `d` of every path, in a 0 0 24 24 viewBox. */
   readonly paths: readonly string[];
