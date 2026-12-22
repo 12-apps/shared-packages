@@ -2,7 +2,7 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- There is no portal: `ToastContainer` is drawn in the view it is written in, so write it once in the screen's root view, beside the `ScrollView` and outside any `SafeAreaView` (it pads the insets itself; with no `SafeAreaProvider` they are 0).
+- The toasts do not go through the native `Portal`: `ToastContainer` is drawn in the view it is written in, so write it once in the screen's root view, beside the `ScrollView` and outside any `SafeAreaView` (it pads the insets itself; with no `SafeAreaProvider` they are 0).
 - On Android the toasts' layer has elevation 24, so a bottom bar or a floating button in the same view is drawn under it; a sibling with a higher elevation still covers it. Read in React Native's source and tested on the style, not seen on a device.
 - At the bottom the toasts rise over the keyboard wherever the root view starts, a header above it included. The rise was driven in a browser with a simulated keyboard, not seen on a device; an Android host drawn edge-to-edge with React Native's `edgeToEdgeEnabled` off may fall short by the status bar's height.
 - A native `Dialog` is a React Native `Modal`, a window of its own: it covers a toast raised under it.
