@@ -757,6 +757,10 @@
       "default": "./dist/navigation/AppHeader.js"
     },
     "./navigation/Breadcrumbs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Breadcrumbs/index.native.d.ts",
+        "default": "./dist/native/navigation/Breadcrumbs.js"
+      },
       "types": "./dist/types/components/navigation/Breadcrumbs/index.d.ts",
       "default": "./dist/navigation/Breadcrumbs.js"
     },
