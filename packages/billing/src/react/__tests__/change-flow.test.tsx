@@ -119,10 +119,11 @@ describe("to the month from a year paid by Pix", () => {
     open();
     fireEvent.click(screen.getByTestId("billing-confirm-change"));
     expect(screen.getByTestId("billing-card-panel")).toBeDefined();
+    // The dialog leaves: it would cover the card form.
+    await gone("billing-change-dialog");
     expect(props.onScheduleChange).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("save card"));
     expect(props.onScheduleChange).toHaveBeenCalledWith({ kind: "PLAN", plan: "max", interval: "MONTH" });
-    await gone("billing-change-dialog");
   });
 
   it("marks nothing when the card form is closed", async () => {

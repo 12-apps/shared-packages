@@ -109,8 +109,10 @@ function ReadyView({
           pending={schedule.pending}
           onClose={() => setChanging(false)}
           onConfirm={(target) => {
-            if (needsCard(account, target)) setCardStep({ kind: "before-change", target });
-            else void commit(target);
+            if (!needsCard(account, target)) return void commit(target);
+            // The card panel takes the dialog's place: a panel opens under a modal dialog.
+            setChanging(false);
+            setCardStep({ kind: "before-change", target });
           }}
         />
       ) : null}
