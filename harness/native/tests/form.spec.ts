@@ -62,8 +62,10 @@ test.describe('the form components of the native build', () => {
   test('a Form label names its Input and focuses it, across two entries of the tarball', async ({ page }) => {
     await openGallery(page);
     await page.getByTestId('form-name-field-label').click();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(page.getByTestId('form-name-input')).toBeFocused();
     await page.getByTestId('form-cep-label').click();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(page.getByTestId('form-cep-input')).toBeFocused();
     await expect(page.getByRole('textbox', { name: 'CEP' })).toHaveAttribute('aria-describedby', 'form-cep-status');
     await expect(page.getByTestId('form-name-field-message')).toHaveCSS('color', DANGER);

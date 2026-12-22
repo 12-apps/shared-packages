@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -97,7 +97,7 @@ describe('FormField (native)', () => {
 
   it('draws the error in place of the helper, in the error ink, on the label too', () => {
     render(<FormField name="n" label="Nome" error="Informe o nome" helperText="Como na comanda" dataTestId="f"><Input id="n" /></FormField>);
-    expect(screen.queryByText('Como na comanda')).toBeNull();
+    expect(screen.queryAllByText('Como na comanda')).toHaveLength(0);
     expect(screen.getByTestId('f-message')).toHaveTextContent('Informe o nome');
     expect(screen.getByTestId('f-message').style.color).toBe(drawn(errorTextInk(theme)));
     expect(screen.getByTestId('f-label').style.color).toBe(drawn(errorTextInk(theme)));
@@ -111,24 +111,24 @@ describe('FormField (native)', () => {
 
   it('draws no label and no message it was not given', () => {
     render(<FormField name="n" dataTestId="f"><Input id="n" /></FormField>);
-    expect(screen.queryByTestId('f-label')).toBeNull();
-    expect(screen.queryByTestId('f-message')).toBeNull();
+    expect(screen.queryAllByTestId('f-label')).toHaveLength(0);
+    expect(screen.queryAllByTestId('f-message')).toHaveLength(0);
   });
 
-  it('focuses the field its label names, and names it', () => {
+  it('focuses the field its label names, and names it', async () => {
     render(<FormField name="n" label="Nome" required dataTestId="f"><Input id="n" /></FormField>);
     expect(screen.getByRole('textbox', { name: 'Nome' })).toBe(screen.getByTestId('input'));
     fireEvent.click(screen.getByTestId('f-label'));
-    expect(screen.getByTestId('input')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('input')).toHaveFocus());
   });
 
-  it('reaches a NumberField too, which draws an Input', () => {
+  it('reaches a NumberField too, which draws an Input', async () => {
     render(<FormField name="n" label="Quantidade" dataTestId="f"><NumberField id="n" value={2} onChange={vi.fn()} /></FormField>);
     fireEvent.click(screen.getByTestId('f-label'));
-    expect(screen.getByRole('spinbutton', { name: 'Quantidade' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('spinbutton', { name: 'Quantidade' })).toHaveFocus());
   });
 
-  it('leaves a field with another id, a disabled one and a loading one alone', () => {
+  it('leaves a field with another id, a disabled one and a loading one alone', async () => {
     const field = (props: React.ComponentProps<typeof Input>): React.JSX.Element => (
       <FormField name="n" label="Nome" dataTestId="f"><Input {...props} /></FormField>
     );
@@ -136,7 +136,7 @@ describe('FormField (native)', () => {
     for (const props of [{ id: 'other' }, { id: 'n', disabled: true }, { id: 'n', loading: true }]) {
       rerender(field(props));
       fireEvent.click(screen.getByTestId('f-label'));
-      expect(screen.getByTestId('input')).not.toHaveFocus();
+      await waitFor(() => expect(document.body).toHaveFocus());
     }
   });
 });
@@ -164,7 +164,7 @@ describe('FormLabel (native)', () => {
 });
 
 describe('FormControl and FormMessage (native)', () => {
-  it('joins a label, a field and its message on its own', () => {
+  it('joins a label, a field and its message on its own', async () => {
     render(
       <FormControl dataTestId="c">
         <FormLabel htmlFor="cep">CEP</FormLabel>
@@ -173,7 +173,7 @@ describe('FormControl and FormMessage (native)', () => {
       </FormControl>,
     );
     fireEvent.click(screen.getByText('CEP'));
-    expect(screen.getByTestId('input')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('input')).toHaveFocus());
     expect(fieldProps.last.accessibilityHint).toBe('CEP inválido');
     expect(screen.getByTestId('m')).toHaveAttribute('id', 'cep-status');
     expect(screen.getByTestId('input')).toHaveAttribute('aria-describedby', 'cep-status');
