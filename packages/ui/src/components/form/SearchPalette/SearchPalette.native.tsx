@@ -14,9 +14,11 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
  * (`SearchPalette.state`).
  *
  * It is a panel, not an overlay. The host that opens it places it above the
- * keyboard and answers the hardware back button; this calls `onClose` only for
- * the Escape of an attached keyboard. The soft keyboard's submit key does what
- * Enter does on the web.
+ * keyboard, answers the hardware back button and closes it. On a device the
+ * soft keyboard's submit key selects the first result, or submits all when
+ * there are none. The arrows and Escape (`onClose`) work only under
+ * react-native-web: a device reports neither key to a text input, an attached
+ * keyboard's included.
  */
 export function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Element {
   const theme = useUiTheme();

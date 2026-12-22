@@ -77,7 +77,7 @@ export interface SearchPaletteBaseProps<T> {
   autoFocus?: boolean;
   placeholder: string;
   inputAriaLabel?: string;
-  /** Esc handler (host closes the overlay). */
+  /** Esc handler (host closes the overlay). A device reports no Esc: on React Native it runs only in a browser. */
   onClose?: () => void;
 
   /** Test id for the outer card (default `search-palette`). */

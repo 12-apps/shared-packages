@@ -72,6 +72,8 @@ import { SearchPalette } from '@12-apps/ui/form/SearchPalette';
 
 The same import renders on React Native, with the same props except
 `submitKeyLabel` (a key of a physical keyboard) and `className` (pass `style`).
-The soft keyboard's submit key does what Enter does. The palette is a panel: the
-host that opens it answers the hardware back button and keeps it above the
-keyboard. The differences are listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+On a device, of the keys above, only Enter has a counterpart: the soft keyboard's
+submit key, which selects the first result, or submits all when there are none.
+The arrows and Esc work only under react-native-web, so `onClose` never runs on a
+device. The palette is a panel: the host that opens it closes it, answers the
+hardware back button and keeps it above the keyboard. The differences are listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).

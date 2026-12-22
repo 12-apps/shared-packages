@@ -2,11 +2,11 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- It is a panel, not an overlay, and has no back handler: the host that opens it answers the hardware back button. `onClose` runs only for the Escape of an attached keyboard.
+- It is a panel, not an overlay, and has no back handler: the host that opens it answers the hardware back button. `onClose` never runs on a device, so the host also closes the panel; it runs for Escape only under react-native-web.
 - The host also keeps the panel above the soft keyboard, by giving it a parent with a height: the field and the chips stay put and the results scroll in what is left.
-- The soft keyboard's submit key does what Enter does on the web: it selects the active row, or submits all from the footer, and the keyboard stays up.
+- The soft keyboard's submit key does what Enter does on the web, and the keyboard stays up. On a device the first row is the active one, so it selects the first result, or submits all when there are none.
 - The ghost text is drawn and cannot be accepted: a soft keyboard has no Tab or arrow key. Tapping its row selects it instead.
-- There is no hover highlight. The active row starts at the first and moves with the arrows of an attached keyboard; a pressed row shows a wash.
+- There is no hover highlight; a pressed row shows a wash. The arrows move the active row only under react-native-web: a device reports no arrow key to a text input, an attached keyboard's included, so there the first row stays active.
 - `submitKeyLabel` is absent from the native types, and the footer draws no key hint or return glyph: it names a key of a physical keyboard.
 - `className` is web-only; the native card takes `style`.
 - The placeholder and the ghost text are drawn in `text.secondary` at full strength. The web fades them to 0.42 and 0.6, under the 4.5:1 a text needs.
