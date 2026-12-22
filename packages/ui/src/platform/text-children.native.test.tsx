@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
-import { plainText, renderTextChildren } from './text-children';
+import { plainText, renderTextChildren, textContent } from './text-children';
 
 const style = { fontSize: 16 } as const;
 
@@ -151,6 +151,24 @@ describe('renderTextChildren', () => {
     render(<Host lines={1}>Salvar alterações</Host>);
     // react-native-web renders numberOfLines as a line clamp.
     expect(screen.getByTestId('host').firstElementChild).toHaveTextContent('Salvar alterações');
+  });
+});
+
+describe('textContent', () => {
+  it('reads the words through elements and fragments, and nothing else', () => {
+    expect(
+      textContent(
+        <>
+          CEP {3}
+          <View>
+            <Host>, no recibo</Host>
+          </View>
+          {null}
+          {false}
+        </>,
+      ),
+    ).toBe('CEP 3, no recibo');
+    expect(textContent(undefined)).toBe('');
   });
 });
 

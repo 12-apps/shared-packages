@@ -5,6 +5,7 @@ import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -117,3 +118,6 @@ export function Link({
     </RNText>
   );
 }
+
+// The web's text link is an inline box: one round a `Card` breaks the line as the `Card` does.
+(Link as InlineLevel).inlineLevel = ({ appearance, children }) => appearance === 'button' || byWhatItHolds({ children });
