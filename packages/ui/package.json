@@ -322,6 +322,10 @@
       "default": "./dist/data-display/MapPreview.js"
     },
     "./data-display/Popover": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Popover/index.native.d.ts",
+        "default": "./dist/native/data-display/Popover.js"
+      },
       "types": "./dist/types/components/data-display/Popover/index.d.ts",
       "default": "./dist/data-display/Popover.js"
     },

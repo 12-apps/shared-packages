@@ -78,6 +78,8 @@ const PopoverTestWrapper = ({
 
 // 1. Basic Interaction Tests
 export const BasicInteraction: Story = {
+  // Queries MUI's `.MuiPaper-root` and `.MuiBackdrop-root`; `Popover.native.test.tsx` closes the native one by its backdrop.
+  tags: ['native-skip'],
   render: () => (
     <>
       <PopoverTestWrapper>
@@ -144,6 +146,8 @@ export const BasicInteraction: Story = {
 
 // 2. Form Interaction Tests
 export const FormInteraction: Story = {
+  // Its content is MUI's `ListItem` as a DOM `button`, opened from a MUI `Button` a native anchor cannot measure.
+  tags: ['native-skip'],
   render: () => {
     const [clickedItem, setClickedItem] = React.useState('');
     return (
@@ -241,6 +245,8 @@ export const FormInteraction: Story = {
 
 // 3. Keyboard Navigation Tests
 export const KeyboardNavigation: Story = {
+  // Asserts DOM `tabIndex` and focus returning to the trigger, which a device has no keyboard for.
+  tags: ['native-skip'],
   render: () => (
     <>
       <PopoverTestWrapper>
@@ -333,6 +339,8 @@ export const KeyboardNavigation: Story = {
 
 // 4. Screen Reader Tests
 export const ScreenReader: Story = {
+  // Asserts `aria-describedby`, `aria-labelledby` and DOM ids, which React Native does not have.
+  tags: ['native-skip'],
   render: () => (
     <>
       <PopoverTestWrapper>
@@ -423,6 +431,8 @@ export const ScreenReader: Story = {
 
 // 5. Focus Management Tests
 export const FocusManagement: Story = {
+  // Asserts DOM focus: autofocus, Tab and the return to the trigger, which a device has no keyboard for.
+  tags: ['native-skip'],
   render: () => (
     <>
       <div>
@@ -509,6 +519,8 @@ export const FocusManagement: Story = {
 
 // 6. Responsive Design Tests
 export const ResponsiveDesign: Story = {
+  // Reads `.MuiPaper-root` and `MuiButton-fullWidth`; `Popover.native.stories.tsx` measures the native cap.
+  tags: ['native-skip'],
   globals: { viewport: { value: 'xxs', isRotated: false } },
   render: () => (
     <>
@@ -577,6 +589,8 @@ export const ResponsiveDesign: Story = {
 
 // 7. Theme Variations Tests
 export const ThemeVariations: Story = {
+  // Reads the computed style of `.MuiPaper-root`, `backdrop-filter` included.
+  tags: ['native-skip'],
   render: () => (
     <>
       <Stack spacing={2} direction="row">
@@ -682,6 +696,8 @@ export const ThemeVariations: Story = {
 
 // 8. Visual States Tests
 export const VisualStates: Story = {
+  // Asserts `glow` and `pulse`, CSS effects only the web build has.
+  tags: ['native-skip'],
   render: () => (
     <>
       <Stack spacing={2} direction="row">
@@ -816,6 +832,8 @@ const PerformanceTestComponent = () => {
 };
 
 export const Performance: Story = {
+  // Opens from a MUI `Button` a native anchor cannot measure, and counts renders of DOM nodes.
+  tags: ['native-skip'],
   render: () => <PerformanceTestComponent />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -895,6 +913,8 @@ export const Performance: Story = {
 
 // 10. Edge Cases Tests
 export const EdgeCases: Story = {
+  // Reads the computed style of `.MuiPaper-root`; `Popover.native.test.tsx` pins the native caps.
+  tags: ['native-skip'],
   render: () => (
     <>
       <Stack spacing={2}>
@@ -1088,6 +1108,8 @@ const IntegrationTestComponent = () => {
 };
 
 export const Integration: Story = {
+  // Opens from a MUI `Button` a native anchor cannot measure, over MUI `ListItem` options.
+  tags: ['native-skip'],
   render: () => <IntegrationTestComponent />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
