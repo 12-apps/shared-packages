@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   isLegalVideoKeyPrefix,
-  isLegalVideoScope,
   mintVideoKeys,
   parseVideoKey,
   parseVideoKeyInScope,
   posterKeyOf,
+  stagingKeyOf,
 } from '../keys';
 
 const UUID = '0b6c1f9e-3d2a-4c5b-8e7f-9a0b1c2d3e4f';
@@ -76,12 +76,24 @@ describe('posterKeyOf', () => {
   });
 });
 
+describe('stagingKeyOf', () => {
+  it("sits beside the video, and no parser takes it for one of the video's keys", () => {
+    const { videoKey, posterKey } = mintVideoKeys({ prefix: 'videos', scope: 's', uuid: UUID });
+    const staging = stagingKeyOf(videoKey, 'videos');
+    expect(staging).toBe(`videos/s/${UUID}/original`);
+    expect(parseVideoKey(staging ?? '', 'videos')).toBeNull();
+    expect(stagingKeyOf(posterKey, 'videos')).toBeNull();
+  });
+});
+
 describe('segment rules', () => {
   it('match the storage grammar: no dot, slash or space inside a segment', () => {
-    expect(isLegalVideoScope('tenant_1-x')).toBe(true);
-    expect(isLegalVideoScope('a'.repeat(65))).toBe(false);
-    expect(isLegalVideoScope('a.b')).toBe(false);
-    expect(isLegalVideoScope('')).toBe(false);
+    const keyOf = (scope: string): string => `videos/${scope}/${UUID}/video.mp4`;
+    expect(parseVideoKey(keyOf('tenant_1-x'), 'videos')?.scope).toBe('tenant_1-x');
+    for (const scope of ['a'.repeat(65), 'a.b', 'a b', '']) {
+      expect(parseVideoKey(keyOf(scope), 'videos')).toBeNull();
+      expect(() => mintVideoKeys({ prefix: 'videos', scope })).toThrow(/scope/);
+    }
     expect(isLegalVideoKeyPrefix('media/videos')).toBe(true);
     expect(isLegalVideoKeyPrefix('media//videos')).toBe(false);
     expect(isLegalVideoKeyPrefix('videos/')).toBe(false);

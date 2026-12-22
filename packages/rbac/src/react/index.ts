@@ -50,6 +50,7 @@ export {
   type RbacResult,
   type RbacTransport,
 } from './transport';
+export type { InviteAlternative, TeamInviteOptions } from './team-invite-dialog';
 export type { RefusalAction } from './team-screen-parts';
 export {
   createRbacLabels,
@@ -62,17 +63,14 @@ export { RoleForm, type RoleFormParts, type RoleFormProps, type RoleFormValue } 
 export {
   TeamInviteForm,
   type InviteFormValues,
+  type InviteRoleSelect,
   type InviteSelection,
 } from './team-invite-form';
 
 // The screens themselves, for a host routing them rather than taking the
 // package's tabs. Each is a plain component over the props `createWebRbac`
 // already resolves — the factory is the convenience, not the only door.
-export {
-  RolesScreen,
-  type RolesBulkSlotProps,
-  type RolesScreenProps,
-} from './roles-screen';
+export { RolesScreen, type RolesBulkSlotProps, type RolesScreenProps } from './roles-screen';
 export { TeamScreen, type TeamScreenProps } from './team-screen';
 export { MemberScreen, type MemberScreenProps } from './member-screen';
 export {

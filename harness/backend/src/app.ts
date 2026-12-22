@@ -33,6 +33,9 @@
  *    `:tenantSlug`: an upload is scoped by the ACTOR the host resolves, never by
  *    a path segment a caller can choose, and the serve route answers a public
  *    `<img>` that carries no tenant at all;
+ *  - `/api/uploads/video/**` is @12-apps/video-upload's (FUT-7762), scoped by the
+ *    actor for the same reason; its rows, queue and encoder are in-memory ports
+ *    (video-upload-host.ts);
  *  - `/api/admin/:tenantSlug/realtime` and `/api/account/realtime` are
  *    @12-apps/realtime's (12-16), adopted through the wiring consumer; the host
  *    keeps only its seams (realtime-host.ts) and the outbox's db adapter
@@ -193,6 +196,7 @@ function mountReset(app: Hono, pg: PGlite, hosts: Hosts): void {
     await reseedChat(pg, hosts.chat);
     await reseedFiscal(pg, hosts.fiscal);
     await hosts.storage.reset();
+    await hosts.videoUpload.reset();
     hosts.entitlements.reset();
     hosts.appShell.reset();
     setOsrmDown(false);
@@ -329,6 +333,7 @@ export async function createHarnessBackend(): Promise<HarnessBackend> {
       // severed after its driver is gone throws into the sink rather than closing cleanly.
       await hosts.realtime.events.stop();
       hosts.storage.close();
+      hosts.videoUpload.close();
       await pg.close();
     },
   };

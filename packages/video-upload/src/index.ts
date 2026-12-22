@@ -30,11 +30,11 @@ export { VideoUploadConfigError, defineVideoLimits, type VideoLimits } from './l
 
 export {
   isLegalVideoKeyPrefix,
-  isLegalVideoScope,
   mintVideoKeys,
   parseVideoKey,
   parseVideoKeyInScope,
   posterKeyOf,
+  stagingKeyOf,
   type MintVideoKeyInput,
   type MintedVideoKeys,
   type VideoKey,
@@ -44,14 +44,18 @@ export {
 export {
   VIDEO_STATUSES,
   uploadAcceptedSchema,
+  uploadFromUrlSchema,
   videoKeySchema,
   videoStateSchema,
   videoStatusReadSchema,
   type UploadAccepted,
+  type UploadFromUrl,
   type VideoState,
   type VideoStatus,
   type VideoStatusRead,
 } from './lifecycle';
+
+export { VIDEO_UPLOAD_PATHS, videoStatusPath } from './paths';
 
 export {
   VIDEO_FAILURE_REASONS,
@@ -59,7 +63,6 @@ export {
   VIDEO_UPLOAD_PROBLEM_STATUS,
   VideoUploadProblemError,
   isVideoUploadProblem,
-  megabytesOf,
   type VideoFailureReason,
   type VideoUploadMessageContext,
   type VideoUploadMessagePack,

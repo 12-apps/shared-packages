@@ -7,7 +7,7 @@ import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR } from "../pt-BR";
 import { normalizeOpenDeliveryEvent, normalizeOpenDeliveryOrder, verifyOpenDeliverySignature } from "../normalize";
-import { API_BASE, PORTAL, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specDeliveryAddress, specEvent, specOrder } from "./fixtures";
+import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, specDeliveryAddress, specEvent, specOrder } from "./fixtures";
 
 /**
  * The 99Food adapter on Open Delivery v1.7.1, read against the spec's own
@@ -26,7 +26,7 @@ const normalizeOrder = (order: unknown) =>
   normalizeOpenDeliveryOrder(order, { missingStreetNumber: NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR.missingStreetNumber });
 
 const adapter = () =>
-  createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE, portalUrl: PORTAL });
+  createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US });
 
 describe("verifyOpenDeliverySignature (X-App-Signature: lowercase hex HMAC-SHA256 keyed by the client secret)", () => {
   const body = JSON.stringify(specEvent("CREATED"));
@@ -252,11 +252,15 @@ function context(answer: (request: MarketplaceHttpRequest) => MarketplaceHttpRes
 }
 
 /** The sandbox URL of the spec order's resource. */
-const orderUrl = (action: string): string => `${API_BASE.SANDBOX}/v1/orders/${SPEC_ORDER_ID}/${action}`;
+const orderUrl = (action: string): string => `${API_BASE}/v1/orders/${SPEC_ORDER_ID}/${action}`;
 const TOKEN = { status: 200, body: JSON.stringify({ access_token: "tok", token_type: "bearer", expires_in: 3600 }) };
 const ref = { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345", hostOrderCode: "order-1", placedAt: new Date("2026-11-13T11:00:00.000Z") };
 
 describe("the 99Food adapter", () => {
+  it("offers no catalogue: 99Food never reads a menu we serve", () => {
+    expect(adapter().catalogue).toBeUndefined();
+  });
+
   it("[P1] states its capabilities and serves Open Delivery's eleven merchant reasons, offline", () => {
     const subject = adapter();
     expect(subject.provider).toBe("NINETY_NINE_FOOD");
@@ -274,27 +278,14 @@ describe("the 99Food adapter", () => {
     expect(subject.cancellationReasons().filter((reason) => reason.itemUnavailable).map((r) => r.code)).toEqual([
       "UNAVAILABLE_ITEM",
     ]);
-    expect(subject.appLink({ externalOrderId: SPEC_ORDER_ID, externalDisplayId: null })).toBe(PORTAL);
+    expect(subject.appLink({ externalOrderId: SPEC_ORDER_ID, externalDisplayId: null })).toBe("https://merchant.99app.com/pt-BR/manager");
   });
 
   it("labels every reason in both packs", () => {
     for (const pack of [NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR, NINETY_NINE_FOOD_ADAPTER_COPY_EN_US]) {
-      const subject = createNinetyNineFoodAdapter({ copy: pack, apiBaseUrl: API_BASE, portalUrl: PORTAL });
+      const subject = createNinetyNineFoodAdapter({ copy: pack });
       for (const reason of subject.cancellationReasons()) expect(reason.label.trim()).not.toBe("");
     }
-  });
-
-  it("refuses a base URL or portal that is not https, at construction", () => {
-    expect(() =>
-      createNinetyNineFoodAdapter({
-        copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US,
-        apiBaseUrl: { ...API_BASE, PRODUCTION: "http://od.example.test" },
-        portalUrl: PORTAL,
-      }),
-    ).toThrow(/PRODUCTION must be https/);
-    expect(() =>
-      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE, portalUrl: "nope" }),
-    ).toThrow(/portalUrl is not a URL/);
   });
 
   it("fetches an order with a client_credentials token, form-encoded, and keeps the token for the next call", async () => {
@@ -306,9 +297,9 @@ describe("the 99Food adapter", () => {
 
     expect(first).toMatchObject({ kind: "order", order: { externalOrderId: SPEC_ORDER_ID, totalCents: 3550 } });
     expect(requests.map((r) => `${r.method} ${r.url}`)).toEqual([
-      "POST https://sandbox.od.example.test/oauth/token",
-      `GET https://sandbox.od.example.test/v1/orders/${SPEC_ORDER_ID}`,
-      `GET https://sandbox.od.example.test/v1/orders/${SPEC_ORDER_ID}`,
+      `POST ${API_BASE}/oauth/token`,
+      `GET ${API_BASE}/v1/orders/${SPEC_ORDER_ID}`,
+      `GET ${API_BASE}/v1/orders/${SPEC_ORDER_ID}`,
     ]);
     expect(Object.fromEntries(new URLSearchParams(requests[0]?.body))).toEqual({
       client_id: "app-id",
@@ -402,9 +393,9 @@ describe("the 99Food adapter", () => {
     }
   });
 
-  it("uses the PRODUCTION base for a production connection", async () => {
+  it("uses the one base for a production connection too: the credentials say which app it is", async () => {
     const { ctx, requests } = context((request) => (request.url.endsWith("/oauth/token") ? TOKEN : { status: 202, body: "" }));
     await adapter().confirm({ ...ctx, environment: "PRODUCTION" }, ref, { preparationMinutes: null });
-    expect(requests.every((request) => request.url.startsWith("https://od.example.test/"))).toBe(true);
+    expect(requests.every((request) => request.url.startsWith(`${API_BASE}/`))).toBe(true);
   });
 });

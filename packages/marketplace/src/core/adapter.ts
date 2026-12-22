@@ -225,6 +225,12 @@ export interface AdapterCallContext {
    * a call that has none.
    */
   merchantId?: string;
+  /**
+   * OPTIONAL (FUT-7704). The marketplace says the store no longer authorizes
+   * us, on whatever call: the connection reads FAILED, so the store links it
+   * again. Judges only the credentials this call was made with. Never throws.
+   */
+  connectionRefused?: () => Promise<void>;
 }
 
 /** One outbound call's answer, in the three shapes the engine acts on. */

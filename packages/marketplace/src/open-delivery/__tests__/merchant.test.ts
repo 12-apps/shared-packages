@@ -3,16 +3,13 @@ import { describe, expect, it } from "vitest";
 import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core/adapter";
 import { stableUuid } from "../../core/catalogue-ids";
 import type { CatalogueCallContext, CatalogueMenuEntry } from "../../core/catalogue-port";
-import { createNinetyNineFoodAdapter } from "..";
-import { openDeliveryMenuDocument } from "../catalogue";
-import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
-import { API_BASE, PORTAL } from "./fixtures";
+import type { OpenDeliveryDialect } from "../client";
+import { openDeliveryMenuDocument, openDeliveryMerchantUpdate } from "../merchant";
 
 /**
- * 99Food's catalogue is PULL, on Open Delivery v1.7.1 (FUT-4768): the host
- * serves the `Merchant` document 99Food reads, and the adapter builds its
- * menu part (`menus`, `categories`, `items`, `itemOffers`, the price on the
- * offer) and tells 99Food it changed (`POST /v1/merchantUpdate`, no body).
+ * The merchant half of Open Delivery that an adapter shares (FUT-4768): the
+ * menu part of the `Merchant` document the host serves, and the update that
+ * makes the marketplace read it again (Keeta's catalogue is built on both).
  */
 
 const entry = (productId: string, categoryName: string, priceCents: number): CatalogueMenuEntry => ({
@@ -27,9 +24,16 @@ const entry = (productId: string, categoryName: string, priceCents: number): Cat
   storedImage: null,
 });
 
-const adapter = createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE, portalUrl: PORTAL });
+const BASE = "https://od.example.test";
+const DIALECT: OpenDeliveryDialect = {
+  provider: "OTHER",
+  name: "Other",
+  bases: { SANDBOX: BASE, PRODUCTION: BASE },
+  tokenGrant: () => ({ contentType: "application/json", body: "{}" }),
+  serialize: (body) => JSON.stringify(body),
+};
 
-describe("99Food catalogue, the menu document", () => {
+describe("the menu document", () => {
   it("lists every published item under its category, its price on the offer", () => {
     const document = openDeliveryMenuDocument({
       externalMerchantId: "m-1",
@@ -67,13 +71,9 @@ describe("99Food catalogue, the menu document", () => {
       price: { value: 31, originalValue: 31, currency: "XTS" },
     });
   });
-
-  it("is the adapter's pull capability", () => {
-    expect(adapter.catalogue?.mode).toBe("pull");
-  });
 });
 
-describe("99Food catalogue, telling it the menu changed", () => {
+describe("telling the marketplace the menu changed", () => {
   function context(answer: MarketplaceHttpResponse) {
     const recorded: MarketplaceHttpRequest[] = [];
     const ctx: CatalogueCallContext = {
@@ -95,21 +95,17 @@ describe("99Food catalogue, telling it the menu changed", () => {
     return { ctx, requests: recorded };
   }
 
-  it("POSTs merchantUpdate with no body, naming the merchant; 204 is done", async () => {
-    if (adapter.catalogue?.mode !== "pull") throw new Error("expected a pull catalogue");
+  const update = { path: "/v1/merchantUpdate" };
+
+  it("POSTs merchantUpdate with no body; 204 is done", async () => {
     const { ctx, requests } = context({ status: 204, body: "" });
 
-    expect(await adapter.catalogue.notifyMenuChanged(ctx)).toEqual({ kind: "accepted" });
-    const notify = requests.at(-1);
-    expect(notify?.method).toBe("POST");
-    expect(notify?.url).toBe(`${API_BASE.SANDBOX}/v1/merchantUpdate`);
-    expect(notify?.headers).toEqual({ Authorization: "Bearer tok", "X-App-MerchantId": "m-1" });
-    expect(notify?.body).toBeUndefined();
+    expect(await openDeliveryMerchantUpdate(ctx, DIALECT, update)).toEqual({ kind: "accepted" });
+    expect(requests.at(-1)).toEqual({ method: "POST", url: `${BASE}/v1/merchantUpdate`, headers: { Authorization: "Bearer tok" } });
   });
 
   it("answers a 503 as a retry and a 404 as a refusal", async () => {
-    if (adapter.catalogue?.mode !== "pull") throw new Error("expected a pull catalogue");
-    expect((await adapter.catalogue.notifyMenuChanged(context({ status: 503, body: "" }).ctx)).kind).toBe("retry");
-    expect((await adapter.catalogue.notifyMenuChanged(context({ status: 404, body: "no merchant" }).ctx)).kind).toBe("refused");
+    expect((await openDeliveryMerchantUpdate(context({ status: 503, body: "" }).ctx, DIALECT, update)).kind).toBe("retry");
+    expect((await openDeliveryMerchantUpdate(context({ status: 404, body: "no merchant" }).ctx, DIALECT, update)).kind).toBe("refused");
   });
 });

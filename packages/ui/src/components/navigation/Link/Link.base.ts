@@ -29,6 +29,12 @@ export interface NavigationLocation {
    * react-router gives the first entry of a session.
    */
   readonly key?: string;
+  /**
+   * The host state this entry was moved to with (`navigate(to, { state })`,
+   * `<Link state>`). react-router's location carries it, `null` when the move
+   * gave none. A binding may leave it out: it then reads `undefined`.
+   */
+  readonly state?: unknown;
 }
 
 /** How the screen got to the current entry: a push, a replace, or a move through history (Back, Forward, the first entry). */

@@ -86,7 +86,6 @@ interface OpenDeliveryMerchantUpdate {
   path: string;
   /** Absent: the empty body that means "pull the whole merchant again". */
   body?: unknown;
-  headers?: Readonly<Record<string, string>>;
 }
 
 /** `POST {merchantUpdate}`: 2xx accepted (the standard answers 204, 200 "for compatibility"). */
@@ -100,7 +99,6 @@ export function openDeliveryMerchantUpdate(
       method: "POST",
       path: update.path,
       ...(update.body === undefined ? {} : { body: update.body }),
-      ...(update.headers === undefined ? {} : { headers: update.headers }),
     });
     return isStop(response) ? response : outboundResultOf(response);
   });
