@@ -17,7 +17,7 @@ import {
   placeLabel,
   type RowWords,
 } from './people-rows';
-import { cutInvites, foldText, inviteRows, personRows, unitBlocks, type RosterFilter } from './roster';
+import { cutInvites, inviteRows, personRows, unitBlocks, type RosterFilter } from './roster';
 import type { NetworkInvite, NetworkPerson, NetworkTeamSnapshot } from './types';
 
 /**
@@ -28,7 +28,7 @@ import type { NetworkInvite, NetworkPerson, NetworkTeamSnapshot } from './types'
 
 export type NetworkTeamView = 'person' | 'place';
 
-export interface PeopleTabProps {
+interface PeopleTabProps {
   words: RowWords;
   snapshot: NetworkTeamSnapshot;
   filter: RosterFilter;
@@ -175,7 +175,7 @@ function ByPlace(props: PeopleTabProps & { searching: boolean }): JSX.Element {
 }
 
 export function PeopleTab(props: PeopleTabProps): JSX.Element {
-  const searching = foldText(props.filter.search) !== '';
+  const searching = props.filter.search.trim() !== '';
   return (
     <Stack gap={2} pt={2} dataTestId="network-team-people">
       <Filters {...props} />

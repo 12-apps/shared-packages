@@ -35,7 +35,7 @@ export function placeLabel(words: RowWords, placeId: string): string {
   return words.tree.byId.get(placeId)?.name ?? placeId;
 }
 
-export function rolesLabel(words: RowWords, names: readonly string[]): string {
+function rolesLabel(words: RowWords, names: readonly string[]): string {
   return names
     .map((name) => words.roles.find((role) => role.name === name)?.label ?? name)
     .join(', ');
@@ -168,7 +168,7 @@ export function blockCount(copy: NetworkTeamCopy, block: UnitBlock): string {
   return here + copy.block.fromAbove(block.fromAbove.length, names, block.fromAbove.length > 2);
 }
 
-export interface UnitBlockViewProps {
+interface UnitBlockViewProps {
   words: RowWords;
   block: UnitBlock;
   searching: boolean;

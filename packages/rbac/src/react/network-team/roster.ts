@@ -1,3 +1,5 @@
+import { foldText } from '@12-apps/ui/form/CategorySelect';
+
 import type { PlaceTree } from './tree';
 import type { NetworkAccess, NetworkInvite, NetworkPerson, NetworkPlace } from './types';
 
@@ -8,26 +10,20 @@ import type { NetworkAccess, NetworkInvite, NetworkPerson, NetworkPlace } from '
  */
 
 /** How many invites show before "Ver mais" (C-Q11). */
-export const INVITES_SHOWN = 3;
+const INVITES_SHOWN = 3;
 
-/** Lower case, accents off: "Tomás" is found by "tomas". */
-export function foldText(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '')
-    .toLowerCase()
-    .trim();
-}
-
-/** Whether any of `fields` holds the search. An empty search holds everywhere. */
-export function matchesSearch(search: string, ...fields: readonly string[]): boolean {
-  const needle = foldText(search);
+/**
+ * Whether any of `fields` holds the search, accents off ("Tomás" is found by
+ * "tomas", ui's foldText, ADR 0497). An empty search holds everywhere.
+ */
+function matchesSearch(search: string, ...fields: readonly string[]): boolean {
+  const needle = foldText(search.trim());
   if (needle === '') return true;
   return fields.some((field) => foldText(field).includes(needle));
 }
 
 /** The accesses the place filter keeps: at the place, above it or below it (C-Q2). */
-export function accessesFor(
+function accessesFor(
   accesses: readonly NetworkAccess[],
   tree: PlaceTree,
   placeId: string | null,
@@ -43,7 +39,7 @@ export interface RosterFilter {
 }
 
 /** A person, with only the accesses the filter keeps. */
-export interface PersonRow {
+interface PersonRow {
   person: NetworkPerson;
   accesses: NetworkAccess[];
 }
@@ -62,7 +58,7 @@ export function personRows(
 }
 
 /** Expired first, then the newest sending, then by e-mail A to Z (E-Q3). */
-export function compareInvites(a: NetworkInvite, b: NetworkInvite): number {
+function compareInvites(a: NetworkInvite, b: NetworkInvite): number {
   if (a.expired !== b.expired) return a.expired ? -1 : 1;
   const bySent = Date.parse(b.sentAt) - Date.parse(a.sentAt);
   if (bySent !== 0) return bySent;
@@ -70,7 +66,7 @@ export function compareInvites(a: NetworkInvite, b: NetworkInvite): number {
 }
 
 /** An invite, with only the accesses the filter keeps. */
-export interface InviteRow {
+interface InviteRow {
   invite: NetworkInvite;
   accesses: NetworkAccess[];
 }
@@ -92,7 +88,7 @@ export function inviteRows(
  * The cut of C-Q11: 3 show and the rest wait behind "Ver mais N convites";
  * opened, all show. While searching every match shows and there is no button.
  */
-export interface InviteCut<T> {
+interface InviteCut<T> {
   shown: T[];
   /** How many "Ver mais" opens; 0 means no button. */
   hidden: number;
@@ -166,7 +162,7 @@ export function unitBlocks(
   const matchedInvites = [...invites]
     .sort(compareInvites)
     .filter((invite) => matchesSearch(filter.search, invite.email));
-  const searching = foldText(filter.search) !== '';
+  const searching = filter.search.trim() !== '';
   return tree.places
     .filter((place) => inFilter === null || inFilter.has(place.id))
     .map((place) => blockOf(place, matchedPeople, matchedInvites, tree))

@@ -15,7 +15,7 @@ export type NetworkTeamData =
   | { status: 'failed' }
   | { status: 'ready'; snapshot: NetworkTeamSnapshot; tree: PlaceTree };
 
-export interface NetworkTeamLoad {
+interface NetworkTeamLoad {
   data: NetworkTeamData;
   /** Reads again. A first read that failed shows loading while it runs. */
   reload: () => Promise<void>;
