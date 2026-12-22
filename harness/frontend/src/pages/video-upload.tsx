@@ -28,7 +28,7 @@ const core = createVideoUploadCore({
   keyPrefix: 'videos',
 });
 
-const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWebVideoUpload({
+const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUpload({
   apiBase: '/api',
   core,
   mediaUrl: () => '/video-upload/poster.png',
@@ -42,9 +42,7 @@ const TILE_LABELS = {
   ready: 'Só na TV',
   failed: 'Falhou',
   offline: 'Sem conexão',
-  remove: 'Remover o vídeo',
 };
-const FAILURE_LABELS = { retry: 'Tentar de novo', dismiss: 'Dispensar' };
 
 function initialAsset(params: URLSearchParams): VideoAsset | null {
   const state = params.get('state');
@@ -86,7 +84,7 @@ function VideoUploadScreen({ params }: { params: URLSearchParams }): JSX.Element
         <Box width={96} height={72} bg="paper" bordered radius="md" />
         <VideoUploadTile upload={upload} labels={TILE_LABELS} dataTestId="vu-tile" />
       </Box>
-      <VideoUploadFailure upload={upload} labels={FAILURE_LABELS} />
+      <VideoUploadActions upload={upload} />
       <Text size="sm" dataTestId="vu-phase">{`phase: ${upload.phase}`}</Text>
       <Text size="sm" dataTestId="vu-saved">{`saved: ${saved ? `${saved.status ?? 'none'}` : 'none'}`}</Text>
     </Box>
