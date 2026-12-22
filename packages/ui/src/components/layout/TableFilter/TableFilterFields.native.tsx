@@ -16,6 +16,7 @@ import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeyDown } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { CHECKBOX_GLYPH, CHECKBOX_PADDING, glyphSize } from '../../form/Checkbox/Checkbox.metrics';
@@ -84,6 +85,7 @@ export const TableFilterKeyword = ({
   );
 };
 TableFilterKeyword.displayName = 'TableFilter.Keyword';
+(TableFilterKeyword as InlineLevel).inlineLevel = false;
 
 export const TableFilterSection = ({ title, children }: TableFilterSectionProps): React.JSX.Element => {
   const theme = useUiTheme();
@@ -100,6 +102,7 @@ export const TableFilterSection = ({ title, children }: TableFilterSectionProps)
   );
 };
 TableFilterSection.displayName = 'TableFilter.Section';
+(TableFilterSection as InlineLevel).inlineLevel = false;
 
 /** One option: the glyph and its words are one target, as the web's `<label>` makes them. */
 function CheckboxRow({
@@ -163,6 +166,7 @@ export function TableFilterCheckboxField<TValue extends string = string>({
   );
 }
 TableFilterCheckboxField.displayName = 'TableFilter.CheckboxField';
+(TableFilterCheckboxField as InlineLevel).inlineLevel = false;
 
 const boundText = (bound: number | undefined): string => (bound == null ? '' : String(bound));
 const isBound = (draft: string, bound: number | undefined): boolean => parseTypedBound(draft) === bound;
@@ -248,6 +252,7 @@ export const TableFilterRangeField = ({
   );
 };
 TableFilterRangeField.displayName = 'TableFilter.RangeField';
+(TableFilterRangeField as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   clear: { padding: 5, marginRight: -5 },

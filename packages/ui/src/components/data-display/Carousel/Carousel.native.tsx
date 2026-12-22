@@ -8,6 +8,7 @@ import { CarouselArrows, CarouselCounter, CarouselIndicators, CarouselThumbnails
 import { CarouselTrack } from './Carousel.slide.native';
 import type { CarouselProps } from './Carousel.types.native';
 import { EN_US_CAROUSEL_COPY } from '../../../en-US.data-display';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useSwipe } from '../../../platform/use-swipe.native';
 import { webKeyDown } from '../../../platform/web-keys';
@@ -182,3 +183,8 @@ export function Carousel(props: CarouselProps): React.JSX.Element {
     </View>
   );
 }
+
+(Carousel as InlineLevel).inlineLevel = false;
+(CarouselArrows as InlineLevel).inlineLevel = false;
+(CarouselIndicators as InlineLevel).inlineLevel = ({ position }) => position !== 'below';
+(CarouselThumbnails as InlineLevel).inlineLevel = true;

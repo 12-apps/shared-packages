@@ -6,6 +6,7 @@ import type { ChoiceRowProps } from './ChoiceRow.types.native';
 import { decide } from './decide.native';
 import { OptionSlotContext, type OptionSlot } from './option-slot.native';
 import { flatChildren } from '../../../platform/flat-children';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -89,3 +90,5 @@ export const ChoiceRow: React.FC<ChoiceRowProps> = ({ children, label, maxWidth,
     </View>
   );
 };
+
+(ChoiceRow as InlineLevel).inlineLevel = ({ children }) => flatChildren(children as React.ReactNode).length === 0;

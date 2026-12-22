@@ -5,6 +5,7 @@ import type { PopoverCorner } from './Popover.base';
 import { popoverPaper, spillsOver } from './Popover.look.native';
 import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -131,3 +132,4 @@ export const Popover = React.forwardRef<View, PopoverProps>((props, ref) =>
 );
 
 Popover.displayName = 'Popover';
+(Popover as InlineLevel).inlineLevel = true;

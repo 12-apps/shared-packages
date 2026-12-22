@@ -9,8 +9,9 @@ vi.mock('react-native-webview', () => ({ WebView: () => null }));
 
 /**
  * What the web gives each component of the native library in an inline form,
- * measured on its web file in a browser: whether it breaks the line. A new
- * component fails here until it has a row, and its `inlineLevel`.
+ * read from its web file, most of them measured in a browser too: whether it
+ * breaks the line. A new component fails here until it has a row, and its
+ * `inlineLevel`.
  */
 const Button = ({ fullWidth }: { fullWidth?: boolean }): React.JSX.Element => <i data-full={fullWidth} />;
 Button.inlineLevel = ({ fullWidth }: Readonly<Record<string, unknown>>) => fullWidth !== true;
@@ -62,8 +63,14 @@ const WEB: Record<string, Row[]> = {
   CardHeader: line,
   CardKebab: shares,
   CardMedia: line,
+  Carousel: line,
+  CarouselArrows: line,
+  CarouselIndicators: [[{}, 'shares'], [{ position: 'left' }, 'shares'], [{ position: 'below' }, 'line']],
+  CarouselThumbnails: shares,
+  Chart: line,
   Checkbox: [[{}, 'shares'], [{ label: '' }, 'shares'], [{ label: null }, 'shares'], [{ label: 'Pago' }, 'line']],
   Chip: shares,
+  ChoiceRow: [[{}, 'shares'], [{ children: <Button /> }, 'line']],
   Columns: line,
   ConfirmAction: [
     [{ children: () => <Button /> }, 'shares'],
@@ -113,14 +120,18 @@ const WEB: Record<string, Row[]> = {
     [{ appearance: 'button', children: <Box /> }, 'shares'],
   ],
   List: line,
+  'List.Cell': line,
   'List.Item': line,
   LoadingState: line,
   MenuSelect: fieldLike,
   ModalStackProvider: asItHolds,
+  MultiSelectDropdown: [[{}, 'line'], [{ layout: 'inline' }, 'line'], [{ layout: 'stacked' }, 'line'], [{ layout: 'pill' }, 'shares']],
   NavigationProvider: asItHolds,
   NumberField: fieldLike,
   Panel: line,
   Paragraph: [...line, [{ as: 'span' }, 'shares']],
+  PickerSheet: nothingInPlace,
+  Popover: [...nothingInPlace, [{ open: true, nonModal: true }, 'shares']],
   Portal: [...nothingInPlace, ...asItHolds.map(([props, is]): Row => [{ ...props, disablePortal: true }, is])],
   PortalHost: asItHolds,
   Progress: [[{}, 'line'], [{ variant: 'circular' }, 'shares']],
@@ -134,6 +145,7 @@ const WEB: Record<string, Row[]> = {
   ShareBar: line,
   Skeleton: line,
   Spacer: line,
+  SpecChart: line,
   Stack: line,
   StackedModal: nothingInPlace,
   StackedModalActions: asItHolds,
@@ -144,6 +156,14 @@ const WEB: Record<string, Row[]> = {
   Stepper: line,
   StorageProvider: asItHolds,
   Switch: line,
+  TableFilter: asItHolds,
+  'TableFilter.CheckboxField': line,
+  'TableFilter.Keyword': line,
+  'TableFilter.Layout': line,
+  'TableFilter.Main': line,
+  'TableFilter.Panel': line,
+  'TableFilter.RangeField': line,
+  'TableFilter.Section': line,
   Tabs: line,
   TargetCard: line,
   Text: [
@@ -174,7 +194,9 @@ const WEB: Record<string, Row[]> = {
 
 /** Exports that look like a component and are no child of a form, with why. */
 const NOT_A_CHILD: Record<string, string> = {
+  ChartSpecError: 'the error a bad spec throws',
   DashboardContext: 'a React context: its Provider is seen through, as every provider is',
+  TableFilterContext: 'a React context: its Provider is seen through, as every provider is',
 };
 
 type Exported = { entry: string; name: string; component: React.ElementType & { inlineLevel?: unknown } };
