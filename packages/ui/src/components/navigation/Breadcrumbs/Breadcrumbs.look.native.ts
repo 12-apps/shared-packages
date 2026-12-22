@@ -12,7 +12,6 @@ import {
   CRUMB_FOCUS,
   CRUMB_GLASS,
   CRUMB_PRESSED_ALPHA,
-  CRUMB_TAP_FLOOR_PX,
   crumbFontSize,
   LIST_GAP_NARROW,
 } from './Breadcrumbs.metrics';
@@ -21,6 +20,8 @@ import { GLASS_SLATE } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+
+export { tapReach } from '../../../platform/tap-reach';
 
 type Variant = NonNullable<BreadcrumbsProps['variant']>;
 type Size = NonNullable<BreadcrumbsProps['size']>;
@@ -131,11 +132,6 @@ export function pressStateStyle({ theme }: CrumbLook, state: { pressed: boolean;
       : { outlineWidth: 0 }),
     ...(state.pressed ? { backgroundColor: alpha(main, CRUMB_PRESSED_ALPHA) } : {}),
   };
-}
-
-/** How far the press area reaches past a crumb of this height, on each side. */
-export function tapReach(height: number): number {
-  return Math.max(0, Math.ceil((CRUMB_TAP_FLOOR_PX - height) / 2));
 }
 
 /** A crumb's height: its line of text and the padding round it. */
