@@ -24,7 +24,7 @@ import {
   useSearchParams,
   type Location,
 } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { NavigateFunction, NavigateOptions, NavigateTarget, NavigationBinding, PortNavigateFunction } from './Link.base';
 import {
@@ -154,7 +154,11 @@ async function landInDataRouter<T>(useValue: () => T, place: Place, basename: st
       <RouterProvider router={router} />
     </NavigationProvider>,
   );
+  const start = router.state.location;
   await act(async () => move(held.value as T));
+  // Every move here makes a history entry, so it has a key of its own even on
+  // the same address: a router that never moved must not pass by comparison.
+  expect(router.state.location.key, 'the router moved').not.toBe(start.key);
   const { pathname, search, hash, state } = router.state.location;
   unmount();
   return { pathname, search, hash, state, type: router.state.historyAction };
@@ -162,7 +166,28 @@ async function landInDataRouter<T>(useValue: () => T, place: Place, basename: st
 
 const DATA_CASES = PLACES.flatMap((place) => BASENAMES.flatMap((basename) => MOVES.map((options) => ({ place, basename, options }))));
 
+/**
+ * The data router gives `new Request()` a signal made by the page's
+ * `AbortController`. In these tests that one is jsdom's, and Node 24's `Request`
+ * refuses any signal but Node's own, so no move would happen. A browser has one
+ * `AbortSignal` for both. This keeps the router's signal on the request without
+ * passing it to Node's check.
+ */
+class RequestWithPageSignal extends Request {
+  constructor(input: RequestInfo | URL, { signal, ...init }: RequestInit = {}) {
+    super(input, init);
+    if (signal) Object.defineProperty(this, 'signal', { value: signal });
+  }
+}
+
 describe('in a data router, navigate() lands where react-router lands', () => {
+  beforeAll(() => {
+    vi.stubGlobal('Request', RequestWithPageSignal);
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
   const cases = DATA_CASES.flatMap((each) => TARGETS.map((target) => ({ ...each, target })));
 
   it.each(cases)('from $place under $basename, to $target with $options', async ({ place, basename, target, options }) => {
