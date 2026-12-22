@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import { forwardRef, useId, useMemo } from 'react';
 
 import { Icon } from '../../../icons';
+import { offCard } from '../../../provider/card-ink';
 
 import { useAsyncSwitch } from './SettingCard.hooks';
 import { partTestId } from './SettingCard.parts';
@@ -37,7 +38,7 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
   const active = checked && state.shown && !disabled;
   const context = useMemo(() => ({ inactive: !active }), [active]);
 
-  return (
+  return offCard(
     <Box
       component="section"
       ref={ref}
@@ -66,7 +67,7 @@ export const SettingGroup = forwardRef<HTMLElement, SettingGroupProps>(function 
       >
         <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
       </Box>
-    </Box>
+    </Box>,
   );
 });
 

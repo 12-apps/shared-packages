@@ -10,6 +10,7 @@ import { SettingGroupContext } from './SettingGroup.context';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { offCard } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 
@@ -31,7 +32,7 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   const { controlRef, target } = useTapTarget(state, disabled);
   const testId = resolveTestId(props);
 
-  return (
+  return offCard(
     <View ref={ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), style]}>
       <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
       {active ? null : (
@@ -50,7 +51,7 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
       >
         <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
       </Box>
-    </View>
+    </View>,
   );
 });
 

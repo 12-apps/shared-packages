@@ -3,6 +3,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef, useId } from 'react';
 
 import { Icon } from '../../../icons';
+import { offCard } from '../../../provider/card-ink';
 import { Button } from '../../form/Button';
 import { heldButtonStyle } from '../../form/Button/Button.held';
 import { FormHoldScope, useFormHoldRoot } from '../../form/FormHold/FormHold';
@@ -161,7 +162,7 @@ export const SettingCard = forwardRef<HTMLElement, SettingCardProps>(function Se
   const { open } = card;
   const clamp = useSummaryInfo({ summary, titleAction: props.titleAction, show: !open, label: copy.moreInfo ?? title, dataTestId });
 
-  return (
+  return offCard(
     <Box
       component="section"
       ref={ref}
@@ -222,7 +223,7 @@ export const SettingCard = forwardRef<HTMLElement, SettingCardProps>(function Se
           {props.closedPreview}
         </>
       )}
-    </Box>
+    </Box>,
   );
 });
 

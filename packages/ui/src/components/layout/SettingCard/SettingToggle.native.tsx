@@ -8,6 +8,7 @@ import type { SettingToggleProps } from './SettingCard.types.native';
 import { useSettingGroup } from './SettingGroup.context';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { resolveTestId } from '../../../platform/test-id';
+import { offCard } from '../../../provider/card-ink';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /**
@@ -28,6 +29,8 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   const { controlRef, target } = useTapTarget(state, inactive);
   const testId = resolveTestId(props);
 
+  const block = <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />;
+
   return (
     <Pressable
       ref={ref}
@@ -35,7 +38,7 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
       testID={testId}
       style={[variant === 'card' ? surfaceLook(theme) : flatLook(theme), target.look, style]}
     >
-      <SettingSwitchBlock {...props} disabled={inactive} state={state} titleId={titleId} testId={testId} controlRef={controlRef} />
+      {variant === 'card' ? offCard(block) : block}
     </Pressable>
   );
 });

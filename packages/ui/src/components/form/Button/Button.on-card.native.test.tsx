@@ -3,11 +3,14 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
+import { PT_BR_SETTING_SWITCH_COPY as COPY } from '../../../pt-BR';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { isTranslucent } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card/Card.native';
+import { SettingGroup } from '../../layout/SettingCard/SettingGroup.native';
+import { SettingToggle } from '../../layout/SettingCard/SettingToggle.native';
 import { Text } from '../../typography/Text/Text.native';
 import { FormHoldProvider, useFormHold } from '../FormHold/FormHold';
 
@@ -92,5 +95,23 @@ describe('a Button its form holds, on a gradient Card', () => {
     );
     expect(screen.getByTestId('on-card').getAttribute('aria-disabled')).toBe('true');
     expect(exactSeen(getComputedStyle(screen.getByTestId('mark')).color, fillOf())).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('a ghost Button in a setting written inside a gradient Card', () => {
+  const setting = { title: 'Entrega', checked: true, onChange: vi.fn(), copy: COPY };
+  const button = <Button variant="ghost">Abrir</Button>;
+  const cases = (['light', 'dark'] as const).flatMap((mode) => [
+    { mode, name: 'SettingGroup', paper: <SettingGroup {...setting} inactiveHint="Ative">{button}</SettingGroup> },
+    { mode, name: 'SettingToggle', paper: <SettingToggle {...setting} titleAction={button} /> },
+  ]);
+
+  it.each(cases)('$name writes its own ink, not the card\u2019s, $mode', ({ mode, paper }) => {
+    const theme = createUiTheme({ mode });
+    const { unmount } = render(<UiProvider theme={theme}>{button}</UiProvider>);
+    const own = inkOf();
+    unmount();
+    render(<UiProvider theme={theme}><Card variant="gradient">{paper}</Card></UiProvider>);
+    expect(inkOf()).toBe(own);
   });
 });

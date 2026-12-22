@@ -16,10 +16,16 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn, isTranslucent } from '../../../tokens/hold-contrast';
 import { themeHoverFill } from '../../../tokens/scales';
 import { createUiTheme } from '../../../tokens/theme';
+import { PT_BR_SETTING_CARD_COPY, PT_BR_SETTING_SWITCH_COPY } from '../../../pt-BR';
 import { Popover } from '../../data-display/Popover/Popover';
+import { Table } from '../../data-display/Table/Table';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Card } from '../../layout/Card/Card';
 import { Drawer } from '../../layout/Drawer/Drawer';
+import { Panel } from '../../layout/Panel/Panel';
+import { SettingCard } from '../../layout/SettingCard/SettingCard';
+import { SettingGroup } from '../../layout/SettingCard/SettingGroup';
+import { SettingToggle } from '../../layout/SettingCard/SettingToggle';
 
 const SEEDS = ['rgba(21, 101, 192, 0.6)', 'rgba(233, 30, 99, 0.6)', 'rgba(14, 159, 110, 0.4)'];
 const CASES = SEEDS.flatMap((seed) =>
@@ -109,13 +115,18 @@ describe('a see-through Button on a gradient Card', () => {
   });
 });
 
-/** Each lays its own paper. All but the last leave the card's DOM through a portal and keep its React context. */
+/** Each lays its own paper. The first four leave the card's DOM through a portal and keep its React context. */
 const SURFACES: Record<string, (content: React.ReactElement) => React.ReactElement> = {
   Dialog: (content) => <Dialog open>{content}</Dialog>,
   Drawer: (content) => <Drawer open onClose={() => undefined}>{content}</Drawer>,
   Popover: (content) => <Popover open anchorEl={document.body}>{content}</Popover>,
   'nonModal Popover': (content) => <Popover nonModal open anchorEl={document.body}>{content}</Popover>,
   'Paper in place': (content) => <Paper>{content}</Paper>,
+  Panel: (content) => <Panel title="Entrega">{content}</Panel>,
+  SettingCard: (content) => <SettingCard title="Entrega" copy={PT_BR_SETTING_CARD_COPY} defaultOpen onSave={() => undefined}>{content}</SettingCard>,
+  SettingGroup: (content) => <SettingGroup title="Entrega" checked onChange={() => undefined} copy={PT_BR_SETTING_SWITCH_COPY} inactiveHint="Ative">{content}</SettingGroup>,
+  SettingToggle: (content) => <SettingToggle title="Entrega" checked onChange={() => undefined} copy={PT_BR_SETTING_SWITCH_COPY} titleAction={content} />,
+  Table: (content) => <Table emptyText="Vazio"><tbody><tr><td>{content}</td></tr></tbody></Table>,
 };
 
 describe('a see-through Button on a paper written inside a gradient Card', () => {
