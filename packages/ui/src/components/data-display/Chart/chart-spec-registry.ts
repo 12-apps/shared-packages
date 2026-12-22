@@ -25,6 +25,11 @@ export function registerChartSpecRenderer(type: string, renderer: ChartSpecRende
   registry.set(type, renderer);
 }
 
+/** Takes a type out: a renderer of `Chart` that cannot draw one must not accept its specs. */
+export function unregisterChartSpecRenderer(type: string): void {
+  registry.delete(type);
+}
+
 export function getChartSpecRenderer(type: string): ChartSpecRenderer | undefined {
   return registry.get(type);
 }
