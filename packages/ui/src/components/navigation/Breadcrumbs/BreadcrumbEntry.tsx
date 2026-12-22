@@ -8,6 +8,9 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import type { DisplayItem } from './Breadcrumbs.collapse';
+import { makeTestId } from './Breadcrumbs.defaults';
+import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrumbs.metrics';
 import { breadcrumbLinkStyles } from './Breadcrumbs.styles';
 import type { BreadcrumbItem } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
@@ -24,26 +27,26 @@ const BreadcrumbText = styled(Typography, {
   shouldForwardProp: (prop) => prop !== 'size' && prop !== 'visualStyle' })<{ size?: string; visualStyle?: string }>(({ theme, size, visualStyle }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: theme.spacing(0.5),
-  fontSize: rem(theme, size === 'sm' ? 14 : size === 'lg' ? 18 : 16),
-  fontWeight: 600,
+  gap: theme.spacing(CRUMB_BOX.gap),
+  fontSize: rem(theme, crumbFontSize(size, false)),
+  fontWeight: ACTIVE_CRUMB.weight,
   color: theme.palette.primary.main,
-  padding: theme.spacing(0.5, 0.75),
-  borderRadius: theme.spacing(0.75),
+  padding: theme.spacing(CRUMB_BOX.wide.y, CRUMB_BOX.wide.x),
+  borderRadius: theme.spacing(CRUMB_BOX.radius),
   position: 'relative',
 
   ...(visualStyle === 'glass' && {
-    background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`,
+    background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, CRUMB_GLASS.from)} 0%, ${alpha(theme.palette.primary.main, CRUMB_GLASS.to)} 100%)`,
     backdropFilter: `blur(${rem(theme, 4)})`,
-    border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}` }),
+    border: `1px solid ${alpha(theme.palette.primary.main, CRUMB_GLASS.border)}` }),
 
   '& .breadcrumb-icon': {
     color: theme.palette.primary.main },
 
   // Mobile responsiveness
   [theme.breakpoints.down('sm')]: {
-    fontSize: rem(theme, size === 'lg' ? 16 : size === 'sm' ? 12 : 14),
-    padding: theme.spacing(0.375, 0.5) } }));
+    fontSize: rem(theme, crumbFontSize(size, true)),
+    padding: theme.spacing(CRUMB_BOX.narrow.y, CRUMB_BOX.narrow.x) } }));
 
 // Animated separator wrapper
 
@@ -201,13 +204,6 @@ const EllipsisCrumb: React.FC<{ label: string; copy: BreadcrumbCopy; dataTestId?
           </Tooltip>
 );
 
-// The same conditional test id was written at each crumb variant. An item that
-// names its OWN id wins: see `BreadcrumbItem.dataTestId`.
-const makeTestId =
-  (dataTestId?: string) =>
-  (suffix: string, own?: string): string =>
-    own ?? (dataTestId ? `${dataTestId}-${suffix}` : `breadcrumbs-${suffix}`);
-
 const ClickableCrumb: React.FC<{
   item: BreadcrumbItem;
   index: number;
@@ -237,7 +233,7 @@ const ClickableCrumb: React.FC<{
 // One crumb: the collapsed-menu stand-in, the ellipsis, the active tail item or
 // a plain link.
 export const BreadcrumbEntry: React.FC<{
-  item: BreadcrumbItem & { isEllipsis?: boolean };
+  item: DisplayItem<BreadcrumbItem>;
   index: number;
   itemCount: number;
   collapsedItems: BreadcrumbItem[];
