@@ -21,6 +21,7 @@ import {
   type ItemSource,
   type PlacedSwitch,
   type PlacedValue,
+  type ResolvedField,
   type ResolvedItem,
 } from './core';
 
@@ -112,6 +113,21 @@ export function applyChange<V>(state: InheritanceState<V>, change: InheritanceCh
   }
 }
 
+/** Whether the place's own value applies in this resolution of a field. */
+function ownApplies<V>(field: ResolvedField<V>, placeId: string): boolean {
+  return field.from === placeId && !field.following;
+}
+
+/** The effect on a field whose own value applies before or after: kept, restored or a notice. */
+function ownEffect<V>(field: string, was: ResolvedField<V>, now: ResolvedField<V>, placeId: string): FieldEffect<V> | null {
+  const ownBefore = ownApplies(was, placeId);
+  const ownAfter = ownApplies(now, placeId);
+  if (!ownAfter) return now.kept === undefined ? null : { field, kind: 'kept', own: now.kept.value, after: now.value };
+  if (!ownBefore) return was.kept === undefined ? null : { field, kind: 'restored', before: was.value, own: now.value as V };
+  if (sameValue(was.inherited, now.inherited) || sameValue(now.value, now.inherited)) return null;
+  return { field, kind: 'notice', sourceBefore: was.inherited, sourceAfter: now.inherited, own: now.value };
+}
+
 function fieldEffect<V>(
   field: string,
   before: ResolvedItem<V>,
@@ -121,17 +137,9 @@ function fieldEffect<V>(
   const was = before.fields[field];
   const now = after.fields[field];
   if (was === undefined || now === undefined) return null;
-  const ownBefore = was.from === placeId && !was.following;
-  const ownAfter = now.from === placeId && !now.following;
-  if (ownBefore && !ownAfter && now.kept !== undefined) {
-    return { field, kind: 'kept', own: now.kept.value, after: now.value };
-  }
-  if (!ownBefore && ownAfter && was.kept !== undefined) {
-    return { field, kind: 'restored', before: was.value, own: now.value as V };
-  }
-  if (ownBefore && ownAfter) {
-    if (sameValue(was.inherited, now.inherited) || sameValue(now.value, now.inherited)) return null;
-    return { field, kind: 'notice', sourceBefore: was.inherited, sourceAfter: now.inherited, own: now.value };
+  if (ownApplies(was, placeId) || ownApplies(now, placeId)) {
+    const effect = ownEffect(field, was, now, placeId);
+    if (effect !== null || (ownApplies(was, placeId) && ownApplies(now, placeId))) return effect;
   }
   if (sameValue(was.value, now.value)) return null;
   return { field, kind: 'moves', before: was.value, after: now.value };
@@ -166,6 +174,21 @@ function placeEffect<V>(
   return { placeId: node.id, offered, switches, fields };
 }
 
+/** The counts of a preview, by place and by field effect. */
+function countEffects<V>(effects: readonly PlaceEffect<V>[]): InheritanceImpact<V>['counts'] {
+  const counts = { places: effects.length, added: 0, removed: 0, moves: 0, notices: 0, kept: 0, restored: 0, switched: 0 };
+  const key = { moves: 'moves', notice: 'notices', kept: 'kept', restored: 'restored' } as const;
+  for (const effect of effects) {
+    if (effect.offered === 'added') counts.added += 1;
+    if (effect.offered === 'removed') counts.removed += 1;
+    if (effect.switches.length > 0) counts.switched += 1;
+    effect.fields.forEach((field) => {
+      counts[key[field.kind]] += 1;
+    });
+  }
+  return counts;
+}
+
 /**
  * What `change` would do at each of `places` (the item's source and the
  * places below it, as the tree reads them), without writing. Places outside
@@ -189,17 +212,5 @@ export function previewChange<V = unknown>(
     const effect = placeEffect(node, state, after);
     if (effect !== null) effects.push(effect);
   }
-  const counts = { places: effects.length, added: 0, removed: 0, moves: 0, notices: 0, kept: 0, restored: 0, switched: 0 };
-  for (const effect of effects) {
-    if (effect.offered === 'added') counts.added += 1;
-    if (effect.offered === 'removed') counts.removed += 1;
-    if (effect.switches.length > 0) counts.switched += 1;
-    for (const field of effect.fields) {
-      if (field.kind === 'moves') counts.moves += 1;
-      else if (field.kind === 'notice') counts.notices += 1;
-      else if (field.kind === 'kept') counts.kept += 1;
-      else counts.restored += 1;
-    }
-  }
-  return { places: effects, counts };
+  return { places: effects, counts: countEffects(effects) };
 }

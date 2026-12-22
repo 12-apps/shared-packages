@@ -221,6 +221,79 @@ function blockedBy<V>(
   return null;
 }
 
+/** What one field resolution works on: the place's path and its switches, memoized per depth. */
+interface FieldScope<V> {
+  input: ResolveInput<V>;
+  ids: readonly string[];
+  /** The depth of the place itself, the last id. */
+  own: number;
+  switchesAt: (depth: number) => Record<string, ResolvedSwitch>;
+}
+
+interface PickedValues<V> {
+  /** The nearest value that applies: the field's value. */
+  applying?: PlacedValue<V>;
+  /** The nearest value that applies above the place: what it follows. */
+  inherited?: PlacedValue<V>;
+  kept?: ResolvedField<V>['kept'];
+}
+
+/** Walk a field's values on the path, nearest first, setting aside the ones that do not apply. */
+function pickValues<V>(
+  scope: FieldScope<V>,
+  field: string,
+  set: readonly { placed: PlacedValue<V>; at: number }[],
+): PickedValues<V> {
+  const picked: PickedValues<V> = {};
+  for (const { placed, at } of set) {
+    const blocked = blockedBy(scope.input, scope.ids, at, field, scope.switchesAt);
+    if (blocked !== null) {
+      if (at === scope.own) picked.kept = { value: placed.value, reason: blocked };
+      continue;
+    }
+    picked.applying ??= placed;
+    if (at < scope.own) {
+      picked.inherited = placed;
+      break;
+    }
+  }
+  return picked;
+}
+
+/** One field at the place, from its values on the path at or below the source, nearest first. */
+function resolveField<V>(
+  scope: FieldScope<V>,
+  field: string,
+  set: readonly { placed: PlacedValue<V>; at: number }[],
+): ResolvedField<V> {
+  const { input, ids, own } = scope;
+  const { applying, inherited, kept } = pickValues(scope, field, set);
+  const from = applying === undefined ? null : applying.placeId;
+  const following = from !== input.place.id || ids.indexOf(input.source.sourceId) === own;
+  const resolved: ResolvedField<V> = { value: applying?.value, from, following, inherited: inherited?.value };
+  if (kept !== undefined) resolved.kept = kept;
+  return resolved;
+}
+
+/** The item's values on the path at or below the source, by field, nearest first. */
+function valuesByField<V>(
+  values: readonly PlacedValue<V>[],
+  ids: readonly string[],
+  sourceAt: number,
+): Map<string, { placed: PlacedValue<V>; at: number }[]> {
+  const depthOf = new Map(ids.map((id, index) => [id, index]));
+  const byField = new Map<string, { placed: PlacedValue<V>; at: number }[]>();
+  for (const placed of values) {
+    const at = depthOf.get(placed.placeId) ?? -1;
+    if (at < sourceAt) continue;
+    const list = byField.get(placed.field) ?? [];
+    list.push({ placed, at });
+    byField.set(placed.field, list);
+  }
+  for (const list of byField.values()) list.sort((a, b) => b.at - a.at);
+  return byField;
+}
+
 /** The item at one place: whether it is offered there, and each field's value and where it comes from. */
 export function resolveItem<V = unknown>(input: ResolveInput<V>): ResolvedItem<V> {
   const ids = pathIds(input.place);
@@ -231,7 +304,6 @@ export function resolveItem<V = unknown>(input: ResolveInput<V>): ResolvedItem<V
       `place "${input.place.id}" is not "${input.source.sourceId}" nor below it`,
     );
   }
-  const own = ids.length - 1;
   const cache = new Map<number, Record<string, ResolvedSwitch>>();
   const switchesAt = (depth: number): Record<string, ResolvedSwitch> => {
     let found = cache.get(depth);
@@ -241,37 +313,9 @@ export function resolveItem<V = unknown>(input: ResolveInput<V>): ResolvedItem<V
     }
     return found;
   };
-  const depthOf = new Map(ids.map((id, index) => [id, index]));
+  const scope: FieldScope<V> = { input, ids, own: ids.length - 1, switchesAt };
+  const byField = valuesByField(input.values, ids, sourceAt);
   const fields: Record<string, ResolvedField<V>> = {};
-  for (const field of input.rules.fields) {
-    // Values at or below the source on this path, nearest first.
-    const set = input.values
-      .filter((placed) => placed.field === field)
-      .map((placed) => ({ placed, at: depthOf.get(placed.placeId) ?? -1 }))
-      .filter(({ at }) => at >= sourceAt)
-      .sort((a, b) => b.at - a.at);
-    let value: V | undefined;
-    let from: string | null = null;
-    let inherited: V | undefined;
-    let kept: ResolvedField<V>['kept'];
-    for (const { placed, at } of set) {
-      const blocked = blockedBy(input, ids, at, field, switchesAt);
-      if (blocked !== null) {
-        if (at === own) kept = { value: placed.value, reason: blocked };
-        continue;
-      }
-      if (from === null) {
-        value = placed.value;
-        from = placed.placeId;
-      }
-      if (at < own) {
-        inherited = placed.value;
-        break;
-      }
-    }
-    const resolved: ResolvedField<V> = { value, from, following: from !== input.place.id || sourceAt === own, inherited };
-    if (kept !== undefined) resolved.kept = kept;
-    fields[field] = resolved;
-  }
+  for (const field of input.rules.fields) fields[field] = resolveField(scope, field, byField.get(field) ?? []);
   return { placeId: input.place.id, offered: isOffered(input.source, ids), fields };
 }

@@ -107,8 +107,7 @@ export interface TenantInheritance<V = unknown, Tx = unknown> {
   preview(itemId: string, change: InheritanceChange<V>, tx?: Tx): Promise<InheritanceImpact<V>>;
 }
 
-function validateRules(config: Record<string, unknown>): InheritanceRules {
-  const { fields, switches, gates } = config;
+function validateFields(fields: unknown): Set<string> {
   if (!Array.isArray(fields) || fields.length === 0) {
     throw new TenantConfigError('inheritance.fields', 'must be a non-empty array');
   }
@@ -120,21 +119,39 @@ function validateRules(config: Record<string, unknown>): InheritanceRules {
     if (seen.has(field)) throw new TenantConfigError(`inheritance.fields[${index}]`, `repeats "${field}"`);
     seen.add(field);
   });
-  if (typeof switches !== 'object' || switches === null || Array.isArray(switches)) {
+  return seen;
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateSwitches(switches: unknown): void {
+  if (!isPlainObject(switches)) {
     throw new TenantConfigError('inheritance.switches', 'must be an object of switch defaults');
   }
   for (const [name, on] of Object.entries(switches)) {
     if (typeof on !== 'boolean') throw new TenantConfigError(`inheritance.switches.${name}`, 'must be a boolean');
   }
-  if (typeof gates !== 'object' || gates === null || Array.isArray(gates)) {
+}
+
+function validateGates(gates: unknown, fields: ReadonlySet<string>, switches: Record<string, unknown>): void {
+  if (!isPlainObject(gates)) {
     throw new TenantConfigError('inheritance.gates', 'must be an object of field to switch');
   }
   for (const [field, gate] of Object.entries(gates)) {
-    if (!seen.has(field)) throw new TenantConfigError(`inheritance.gates.${field}`, 'names a field inheritance.fields does not list');
+    if (!fields.has(field)) throw new TenantConfigError(`inheritance.gates.${field}`, 'names a field inheritance.fields does not list');
     if (typeof gate !== 'string' || !Object.prototype.hasOwnProperty.call(switches, gate)) {
       throw new TenantConfigError(`inheritance.gates.${field}`, `names "${String(gate)}", a switch inheritance.switches does not list`);
     }
   }
+}
+
+function validateRules(config: Record<string, unknown>): InheritanceRules {
+  const { fields, switches, gates } = config;
+  const seen = validateFields(fields);
+  validateSwitches(switches);
+  validateGates(gates, seen, switches as Record<string, unknown>);
   return Object.freeze({
     fields: Object.freeze([...(fields as string[])]),
     switches: Object.freeze({ ...(switches as Record<string, boolean>) }),
@@ -179,6 +196,44 @@ function onlyAsked(placeIds: readonly string[], switches: readonly PlacedSwitch[
   return [...switches];
 }
 
+function assertField(rules: InheritanceRules, field: string): void {
+  assertName('a field', field);
+  if (!rules.fields.includes(field)) throw new TenantInheritanceError('unknown-field', `"${field}" is not a configured field`);
+}
+
+/** Refuse a change naming a field, switch or place id the preview cannot know. */
+function assertChange<V>(rules: InheritanceRules, change: InheritanceChange<V>): void {
+  if (change.kind === 'value') {
+    assertField(rules, change.field);
+    assertName('a place id', change.placeId);
+  }
+  if (change.kind === 'switch') {
+    assertName('a place id', change.placeId);
+    if (!Object.prototype.hasOwnProperty.call(rules.switches, change.switchId)) {
+      throw new TenantInheritanceError('unknown-switch', `"${change.switchId}" is not a configured switch`);
+    }
+  }
+}
+
+/** Refuse an override below the source: a locked field, a place not offered, or the field's switch off there. */
+function assertOverride(
+  rules: InheritanceRules,
+  read: { source: ItemSource; ids: readonly string[]; switches: readonly PlacedSwitch[] },
+  itemId: string,
+  field: string,
+): void {
+  const { source, ids, switches } = read;
+  const placeId = ids[ids.length - 1] as string;
+  if (source.locked.includes(field)) throw new TenantInheritanceError('locked', `item "${itemId}" locks "${field}"`);
+  if (!isOffered(source, ids)) {
+    throw new TenantInheritanceError('not-offered', `item "${itemId}" is not offered at "${placeId}"`);
+  }
+  const gate = rules.gates[field];
+  if (gate !== undefined && resolveSwitches(ids, switches, rules.switches)[gate]?.on !== true) {
+    throw new TenantInheritanceError('forbidden', `"${gate}" is off at "${placeId}", so "${field}" follows`);
+  }
+}
+
 export function createTenantInheritance<V = unknown, Tx = unknown>(
   config: TenantInheritanceConfig<V, Tx>,
 ): TenantInheritance<V, Tx> {
@@ -199,12 +254,7 @@ export function createTenantInheritance<V = unknown, Tx = unknown>(
     return node;
   }
 
-  function assertField(field: string): void {
-    assertName('a field', field);
-    if (!rules.fields.includes(field)) throw new TenantInheritanceError('unknown-field', `"${field}" is not a configured field`);
-  }
-
-  async function read(itemId: string, placeId: string, tx: Tx | undefined) {
+  async function readAt(itemId: string, placeId: string, tx: Tx | undefined) {
     const [source, place] = await Promise.all([sourceOf(itemId, tx), placeOf(placeId, tx)]);
     const ids = pathIds(place);
     if (!ids.includes(source.sourceId)) {
@@ -218,7 +268,7 @@ export function createTenantInheritance<V = unknown, Tx = unknown>(
     rules,
 
     async resolve(itemId, placeId, tx) {
-      const { source, place, values, switches } = await read(itemId, placeId, tx);
+      const { source, place, values, switches } = await readAt(itemId, placeId, tx);
       return resolveItem({ rules, source, place, values, switches });
     },
 
@@ -228,23 +278,14 @@ export function createTenantInheritance<V = unknown, Tx = unknown>(
     },
 
     async set(itemId, placeId, field, value, tx) {
-      assertField(field);
-      const { source, ids, switches } = await read(itemId, placeId, tx);
-      if (placeId !== source.sourceId) {
-        if (source.locked.includes(field)) throw new TenantInheritanceError('locked', `item "${itemId}" locks "${field}"`);
-        if (!isOffered(source, ids)) {
-          throw new TenantInheritanceError('not-offered', `item "${itemId}" is not offered at "${placeId}"`);
-        }
-        const gate = rules.gates[field];
-        if (gate !== undefined && resolveSwitches(ids, switches, rules.switches)[gate]?.on !== true) {
-          throw new TenantInheritanceError('forbidden', `"${gate}" is off at "${placeId}", so "${field}" follows`);
-        }
-      }
+      assertField(rules, field);
+      const read = await readAt(itemId, placeId, tx);
+      if (placeId !== read.source.sourceId) assertOverride(rules, read, itemId, field);
       await port.setValue(itemId, placeId, field, value, tx);
     },
 
     async follow(itemId, placeId, field, tx) {
-      assertField(field);
+      assertField(rules, field);
       const source = await sourceOf(itemId, tx);
       const ids = pathIds(await placeOf(placeId, tx));
       if (!ids.includes(source.sourceId) || placeId === source.sourceId) {
@@ -254,16 +295,7 @@ export function createTenantInheritance<V = unknown, Tx = unknown>(
     },
 
     async preview(itemId, change, tx) {
-      if (change.kind === 'value') {
-        assertField(change.field);
-        assertName('a place id', change.placeId);
-      }
-      if (change.kind === 'switch') {
-        assertName('a place id', change.placeId);
-        if (!Object.prototype.hasOwnProperty.call(rules.switches, change.switchId)) {
-          throw new TenantInheritanceError('unknown-switch', `"${change.switchId}" is not a configured switch`);
-        }
-      }
+      assertChange(rules, change);
       const source = await sourceOf(itemId, tx);
       const [top, below, values] = await Promise.all([
         placeOf(source.sourceId, tx),

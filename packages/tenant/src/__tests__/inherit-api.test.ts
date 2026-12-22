@@ -56,13 +56,19 @@ function treePort(): TenantTreePort<FakeTx> {
   };
 }
 
-function memoryHost(source: ItemSource = { sourceId: 'top', offeredAt: null, locked: [] }) {
+function memoryHost(
+  source: ItemSource = { sourceId: 'top', offeredAt: null, locked: [] },
+  placed: PlacedSwitch[] = [],
+  answer?: TenantInheritancePort<unknown, FakeTx>['switchesAt'],
+) {
   const items = new Map<string, ItemSource>([['a', source]]);
-  let values: PlacedValue<unknown>[] = [
-    { placeId: 'top', field: 'title', value: 'Plain' },
-    { placeId: 'top', field: 'amount', value: 100 },
-  ];
-  const switches: PlacedSwitch[] = [];
+  const values = new Map<string, PlacedValue<unknown>>(
+    [
+      { placeId: 'top', field: 'title', value: 'Plain' },
+      { placeId: 'top', field: 'amount', value: 100 },
+    ].map((v) => [`${v.placeId}|${v.field}`, v]),
+  );
+  const switches = new Map(placed.map((p) => [`${p.placeId}|${p.switchId}`, p]));
   const calls: string[] = [];
   const txs: unknown[] = [];
   const port: TenantInheritancePort<unknown, FakeTx> = {
@@ -72,81 +78,81 @@ function memoryHost(source: ItemSource = { sourceId: 'top', offeredAt: null, loc
     },
     itemValues: async () => {
       calls.push('itemValues');
-      return values.map((v) => ({ ...v }));
+      return [...values.values()].map((v) => ({ ...v }));
     },
-    switchesAt: async (placeIds) => {
+    switchesAt: async (placeIds, tx) => {
       calls.push('switchesAt');
-      return switches.filter((s) => placeIds.includes(s.placeId));
+      if (answer) return answer(placeIds, tx);
+      return [...switches.values()].filter((s) => placeIds.includes(s.placeId));
     },
     setValue: async (_itemId, placeId, field, value, tx) => {
       calls.push('setValue');
       txs.push(tx);
-      values = [...values.filter((v) => !(v.placeId === placeId && v.field === field)), { placeId, field, value }];
+      values.set(`${placeId}|${field}`, { placeId, field, value });
     },
     dropValue: async (_itemId, placeId, field, tx) => {
       calls.push('dropValue');
       txs.push(tx);
-      const before = values.length;
-      values = values.filter((v) => !(v.placeId === placeId && v.field === field));
-      return values.length < before;
+      return values.delete(`${placeId}|${field}`);
     },
   };
   const inheritance = createTenantInheritance({ ...RULES, tree: createTenantTree(treePort()), port });
-  return { inheritance, port, calls, txs, switches, items };
+  const setSwitch = (p: PlacedSwitch) => switches.set(`${p.placeId}|${p.switchId}`, p);
+  return { inheritance, port, calls, txs, setSwitch };
 }
 
 describe('createTenantInheritance', () => {
   it('follow, override and back to following through the port, on the caller transaction', async () => {
-    const { inheritance, calls, txs } = memoryHost();
-    expect((await inheritance.resolve('a', 'two')).fields.amount).toMatchObject({ value: 100, following: true });
+    const host = memoryHost();
+    const inh = host.inheritance;
+    expect((await inh.resolve('a', 'two')).fields.amount).toMatchObject({ value: 100, following: true });
 
-    await inheritance.set('a', 'two', 'amount', 120, TX);
-    expect((await inheritance.resolve('a', 'two')).fields.amount).toMatchObject({ value: 120, from: 'two', following: false });
-    expect((await inheritance.resolve('a', 'one')).fields.amount).toMatchObject({ value: 100, from: 'top' });
+    await inh.set('a', 'two', 'amount', 120, TX);
+    expect((await inh.resolve('a', 'two')).fields.amount).toMatchObject({ value: 120, from: 'two', following: false });
+    expect((await inh.resolve('a', 'one')).fields.amount).toMatchObject({ value: 100, from: 'top' });
 
-    calls.length = 0;
-    expect(await inheritance.follow('a', 'two', 'amount', TX)).toBe(true);
-    expect(await inheritance.follow('a', 'two', 'amount', TX)).toBe(false);
-    expect(calls.filter((c) => c === 'dropValue')).toHaveLength(2);
-    expect((await inheritance.resolve('a', 'two')).fields.amount).toMatchObject({ value: 100, following: true });
-    expect(txs.every((tx) => tx === TX)).toBe(true);
+    const mark = host.calls.length;
+    expect(await inh.follow('a', 'two', 'amount', TX)).toBe(true);
+    expect(await inh.follow('a', 'two', 'amount', TX)).toBe(false);
+    expect(host.calls.slice(mark).filter((c) => c === 'dropValue')).toHaveLength(2);
+    expect((await inh.resolve('a', 'two')).fields.amount).toMatchObject({ value: 100, following: true });
+    expect(host.txs).toEqual([TX, TX, TX]);
   });
 
   it('reads each thing once per resolve', async () => {
-    const { inheritance, calls } = memoryHost();
-    await inheritance.resolve('a', 'one');
-    expect(calls.sort()).toEqual(['itemSource', 'itemValues', 'switchesAt']);
+    const host = memoryHost();
+    await host.inheritance.resolve('a', 'one');
+    expect([...host.calls].sort()).toEqual(['itemSource', 'itemValues', 'switchesAt']);
   });
 
   it('switches: the nearest place wins, two levels of exceptions', async () => {
-    const { inheritance, switches } = memoryHost();
-    switches.push(
+    const host = memoryHost(undefined, [
       { placeId: 'top', switchId: 'changeAmount', on: false },
       { placeId: 'east', switchId: 'changeAmount', on: true },
       { placeId: 'north', switchId: 'changeAmount', on: false },
-    );
-    expect((await inheritance.switchesOf('three')).changeAmount).toEqual({ on: false, from: 'top' });
-    expect((await inheritance.switchesOf('two')).changeAmount).toEqual({ on: true, from: 'east' });
-    expect((await inheritance.switchesOf('one')).changeAmount).toEqual({ on: false, from: 'north' });
-    await expect(inheritance.set('a', 'one', 'amount', 5, TX)).rejects.toMatchObject({ code: 'forbidden' });
-    await expect(inheritance.set('a', 'two', 'amount', 5, TX)).resolves.toBeUndefined();
+    ]);
+    const inh = host.inheritance;
+    expect((await inh.switchesOf('three')).changeAmount).toEqual({ on: false, from: 'top' });
+    expect((await inh.switchesOf('two')).changeAmount).toEqual({ on: true, from: 'east' });
+    expect((await inh.switchesOf('one')).changeAmount).toEqual({ on: false, from: 'north' });
+    await expect(inh.set('a', 'one', 'amount', 5, TX)).rejects.toMatchObject({ code: 'forbidden' });
+    await expect(inh.set('a', 'two', 'amount', 5, TX)).resolves.toBeUndefined();
   });
 
   it('a kept value comes back when its switch turns on again', async () => {
-    const { inheritance, switches } = memoryHost();
-    await inheritance.set('a', 'two', 'amount', 120, TX);
-    switches.push({ placeId: 'top', switchId: 'changeAmount', on: false });
-    expect((await inheritance.resolve('a', 'two')).fields.amount).toMatchObject({
+    const host = memoryHost();
+    await host.inheritance.set('a', 'two', 'amount', 120, TX);
+    host.setSwitch({ placeId: 'top', switchId: 'changeAmount', on: false });
+    expect((await host.inheritance.resolve('a', 'two')).fields.amount).toMatchObject({
       value: 100,
       kept: { value: 120, reason: 'switch-off' },
     });
-    switches.length = 0;
-    expect((await inheritance.resolve('a', 'two')).fields.amount).toMatchObject({ value: 120, from: 'two' });
+    host.setSwitch({ placeId: 'top', switchId: 'changeAmount', on: true });
+    expect((await host.inheritance.resolve('a', 'two')).fields.amount).toMatchObject({ value: 120, from: 'two' });
   });
 
   it('refuses locked, not offered, unknown field, unknown item and places outside', async () => {
-    const locked = memoryHost({ sourceId: 'east', offeredAt: ['north', 'one'], locked: ['title'] });
-    const inh = locked.inheritance;
+    const inh = memoryHost({ sourceId: 'east', offeredAt: ['north', 'one'], locked: ['title'] }).inheritance;
     await expect(inh.set('a', 'one', 'title', 'x', TX)).rejects.toMatchObject({ code: 'locked' });
     await expect(inh.set('a', 'two', 'amount', 1, TX)).rejects.toMatchObject({ code: 'not-offered' });
     await expect(inh.set('a', 'one', 'nope', 1, TX)).rejects.toMatchObject({ code: 'unknown-field' });
@@ -160,27 +166,28 @@ describe('createTenantInheritance', () => {
   });
 
   it('refuses a switches read that answers a place it was not asked about', async () => {
-    const { inheritance, port } = memoryHost();
-    port.switchesAt = async () => [{ placeId: 'three', switchId: 'changeAmount', on: false }];
-    await expect(inheritance.resolve('a', 'one')).rejects.toMatchObject({ code: 'corrupt-read' });
+    const host = memoryHost(undefined, [], async () => [{ placeId: 'three', switchId: 'changeAmount', on: false }]);
+    await expect(host.inheritance.resolve('a', 'one')).rejects.toMatchObject({ code: 'corrupt-read' });
   });
 
   it('previews a change with its counts and writes nothing', async () => {
-    const { inheritance, calls } = memoryHost();
-    await inheritance.set('a', 'two', 'amount', 120, TX);
-    calls.length = 0;
-    const impact = await inheritance.preview('a', { kind: 'value', placeId: 'top', field: 'amount', value: 110 });
+    const host = memoryHost();
+    const inh = host.inheritance;
+    await inh.set('a', 'two', 'amount', 120, TX);
+    const mark = host.calls.length;
+    const impact = await inh.preview('a', { kind: 'value', placeId: 'top', field: 'amount', value: 110 });
     expect(impact.counts).toMatchObject({ places: 6, moves: 5, notices: 1 });
-    expect(calls).not.toContain('setValue');
-    expect(calls).not.toContain('dropValue');
-    expect(calls.filter((c) => c === 'switchesAt')).toHaveLength(1);
+    const previewCalls = host.calls.slice(mark);
+    expect(previewCalls).not.toContain('setValue');
+    expect(previewCalls).not.toContain('dropValue');
+    expect(previewCalls.filter((c) => c === 'switchesAt')).toHaveLength(1);
 
-    const off = await inheritance.preview('a', { kind: 'switch', placeId: 'top', switchId: 'changeAmount', on: false });
+    const off = await inh.preview('a', { kind: 'switch', placeId: 'top', switchId: 'changeAmount', on: false });
     expect(off.counts).toMatchObject({ kept: 1, switched: 6 });
-    await expect(inheritance.preview('a', { kind: 'switch', placeId: 'top', switchId: 'nope', on: true })).rejects.toMatchObject({
+    await expect(inh.preview('a', { kind: 'switch', placeId: 'top', switchId: 'nope', on: true })).rejects.toMatchObject({
       code: 'unknown-switch',
     });
-    await expect(inheritance.preview('a', { kind: 'value', placeId: 'ghost', field: 'amount', value: 1 })).rejects.toMatchObject({
+    await expect(inh.preview('a', { kind: 'value', placeId: 'ghost', field: 'amount', value: 1 })).rejects.toMatchObject({
       code: 'outside',
     });
   });

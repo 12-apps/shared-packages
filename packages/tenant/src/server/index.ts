@@ -170,6 +170,24 @@ export interface ApiTenant<S extends string = string, Tx = unknown, R extends Te
   setStatusIf(id: string, from: S, to: S, tx: Tx): Promise<boolean>;
 }
 
+/** `tenant.tree` when a tree port is given, and `tenant.inheritance` over it when `inheritance` is. */
+function treeAndInheritance<Tx>(config: {
+  tree?: TenantTreePort<Tx>;
+  inheritance?: Omit<TenantInheritanceConfig<unknown, Tx>, 'tree'>;
+}): { tree?: TenantTree<Tx>; inheritance?: TenantInheritance<unknown, Tx> } {
+  const { inheritance } = config;
+  if (config.tree === undefined) {
+    if (inheritance !== undefined) {
+      throw new TenantConfigError('inheritance', 'needs tree: inheritance runs down the tenant tree');
+    }
+    return {};
+  }
+  const tree = createTenantTree(config.tree);
+  if (inheritance === undefined) return { tree };
+  validateInheritance({ ...(inheritance as object), tree });
+  return { tree, inheritance: createTenantInheritance({ ...inheritance, tree }) };
+}
+
 export function createApiTenant<S extends string, Tx = unknown, R extends TenantSlugRecord = TenantSlugRecord>(
   config: TenantServerConfig<S, Tx, R>,
 ): ApiTenant<S, Tx, R> {
@@ -181,12 +199,7 @@ export function createApiTenant<S extends string, Tx = unknown, R extends Tenant
   if (slugs !== undefined) validateSlugs(slugs);
   const domains = (config as { domains?: unknown }).domains;
   if (domains !== undefined) validateDomains(domains);
-  const tree = config.tree === undefined ? undefined : createTenantTree(config.tree);
-  const inheritance = (config as { inheritance?: unknown }).inheritance;
-  if (inheritance !== undefined) {
-    if (tree === undefined) throw new TenantConfigError('inheritance', 'needs tree: inheritance runs down the tenant tree');
-    validateInheritance({ ...(inheritance as object), tree });
-  }
+  const treeParts = treeAndInheritance(config);
   const data = frozenCopy({ statuses: config.statuses, ids: config.ids, copy: config.copy });
   const known = new Set<string>(data.statuses.all);
   const { port } = config;
@@ -194,10 +207,7 @@ export function createApiTenant<S extends string, Tx = unknown, R extends Tenant
     ...createReadings(data),
     config: data,
     port,
-    ...(tree === undefined ? {} : { tree }),
-    ...(tree === undefined || config.inheritance === undefined
-      ? {}
-      : { inheritance: createTenantInheritance({ ...config.inheritance, tree }) }),
+    ...treeParts,
     ...(config.slugs === undefined ? {} : { slugs: createTenantSlugs(config.slugs) }),
     ...(config.domains === undefined ? {} : { domains: createApiTenantDomains(config.domains) }),
     routes: Object.freeze([]),
