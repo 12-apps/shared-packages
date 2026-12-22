@@ -85,6 +85,7 @@
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "provider": "src/provider/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
+  "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Heading": "src/components/typography/Heading/index.native.ts",
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
   "typography/Text": "src/components/typography/Text/index.native.ts",
@@ -95,5 +96,6 @@
   "utility/Storage": "src/components/utility/Storage/index.native.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
-  "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts"
+  "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
+  "utils": "src/utils/index.native.ts"
 }
