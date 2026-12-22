@@ -41,7 +41,7 @@ describe('the manifest', () => {
     expect(() => assertExportsMirror(tenantManifest, packageJson)).not.toThrow();
     expect(packageJson.files).toEqual(expect.arrayContaining(['src', 'prisma', 'scripts']));
     expect(Object.keys(packageJson.exports)).toEqual(
-      expect.arrayContaining(['.', './server', './hono', './react', './network', './network/react', './manifest', './manifest/server', './manifest/web']),
+      expect.arrayContaining(['.', './server', './hono', './react', './inherit', './network', './network/react', './manifest', './manifest/server', './manifest/web']),
     );
   });
 });
