@@ -52,6 +52,13 @@ describe("the screen reader's way out (native)", () => {
     expect(scrubOf('layer')).toBeUndefined();
   });
 
+  it('reaches a layer with no id, whose view a device would otherwise leave out of its tree', () => {
+    const onClose = vi.fn();
+    render(<TopLayer open onClose={onClose} label="Câmera"><Text>x</Text></TopLayer>);
+    const layer = views.mock.calls.map(([props]) => props).find((props) => props.onAccessibilityEscape === onClose);
+    expect(layer).toMatchObject({ collapsable: false });
+  });
+
   it('closes a popover, once', () => {
     const onClose = vi.fn();
     render(<Popover open anchorEl={null} onClose={onClose} testID="pop"><Text>x</Text></Popover>);

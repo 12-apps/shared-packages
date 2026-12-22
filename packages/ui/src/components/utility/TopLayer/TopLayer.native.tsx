@@ -69,6 +69,8 @@ export function TopLayer({
       <View
         testID={dataTestId}
         style={styles.layer}
+        // A device draws no view of its own for one that only lays out, and the scrub would have nothing to reach.
+        collapsable={false}
         onAccessibilityEscape={closeOnEscape ? onClose : undefined}
       >
         {children}
