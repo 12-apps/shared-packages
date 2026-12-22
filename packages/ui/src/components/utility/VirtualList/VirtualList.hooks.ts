@@ -3,6 +3,14 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { rem, remPx } from '../../../tokens/relative';
 
+import {
+  DEFAULT_ITEM_HEIGHT,
+  DEFAULT_OVERSCAN,
+  designHeights,
+  FALLBACK_GRID_WIDTH,
+  shareColumnWidth,
+  type DesignHeights,
+} from './VirtualList.base';
 import type { VirtualGridProps, VirtualListProps } from './VirtualList.types';
 
 type ScrollEvent = React.UIEvent<HTMLDivElement> | Event;
@@ -73,16 +81,10 @@ export const widthCss = (theme: Theme, width: number | string): string => {
   return width <= 1 && width !== 0 ? `${width * 100}%` : rem(theme, width);
 };
 
-/** Every item's height, its offset from the top, and their sum — all in DESIGN px. */
-interface DesignHeights {
-  size: ItemSize;
-  offset: ItemSize;
-  total: number;
-}
-
 /**
  * Fixed lists know every height up front; variable ones take the item's own
- * declared height and otherwise the estimate.
+ * declared height and otherwise the estimate (`designHeights`, shared with the
+ * native build).
  *
  * Kept in the caller's DESIGN px on purpose: the CSS draws a height with `rem`
  * and the range maths reads it through `remPx`, so the two are one number at
@@ -94,19 +96,7 @@ const useDesignHeights = (
   fixed: number,
   estimated: number,
 ): DesignHeights =>
-  useMemo(() => {
-    if (variant !== 'variable') {
-      return { size: () => fixed, offset: (index) => index * fixed, total: items.length * fixed };
-    }
-
-    const size = (index: number): number => items[index]?.height || estimated;
-    // Running sums, so an offset is a lookup rather than a walk from the top.
-    const starts = [0];
-    for (let i = 0; i < items.length; i++) {
-      starts.push((starts[i] ?? 0) + size(i));
-    }
-    return { size, offset: (index) => starts[index] ?? 0, total: starts[items.length] ?? 0 };
-  }, [items, variant, fixed, estimated]);
+  useMemo(() => designHeights(items, variant, fixed, estimated), [items, variant, fixed, estimated]);
 
 /** The range maths' inputs, in the px the scroll offset is measured in. */
 interface RangeArgs {
@@ -167,13 +157,18 @@ export const useVirtualList = ({
   height,
   itemHeight,
   estimatedItemHeight,
-  overscan = 5,
+  overscan = DEFAULT_OVERSCAN,
   onScroll,
   scrollContainerRef,
 }: VirtualListProps) => {
   const theme = useTheme();
   // 40 design px when the caller does not size a row.
-  const design = useDesignHeights(items, variant, itemHeight ?? 40, estimatedItemHeight ?? 40);
+  const design = useDesignHeights(
+    items,
+    variant,
+    itemHeight ?? DEFAULT_ITEM_HEIGHT,
+    estimatedItemHeight ?? DEFAULT_ITEM_HEIGHT,
+  );
 
   const report = useCallback((top: number) => onScroll?.(top), [onScroll]);
   const { scrollTop, handleScroll } = useScrollTop(scrollContainerRef, report);
@@ -228,8 +223,8 @@ const useColumnWidth = (
   useMemo(() => {
     if (columnWidth) return columnWidth;
 
-    const containerWidth = typeof width === 'number' ? width : 300; // fallback
-    return (containerWidth - (columnCount - 1) * gap) / columnCount;
+    const containerWidth = typeof width === 'number' ? width : FALLBACK_GRID_WIDTH;
+    return shareColumnWidth(containerWidth, columnCount, gap);
   }, [columnWidth, width, columnCount, gap]);
 
 /**
@@ -245,7 +240,7 @@ export const useVirtualGrid = ({
   rowHeight,
   columnWidth,
   gap = 0,
-  overscan = 5,
+  overscan = DEFAULT_OVERSCAN,
   onScroll,
   scrollContainerRef,
 }: VirtualGridProps) => {
