@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import type { FilterTriggerProps } from './ContentToolbar.types';
-import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { filterToggleName } from './FilterTrigger.base';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
@@ -16,12 +16,6 @@ const ICON_PX = 16;
 /** The count pill's side and type, as the web's (18px, 11.2px bold). */
 const COUNT_PX = 18;
 const COUNT_TYPE_PX = 11.2;
-
-/** The toggle's accessible name for its state: the caller's, else the English one. */
-const toggleName = (open: boolean, openLabel?: string, closeLabel?: string): string =>
-  open
-    ? (closeLabel ?? EN_US_UI_LABELS.contentToolbar.closeFilters)
-    : (openLabel ?? EN_US_UI_LABELS.contentToolbar.openFilters);
 
 /**
  * The native `FilterTrigger`: the labeled "Filtros" toggle, with the funnel
@@ -52,7 +46,7 @@ export function FilterTrigger({
       active={open}
       data-testid={testId}
       aria-expanded={open}
-      aria-label={toggleName(open, openFiltersLabel, closeFiltersLabel)}
+      aria-label={filterToggleName(open, openFiltersLabel, closeFiltersLabel)}
       onPress={() => onOpenChange(!open)}
       icon={<Icon name="FilterList" size={ICON_PX} color={ink} />}
       iconPosition="left"

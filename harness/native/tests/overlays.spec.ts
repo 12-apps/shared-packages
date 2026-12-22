@@ -421,7 +421,12 @@ test.describe('the overlays of the native build', () => {
     await expect(section.getByTestId('selected-count-indicator')).toHaveText('3 selecionados');
     await section.getByTestId('toolbar-clear-all').click();
     await expect(section.getByTestId('selected-count-indicator')).toHaveCount(0);
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    // Nothing of the bar ends past the 360 width: its own box and the filters at its right edge.
+    for (const id of ['content-toolbar', 'toolbar-filters']) {
+      const edge = await section.getByTestId(id).boundingBox();
+      expect(edge).not.toBeNull();
+      expect((edge?.x ?? 0) + (edge?.width ?? 0)).toBeLessThanOrEqual(360);
+    }
 
     const filters = section.getByTestId('toolbar-filters');
     await expect(filters).toHaveAttribute('aria-expanded', 'false');

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -73,36 +73,39 @@ const renderAt = (width: number, ui: React.ReactElement, mode: 'light' | 'dark' 
   return render(<UiProvider theme={createUiTheme({ mode })}>{ui}</UiProvider>);
 };
 
+/** An absence, awaited: the rule wants the removal waited for, and it costs nothing here. */
+const absent = (testId: string): Promise<void> => waitFor(() => expect(screen.queryByTestId(testId)).toBeNull());
+
 const checkbox = () => screen.getByTestId('t-select-all-checkbox');
 
 describe('native ContentToolbar', () => {
-  it('shows the text Select All from md, and no count while nothing is selected', () => {
+  it('shows the text Select All from md, and no count while nothing is selected', async () => {
     renderAt(DESKTOP, <Selecting />);
     expect(screen.getByTestId('t-select-all')).toHaveTextContent('Selecionar tudo');
-    expect(screen.queryByTestId('t-select-all-checkbox')).toBeNull();
-    expect(screen.queryByTestId('selected-count-indicator')).toBeNull();
+    await absent('t-select-all-checkbox');
+    await absent('selected-count-indicator');
     expect(screen.getByTestId('right-slot')).toHaveTextContent('right');
   });
 
-  it('selects all, shows Clear All and the count, then clears', () => {
+  it('selects all, shows Clear All and the count, then clears', async () => {
     renderAt(DESKTOP, <Selecting />);
     fireEvent.click(screen.getByTestId('t-select-all'));
     expect(screen.getByTestId('selected-count-indicator')).toHaveTextContent('3 selecionados');
     fireEvent.click(screen.getByTestId('t-clear-all'));
-    expect(screen.queryByTestId('selected-count-indicator')).toBeNull();
-    expect(screen.queryByTestId('t-clear-all')).toBeNull();
+    await absent('selected-count-indicator');
+    await absent('t-clear-all');
   });
 
-  it('is a named checkbox below md that selects all and then clears', () => {
+  it('is a named checkbox below md that selects all and then clears', async () => {
     renderAt(PHONE, <Selecting />);
-    expect(screen.queryByTestId('t-select-all')).toBeNull();
+    await absent('t-select-all');
     expect(checkbox()).toHaveAttribute('aria-label', 'Selecionar todos os itens');
     expect(checkbox()).toHaveAttribute('aria-checked', 'false');
     fireEvent.click(checkbox());
     expect(checkbox()).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTestId('selected-count-indicator')).toHaveTextContent('3 selecionados');
     fireEvent.click(checkbox());
-    expect(screen.queryByTestId('selected-count-indicator')).toBeNull();
+    await absent('selected-count-indicator');
   });
 
   it('reads partial while only some are selected, and a press then selects all', () => {
@@ -135,10 +138,10 @@ describe('native ContentToolbar', () => {
     expect(screen.getByTestId('acoes')).toBeInTheDocument();
   });
 
-  it('shows selectionExtra only while selecting, on its own line on a phone', () => {
+  it('shows selectionExtra only while selecting, on its own line on a phone', async () => {
     const extra = <span data-testid="extra">Seleção: 48 produtos</span>;
     const { unmount } = renderAt(PHONE, <Toolbar selectionExtra={extra} />);
-    expect(screen.queryByTestId('extra')).toBeNull();
+    await absent('extra');
     unmount();
 
     const phone = renderAt(PHONE, <Toolbar hasSelection selectedCount={20} selectionExtra={extra} />);
@@ -148,13 +151,13 @@ describe('native ContentToolbar', () => {
 
     renderAt(DESKTOP, <Toolbar hasSelection selectedCount={20} selectionExtra={extra} />);
     expect(screen.getByTestId('extra')).toBeInTheDocument();
-    expect(screen.queryByTestId('selection-extra-break')).toBeNull();
+    await absent('selection-extra-break');
   });
 
-  it('wraps without leadingControls, and keeps one line with a sideways-scrolling leading group', () => {
+  it('wraps without leadingControls, and keeps one line with a sideways-scrolling leading group', async () => {
     const { unmount } = renderAt(PHONE, <Toolbar />);
     expect(getComputedStyle(screen.getByTestId('content-toolbar')).flexWrap).toBe('wrap');
-    expect(screen.queryByTestId('content-toolbar-leading')).toBeNull();
+    await absent('content-toolbar-leading');
     unmount();
 
     renderAt(PHONE, <Toolbar leadingControls={<span data-testid="busca">Buscar</span>} />);
@@ -165,10 +168,10 @@ describe('native ContentToolbar', () => {
     expect(['auto', 'scroll']).toContain(getComputedStyle(within(leading).getByTestId('content-toolbar-leading-scroll')).overflowX);
   });
 
-  it('exclusiveSelection: no Select All while browsing, only the selection while selecting', () => {
+  it('exclusiveSelection: no Select All while browsing, only the selection while selecting', async () => {
     const leading = <span data-testid="busca">Buscar</span>;
     const { unmount } = renderAt(DESKTOP, <Toolbar exclusiveSelection leadingControls={leading} />);
-    expect(screen.queryByTestId('t-select-all')).toBeNull();
+    await absent('t-select-all');
     expect(screen.getByTestId('busca')).toBeInTheDocument();
     expect(screen.getByTestId('right-slot')).toBeInTheDocument();
     unmount();
@@ -176,8 +179,8 @@ describe('native ContentToolbar', () => {
     renderAt(DESKTOP, <Toolbar exclusiveSelection leadingControls={leading} hasSelection selectedCount={4} />);
     expect(screen.getByTestId('t-select-all')).toBeInTheDocument();
     expect(screen.getByTestId('selected-count-indicator')).toHaveTextContent('4 selecionados');
-    expect(screen.queryByTestId('busca')).toBeNull();
-    expect(screen.queryByTestId('right-slot')).toBeNull();
+    await absent('busca');
+    await absent('right-slot');
   });
 
   it('keeps a long pt-BR selection on a 320 phone in dark mode', () => {
@@ -195,6 +198,45 @@ describe('native ContentToolbar', () => {
     expect(screen.getByTestId('t-clear-all')).toHaveTextContent('Limpar todos os filtros desta página');
     expect(getComputedStyle(screen.getByTestId('content-toolbar-selection')).flexWrap).toBe('wrap');
     expect(screen.getByTestId('acoes')).toBeInTheDocument();
+  });
+
+  it('pulls both clusters to the edges with edgeAlign, and not without it', () => {
+    const theme = createUiTheme({ mode: 'light' });
+    const pull = `${theme.spacing(-1.5)}px`;
+    const { unmount } = renderAt(DESKTOP, <Toolbar edgeAlign />);
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-selection')).marginLeft).toBe(pull);
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-controls')).marginRight).toBe(pull);
+    unmount();
+
+    renderAt(DESKTOP, <Toolbar />);
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-selection')).marginLeft).toBe('0px');
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-controls')).marginRight).toBe('0px');
+  });
+
+  it('widens the right cluster gap while selecting, as the web does', () => {
+    const { unmount } = renderAt(DESKTOP, <Toolbar />);
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-controls')).gap).toBe('5px');
+    unmount();
+
+    renderAt(DESKTOP, <Toolbar hasSelection selectedCount={2} />);
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-controls')).gap).toBe('14px');
+  });
+
+  it('on a phone, keeps the browsing cluster at its width and lets the selecting one shrink (ADR 0350)', () => {
+    const flex = () => {
+      const style = getComputedStyle(screen.getByTestId('content-toolbar-selection'));
+      return [style.flexGrow, style.flexShrink];
+    };
+    const browsing = renderAt(PHONE, <Toolbar />);
+    expect(flex()).toEqual(['0', '0']);
+    browsing.unmount();
+
+    const selecting = renderAt(PHONE, <Toolbar hasSelection selectedCount={20} />);
+    expect(flex()).toEqual(['1', '1']);
+    selecting.unmount();
+
+    renderAt(DESKTOP, <Toolbar />);
+    expect(flex()).toEqual(['1', '1']);
   });
 });
 
@@ -225,9 +267,9 @@ describe('native FilterTrigger', () => {
     expect(button).toHaveAttribute('aria-label', 'Fechar');
   });
 
-  it('shows the count only when there are active filters to count', () => {
+  it('shows the count only when there are active filters to count', async () => {
     const { unmount } = renderAt(PHONE, <Toggle hasActiveFilters />);
-    expect(screen.queryByTestId('filter-btn-count')).toBeNull();
+    await absent('filter-btn-count');
     unmount();
     renderAt(PHONE, <Toggle activeCount={3} />, 'dark');
     expect(screen.getByTestId('filter-btn-count')).toHaveTextContent('3');
@@ -238,5 +280,20 @@ describe('native FilterTrigger', () => {
     const closed = getComputedStyle(screen.getByTestId('filter-btn')).backgroundColor;
     fireEvent.click(screen.getByTestId('filter-btn'));
     expect(getComputedStyle(screen.getByTestId('filter-btn')).backgroundColor).not.toBe(closed);
+  });
+
+  it('inks the label primary while filters are on, with or without a count', () => {
+    const ink = () => getComputedStyle(screen.getByText('Filtros')).color;
+    const idle = renderAt(PHONE, <Toggle />);
+    const neutral = ink();
+    idle.unmount();
+
+    const flagged = renderAt(PHONE, <Toggle hasActiveFilters />);
+    expect(ink()).not.toBe(neutral);
+    const primary = ink();
+    flagged.unmount();
+
+    renderAt(PHONE, <Toggle activeCount={2} />);
+    expect(ink()).toBe(primary);
   });
 });
