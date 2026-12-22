@@ -116,7 +116,9 @@ simply stops happening:
   anything but a finite number above 0, it is ignored and the backoff applies.
   It adds no attempt: the last one still fails for good. An honoured wait logs
   one info line instead of the failure's error line; `events.onJobFailed` still
-  fires, with `terminal: false`.
+  fires, with `terminal: false`. `@12-apps/marketplace` throws such errors: with
+  only one of the two packages raised, its jobs keep their own backoff, and
+  nothing throws.
 - The `inline` driver honours `attempts` but not delays or schedules, and both
   omissions are logged rather than silent. It is refused in production —
   by name, by env var and by instance.
