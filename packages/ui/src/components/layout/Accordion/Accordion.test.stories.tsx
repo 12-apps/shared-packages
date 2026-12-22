@@ -464,6 +464,8 @@ export const FocusManagement: Story = {
 
 // Visual States Test
 export const VisualStates: Story = {
+  // Reads MUI's `Mui-disabled` class and a computed `pointer-events`; `Accordion.native.test.tsx` covers the native disabled state.
+  tags: ['native-skip'],
   name: '👁️ Visual States Test',
   render: () => (
     <Stack spacing={2}>
