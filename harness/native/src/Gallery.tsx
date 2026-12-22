@@ -8,6 +8,7 @@ import * as React from 'react';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
@@ -22,7 +23,7 @@ import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
-import { ToastSection } from './ToastSections';
+import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -168,6 +169,7 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <ElementBoxesSection />
       <HtmlFrameSection />
       <ListPaneSection />
       <PortableEntriesSection />
@@ -183,6 +185,7 @@ export function Gallery(): React.JSX.Element {
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
       <ToastSection />
+      <SonnerSection />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />
