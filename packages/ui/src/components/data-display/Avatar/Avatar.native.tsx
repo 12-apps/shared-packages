@@ -117,7 +117,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
 }
 
 /**
- * The native `Avatar`: MUI's box on a `Pressable`, the portrait as an `Image`,
+ * The native `Avatar`: MUI's box (a `Pressable` when it acts), the portrait as an `Image`,
  * and the status dot as a bordered circle in the corner.
  */
 export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {

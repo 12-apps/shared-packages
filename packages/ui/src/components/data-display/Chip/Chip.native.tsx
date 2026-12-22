@@ -28,6 +28,7 @@ import { chipMuiSize, type ChipSizeMetrics } from './Chip.metrics';
 import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import { PressBox } from '../../../platform/press-box.native';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -226,7 +227,7 @@ function chipLook(theme: ReturnType<typeof useUiTheme>, a: LookArgs) {
 }
 
 /**
- * The native `Chip`: MUI's pill on a `Pressable`, reachable by keyboard only
+ * The native `Chip`: MUI's pill, a `Pressable` when it has a press, reachable by keyboard only
  * when it acts — which is the same rule MUI applies through `clickable`.
  */
 export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
@@ -270,7 +271,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   };
 
   return (
-    <Pressable
+    <PressBox
       ref={ref}
       testID={chipId || 'chip'}
       role={role}
@@ -304,7 +305,7 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
         inlineLabel={inlineLabel}
         idFor={makeTestId(chipId)}
       />
-    </Pressable>
+    </PressBox>
   );
 });
 

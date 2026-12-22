@@ -9,6 +9,7 @@ import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tes
 import { Button } from '../../form/Button/index.native';
 import { Toggle } from '../../form/Toggle/index.native';
 import { Avatar } from '../Avatar/index.native';
+import { Chip } from '../Chip/index.native';
 import { StatCard } from '../StatCard/index.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -105,6 +106,17 @@ describe('Tooltip (native)', () => {
     expect(bubble()?.textContent).toBe(HINT);
     tap(trigger());
     expect(bubble()).toBeNull();
+  });
+
+  /** A display component with no handler takes no press from the wrapper around it. */
+  it.each<[string, React.ReactElement, string]>([
+    ['a plain Chip', <Chip key="c" label="Salão" />, 'Salão'],
+    ['a Chip that can only be deleted', <Chip key="d" label="Salão" onDelete={() => {}} />, 'Salão'],
+    ['a plain Avatar', <Avatar key="a">MA</Avatar>, 'MA'],
+  ])('opens on a tap on the content of %s', (_name, child, content) => {
+    render(wrap(<Tooltip title={HINT} dataTestId="tip">{child}</Tooltip>));
+    tap(screen.getByText(content));
+    expect(bubble()?.textContent).toBe(HINT);
   });
 
   it('opens on a long press and stays open when the finger lifts', () => {

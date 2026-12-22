@@ -11,7 +11,6 @@ import {
   Easing,
   Image,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -31,6 +30,7 @@ import {
 import { AVATAR_SIZES, FADE_MS, GLYPH_SIZE, PULSE, SPINNER } from './Avatar.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
+import { PressBox } from '../../../platform/press-box.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -207,7 +207,7 @@ export function AvatarSurface(a: SurfaceArgs & { forwardedRef?: React.Ref<View> 
   const box = AVATAR_SIZES[a.size].box;
   return (
     <>
-      <Pressable
+      <PressBox
         ref={a.forwardedRef}
         testID={a.testID}
         role={a.clickable ? 'button' : undefined}
@@ -229,7 +229,7 @@ export function AvatarSurface(a: SurfaceArgs & { forwardedRef?: React.Ref<View> 
         {...a.rest}
       >
         {SurfaceInner(a, theme)}
-      </Pressable>
+      </PressBox>
       {a.showSpinner ? (
         <View
           testID={a.idFor('loading')}

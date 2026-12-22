@@ -1,3 +1,4 @@
+import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Popover } from '@12-apps/ui/data-display/Popover';
 import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
@@ -238,6 +239,9 @@ export function TooltipSection(): React.JSX.Element {
         <Button loading data-testid="tooltip-loading-button">
           Enviar pedido
         </Button>
+      </Tooltip>
+      <Tooltip title="Pedidos feitos no salão." dataTestId="tooltip-chip">
+        <Chip label="Salão" />
       </Tooltip>
       <Pressable
         testID="tooltip-around"

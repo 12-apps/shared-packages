@@ -203,6 +203,16 @@ test.describe('the overlays of the native build', () => {
       });
     }
 
+    test('a Tooltip over a Chip with no onClick opens on a tap on the chip', async ({ page }) => {
+      await openOverlays(page, 320);
+      const chip = page.getByTestId('tooltip-chip-trigger').getByText('Salão');
+      const bubble = page.getByTestId('tooltip-chip-content');
+      await chip.tap();
+      await expect(bubble).toHaveText('Pedidos feitos no salão.');
+      await chip.tap();
+      await expect(bubble).toHaveCount(0);
+    });
+
     test('a Tooltip with an empty title leaves the tap and the long press to the pressable around it', async ({ page }) => {
       await openOverlays(page, 320);
       const count = page.getByTestId('tooltip-around-count');
