@@ -213,7 +213,9 @@ it.each([
   await mount();
   const button = screen.getByRole('button', { name: label });
   expect(button).toBe(screen.getByTestId(`lightbox-${suffix}`));
-  expect([...button.querySelectorAll('path')].map((line) => line.getAttribute('d'))).toEqual(paths);
+  const lines = [...button.querySelectorAll('path')];
+  expect(lines.map((line) => line.getAttribute('d'))).toEqual(paths);
+  expect(lines.map((line) => line.getAttribute('fill'))).toEqual(paths.map(() => GLYPH_INK));
 });
 
 describe('the swipe', () => {
@@ -268,10 +270,12 @@ describe('the controls', () => {
     expect(all().map((suffix) => byId('Pressable', suffix)['aria-label'])).toEqual([
       copy.close, copy.previous, copy.next, copy.zoomIn, copy.zoomOut, copy.resetZoom, copy.pause,
     ]);
-    const glyphs = all().map((suffix) => screen.getByTestId(`lightbox-${suffix}`).querySelector('path')!.getAttribute('d'));
+    const glyphOf = (suffix: string) => screen.getByTestId(`lightbox-${suffix}`).querySelector('path')!.getAttribute('d');
+    expect(all().map(glyphOf)).toEqual([
+      drawn('Close'), drawn('ChevronLeft'), drawn('ChevronRight'), ZoomIn.paths[0], ZoomOut.paths[0], RestartAlt.paths[0], drawn('Pause'),
+    ]);
     fireEvent.click(screen.getByTestId('lightbox-autoplay'));
-    glyphs.push(screen.getByTestId('lightbox-autoplay').querySelector('path')!.getAttribute('d'));
-    expect(new Set(glyphs).size).toBe(8);
+    expect(glyphOf('autoplay')).toBe(drawn('PlayArrow'));
   });
 
   it.each([
