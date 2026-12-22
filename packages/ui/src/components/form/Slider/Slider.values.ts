@@ -114,7 +114,7 @@ export function keyTarget(key: string, shift: boolean, value: number, rules: Sli
   const direction = KEY_DIRECTION[key];
   if (direction === undefined) return null;
   const large = shift || key.startsWith('Page');
-  return stepFrom(value, direction, rules, large ? rules.shiftStep : rules.step);
+  return stepFrom(value, direction, rules, large ? rules.shiftStep : undefined);
 }
 
 type Marks = Exclude<SliderBaseProps['marks'], boolean | undefined>;
