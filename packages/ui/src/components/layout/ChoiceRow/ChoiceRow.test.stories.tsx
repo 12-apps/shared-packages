@@ -63,7 +63,8 @@ export const Fits: Story = {
   render: () => <Pair width={640} />,
   play: async ({ canvasElement }) => {
     await expectColumns(reader(canvasElement));
-    await expect(within(canvasElement).getByRole('group', { name: 'Quando cobrar?' })).toBeVisible();
+    // Native holds the row transparent until its options are measured.
+    await waitFor(() => expect(within(canvasElement).getByRole('group', { name: 'Quando cobrar?' })).toBeVisible());
   },
 };
 
@@ -137,7 +138,7 @@ export const LongerThanTheRow: Story = {
     await expectStacked(rect);
     await expect(rect('b').height).toBeGreaterThan(rect('a').height + 10);
     const text = document.createRange();
-    text.selectNodeContents(within(canvasElement).getByText(/quando o cliente/));
+    text.selectNodeContents(within(within(canvasElement).getByTestId('b')).getByText(/quando o cliente/));
     await expect(text.getBoundingClientRect().left).toBeGreaterThanOrEqual(rect('b').left);
     await expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(rect('b').right);
   },
