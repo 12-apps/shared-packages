@@ -306,6 +306,15 @@ test.describe('the form components of the native build', () => {
     await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 
+  test('NativeSelect opens the native list under its own entry, from an empty value', async ({ page }) => {
+    await openGallery(page);
+    const trigger = page.getByRole('combobox', { name: 'Filtrar por estado' });
+    await expect(trigger).toContainText('Todos os estados');
+    await trigger.click();
+    await page.getByTestId('native-select-uf-option-rj').click();
+    await expect(trigger).toContainText('Rio de Janeiro');
+  });
+
   test('PickerSheet rises from the bottom, finds with no accent, and reports the pick', async ({ page }) => {
     await openGallery(page);
     await page.getByTestId('picker-sheet-open').click();

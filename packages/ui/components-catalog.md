@@ -565,6 +565,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/Menubar`
 **Docs**: `src/components/form/Menubar/Menubar.md`
 
+### NativeSelect
+**Purpose**: The browser's own select, for a filter or a short choice (web AND React Native)
+**Use Cases**: A filter bar on a phone, where the system's own picker is the better list, instead of a raw `<select>` in the screen. Not a field of a form with a label, an error or a search box (`Select`)
+**Features**: A real `<select>` on the web; required `aria-label`, `options`, a string `value` and `onChange(value)`; two sizes, never under 40px high; a long value ends in an ellipsis; `fullWidth`. On native it is the native `Select`
+**Native**: yes
+**Location**: `src/components/form/NativeSelect`
+**Docs**: `src/components/form/NativeSelect/NativeSelect.md`
+
 ### NumberField
 **Purpose**: Digits-only numeric input whose value is `number | null` (`null` = empty, never 0 or NaN)
 **Use Cases**: Counts, durations and limits in settings forms — "prepare in 15 min", "keep for 30 days"
@@ -1304,6 +1312,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display notifications | Alert, Toast, Sonner | Banner (page-wide) |
 | User input text | Input | Textarea (multi-line) |
 | Select from list | Select, Autocomplete | RadioGroup (few options) |
+| A filter with the phone's own picker | NativeSelect | Select |
 | Display data table | Table | DataGrid (advanced features) |
 | Show progress | Progress | Stepper (multi-step) |
 | Navigation | NavigationMenu, Tabs, SectionNav | Breadcrumbs (hierarchy) |

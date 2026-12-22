@@ -1185,6 +1185,14 @@
       "types": "./dist/types/components/media/HtmlFrame/index.d.ts",
       "default": "./dist/media/HtmlFrame.js"
     },
+    "./form/NativeSelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/NativeSelect/index.native.d.ts",
+        "default": "./dist/native/form/NativeSelect.js"
+      },
+      "types": "./dist/types/components/form/NativeSelect/index.d.ts",
+      "default": "./dist/form/NativeSelect.js"
+    },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",
       "default": "./dist/_internal/icons/glyphs/*.js"
