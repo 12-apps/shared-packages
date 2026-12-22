@@ -38,6 +38,8 @@ import {
 } from './Switch.metrics';
 import type { SwitchVariant } from './Switch.base';
 
+import { themeContrast } from '../../../tokens/contrast';
+import { stopsUnderInk } from '../../../tokens/hold-contrast';
 import { absoluteInk, controlNeutral, inkPair, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import { inkOver } from '../../../tokens/theme';
@@ -151,12 +153,11 @@ const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): st
   return inkOver(fills, palette.contrastText || absoluteInk(theme).white, inkPair(theme));
 };
 
-/**
- * The words of the `label` variant on the CHECKED track: the `on` one, in the
- * ink of the fill, and not the `off` one. The thumb covers only part of the word
- * of the other state, whose grey has no ground here, and in the ink of the fill
- * it would run into a thumb of that same ink. The resting track mirrors it.
- */
+/** The gradient's stops, each held under the ink that {@link checkedInk} chose over them. */
+const heldStops = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string[] =>
+  stopsUnderInk([palette.light || palette.main, palette.main, palette.dark || palette.main], checkedInk(theme, flags, palette), absoluteInk(theme), themeContrast(theme).text);
+
+/** The CHECKED words: `on` in the ink of the fill, and no `off`, whose grey is for the resting track. */
 const checkedWords = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
   '&::before': {
     content: `"${flags.onText ?? ''}"`,
@@ -178,7 +179,7 @@ const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): 
     boxShadow: `0 0 ${rem(theme, SWITCH_GLOW.blur)} ${alpha(palette.main, SWITCH_GLOW.alpha)}, inset 0 0 ${rem(theme, SWITCH_GLOW.insetBlur)} ${alpha(palette.main, SWITCH_GLOW.insetAlpha)}`,
   }),
   ...(flags.gradient && {
-    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${palette.light || palette.main} ${SWITCH_GRADIENT.checked.stops[0]}%, ${palette.main} ${SWITCH_GRADIENT.checked.stops[1]}%, ${palette.dark || palette.main} ${SWITCH_GRADIENT.checked.stops[2]}%)`,
+    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${heldStops(theme, flags, palette).map((stop, at) => `${stop} ${SWITCH_GRADIENT.checked.stops[at]}%`).join(', ')})`,
     backgroundSize: '200% 100%',
     animation: `${shimmerAnimation} ${seconds(SWITCH_GRADIENT.shimmerMs)} ease infinite`,
   }),

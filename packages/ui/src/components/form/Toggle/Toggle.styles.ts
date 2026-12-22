@@ -200,12 +200,7 @@ interface ToggleEffects {
 
 /** The gradient's three stops, each held under the fill's own ink. */
 const selectedStops = (theme: Theme, palette: TogglePalette): string[] =>
-  stopsUnderInk(
-    [palette.light, palette.main, themeHoverFill(theme, palette)],
-    palette.contrastText,
-    absoluteInk(theme),
-    themeContrast(theme).text,
-  );
+  stopsUnderInk([palette.light, palette.main, themeHoverFill(theme, palette)], palette.contrastText, absoluteInk(theme), themeContrast(theme).text);
 
 // gradient and glow both target `.Mui-selected`; with both on, the later spread
 // wins, so glow's animation replaces gradient's.

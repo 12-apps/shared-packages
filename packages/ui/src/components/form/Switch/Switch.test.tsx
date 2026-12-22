@@ -28,6 +28,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { Switch } from './Switch';
 import { IOS_THUMB_SHADOW, TAP_TARGET_MIN, iosTrackShadow } from './Switch.metrics';
 import { onTrackInk, switchSx } from './Switch.styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { createUiTheme } from '../../../tokens/theme';
 
 /** A real seeded tenant's brand: 1.76:1 against white, which is the whole point. */
 const PALE_BRAND = '#7ED957';
@@ -427,6 +430,24 @@ describe('the words of the `label` variant', () => {
     // The thumb covers only part of the off word, and its grey is for the resting track.
     expect(checked['&::after']).toEqual({ content: '""' });
   });
+});
+
+describe.each(['light', 'dark'] as const)('the gradient of the checked track, %s', (mode) => {
+  it.each([4.5, 7].flatMap((text) => [undefined, '#0E9F6E', '#D42B1F', '#1565C0'].map((primary) => ({ text, primary }))))(
+    'holds $text under the thumb and the word at each stop, $primary',
+    ({ text, primary }) => {
+      const theme = createTheme(
+        muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: primary ? { primary } : {} })),
+      );
+      const base = switchSx(theme, { gradient: true })['& .MuiSwitch-switchBase'] as CSSObject;
+      const checked = base['&.Mui-checked'] as CSSObject;
+      const track = checked['& + .MuiSwitch-track'] as CSSObject;
+      const stops = String(track.background).match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
+
+      expect(stops).toHaveLength(3);
+      for (const stop of stops) expect(exactSeen(String(checked.color), stop)).toBeGreaterThanOrEqual(text);
+    },
+  );
 });
 
 describe('the iOS shadows scale with the type like every other length (FUT-2598)', () => {
