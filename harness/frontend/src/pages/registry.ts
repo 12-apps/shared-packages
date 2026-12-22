@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import { AppShellPage } from './app-shell';
 import { AuditLogPage } from './audit-log';
+import { BillingPlanPage } from './billing-plan';
 import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
@@ -198,6 +199,15 @@ export const PAGES: readonly HarnessPage[] = [
 
   // --- Backoffice: what the STORE sees ------------------------------------
   ...PAYMENTS_ADMIN_PAGES,
+  // @12-apps/billing/react: the plan-and-billing screen, adopted through the
+  // wiring consumer with this host's words, figures and callbacks.
+  {
+    slug: 'billing-plan',
+    title: 'Plan & billing',
+    pkg: '@12-apps/billing',
+    group: 'backoffice',
+    Component: BillingPlanPage,
+  },
   AUTH_SETTINGS_PAGE,
   {
     slug: 'report-builder',
