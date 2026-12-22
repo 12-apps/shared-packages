@@ -1,0 +1,10 @@
+import type { WebOnlyMessages } from './copy';
+
+/** The sentences only the browser half writes, in pt-BR. The server's refusals come from the root pack. */
+export const PT_BR_WEB_ONLY_MESSAGES: WebOnlyMessages = {
+  network_lost: 'A conexão caiu durante o envio. Confira a internet e tente de novo.',
+  offline: 'Sem conexão com a internet. Assim que ela voltar, tente de novo.',
+  session_expired: 'Sua sessão terminou. Entre de novo e tente outra vez.',
+  unavailable: 'Não conseguimos falar com o servidor agora. Tente de novo em instantes.',
+  unreadable_file: 'Não foi possível ler esse arquivo. Escolha o vídeo de novo.',
+};
