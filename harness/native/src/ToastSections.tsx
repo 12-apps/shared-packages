@@ -1,6 +1,8 @@
+import { toast } from '@12-apps/ui/feedback/Sonner';
 import { Toast, useToast } from '@12-apps/ui/feedback/Toast';
 import { Button } from '@12-apps/ui/form/Button';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { Section } from './Section';
@@ -38,6 +40,37 @@ export function ToastSection(): React.JSX.Element {
           Avisar até fechar
         </Button>
       </Stack>
+    </Section>
+  );
+}
+
+/** Raised from outside any component, through the imperative `toast`, in the app's own provider. */
+export function SonnerSection(): React.JSX.Element {
+  const [undone, setUndone] = React.useState(0);
+  return (
+    <Section title="Sonner" testID="section-sonner">
+      <Stack direction="row" gap={1} wrap>
+        <Button onClick={() => toast.success('Pedido salvo', { duration: 1000 })} testID="sonner-raise-timed">
+          Avisar no topo por um segundo
+        </Button>
+        <Button
+          onClick={() =>
+            toast.error('Item removido', {
+              description: 'Coca-Cola 2 L',
+              persistent: true,
+              closable: false,
+              action: {
+                label: `Desfazer ${undone}`,
+                onClick: () => setUndone((count) => count + 1),
+              },
+            })
+          }
+          testID="sonner-raise-persistent"
+        >
+          Avisar no topo até fechar
+        </Button>
+      </Stack>
+      <Text testID="sonner-undone">{`Desfeitos: ${undone}`}</Text>
     </Section>
   );
 }

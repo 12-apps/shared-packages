@@ -14,7 +14,7 @@ import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSect
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
-import { ToastSection } from './ToastSections';
+import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -172,6 +172,7 @@ export function Gallery(): React.JSX.Element {
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
       <ToastSection />
+      <SonnerSection />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />
