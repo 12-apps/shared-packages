@@ -1,6 +1,6 @@
 - `overlay` returns `react-native-svg` elements (`Path`, `G`, `Circle`), not DOM ones. It is given the same view and projection.
 - A tap is always a finger's, a mouse's too: the smallest area within a few pixels of it. The web gives a mouse the area exactly under it.
-- A screen reader's double tap on the drawing does nothing: its way in is the list, as on the web.
+- A screen reader's double tap on the drawing does nothing: its way in is the list, as on the web. iOS hands the drawing the double tap itself; on Android every touch on the drawing is ignored while a screen reader is on. The tests stand in for both systems; no device has shown it.
 - The pin's four arrow keys are also four accessibility actions, labelled `←`, `→`, `↑` and `↓`: a screen reader says each sign in its own language, and no new prop is needed.
 - A tap on the pin that does not move it reports nothing. The web drops the pin where it was pressed.
 - Areas have no `<title>`, so nothing shows on hover. Every listed name is in the list.
@@ -8,7 +8,7 @@
 - `maxHeight` reads `px`, `rem`, `em`, `%` and the viewport's units (`vh`, `dvh`, `svh`, `lvh`, `vw`). Any other length, `calc()` too, caps nothing. The reader's font scale takes `rem`'s place.
 - The names have one soft halo in the paper colour: a device draws one text shadow, where the web draws four.
 - A name is drawn once its size is known: before the first frame on the new architecture, one frame later on the old one.
-- The rows of the list are 44 dp to a finger, so two lines of rows stand 12 dp apart where the web's stand 8.
+- The rows of the list are 44 dp to a finger, so two lines of rows stand 12 dp apart where the web's stand 8. An open list starts 12.6 dp under its button, where the web's starts 8.
 - The list's button is always the small text button in capitals: a host's MUI theme does not reach it.
 - `className` is not in the native props: `style` lays out the outer box.
-- Under react-native-web, a MOUSE that leaves the pin within its first 4 px of travel starts no drag. A finger keeps the pin from where it landed, in a browser and on a device.
+- Under react-native-web, a MOUSE that is off the pin before a drag has begun starts none: it left within its first 4 px of travel, or its first move, of any length, ended outside. A finger keeps the pin from where it landed, in a browser and on a device.

@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { StyleSheet, type AccessibilityActionEvent, type View, type ViewProps } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, type AccessibilityActionEvent, type View, type ViewProps } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { focusOn, layStage, SIDE } from './__tests__/native-stage';
@@ -148,16 +148,107 @@ describe('RegionMap (native): a tap', () => {
     expect(onToggle).toHaveBeenCalledOnce();
   });
 
-  it('leaves a scroll view free to take the touch, and a screen reader to the list', () => {
+  it('leaves a scroll view free to take the touch', () => {
     render(map({ onToggle: vi.fn() }));
-    const given = views.get('map-drawing') as ViewProps;
-    expect(given.onResponderTerminationRequest).toBeUndefined();
-    expect(given.onAccessibilityTap).toEqual(expect.any(Function));
+    expect(views.get('map-drawing')).not.toHaveProperty('onResponderTerminationRequest');
   });
 
   it('claims no touch on a map that is read-only', () => {
     render(map());
     expect(views.get('map-drawing')).not.toHaveProperty('onStartShouldSetResponder');
+  });
+});
+
+describe('RegionMap (native): a tap with a screen reader', () => {
+  /** A device of one system: its reader's first answer, its later changes, and whether anyone listens. */
+  const device = (system: 'android' | 'ios', first: () => Promise<boolean>): { turn: (on: boolean) => void; remove: ReturnType<typeof vi.fn> } => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(system);
+    vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled').mockImplementation(first);
+    const heard: ((on: boolean) => void)[] = [];
+    const remove = vi.fn();
+    vi.spyOn(AccessibilityInfo, 'addEventListener').mockImplementation(((name: string, tell: (on: boolean) => void) => {
+      if (name === 'screenReaderChanged') heard.push(tell);
+      return { remove };
+    }) as unknown as typeof AccessibilityInfo.addEventListener);
+    return { turn: (on) => heard.forEach((tell) => tell(on)), remove };
+  };
+  /** The middle of the drawing, inside `large`: where Android is taken to touch for a double tap. */
+  const touchMiddle = (): void => {
+    down(drawing(), MIDDLE, MIDDLE);
+    up(drawing(), MIDDLE, MIDDLE);
+  };
+  const settled = async (): Promise<void> => {
+    await act(async () => undefined);
+  };
+
+  it('answers no double tap on Android, and the list still does', async () => {
+    device('android', () => Promise.resolve(true));
+    const onToggle = vi.fn();
+    render(map({ onToggle, listMode: 'shown' }));
+    await settled();
+    touchMiddle();
+    expect(onToggle).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('map-row-small'));
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('small');
+  });
+
+  it('answers no double tap on iOS, where the drawing takes it before it is a touch', () => {
+    device('ios', () => Promise.resolve(true));
+    const onToggle = vi.fn();
+    render(map({ onToggle }));
+    // As `accessibilityActivate` does: a touch follows only where nothing answers.
+    const { onAccessibilityTap = touchMiddle } = views.get('map-drawing') as ViewProps;
+    act(() => onAccessibilityTap());
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('follows the reader as it is turned on and off', async () => {
+    const { turn } = device('android', () => Promise.resolve(false));
+    const onToggle = vi.fn();
+    render(map({ onToggle }));
+    await settled();
+    touchMiddle();
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('large');
+    turn(true);
+    touchMiddle();
+    expect(onToggle).toHaveBeenCalledOnce();
+    turn(false);
+    touchMiddle();
+    expect(onToggle).toHaveBeenCalledTimes(2);
+  });
+
+  it('believes a change over a first answer that comes after it', async () => {
+    const waiting: ((on: boolean) => void)[] = [];
+    const { turn } = device('android', () => new Promise((resolve) => void waiting.push(resolve)));
+    const onToggle = vi.fn();
+    render(map({ onToggle }));
+    turn(true);
+    waiting.forEach((answer) => answer(false));
+    await settled();
+    touchMiddle();
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('hears a finger where the device does not say, and stops listening when the map goes away', async () => {
+    const { remove } = device('android', () => Promise.reject(new Error('no answer')));
+    const onToggle = vi.fn();
+    const { unmount } = render(map({ onToggle }));
+    await settled();
+    touchMiddle();
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('large');
+    expect(remove).not.toHaveBeenCalled();
+    unmount();
+    expect(remove).toHaveBeenCalledOnce();
+  });
+
+  it('is not asked about in a browser, which always says there is one', async () => {
+    const asked = vi.spyOn(AccessibilityInfo, 'isScreenReaderEnabled');
+    const onToggle = vi.fn();
+    render(map({ onToggle }));
+    await settled();
+    touchMiddle();
+    expect(asked).not.toHaveBeenCalled();
+    expect(onToggle).toHaveBeenCalledExactlyOnceWith('large');
   });
 });
 
