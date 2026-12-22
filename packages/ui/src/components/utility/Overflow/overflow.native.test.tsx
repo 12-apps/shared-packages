@@ -69,6 +69,23 @@ describe('Overflow (native)', () => {
     expect(screen.getByTestId('overflow').textContent).toBe(overflow);
   });
 
+  it("reports the laid-out width as it is, the view's horizontal padding included", async () => {
+    const seen: { ref?: React.RefObject<View | null> } = {};
+    function Padded() {
+      const { ref, width, measureProps } = useMeasuredWidth();
+      seen.ref = ref;
+      return (
+        <View testID="row" {...measureProps} style={{ paddingHorizontal: 24 }}>
+          <Text testID="width">{String(width)}</Text>
+        </View>
+      );
+    }
+    render(<Padded />);
+    expect(seen.ref?.current).toBe(screen.getByTestId('row'));
+    layOut(screen.getByTestId('row'), 390);
+    await waitFor(() => expect(screen.getByTestId('width').textContent).toBe('390'));
+  });
+
   it('follows a resize through measureProps', async () => {
     render(<Row spread />);
     layOut(screen.getByTestId('row'), 390);

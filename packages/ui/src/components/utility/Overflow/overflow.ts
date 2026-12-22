@@ -31,13 +31,18 @@ export { splitToFit, type FitRequest, type FitResult } from "./overflow.base";
  * nothing" — keep every control inline. That is the honest fallback, because
  * the alternative hides controls behind a trigger that the same environment
  * cannot show either.
+ *
+ * Code shared with native: there `width` also includes the measured element's
+ * horizontal padding (`onLayout` does not tell it apart), so give the measured
+ * element none and pad its parent.
  */
 export function useMeasuredWidth<T extends HTMLElement = HTMLDivElement>(): {
   ref: RefObject<T | null>;
   width: number;
   /**
    * Native's resize signal; `undefined` here, where the observer below does the
-   * work, so code shared with native may hand it to an element unchanged.
+   * work. Code shared with native spreads `measureProps` instead: React warns
+   * about an `onLayout={undefined}` handed to a DOM element.
    */
   onLayout: undefined;
   /** Spread on the measured element: `{ ref }` here, `{ ref, onLayout }` on native. */
