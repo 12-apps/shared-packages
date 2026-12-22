@@ -27,6 +27,7 @@ import { RbacAdminPage } from './rbac-admin';
 import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
+import { UiElementBoxesPage } from './ui-element-boxes';
 import { UiLayoutPiecesPage } from './ui-layout-pieces';
 import { UiQrCameraPage } from './ui-qr-camera';
 import { WiringReportPage } from './wiring-report';
@@ -168,6 +169,15 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/ui',
     group: 'storefront',
     Component: UiLayoutPiecesPage,
+  },
+  // @12-apps/ui's button, form, input and image boxes (FUT-7895), from the web
+  // build; the native harness draws the same form from the native build.
+  {
+    slug: 'ui-element-boxes',
+    title: 'Element boxes',
+    pkg: '@12-apps/ui',
+    group: 'storefront',
+    Component: UiElementBoxesPage,
   },
   // @12-apps/ui's QR camera (FUT-6993), from the web build; the native harness
   // renders the same component from the native build, over expo-camera.
