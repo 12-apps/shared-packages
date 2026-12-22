@@ -240,7 +240,7 @@ Components for displaying data, visualizations, and information to users.
 ### Popover
 **Purpose**: Display floating content anchored to an element
 **Use Cases**: Context menus, tooltips with complex content, dropdown panels
-**Features**: Positioning, arrow indicator, click/hover triggers
+**Features**: Positioning, neutral `paperStyle`, `bare` look for content that draws its own box, opt-in `nonModal` notice that takes no click (web/native)
 **Location**: `src/components/data-display/Popover`
 **Docs**: `src/components/data-display/Popover/Popover.md`
 
