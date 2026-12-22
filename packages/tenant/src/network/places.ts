@@ -17,112 +17,30 @@
  * still inside the transaction. The after-move hook carries the moved place
  * and both parents, so the host audits the move on the moved place.
  */
-import type {
-  TenantPlace,
-  TenantPlaceDraft,
-  TenantPlaceKind,
-  TenantPlacesPort,
-} from '../port';
+import type { TenantPlace, TenantPlaceDraft, TenantPlaceKind, TenantPlacesPort } from '../port';
 import { TENANT_PLACES_PORT_METHODS, TENANT_TREE_PORT_METHODS } from '../port';
-import { createTenantTree } from '../tree';
+import { createTenantTree, type TenantTree } from '../tree';
 import { TenantTreeError, assertSegment, childPath, depthOf, isWithin, rootPath, validateNode } from '../tree/path';
 import { TenantConfigError } from '../validate';
+import {
+  TENANT_PLACE_HOOKS,
+  TenantPlaceError,
+  type TenantPlaceCreate,
+  type TenantPlaceHooks,
+  type TenantPlaces,
+  type TenantPlacesOptions,
+} from './places-types';
 
-/** Why a place act was refused. */
-export type TenantPlaceErrorCode =
-  /** No place has the id (or it vanished between the read and the write). */
-  | 'unknown-place'
-  /** A field's value is not acceptable (empty name, empty address, a code that is not a string). */
-  | 'invalid'
-  /** A sibling already has this code, whatever the capitals. */
-  | 'code-taken'
-  /** The address is taken in the host's scope. */
-  | 'address-taken'
-  /** The kind cannot sit there: a network below anything, a place below a unit, a group or unit as a root. */
-  | 'kind'
-  /** Only a group is deleted through the network. */
-  | 'not-a-group'
-  /** A unit sits somewhere below the group: it is never deleted with it. */
-  | 'has-units'
-  /** The group holds other (empty) groups: deleting them all is a dangerous act, asked first. */
-  | 'confirm-required';
+export {
+  TENANT_PLACE_HOOKS,
+  TenantPlaceError,
+  type TenantPlaceCreate,
+  type TenantPlaceErrorCode,
+  type TenantPlaceHooks,
+  type TenantPlaces,
+  type TenantPlacesOptions,
+} from './places-types';
 
-/**
- * Thrown when a place act is refused; nothing was written. `field` names the
- * input that refused it (`code`, `address`, `name`, `parentId`, `kind`) when
- * one did, so a screen marks that field.
- */
-export class TenantPlaceError extends Error {
-  readonly code: TenantPlaceErrorCode;
-  readonly field: string | undefined;
-  /** On `confirm-required`: every place the delete would remove, the group first. */
-  readonly ids: readonly string[] | undefined;
-
-  constructor(code: TenantPlaceErrorCode, message: string, options: { field?: string; ids?: readonly string[] } = {}) {
-    super(`@12-apps/tenant: ${message}`);
-    this.name = 'TenantPlaceError';
-    this.code = code;
-    this.field = options.field;
-    this.ids = options.ids;
-  }
-}
-
-/** What a create asks for. `contactEmail` is handed to the after-create hook only; the package sends nothing. */
-export interface TenantPlaceCreate {
-  kind: TenantPlaceKind;
-  parentId: string | null;
-  name: string;
-  address: string;
-  code?: string | null;
-  contactEmail?: string;
-}
-
-/** The host's hooks, each called inside the act's transaction; a throw undoes the act. */
-export interface TenantPlaceHooks<Tx = unknown> {
-  beforeCreate?(event: { draft: TenantPlaceDraft; contactEmail?: string }, tx: Tx): Promise<void> | void;
-  afterCreate?(event: { place: TenantPlace; contactEmail?: string }, tx: Tx): Promise<void> | void;
-  beforeMove?(event: { place: TenantPlace; fromParentId: string | null; toParentId: string | null }, tx: Tx): Promise<void> | void;
-  /** `place` is the moved place as it is AFTER the move: audit the move on it. */
-  afterMove?(
-    event: { place: TenantPlace; fromParentId: string | null; toParentId: string | null; rows: number },
-    tx: Tx,
-  ): Promise<void> | void;
-  /** `places`: every place the delete removes, the group first. */
-  beforeDelete?(event: { place: TenantPlace; places: readonly TenantPlace[] }, tx: Tx): Promise<void> | void;
-}
-
-export const TENANT_PLACE_HOOKS = [
-  'beforeCreate',
-  'afterCreate',
-  'beforeMove',
-  'afterMove',
-  'beforeDelete',
-] as const satisfies readonly (keyof TenantPlaceHooks)[];
-
-export interface TenantPlacesOptions<Tx = unknown> {
-  hooks?: TenantPlaceHooks<Tx>;
-}
-
-export interface TenantPlaces<Tx = unknown> {
-  /** One place, validated, or null. One port call. */
-  placeOf(id: string, tx?: Tx): Promise<TenantPlace | null>;
-  /** The place and everything below it, shallowest first, validated. One port call; refuses an unknown id. */
-  placesBelow(id: string, tx?: Tx): Promise<TenantPlace[]>;
-  /** Create a place; answers it as the host wrote it. */
-  create(input: TenantPlaceCreate, tx: Tx): Promise<TenantPlace>;
-  rename(id: string, name: string, tx: Tx): Promise<void>;
-  /** Set the code; null (or an empty string) clears it. */
-  setCode(id: string, code: string | null, tx: Tx): Promise<void>;
-  /** Move the place, everything below it moving with it; answers the rows the host rewrote (0: already there). */
-  move(id: string, parentId: string | null, tx: Tx): Promise<number>;
-  /**
-   * Delete a group. Refused with a unit anywhere below. A group holding other
-   * (empty) groups is refused with `confirm-required` (its `ids` name them)
-   * unless `confirm` is true: then all of them go in ONE port call. Answers
-   * the ids deleted, the group first.
-   */
-  delete(id: string, tx: Tx, options?: { confirm?: boolean }): Promise<string[]>;
-}
 
 function assertPlacesPort(port: unknown): asserts port is TenantPlacesPort {
   if (port === null || typeof port !== 'object') {
@@ -206,6 +124,200 @@ function byDepth(a: TenantPlace, b: TenantPlace): number {
   return depthOf(a.path) - depthOf(b.path) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 }
 
+/** What every act reads: the host's port, its hooks and the tree over the same port. */
+interface PlacesContext<Tx> {
+  port: TenantPlacesPort<Tx>;
+  hooks: TenantPlaceHooks<Tx>;
+  tree: TenantTree<Tx>;
+}
+
+/** One place by id, held to its row; a missing one is refused, named by `field` when given. */
+async function readPlace<Tx>(
+  ctx: PlacesContext<Tx>,
+  id: string,
+  tx: Tx | undefined,
+  field?: string,
+): Promise<TenantPlace> {
+  assertSegment(id);
+  const place = await ctx.port.place(id, tx);
+  if (place === null) {
+    throw new TenantPlaceError('unknown-place', `no place "${id}"`, field === undefined ? {} : { field });
+  }
+  return validatePlace(place);
+}
+
+/** The parent a place goes under: none for a root, else the place `parentId` names. */
+async function readParent<Tx>(
+  ctx: PlacesContext<Tx>,
+  parentId: string | null | undefined,
+  tx: Tx,
+): Promise<TenantPlace | null> {
+  if (parentId === null || parentId === undefined) return null;
+  return readPlace(ctx, parentId, tx, 'parentId');
+}
+
+/** Refuse `code` when a child of `parentId` other than `selfId` has it, whatever the capitals. */
+async function assertCodeFree<Tx>(
+  ctx: PlacesContext<Tx>,
+  code: string | null,
+  parentId: string | null,
+  selfId: string | null,
+  tx: Tx,
+): Promise<void> {
+  if (code === null || parentId === null) return; // roots share no parent
+  const siblings = await ctx.port.placeChildren(parentId, tx);
+  const clash = siblings.find((sibling) => sibling.id !== selfId && sibling.code !== null && sameCode(sibling.code, code));
+  if (clash !== undefined) {
+    throw new TenantPlaceError('code-taken', `the code "${code}" is already used by "${clash.id}" here`, {
+      field: 'code',
+    });
+  }
+}
+
+/** Refuse `address` when the host's scope already holds it (the place itself excepted on a move). */
+async function assertAddressFree<Tx>(
+  ctx: PlacesContext<Tx>,
+  address: string,
+  parentId: string | null,
+  exceptId: string | null,
+  tx: Tx,
+): Promise<void> {
+  const at = exceptId === null ? { parentId } : { parentId, exceptId };
+  if (await ctx.port.addressTaken(address, at, tx)) {
+    throw new TenantPlaceError('address-taken', `the address "${address}" is taken`, { field: 'address' });
+  }
+}
+
+/** The create input's own fields, checked and cleaned before anything is read. */
+function parseCreate(input: TenantPlaceCreate): Pick<TenantPlaceDraft, 'kind' | 'name' | 'address' | 'code'> {
+  if (input === null || typeof input !== 'object') {
+    throw new TenantPlaceError('invalid', 'a place to create is required');
+  }
+  if (!KIND_SET.has(input.kind)) {
+    throw new TenantPlaceError('invalid', `unknown kind ${JSON.stringify(input.kind)}`, { field: 'kind' });
+  }
+  return {
+    kind: input.kind,
+    name: requireText(input.name, 'name'),
+    address: requireText(input.address, 'address'),
+    code: normalCode(input.code),
+  };
+}
+
+/** Refuse a created row whose path, parent or kind is not the one planned. */
+function assertCreatedAsPlanned(place: TenantPlace, draft: TenantPlaceDraft): void {
+  const expected = draft.parentPath === null ? rootPath(place.id) : childPath(draft.parentPath, place.id);
+  if (place.path !== expected || place.parentId !== draft.parentId || place.kind !== draft.kind) {
+    throw new TenantTreeError('corrupt-path', `the created place "${place.id}" disagrees with its plan`);
+  }
+}
+
+async function createPlace<Tx>(ctx: PlacesContext<Tx>, input: TenantPlaceCreate, tx: Tx): Promise<TenantPlace> {
+  const fields = parseCreate(input);
+  const parent = await readParent(ctx, input.parentId, tx);
+  const parentId = parent === null ? null : parent.id;
+  assertPlacement(fields.kind, parent);
+  await assertCodeFree(ctx, fields.code, parentId, null, tx);
+  await assertAddressFree(ctx, fields.address, parentId, null, tx);
+  const draft: TenantPlaceDraft = { ...fields, parentId, parentPath: parent === null ? null : parent.path };
+  const contact = input.contactEmail === undefined ? {} : { contactEmail: input.contactEmail };
+  await ctx.hooks.beforeCreate?.({ draft, ...contact }, tx);
+  const place = validatePlace(await ctx.port.createPlace(draft, tx));
+  assertCreatedAsPlanned(place, draft);
+  await ctx.hooks.afterCreate?.({ place, ...contact }, tx);
+  return place;
+}
+
+async function movePlace<Tx>(ctx: PlacesContext<Tx>, id: string, parentId: string | null, tx: Tx): Promise<number> {
+  const place = await readPlace(ctx, id, tx);
+  const parent = await readParent(ctx, parentId, tx);
+  const toParentId = parent === null ? null : parent.id;
+  assertPlacement(place.kind, parent);
+  if (place.parentId === toParentId) return 0; // already there
+  if (parent !== null && isWithin(parent.path, place.path)) {
+    throw new TenantTreeError('cycle', `"${id}" cannot move under "${parent.id}", which sits below it`);
+  }
+  await assertCodeFree(ctx, place.code, toParentId, place.id, tx);
+  await assertAddressFree(ctx, place.address, toParentId, place.id, tx);
+  const event = { place, fromParentId: place.parentId, toParentId };
+  await ctx.hooks.beforeMove?.(event, tx);
+  const rows = await ctx.tree.move(id, toParentId, tx);
+  const moved = await readPlace(ctx, id, tx);
+  await ctx.hooks.afterMove?.({ ...event, place: moved, rows }, tx);
+  return rows;
+}
+
+/** The group and every place below it, shallowest first; a unit anywhere below refuses the delete. */
+async function groupToDelete<Tx>(
+  ctx: PlacesContext<Tx>,
+  id: string,
+  tx: Tx,
+): Promise<{ place: TenantPlace; places: TenantPlace[] }> {
+  const place = await readPlace(ctx, id, tx);
+  if (place.kind !== 'group') {
+    throw new TenantPlaceError('not-a-group', `"${id}" is a ${place.kind}; only a group is deleted here`, {
+      field: 'kind',
+    });
+  }
+  const all = (await ctx.port.placesBelow(id, tx)).map(validatePlace);
+  const below = all.filter((other) => other.id !== id && isWithin(other.path, place.path)).sort(byDepth);
+  const unit = below.find((other) => other.kind !== 'group');
+  if (unit !== undefined) {
+    throw new TenantPlaceError('has-units', `"${id}" holds "${unit.id}"; move or close it first`);
+  }
+  return { place, places: [place, ...below] };
+}
+
+async function deleteGroup<Tx>(
+  ctx: PlacesContext<Tx>,
+  id: string,
+  tx: Tx,
+  options: { confirm?: boolean },
+): Promise<string[]> {
+  const { place, places } = await groupToDelete(ctx, id, tx);
+  const ids = places.map((each) => each.id);
+  if (places.length > 1 && options.confirm !== true) {
+    throw new TenantPlaceError('confirm-required', `deleting "${id}" also deletes ${places.length - 1} empty group(s)`, {
+      ids,
+    });
+  }
+  await ctx.hooks.beforeDelete?.({ place, places }, tx);
+  const deleted = await ctx.port.deletePlaces(ids, tx);
+  if (deleted !== ids.length) {
+    throw new TenantTreeError('moved', `the tree changed while "${id}" was being deleted; ${deleted} of ${ids.length} rows`);
+  }
+  return ids;
+}
+
+/** The subtree under `id`, held to its rows and inside `id`'s path, shallowest first. */
+async function readBelow<Tx>(ctx: PlacesContext<Tx>, id: string, tx: Tx | undefined): Promise<TenantPlace[]> {
+  assertSegment(id);
+  const places = (await ctx.port.placesBelow(id, tx)).map(validatePlace);
+  const self = places.find((place) => place.id === id);
+  if (self === undefined) throw new TenantPlaceError('unknown-place', `no place "${id}"`);
+  if (places.some((place) => !isWithin(place.path, self.path))) {
+    throw new TenantTreeError('corrupt-path', `the places read for "${id}" left "${self.path}"`);
+  }
+  return places.sort(byDepth);
+}
+
+async function setCode<Tx>(ctx: PlacesContext<Tx>, id: string, code: string | null, tx: Tx): Promise<void> {
+  const clean = normalCode(code);
+  const place = await readPlace(ctx, id, tx);
+  await assertCodeFree(ctx, clean, place.parentId, place.id, tx);
+  if ((await ctx.port.setPlaceCode(id, clean, tx)) === 0) {
+    throw new TenantPlaceError('unknown-place', `no place "${id}"`);
+  }
+}
+
+async function rename<Tx>(ctx: PlacesContext<Tx>, id: string, name: string, tx: Tx): Promise<void> {
+  const clean = requireText(name, 'name');
+  await readPlace(ctx, id, tx);
+  if ((await ctx.port.renamePlace(id, clean, tx)) === 0) {
+    throw new TenantPlaceError('unknown-place', `no place "${id}"`);
+  }
+}
+
 export function createTenantPlaces<Tx = unknown>(
   port: TenantPlacesPort<Tx>,
   options: TenantPlacesOptions<Tx> = {},
@@ -215,151 +327,18 @@ export function createTenantPlaces<Tx = unknown>(
     throw new TenantConfigError('places.options', 'must be an object, or be left out');
   }
   assertHooks(options.hooks);
-  const hooks: TenantPlaceHooks<Tx> = options.hooks ?? {};
-  const tree = createTenantTree(port);
-
-  async function read(id: string, tx: Tx | undefined, field?: string): Promise<TenantPlace> {
-    assertSegment(id);
-    const place = await port.place(id, tx);
-    if (place === null) {
-      throw new TenantPlaceError('unknown-place', `no place "${id}"`, field === undefined ? {} : { field });
-    }
-    return validatePlace(place);
-  }
-
-  /** Refuse `code` when a child of `parentId` other than `selfId` has it, whatever the capitals. */
-  async function assertCodeFree(code: string | null, parentId: string | null, selfId: string | null, tx: Tx) {
-    if (code === null || parentId === null) return; // roots share no parent
-    const siblings = await port.placeChildren(parentId, tx);
-    const clash = siblings.find((sibling) => sibling.id !== selfId && sibling.code !== null && sameCode(sibling.code, code));
-    if (clash !== undefined) {
-      throw new TenantPlaceError('code-taken', `the code "${code}" is already used by "${clash.id}" here`, {
-        field: 'code',
-      });
-    }
-  }
-
-  async function assertAddressFree(address: string, parentId: string | null, exceptId: string | null, tx: Tx) {
-    const at = exceptId === null ? { parentId } : { parentId, exceptId };
-    if (await port.addressTaken(address, at, tx)) {
-      throw new TenantPlaceError('address-taken', `the address "${address}" is taken`, { field: 'address' });
-    }
-  }
-
+  const ctx: PlacesContext<Tx> = { port, hooks: options.hooks ?? {}, tree: createTenantTree(port) };
   return {
     async placeOf(id, tx) {
       assertSegment(id);
       const place = await port.place(id, tx);
       return place === null ? null : validatePlace(place);
     },
-
-    async placesBelow(id, tx) {
-      assertSegment(id);
-      const places = (await port.placesBelow(id, tx)).map(validatePlace);
-      const self = places.find((place) => place.id === id);
-      if (self === undefined) throw new TenantPlaceError('unknown-place', `no place "${id}"`);
-      if (places.some((place) => !isWithin(place.path, self.path))) {
-        throw new TenantTreeError('corrupt-path', `the places read for "${id}" left "${self.path}"`);
-      }
-      return places.sort(byDepth);
-    },
-
-    async create(input, tx) {
-      if (input === null || typeof input !== 'object') {
-        throw new TenantPlaceError('invalid', 'a place to create is required');
-      }
-      if (!KIND_SET.has(input.kind)) {
-        throw new TenantPlaceError('invalid', `unknown kind ${JSON.stringify(input.kind)}`, { field: 'kind' });
-      }
-      const name = requireText(input.name, 'name');
-      const address = requireText(input.address, 'address');
-      const code = normalCode(input.code);
-      const parent = input.parentId === null || input.parentId === undefined
-        ? null
-        : await read(input.parentId, tx, 'parentId');
-      assertPlacement(input.kind, parent);
-      await assertCodeFree(code, parent?.id ?? null, null, tx);
-      await assertAddressFree(address, parent?.id ?? null, null, tx);
-      const draft: TenantPlaceDraft = {
-        kind: input.kind,
-        parentId: parent?.id ?? null,
-        parentPath: parent?.path ?? null,
-        name,
-        address,
-        code,
-      };
-      const contact = input.contactEmail === undefined ? {} : { contactEmail: input.contactEmail };
-      await hooks.beforeCreate?.({ draft, ...contact }, tx);
-      const place = validatePlace(await port.createPlace(draft, tx));
-      const expected = parent === null ? rootPath(place.id) : childPath(parent.path, place.id);
-      if (place.path !== expected || place.parentId !== draft.parentId || place.kind !== draft.kind) {
-        throw new TenantTreeError('corrupt-path', `the created place "${place.id}" disagrees with its plan`);
-      }
-      await hooks.afterCreate?.({ place, ...contact }, tx);
-      return place;
-    },
-
-    async rename(id, name, tx) {
-      const clean = requireText(name, 'name');
-      await read(id, tx);
-      if ((await port.renamePlace(id, clean, tx)) === 0) {
-        throw new TenantPlaceError('unknown-place', `no place "${id}"`);
-      }
-    },
-
-    async setCode(id, code, tx) {
-      const clean = normalCode(code);
-      const place = await read(id, tx);
-      await assertCodeFree(clean, place.parentId, place.id, tx);
-      if ((await port.setPlaceCode(id, clean, tx)) === 0) {
-        throw new TenantPlaceError('unknown-place', `no place "${id}"`);
-      }
-    },
-
-    async move(id, parentId, tx) {
-      const place = await read(id, tx);
-      const parent = parentId === null ? null : await read(parentId, tx, 'parentId');
-      assertPlacement(place.kind, parent);
-      if (place.parentId === (parent?.id ?? null)) return 0; // already there
-      if (parent !== null && isWithin(parent.path, place.path)) {
-        throw new TenantTreeError('cycle', `"${id}" cannot move under "${parent.id}", which sits below it`);
-      }
-      await assertCodeFree(place.code, parent?.id ?? null, place.id, tx);
-      await assertAddressFree(place.address, parent?.id ?? null, place.id, tx);
-      const event = { place, fromParentId: place.parentId, toParentId: parent?.id ?? null };
-      await hooks.beforeMove?.(event, tx);
-      const rows = await tree.move(id, event.toParentId, tx);
-      const moved = await read(id, tx);
-      await hooks.afterMove?.({ ...event, place: moved, rows }, tx);
-      return rows;
-    },
-
-    async delete(id, tx, deleteOptions = {}) {
-      const place = await read(id, tx);
-      if (place.kind !== 'group') {
-        throw new TenantPlaceError('not-a-group', `"${id}" is a ${place.kind}; only a group is deleted here`, {
-          field: 'kind',
-        });
-      }
-      const all = (await port.placesBelow(id, tx)).map(validatePlace);
-      const below = all.filter((other) => other.id !== id && isWithin(other.path, place.path)).sort(byDepth);
-      const unit = below.find((other) => other.kind !== 'group');
-      if (unit !== undefined) {
-        throw new TenantPlaceError('has-units', `"${id}" holds "${unit.id}"; move or close it first`);
-      }
-      const places = [place, ...below];
-      const ids = places.map((each) => each.id);
-      if (below.length > 0 && deleteOptions.confirm !== true) {
-        throw new TenantPlaceError('confirm-required', `deleting "${id}" also deletes ${below.length} empty group(s)`, {
-          ids,
-        });
-      }
-      await hooks.beforeDelete?.({ place, places }, tx);
-      const deleted = await port.deletePlaces(ids, tx);
-      if (deleted !== ids.length) {
-        throw new TenantTreeError('moved', `the tree changed while "${id}" was being deleted; ${deleted} of ${ids.length} rows`);
-      }
-      return ids;
-    },
+    placesBelow: (id, tx) => readBelow(ctx, id, tx),
+    create: (input, tx) => createPlace(ctx, input, tx),
+    rename: (id, name, tx) => rename(ctx, id, name, tx),
+    setCode: (id, code, tx) => setCode(ctx, id, code, tx),
+    move: (id, parentId, tx) => movePlace(ctx, id, parentId, tx),
+    delete: (id, tx, deleteOptions = {}) => deleteGroup(ctx, id, tx, deleteOptions),
   };
 }
