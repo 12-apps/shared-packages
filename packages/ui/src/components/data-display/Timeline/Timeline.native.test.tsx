@@ -18,6 +18,9 @@ const fontScaleOf = vi.hoisted(() => vi.fn(() => 1));
 const readerBlocks = vi.hoisted((): ViewProps[] => []);
 const pressedCards = vi.hoisted((): PressableProps[] => []);
 const activate = (index: number): void => (readerBlocks[index]?.onAccessibilityAction as (() => void) | undefined)?.();
+/** Whether each pressable card is one stop for a reader, and what each heading block is to it. */
+const cardStops = () => pressedCards.map(({ accessible }) => accessible);
+const blockStops = () => readerBlocks.map(({ accessible, accessibilityActions }) => ({ accessible, accessibilityActions }));
 
 vi.mock('react-native', async (importOriginal) => {
   const native = await importOriginal<typeof import('react-native')>();
@@ -345,15 +348,14 @@ describe('the card of a timeline entry (native)', () => {
     expect(screen.queryAllByRole('button', { name: /Pedido/ })).toHaveLength(0);
     // The card itself is no stop, for a keyboard or for a reader: either one would hide the controls inside it.
     expect(cards().map((card) => card.getAttribute('tabindex'))).toEqual(['-1', '-1', '-1']);
-    expect(pressedCards.map(({ accessible }) => accessible)).toEqual([false, false, false]);
+    expect(cardStops()).toEqual([false, false, false]);
     cleanup();
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     const onItemClick = vi.fn();
     draw({ onItemClick });
     expect(screen.getAllByRole('button', { name: /Pedido/ })).toHaveLength(3);
-    expect(readerBlocks.map(({ accessible, accessibilityActions }) => [accessible, accessibilityActions])).toEqual(
-      entries.map(() => [true, [{ name: 'activate' }]]),
-    );
+    const stop = { accessible: true, accessibilityActions: [{ name: 'activate' }] };
+    expect(blockStops()).toEqual([stop, stop, stop]);
     activate(1);
     expect(onItemClick.mock.calls).toEqual([[packed]]);
     cleanup();

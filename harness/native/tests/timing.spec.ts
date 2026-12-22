@@ -67,7 +67,7 @@ test.describe('TimingDiagram (native build)', () => {
     await page.goto('/');
     const region = page.getByTestId('timing-stacked-empty');
     await region.scrollIntoViewIfNeeded();
-    const bar = await boxOf(region.getByTestId('timing-stack').locator('> *').first());
+    const bar = await boxOf(region.getByTestId('timing-stack').locator('> *'));
     expect(bar.height).toBe(40);
     for (const words of ['0ms', 'Total: 0ms']) {
       const mark = await boxOf(region.getByText(words, { exact: true }));
