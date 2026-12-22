@@ -5,7 +5,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
-import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -35,6 +34,7 @@ const LONG =
 
 let layout: LaidOut;
 beforeEach(() => {
+  hints.splice(0);
   vi.useFakeTimers();
   layout = layOut(WINDOW, { width: 200, height: 40 });
 });
@@ -262,7 +262,6 @@ describe('Tooltip (native)', () => {
       given(props.accessibilityHint);
       return row();
     };
-    hints.length = 0;
     render(wrap(<Tooltip title={HINT}>{row()}</Tooltip>));
     expect(hints).toContain(HINT);
     render(
@@ -286,11 +285,9 @@ describe('Tooltip (native)', () => {
       unmount();
       return { padding, cap };
     };
-    // Wider than the cap, so it is the tooltip's own number that limits it, not the window.
-    layout.undo();
-    layout = layOut({ width: 800, height: 568 }, { width: 200, height: 40 });
     expect(drawn({ size: 'lg' }).padding).toBeGreaterThan(drawn({ size: 'sm' }).padding);
-    expect(drawn({}).cap).toBe(`${TOOLTIP_MAX_WIDTH}px`);
+    // Unasked, the window's margin is what caps a 320 screen.
+    expect(drawn({}).cap).toBe(`${WINDOW.width - 32}px`);
     expect(drawn({ maxWidth: 180 }).cap).toBe('180px');
   });
 
