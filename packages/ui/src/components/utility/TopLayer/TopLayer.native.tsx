@@ -33,8 +33,9 @@ const noop = (): void => undefined;
 /**
  * A full-screen layer above everything: a React Native `Modal` opened after
  * the panels under it, which the platform draws above them. Escape (react-native-web)
- * and Android's Back close it through `onRequestClose`; the focus lands on
- * `initialFocusRef` when it opens. No paper, no veil, no chrome: the caller's
+ * and Android's Back close it through `onRequestClose`, and VoiceOver's
+ * two-finger scrub, the only such way out on iOS, through `onAccessibilityEscape`;
+ * the focus lands on `initialFocusRef` when it opens. No paper, no veil, no chrome: the caller's
  * children fill it, as a column.
  */
 export function TopLayer({
@@ -54,7 +55,11 @@ export function TopLayer({
     // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
     // so it carries the name.
     <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop} aria-label={label}>
-      <View testID={dataTestId} style={styles.layer}>
+      <View
+        testID={dataTestId}
+        style={styles.layer}
+        onAccessibilityEscape={closeOnEscape ? onClose : undefined}
+      >
         {children}
       </View>
     </Modal>
