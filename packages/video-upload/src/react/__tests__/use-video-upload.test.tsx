@@ -26,11 +26,11 @@ const tick = async (ms: number) => {
 };
 
 /** `answers` are queued BEFORE the render: a poll starts the moment a conversion is on screen. */
-function setup(options: UseVideoUploadOptions = {}, strict = false, answers: (net: ReturnType<typeof fakeFetch>) => void = () => {}) {
+function setup(options: Omit<UseVideoUploadOptions, 'subject'> = {}, strict = false, answers: (net: ReturnType<typeof fakeFetch>) => void = () => {}) {
   const net = fakeFetch();
   answers(net);
   const wrapper = strict ? ({ children }: { children: ReactNode }) => <StrictMode>{children}</StrictMode> : undefined;
-  const view = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), options), { wrapper });
+  const view = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', ...options }), { wrapper });
   return { net, ...view };
 }
 
@@ -241,7 +241,7 @@ describe('useVideoUpload', () => {
   it('follows the host when it hands over another video', async () => {
     let asset: VideoAsset | null = { videoKey: KEY_A, status: 'ready', durationSeconds: 5 };
     const net = fakeFetch();
-    const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { asset }));
+    const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset }));
     expect(h.result.current.asset?.videoKey).toBe(KEY_A);
     asset = null;
     h.rerender();
@@ -348,6 +348,7 @@ describe('useVideoUpload', () => {
     const net = fakeFetch();
     const h = renderHook(() =>
       useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl, mediaUrl: (key) => `https://m.test/${key}` }), {
+        subject: 'p1',
         asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 },
       }),
     );

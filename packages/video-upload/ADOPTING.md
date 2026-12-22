@@ -263,13 +263,14 @@ const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUp
 ```
 
 - Pass the `core` of section 2: the browser then checks with the server's limits, allowlist and key prefix (`core.posterKeyOf` carries your prefix, so `mediaUrl` is all it needs).
+- Pass `subject`, the id of what holds the video (the product, the ad). It is required: another subject is a clean start, and nothing of one product reaches the next.
 - Save what `onChange` gives you and pass it back as `asset` when the screen opens: a conversion still running is followed again.
 - Persist `cause` with the failed row (section 5). A host that does not store it loses only the more exact sentence.
 - Every word on the tile is yours (`labels`): the package writes the refusal and failure sentences and the four button words (remove, cancel, retry, close), in `pt-BR` and `en-US`.
 - Place `VideoUploadActions` **below** the row of tiles: remove, cancel, and the failure with its retry. The tile is 96 by 72, nothing but its marks sits on the picture, and the sentence does not fit it.
 - A screen that opens a menu from the tile passes `onAdd` and calls `upload.openPicker()` from the menu's item, inside the press.
-- One screen that edits several products: give the component that calls `useVideoUpload` a React `key={product.id}`. A different `asset.videoKey` aborts a send in flight and shows the new asset, but a product change that keeps the same key (or none) cannot be seen, and its upload would be saved to the wrong owner.
-- Close clears what the host holds when the video failed or no longer exists (`onChange(null)`); over a conversion it closes only the message. Handle `onChange(null)` as "no video".
+- One screen that edits several products: pass `subject: product.id`. Another subject aborts the send in flight, forgets the file and the failure, and shows the new asset (or none). Passing back the asset `onChange` just gave you, or `null` after a removal, is an echo and changes nothing; a key it never gave, with no send running, is yours and is shown.
+- Close clears what the host holds when the video failed or no longer exists (`onChange(null)`); over a conversion it closes only the message (and the lost-answers sentence stays closed until an answer arrived in between). Handle `onChange(null)` as "no video".
 - Removing a video while it converts is allowed; the server's file is the reclaim's (section 8).
 
 ## 13. Coming from 1.0

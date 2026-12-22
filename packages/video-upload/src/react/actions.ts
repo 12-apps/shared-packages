@@ -1,6 +1,6 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
 
-import { halt, type Ctl } from './control';
+import { announceRemoved, halt, turnOf, type Ctl } from './control';
 import { startSend } from './send';
 import { EMPTY, type View } from './view';
 
@@ -26,11 +26,10 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
     (file: File): void => {
       const current = ctl.view.current;
       halt(ctl);
-      const run = ctl.run.current;
       ctl.rest.current = restOf(current) ?? ctl.rest.current;
       ctl.file.current = file;
       ctl.setView({ stage: 'sending', fraction: 0, asset: null, failure: null, again: null });
-      void startSend(ctl, file, run);
+      void startSend(ctl, file, turnOf(ctl));
     },
     [ctl],
   );
@@ -45,18 +44,22 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
     }
   }, [ctl, pick, setNonce]);
 
+  /** Stops a send. With none running there is nothing to stop: the tile and the follow are left as they are. */
   const abort = useCallback((): void => {
+    if (ctl.view.current.stage !== 'sending') return;
     halt(ctl);
     ctl.setView(ctl.rest.current);
   }, [ctl]);
 
   const remove = useCallback((): void => {
-    const had = ctl.view.current.asset ?? ctl.rest.current.asset;
+    const shown = ctl.view.current.asset;
+    const had = shown ?? ctl.rest.current.asset;
     halt(ctl);
     ctl.file.current = null;
+    const before = ctl.rest.current.asset;
     ctl.rest.current = EMPTY;
     ctl.setView(EMPTY);
-    if (had) ctl.onChange.current?.(null);
+    if (had) announceRemoved(ctl, [shown, before]);
   }, [ctl]);
 
   /**
@@ -68,16 +71,16 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
     const current = ctl.view.current;
     const { asset } = current;
     if (asset && (asset.status === 'failed' || current.failure?.kind === 'video_gone')) {
-      ctl.run.current += 1;
+      halt(ctl);
       ctl.file.current = null;
       ctl.rest.current = EMPTY;
       ctl.setView(EMPTY);
-      ctl.onChange.current?.(null);
+      announceRemoved(ctl, [asset]);
     } else if (asset) {
       ctl.setView({ ...current, stage: asset.status === 'ready' ? 'ready' : 'processing', failure: null, again: null });
       if (current.stage === 'failed') setNonce((n) => n + 1);
     } else {
-      ctl.run.current += 1;
+      halt(ctl);
       ctl.file.current = null;
       ctl.setView(ctl.rest.current);
     }

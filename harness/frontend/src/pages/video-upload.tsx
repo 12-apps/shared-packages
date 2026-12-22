@@ -76,7 +76,7 @@ export function VideoUploadPage(): JSX.Element {
 
 function VideoUploadScreen({ params }: { params: URLSearchParams }): JSX.Element {
   const [saved, setSaved] = useState<VideoAsset | null>(() => initialAsset(params));
-  const upload = useVideoUpload({ asset: saved, onChange: setSaved });
+  const upload = useVideoUpload({ subject: 'harness', asset: saved, onChange: setSaved });
   return (
     <Box gap={2} p={2} bg="default" dataTestId="video-upload-page">
       <Text variant="heading" size="lg">Fotos e vídeo</Text>

@@ -23,7 +23,7 @@ describe('createWebVideoUpload', () => {
 
   it('gives a hook that starts empty and offers the picker and the accept list', () => {
     const { useVideoUpload } = createWebVideoUpload({ apiBase: '/api', core });
-    const { result } = renderHook(() => useVideoUpload());
+    const { result } = renderHook(() => useVideoUpload({ subject: 'p1' }));
     expect(result.current.phase).toBe('empty');
     expect(result.current.accept).toContain('video/mp4');
     expect(result.current.accept).toContain('.mov');

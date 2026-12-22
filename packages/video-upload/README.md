@@ -286,7 +286,7 @@ export const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWeb
 });
 ```
 
-`useVideoUpload({ asset, onChange })` takes the video the host holds (`{ videoKey, status?, durationSeconds?, reason?, cause? }` or `null`) and tells
+`useVideoUpload({ subject, asset, onChange })` takes `subject`, the id of what holds the video (a product, an ad; required, a string), and the video the host holds (`{ videoKey, status?, durationSeconds?, reason?, cause? }` or `null`) and tells
 the host, through `onChange`, each time the asset is accepted, settles, fails or is removed (`null`). It gives
 `phase` (`empty`, `sending`, `converting`, `ready`, `failed`, `offline`), `progress`, `failure` (the sentence and whether a retry can help),
 `pick(file)`, `retry()`, `abort()`, `remove()`, `dismissFailure()`, `openPicker()`, `posterUrl` and `landRef` (the tile's own; the focus lands there after a pick, a retry, a close, a cancel or a remove, and never later than the action).
@@ -297,10 +297,10 @@ What it does, and what it leaves out on purpose:
   declared type and the file name are never trusted (an empty or wrong type is fine).
 - **Sends with progress** through `XMLHttpRequest`, one request, the bytes raw. A second file picked while one is sending replaces it.
 - **Follows the conversion** by asking the status route with back-off (1 s, then x1.5, up to 10 s) until `ready` or `failed`. A hidden tab waits and asks at once when it is shown; `online` asks at once;
-  a 401 stops with the session sentence; the poll gives up after 15 minutes of VISIBLE time, and a tab that comes back always asks once before giving up.
-  A request that gets no answer says nothing while it is a few (the tile stays "converting"); a long run of them says the video is on the server and keeps converting, with **Remove video** still there, and the polling goes on with back-off.
+  a 401 stops with the session sentence; the poll stops after 15 minutes of VISIBLE time, and a tab that comes back always asks once before. Then the person reads that the conversion is taking longer than usual (never that the server could not be reached) and **Try again** asks again; the package sends no notification and promises none.
+  A request that gets no answer says nothing while it is a few (the tile stays "converting"); a long run of them says the video is on the server and keeps converting, with **Remove video** still there, and the polling goes on with back-off. **Close** on that sentence holds: it comes back only after an answer arrived in between and answers were lost again, or after **Try again**.
   A 404 is its own state: the sentence says the video no longer exists on the server, with no retry, and **Close** clears it for the host (`onChange(null)`).
-- **A host that changes its asset.** A different `asset.videoKey` aborts a send in flight (nothing of it reaches the new `onChange`) and the tile shows the new asset; the same key on a re-render changes nothing. Pass a React `key={product.id}` on the component that calls the hook when one screen edits several products: a change of owner that keeps the same key cannot be seen.
+- **A host that changes its asset, and the `subject`.** Another `subject` is a clean start: the send in flight is aborted, the file, the failure and every answer on its way are forgotten, and the tile is read from the new `asset` (even from `null` to `null`). The subject and `onChange` are committed together, so an answer of one subject never reaches the next one's `onChange`. Within one subject the person's last action wins: the host passing back a key the hook handed it (or removed), or a `null` after a removal or during a send, is its echo and changes nothing, so a removed video never comes back; a key the hook never saw, with no send running, is the host's own change and is shown; a `null` for the video the host held and the tile shows clears the tile. `abort()` acts only while a send runs.
 - **A screen that reopens** on an asset still `processing` follows it again.
 - **Unmount** aborts the send and the polling and leaks nothing; the server goes on converting. It is StrictMode safe.
 - **`remove()` during a conversion is allowed.** A late status answer never brings the video back; the server's file is the reclaim's job
@@ -314,4 +314,4 @@ It is built only from `@12-apps/ui` components.
 
 `VideoUploadActions` is everything that can be done to the video, as labelled buttons of at least 44 px: **Remove video** (ready or converting), **Cancel upload** (sending; it keeps a video that was there before),
 and, when it failed, the sentence of the refusal with **Try again** (only when trying again can help) and **Close**. **Close** over a message about a video still converting closes only the message and goes on following it; over a failed or deleted video the host holds it clears that video for the host too (`onChange(null)`); over a send that failed it returns to what was there before. **Cancel upload** over a replacement returns to the video that was there, a converting one included. The message is a live region (`role="alert"`), the tile's state a polite one, and both progress bars are named. Place it **below** the row, since the sentence does not fit a 96 px tile.
-Its four button words are the package's (`pt-BR` and `en-US`, by `locale`); pass `labels={{ remove: '...' }}` to replace any. After a remove or a cancel the focus moves to the tile, so a keyboard is not left on a button that is gone.
+Its four button words are the package's (`pt-BR` and `en-US`, by `locale`); pass `labels={{ remove: '...' }}` to replace any. After a pick, a retry, a close, a cancel or a remove the focus moves to the tile, so a keyboard is not left on a button that is gone.

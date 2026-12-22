@@ -30,7 +30,7 @@ export interface WebVideoUploadConfig {
 }
 
 export interface WebVideoUpload {
-  useVideoUpload: (options?: UseVideoUploadOptions) => VideoUploadState;
+  useVideoUpload: (options: UseVideoUploadOptions) => VideoUploadState;
   VideoUploadTile: (props: VideoUploadTileProps) => React.ReactNode;
   /** The buttons below the row, worded in the package language; `labels` replaces any word. */
   VideoUploadActions: (props: Omit<VideoUploadActionsProps, 'labels'> & { labels?: Partial<VideoUploadActionLabels> }) => React.ReactNode;
@@ -48,7 +48,7 @@ export function createWebVideoUpload(config: WebVideoUploadConfig): WebVideoUplo
   const messages = webVideoUploadMessages(locale, { maxBytes, maxSeconds, maxPerScope }, config.messages);
   const binding: VideoUploadBinding = { apiBase, core, messages, mediaUrl, fetchImpl, xhrFactory, credentials };
 
-  function useVideoUpload(options?: UseVideoUploadOptions): VideoUploadState {
+  function useVideoUpload(options: UseVideoUploadOptions): VideoUploadState {
     return useBoundVideoUpload(binding, options);
   }
 

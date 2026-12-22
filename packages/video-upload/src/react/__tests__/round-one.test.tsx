@@ -37,6 +37,7 @@ function screenOf(net: ReturnType<typeof fakeFetch>, initial: VideoAsset | null,
   function Screen() {
     const [saved, setSaved] = useState<VideoAsset | null>(initial);
     const upload = web.useVideoUpload({
+      subject: 'p1',
       asset: saved,
       onChange: (next) => {
         log.push(next);
@@ -80,13 +81,13 @@ describe('round 1', () => {
       const first = vi.fn();
       const second = vi.fn();
       const h = renderHook(
-        (o: { asset: VideoAsset; onChange: (x: VideoAsset | null) => void }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), o),
-        { initialProps: { asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset, onChange: first } },
+        (o: { subject: string; asset: VideoAsset; onChange: (x: VideoAsset | null) => void }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), o),
+        { initialProps: { subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset, onChange: first } },
       );
       act(() => h.result.current.pick(mp4File()));
       await settle();
       const sent = FakeXhr.last();
-      h.rerender({ asset: { videoKey: KEY_B, status: 'ready' }, onChange: second });
+      h.rerender({ subject: 'p2', asset: { videoKey: KEY_B, status: 'ready' }, onChange: second });
       expect(sent.aborted).toBe(true);
       expect(h.result.current.asset?.videoKey).toBe(KEY_B);
       act(() => sent.respond(202, processing(KEY_A)));
@@ -96,12 +97,12 @@ describe('round 1', () => {
 
     it('also when the host goes to no video at all', async () => {
       const net = fakeFetch();
-      const h = renderHook((o: { asset: VideoAsset | null }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), o), {
-        initialProps: { asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset | null },
+      const h = renderHook((o: { subject: string; asset: VideoAsset | null }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), o), {
+        initialProps: { subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset | null },
       });
       act(() => h.result.current.pick(mp4File()));
       await settle();
-      h.rerender({ asset: null });
+      h.rerender({ subject: 'p2', asset: null });
       expect(FakeXhr.last().aborted).toBe(true);
       expect(h.result.current.phase).toBe('empty');
     });
@@ -109,12 +110,12 @@ describe('round 1', () => {
     it('a re-render with the same key goes on sending, and the host is told', async () => {
       const net = fakeFetch();
       const onChange = vi.fn();
-      const h = renderHook((o: { asset: VideoAsset }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { ...o, onChange }), {
-        initialProps: { asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset },
+      const h = renderHook((o: { subject: string; asset: VideoAsset }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { ...o, onChange }), {
+        initialProps: { subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset },
       });
       act(() => h.result.current.pick(mp4File()));
       await settle();
-      h.rerender({ asset: { videoKey: KEY_A, status: 'ready' } });
+      h.rerender({ subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } });
       expect(FakeXhr.last().aborted).toBe(false);
       expect(h.result.current.phase).toBe('sending');
       act(() => FakeXhr.last().respond(202, processing(KEY_B)));
@@ -161,7 +162,7 @@ describe('round 1', () => {
 
     it('cancelling a replacement picked over a converting video returns to it, followed', async () => {
       const net = fakeFetch();
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { asset: proc() }));
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
       await settle();
       act(() => h.result.current.pick(mp4File()));
       await settle();
@@ -204,15 +205,15 @@ describe('round 1', () => {
       expect([text('phase'), net.calls.length]).toEqual(['ready', 2]);
     });
 
-    it('fifteen visible minutes of "still converting" end with the unavailable sentence', async () => {
+    it('fifteen visible minutes of "still converting" end with the slow-conversion sentence', async () => {
       const net = fakeFetch();
       for (let i = 0; i < 200; i += 1) net.answer(200, processing(KEY_A));
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { asset: proc() }));
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
       await settle();
       await tick(14 * 60_000);
       expect(h.result.current.phase).toBe('converting');
       await tick(2 * 60_000);
-      expect(h.result.current.failure).toMatchObject({ kind: 'unavailable', retryable: true });
+      expect(h.result.current.failure).toMatchObject({ kind: 'conversion_slow', retryable: true });
     });
   });
 
@@ -221,7 +222,7 @@ describe('round 1', () => {
       const net = fakeFetch();
       net.drop();
       net.answer(200, ready(KEY_A));
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { asset: proc() }));
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
       await settle();
       expect(h.result.current.phase).toBe('converting');
       expect(h.result.current.failure).toBeNull();
@@ -255,6 +256,7 @@ describe('round 1', () => {
       function Host() {
         const [saved, setSaved] = useState<VideoAsset | null>(proc());
         upload = useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), {
+          subject: 'p1',
           asset: saved,
           onChange: (next) => {
             log.push(next);
@@ -301,18 +303,24 @@ describe('round 1', () => {
       expect(where()).toBe('video-upload-tile');
     });
 
-    it('a remove on an empty tile leaves no focus move waiting for the next pick', async () => {
+    it('a remove on an empty tile leaves no focus move waiting: the next pick lands once, a later answer steals nothing', async () => {
       const net = fakeFetch();
       const land = document.createElement('div');
       land.tabIndex = -1;
       document.body.append(land);
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), {}));
-      h.result.current.landRef.current = land;
-      act(() => h.result.current.remove());
-      land.blur();
       const other = document.createElement('button');
       document.body.append(other);
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1' }));
+      h.result.current.landRef.current = land;
+      act(() => h.result.current.remove());
       other.focus();
+      await settle();
+      expect(document.activeElement).toBe(other);
+      act(() => h.result.current.pick(mp4File()));
+      await settle();
+      expect(document.activeElement).toBe(land);
+      other.focus();
+      act(() => FakeXhr.last().fail());
       await settle();
       expect(document.activeElement).toBe(other);
       land.remove();
@@ -329,6 +337,7 @@ describe('round 1', () => {
       act(() => FakeXhr.last().respond(202, processing(KEY_A)));
       await settle();
       expect(screen.getByRole('progressbar').getAttribute('aria-label')).toBe('Converting');
+      expect(screen.getByTestId('video-upload-tile').getAttribute('role')).toBe('status');
       expect(screen.getByTestId('video-upload-tile').getAttribute('aria-live')).toBe('polite');
       cleanup();
       screenOf(net, { videoKey: KEY_A, status: 'failed', reason: 'too_long' });
@@ -355,7 +364,7 @@ describe('round 1', () => {
     it('`online` asks at once, without waiting for the back-off', async () => {
       const net = fakeFetch();
       net.drop();
-      renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { asset: proc() }));
+      renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
       await settle();
       expect(net.calls).toHaveLength(1);
       act(() => {
@@ -367,13 +376,24 @@ describe('round 1', () => {
 
     it('the size is the core\'s: a core with a 1 MB limit refuses a 2 MB file the default would take', async () => {
       const small = createVideoUploadCore({ limits: { maxBytes: 1 * MB, maxSeconds: 20, outputMaxHeight: 1080, maxPerScope: 10 }, keyPrefix: 'videos' });
-      const h = renderHook(() => useBoundVideoUpload(binding({ core: small }), {}));
+      const h = renderHook(() => useBoundVideoUpload(binding({ core: small }), { subject: 'p1' }));
       const file = mp4File();
       Object.defineProperty(file, 'size', { value: 2 * MB });
       act(() => h.result.current.pick(file));
       await settle();
       expect(FakeXhr.all).toHaveLength(0);
       expect(h.result.current.failure?.kind).toBe('too_large');
+    });
+
+    it('and a core with a 100 MB limit takes a 60 MB file, which a fixed 50 MB would refuse', async () => {
+      const big = createVideoUploadCore({ limits: { maxBytes: 100 * MB, maxSeconds: 20, outputMaxHeight: 1080, maxPerScope: 10 }, keyPrefix: 'videos' });
+      const h = renderHook(() => useBoundVideoUpload(binding({ core: big }), { subject: 'p1' }));
+      const file = mp4File();
+      Object.defineProperty(file, 'size', { value: 60 * MB });
+      act(() => h.result.current.pick(file));
+      await settle();
+      expect(h.result.current.failure).toBeNull();
+      expect(FakeXhr.all).toHaveLength(1);
     });
   });
 });

@@ -3,10 +3,11 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useFilePicker } from '@12-apps/ui/form/FilePicker';
 
 import { useActions } from './actions';
-import { useCtl, useHostAsset, useMounted } from './control';
+import { useCtl, useMounted } from './control';
 import type { WebVideoFailure } from './failures';
 import { useFollowStatus } from './follow-status';
-import { ACCEPT, phaseOf, viewOf, type VideoAsset, type VideoPhase, type VideoUploadBinding, type View } from './view';
+import { useHostSync } from './host-sync';
+import { ACCEPT, phaseOf, type VideoAsset, type VideoPhase, type VideoUploadBinding, type View } from './view';
 
 export type { VideoAsset, VideoPhase, VideoUploadBinding };
 
@@ -24,7 +25,18 @@ export type { VideoAsset, VideoPhase, VideoUploadBinding };
 
 /** What the host passes the hook. */
 export interface UseVideoUploadOptions {
-  /** The video the host holds, or none. Read when the screen opens and whenever its key changes. */
+  /**
+   * The id of what holds the video (a product, an ad). Required. Another subject is a clean
+   * start: the send in flight is aborted, and the file, the failure and every answer on its way
+   * are forgotten, so nothing of one product reaches the next. Pass it even when the screen
+   * holds one video only.
+   */
+  subject: string;
+  /**
+   * The video the host holds, or none. Read when the screen opens, whenever the subject changes
+   * and whenever its key changes to one this hook did not hand to the host. The host passing
+   * back the asset it was just given, or `null` after a removal, changes nothing.
+   */
   asset?: VideoAsset | null;
   /** The host's save: called with the asset when it is accepted, settles or fails, and with `null` when removed. */
   onChange?: (asset: VideoAsset | null) => void;
@@ -46,7 +58,7 @@ export interface VideoUploadState {
   pick: (file: File) => void;
   /** Do again what failed: send the same file, or ask the status again. */
   retry: () => void;
-  /** Stop sending, with no failure shown. The server's copy of the bytes, if any, is its sweep's. */
+  /** Stop a send, with no failure shown. With no send running it does nothing. The server's copy of the bytes, if any, is its sweep's. */
   abort: () => void;
   /** Forget the video: stops everything, and a late answer never brings it back. The host is told. */
   remove: () => void;
@@ -57,8 +69,8 @@ export interface VideoUploadState {
   /** The tile renders the hidden input with this ref; a host that never renders the tile cannot open the picker. */
   pickerRef: RefObject<HTMLInputElement | null>;
   /**
-   * The tile puts this on its outer box. After a remove or a cancel the focus is moved
-   * there, so a keyboard is not left on a button that is gone.
+   * The tile puts this on its outer box. After a pick, a retry, a close, a cancel or a remove
+   * the focus is moved there, so a keyboard is not left on a button that is gone.
    */
   landRef: RefObject<HTMLDivElement | null>;
 }
@@ -94,13 +106,12 @@ function useLanding(actions: Pick<VideoUploadState, 'pick' | 'retry' | 'abort' |
   return { landRef, landing };
 }
 
-export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVideoUploadOptions = {}): VideoUploadState {
-  const [view, setView] = useState<View>(() => viewOf(options.asset, binding.messages));
+export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVideoUploadOptions): VideoUploadState {
   const [nonce, setNonce] = useState(0);
   const { inputRef, open } = useFilePicker();
-  const ctl = useCtl(binding, options.onChange, view, setView, options.asset?.videoKey ?? null);
+  const { ctl, view } = useCtl(binding, options);
   useMounted(ctl);
-  useHostAsset(ctl, options.asset);
+  useHostSync(ctl, options);
   const actions = useActions(ctl, setNonce);
   const { landRef, landing } = useLanding(actions);
   useFollowStatus(ctl, view, nonce);
