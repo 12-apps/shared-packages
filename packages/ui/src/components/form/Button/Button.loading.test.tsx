@@ -3,6 +3,12 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Button } from './Button';
+import { getColorFromTheme } from './Button.styles';
+import { buttonLabelFills } from './Button.variants';
+import { createTheme, ThemeProvider } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { createUiTheme } from '../../../tokens/theme';
 
 describe('Button (web) — loading keeps the name (FUT-3646)', () => {
   // FUT-3646: the spinner used to REPLACE the label, so a loading button had no
@@ -57,5 +63,33 @@ describe('Button (web) — loading keeps the name (FUT-3646)', () => {
     const busy = getComputedStyle(screen.getByTestId('b'));
     expect({ minWidth: busy.minWidth, width: busy.width, padding: busy.padding }).toEqual(idleShape);
     expect(screen.getByRole('button', { name: 'Adicionar' })).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+/**
+ * FUT-8028: a loading gradient button keeps its gradient, and the spinner is
+ * information, not a disabled label. In MUI's disabled grey it read 1.33 to 2.27.
+ */
+describe.each(['light', 'dark'] as const)('the spinner of a loading gradient Button (web), %s', (mode) => {
+  const themeAt = (primary: string | undefined, text: number) =>
+    createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, ...(primary ? { palette: { primary } } : {}) })));
+  const inkOf = (theme: ReturnType<typeof themeAt>, props: React.ComponentProps<typeof Button>): string => {
+    render(<ThemeProvider theme={theme}><Button variant="gradient" dataTestId="b" {...props}>Salvar</Button></ThemeProvider>);
+    return getComputedStyle(screen.getByTestId('b')).color;
+  };
+
+  it.each([
+    [undefined, 4.5], [undefined, 7], ['#0E9F6E', 4.5], ['#0E9F6E', 7], ['rgba(21, 101, 192, 0.6)', 4.5], ['rgba(21, 101, 192, 0.6)', 7],
+  ] as const)('writes in the ink of the fill, brand %s at %s', (primary, text) => {
+    const theme = themeAt(primary, text);
+    const ink = inkOf(theme, { loading: true });
+    const stops = buttonLabelFills(theme, 'gradient', getColorFromTheme(theme, 'primary'), 'primary');
+    expect(stops).toHaveLength(2);
+    for (const stop of stops) expect(exactSeen(ink, stop)).toBeGreaterThanOrEqual(text);
+  });
+
+  it('leaves a disabled one in the disabled grey', () => {
+    const theme = themeAt(undefined, 4.5);
+    expect(inkOf(theme, { disabled: true }).replace(/\s/g, '')).toBe(theme.palette.action.disabled.replace(/\s/g, ''));
   });
 });

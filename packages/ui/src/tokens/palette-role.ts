@@ -80,7 +80,4 @@ export function opaqueRole<T extends Omit<UiPaletteColor, 'light'> & { light?: s
 }
 
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
-export const withHover = (role: UiPaletteColor, min: number = DEFAULT_CONTRAST.text): UiPaletteColor => ({
-  ...role,
-  hover: hoverFill(role, min),
-});
+export const withHover = (role: UiPaletteColor, min: number = DEFAULT_CONTRAST.text): UiPaletteColor => ({ ...role, hover: hoverFill(role, min) });

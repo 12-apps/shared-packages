@@ -217,6 +217,8 @@ const VARIANT_STYLES: Record<
     // No colour eases. A gradient cannot fade: held or in progress it goes at once, and a
     // fill, an ink or a filter that faded after it left the label unreadable meanwhile.
     transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+    // Loading keeps the gradient, so its spinner writes in the gradient's ink, not in MUI's disabled grey.
+    '&.Mui-disabled[aria-busy]': { color: gradientInk(theme, color, palette) },
     '&:hover': {
       filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette), themeContrast(theme).text)})`,
       transform: `translateY(${rem(theme, -2)})`,
