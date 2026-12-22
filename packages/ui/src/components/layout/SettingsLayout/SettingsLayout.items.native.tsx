@@ -1,11 +1,11 @@
 import * as React from 'react';
-import { Platform, Pressable, Text, useWindowDimensions, View, type PressableProps } from 'react-native';
+import { Platform, Pressable, Text, View, type PressableProps } from 'react-native';
 
 import { statusMeaning, visibleStatusWord, type SettingsNavGroup, type SettingsNavItem } from './SettingsLayout.base';
 import { GROUP } from './SettingsLayout.metrics';
 import type { SettingsShape } from './SettingsLayout.shape.native';
 import {
-  besideWordStyle,
+  BESIDE_WORD,
   captionStyle,
   groupCellStyle,
   groupLabelStyle,
@@ -45,10 +45,9 @@ const rowName = (item: SettingsNavItem): string => [item.label, statusMeaning(it
 function RowContent({ item, card, activeItemId, testIdPrefix, named }: RowProps & { named: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   const active = item.id === activeItemId;
-  const { fontScale } = useWindowDimensions();
   const word = visibleStatusWord(item);
   const label = (
-    <Text numberOfLines={2} style={[rowTextStyle(theme, active, card), word ? besideWordStyle(item.label, fontScale) : null]}>
+    <Text numberOfLines={2} style={[rowTextStyle(theme, active, card), word ? BESIDE_WORD : null]}>
       {item.label}
     </Text>
   );

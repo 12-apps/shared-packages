@@ -92,9 +92,7 @@ drawn without a word. The word is drawn before the dot on the rail row and after
 the label (behind a middle dot) on a narrow-width chip, whose fill turns to the
 theme's soft warning surface. It is hidden from assistive technology, since
 `statusLabel` — the full sentence, "Pending: the phone number is missing" —
-already says it; with no `statusLabel` the word becomes the hidden label. When
-the word would leave the label too narrow for its longest word (an icon and a
-long label in the 200px card) it goes on its own line under the label. The row
+already says it; with no `statusLabel` the word becomes the hidden label. The row
 does not move: the rail never reorders for a status. `statusText` is ignored for
 every other status — they repeat on most rows, and a word on each would bury the
 one that needs action.

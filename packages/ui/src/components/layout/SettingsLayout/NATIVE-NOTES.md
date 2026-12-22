@@ -5,7 +5,8 @@
 - There is no `linkComponent`. An `href` alone makes a row or a chip a link, and `indexHref` alone draws the way back; both go through the navigator bound to `NavigationProvider`, which they need.
 - The hardware back button and the back gesture are the host navigator's: a section is a route, so the component does not listen for them.
 - A row's label, the disclosure's label, and the section's title and description take up to two lines; the web cuts them at one.
-- Whether a status word fits beside its label is estimated from the letters of the label's longest word, since a device has no `min-content`; the web measures it. A label that only just fits ("Dados fiscais" in the card, with no icon) may give the word its own line here and not on the web.
+- A group's description is in the secondary ink, on purpose: it is text to read, and the web's disabled ink is too faint for it.
+- When a label and its status word do not fit on one line, the word goes on its own line under the label, and may take two; the web keeps it beside the label, on one.
 - The disclosure's arrow turns at once, with no animation.
 - A row's `icon` takes the row's colour only when it is the house `Icon`: React Native has no `currentColor`, so any other element brings its own.
 - With `fillHeight`, below the breakpoint the rail and the panel are scroll views that are as tall as their content and do not move, so that crossing the breakpoint does not remount the open screen. The host's page scrolls there.

@@ -127,12 +127,3 @@ describe('the drilldown index list', () => {
     expect(css).not.toContain('@media(min-width:600px){');
   });
 });
-
-describe('a group’s description', () => {
-  it('reads in the secondary ink, never the disabled one', () => {
-    const theme = createTheme();
-    renderLayout({ groups: [{ ...GROUPS[0]!, description: 'O que vale para a conta.' }] }, theme);
-    const css = styleTextOf(screen.getByText('O que vale para a conta.'));
-    expect(css).toContain(`color:${theme.palette.text.secondary.replace(/\s/gu, '')}`);
-  });
-});

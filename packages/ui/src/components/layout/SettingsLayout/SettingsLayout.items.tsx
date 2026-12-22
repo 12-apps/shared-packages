@@ -48,23 +48,7 @@ const LABEL_TWO_LINES_SX = {
   WebkitLineClamp: 2,
   WebkitBoxOrient: 'vertical',
   overflow: 'hidden',
-  // Not `anywhere`: it would make the `min-content` below one letter wide.
-  overflowWrap: 'break-word',
-} as const;
-
-/**
- * A label and its status word: on one line while the label has room for its
- * longest word, else the word goes on its own line under it. The card is 200px,
- * and an icon beside "Pending" left the label 15.
- */
-const LABELLED_SX = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  alignItems: 'center',
-  columnGap: ROW.gap,
-  flex: '1 1 auto',
-  minWidth: 0,
-  '& > .MuiListItemText-root': { width: 'min-content' },
+  overflowWrap: 'anywhere',
 } as const;
 
 /** Label, plus the situation marker when the host resolved one. */
@@ -78,32 +62,23 @@ function RailItemContent({
   testIdPrefix: string;
 }): React.JSX.Element {
   const word = visibleStatusWord(item);
-  const label = (
-    <ListItemText
-      primary={item.label}
-      // Beside a visible word the label may take a second line rather than be
-      // cut ("Endereço e cont…"): the word is what the row asks for, and the
-      // label is what it is called. Without one it stays a single line.
-      primaryTypographyProps={{
-        variant: 'body2',
-        fontWeight: active ? ROW.activeWeight : ROW.weight,
-        ...(word ? { sx: LABEL_TWO_LINES_SX } : { noWrap: true }),
-      }}
-    />
-  );
   return (
     <>
       {item.icon ? (
         <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}>{item.icon}</ListItemIcon>
       ) : null}
-      {word ? (
-        <Box sx={LABELLED_SX}>
-          {label}
-          <SettingsStatusWord text={word} testId={`${testIdPrefix}-status-text-${item.id}`} />
-        </Box>
-      ) : (
-        label
-      )}
+      <ListItemText
+        primary={item.label}
+        // Beside a visible word the label may take a second line rather than be
+        // cut ("Endereço e cont…"): the word is what the row asks for, and the
+        // label is what it is called. Without one it stays a single line.
+        primaryTypographyProps={{
+          variant: 'body2',
+          fontWeight: active ? ROW.activeWeight : ROW.weight,
+          ...(word ? { sx: LABEL_TWO_LINES_SX } : { noWrap: true }),
+        }}
+      />
+      {word ? <SettingsStatusWord text={word} testId={`${testIdPrefix}-status-text-${item.id}`} /> : null}
       {item.status ? (
         <SettingsStatusMarker
           status={item.status}
@@ -283,7 +258,7 @@ export function SettingsRailGroup({
         {group.label}
       </Typography>
       {group.description ? (
-        <Typography variant="caption" component="p" sx={{ px: GROUP.paddingX, mt: 0.25, color: 'text.secondary' }}>
+        <Typography variant="caption" component="p" sx={{ px: GROUP.paddingX, mt: 0.25, color: 'text.disabled' }}>
           {group.description}
         </Typography>
       ) : null}

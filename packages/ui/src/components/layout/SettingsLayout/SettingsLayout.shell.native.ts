@@ -16,7 +16,7 @@ import {
 } from './SettingsLayout.metrics';
 import type { SettingsShape } from './SettingsLayout.shape.native';
 import { alpha } from '../../../tokens/color';
-import { MUI_TYPE, muiTypeStyle } from '../../../tokens/mui-type';
+import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** A radius given in steps of the theme's shape, as the web's `borderRadius: 1.5` is. */
@@ -196,21 +196,12 @@ export function labelledStyle({ spacing }: UiTheme): ViewStyle {
 }
 
 /**
- * The room a label asks for beside a word: its longest word whole, so the word
- * wraps before the label is broken inside one. A device has no `min-content`,
- * the web's width for this, so it is counted in letters. A label of one word is
- * its own measure. It never shrinks: the layout engine takes the only child that
- * both grows and shrinks for one that asks for nothing, and would not wrap.
+ * A label beside a word asks for all of its text on one line, as the engine
+ * measures it, so the word wraps before the label breaks. It never shrinks: the
+ * layout engine takes the only child that both grows and shrinks for one that
+ * asks for nothing, and would not wrap.
  */
-export function besideWordStyle(label: string, fontScale: number): TextStyle {
-  const words = label.trim().split(/\s+/u);
-  const longest = Math.max(...words.map(({ length }) => length));
-  return {
-    flexShrink: 0,
-    maxWidth: '100%',
-    flexBasis: words.length > 1 ? longest * ROW.letterEm * MUI_TYPE.body2.fontSize * fontScale : 'auto',
-  };
-}
+export const BESIDE_WORD: TextStyle = { flexBasis: 'auto', flexShrink: 0, maxWidth: '100%' };
 
 export function backLinkStyle({ spacing }: UiTheme): ViewStyle {
   return {

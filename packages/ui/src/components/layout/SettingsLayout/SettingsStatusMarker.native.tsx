@@ -46,12 +46,18 @@ SettingsStatusMarker.displayName = 'SettingsStatusMarker';
 
 /**
  * The short visible word an `attention` marker carries. Hidden from assistive
- * technology, the middle dot too: the marker's label already says it.
+ * technology, the middle dot too: the marker's label already says it. In a
+ * rail's row a long one takes a second line; in the strip it stays on one.
  */
 export function SettingsStatusWord({ text, testId, separated = false }: SettingsStatusWordProps): React.JSX.Element {
   const style = statusWordStyle(useUiTheme());
   const word = (
-    <Text aria-hidden numberOfLines={1} testID={testId} style={style}>
+    <Text
+      aria-hidden
+      numberOfLines={separated ? 1 : 2}
+      testID={testId}
+      style={separated ? style : [style, { maxWidth: '100%' }]}
+    >
       {text}
     </Text>
   );

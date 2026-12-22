@@ -4,7 +4,7 @@ import { Text, TextInput, View } from 'react-native';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { SettingsLayout } from './SettingsLayout.native';
-import type { SettingsLayoutProps, SettingsNavGroup } from './SettingsLayout.types.native';
+import type { SettingsLayoutProps, SettingsNavGroup, SettingsNavItem } from './SettingsLayout.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -181,5 +181,66 @@ export const NarrowSectionHeader: Story = {
     const back = canvas.getByRole('link', { name: 'Voltar' }).getBoundingClientRect();
     await expect([back.width, back.height]).toEqual([44, 44]);
     await expect(canvas.getByRole('heading', { level: 2 })).toHaveTextContent('Telefone, endereço');
+  },
+};
+
+const PENDING = ['Resumo do dia', 'Minha compra', 'Mesmo time', 'Como chegar', 'NOSSA MARCA', 'MINHA COMPRA'];
+const waiting = (label: string, statusText: string, icon?: React.ReactNode): SettingsNavItem => ({
+  id: `${label} ${statusText}`,
+  label,
+  icon,
+  status: 'attention',
+  statusText,
+  statusLabel: statusText,
+});
+const worded = [
+  ...PENDING.map((label) => waiting(label, 'Pendente')),
+  waiting('Compras e vendas', 'Pending'),
+  waiting('Telefone', 'Precisa de atenção', <Icon name="Info" size={20} />),
+];
+/** The 200px card has no room for the first word of the last one; the 300px column has. */
+const rails = {
+  card: worded,
+  column: [...worded, waiting('Compartilhamento e links', 'Pendente', <Icon name="Info" size={20} />)],
+};
+const wordedGroups = (rail: keyof typeof rails): SettingsNavGroup[] => [
+  { id: 'worded', label: 'Sua loja', description: 'O que o cliente vê antes de comprar.', items: rails[rail] },
+];
+
+/** The words of a text that the browser drew on more than one line. */
+function brokenWords(element: HTMLElement): string[] {
+  const text = element.firstChild!;
+  return [...(text.textContent ?? '').matchAll(/\S+/g)].flatMap(({ 0: word, index }) => {
+    const range = document.createRange();
+    range.setStart(text, index);
+    range.setEnd(text, index + word.length);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1 ? [word] : [];
+  });
+}
+
+/** The visible status word takes its own line before it breaks the label beside it, in the card and in the column. */
+export const StatusWordBesideLabel: Story = {
+  args: { ...args, activeItemId: undefined, railBreakpoint: ALWAYS_WIDE, searchable: false },
+  render: (props) => (
+    <>
+      <Host {...props} groups={wordedGroups('card')} railVariant="card" testIdPrefix="card" />
+      <Host {...props} groups={wordedGroups('column')} testIdPrefix="column" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const parts = (rail: keyof typeof rails, { id, label }: SettingsNavItem): HTMLElement[] => [
+      within(canvas.getByTestId(`${rail}-item-${id}`)).getByText(String(label)),
+      canvas.getByTestId(`${rail}-status-text-${id}`),
+    ];
+    const texts = (['card', 'column'] as const).flatMap((rail) => rails[rail].flatMap((item) => parts(rail, item)));
+    await expect(texts.flatMap(brokenWords)).toEqual([]);
+    const cut = texts.filter((text) => text.scrollHeight > text.clientHeight + 1 || text.scrollWidth > text.clientWidth + 1);
+    await expect(cut.map((text) => text.textContent)).toEqual([]);
+
+    const [label, word] = parts('card', worded[0]!).map((text) => text.getBoundingClientRect());
+    await expect(word!.top).toBeGreaterThanOrEqual(label!.bottom);
+    const [short, beside] = parts('column', worded[0]!).map((text) => text.getBoundingClientRect());
+    await expect(beside!.top).toBeLessThan(short!.bottom);
   },
 };
