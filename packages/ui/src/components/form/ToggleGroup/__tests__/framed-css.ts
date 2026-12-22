@@ -11,7 +11,7 @@ export function ruleStyle(element: Element, state: '' | ':hover' | '::before' | 
       for (const selector of rule.selectorText.split(',')) {
         const isPseudo = selector.includes('::');
         if (state.startsWith('::') ? !selector.includes(state) : isPseudo) continue;
-        const bare = selector.replace(/::(before|after)/g, '').replace(state === ':hover' ? /:hover/g : /(?!)/, '');
+        const bare = state === ':hover' ? selector.replace(/::(before|after)/g, '').replace(/:hover/g, '') : selector.replace(/::(before|after)/g, '');
         if (!bare.trim() || !element.matches(bare)) continue;
         found.push({ weight: (selector.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g) ?? []).length, style: rule.style });
       }
