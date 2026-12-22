@@ -63,7 +63,7 @@ describe('Box `component` (native)', () => {
         <Box component="h2" role="alert" />
       </>,
     );
-    expect(screen.queryByRole('heading')).toBeNull();
+    expect(screen.queryAllByRole('heading')).toHaveLength(0);
     expect(screen.getByRole('alert')).toBeTruthy();
   });
 
