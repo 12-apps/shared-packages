@@ -290,6 +290,11 @@ describe('what a host puts in the slot of a chip', () => {
     expect(inkOf(variant, 'avatar')).toBe(paint(theme.palette.text.primary));
   });
 
+  it.each(['icon', 'avatar'] as const)('a bare string as the %s of a filled one writes in the fill\'s ink too', (slot) => {
+    render(<Chip label="a" {...{ [slot]: 'AB' }} />);
+    expect(screen.getByText('AB').style.color).toBe(paint(theme.palette.primary.contrastText));
+  });
+
   it('a node that states its colour keeps it', () => {
     render(<Chip label="a" icon={<Text testID="own" color="danger">!</Text>} />);
     expect(screen.getByTestId('own').style.color).not.toBe(paint(theme.palette.primary.contrastText));
