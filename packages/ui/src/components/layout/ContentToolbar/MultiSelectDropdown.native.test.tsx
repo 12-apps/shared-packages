@@ -302,6 +302,43 @@ describe('MultiSelectDropdown (native) menu', () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  /** Where the keys of a held Enter go once the menu it opened has taken the focus. */
+  const focused = (): Element => document.activeElement as Element;
+
+  it('presses no row with an Enter that was already held as the row took the focus', async () => {
+    const onToggle = vi.fn();
+    render(<Held onToggle={onToggle} />);
+    openMenu();
+    await waitFor(() => expect(option('Bebidas (12)')).toHaveFocus());
+    // The key let go without a repeat: its keydown was the trigger's.
+    fireEvent.keyUp(focused(), { key: 'Enter' });
+    fireEvent.keyDown(focused(), { key: 'Enter', repeat: true });
+    fireEvent.keyDown(focused(), { key: 'Enter', repeat: true });
+    fireEvent.keyUp(focused(), { key: 'Enter' });
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
+  it('presses a row once with an Enter first pressed on it, however long it is held', () => {
+    const onToggle = vi.fn();
+    render(<Held onToggle={onToggle} />);
+    openMenu();
+    fireEvent.keyDown(option('Lanches'), { key: 'Enter' });
+    fireEvent.keyDown(option('Lanches'), { key: 'Enter', repeat: true });
+    fireEvent.keyUp(option('Lanches'), { key: 'Enter' });
+    expect(onToggle).toHaveBeenCalledTimes(1);
+    expect(onToggle).toHaveBeenCalledWith('lanches', true);
+  });
+
+  it('keeps a held Enter off the rows of a searchable menu, whose field takes the focus', async () => {
+    const onToggle = vi.fn();
+    render(<Held searchable onToggle={onToggle} />);
+    openMenu();
+    await waitFor(() => expect(search()).toHaveFocus());
+    fireEvent.keyDown(focused(), { key: 'Enter', repeat: true });
+    fireEvent.keyUp(focused(), { key: 'Enter' });
+    expect(onToggle).not.toHaveBeenCalled();
+  });
+
   it('draws the box as a picture, out of reach of a screen reader, the keyboard and the pointer', () => {
     render(<Held initial={['lanches']} />);
     openMenu();

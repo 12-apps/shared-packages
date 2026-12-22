@@ -18,7 +18,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webClick } from '../../../platform/aria';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { useAnchorRect, useAnchoredPanel } from '../../../platform/use-anchored-panel.native';
-import { webKeyDown } from '../../../platform/web-keys';
+import { webKeyDown, webKeyDownCapture } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { popoverPaper } from '../../data-display/Popover/Popover.look.native';
 import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
@@ -75,6 +75,11 @@ function CheckboxRow({ label, count, checked, onToggle, inks }: RowProps): React
       aria-checked={checked}
       aria-label={count == null ? label : `${label} (${count})`}
       onPress={() => onToggle(!checked)}
+      // The menu opens on the trigger's Enter and takes the focus while the key
+      // is still down: a repeat must not begin a press here.
+      {...webKeyDownCapture((event) => {
+        if (event.repeat && event.key === 'Enter') event.stopPropagation();
+      })}
       {...webKeyDown((event) => {
         if (event.key !== ' ') return;
         // Or a browser scrolls the list too, and the row leaves the view.
