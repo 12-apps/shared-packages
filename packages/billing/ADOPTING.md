@@ -51,7 +51,10 @@ Where the host multiplies a unit count by a price by hand, hand both to
 as it is: its `lines`, its `units` and its `idempotencyKey` (a unique index on
 the key is what makes a retried job charge once). A host that also bills
 usage composes the two with `createUsagePricing().compose({ base:
-units.base(input), ... })`. A unit joining a paid year calls `prorate`, with
+units.base(input), ... })`. A `null` from `cycle`, `base` or `prorate`, and a `NONE` from `nextCharge`,
+mean nothing is due: a total of 0 (a 100% promotion, a fixed amount off
+floored at 0, a price of 0) is never a charge, so never send a zero amount to
+the provider. A unit joining a paid year calls `prorate`, with
 the host's time zone. A change of plan or period goes through
 `scheduleChange`, `undoChange` and `nextCharge` on the terms the host stores,
 and the subscribe and switch flows run `createRootGuard({ isRoot })` first.

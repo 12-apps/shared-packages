@@ -71,7 +71,6 @@ function local(iso: string): Date {
 }
 
 const PERIOD: UsagePeriod = { start: utc("2026-12-10"), end: utc("2027-01-10") };
-const pricing = createUnitPricing({ currency: "BRL" });
 
 function cycle(over: Partial<UnitCycleInput> = {}): UnitCycleInput {
   return { subscriptionId: "sub-1", units: 12, unitPriceCents: MONTH, promotion: null, period: PERIOD, ...over };
@@ -79,6 +78,7 @@ function cycle(over: Partial<UnitCycleInput> = {}): UnitCycleInput {
 
 describe("units x price", () => {
   it("charges 12 units as 12 x the unit price, in one UNITS line that sums", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const charge = pricing.cycle(cycle());
     expect(charge?.amountCents).toBe(298_800);
     expect(charge?.units).toBe(12);
@@ -89,20 +89,24 @@ describe("units x price", () => {
   });
 
   it("charges one unit at the unit price", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(pricing.cycle(cycle({ units: 1 }))?.amountCents).toBe(MONTH);
   });
 
   it("charges nothing for 0 units: no charge, never a zero-amount one", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(pricing.cycle(cycle({ units: 0 }))).toBeNull();
   });
 
   it("refuses a unit count or a price that is not a whole number", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(() => pricing.cycle(cycle({ units: 1.5 }))).toThrow(BillingUnitError);
     expect(() => pricing.cycle(cycle({ units: -1 }))).toThrow(BillingUnitError);
     expect(() => pricing.cycle(cycle({ unitPriceCents: 249.9 }))).toThrow(BillingUnitError);
   });
 
   it("refuses a total past safe integers", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(() => pricing.cycle(cycle({ units: 2, unitPriceCents: Number.MAX_SAFE_INTEGER }))).toThrow(BillingUnitError);
   });
 
@@ -115,6 +119,7 @@ describe("a promotion covers one unit's line", () => {
   const promotion = { unitPriceCents: 9_960, until: utc("2027-12-10") };
 
   it("charges promoted + (units - 1) x unit price while it lasts, each line listed", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const charge = pricing.cycle(cycle({ promotion }));
     expect(charge?.amountCents).toBe(9_960 + 11 * MONTH);
     expect(charge?.units).toBe(12);
@@ -126,24 +131,29 @@ describe("a promotion covers one unit's line", () => {
   });
 
   it("charges one unit at the promoted price alone", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const charge = pricing.cycle(cycle({ units: 1, promotion }));
     expect(charge?.amountCents).toBe(9_960);
     expect(charge?.lines).toHaveLength(1);
   });
 
   it("charges nothing for 0 units, promotion or not", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(pricing.cycle(cycle({ units: 0, promotion }))).toBeNull();
   });
 
   it("lasts with no end date", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(pricing.cycle(cycle({ promotion: { unitPriceCents: 9_960, until: null } }))?.amountCents).toBe(9_960 + 11 * MONTH);
   });
 
   it("is over for a period that starts at its end: every unit at the unit price", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(pricing.cycle(cycle({ promotion: { unitPriceCents: 9_960, until: PERIOD.start } }))?.amountCents).toBe(298_800);
   });
 
   it("refuses a promoted price that is not whole", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(() => pricing.cycle(cycle({ promotion: { unitPriceCents: 99.6, until: null } }))).toThrow(BillingUnitError);
   });
 });
@@ -193,9 +203,10 @@ describe("the breakdown check reads the unit lines' own arithmetic", () => {
 
 describe("units composed with usage past an allowance (createUsagePricing, extended)", () => {
   const ENDED: UsagePeriod = { start: utc("2026-11-10"), end: PERIOD.start };
-  const usage = createUsagePricing({ currency: "BRL", meters: [{ meter: "m", allowance: 10, unitPriceCents: 50 }] });
 
   it("composes the unit lines and the overage into ONE charge that sums and keeps the count", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
+    const usage = createUsagePricing({ currency: "BRL", meters: [{ meter: "m", allowance: 10, unitPriceCents: 50 }] });
     const base = pricing.base(cycle({ units: 3 }));
     const result = usage.compose({
       base,
@@ -211,10 +222,13 @@ describe("units composed with usage past an allowance (createUsagePricing, exten
   });
 
   it("answers no base for 0 units, so only the overage is billed", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(pricing.base(cycle({ units: 0 }))).toBeNull();
   });
 
   it("refuses a base whose unit lines do not sum to its amount", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
+    const usage = createUsagePricing({ currency: "BRL", meters: [{ meter: "m", allowance: 10, unitPriceCents: 50 }] });
     const base = pricing.base(cycle({ units: 3 }));
     expect(() =>
       usage.compose({
@@ -300,6 +314,7 @@ describe("a unit that joins a paid year mid-cycle", () => {
   const renewal = local("2028-01-10");
 
   it("is charged its prorated share, once, with the unit count of that charge (1)", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const charge = pricing.prorate({
       subscriptionId: "sub-1",
       unitId: "u-2",
@@ -326,6 +341,7 @@ describe("a unit that joins a paid year mid-cycle", () => {
   });
 
   it("is charged nothing when it joins on the renewal day: the cycle charge counts it", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const charge = pricing.prorate({
       subscriptionId: "sub-1",
       unitId: "u-2",
@@ -339,6 +355,7 @@ describe("a unit that joins a paid year mid-cycle", () => {
   });
 
   it("refuses an entry before the period it enters", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     expect(() =>
       pricing.prorate({
         subscriptionId: "sub-1",
@@ -355,6 +372,7 @@ describe("a unit that joins a paid year mid-cycle", () => {
 
 describe("the unit count kept on each charge", () => {
   it("never changes a past charge when a unit joins or leaves later", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const past = pricing.cycle(cycle({ units: 12 }));
     const joined = pricing.cycle(cycle({ units: 13, period: { start: PERIOD.end, end: utc("2027-02-10") } }));
     const left = pricing.cycle(cycle({ units: 11, period: { start: utc("2027-02-10"), end: utc("2027-03-10") } }));
@@ -367,6 +385,7 @@ describe("the unit count kept on each charge", () => {
   });
 
   it("charges a unit that left nothing back: the next cycle simply counts one fewer", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
     const left = pricing.cycle(cycle({ units: 11 }));
     expect(left?.lines.every((line) => line.amountCents > 0)).toBe(true);
     expect(left?.amountCents).toBe(11 * MONTH);
@@ -374,32 +393,31 @@ describe("the unit count kept on each charge", () => {
 });
 
 describe("idempotency keys", () => {
-  const start = PERIOD.start;
-
   it("puts the cycle key on the cycle charge", () => {
-    expect(pricing.cycle(cycle())?.idempotencyKey).toBe(cycleChargeKey("sub-1", start));
+    const pricing = createUnitPricing({ currency: "BRL" });
+    expect(pricing.cycle(cycle())?.idempotencyKey).toBe(cycleChargeKey("sub-1", PERIOD.start));
   });
 
   it("never gives a cycle and a prorated charge the same key", () => {
-    expect(cycleChargeKey("sub-1", start)).not.toBe(proratedChargeKey("sub-1", "u-1", start));
+    expect(cycleChargeKey("sub-1", PERIOD.start)).not.toBe(proratedChargeKey("sub-1", "u-1", PERIOD.start));
   });
 
   it("gives each unit and each period its own prorated key", () => {
     const keys = new Set([
-      proratedChargeKey("sub-1", "u-1", start),
-      proratedChargeKey("sub-1", "u-2", start),
+      proratedChargeKey("sub-1", "u-1", PERIOD.start),
+      proratedChargeKey("sub-1", "u-2", PERIOD.start),
       proratedChargeKey("sub-1", "u-1", PERIOD.end),
-      proratedChargeKey("sub-2", "u-1", start),
+      proratedChargeKey("sub-2", "u-1", PERIOD.start),
     ]);
     expect(keys.size).toBe(4);
   });
 
   it("is the same key for the same charge, so a second attempt is the same charge", () => {
-    expect(cycleChargeKey("sub-1", start)).toBe(cycleChargeKey("sub-1", new Date(start.getTime())));
+    expect(cycleChargeKey("sub-1", PERIOD.start)).toBe(cycleChargeKey("sub-1", new Date(PERIOD.start.getTime())));
   });
 
   it("does not collide when an id holds the separator", () => {
-    expect(proratedChargeKey("a:b", "c", start)).not.toBe(proratedChargeKey("a", "b:c", start));
+    expect(proratedChargeKey("a:b", "c", PERIOD.start)).not.toBe(proratedChargeKey("a", "b:c", PERIOD.start));
   });
 });
 
@@ -516,5 +534,126 @@ describe("the root check, given by the host", () => {
 
   it("refuses a host with no check at construction", () => {
     expect(() => createRootGuard({} as never)).toThrow(/isRoot/);
+  });
+});
+
+describe("a total of 0 is no charge, on every path (FUT-8321 round 1)", () => {
+  const ENDED: UsagePeriod = { start: utc("2026-11-10"), end: PERIOD.start };
+  const TERMS: SubscriptionTerms = {
+    plan: "max",
+    interval: "MONTH",
+    nextChargeAt: PERIOD.start,
+    scheduled: null,
+  };
+
+  /** The three answers for one input: the cycle, the next charge and the compose with no usage. */
+  function answers(input: UnitCycleInput) {
+    const units = () => createUnitPricing({ currency: "BRL" });
+    const composed = createUsagePricing({
+      currency: "BRL",
+      meters: [{ meter: "m", allowance: 10, unitPriceCents: 50 }],
+    }).compose({
+      base: units().base(input),
+      usagePeriod: ENDED,
+      readings: [
+        { meter: "m", period: ENDED, used: 0, final: true, overage: "BILLED" },
+      ],
+      alreadyBilled: [],
+    });
+    const next = nextCharge(TERMS, {
+      units: input.units,
+      priceOf: () => ({
+        unitPriceCents: input.unitPriceCents,
+        promotion: input.promotion,
+      }),
+    });
+    return {
+      cycle: units().cycle(input),
+      base: units().base(input),
+      composed,
+      next,
+    };
+  }
+
+  it("charges nothing for one unit under a 100% promotion, on all three paths", () => {
+    const all = answers(
+      cycle({ units: 1, promotion: { unitPriceCents: 0, until: null } }),
+    );
+    expect(all.cycle).toBeNull();
+    expect(all.base).toBeNull();
+    expect(all.composed).toEqual({ ready: true, charge: null });
+    expect(all.next).toEqual({ kind: "NONE", reason: "NOTHING_DUE" });
+  });
+
+  it("charges nothing for units at a unit price of 0, on all three paths", () => {
+    const all = answers(cycle({ units: 2, unitPriceCents: 0 }));
+    expect(all.cycle).toBeNull();
+    expect(all.base).toBeNull();
+    expect(all.composed).toEqual({ ready: true, charge: null });
+    expect(all.next).toEqual({ kind: "NONE", reason: "NOTHING_DUE" });
+  });
+
+  it("charges nothing when a fixed amount off reaches the unit price (the host floors it at 0)", () => {
+    const promoted = Math.max(0, MONTH - 30_000);
+    const all = answers(
+      cycle({ units: 1, promotion: { unitPriceCents: promoted, until: null } }),
+    );
+    expect(all.cycle).toBeNull();
+    expect(all.next).toEqual({ kind: "NONE", reason: "NOTHING_DUE" });
+  });
+
+  it("charges the other units in full when the promoted unit comes to 0, the 0 line still listed", () => {
+    const all = answers(
+      cycle({ units: 3, promotion: { unitPriceCents: 0, until: null } }),
+    );
+    expect(all.cycle?.amountCents).toBe(2 * MONTH);
+    expect(all.cycle?.units).toBe(3);
+    expect(
+      all.cycle?.lines.map((line) => [line.kind, line.amountCents]),
+    ).toEqual([
+      ["PROMOTED_UNIT", 0],
+      ["UNITS", 2 * MONTH],
+    ]);
+    expect(all.next).toMatchObject({
+      kind: "CHARGE",
+      units: 3,
+      amountCents: 2 * MONTH,
+    });
+    expect(all.composed.ready && all.composed.charge?.amountCents).toBe(
+      2 * MONTH,
+    );
+  });
+
+  it("still bills the overage alone when the units come to 0", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
+    const usage = createUsagePricing({
+      currency: "BRL",
+      meters: [{ meter: "m", allowance: 10, unitPriceCents: 50 }],
+    });
+    const result = usage.compose({
+      base: pricing.base(
+        cycle({ units: 1, promotion: { unitPriceCents: 0, until: null } }),
+      ),
+      usagePeriod: ENDED,
+      readings: [
+        { meter: "m", period: ENDED, used: 12, final: true, overage: "BILLED" },
+      ],
+      alreadyBilled: [],
+    });
+    expect(result.ready && result.charge?.amountCents).toBe(100);
+  });
+
+  it("prorates nothing for a year price of 0", () => {
+    const pricing = createUnitPricing({ currency: "BRL" });
+    const charge = pricing.prorate({
+      subscriptionId: "sub-1",
+      unitId: "u-1",
+      yearPriceCents: 0,
+      periodStart: local("2027-01-10"),
+      entry: local("2027-05-10"),
+      renewal: local("2028-01-10"),
+      timeZone: TZ,
+    });
+    expect(charge).toBeNull();
   });
 });

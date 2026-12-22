@@ -47,7 +47,7 @@ export interface NextChargeInput {
 
 export type NextCharge =
   | { kind: "CHARGE"; at: Date; plan: string; interval: BillingInterval; units: number; amountCents: number }
-  | { kind: "NONE"; reason: "FREE" | "NO_UNITS" };
+  | { kind: "NONE"; reason: "FREE" | "NO_UNITS" | "NOTHING_DUE" };
 
 export function scheduleChange(terms: SubscriptionTerms, target: PlanTarget): SubscriptionTerms {
   if (Number.isNaN(terms.nextChargeAt.getTime())) {
@@ -70,7 +70,8 @@ export function undoChange(terms: SubscriptionTerms, state: { chargeMade: boolea
 /**
  * What the next charge will be under the terms and the change waiting on
  * them: its date, plan, interval, unit count and amount, or no charge for a
- * move to free or for 0 units. The amount follows the per-unit rule — one
+ * move to free, for 0 units, or for units that come to 0 (a promotion of the
+ * whole price, a price of 0): a zero amount is never a charge. The amount follows the per-unit rule — one
  * unit at the promoted price while a promotion lasts, the rest at the unit
  * price — for the period starting at the next charge.
  */
@@ -80,13 +81,15 @@ export function nextCharge(terms: SubscriptionTerms, input: NextChargeInput): Ne
   if (!isWhole(input.units)) throw new BillingUnitError(`a unit count of ${input.units} is not a whole number, 0 or more`);
   if (input.units === 0) return { kind: "NONE", reason: "NO_UNITS" };
   const price = input.priceOf(target.plan, target.interval);
+  const amountCents = amountAt(price, input.units, terms.nextChargeAt);
+  if (amountCents === 0) return { kind: "NONE", reason: "NOTHING_DUE" };
   return {
     kind: "CHARGE",
     at: terms.nextChargeAt,
     plan: target.plan,
     interval: target.interval,
     units: input.units,
-    amountCents: amountAt(price, input.units, terms.nextChargeAt),
+    amountCents,
   };
 }
 

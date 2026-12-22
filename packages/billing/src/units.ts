@@ -29,12 +29,12 @@ export function createUnitPricing(policy: UnitPricingPolicy): UnitPricing {
   return {
     cycle(input) {
       const lines = unitLines(input);
-      if (lines.length === 0) return null;
+      if (sum(lines) === 0) return null;
       return seal({ currency, lines, units: input.units, idempotencyKey: cycleChargeKey(input.subscriptionId, input.period.start) });
     },
     base(input) {
       const lines = unitLines(input);
-      if (lines.length === 0) return null;
+      if (sum(lines) === 0) return null;
       const base: ComposeBase = { amountCents: sum(lines), currency, period: input.period, lines };
       return base;
     },

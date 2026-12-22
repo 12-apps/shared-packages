@@ -149,7 +149,7 @@ const charge = units.cycle({
 });
 // { amountCents: 24_900, units: 3, idempotencyKey: '["cycle","sub_1","2027-01-01T00:00:00.000Z"]',
 //   lines: [PROMOTED_UNIT 1 × 4_980, UNITS 2 × 9_960] }
-// null for 0 units: never a zero charge
+// null when it comes to 0: never a zero charge
 
 // units and usage in ONE charge: hand the unit base to compose
 usage.compose({ base: units.base(input), usagePeriod, readings, alreadyBilled });
@@ -157,6 +157,12 @@ usage.compose({ base: units.base(input), usagePeriod, readings, alreadyBilled })
 
 The rules it holds:
 
+- **A total of 0 is no charge, on every path.** 0 units, a unit price of 0,
+  or one unit under a promotion of the whole price (100% off, or a fixed
+  amount off that reaches the price, floored at 0 by the host): `cycle` and
+  `base` answer `null`, `compose` bills the overage alone or nothing, and
+  `nextCharge` answers `{ kind: "NONE", reason: "NOTHING_DUE" }`. A promoted
+  unit at 0 beside other units keeps its 0 line in the breakdown.
 - **The unit count is kept on the charge** (`charge.units`), and
   `checkBreakdown` refuses a charge whose `units` is not the sum of its unit
   lines' quantities.
@@ -211,7 +217,7 @@ import { nextCharge, scheduleChange, undoChange } from "@12-apps/billing";
 let terms = scheduleChange(current, { kind: "PLAN", plan: "pro", interval: "YEAR" });
 terms = undoChange(terms, { chargeMade: false }); // back to no change
 nextCharge(terms, { units: 3, priceOf }); // { kind: "CHARGE", at, plan, interval, units, amountCents }
-                                          // or { kind: "NONE", reason: "FREE" | "NO_UNITS" }
+                                          // or { kind: "NONE", reason: "FREE" | "NO_UNITS" | "NOTHING_DUE" }
 ```
 
 - Scheduling the current terms again clears the waiting change; a new change

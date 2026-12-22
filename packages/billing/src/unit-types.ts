@@ -58,14 +58,19 @@ export interface UnitCharge extends CycleCharge {
 }
 
 export interface UnitPricing {
-  /** The cycle's charge, or null for 0 units (never a zero-amount charge). */
+  /**
+   * The cycle's charge, or null when it comes to 0: 0 units, a price of 0, or
+   * one unit under a promotion of the whole price. A zero amount is never a
+   * charge.
+   */
   cycle(input: UnitCycleInput): UnitCharge | null;
   /**
    * The cycle's price as a `ComposeBase` for `createUsagePricing().compose`,
-   * so usage past an allowance and the units land in ONE charge. Null for
-   * 0 units: the compose then bills the overage alone, or nothing.
+   * so usage past an allowance and the units land in ONE charge. Null when the
+   * units come to 0, as for `cycle`: the compose then bills the overage
+   * alone, or nothing.
    */
   base(input: UnitCycleInput): ComposeBase | null;
-  /** A unit's share of a paid year, or null when no day is left. */
+  /** A unit's share of a paid year, or null when it comes to 0 (no day left, a year price of 0). */
   prorate(input: UnitProrationInput): UnitCharge | null;
 }
