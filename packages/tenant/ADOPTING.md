@@ -798,6 +798,65 @@ const archive = createPlatformArchive({
   `archive-back`, `archive-missing`, `archive-card`, `archive-open`,
   `archive-archived`, `archive-purge`, `archive-restore`.
 
+### The network (opt-in, skeleton, `@12-apps/tenant/network`)
+
+A host that runs several units as one network adopts this half through the
+wiring consumer, never by hand: `@12-apps/tenant/manifest/server` binds the
+routes to `http`, `@12-apps/tenant/manifest/web` binds the screen to `surface`.
+It is a skeleton today: the routes answer stubs and the screen draws one
+heading. Places, their tree and their bulk write arrive in later versions.
+
+```ts
+// backend: the http binding's config
+import { tenantManifest } from '@12-apps/tenant/manifest';
+import { tenantServerManifest } from '@12-apps/tenant/manifest/server';
+
+// `host` is your createWiringHost(...) from '@12-apps/wiring/consumer'
+host.adoptServer({
+  manifest: tenantManifest,
+  server: tenantServerManifest,
+  bindings: {
+    http: {
+      mountPath: '/api/admin/:tenantSlug',
+      config: {
+        isEnabled: (actor) => flags.isOn('network', actor), // your flag, closed by default
+        can: (actor, permission) => rbac.can(actor, permission), // you map the ids to roles
+        logger,
+      },
+    },
+  },
+});
+
+// frontend: the surface binding's config
+import { tenantWebManifest } from '@12-apps/tenant/manifest/web';
+
+webHost.adoptWeb({
+  manifest: tenantManifest,
+  web: tenantWebManifest,
+  bindings: { surface: { config: { isEnabled: () => flags.isOn('network'), copy: { heading } } } },
+});
+```
+
+- **Routes.** `GET /network/tree` (permission `network:read`) answers
+  `{ data: { places: [] } }`. `POST /network/places/bulk` (permission
+  `network:places:manage`) takes `{ rows: [], validateOnly?: boolean }`, the one
+  bulk write (no single-item route), and answers
+  `{ data: { validateOnly, results: [] } }`; a body without a `rows` array, or a
+  `validateOnly` that is not a boolean, is a 422 with
+  `{ error: 'invalid-body', problems: [{ path }] }`.
+- **Refusal order.** A closed flag answers 404 `{ error: 'not-found' }` before
+  any permission is asked, so a host without the feature sees no route. A
+  caller without the permission gets 403 `{ error: 'forbidden' }`. A host
+  callback that throws is logged (`tenant: <METHOD path> failed`) and answered
+  500 `{ error: 'internal' }`.
+- **Permissions.** The manifest declares the two ids (`TENANT_NETWORK_READ`,
+  `TENANT_NETWORK_MANAGE`, `kind: 'class'`) with no labels: your permission
+  registry names them in your language and grants them to your roles.
+- **The screen.** `NetworkScreen` renders nothing while `isEnabled()` is false,
+  else a section (test id `tenant-network`) with your `copy.heading` as its h1.
+- **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
+  `network.can`, `network.logger`, `network.logger.error`, `network.copy.heading`.
+
 ### The schema and the migration
 
 - Copy the partial into your schema folder with
