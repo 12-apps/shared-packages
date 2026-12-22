@@ -3,7 +3,6 @@ import {
   Animated,
   Easing,
   Platform,
-  Pressable,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -34,10 +33,11 @@ import {
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
-import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
+import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
@@ -277,7 +277,7 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, style } = props;
+  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, labelAlign, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -301,7 +301,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       fontSize: metrics.fontSize,
       lineHeight: metrics.fontSize * BUTTON_LINE_HEIGHT,
       fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-      textAlign: 'center',
+      textAlign: labelAlign === 'start' ? 'left' : 'center',
       // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
       ...(underline ? { textDecorationLine: 'underline' as const } : null),
       ...paint.label,
@@ -315,6 +315,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
       fullWidth ? styles.fullWidth : null,
+      labelAlign === 'start' ? styles.start : null,
       style,
     ],
   };
@@ -346,7 +347,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -354,14 +355,15 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     onPress?.(event);
   };
 
-  const iconNode = icon ? (
-    <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
-      {icon}
-    </View>
-  ) : null;
+  const content = (
+    <ButtonContent icon={icon} iconPosition={iconPosition} loading={loading} label={look.label} testID={testId}>
+      {children}
+    </ButtonContent>
+  );
 
   return (
-    <Pressable
+    <OptionPressable
+      copy={content}
       ref={ref}
       role="button"
       aria-disabled={look.inactive}
@@ -374,13 +376,9 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {...pressable}
     >
       {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
-      {iconPosition === 'left' ? iconNode : null}
-      <Label loading={loading} label={look.label} testID={idFor('busy-label')}>
-        {children}
-      </Label>
-      {iconPosition === 'right' ? iconNode : null}
+      {content}
       {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
-    </Pressable>
+    </OptionPressable>
   );
 });
 
@@ -395,5 +393,5 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   fullWidth: { alignSelf: 'stretch' },
-  icon: { alignItems: 'center', justifyContent: 'center' },
+  start: { justifyContent: 'flex-start' },
 });

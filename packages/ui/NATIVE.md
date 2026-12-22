@@ -85,7 +85,7 @@ config plugin, `CAMERA` on Android). See [QrCamera](./src/components/media/QrCam
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **72 of 180** public subpaths carry a `react-native` condition.
+Ported: **73 of 181** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
@@ -116,6 +116,7 @@ Ported: **72 of 180** public subpaths carry a `react-native` condition.
 | `@12-apps/ui/layout/Spacer` | 21 | 1 | — |
 | `@12-apps/ui/layout/Stack` | 6 | 0 | — |
 | `@12-apps/ui/layout/Columns` | 3 | 0 | The first frame is one column: the box knows its width only after its first `onLayout`, so a box that is wide from the start draws stacked once and then moves to columns; a live resize across `from` draws one frame of the old layout. The web measures in a layout effect, before its first paint.; Each child sits in a cell `View` of its own, so a child's `testID` is one level below the box, where the web's children are the grid's own items. |
+| `@12-apps/ui/layout/ChoiceRow` | 11 | 0 | — |
 | `@12-apps/ui/provider` | 4 | 0 | `ThemeScope` takes a `UiTheme` or its options only: native has no MUI, so the host's built MUI `Theme`, which the web mounts as it is with its component overrides and its own keys (`uiSurfaces`, `uiSoftSignal`), is not a native prop. A screen built for both renderers passes the `UiTheme` (`uiThemeFromMui` reads one off a MUI theme on the web).; The web scope sets its theme's ink and font on a `display: contents` wrapper, so plain text a host draws inside takes the scope's colour; native adds no wrapper, since React Native text inherits nothing from a `View` and every native component paints from `useUiTheme`.; `useCoarsePointer()` is always `true` on native: React Native has no `(pointer: coarse)` query, so a tablet driven by a mouse or a trackpad still reads as touch. |
 | `@12-apps/ui/tokens` | 0 | 4 | — |
 | `@12-apps/ui/typography/Heading` | 29 | 1 | `gradient` paints the gradient's first stop as a flat colour: React Native has no `background-clip: text` and no gradient fill in core. A host wanting the real thing adds a masked-gradient library.; `align`'s `start` and `end` are React Native's `left` and `right`: its `textAlign` has no logical values. The web uses CSS's own `start` and `end`; the stories measure a left-to-right page only. |

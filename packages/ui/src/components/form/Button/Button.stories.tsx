@@ -272,6 +272,17 @@ export const Inline: Story = {
   ),
 };
 
+/** `labelAlign`: the icon and the label together, in a button wider than they are. */
+export const LabelAlign: Story = {
+  render: () => (
+    <Box width={320} gap={2}>
+      <Button fullWidth icon={<Save />}>Centro</Button>
+      <Button fullWidth labelAlign="start" icon={<Save />}>Início</Button>
+      <Button fullWidth labelAlign="start" loading>Início, carregando</Button>
+    </Box>
+  ),
+};
+
 export const LoadingStates: Story = {
   render: () => (
     <Stack spacing={2} direction="row" useFlexGap sx={{ flexWrap: 'wrap' }}>

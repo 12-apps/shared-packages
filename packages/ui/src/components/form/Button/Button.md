@@ -70,6 +70,7 @@ import { Button } from '@procurement/ui';
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
 | `minTapHeight` | `number`                                                                    | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size |
 | `inline`     | `boolean`                                                                     | `false`     | A text action inside a sentence: the sentence's type (`font: inherit`) on its baseline, no padding, no minimum width. Under `md` or on a coarse pointer it takes its own 40px line, as wide as its label; native always does. See [Inline action](#inline-action) |
+| `labelAlign` | `'start' \| 'center'`                                                       | `'center'`  | Where the icon and the label sit in a button wider than they are. See [Label at the start](#label-at-the-start) |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Makes button take full width of container (web: MUI `fullWidth`; native: `alignSelf: stretch`) |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -187,6 +188,23 @@ integração") sits in the sentence's own type with `inline`:
   label (`alignSelf: 'flex-start'`), no horizontal padding.
 
 Stories: `Form/Button` › "Inline".
+
+## Label at the start
+
+A full-width button, or an option of a stacked `ChoiceRow`, centres its label.
+`labelAlign="start"` puts the icon and the label together at the start instead,
+for options read as a list:
+
+```tsx
+<Button fullWidth variant="outline" labelAlign="start" icon={<Icon name="Check" />}>Cobrar agora</Button>
+```
+
+Every line of a wrapped label aligns the same way, and the place holds while
+loading. The web writes `justify-content: flex-start` and `text-align: start`
+on the button, native the same on the `Pressable` and its label `Text`.
+Without the prop nothing is written.
+
+Story: `Form/Button` › "Label Align".
 
 ## Keyboard focus ring
 

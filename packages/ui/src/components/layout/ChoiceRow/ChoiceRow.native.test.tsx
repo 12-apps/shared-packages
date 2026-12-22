@@ -1,0 +1,188 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import * as React from 'react';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { ChoiceRow } from './ChoiceRow.native';
+import { Button } from '../../form/Button/Button.native';
+import { RowButton } from '../RowButton/RowButton.native';
+
+/**
+ * `onLayout` is supplied, as in the Columns test: react-native-web reads it
+ * from one ResizeObserver and the element's offset box. An option's one-line
+ * width is what its hidden copy reports.
+ */
+const layout: { notify?: ResizeObserverCallback } = {};
+
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+function layOut(element: HTMLElement, width: number): void {
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 40 });
+  act(() => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  });
+}
+
+const row = () => screen.getByTestId('row');
+/** Drawn: no longer held transparent for its first layout. */
+const drawn = () => window.getComputedStyle(row()).opacity === '1';
+const slotOf = (id: string) => screen.getByTestId(id).parentElement as HTMLElement;
+/** The view an option is copied in, beside the option: hidden from readers. */
+const clipOf = (id: string) => slotOf(id).querySelector<HTMLElement>(':scope > [aria-hidden="true"]');
+const copyOf = (id: string) => clipOf(id)?.firstElementChild?.firstElementChild as HTMLElement;
+
+/** The row laid out at `room`, then both copies at their one-line widths. */
+async function measured(room: number, a: number, b: number): Promise<void> {
+  layOut(row(), room);
+  await waitFor(() => expect(clipOf('b')).not.toBeNull());
+  layOut(copyOf('a'), a);
+  layOut(copyOf('b'), b);
+  await waitFor(() => expect(drawn()).toBe(true));
+}
+
+const two = (second = 'Depois', props: object = {}) => (
+  <ChoiceRow dataTestId="row" label="Quando?" {...props}>
+    <Button dataTestId="a">Agora</Button>
+    <Button dataTestId="b">{second}</Button>
+  </ChoiceRow>
+);
+
+const labelOf = (id: string, text: string) => within(screen.getByTestId(id)).getByText(text);
+const oneLine = { whiteSpace: 'nowrap', textOverflow: 'ellipsis' };
+
+describe('ChoiceRow (native)', () => {
+  beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+  afterAll(() => vi.unstubAllGlobals());
+
+  it('holds two side by side and transparent until it is laid out, both in the tree once', () => {
+    render(two());
+    expect(row()).toHaveStyle({ flexDirection: 'row', opacity: '0', width: '100%' });
+    expect(screen.getAllByText('Agora')).toHaveLength(1);
+    expect(screen.getByRole('group', { name: 'Quando?' })).toBe(row());
+  });
+
+  it('puts two that fit in equal columns the buttons fill, a label on one line', async () => {
+    render(two());
+    await measured(400, 100, 196);
+    expect(row()).toHaveStyle({ flexDirection: 'row', columnGap: '8px' });
+    expect(slotOf('a')).toHaveStyle({ flexGrow: '1', flexBasis: '0px' });
+    expect(slotOf('b')).toHaveStyle({ flexGrow: '1', flexBasis: '0px' });
+    expect(screen.getByTestId('a')).toHaveStyle({ alignSelf: 'stretch', flexGrow: '1' });
+    expect(labelOf('b', 'Depois')).toHaveStyle(oneLine);
+  });
+
+  it('stacks both when the widest does not fit half of the row, their labels free to wrap', async () => {
+    render(two());
+    await measured(400, 100, 197);
+    expect(row()).toHaveStyle({ flexDirection: 'column', rowGap: '8px' });
+    expect(labelOf('b', 'Depois')).not.toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(labelOf('b', 'Depois')).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+  });
+
+  it('takes half a px over the row out of the gap, never out of a label', async () => {
+    render(two());
+    await measured(400, 100, 196.25);
+    expect(row()).toHaveStyle({ flexDirection: 'row', columnGap: '7.5px' });
+  });
+
+  it('follows a resized row and a changed label, though no frame of the option changed', async () => {
+    const { rerender } = render(two());
+    await measured(400, 100, 150);
+    expect(row()).toHaveStyle({ flexDirection: 'row' });
+    const before = screen.getByTestId('b');
+
+    rerender(two('Depois, no balcão'));
+    layOut(copyOf('b'), 260);
+    await waitFor(() => expect(row()).toHaveStyle({ flexDirection: 'column' }));
+    expect(drawn()).toBe(true);
+
+    layOut(row(), 600);
+    await waitFor(() => expect(row()).toHaveStyle({ flexDirection: 'row' }));
+    expect(screen.getByTestId('b')).toBe(before);
+  });
+
+  it('copies an option with no test id, id, handler or focus, unseen by a reader', async () => {
+    const onClick = vi.fn();
+    render(
+      <ChoiceRow dataTestId="row">
+        <Button dataTestId="a" icon={<i data-testid="glyph" id="glyph" />} onClick={onClick}>
+          Agora
+        </Button>
+        <RowButton aria-label="Depois" dataTestId="b" onClick={onClick}>
+          <span data-testid="inside" onClick={onClick}>Depois</span>
+        </RowButton>
+      </ChoiceRow>,
+    );
+    await measured(400, 100, 100);
+    for (const id of ['a', 'a-icon', 'glyph', 'b', 'inside']) expect(screen.getAllByTestId(id)).toHaveLength(1);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+    for (const id of ['a', 'b']) {
+      const clip = clipOf(id) as HTMLElement;
+      expect(clip).toHaveStyle({ width: '0px', height: '0px', opacity: '0', overflowX: 'hidden', position: 'absolute' });
+      expect(clip.querySelectorAll('[id], [data-testid], button, [tabindex]')).toHaveLength(0);
+      fireEvent.click(copyOf(id).querySelector('span') ?? copyOf(id));
+    }
+    expect(copyOf('a').querySelector('i')).not.toBeNull();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('draws one at once, up to half of maxWidth, its label free to wrap', () => {
+    render(
+      <ChoiceRow dataTestId="row" maxWidth={900}>
+        <Button dataTestId="a">Agora</Button>
+      </ChoiceRow>,
+    );
+    expect(row()).toHaveStyle({ opacity: '1', maxWidth: '450px', flexDirection: 'column' });
+    expect(screen.getByTestId('a')).toHaveStyle({ alignSelf: 'stretch' });
+    expect(labelOf('a', 'Agora')).not.toHaveStyle({ whiteSpace: 'nowrap' });
+  });
+
+  it('stacks three at once, whatever maxWidth says, and caps two at it', () => {
+    const { rerender } = render(
+      <ChoiceRow dataTestId="row" maxWidth={900}>
+        <Button>A</Button>
+        <Button>B</Button>
+        <Button>C</Button>
+      </ChoiceRow>,
+    );
+    expect(row()).toHaveStyle({ opacity: '1', flexDirection: 'column' });
+    expect(window.getComputedStyle(row()).maxWidth).toBe('');
+    rerender(two('B', { maxWidth: 900 }));
+    expect(row()).toHaveStyle({ maxWidth: '900px' });
+  });
+
+  it('renders nothing for no option, null and false not counted', () => {
+    const { container } = render(<ChoiceRow label="Q">{null}{false}</ChoiceRow>);
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it('carries data-* on the row itself, and is a group only when named', () => {
+    render(
+      <ChoiceRow dataTestId="row" data-choices={2}>
+        <Button>A</Button>
+        <Button>B</Button>
+      </ChoiceRow>,
+    );
+    expect(row()).toHaveAttribute('data-choices', '2');
+    expect(screen.queryAllByRole('group')).toHaveLength(0);
+  });
+
+  it('shows two it cannot measure side by side once it is laid out', async () => {
+    render(
+      <ChoiceRow dataTestId="row">
+        <i>A</i>
+        <i>B</i>
+      </ChoiceRow>,
+    );
+    layOut(row(), 300);
+    await waitFor(() => expect(drawn()).toBe(true));
+    expect(row()).toHaveStyle({ flexDirection: 'row' });
+  });
+});
