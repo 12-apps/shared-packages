@@ -80,8 +80,8 @@ export interface ButtonBaseProps {
    * that room. It keeps its label's width where a sibling asks for the room
    * (`flex` or `grow`) or is one the row cannot read (any component but `Box`,
    * `Stack`, `Text`, `Button` and React Native's `View`, `Text`, `Image`,
-   * `Pressable` and `TextInput`), where it has a `width` of its own, and in a
-   * row drawn by anything else (a bare `View`).
+   * `Pressable` and `TextInput`, or a generator, `Set` or context), where it has
+   * a `width` of its own, and in a row drawn by anything else (a bare `View`).
    */
   fullWidth?: boolean;
 

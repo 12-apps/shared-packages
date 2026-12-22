@@ -34,12 +34,19 @@ type Child = React.ReactElement<ChildProps>;
 const ownStyle = (child: Child): ViewStyle =>
   typeof child.props.style === 'function' ? {} : (StyleSheet.flatten(child.props.style as StyleProp<ViewStyle>) ?? {});
 
-/** The row's items: a Fragment is no box, so its children are items of the row. */
-const items = (children: React.ReactNode): Child[] =>
-  React.Children.toArray(children).flatMap((child) => {
-    if (!React.isValidElement<ChildProps>(child)) return [];
-    return child.type === React.Fragment ? items(child.props.children) : [child];
-  });
+/**
+ * The row's items, read without consuming anything: a Fragment is no box, so its
+ * children are items of the row. `null` where the children hold anything besides
+ * elements, lists and plain values (an iterable that is not a list, a context, a
+ * portal): reading one here could leave React nothing to draw, or throw.
+ */
+function items(node: React.ReactNode): Child[] | null {
+  if (node === null || node === undefined || ['boolean', 'string', 'number'].includes(typeof node)) return [];
+  if (React.isValidElement<ChildProps>(node)) return node.type === React.Fragment ? items(node.props.children) : [node];
+  if (!Array.isArray(node)) return null;
+  const read = node.map(items);
+  return read.every((list): list is Child[] => list !== null) ? read.flat() : null;
+}
 
 /**
  * Whether the element says all there is about the room the child asks for. A
@@ -86,34 +93,16 @@ function fill(node: React.ReactNode): React.ReactNode {
   return fills(node) ? React.cloneElement(node, { style: [styles.filled, node.props.style] }) : node;
 }
 
-const isIterable = (node: unknown): node is Iterable<React.ReactNode> =>
-  typeof node === 'object' && node !== null && Symbol.iterator in node;
-
-// A generator's children can be read once, and the row reads them before React
-// does: every iterable that is not a list is turned into one first. What holds
-// none is handed back untouched.
-function settle(node: React.ReactNode): React.ReactNode {
-  if (Array.isArray(node)) {
-    const next = node.map(settle);
-    return next.some((child, index) => child !== node[index]) ? keyed(next) : node;
-  }
-  if (React.isValidElement<ChildProps>(node) && node.type === React.Fragment) {
-    const inner = settle(node.props.children);
-    return inner === node.props.children ? node : React.cloneElement(node, undefined, inner);
-  }
-  return isIterable(node) ? Array.from(node, settle) : node;
-}
-
 /**
  * A row box's children with each `fullWidth` button told to fill the free room.
  * A column, and a row where some child asks for that room or cannot be read
- * (see `readable`), are returned as they came: the button keeps its stretch and
- * its content's width, so the other child is not squeezed. Only direct children
- * are told, so nothing below a child (a bare `View`, a wrapper) changes.
+ * (see `items` and `readable`), are returned as they came: the button keeps its
+ * stretch and its content's width, so the other child is not squeezed. Only
+ * direct children are told, so nothing below a child (a bare `View`, a wrapper)
+ * changes.
  */
 export function fillRow(children: React.ReactNode, direction: ViewStyle['flexDirection']): React.ReactNode {
   if (!direction?.startsWith('row')) return children;
-  const settled = settle(children);
-  const row = items(settled);
-  return row.some(fills) && !row.some(mayClaimRoom) ? fill(settled) : settled;
+  const row = items(children);
+  return row !== null && row.some(fills) && !row.some(mayClaimRoom) ? fill(children) : children;
 }

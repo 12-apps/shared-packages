@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
 import { Box } from '../../layout/Box/Box.native';
+import { fillRow } from '../../layout/Box/row-fill.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -192,9 +193,18 @@ describe('Button fullWidth in native rows and columns', () => {
     yield <View key={testId} testID={testId} />;
   }
 
-  it('draws children that can be read only once, with and without a fullWidth button', () => {
+  // React's own warning for a generator as children, which a row lets through.
+  const expectOnlyIteratorWarnings = () => {
+    for (const [message] of vi.mocked(console).error.mock.calls) expect(String(message)).toMatch(/Iterators as children/);
+    vi.mocked(console).error.mockClear();
+  };
+
+  it.each([
+    ['a normal render', React.Fragment],
+    ['StrictMode', React.StrictMode],
+  ])('draws children that can be read only once, with and without a fullWidth button, in %s', (_name, Mode) => {
     render(
-      <>
+      <Mode>
         <Box direction="row">{once('alone')}</Box>
         <Box direction="row">
           {once('beside')}
@@ -204,12 +214,43 @@ describe('Button fullWidth in native rows and columns', () => {
           <>{once('framed')}</>
           {[once('nested')]}
         </Box>
-        <Box direction="row">{new Set([full('from-set')])}</Box>
-      </>,
+      </Mode>,
     );
     for (const testId of ['alone', 'beside', 'framed', 'nested']) expect(screen.getByTestId(testId), testId).toBeTruthy();
-    expect(look('after')).toEqual(FILLS);
-    expect(look('from-set')).toEqual(FILLS);
+    expect(look('after')).toEqual(STRETCHES);
+    expectOnlyIteratorWarnings();
+  });
+
+  const Drawn = React.createContext(<View testID="from-context" />);
+
+  it('draws a context placed directly in a row', () => {
+    render(
+      <Box direction="row">
+        {Drawn as unknown as React.ReactNode}
+        {full('beside-context')}
+      </Box>,
+    );
+    expect(screen.getByTestId('from-context')).toBeTruthy();
+    expect(look('beside-context')).toEqual(STRETCHES);
+  });
+
+  it('leaves the button only stretched beside a Set', () => {
+    render(<Box direction="row">{new Set([<View key="a" />, <React.Fragment key="b">{full('in-set')}</React.Fragment>])}</Box>);
+    expect(look('in-set')).toEqual(STRETCHES);
+  });
+
+  it('never iterates what it cannot read, and hands the children back as they came', () => {
+    const read = vi.fn(() => [][Symbol.iterator]());
+    const counted = { [Symbol.iterator]: read } as Iterable<React.ReactNode>;
+    const button = full('held');
+    const rows = [counted, [button, counted], [button, <>{counted}</>], [button, [counted]], [button, Drawn as unknown as React.ReactNode]];
+    for (const children of rows) expect(fillRow(children, 'row')).toBe(children);
+    expect(read).not.toHaveBeenCalled();
+  });
+
+  it('still fills beside values that draw no box', () => {
+    const children = [false, true, null, undefined, '', 0, full('beside-values')];
+    expect(fillRow(children, 'row')).not.toBe(children);
   });
 
   it('leaves a button with its own width, and one without fullWidth, alone', () => {
