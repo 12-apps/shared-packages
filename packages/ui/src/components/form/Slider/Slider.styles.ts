@@ -230,6 +230,7 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
     background: gradient
       ? `linear-gradient(135deg, ${palette.light}, ${palette.main})`
       : 'unset',
+    color: palette.contrastText,
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,

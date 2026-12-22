@@ -16,6 +16,12 @@ import { createUiTheme } from '../../../tokens/theme';
 const FLAGS = { size: 'md', color: 'primary', glow: false, pulse: false, transparent: false, glass: false, gradient: false, blur: false, elevation: 0 } as const;
 const SEEDS = [undefined, '#0E9F6E', '#D42B1F', '#1565C0', 'rgba(21, 101, 192, 0.6)'];
 
+/** What a stop paints over `under`: itself, or its composite when it is translucent. */
+const onGround = (stop: string, under: string): string => {
+  const [r, g, b, alpha = '1'] = stop.match(/[\d.]+/g) ?? [];
+  return stop.startsWith('rgba') ? blend(under, `rgb(${r}, ${g}, ${b})`, Number(alpha)) : stop;
+};
+
 describe.each(['light', 'dark'] as const)('the ink of a see-through bar, %s', (mode) => {
   const bars = [4.5, 7].flatMap((text) => SEEDS.map((primary) => ({ text, seed: primary ?? 'the default seed', primary })));
 
@@ -34,6 +40,17 @@ describe.each(['light', 'dark'] as const)('the ink of a see-through bar, %s', (m
     expect(bar.backgroundColor).toBe('transparent');
     for (const under of [theme.palette.background.default, theme.palette.background.paper]) {
       expect(exactSeen(String(bar.color), under)).toBeGreaterThanOrEqual(text);
+    }
+  });
+
+  it.each(bars)('holds $text at each stop of the `gradient` flag, $seed', ({ text, primary }) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: primary ? { primary } : {} })));
+    const bar = barStyles(theme, { ...FLAGS, variant: 'gradient', gradient: true });
+    const stops = String(bar.background).match(/#[0-9a-f]{6}|rgba?\([^)]*\)/gi) ?? [];
+    expect(stops).toHaveLength(2);
+    const { default: page, paper } = theme.palette.background;
+    for (const stop of stops) for (const under of [page, paper]) {
+      expect(exactSeen(String(bar.color), onGround(stop, under))).toBeGreaterThanOrEqual(stop.startsWith('rgba') ? 4.5 : text);
     }
   });
 

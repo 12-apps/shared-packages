@@ -4,7 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type { MenubarProps } from './Menubar.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { holdContrast } from '../../../tokens/hold-contrast';
+import { fillUnderInk, holdContrast } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
 
@@ -78,7 +78,7 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
     const accent = accentFor(theme, color === 'neutral' ? 'primary' : color);
     return {
       background: gradient
-        ? `linear-gradient(135deg, ${accent.light}, ${themeHoverFill(theme, accent)})`
+        ? `linear-gradient(135deg, ${fillUnderInk(accent.light, accent.contrastText, absoluteInk(theme), themeContrast(theme).text)}, ${themeHoverFill(theme, accent)})`
         : accent.main,
       color: accent.contrastText,
     };
