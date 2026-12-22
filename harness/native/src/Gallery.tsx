@@ -13,7 +13,7 @@ import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
-import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import { DashboardSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
@@ -205,6 +205,7 @@ export function OverlaySections(): React.JSX.Element {
       <StackedModalSection />
       <UsableModalSection />
       <TopLayerSection />
+      <PopoverSection />
     </>
   );
 }

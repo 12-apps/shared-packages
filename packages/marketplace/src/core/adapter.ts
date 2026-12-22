@@ -291,6 +291,11 @@ export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
    * order whose own list could not be read.
    */
   cancellationReasons(): readonly CancellationReason[];
+  /**
+   * OPTIONAL (FUT-7708). Whether one of `cancellationReasons()` may be given for an order carried by
+   * `deliveredBy` (null: a take-out, or unstated). Pure and offline. Absent: every reason, for every order.
+   */
+  reasonApplies?(code: string, deliveredBy: MarketplaceDeliveredBy | null): boolean;
   /** Tell the marketplace the store accepted the order. */
   confirm(
     ctx: AdapterCallContext,
