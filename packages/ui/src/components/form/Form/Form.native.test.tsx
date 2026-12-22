@@ -69,6 +69,14 @@ describe('Form (native)', () => {
     expect(column().style.gap).toBe('');
   });
 
+  it('gives a field of an inline form a line of its own, and only there', () => {
+    const field = <FormField name="n" label="Nome" dataTestId="f"><Input id="n" /></FormField>;
+    const { rerender } = render(<Form variant="inline">{field}</Form>);
+    expect(screen.getByTestId('f')).toHaveStyle({ width: '100%' });
+    rerender(<Form>{field}</Form>);
+    expect(screen.getByTestId('f')).not.toHaveStyle({ width: '100%' });
+  });
+
   it('hands its ref, style and view props to the outer view', () => {
     const ref = React.createRef<never>();
     render(<Form ref={ref} dataTestId="form" style={{ padding: 7 }} aria-label="Cliente">{FIELD}</Form>);
@@ -93,6 +101,12 @@ describe('FormField (native)', () => {
     expect(screen.getByTestId('f-message')).toHaveTextContent('Informe o nome');
     expect(screen.getByTestId('f-message').style.color).toBe(drawn(errorTextInk(theme)));
     expect(screen.getByTestId('f-label').style.color).toBe(drawn(errorTextInk(theme)));
+  });
+
+  it('sets its two texts on the line height the web ones inherit', () => {
+    render(<FormField name="n" label="Nome" helperText="Como na comanda" dataTestId="f"><Input id="n" /></FormField>);
+    expect(screen.getByTestId('f-label').style.lineHeight).toBe('21px');
+    expect(screen.getByTestId('f-message').style.lineHeight).toBe('18px');
   });
 
   it('draws no label and no message it was not given', () => {

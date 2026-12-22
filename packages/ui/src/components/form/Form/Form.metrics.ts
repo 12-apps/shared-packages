@@ -9,3 +9,6 @@ export const FORM_TEXT_GAP = 0.5;
 
 export const FORM_LABEL_FONT_SIZE = 14;
 export const FORM_MESSAGE_FONT_SIZE = 12;
+
+/** The page's own ratio, which the web label and message inherit. */
+export const FORM_LINE_HEIGHT = 1.5;
