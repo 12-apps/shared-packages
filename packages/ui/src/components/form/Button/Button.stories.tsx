@@ -7,8 +7,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 
 import { Button } from './Button';
 import { Box } from '../../layout/Box/Box';
-import { Text } from '../../typography/Text/Text';
 import { Input } from '../Input/Input';
+import { Text } from '../../typography/Text/Text';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Button> = {
@@ -251,6 +251,27 @@ export const Underline: Story = {
   ),
 };
 
+/**
+ * `inline`: a text action inside a sentence, in the sentence's type on its
+ * baseline. Under `md` or on a coarse pointer it takes its own 40px line and
+ * the " · " before it leaves (`Box` `below` `{ phoneOrTouch: true, hidden: true }`).
+ */
+export const Inline: Story = {
+  render: () => (
+    <Box maxWidth={480}>
+      <Text variant="caption" color="secondary">
+        Loja cantina0
+        <Box component="span" below={{ phoneOrTouch: true, hidden: true }}>
+          {' · '}
+        </Box>
+        <Button variant="text" size="sm" inline underline dataTestId="story-inline">
+          Copiar endereço de integração
+        </Button>
+      </Text>
+    </Box>
+  ),
+};
+
 export const LoadingStates: Story = {
   render: () => (
     <Stack spacing={2} direction="row" useFlexGap sx={{ flexWrap: 'wrap' }}>
@@ -385,23 +406,6 @@ export const InteractiveStates: Story = {
         </Button>
       </Stack>
     </Stack>
-  ),
-};
-
-/**
- * `inline`: the action that closes a sentence. In the line with a mouse on a
- * wide window; on a 40px line of its own below `md`, on a touch screen and on
- * a device.
- */
-export const Inline: Story = {
-  parameters: { layout: 'padded' },
-  render: () => (
-    <Box dataTestId="inline-sentence">
-      <Text>The printer has been offline since 9:40. </Text>
-      <Button variant="text" size="sm" underline inline dataTestId="inline-button">
-        Reconnect it
-      </Button>
-    </Box>
   ),
 };
 

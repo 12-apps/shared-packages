@@ -10,8 +10,6 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { useBreakpointDown } from '../../../provider/use-breakpoint';
-import { useCoarsePointer } from '../../../provider/use-coarse-pointer';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
 import {
@@ -26,7 +24,6 @@ import {
   buttonEmphasis,
   buttonInline,
 } from './Button.styles';
-import type { InlinePlace } from './Button.styles';
 import { focusRippleFor } from './Button.focus';
 import type { ButtonComponent, ButtonProps } from './Button.types';
 
@@ -241,11 +238,26 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
   return [active ? 'active' : '', busy ? 'Mui-disabled' : '', className].filter(Boolean).join(' ') || undefined;
 }
 
-/** The button's own props, plus where an `inline` one stands (decided by `InlineButton`). */
-type ButtonCoreProps = Omit<ButtonProps, 'inline'> & { inlinePlace?: InlinePlace };
-
-/** The button itself, whatever its place. */
-const ButtonCore = React.forwardRef<HTMLButtonElement, ButtonCoreProps>(
+/**
+ * The design system's button.
+ *
+ * Typed as an `OverridableComponent` (12-70) rather than a plain `forwardRef`,
+ * which is how MUI models a component that can render as something else. The
+ * practical difference is one line at a call site:
+ *
+ * ```tsx
+ * <Button component={Link} to="/account/compras/42">Acompanhar pedido</Button>
+ * ```
+ *
+ * `to` is typed here because the generic carries the target component's own
+ * props through. A plain `component?: React.ElementType` — what this was —
+ * accepts the component and throws its props away, so `to` typechecked
+ * nowhere even though it arrived intact at runtime. A host wanting a router
+ * navigation painted as a button had to choose between a type assertion and
+ * losing the `href`; both were shipped, and both are the reason this ticket
+ * exists.
+ */
+const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
   (rawProps, ref) => {
     const {
       variant,
@@ -259,7 +271,7 @@ const ButtonCore = React.forwardRef<HTMLButtonElement, ButtonCoreProps>(
       ripple,
       active,
       underline,
-      weight, minTapHeight, inlinePlace,
+      weight, minTapHeight, inline,
       children,
       disabled,
       progress,
@@ -310,7 +322,7 @@ const ButtonCore = React.forwardRef<HTMLButtonElement, ButtonCoreProps>(
         onClick={press.onClick}
         onFocus={onFocus}
         onBlur={onBlur}
-        sx={[buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight), buttonInline(inlinePlace, minTapHeight)]}
+        sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
         {...props}
@@ -326,40 +338,6 @@ const ButtonCore = React.forwardRef<HTMLButtonElement, ButtonCoreProps>(
       </StyledButton>
     );
   },
-);
-
-ButtonCore.displayName = 'ButtonCore';
-
-/** An `inline` text button: apart, so only it listens to the pointer and the width. */
-const InlineButton = React.forwardRef<HTMLButtonElement, Omit<ButtonProps, 'inline'>>((props, ref) => {
-  const coarse = useCoarsePointer();
-  const narrow = useBreakpointDown('md');
-  return <ButtonCore ref={ref} {...props} inlinePlace={coarse || narrow ? 'ownLine' : 'sentence'} />;
-});
-
-InlineButton.displayName = 'InlineButton';
-
-/**
- * The design system's button.
- *
- * Typed as an `OverridableComponent` (12-70) rather than a plain `forwardRef`,
- * which is how MUI models a component that can render as something else. The
- * practical difference is one line at a call site:
- *
- * ```tsx
- * <Button component={Link} to="/account/compras/42">Acompanhar pedido</Button>
- * ```
- *
- * `to` is typed here because the generic carries the target component's own
- * props through. A plain `component?: React.ElementType` — what this was —
- * accepts the component and throws its props away, so `to` typechecked
- * nowhere even though it arrived intact at runtime. A host wanting a router
- * navigation painted as a button had to choose between a type assertion and
- * losing the `href`; both were shipped, and both are the reason this ticket
- * exists.
- */
-const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(({ inline, ...props }, ref) =>
-  inline && props.variant === 'text' ? <InlineButton ref={ref} {...props} /> : <ButtonCore ref={ref} {...props} />,
 );
 
 ButtonRoot.displayName = 'Button';

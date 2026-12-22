@@ -69,7 +69,7 @@ import { Button } from '@procurement/ui';
 | `underline`  | `boolean`                                                                     | `false`     | Underlines the label in the button's own type (weight, letter-spacing, line-height, ink), so a text action stays a plain string. Kept on hover; greys with `disabled`; under the spinner while `loading`. Both renderers. See [Underlined label](#underlined-label) |
 | `weight`     | `'medium' \| 'bold'`                                                          | `'medium'`  | The label's weight: 500, or the theme's bold (`typography.fontWeightBold`, 700). Both renderers |
 | `minTapHeight` | `number`                                                                    | -           | A floor under the height in design px (`40` keeps a 40px touch target under a compact density). The web writes `max(<size's height>, <px through the type scale>)`, native `Math.max`, so it never lowers a taller size |
-| `inline`     | `boolean`                                                                     | `false`     | `variant="text"` only: closes a sentence. In the line with a mouse from `md` up, on a 40px line of its own otherwise (always, on native). See [In a sentence](#in-a-sentence) |
+| `inline`     | `boolean`                                                                     | `false`     | A text action inside a sentence: the sentence's type (`font: inherit`) on its baseline, no padding, no minimum width. Under `md` or on a coarse pointer it takes its own 40px line, as wide as its label; native always does. See [Inline action](#inline-action) |
 | `fullWidth`  | `boolean`                                                                     | `false`     | Makes button take full width of container (web: MUI `fullWidth`; native: `alignSelf: stretch`) |
 | `dataTestId` | `string`                                                                      | -           | Test ID for testing purposes              |
 | `onClick`    | `(event: MouseEvent) => void`                                                 | -           | Click event handler                       |
@@ -163,25 +163,30 @@ own ink.
 Stories: `Form/Button` › "Underline"; `Form/Button/Tests` › "underline keeps the
 label type".
 
-## In a sentence
+## Inline action
 
-A text action that closes a sentence takes `inline`:
+A text action that belongs to a sentence ("Loja 123 · Copiar endereço de
+integração") sits in the sentence's own type with `inline`:
 
 ```tsx
-<Text>The printer has been offline since 9:40. </Text>
-<Button variant="text" size="sm" underline inline onClick={reconnect}>Reconnect it</Button>
+<Text variant="caption" color="secondary">
+  {meta}
+  <Box component="span" below={{ phoneOrTouch: true, hidden: true }}> · </Box>
+  <Button variant="text" size="sm" inline underline onClick={copy}>Copiar endereço de integração</Button>
+</Text>
 ```
 
-- **Web, a mouse, from `md` (900px) up:** in the line, with no padding and no
-  minimum size, on the text's baseline. `minTapHeight` does not apply.
-- **Web, below `md` or on a coarse pointer (`useCoarsePointer`):** a line of its
-  own under the sentence, 40px high, or `minTapHeight` when that is larger.
-- **React Native:** always that line of its own. Put the button after the
-  sentence's `Text`, not inside it.
+- **Web, `md` and up with a fine pointer:** `font: inherit`, `padding: 0`,
+  `min-width: 0`, `vertical-align: baseline`, in place of the size's own
+  padding and height, so the line keeps its height.
+- **Web, under `md` or on a coarse pointer:** its own line, `display: flex`,
+  `width: fit-content`, `min-height` 40px (docs RESPONSIVE §4.2). The
+  separator before it leaves on the same rule (`Box` `below`
+  `{ phoneOrTouch: true, hidden: true }`); both read `phoneOrTouchQuery`.
+- **React Native:** always a touch screen: its own 40px line, as wide as its
+  label (`alignSelf: 'flex-start'`), no horizontal padding.
 
-It is as wide as its label, so `fullWidth` does not apply, and every variant
-but `text` ignores it. A server render draws the first form; a phone moves to
-the second as it hydrates.
+Stories: `Form/Button` › "Inline".
 
 ## Keyboard focus ring
 

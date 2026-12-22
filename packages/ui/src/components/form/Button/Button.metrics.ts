@@ -125,8 +125,5 @@ export function gradientStops(
   }
 }
 
-/** The height of an `inline` text button where a finger may press it, in design px. */
+/** `inline`'s own line on a phone or a touch screen: 40px, a fingertip's reach (docs RESPONSIVE §4.2). */
 export const INLINE_TAP_HEIGHT = 40;
-
-/** That height, or the caller's `minTapHeight` when it is larger. */
-export const inlineTapHeight = (minTapHeight: number | undefined): number => Math.max(INLINE_TAP_HEIGHT, minTapHeight ?? 0);

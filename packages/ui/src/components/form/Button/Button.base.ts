@@ -107,14 +107,15 @@ export interface ButtonBaseProps {
   minTapHeight?: number;
 
   /**
-   * `variant="text"` only (any other variant ignores it): the button closes a
-   * sentence instead of standing beside it. With a mouse on a window from `md`
-   * up it sits in the line — no padding, no minimum size, on the text's
-   * baseline — and `minTapHeight` does not apply. Below `md`, or on a coarse
-   * pointer, it takes a line of its own under the sentence, 40px high (or
-   * `minTapHeight`, when that is larger). A device is always touched, so on
-   * native it is always that line. As wide as its label either way:
-   * `fullWidth` does not apply.
+   * A text action that sits inside a line of text ("Loja 123 · Copiar
+   * endereço"): on the web it takes the sentence's own type (`font: inherit`),
+   * no padding and no minimum width, on the text's baseline. On a phone or a
+   * touch screen (a viewport under `md`, or a coarse pointer) it takes its own
+   * line instead, as wide as its label and 40px tall, so a fingertip reaches
+   * it (docs RESPONSIVE §4.2); a separator before it leaves on the same rule
+   * (`Box` `below` `{ phoneOrTouch: true, hidden: true }`). Native is always a
+   * touch screen: its own 40px line, as wide as its label. Pair it with
+   * `variant="text"` and, for a link's look, `underline`.
    */
   inline?: boolean;
 

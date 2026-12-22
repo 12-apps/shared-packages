@@ -16,6 +16,7 @@ import {
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
+  BUTTON_ICON_GAP_UNITS,
   BUTTON_LINE_HEIGHT,
   BUTTON_SIZES,
   BUTTON_WASH_ALPHA,
@@ -34,14 +35,17 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
-import { floorStyle, inlineStyle, sizeStyle } from './Button.native.size';
+import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
+import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
-import type { ColorValue } from '../../../tokens/vocabulary';
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+
+/** MUI's `min-width` for a button that carries a label. */
+const MIN_WIDTH = 64;
 
 interface Paint {
   container: ViewStyle;
@@ -171,6 +175,23 @@ function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
   };
 }
 
+function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, hasIcon: boolean): ViewStyle {
+  const metrics = BUTTON_SIZES[size];
+  // The theme's field height for the size, as on the web: a button stands
+  // level with the field beside it, and an icon-only one is that square.
+  const height = fieldHeightPx(theme.fieldHeight, size);
+  if (iconOnly) {
+    return { padding: 0, minWidth: height, minHeight: height };
+  }
+  return {
+    minHeight: height,
+    paddingVertical: 0,
+    paddingHorizontal: metrics.paddingHorizontal,
+    minWidth: MIN_WIDTH,
+    gap: hasIcon ? theme.spacing(BUTTON_ICON_GAP_UNITS) : undefined,
+  };
+}
+
 function glowStyle(palette: UiPaletteColor): ViewStyle {
   return Platform.select<ViewStyle>({
     android: { elevation: 8 },
@@ -267,8 +288,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
   const metrics = BUTTON_SIZES[size];
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
-  const floor = floorStyle(theme, size, minTapHeight);
-  const ownLine = inlineStyle(inline, variant, minTapHeight);
+  // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
+  const floors = tapFloors(theme, size, minTapHeight, inline);
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -289,12 +310,11 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       styles.base,
       { borderRadius: radius, overflow },
       sized,
-      floor,
-      ownLine,
+      ...floors,
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
-      fullWidth && !ownLine ? styles.fullWidth : null,
+      fullWidth ? styles.fullWidth : null,
       style,
     ],
   };
