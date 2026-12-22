@@ -12,6 +12,19 @@ const ROOT_TAG = /^<svg(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/;
 /** `color="…"` or `style="color: …"`, and not `stop-color` or `flood-color`. */
 const OWN_COLOR = /(?<![-\w])color\s*[=:]/;
 
+const ATTRIBUTE = /([^\s"'=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+const LENGTH = /^\s*(\d+(?:\.\d+)?|\.\d+)(px|pt|pc|mm|cm|in|q)?\s*$/i;
+/** CSS px in one of each absolute unit. */
+const PIXELS: Record<string, number> = {
+  px: 1,
+  pt: 4 / 3,
+  pc: 16,
+  in: 96,
+  cm: 96 / 2.54,
+  mm: 96 / 25.4,
+  q: 96 / 101.6,
+};
+/** Half a surrogate pair, which `encodeURIComponent` throws on. */
 /** Half a surrogate pair, which `encodeURIComponent` throws on. */
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
 
@@ -24,6 +37,26 @@ function fromRoot(svg: string): string {
     rest = rest.slice(0, rest.lastIndexOf('<!--')).trimEnd();
   }
   return rest;
+}
+
+/** An absolute length in px, or 0 for one that names no size of its own (`50%`, `2em`). */
+function pixels(length: string | undefined): number {
+  const [, size, unit = 'px'] = LENGTH.exec(length ?? '') ?? [];
+  return size === undefined ? 0 : Number(size) * (PIXELS[unit.toLowerCase()] ?? 0);
+}
+
+/**
+ * A root sized by `width` and `height` alone scales in a browser's `<img>` and
+ * not on a device; the `viewBox` those two imply makes both scale it.
+ */
+function impliedViewBox(root: string): string {
+  const attributes = new Map(
+    Array.from(root.matchAll(ATTRIBUTE), ([, name = '', quoted, single]) => [name, quoted ?? single]),
+  );
+  if (attributes.has('viewBox')) return '';
+  const width = pixels(attributes.get('width'));
+  const height = pixels(attributes.get('height'));
+  return width > 0 && height > 0 ? ` viewBox="0 0 ${width} ${height}"` : '';
 }
 
 /**
@@ -46,6 +79,7 @@ export function svgDocument(svg: string): string | null {
     /\sxmlns\s*=/.test(root) ? '' : ' xmlns="http://www.w3.org/2000/svg"',
     /\sxlink:/.test(text) && !/\sxmlns:xlink\s*=/.test(root) ? ' xmlns:xlink="http://www.w3.org/1999/xlink"' : '',
     OWN_COLOR.test(root) ? '' : ' color="black"',
+    impliedViewBox(root),
   ].join('');
   return `<svg${added}${text.slice('<svg'.length)}`;
 }
