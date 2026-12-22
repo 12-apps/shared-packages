@@ -11,6 +11,7 @@ import type {
 } from './AppFrame.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The frame's direction, for a row that lays nothing out: its children then sit as the frame's own. */
 const FrameDirection = React.createContext<'row' | 'column'>('column');
@@ -35,6 +36,8 @@ function AppFrameRoot({ children, direction = 'column', ...ids }: AppFrameProps)
   );
 }
 
+(AppFrameRoot as InlineLevel).inlineLevel = false;
+
 /**
  * The rail and the page side by side; with `contents`, the same `View` filling
  * the frame in the frame's own direction, which is how its children would sit
@@ -48,6 +51,8 @@ function AppFrameRow({ children, contents = false, ...ids }: AppFrameRowProps): 
     </View>
   );
 }
+
+(AppFrameRow as InlineLevel).inlineLevel = false;
 
 /**
  * The page's column. The web's `--app-bottom-inset`, the bar's layer rule and
@@ -70,6 +75,8 @@ function AppFrameColumn({
   );
 }
 
+(AppFrameColumn as InlineLevel).inlineLevel = false;
+
 /**
  * The one scroll region: a `View` at layer 0 holding a vertical `ScrollView`,
  * padded by the gutter in force at the window's width.
@@ -90,5 +97,7 @@ function AppFrameMain({ children, as: _as, p = APP_FRAME_GUTTER, ...ids }: AppFr
     </View>
   );
 }
+
+(AppFrameMain as InlineLevel).inlineLevel = false;
 
 export const AppFrame = Object.assign(AppFrameRoot, { Row: AppFrameRow, Column: AppFrameColumn, Main: AppFrameMain });
