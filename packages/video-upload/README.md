@@ -139,7 +139,8 @@ What comes out:
 - **Failures** answer `conversion_failed`; `detail` carries the end of what ffmpeg
   printed (4 KB at most), for the log.
 - **What it takes.** Pictures in H.264, HEVC, VP8, VP9 or AV1, up to 9,000,000
-  pixels: 4K, upright or not. An 8K clip, ProRes, Motion JPEG, the older MPEG-4 Part 2
+  pixels: 4K in 4:2:0, as phones record, upright or not. On ffmpeg 8 an upright 4K clip
+  in 4:4:4 10-bit is refused. An 8K clip, ProRes, Motion JPEG, the older MPEG-4 Part 2
   or a file of more than 16 streams is a `conversion_failed`, and `detail` says why. So
   is an MP4 whose header states a picture of 0x0, which no recorder we know of writes.
   Sound, a cover picture and a phone's data tracks can be in any format: they are not
@@ -151,13 +152,14 @@ What comes out:
   conversion it runs at once**. Add its own needs: Node holds the original and the
   result, and the working files count too where the temporary directory is in memory.
 
-  A process that reaches the limit is a `conversion_failed`, also when ffmpeg wrote
-  part of the video and ended well: any message about memory fails it. The most real
-  memory ffmpeg took, on 6.1.1 and 8.0.1:
+  A process that ran out of memory is a `conversion_failed` when ffmpeg says so, also
+  when it wrote part of the video and ended well. It does not always say so: on 8.0.1 a
+  file built for it, which changes size half-way, can still pass with part of the video.
+  The most real memory ffmpeg took, on 6.1.1 and 8.0.1:
 
   | clip | peak |
   |---|---|
-  | 1080p | 0.2 GB |
+  | 1080p, 60 frames a second | 0.4 GB |
   | 4K H.264, 8-bit, 60 frames a second | 0.45 GB |
   | 4K HEVC, 10-bit, 60 frames a second | 0.6 GB |
   | the heaviest 4K file we made that still converts | 1.0 GB |
