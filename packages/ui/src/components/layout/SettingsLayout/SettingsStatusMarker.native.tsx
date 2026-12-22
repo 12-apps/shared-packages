@@ -6,6 +6,7 @@ import { statusMarkStyle, statusWordStyle } from './SettingsLayout.look.native';
 import { STATUS_LOCK_SIZE, STATUS_WORD } from './SettingsLayout.metrics';
 import type { SettingsStatusMarkerProps, SettingsStatusWordProps } from './SettingsLayout.types.native';
 import { Icon } from '../../../icons/Icon.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const ROW: ViewStyle = { flexDirection: 'row', alignItems: 'center', flexShrink: 0 };
@@ -43,6 +44,7 @@ export function SettingsStatusMarker({ status, label, testId }: SettingsStatusMa
 }
 
 SettingsStatusMarker.displayName = 'SettingsStatusMarker';
+(SettingsStatusMarker as InlineLevel).inlineLevel = true;
 
 /**
  * The short visible word an `attention` marker carries. Hidden from assistive

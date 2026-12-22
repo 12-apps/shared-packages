@@ -32,6 +32,7 @@ import { showsFocusRing } from '../../../platform/focus-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
 
@@ -116,6 +117,7 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
 });
 
 Accordion.displayName = 'Accordion';
+(Accordion as InlineLevel).inlineLevel = false;
 
 const HIDDEN: ViewStyle = { display: 'none' };
 
@@ -194,6 +196,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
 });
 
 AccordionSummary.displayName = 'AccordionSummary';
+(AccordionSummary as InlineLevel).inlineLevel = false;
 
 /** The web's `fadeInUp`, run each time the panel opens. */
 function useReveal(expanded: boolean): AnimatedStyle {
@@ -230,6 +233,7 @@ export const AccordionDetails = React.forwardRef<View, AccordionDetailsProps>(({
 });
 
 AccordionDetails.displayName = 'AccordionDetails';
+(AccordionDetails as InlineLevel).inlineLevel = false;
 
 export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
   ({ children, disableSpacing = false, style, ...others }, ref) => {
@@ -248,3 +252,4 @@ export const AccordionActions = React.forwardRef<View, AccordionActionsProps>(
 );
 
 AccordionActions.displayName = 'AccordionActions';
+(AccordionActions as InlineLevel).inlineLevel = false;
