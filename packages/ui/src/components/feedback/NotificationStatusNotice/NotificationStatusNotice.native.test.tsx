@@ -79,6 +79,8 @@ describe('NotificationStatusNotice (native)', () => {
     expect(action.style.borderTopWidth).toBe('1px');
     expect(action.style.borderTopColor).toBe(toRgb(alpha(main, MESSAGE_BUTTON.borderAlpha)));
     expect(action.style.marginTop).toBe(`${theme.spacing(MESSAGE_BUTTON.marginTopUnits)}px`);
+    // Capped at the message's width, so a long label wraps as the web's does.
+    expect(action.style.maxWidth).toBe('100%');
   });
 
   it('keeps the steps behind a disclosure that says whether it is open, and lists them in order', () => {

@@ -68,6 +68,9 @@ function useNoticeInk(status: NotificationStatusNoticeProps['status']): NoticeIn
         marginTop: theme.spacing(MESSAGE_BUTTON.marginTopUnits),
         borderWidth: 1,
         borderColor: alpha(look.palette.main, MESSAGE_BUTTON.borderAlpha),
+        // A web button is as wide as its label up to the message's width, then
+        // its label wraps; a native one keeps its label's width unless capped.
+        maxWidth: '100%',
       },
     };
   }, [theme, status]);
