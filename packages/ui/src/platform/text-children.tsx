@@ -66,3 +66,13 @@ export function renderTextChildren(
 
   return out;
 }
+
+/** The words in `children`, elements and fragments included, for a place that takes a string (an accessibility label). */
+export function textContent(children: React.ReactNode): string {
+  return React.Children.toArray(children)
+    .map((child) => {
+      if (isText(child)) return String(child);
+      return React.isValidElement<{ children?: React.ReactNode }>(child) ? textContent(child.props.children) : '';
+    })
+    .join('');
+}
