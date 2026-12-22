@@ -46,9 +46,8 @@ export function inkOnWhite(theme: Theme, severity: AttentionSeverity): string {
 
 /** The ink on that fill. The spent fill is deeper than `warning`, so a dark ink chosen for `warning` may not read on it. */
 export function severityInk(theme: Theme, severity: AttentionSeverity): string {
-  if (severity === 'calm') return theme.palette.success.contrastText;
-  const { main, contrastText } = theme.palette.warning;
-  if (severity === 'late') return contrastText;
+  const { main, contrastText } = theme.palette[severity === 'calm' ? 'success' : 'warning'];
+  if (severity !== 'spent') return contrastText;
   const fill = darken(main, 0.22);
   const held = holdContrast(contrastText, [fill], themeContrast(theme).text, absoluteInk(theme));
   return held === contrastText ? contrastText : theme.palette.getContrastText(fill);
