@@ -5,6 +5,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import type { SonnerType } from './Sonner.base';
+import { SONNER } from './Sonner.metrics';
 import { SonnerProvider, useSonner } from './Sonner.native';
 import type { SonnerProps } from './Sonner.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -21,6 +22,8 @@ interface Raised extends Partial<SonnerProps> {
 interface ScreenProps {
   toasts: Raised[];
   insets: { top: number; right: number; bottom: number; left: number };
+  /** The screen's height; the window's when left out. */
+  height?: number;
 }
 
 const PORTRAIT = { top: 47, right: 0, bottom: 34, left: 0 };
@@ -51,12 +54,12 @@ function Page({ toasts }: { toasts: Raised[] }): React.JSX.Element {
   );
 }
 
-function SonnerScreen({ toasts, insets }: ScreenProps): React.JSX.Element {
+function SonnerScreen({ toasts, insets, height }: ScreenProps): React.JSX.Element {
   const theme = useUiTheme();
-  const { height } = useWindowDimensions();
+  const viewport = useWindowDimensions();
   return (
     <SafeAreaInsetsContext.Provider value={insets}>
-      <View testID="screen" style={{ height, backgroundColor: theme.palette.background.default }}>
+      <View testID="screen" style={{ height: height ?? viewport.height, backgroundColor: theme.palette.background.default }}>
         <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
           <Page toasts={toasts} />
         </SonnerProvider>
@@ -159,6 +162,8 @@ export const LongMessageWithActions: Story = {
   play: async ({ canvasElement, args }) => {
     retry.mockClear();
     await expectInside(canvasElement, args);
+    const icon = canvasElement.querySelector('[data-testid="sonner-1"] svg');
+    await expect(icon?.getBoundingClientRect().width).toBe(SONNER.icon); // the text does not squeeze it
     await userEvent.click(within(canvasElement).getByRole('button', { name: 'Tentar novamente' }));
     await expect(retry).toHaveBeenCalledTimes(1);
   },
@@ -206,7 +211,7 @@ export const LandscapeInsets: Story = {
 /** More toast than screen: they scroll between the insets, and the newest is in view. */
 export const TallerThanTheScreen: Story = {
   args: {
-    insets: { top: 47, right: 0, bottom: 420, left: 0 },
+    height: 480, // what a keyboard leaves of a phone
     toasts: ['1', '2', '3', '4', '5'].map((count) => ({ title: `Aviso ${count}`, description: LONG })),
   },
   play: async ({ canvasElement }) => {

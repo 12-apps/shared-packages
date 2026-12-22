@@ -19,6 +19,7 @@ import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
@@ -27,9 +28,8 @@ import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 const ACTION_HIT_SLOP = { top: 8, bottom: 8 };
 
 /** A caller's own icon always wins; otherwise the type picks one. */
-function ToastIcon({ icon, type }: Pick<SonnerItem, 'icon' | 'type'>): React.JSX.Element | null {
-  const theme = useUiTheme();
-  if (icon) return <View style={styles.icon}>{renderTextChildren(icon, iconTextStyle(theme))}</View>;
+function toastIcon({ icon, type }: SonnerItem, theme: UiTheme): React.ReactNode {
+  if (icon) return renderTextChildren(icon, iconTextStyle(theme));
   if (type === 'loading') {
     // Unnamed on purpose: the title beside it says what is loading.
     const size = Platform.OS === 'ios' ? 'small' : SONNER.spinner;
@@ -92,6 +92,7 @@ export function SonnerToast({ toast, closable, onDismiss }: {
   const { id, title, description, type, variant = 'default', important = false, dismissLabel } = toast;
   const theme = useUiTheme();
   const compact = useCompact(theme.breakpoints.sm);
+  const icon = toastIcon(toast, theme);
   const { role, live } = sonnerAnnouncement(important, type);
   useAnnouncement([title, description].map(nodeText).filter(Boolean).join(' '), live);
 
@@ -103,7 +104,7 @@ export function SonnerToast({ toast, closable, onDismiss }: {
       {...webAria({ 'aria-atomic': 'true' })}
       style={sonnerRootStyle(theme, variant, compact)}
     >
-      <ToastIcon icon={toast.icon} type={type} />
+      {icon ? <View style={styles.icon}>{icon}</View> : null}
       <ToastContent
         title={title}
         description={description}
@@ -125,6 +126,7 @@ export function SonnerToast({ toast, closable, onDismiss }: {
 }
 
 const styles = StyleSheet.create({
+  // A long message takes the room it needs from its own lines, never from the icon.
   icon: { flexShrink: 0 },
   // `minWidth: 0` lets a long word wrap instead of pushing the close button out.
   content: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 },
