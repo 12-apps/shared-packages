@@ -22,6 +22,12 @@ const paper = (id = 'popover-content'): HTMLElement => screen.getByTestId(`${id}
 const landsAt = (x: number, y: number, id?: string): Promise<void> =>
   waitFor(() => expect(drawnAt(paper(id))).toMatchObject({ left: x, top: y }));
 
+const tapOutside = (): void => {
+  const backdrop = screen.getByTestId('popover-content-backdrop');
+  fireEvent.mouseDown(backdrop);
+  fireEvent.mouseUp(backdrop);
+};
+
 const UNDER = { vertical: 'bottom', horizontal: 'left' } as const;
 
 describe('Popover (native)', () => {
@@ -50,7 +56,7 @@ describe('Popover (native)', () => {
       render(<Popover open anchorEl={anchorAt(20, 40)} onClose={onClose}><Text>Conteúdo</Text></Popover>);
       fireEvent.click(screen.getByText('Conteúdo'));
       expect(onClose).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByTestId('popover-content-backdrop'));
+      tapOutside();
       expect(onClose).toHaveBeenCalledTimes(1);
     });
 
@@ -63,7 +69,7 @@ describe('Popover (native)', () => {
 
     it('stays when no onClose was given', () => {
       render(<Popover open anchorEl={anchorAt(20, 40)}><Text>Conteúdo</Text></Popover>);
-      fireEvent.click(screen.getByTestId('popover-content-backdrop'));
+      tapOutside();
       fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
       expect(screen.getByText('Conteúdo')).toBeTruthy();
     });

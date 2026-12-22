@@ -186,17 +186,26 @@ export function PopoverSection(): React.JSX.Element {
           Avisar
         </Button>
       </Stack>
-      <Popover
-        open={anchor !== null}
-        anchorEl={anchor}
-        onClose={() => setAnchor(null)}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
-        maxWidth={220}
-        dataTestId="popover"
-        aria-label="Estoque"
-      >
-        <Text>{NOTICE}</Text>
-      </Popover>
+      {anchor === null ? null : (
+        // Taken away on close, not only closed: nothing is left to catch a click that follows the touch.
+        <Popover
+          open
+          anchorEl={anchor}
+          onClose={() => setAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          maxWidth={220}
+          dataTestId="popover"
+          aria-label="Estoque"
+        >
+          <Text>{NOTICE}</Text>
+          <Button size="sm" onClick={() => setAnchor(null)} testID="popover-done">
+            Entendi
+          </Button>
+          <Button size="sm" variant="outline" testID="popover-details">
+            Detalhes
+          </Button>
+        </Popover>
+      )}
       <Button ref={under} variant="outline" onClick={() => setPresses((now) => now + 1)} testID="popover-under">
         {`Toques: ${presses}`}
       </Button>

@@ -143,6 +143,46 @@ test.describe('the overlays of the native build', () => {
     await expect(paper).toHaveCount(0);
   });
 
+  test('Popover opens on its content, and Tab and Shift+Tab go round it without the backdrop', async ({ page }) => {
+    await openOverlays(page, 390);
+    const done = page.getByTestId('popover-done');
+    const details = page.getByTestId('popover-details');
+    for (const open of ['mouse', 'Enter']) {
+      if (open === 'mouse') await page.getByTestId('popover-open').click();
+      else await page.getByTestId('popover-open').press('Enter');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      /* eslint-disable test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself. */
+      await expect(done).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(details).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(done).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(details).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByTestId('popover-open')).toBeFocused();
+      /* eslint-enable test-flakiness/no-focus-check */
+    }
+  });
+
+  test.describe('by touch', () => {
+    test.use({ hasTouch: true });
+
+    test('a tap outside a Popover closes it and does not press what is under the tap', async ({ page }) => {
+      await openOverlays(page, 390);
+      await page.getByTestId('popover-open').tap();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      const covered = await page.getByTestId('popover-open-notice').boundingBox();
+      await page.touchscreen.tap((covered?.x ?? 0) + (covered?.width ?? 0) / 2, (covered?.y ?? 0) + (covered?.height ?? 0) / 2);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      // A press that does go through answers, so the absence below means the first tap did not.
+      await page.getByTestId('popover-under').tap();
+      await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
+      await expect(page.getByTestId('popover-notice-paper')).toHaveCount(0);
+    });
+  });
+
   test('a nonModal Popover is no dialog and lets a tap through to the button under it', async ({ page }) => {
     await openOverlays(page, 390);
     await page.getByTestId('popover-open-notice').click();

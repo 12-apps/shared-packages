@@ -2,7 +2,7 @@
  * What the native `Popover` hands to the parts it is made of, where the drawing alone does not show it.
  * `ScrollView` is recorded because react-native-web has no keyboard for `keyboardShouldPersistTaps` to act on.
  */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +12,7 @@ import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tes
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { Button } from '../../form/Button/Button.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Portal, PortalHost } from '../../utility/Portal/index.native';
 
@@ -79,7 +80,7 @@ describe('Popover (native), what it hands to its parts', () => {
     const backdrop = screen.getByTestId('popover-content-backdrop');
     expect(backdrop.getAttribute('aria-hidden')).toBe('true');
     // eslint-disable-next-line test-flakiness/no-focus-check -- an attribute written at render, not where the focus is.
-    expect(backdrop.getAttribute('tabindex')).toBe('-1');
+    expect(backdrop.hasAttribute('tabindex')).toBe(false);
     expect(getComputedStyle(backdrop)).toMatchObject({ position: 'absolute', left: '0px', top: '0px', right: '0px', bottom: '0px' });
   });
 
@@ -253,5 +254,34 @@ describe('Popover (native), with a Portal', () => {
       <Popover open anchorEl={anchorAt(60, 200)}><PortalHost><Portal><Text>Dentro</Text></Portal></PortalHost></Popover>,
     );
     expect((await screen.findByRole('dialog')).contains(screen.getByText('Dentro'))).toBe(true);
+  });
+});
+
+describe('Popover (native), where the focus goes on react-native-web', () => {
+  it('opens on the first thing in its content that takes the focus, not on the backdrop', async () => {
+    render(<Popover open anchorEl={anchorAt(60, 200)}><Button>Entendi</Button></Popover>);
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Entendi' })));
+  });
+
+  it('opens on the dialog when its content is only text', async () => {
+    render(<Popover open anchorEl={anchorAt(60, 200)}><Text>Aviso</Text></Popover>);
+    await screen.findByRole('dialog');
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(document.body);
+      expect(document.activeElement!.contains(screen.getByTestId('popover-content-paper'))).toBe(true);
+    });
+  });
+
+  it('cancels the click a browser sends after a touch outside, which would reach what was covered', () => {
+    const onClose = vi.fn();
+    render(<Popover open anchorEl={anchorAt(60, 200)} onClose={onClose}><Text>Aviso</Text></Popover>);
+    const backdrop = screen.getByTestId('popover-content-backdrop');
+    const touch = { identifier: 1, target: backdrop, pageX: 5, pageY: 5, clientX: 5, clientY: 5 };
+    fireEvent.touchStart(backdrop, { touches: [touch], changedTouches: [touch] });
+    const end = createEvent.touchEnd(backdrop, { touches: [], changedTouches: [touch] });
+    fireEvent(backdrop, end);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(end.defaultPrevented).toBe(true);
   });
 });

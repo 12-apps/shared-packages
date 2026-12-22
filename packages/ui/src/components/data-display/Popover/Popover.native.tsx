@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, View, useWindowDimensions, type GestureResponderEvent } from 'react-native';
 
 import type { PopoverCorner } from './Popover.base';
 import { popoverPaper, spillsOver } from './Popover.look.native';
@@ -54,6 +54,11 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
 function ModalPopover(props: PartProps): React.JSX.Element {
   const { open, onClose } = props;
   const panel = usePlace(props);
+  const tapOutside = (event: GestureResponderEvent): void => {
+    // In a browser a touch is followed by a click, which would land on what the closed popover covered.
+    event.preventDefault();
+    onClose?.();
+  };
   return (
     <TopLayer
       open={open}
@@ -61,11 +66,12 @@ function ModalPopover(props: PartProps): React.JSX.Element {
       label={props['aria-label'] ?? ''}
       dataTestId={resolveTestId(props, POPOVER_TEST_ID)}
     >
-      <Pressable
+      {/* Not a `Pressable`: that always has a `tabindex`, and react-native-web's focus trap focuses even a -1. */}
+      <View
         aria-hidden
-        tabIndex={-1}
         testID={childTestId(props, 'backdrop', POPOVER_TEST_ID)}
-        onPress={onClose}
+        onStartShouldSetResponder={() => true}
+        onResponderRelease={tapOutside}
         style={StyleSheet.absoluteFill}
       />
       <Paper {...props} panel={panel} />
