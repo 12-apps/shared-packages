@@ -1,0 +1,158 @@
+import * as React from 'react';
+import { Text, View, type LayoutChangeEvent } from 'react-native';
+
+import { GridCell, type CellContext } from './ScheduleGrid.cells.native';
+import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
+import {
+  dayColumnStyle,
+  groupTitleStyle,
+  headerLabelStyle,
+  headerNoteStyle,
+  nameColumnStyle,
+  personLineStyle,
+  skeletonStyle,
+  textStyle,
+  totalColumnStyle,
+  totalTextStyle,
+  type GridLook,
+} from './ScheduleGrid.styles.native';
+import type { ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './ScheduleGrid.types';
+import { keepDatesWhole, keepRangesWhole } from './schedule-grid-text';
+import { ScheduleNameCell } from './ScheduleNameCell.native';
+import type { RowHeights } from './useRowHeights.native';
+import { renderTextChildren } from '../../../platform/text-children';
+
+/** What every line of one grid is drawn from. */
+export interface GridDraw {
+  look: GridLook;
+  columns: readonly ScheduleGridColumn[];
+  /** Present when the grid has a last column. */
+  totalLabel?: string;
+  cell: (rowId: string, day: number) => ScheduleGridCell;
+  context: CellContext;
+  heights: RowHeights;
+  testId: string;
+}
+
+/** The host's words above the names. */
+export function Corner({ children, look, testId }: { children: React.ReactNode; look: GridLook; testId: string }): React.JSX.Element {
+  const pad = look.theme.spacing(0.5);
+  return (
+    <View role="cell" testID={`${testId}-corner`} style={[nameColumnStyle(look), { paddingTop: pad, paddingRight: pad }]}>
+      {renderTextChildren(keepRangesWhole(children), headerNoteStyle(look))}
+    </View>
+  );
+}
+
+/** One day's label, its count and the host's own figure under them. */
+function ColumnHeader({ column, day, look, testId }: { column: ScheduleGridColumn; day: number; look: GridLook; testId: string }): React.JSX.Element {
+  const { theme } = look;
+  return (
+    <View role="columnheader" style={[dayColumnStyle(look), { padding: theme.spacing(0.5) }]}>
+      <Text style={headerLabelStyle(look, Boolean(column.today), Boolean(column.past))}>{keepDatesWhole(column.label)}</Text>
+      {column.sublabel ? <Text style={headerNoteStyle(look)}>{column.sublabel}</Text> : null}
+      {column.adornment ? (
+        <View testID={`${testId}-adornment-${day}`} style={{ marginTop: theme.spacing(0.5) }}>
+          {renderTextChildren(column.adornment, headerNoteStyle(look))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** The days' headers and the last column's. */
+export function HeaderDays({ look, columns, totalLabel, testId }: GridDraw): React.JSX.Element {
+  return (
+    <>
+      {columns.map((column, day) => (
+        <ColumnHeader key={`${day}-${column.label}`} column={column} day={day} look={look} testId={testId} />
+      ))}
+      {totalLabel !== undefined ? (
+        <View role="columnheader" style={[totalColumnStyle(look), { alignSelf: 'flex-end', paddingVertical: look.theme.spacing(0.5) }]}>
+          <Text style={totalTextStyle(look)}>{totalLabel}</Text>
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+const NAME_SIZES = { name: M.rowName, meta: M.rowMeta, chipsTop: 0.5 };
+
+/** The first column of a person's line; `onLayout` reports the height its words need. */
+export function NameColumn({ row, look, reach, onLayout }: {
+  row: ScheduleGridRow;
+  look: GridLook;
+  /** The height the days came to, while they scroll beside it. */
+  reach?: number;
+  onLayout?: (event: LayoutChangeEvent) => void;
+}): React.JSX.Element {
+  return (
+    <View
+      role="rowheader"
+      style={[nameColumnStyle(look), { minHeight: reach, justifyContent: 'center', paddingRight: look.theme.spacing(0.5) }]}
+    >
+      <View onLayout={onLayout}>
+        <ScheduleNameCell row={row} look={look} sizes={NAME_SIZES} />
+      </View>
+    </View>
+  );
+}
+
+/** A person's days and their total. */
+export function PersonDays({ row, draw }: { row: ScheduleGridRow; draw: GridDraw }): React.JSX.Element {
+  const { look, columns, cell, context, totalLabel } = draw;
+  return (
+    <>
+      {columns.map((column, day) => (
+        <GridCell key={`${day}-${column.label}`} row={row} day={day} column={column} cell={cell(row.id, day)} context={context} />
+      ))}
+      {totalLabel !== undefined ? (
+        <View role="cell" style={[totalColumnStyle(look), { alignSelf: 'center' }]}>
+          {row.total ? (
+            <Text numberOfLines={1} style={totalTextStyle(look)}>
+              {row.total}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+    </>
+  );
+}
+
+export function GroupTitle({ title, look }: { title: string; look: GridLook }): React.JSX.Element {
+  // The group's own label says it; a screen reader would hear the capitals twice.
+  return (
+    <Text aria-hidden style={groupTitleStyle(look)}>
+      {title}
+    </Text>
+  );
+}
+
+/** Four quiet lines while the rows load: a name and its days. */
+export function SkeletonLines({ draw, part }: { draw: GridDraw; part: 'names' | 'days' | 'both' }): React.JSX.Element {
+  const { look, columns, testId } = draw;
+  const box = skeletonStyle(look);
+  return (
+    <>
+      {Array.from({ length: M.skeletonRows }, (_, index) => (
+        <View key={index} aria-hidden testID={part === 'names' ? undefined : `${testId}-loading`} style={personLineStyle(look)}>
+          {part === 'days' ? null : <View style={[nameColumnStyle(look), box]} />}
+          {part === 'names'
+            ? null
+            : columns.map((column, day) => <View key={`${day}-${column.label}`} style={[dayColumnStyle(look), box]} />)}
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** The host's error or empty node, across the grid. */
+export function MessageRow({ children, draw }: { children: React.ReactNode; draw: GridDraw }): React.JSX.Element | null {
+  if (children === null || children === undefined || children === false) return null;
+  const { theme } = draw.look;
+  return (
+    <View role="row" testID={`${draw.testId}-message`}>
+      <View role="cell">{renderTextChildren(children, textStyle(theme, { size: M.rowName, color: theme.palette.text.primary }))}</View>
+    </View>
+  );
+}
