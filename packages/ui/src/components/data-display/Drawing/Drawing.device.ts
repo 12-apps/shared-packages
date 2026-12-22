@@ -138,6 +138,12 @@ const fraction: Rule = (value) => {
   if (!PLAIN_NUMBER.test(amount)) return undefined;
   return Number(amount) / (amount === written ? 1 : 100);
 };
+/** A browser shows the content whole for these, in any case; the view takes only `visible` of them. */
+const WHOLE = new Set(['visible', 'auto', 'inherit', 'initial', 'unset']);
+const overflow: Rule = (value, tag) => {
+  const name = String(value).toLowerCase();
+  return WHOLE.has(name) ? 'visible' : oneOf('hidden', 'scroll')(name, tag);
+};
 const dropped: Rule = () => undefined;
 
 const RULES: Record<string, Rule> = {
@@ -227,7 +233,7 @@ const RULES: Record<string, Rule> = {
   xlinkHref: text,
   id: textOnly,
   display: only('svg', oneOf('none')),
-  overflow: oneOf('visible', 'hidden', 'scroll'),
+  overflow,
   direction: oneOf('ltr', 'rtl'),
   opacity: only('svg', fraction),
   mode: only('feBlend', oneOf('normal', 'multiply', 'screen', 'darken', 'lighten')),

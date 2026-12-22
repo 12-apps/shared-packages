@@ -136,6 +136,16 @@ describe('what reaches the device', () => {
   });
 
   it.each([
+    ['<svg overflow="auto"/>', { overflow: 'visible' }],
+    ['<svg overflow="inherit"/>', { overflow: 'visible' }],
+    ['<svg style="overflow: auto"/>', { style: { overflow: 'visible' } }],
+    ['<svg style="overflow: VISIBLE"/>', { style: { overflow: 'visible' } }],
+    ['<svg overflow="Hidden"/>', { overflow: 'hidden' }],
+  ])('keeps what %s shows on the web', (element, expected) => {
+    expect(handed(element)).toStrictEqual(expected);
+  });
+
+  it.each([
     ['<svg style="opacity: .3"/>', { style: { opacity: 0.3 } }],
     ['<svg style="opacity: 50%"/>', { style: { opacity: 0.5 } }],
     ['<svg style="opacity: half"/>', { style: {} }],
