@@ -257,7 +257,7 @@ Hono fields. The package declares no table, job or setting.
 ## 12. The web half
 
 ```tsx
-const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWebVideoUpload({
+const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUpload({
   apiBase: '/api', core: videoUploads, mediaUrl: (key) => assetUrl(key),
 });
 ```
@@ -265,8 +265,8 @@ const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWebVideoUp
 - Pass the `core` of section 2: the browser then checks with the server's limits, allowlist and key prefix (`core.posterKeyOf` carries your prefix, so `mediaUrl` is all it needs).
 - Save what `onChange` gives you and pass it back as `asset` when the screen opens: a conversion still running is followed again.
 - Persist `cause` with the failed row (section 5). A host that does not store it loses only the more exact sentence.
-- Every word on the tile is yours (`labels`): the package writes only the refusal and failure sentences, in `pt-BR` and `en-US`.
-- Place `VideoUploadFailure` **below** the row of tiles; the tile is 96 by 72 and the sentence does not fit it.
+- Every word on the tile is yours (`labels`): the package writes the refusal and failure sentences and the four button words (remove, cancel, retry, close), in `pt-BR` and `en-US`.
+- Place `VideoUploadActions` **below** the row of tiles: remove, cancel, and the failure with its retry. The tile is 96 by 72, nothing but its marks sits on the picture, and the sentence does not fit it.
 - A screen that opens a menu from the tile passes `onAdd` and calls `upload.openPicker()` from the menu's item, inside the press.
 - Removing a video while it converts is allowed; the server's file is the reclaim's (section 8).
 

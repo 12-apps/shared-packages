@@ -18,7 +18,7 @@ To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 |---|---|
 | `@12-apps/video-upload` | the core: isomorphic, no I/O |
 | `@12-apps/video-upload/server` | `createApiVideoUpload(config)`, the ports it takes, and `createFfmpegTranscoder(config)` |
-| `@12-apps/video-upload/react` | `createWebVideoUpload({ apiBase, core, ... })`: the bound `useVideoUpload()`, `VideoUploadTile` and `VideoUploadFailure` (`react` and `@12-apps/ui` are its peers; no server entry imports it) |
+| `@12-apps/video-upload/react` | `createWebVideoUpload({ apiBase, core, ... })`: the bound `useVideoUpload()`, `VideoUploadTile` and `VideoUploadActions` (`react` and `@12-apps/ui` are its peers; no server entry imports it) |
 | `@12-apps/video-upload/hono` | `videoUploadRouter(config)`, the routes as a Hono router (`hono` is an optional peer) |
 | `@12-apps/video-upload/server/testing` | `createFakeTranscoder`, `FAKE_CONVERSION` and `createMemoryVideoRecords`, for a host's tests |
 | `@12-apps/video-upload/manifest` | `videoUploadManifest`, the wiring manifest |
@@ -279,7 +279,7 @@ import { createWebVideoUpload } from '@12-apps/video-upload/react';
 
 // The SAME core the server is built with: limits, allowlist and key prefix are imported, never copied.
 const core = createVideoUploadCore({ limits, keyPrefix: 'videos' });
-export const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWebVideoUpload({
+export const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUpload({
   apiBase: '/api',
   core,
   mediaUrl: (key) => `/media/${key}`, // where the poster is served; absent: a neutral ground
@@ -289,7 +289,7 @@ export const { useVideoUpload, VideoUploadTile, VideoUploadFailure } = createWeb
 `useVideoUpload({ asset, onChange })` takes the video the host holds (`{ videoKey, status?, durationSeconds?, reason?, cause? }` or `null`) and tells
 the host, through `onChange`, each time the asset is accepted, settles, fails or is removed (`null`). It gives
 `phase` (`empty`, `sending`, `converting`, `ready`, `failed`, `offline`), `progress`, `failure` (the sentence and whether a retry can help),
-`pick(file)`, `retry()`, `abort()`, `remove()`, `dismissFailure()`, `openPicker()` and `posterUrl`.
+`pick(file)`, `retry()`, `abort()`, `remove()`, `dismissFailure()`, `openPicker()`, `posterUrl` and `landRef` (the tile's own; the focus lands there after a remove or a cancel).
 
 What it does, and what it leaves out on purpose:
 
@@ -305,8 +305,10 @@ What it does, and what it leaves out on purpose:
 - **No object URLs and no browser-read duration.** The duration shown is the server's (`ready`'s `durationSeconds`); the browser's reading is only a hint and refuses nothing.
 - **Every refusal has its own sentence**, in `pt-BR` and `en-US` (`locale`), and the host may override any (`messages`).
 
-`VideoUploadTile` is 96 by 72 in every state, so a row of photo tiles never jumps. Its words (`add`, `sending`, `converting`, `failed`, `offline`, `remove`, ...) are all the host's `labels`:
-the package has no product word. Pressing the empty tile opens the file picker, or calls `onAdd` when the host opens a menu first (then it calls `upload.openPicker()` from the menu's item).
+`VideoUploadTile` is 96 by 72 in every state, so a row of photo tiles never jumps. Its words (`add`, `addHint`, `sending`, `converting`, `ready`, `failed`, `offline`) are all the host's `labels`:
+the package has no product word. Nothing but its marks sits on the picture: the "TV only" chip, the play mark and the length. There is no button on it. Pressing the empty tile opens the file picker, or calls `onAdd` when the host opens a menu first (then it calls `upload.openPicker()` from the menu's item).
 It is built only from `@12-apps/ui` components.
 
-`VideoUploadFailure` is the sentence of the refusal or failure, and the retry: place it **below** the row, since the sentence does not fit a 96 px tile.
+`VideoUploadActions` is everything that can be done to the video, as labelled buttons of at least 44 px: **Remove video** (ready or converting), **Cancel upload** (sending; it keeps a video that was there before),
+and, when it failed, the sentence of the refusal with **Try again** (only when trying again can help) and **Close**. Place it **below** the row, since the sentence does not fit a 96 px tile.
+Its four button words are the package's (`pt-BR` and `en-US`, by `locale`); pass `labels={{ remove: '...' }}` to replace any. After a remove or a cancel the focus moves to the tile, so a keyboard is not left on a button that is gone.
