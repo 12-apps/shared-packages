@@ -7,30 +7,11 @@ import Button from '@mui/material/Button/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import React, { useId } from 'react';
 
-import type { MultiSelectOption } from './ContentToolbar.types';
+import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { sxRem } from '../../../tokens/relative';
-
-/**
- * Trigger label from the current selection: `allLabel` when none/all are
- * selected, the single label when one, else "first (+N)". Uses Set iteration
- * order so the label reflects the first-clicked option.
- */
-export function buildTriggerLabel<TValue extends string>(
-  selected: ReadonlySet<TValue>,
-  options: MultiSelectOption<TValue>[],
-  allLabel: string,
-): string {
-  const size = selected.size;
-  if (size === 0 || size === options.length) return allLabel;
-  const labelMap = new Map(options.map((option) => [option.value, option.label]));
-  const firstValue = selected.values().next().value as TValue;
-  const firstLabel = labelMap.get(firstValue) ?? allLabel;
-  if (size === 1) return firstLabel;
-  return `${firstLabel} (+${size - 1})`;
-}
 
 export interface TriggerProps {
   label: string;
@@ -43,8 +24,8 @@ export interface TriggerProps {
 /** Compact `Label:` text button for a horizontal toolbar (the default layout). */
 export function InlineTrigger({ label, triggerLabel, open, onOpen, testId }: TriggerProps): React.JSX.Element {
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: sxRem(14) }}>
-      <Typography component="span" sx={{ color: 'text.secondary', fontSize: sxRem(14) }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: sxRem(MULTI_SELECT.inline.fontSize) }}>
+      <Typography component="span" sx={{ color: 'text.secondary', fontSize: sxRem(MULTI_SELECT.inline.fontSize) }}>
         {label}:
       </Typography>
       <Button
@@ -55,10 +36,10 @@ export function InlineTrigger({ label, triggerLabel, open, onOpen, testId }: Tri
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={onOpen}
-        sx={{ minWidth: 0, height: fieldHeight, px: 1, gap: 0.5, borderRadius: fieldRadiusPx, color: 'text.primary', textTransform: 'none', fontWeight: 600 }}
+        sx={{ minWidth: 0, height: fieldHeight, px: 1, gap: 0.5, borderRadius: fieldRadiusPx, color: 'text.primary', textTransform: 'none', fontWeight: MULTI_SELECT.inline.fontWeight }}
       >
         {triggerLabel}
-        <ChevronDownIcon sx={{ fontSize: sxRem(14) }} />
+        <ChevronDownIcon sx={{ fontSize: sxRem(MULTI_SELECT.inline.chevron) }} />
       </Button>
     </Box>
   );
@@ -70,7 +51,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
   const baseId = useId();
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <Typography id={`${baseId}-label`} component="label" sx={{ fontSize: sxRem(12), fontWeight: 500, color: 'text.secondary' }}>
+      <Typography id={`${baseId}-label`} component="label" sx={{ fontSize: sxRem(MULTI_SELECT.stacked.labelFontSize), fontWeight: MULTI_SELECT.stacked.labelFontWeight, color: 'text.secondary' }}>
         {label}
       </Typography>
       <Button
@@ -82,7 +63,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
         aria-expanded={open}
         aria-labelledby={`${baseId}-label ${baseId}-value`}
         onClick={onOpen}
-        endIcon={<ChevronDownIcon sx={{ fontSize: sxRem(18), color: 'text.secondary' }} />}
+        endIcon={<ChevronDownIcon sx={{ fontSize: sxRem(MULTI_SELECT.stacked.chevron), color: 'text.secondary' }} />}
         sx={{
           justifyContent: 'space-between',
           height: fieldHeight,
@@ -90,8 +71,8 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, testId }: Tr
           px: 1.5,
           color: 'text.primary',
           textTransform: 'none',
-          fontWeight: 400,
-          fontSize: sxRem(14),
+          fontWeight: MULTI_SELECT.stacked.fontWeight,
+          fontSize: sxRem(MULTI_SELECT.stacked.fontSize),
           borderColor: fieldEdge,
           bgcolor: 'background.paper',
           '&:hover': { borderColor: 'text.primary', bgcolor: 'background.paper' },
@@ -172,18 +153,18 @@ export function PillTrigger({
               '&:hover': { bgcolor: 'primary.main', color: 'primary.contrastText' },
             }}
           >
-            <CloseIcon sx={{ fontSize: sxRem(14) }} />
+            <CloseIcon sx={{ fontSize: sxRem(MULTI_SELECT.pill.clear) }} />
           </Box>
         ) : undefined
       }
-      endIcon={<ChevronDownIcon sx={{ fontSize: sxRem(16) }} />}
+      endIcon={<ChevronDownIcon sx={{ fontSize: sxRem(MULTI_SELECT.pill.chevron) }} />}
       sx={{
         borderRadius: fieldRadiusPx,
         height: fieldHeight,
         px: 1.5,
         color: 'text.primary',
-        fontWeight: 600,
-        fontSize: sxRem(13),
+        fontWeight: MULTI_SELECT.pill.fontWeight,
+        fontSize: sxRem(MULTI_SELECT.pill.fontSize),
         textTransform: 'none',
         borderColor: (theme) => (active ? theme.palette.primary.main : fieldEdge(theme)),
         bgcolor: active ? 'action.selected' : 'background.paper',
