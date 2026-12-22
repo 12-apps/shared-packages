@@ -194,6 +194,26 @@ describe('SettingsSectionChips scroll (native)', () => {
     expect(targets()).toEqual([164, 310]);
   });
 
+  describe('when rounded widths add up past the real end', () => {
+    /** The chips are 2px narrower than their rounded widths say, so the strip stops 2px short of its aim. */
+    const NARROWER = CONTENT_WIDTH - 2;
+
+    it('has arrived there, so a scroll back is the visitor’s', async () => {
+      await mount('e');
+      scrolledTo(FURTHEST - 2, NARROWER);
+      scrolledTo(FURTHEST - 120, NARROWER);
+      layout('s-chips', STRIP_WIDTH - 20);
+      expect(targets()).toEqual([FURTHEST]);
+    });
+
+    it('still centres again for a new width', async () => {
+      await mount('e');
+      scrolledTo(FURTHEST - 2, NARROWER);
+      layout('s-chips', STRIP_WIDTH - 20);
+      expect(targets()).toEqual([FURTHEST, FURTHEST + 20]);
+    });
+  });
+
   it('takes the strip back when the sections change, not when the host rebuilds the same ones', async () => {
     const { rerender } = await mount('c');
     scrolledTo(300);

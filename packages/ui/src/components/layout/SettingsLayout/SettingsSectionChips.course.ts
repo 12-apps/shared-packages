@@ -68,6 +68,10 @@ export class StripCourse {
   /** Sets off for `target`; false when the strip is already there or on its way. */
   headFor(target: number): boolean {
     if (Math.abs(target - this.aim) < SCROLL_AIM_SLACK) return false;
+    if (this.low === this.high && Math.abs(target - this.position) < SCROLL_AIM_SLACK) {
+      this.settle(target);
+      return false;
+    }
     // The old aim stays in the stretch: a report of the scroll this one replaces can still arrive.
     this.low = Math.min(this.position, this.aim, target);
     this.high = Math.max(this.position, this.aim, target);
@@ -88,18 +92,21 @@ export class StripCourse {
 
   report({ offset, furthest }: ScrollReport): void {
     this.position = offset;
-    if (offset >= this.low - OFF_COURSE && offset <= this.high + OFF_COURSE) {
-      if (Math.abs(offset - this.aim) <= OFF_COURSE) this.settle(this.aim);
+    // Widths come rounded to whole pixels, so their sum can aim past the real end: the end is then where it arrives.
+    if (Math.abs(offset - Math.min(this.aim, furthest)) <= OFF_COURSE) {
+      this.settle(this.aim, offset);
       return;
     }
+    if (offset >= this.low - OFF_COURSE && offset <= this.high + OFF_COURSE) return;
     // Content that got narrower, or a strip that got wider, pushes the strip back to its new end by itself.
     const pushedBack = offset < this.low && offset >= furthest - OFF_COURSE;
     if (!pushedBack) this.taken = true;
     this.settle(offset);
   }
 
-  private settle(offset: number): void {
-    this.aim = offset;
+  /** At rest at `offset`, which for a scroll that arrived is not quite its `aim`. */
+  private settle(aim: number, offset = aim): void {
+    this.aim = aim;
     this.low = offset;
     this.high = offset;
   }
