@@ -66,6 +66,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display multiple items in a slideshow format
 **Use Cases**: Image galleries, featured content, product showcases
 **Features**: Auto-play, navigation controls, indicators, responsive, touch swipe, Left/Right keys, "n of m" counter, start index, tap reports the item
+**Native**: yes
 **Location**: `src/components/data-display/Carousel`
 **Docs**: `src/components/data-display/Carousel/Carousel.md`
 
@@ -198,6 +199,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: High-performance image loading with lazy loading and progressive enhancement
 **Use Cases**: Image galleries, content images, product photos, user avatars, hero images
 **Features**: Lazy loading with Intersection Observer, multiple loading states (skeleton/spinner/placeholder), error fallback with retry, placeholder images, fade-in animations, object-fit control, performance optimizations
+**Native**: yes
 **Location**: `src/components/data-display/LazyImage`
 **Docs**: `src/components/data-display/LazyImage/LazyImage.md`
 
@@ -205,6 +207,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display images in full-screen overlay
 **Use Cases**: Image galleries, photo viewers, media previews
 **Features**: Zoom, navigation, thumbnails, keyboard shortcuts
+**Native**: yes: no pinch zoom, and a video is named but not played; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/data-display/Lightbox`
 **Docs**: `src/components/data-display/Lightbox/Lightbox.md`
 
@@ -999,6 +1002,7 @@ Components for site and app navigation.
 **Purpose**: Tab navigation for content sections
 **Use Cases**: Content organization, settings panels, multi-view interfaces
 **Features**: Horizontal/vertical, icons, badges, lazy loading
+**Native**: yes
 **Location**: `src/components/navigation/Tabs`
 **Docs**: `src/components/navigation/Tabs/Tabs.md`
 
