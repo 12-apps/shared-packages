@@ -22,7 +22,9 @@ import {
   SOFT_HOVER_ALPHA,
   SOFT_WARNING_LIGHT_DARKEN,
 } from './Chip.metrics';
+import { softInk } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
+import { themeContrast } from '../../../tokens/contrast';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -110,9 +112,10 @@ const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
     key ? alpha(theme.palette[key].main, SOFT_GROUND_ALPHA) : theme.palette.action.selected;
   const ink = (theme: Theme): string => {
     if (!key) return theme.palette.text.secondary;
-    if (theme.palette.mode === 'dark') return theme.palette[key].light;
+    const { main, light, dark } = theme.palette[key];
     // Warning's `dark` step is too light for its own tint (FUT-4464).
-    return key === 'warning' ? darken(theme.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN) : theme.palette[key].dark;
+    const lightModeInk = key === 'warning' ? darken(dark, SOFT_WARNING_LIGHT_DARKEN) : dark;
+    return softInk(theme.palette.mode === 'dark' ? light : lightModeInk, main, theme.palette.background, themeContrast(theme).text);
   };
   return {
     backgroundColor: ground,

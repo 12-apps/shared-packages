@@ -111,3 +111,18 @@ describe.each(['light', 'dark'] as const)('a theme that declares 7:1 for text, %
     expect(ratio(ink, theme.palette.background.paper, ground)).toBeGreaterThanOrEqual(7);
   });
 });
+
+/** The badge hangs over the pill's corner on its own opaque fill, so the label is read on that fill. */
+describe.each([3, 4.5, 7])('the floating badge and the counts under a declared %s:1', (text) => {
+  it.each(['light', 'dark'] as const)('hold it on their own ground, %s', (mode) => {
+    const theme = createUiTheme({ mode, contrast: { text } });
+    const badge = solidLook(theme.palette.danger, text);
+    expect(ratio(badge.ink, badge.ground)).toBeGreaterThanOrEqual(text);
+    for (const tone of ['neutral', 'warning', 'danger'] as const) {
+      const { ground, ink } = countLook(theme, tone);
+      for (const under of [theme.palette.background.paper, theme.palette.primary.main]) {
+        expect(ratio(ink, under, ground), tone).toBeGreaterThanOrEqual(text);
+      }
+    }
+  });
+});

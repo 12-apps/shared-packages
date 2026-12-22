@@ -8,6 +8,7 @@
  * computes its own fill, or paints `dark`, is caught; `PLAIN` is a bare MUI
  * theme with no `hover` at all.
  */
+import MuiAvatar from '@mui/material/Avatar/index.js';
 import MuiButton from '@mui/material/Button/index.js';
 import MuiChip from '@mui/material/Chip/index.js';
 import MuiFab from '@mui/material/Fab/index.js';
@@ -17,6 +18,7 @@ import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { Badge } from '../../components/data-display/Badge/Badge';
 import { Chip } from '../../components/data-display/Chip/Chip';
 import { Button } from '../../components/form/Button/Button';
 import { commandPaperStyles } from '../../components/form/Command/Command.styles';
@@ -63,6 +65,8 @@ const paintsHover = (fills: string[], hover: string): void => {
   const last = (color: string) => fills.map((fill) => fill.includes(compact(color))).lastIndexOf(true);
   expect(last(hover), `${hover} among ${fills.join(' | ')}`).toBeGreaterThanOrEqual(0);
   expect(last(ROLE.dark)).toBeLessThan(last(hover));
+  // A gradient is written whole by the component: `dark` is a stop of none, at rest either.
+  expect(fills.filter((fill) => fill.includes('gradient') && fill.includes(ROLE.dark))).toEqual([]);
 };
 
 const noop = (): void => {};
@@ -85,6 +89,8 @@ const OWN: Array<[string, () => ReactElement]> = [
   ['Toggle, gradient', () => <Toggle value="a" selected gradient>a</Toggle>],
   ['RadioGroup, buttons', () => <RadioGroup variant="buttons" options={OPTIONS} value="a" />],
   ['RadioGroup, buttons, gradient', () => <RadioGroup variant="buttons" gradient options={OPTIONS} value="a" />],
+  ['Badge, gradient', () => <Badge variant="gradient" badgeContent={3}>a</Badge>],
+  ['Badge, gradient, shimmer', () => <Badge variant="gradient" shimmer badgeContent={3}>a</Badge>],
   ['Card, gradient', () => <Card variant="gradient" interactive>a</Card>],
 ];
 
@@ -96,6 +102,10 @@ const MUI: Array<[string, () => ReactElement]> = [
   ['raw MuiFab', () => <MuiFab color="primary">a</MuiFab>],
   ['raw MuiChip, clickable', () => <MuiChip label="a" color="primary" onClick={noop} />],
   ['raw MuiChip, deletable', () => <MuiChip label="a" color="primary" onDelete={noop} />],
+  ['Chip, filled, its avatar at rest', () => <Chip label="a" color="primary" avatarSrc="a.png" />],
+  ['Chip, outlined, its avatar at rest', () => <Chip label="a" color="primary" variant="outlined" avatarSrc="a.png" />],
+  ['Chip, soft, its avatar at rest', () => <Chip label="a" color="primary" variant="soft" avatarSrc="a.png" />],
+  ['raw MuiChip, its avatar at rest', () => <MuiChip label="a" color="primary" avatar={<MuiAvatar>AB</MuiAvatar>} />],
   ['raw MuiPagination', () => <MuiPagination count={3} page={1} color="primary" />],
 ];
 
@@ -126,6 +136,12 @@ describe('under a bare MUI theme, whose roles have no `hover`', () => {
 });
 
 describe('the overrides', () => {
+  it.each(['.Mui-selected:hover', '.Mui-selected.Mui-focusVisible'])('end a selected page on `hover` in %s', (state) => {
+    const css = cssOf(held(STATED), <MuiPagination count={3} page={1} color="primary" />);
+    const own = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => rule[1]?.trim().endsWith(state));
+    expect(fillsIn(own.map((rule) => rule[2]).join(';')).at(-1)).toBe(STATED);
+  });
+
   it('emit nothing for a role whose `dark` holds', () => {
     const fine = { ...ROLE, main: '#1565c0', dark: '#0d47a1', contrastText: '#fff' };
     const ruled = (components: ThemeOptions['components']) =>
@@ -139,7 +155,8 @@ describe('the overrides', () => {
       <MuiButton key="b" variant="outlined">a</MuiButton>,
       <MuiChip key="c" label="a" variant="outlined" color="primary" onClick={noop} />,
       <MuiPagination key="p" count={2} page={1} color="primary" variant="outlined" />,
-    ].flatMap((node) => fillsIn(cssOf(held(STATED), node)));
+      // The avatar inside an outlined chip is a fill of its own: its rule is not the chip's.
+    ].flatMap((node) => fillsIn(cssOf(held(STATED), node).replace(/[^{}]*avatarColor[^{}]*\{[^}]*\}/g, '')));
     expect(fills.filter((fill) => fill.includes(STATED) && !fill.startsWith('var'))).toEqual([]);
   });
 });

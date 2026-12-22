@@ -6,6 +6,7 @@ import { COUNT_PILL, TAB_BADGE, TAB_CLOSE, TAB_LABEL_GAP } from './Tabs.metrics'
 import { closeLook, countLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const styles = StyleSheet.create({
@@ -122,9 +123,10 @@ export interface TabLabelProps {
 /** A tab's label: icon, text, count, close affordance, and the badge over its corner. */
 export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, textStyle }: TabLabelProps): React.JSX.Element {
   const theme = useUiTheme();
+  const icon = renderTextChildren(item.icon, textStyle);
   return (
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>
-      {renderTextChildren(item.icon, textStyle)}
+      {onSolid && icon ? <OnFill ink={textStyle.color as string}>{icon}</OnFill> : icon}
       <RNText style={textStyle}>{item.label}</RNText>
       {item.count !== undefined && <Count count={item.count} />}
       {item.closable === true && <CloseButton label={closeTabLabel} disabled={disabled} onSolid={onSolid} onClose={onClose} />}

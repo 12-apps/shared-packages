@@ -31,42 +31,57 @@ const variant = (matches: (props: PaintProps) => boolean, paint: (color: string 
     const color = ownerState?.color ?? props.color;
     return onHoverFill(theme, color, paint(color));
   };
-  return [{ props: matches, style }] as never;
+  return { props: matches, style };
 };
+
+/** MUI types a component's variants per component; the entries of this file share one shape. */
+const variants = (...entries: Array<ReturnType<typeof variant>>) => entries as never;
 
 const capital = (color: string | undefined): string => (color ? color.charAt(0).toUpperCase() + color.slice(1) : '');
 
 const OVERRIDES: Components<Theme> = {
   MuiButton: {
-    variants: variant(
-      ({ variant: look }) => look === 'contained',
-      () => (fill) => ({ '@media (hover: hover)': { '&:hover': { '--variant-containedBg': fill } } }),
+    variants: variants(
+      variant(
+        ({ variant: look }) => look === 'contained',
+        () => (fill) => ({ '@media (hover: hover)': { '&:hover': { '--variant-containedBg': fill } } }),
+      ),
     ),
   },
   MuiFab: {
-    variants: variant(
-      () => true,
-      () => (fill) => ({ '@media (hover: hover)': { '&:hover': { backgroundColor: fill } } }),
+    variants: variants(
+      variant(
+        () => true,
+        () => (fill) => ({ '@media (hover: hover)': { '&:hover': { backgroundColor: fill } } }),
+      ),
     ),
   },
   MuiChip: {
-    variants: variant(
-      ({ variant: look }) => look !== 'outlined',
-      (color) => (fill) => ({
-        '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': {
-          backgroundColor: fill,
-        },
-        [`& .MuiChip-avatarColor${capital(color)}`]: { backgroundColor: fill },
-      }),
+    variants: variants(
+      variant(
+        ({ variant: look }) => look !== 'outlined',
+        () => (fill) => ({
+          '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': {
+            backgroundColor: fill,
+          },
+        }),
+      ),
+      // An avatar rests on `dark` under `contrastText` in every look of the chip.
+      variant(
+        () => true,
+        (color) => (fill) => ({ [`& .MuiChip-avatarColor${capital(color)}`]: { backgroundColor: fill } }),
+      ),
     ),
   },
   MuiPaginationItem: {
-    variants: variant(
-      ({ variant: look }) => look !== 'outlined',
-      () => (fill) => ({
-        '@media (hover: hover)': { '&.Mui-selected:hover': { backgroundColor: fill } },
-        '&.Mui-selected.Mui-focusVisible': { backgroundColor: fill },
-      }),
+    variants: variants(
+      variant(
+        ({ variant: look }) => look !== 'outlined',
+        () => (fill) => ({
+          '@media (hover: hover)': { '&.Mui-selected:hover': { backgroundColor: fill } },
+          '&.Mui-selected.Mui-focusVisible': { backgroundColor: fill },
+        }),
+      ),
     ),
   },
 };

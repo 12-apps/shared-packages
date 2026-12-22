@@ -13,7 +13,7 @@ import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
-import { paintFor } from './Button.native';
+import { paintFor } from './Button.native.paint';
 
 const HAIR = { main: '#6465f1', contrastText: '#ffffff' };
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;

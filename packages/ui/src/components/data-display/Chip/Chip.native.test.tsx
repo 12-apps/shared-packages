@@ -8,6 +8,7 @@ import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metri
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, darken, hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { Text } from '../../typography/Text/Text.native';
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid`, `role` and
@@ -269,5 +270,28 @@ describe('Chip (native)', () => {
     expect(chipPaint(theme, 'soft', 'success', false).label.color).toBe(theme.palette.success.dark);
     const dark = createUiTheme({ mode: 'dark' });
     expect(chipPaint(dark, 'soft', 'warning', false).label.color).toBe(dark.palette.warning.light);
+  });
+});
+
+/** React Native has no inherited colour: the slot's `Text` wrote the page's ink on the brand (3.99:1, FUT-8028). */
+describe('what a host puts in the slot of a chip', () => {
+  const inkOf = (variant: 'filled' | 'outlined' | 'soft', slot: 'icon' | 'avatar'): string => {
+    const { unmount } = render(<Chip label="a" variant={variant} {...{ [slot]: <Text testID="slot">AB</Text> }} />);
+    const { color } = screen.getByTestId('slot').style;
+    unmount();
+    return color;
+  };
+
+  it.each(['icon', 'avatar'] as const)('the %s of a filled one writes in the fill\'s ink', (slot) => {
+    expect(inkOf('filled', slot)).toBe(paint(theme.palette.primary.contrastText));
+  });
+
+  it.each(['outlined', 'soft'] as const)('an %s one keeps the page\'s', (variant) => {
+    expect(inkOf(variant, 'avatar')).toBe(paint(theme.palette.text.primary));
+  });
+
+  it('a node that states its colour keeps it', () => {
+    render(<Chip label="a" icon={<Text testID="own" color="danger">!</Text>} />);
+    expect(screen.getByTestId('own').style.color).not.toBe(paint(theme.palette.primary.contrastText));
   });
 });

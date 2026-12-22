@@ -19,6 +19,7 @@ import {
   type ChipMuiSize,
   type ChipSizeMetrics,
 } from './Chip.metrics';
+import { softInk } from './Chip.soft-ink';
 import { alpha, darken } from '../../../tokens/color';
 import { hoverFill } from '../../../tokens/hover-fill';
 import type { UiTheme } from '../../../tokens/theme';
@@ -72,7 +73,7 @@ function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   // The ink that reads on a 14% tint: `dark` over a light page, `light` over a dark
   // one; a light-mode warning darkens `dark` further, as the web does (FUT-4464).
   const lightInk = color === 'warning' ? darken(accent.dark, SOFT_WARNING_LIGHT_DARKEN) : accent.dark;
-  const ink = theme.mode === 'dark' ? accent.light : lightInk;
+  const ink = softInk(theme.mode === 'dark' ? accent.light : lightInk, accent.main, theme.palette.background, theme.contrast.text);
   return {
     container: { backgroundColor: alpha(accent.main, SOFT_GROUND_ALPHA) },
     pressed: { backgroundColor: alpha(accent.main, SOFT_HOVER_ALPHA) },

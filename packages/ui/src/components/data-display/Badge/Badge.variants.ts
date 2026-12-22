@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 
+import { badgeGradient } from './Badge.gradient';
 import {
   BADGE_DESTRUCTIVE_FONT_WEIGHT,
   GLASS_BACKGROUND_ALPHA,
@@ -13,7 +14,7 @@ import {
   SECONDARY_BORDER_ALPHA,
 } from './Badge.metrics';
 import type { BadgePalette, BadgeSizeStyles } from './Badge.styles';
-import { absoluteInk, onMedia, sheen } from '../../../tokens/ink';
+import { absoluteInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 const BADGE_VARIANTS: Record<
@@ -46,8 +47,8 @@ const BADGE_VARIANTS: Record<
         padding: sizeStyles.padding,
         borderRadius: '50%' }),
   gradient: (theme, colorPalette, sizeStyles) => ({
-        background: `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`,
-        color: onMedia(theme),
+        background: badgeGradient(theme, colorPalette).run,
+        color: badgeGradient(theme, colorPalette).ink,
         minWidth: sizeStyles.minWidth,
         height: sizeStyles.height,
         fontSize: rem(theme, sizeStyles.step.fontSize),

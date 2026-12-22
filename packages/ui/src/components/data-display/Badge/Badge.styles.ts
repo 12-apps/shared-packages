@@ -7,6 +7,7 @@ import {
   glowPulseAnimation,
   pulseAnimation,
   shimmerAnimation } from './Badge.animations';
+import { badgeGradient } from './Badge.gradient';
 import {
   BADGE_BORDER_WIDTH,
   BADGE_CONTENT_GAP,
@@ -35,6 +36,7 @@ export type BadgePalette = {
   light?: string;
   dark?: string;
   contrastText?: string;
+  hover?: string;
 };
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 
@@ -152,7 +154,7 @@ const badgeAnimationStyles = ({
       ...(shimmer && {
         background:
           customVariant === 'gradient'
-            ? `linear-gradient(135deg, ${colorPalette.main} 0%, ${colorPalette.dark || colorPalette.main} 100%)`
+            ? badgeGradient(theme, colorPalette).run
             : colorPalette.main,
         backgroundSize: shimmer ? `${rem(theme, 1000)} 100%` : 'auto',
         position: 'relative',

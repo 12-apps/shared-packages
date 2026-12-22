@@ -21,7 +21,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import type { UiThemeOptions } from '../../../tokens/theme';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
-import { paintFor } from './Button.native';
+import { paintFor } from './Button.native.paint';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger'] as const;

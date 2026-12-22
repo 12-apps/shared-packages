@@ -44,7 +44,7 @@ function variantPaint(
   switch (variant) {
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.
-      return { ...filled(accent.main, '#fff'), uppercase: true };
+      return { ...filled(accent.main, accent.contrastText || '#fff'), uppercase: true };
     case 'glass':
       return {
         box: {

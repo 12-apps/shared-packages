@@ -12,7 +12,7 @@ import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
-import { paintFor } from './Button.native';
+import { paintFor } from './Button.native.paint';
 
 const HOST = { main: '#d9867a', dark: '#9b5f56', light: '#e8aaa1', contrastText: '#140c0b' };
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -72,5 +72,29 @@ describe.each(['light', 'dark'] as const)('pressed native Button under a theme t
         expect(exactSeen(label, String(fill)), variant).toBeGreaterThanOrEqual(7);
       }
     }
+  });
+});
+
+/** The wash under a pressed outline, ghost or text button eats into the ratio its label had at rest. */
+describe.each(['light', 'dark'] as const)('the label over the pressed wash, %s', (mode) => {
+  it.each([3, 4.5, 7])('holds contrast.text %s on the page and on the paper, for outline, ghost and text', (text) => {
+    const theme = createUiTheme({ mode, contrast: { text } });
+    for (const color of COLORS) {
+      const palette = buttonPalette(theme, color);
+      for (const variant of ['outline', 'ghost', 'text'] as const) {
+        const { label, pressed, pressedInk } = paintFor(theme, variant, color, palette, false);
+        const ink = pressedInk ?? String((label as { color: string }).color);
+        for (const ground of [theme.palette.background.default, theme.palette.background.paper]) {
+          const wash = variant === 'outline' && color === 'neutral' ? theme.palette.text.primary : palette.main;
+          expect(pressed.backgroundColor).toBeDefined();
+          expect(exactSeen(ink, blend(ground, wash, 0.1)), `${color} ${variant}`).toBeGreaterThanOrEqual(text - 0.01);
+        }
+      }
+    }
+  });
+
+  it('keeps the resting ink where it already holds, so the label does not change colour for nothing', () => {
+    const { label, pressedInk } = paintFor(createUiTheme({ mode }), 'ghost', 'primary', createUiTheme({ mode }).palette.primary, false);
+    expect(pressedInk).toBe((label as { color: string }).color);
   });
 });

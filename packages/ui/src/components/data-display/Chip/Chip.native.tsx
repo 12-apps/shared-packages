@@ -29,6 +29,7 @@ import type { ChipProps, ChipVariant } from './Chip.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
+import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 interface SlotArgs {
@@ -140,14 +141,16 @@ function ChipBody({
   idFor,
 }: ChipBodyProps): React.JSX.Element {
   const theme = useUiTheme();
+  const onFill = (node: React.ReactNode): React.ReactNode =>
+    node && variant === 'filled' ? <OnFill ink={paint.label.color as string}>{node}</OnFill> : node;
   return (
     <>
       <LeadingSlot
         metrics={metrics}
         variant={variant}
-        avatar={avatar}
+        avatar={onFill(avatar)}
         avatarSrc={avatarSrc}
-        icon={icon}
+        icon={onFill(icon)}
         testID={idFor('icon')}
       />
       <RNText
