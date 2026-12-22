@@ -44,6 +44,8 @@ const last = (key: string, value: unknown): Props => {
   if (!found) throw new Error(`nothing drawn with ${key}=${String(value)}`);
   return found;
 };
+/** The view that fills the window and gives way to the keyboard: the one that measures itself. */
+const overlay = (): Props => recorded.filter((props) => props.kind === 'View' && props.onLayout).at(-1) as Props;
 /** A recorded style, flattened; a pressable's is asked for the given press. */
 const styleOf = (testID: string, pressed = false): ViewStyle => {
   const { style } = last('testID', testID);
@@ -81,7 +83,7 @@ const element = (props: Partial<PickerSheetProps> = {}, theme = light) => (
 const show = (props?: Partial<PickerSheetProps>, theme = light) => render(element(props, theme));
 
 const field = (): HTMLInputElement => screen.getByRole('combobox');
-const type = (value: string): boolean => fireEvent.change(field(), { target: { value } });
+const search = (value: string): boolean => fireEvent.change(field(), { target: { value } });
 const rows = (): (string | null)[] => screen.queryAllByRole('option').map((row) => row.getAttribute('data-testid'));
 
 /** react-native-web reads the window from the root element, on a resize. */
@@ -136,7 +138,7 @@ describe('PickerSheet on React Native: the surface', () => {
 
   it('draws nothing while closed', () => {
     show({ open: false });
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('dialog')).toHaveLength(0);
   });
 
   it('fades unless told not to', () => {
@@ -165,7 +167,6 @@ describe('PickerSheet on React Native: the surface', () => {
 
   it('ends where the soft keyboard starts, and comes back down when it goes', () => {
     show();
-    const overlay = () => recorded.filter((props) => props.kind === 'View' && props.onLayout).at(-1) as Props;
     const padding = () => StyleSheet.flatten(overlay().style as StyleProp<ViewStyle>).paddingBottom ?? 0;
     act(() => (overlay().onLayout as (e: unknown) => void)({ nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 800 } } }));
     expect(padding()).toBe(0);
@@ -184,6 +185,7 @@ describe('PickerSheet on React Native: the search', () => {
     expect(field()).toHaveAttribute('aria-expanded', 'true');
     expect(field()).toHaveAttribute('aria-controls', screen.getByRole('listbox').id);
     expect(field()).not.toHaveAttribute('aria-activedescendant');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the subject is the focus the open leaves alone
     expect(field()).not.toHaveFocus();
     expect(last('kind', 'TextInput').autoFocus).toBeUndefined();
   });
@@ -192,16 +194,16 @@ describe('PickerSheet on React Native: the search', () => {
     show();
     expect(rows()).toEqual(['p-item-drinks', 'p-item-juices', 'p-item-none', 'p-item-acai']);
     expect(styleOf('p-item-acai')).toMatchObject({ paddingLeft: 56 });
-    type('acai');
+    search('acai');
     expect(rows()).toEqual(['p-item-acai']);
     expect(styleOf('p-item-acai')).toMatchObject({ paddingLeft: 10 });
-    type('n');
+    search('n');
     expect(rows()).toEqual([]);
   });
 
   it('forgets the query when it opens again', () => {
     const { rerender } = show();
-    type('suc');
+    search('suc');
     rerender(element({ open: false }));
     rerender(element());
     expect(field()).toHaveValue('');
@@ -213,7 +215,7 @@ describe('PickerSheet on React Native: the search', () => {
     show({ onPick });
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onPick).not.toHaveBeenCalled();
-    type('suc');
+    search('suc');
     fireEvent.keyDown(field(), { key: 'Enter' });
     expect(onPick).toHaveBeenCalledExactlyOnceWith('juices');
     expect(last('kind', 'TextInput')).toMatchObject({ blurOnSubmit: false, returnKeyType: 'search', autoCorrect: false });
@@ -222,9 +224,9 @@ describe('PickerSheet on React Native: the search', () => {
   it('walks the rows with the arrows, keeping the caret still, and draws the cursor only then', () => {
     const onPick = vi.fn();
     show({ onPick });
-    type('a');
+    search('a');
     expect(styleOf('p-item-drinks').boxShadow).toBeUndefined();
-    type('');
+    search('');
     expect(fireEvent.keyDown(field(), { key: 'ArrowUp' })).toBe(false);
     expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-acai').id);
     expect(styleOf('p-item-acai').boxShadow).toEqual([expect.objectContaining({ inset: true })]);
@@ -238,7 +240,7 @@ describe('PickerSheet on React Native: the search', () => {
     const lay = (testID: string, y: number, height: number) =>
       (last('testID', testID).onLayout as (e: unknown) => void)({ nativeEvent: { layout: { x: 0, y, width: 300, height } } });
     lay('p-list', 0, 100);
-    items.forEach((item, index) => lay(`p-item-${item.id}`, index * 50, 48));
+    rows().forEach((row, index) => lay(String(row), index * 50, 48));
     fireEvent.keyDown(field(), { key: 'ArrowDown' });
     expect(scrollTo).not.toHaveBeenCalled();
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
@@ -250,7 +252,7 @@ describe('PickerSheet on React Native: the search', () => {
 
   it('shows its focus with the accent, and no ring of the browser', () => {
     show();
-    fireEvent.focus(field());
+    act(() => (last('kind', 'TextInput').onFocus as (e: unknown) => void)({ nativeEvent: {} }));
     expect(StyleSheet.flatten(last('kind', 'TextInput').style as StyleProp<ViewStyle>)).toMatchObject({
       borderColor: light.palette.primary.main,
       outlineStyle: 'solid',
@@ -274,7 +276,7 @@ describe('PickerSheet on React Native: the list', () => {
     show();
     expect(screen.getByRole('option', { selected: true })).toBe(screen.getByTestId('p-item-juices'));
     expect(screen.getByTestId('p-check-juices')).toBeInTheDocument();
-    expect(screen.queryByTestId('p-check-drinks')).not.toBeInTheDocument();
+    expect(screen.queryAllByTestId('p-check-drinks')).toHaveLength(0);
     expect(styleOf('p-item-juices', true).backgroundColor).toBe(styleOf('p-item-juices').backgroundColor);
   });
 
@@ -290,10 +292,10 @@ describe('PickerSheet on React Native: the list', () => {
   it('offers to create what no label names, last, and hands the trimmed query over', () => {
     const onCreate = vi.fn();
     show({ onCreate, createLabel: (query) => `Criar "${query}"`, createMeta: () => 'Abre o cadastro' });
-    expect(screen.queryByTestId('p-create')).not.toBeInTheDocument();
-    type('sucos');
+    expect(screen.queryAllByTestId('p-create')).toHaveLength(0);
+    search('sucos');
     expect(rows()).toEqual(['p-item-juices']);
-    type(' suco ');
+    search(' suco ');
     expect(rows()).toEqual(['p-item-juices', 'p-create']);
     expect(screen.getByTestId('p-create')).toHaveTextContent('Criar "suco"');
     expect(screen.getByTestId('p-create-meta')).toHaveTextContent('Abre o cadastro');
@@ -303,13 +305,13 @@ describe('PickerSheet on React Native: the list', () => {
 
   it('says so when nothing matches, and draws nothing when the caller has no words for it', () => {
     const { rerender } = show({ emptyText: (query) => `Nada para "${query}"` });
-    type('zzz');
+    search('zzz');
     expect(screen.getByRole('status')).toHaveTextContent('Nada para "zzz"');
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     expect(field()).toHaveAttribute('aria-expanded', 'false');
     expect(field()).not.toHaveAttribute('aria-controls');
     rerender(element());
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryAllByRole('status')).toHaveLength(0);
   });
 
   it('speaks the empty text on iOS, which has no live region', () => {
@@ -319,7 +321,7 @@ describe('PickerSheet on React Native: the list', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     show({ emptyText: (query) => `Nada para "${query}"` });
     expect(announce).not.toHaveBeenCalled();
-    type('zzz');
+    search('zzz');
     expect(announce).toHaveBeenCalledExactlyOnceWith('Nada para "zzz"', { queue: true });
   });
 

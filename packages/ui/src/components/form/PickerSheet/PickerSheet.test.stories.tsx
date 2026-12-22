@@ -56,6 +56,7 @@ const rows = (): (string | null)[] => page.getAllByRole('option').map((row) => r
 export const SearchAndPick: Story = {
   play: async ({ args }) => {
     await waitFor(() => expect(page.getByRole('dialog', { name: 'Categoria' })).toBeVisible());
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the subject is the focus the open leaves alone
     await expect(search()).not.toHaveFocus();
     await userEvent.type(search(), 'acai');
     await waitFor(() => expect(rows()).toEqual(['picker-item-acai']));
@@ -106,7 +107,7 @@ export const NothingFound: Story = {
     await waitFor(() => expect(page.getByRole('dialog', { name: 'Categoria' })).toBeVisible());
     await userEvent.type(search(), 'zzz');
     await waitFor(() => expect(page.getByRole('status')).toHaveTextContent('Nenhuma categoria para "zzz"'));
-    await expect(page.queryByRole('listbox')).not.toBeInTheDocument();
+    await waitFor(() => expect(page.queryByRole('listbox')).not.toBeInTheDocument());
     await expect(search()).toHaveAttribute('aria-expanded', 'false');
   },
 };
@@ -117,9 +118,11 @@ export const LongList: Story = {
   play: async () => {
     await waitFor(() => expect(page.getByRole('dialog', { name: 'Categoria' })).toBeVisible());
     const list = page.getByRole('listbox');
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is scrolling itself: 25 rows outgrow the capped sheet
     await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
     // The surface moves in on the web: read it once it has stopped.
     await waitFor(() =>
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever window there is
       expect(page.getByTestId('picker-foot').getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight),
     );
   },
