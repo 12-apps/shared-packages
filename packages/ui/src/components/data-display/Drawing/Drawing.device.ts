@@ -275,11 +275,19 @@ function check(attributes: Record<string, unknown>, tag: string): void {
   }
 }
 
-/** The parsed document with nothing left in it that throws on a device. */
-export function deviceSafe(node: XmlAST): XmlAST {
+function walk(node: XmlAST): void {
   check(node.props, node.tag);
   for (const child of node.children) {
-    if (typeof child !== 'string') deviceSafe(child);
+    if (typeof child !== 'string') walk(child);
   }
-  return node;
+}
+
+/** The parsed document with nothing left in it that throws on a device. */
+export function deviceSafe(root: XmlAST): XmlAST {
+  walk(root);
+  // The root is clipped to its box, as the web's image is, whatever it says.
+  const { style = {} } = root.props as { style?: Record<string, unknown> };
+  delete root.props.overflow;
+  delete style.overflow;
+  return root;
 }

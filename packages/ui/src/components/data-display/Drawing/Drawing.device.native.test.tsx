@@ -153,6 +153,12 @@ describe('what reaches the device', () => {
     expect(handed(element)).toStrictEqual(expected);
   });
 
+  it.each(['overflow="visible"', 'style="overflow: visible"'])('keeps the root in its box, whatever %s says', (attribute) => {
+    const root = parse(`<svg ${attribute}/>`, deviceSafe);
+    expect(root?.props).not.toHaveProperty('overflow');
+    expect(root?.props).not.toHaveProperty('style.overflow');
+  });
+
   it('reads a line break written as a reference as the space it is', () => {
     expect(handed('<path d="M0 0&#10;&#x9;L1 1"/>')).toStrictEqual({ d: 'M0 0  L1 1' });
     expect(handed('<polygon points="0,0&#10;1,1"/>')).toStrictEqual({ points: '0 0 1 1' });
