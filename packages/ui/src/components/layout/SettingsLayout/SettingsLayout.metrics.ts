@@ -1,6 +1,6 @@
 /**
- * The numbers both renderers of the settings marker, its word and the section
- * chips draw with, in design px unless a name says otherwise.
+ * The numbers both renderers of the settings area draw with, in design px
+ * unless a name says otherwise.
  */
 
 /** Minimum touch target, in px. Held down to 320px-wide phones, deliberately. */
@@ -50,3 +50,44 @@ export const SCROLL_LANDED_SLACK = 1;
  * them, and judging a glide in mid-flight would take it for the visitor's.
  */
 export const SCROLL_QUIET_MS = 250;
+
+/** The gaps between the rail and the panel, in spacing units: stacked, ruled off, and beside a card. */
+export const SHELL = { gap: 1.5, wideGap: 3, wideCardGap: 4 } as const;
+/** The rail's own column, ruled off or drawn as a card, in px. */
+export const RAIL = {
+  width: 300,
+  paddingEnd: 16,
+  cardWidth: 200,
+  cardRadius: 14,
+  cardPaddingX: 12,
+  cardPaddingY: 16,
+} as const;
+/** The `switcher`'s disclosure: spacing units, and its radius in steps of the theme's shape. */
+export const TOGGLE = { gap: 1, paddingX: 1.5, paddingY: 1, radius: 1.5, weight: 600 } as const;
+/** A rail row: gap, margin and radius as in `TOGGLE`; the card's denser row in px. */
+export const ROW = {
+  gap: 1.5,
+  marginBottom: 0.25,
+  radius: 1.5,
+  weight: 500,
+  activeWeight: 600,
+  focusWidth: 2,
+  cardMinHeight: 36,
+  cardPaddingY: 6,
+} as const;
+/** How much of `primary.main` the open section's row carries at rest; `SELECTED_ROW_OPACITY` is under a pointer. */
+export const ACTIVE_ROW_OPACITY = 0.12;
+/** A group's header and list, in spacing units; the tracking in em. */
+export const GROUP = { paddingX: 1, marginBottom: 2, listGap: 0.5, columnGap: 1, weight: 600, trackingEm: 0.06 } as const;
+/** The compact header over an open section: spacing units, and px for its type. */
+export const SECTION_HEADER = {
+  gap: 1.5,
+  padding: 1.5,
+  marginBottom: 1,
+  radius: 1,
+  backRadius: 2,
+  title: { fontSize: 16, weight: 600, lineHeight: 1.3 },
+  description: { fontSize: 13, lineHeight: 1.35 },
+} as const;
+/** The plain way back: spacing units, and px for its type. */
+export const BACK_LINK = { gap: 0.5, paddingEnd: 1, fontSize: 14 } as const;

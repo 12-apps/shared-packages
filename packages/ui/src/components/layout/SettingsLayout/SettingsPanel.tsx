@@ -5,6 +5,7 @@ import type { CSSObject, Theme } from "@mui/material/styles/index.js";
 import Box from "@mui/material/Box/index.js";
 import React from "react";
 
+import { BACK_LINK } from "./SettingsLayout.metrics";
 import {
   atLeastRail,
   displayAcrossRail,
@@ -65,13 +66,13 @@ function BackLink({
       sx={(theme) => ({
         ...displayAcrossRail(theme, breakpoint, "inline-flex", "none"),
         alignItems: "center",
-        gap: 0.5,
+        gap: BACK_LINK.gap,
         minHeight: rem(theme, TOUCH_TARGET),
-        pr: 1,
+        pr: BACK_LINK.paddingEnd,
         textDecoration: "none",
         color: "text.secondary",
         font: "inherit",
-        fontSize: rem(theme, 14),
+        fontSize: rem(theme, BACK_LINK.fontSize),
       })}
     >
       <ChevronLeftIcon fontSize="small" />
