@@ -28,6 +28,7 @@ import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { filledPair, tintOf } from '../../../tokens/hover-fill';
 import { shadowInk } from '../../../tokens/ink';
+import { opaqueRole } from '../../../tokens/palette-role';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
 /**
@@ -156,15 +157,19 @@ const accentedStates = (
 
 /**
  * `filled`: MUI's own chip, except where its ink misses the theme's `contrast.text` on
- * the fill ({@link filledPair}). A plain letter as the avatar takes the fill's ink, where
+ * the fill ({@link filledPair}). A see-through brand is painted as it shows on the paper
+ * ({@link opaqueRole}): in a dark bubble its ink read 2.33 where white read 9.01. A plain letter as the avatar takes the fill's ink, where
  * MUI's grey read under 3; only primary and secondary give the avatar a ground of its own.
  */
 const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme): object => {
   const key = paletteKey(color);
   if (!key) return {};
-  const { ink, hover } = filledPair(theme.palette[key], themeContrast(theme).text);
+  const { text } = themeContrast(theme);
+  const role = opaqueRole({ palette: theme.palette, contrast: { text } }, theme.palette[key]);
+  const { ink, hover } = filledPair(role, text);
   const ownGround = key === 'primary' || key === 'secondary';
   return {
+    ...(role.main !== theme.palette[key].main && { backgroundColor: role.main }),
     ...(!ownGround && { '& .MuiChip-avatar:not(.MuiAvatar-root)': { color: ink } }),
     ...(ink !== theme.palette[key].contrastText && {
       color: ink,
