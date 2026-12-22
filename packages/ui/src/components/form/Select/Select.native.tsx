@@ -226,7 +226,7 @@ function SelectPulse({
 export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   const {
     variant, options, label, helperText, fullWidth, size, placeholder, error, glow, pulse,
-    disabled, value, defaultValue, onChange, onOpen, onClose, inputRef, style, ...others
+    disabled, value, defaultValue, onChange, onOpen, onClose, inputRef, style, wrapOptions: _wrapOptions, ...others
   } = resolveSelectProps(rawProps);
 
   const theme = useUiTheme();
