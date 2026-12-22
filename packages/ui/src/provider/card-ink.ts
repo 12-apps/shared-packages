@@ -26,6 +26,10 @@ export function useCardInkOn({ bg, tint }: { bg?: string; tint?: unknown }): str
   return bg === undefined || tint !== undefined || SEE_THROUGH.has(bg) ? ink : null;
 }
 
+/** What a tooltip's bubble holds, on the ink that bubble states. A string stays bare: MUI names the trigger after it. */
+export const onBubble = (content: React.ReactNode, ink: string | null): React.ReactNode =>
+  content && typeof content === 'object' ? React.createElement(CardInkContext.Provider, { value: ink }, content) : content;
+
 /** `node` on a ground of its own (a paper, a dialog) inside a card: its ink is the page's again. */
 export const offCard = (node: React.ReactNode): React.JSX.Element =>
   React.createElement(CardInkContext.Provider, { value: null }, node);

@@ -111,6 +111,10 @@ export const absoluteInk = (theme: Theme): { black: string; white: string } => (
   white: theme.palette.common.white,
 });
 
+/** The ink a tooltip's dark bubble states for the buttons and words in it; `null` on a light or see-through one. */
+export const bubbleInk = (theme: Theme, variant?: string): string | null =>
+  variant === 'default' || variant === 'dark' ? absoluteInk(theme).white : null;
+
 /** The absolute that CONTRASTS with the mode's page: black in light mode, white in dark. */
 export const modeInk = (theme: Theme): string =>
   theme.palette.mode === 'dark' ? theme.palette.common.white : theme.palette.common.black;

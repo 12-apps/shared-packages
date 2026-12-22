@@ -12,6 +12,7 @@ import React from 'react';
 
 import { SettingsRailGroup, type RailShape } from './SettingsLayout.items';
 import { atLeastRail, displayAcrossRail, railCardWidth, railWidth, TOUCH_TARGET } from './SettingsLayout.styles';
+import { offCard } from '../../../provider/card-ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type {
   SettingsEmptySearchAction,
@@ -290,7 +291,7 @@ export function SettingsRail({
   // offers what the wide one offers" true by construction instead of by review.
   const hiddenWhileInSection = variant === 'drilldown' && !atIndex;
 
-  return (
+  const rail = (
     <Box
       component="nav"
       aria-label={ariaLabel}
@@ -348,4 +349,5 @@ export function SettingsRail({
       />
     </Box>
   );
+  return railVariant === 'card' ? offCard(rail) : rail;
 }

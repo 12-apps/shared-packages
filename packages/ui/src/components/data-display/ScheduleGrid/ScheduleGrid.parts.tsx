@@ -35,6 +35,7 @@ import type {
   ScheduleGridRow,
 } from './ScheduleGrid.types';
 import { ScheduleNameCell } from './ScheduleNameCell';
+import { offCard } from '../../../provider/card-ink';
 import type { GridDrag, GridDragApi } from './useGridDrag';
 
 /** What the grid lets a cell do, resolved once per render. */
@@ -242,7 +243,7 @@ export function GridCell(props: CellProps): React.JSX.Element {
 /** The first column: the person, as both views draw it. */
 function NameCell({ row }: { row: ScheduleGridRow }): React.JSX.Element {
   const sizes = { name: SCHEDULE_GRID_METRICS.rowName, meta: SCHEDULE_GRID_METRICS.rowMeta, chipsTop: 0.5 };
-  return <ScheduleNameCell row={row} role="rowheader" sx={nameCellSx} sizes={sizes} />;
+  return offCard(<ScheduleNameCell row={row} role="rowheader" sx={nameCellSx} sizes={sizes} />);
 }
 
 interface HeaderProps {
@@ -268,7 +269,7 @@ function keepDatesWhole(label: string): string {
 }
 
 export function GridHeader({ columns, totalLabel, corner, rowSx, testId }: HeaderProps): React.JSX.Element {
-  return (
+  return offCard(
     <Box role="row" sx={[rowSx, headerRowSx]} data-testid={`${testId}-header`}>
       {/* Above the names: a cell of the header row, with nothing to head but the host's corner words. */}
       <Box component="span" role="cell" data-sg-corner="" sx={cornerSx} data-testid={`${testId}-corner`}>

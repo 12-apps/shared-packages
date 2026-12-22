@@ -1,5 +1,5 @@
 import MuiTooltip from "@mui/material/Tooltip/index.js";
-import type { CSSObject, Theme } from "@mui/material/styles/index.js";
+import { useTheme, type CSSObject, type Theme } from "@mui/material/styles/index.js";
 import React from "react";
 
 import {
@@ -15,6 +15,8 @@ import {
   variantStyles,
 } from "./InteractiveTooltip.styles";
 import type { InteractiveTooltipProps } from "./InteractiveTooltip.types";
+import { CARD_INK_VAR, onBubble } from "../../../provider/card-ink";
+import { bubbleInk } from "../../../tokens/ink";
 
 /**
  * The bubble's own look, applied to the BUBBLE (FUT-3093) — see `Tooltip`'s
@@ -40,6 +42,7 @@ const bubbleSx =
       position: "relative",
       maxWidth: tooltipCap(maxWidth)(theme),
       ...variantStyles(theme, variant),
+      [CARD_INK_VAR]: bubbleInk(theme, variant) ?? "initial",
       ...emphasisStyles(theme, glow, pulse),
     };
   };
@@ -76,7 +79,7 @@ export const InteractiveTooltip = React.forwardRef<
   const hover = useHoverOpen(isPinned, onOpen, onClose);
 
   // Determine which content to show
-  const tooltipContent = isPinned ? pinnedContent : hoverContent;
+  const tooltipContent = onBubble(isPinned ? pinnedContent : hoverContent, bubbleInk(useTheme(), variant));
 
   // Child with click handler and ref
   const childElement = children as React.ReactElement<{

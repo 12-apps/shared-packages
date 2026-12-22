@@ -16,9 +16,15 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn, isTranslucent } from '../../../tokens/hold-contrast';
 import { themeHoverFill } from '../../../tokens/scales';
 import { createUiTheme } from '../../../tokens/theme';
-import { PT_BR_SETTING_CARD_COPY, PT_BR_SETTING_SWITCH_COPY } from '../../../pt-BR';
+import { PT_BR_DATA_GRID_COPY, PT_BR_DATA_VIEWS_COPY, PT_BR_SETTING_CARD_COPY, PT_BR_SETTING_SWITCH_COPY } from '../../../pt-BR';
 import { Popover } from '../../data-display/Popover/Popover';
+import { DataGrid } from '../../data-display/DataGrid/DataGrid';
+import { DataViewsCopyProvider } from '../../data-display/DataViews/data-views-copy-context';
+import { GridToolbar } from '../../data-display/DataViews/data-views-toolbar';
+import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip';
+import { ScheduleGrid } from '../../data-display/ScheduleGrid/ScheduleGrid';
 import { Table } from '../../data-display/Table/Table';
+import { Tooltip } from '../../data-display/Tooltip/Tooltip';
 import { Text } from '../../typography/Text/Text';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Card } from '../../layout/Card/Card';
@@ -27,6 +33,10 @@ import { Panel } from '../../layout/Panel/Panel';
 import { SettingCard } from '../../layout/SettingCard/SettingCard';
 import { SettingGroup } from '../../layout/SettingCard/SettingGroup';
 import { SettingToggle } from '../../layout/SettingCard/SettingToggle';
+import { SettingsLayout } from '../../layout/SettingsLayout/SettingsLayout';
+import { Sidebar } from '../../layout/Sidebar/Sidebar';
+import { AppHeader } from '../../navigation/AppHeader/AppHeader';
+import { Menubar } from '../Menubar/Menubar';
 
 const SEEDS = ['rgba(21, 101, 192, 0.6)', 'rgba(233, 30, 99, 0.6)', 'rgba(14, 159, 110, 0.4)'];
 const CASES = SEEDS.flatMap((seed) =>
@@ -128,6 +138,20 @@ const SURFACES: Record<string, (content: React.ReactElement) => React.ReactEleme
   SettingGroup: (content) => <SettingGroup title="Entrega" checked onChange={() => undefined} copy={PT_BR_SETTING_SWITCH_COPY} inactiveHint="Ative">{content}</SettingGroup>,
   SettingToggle: (content) => <SettingToggle title="Entrega" checked onChange={() => undefined} copy={PT_BR_SETTING_SWITCH_COPY} titleAction={content} />,
   Table: (content) => <Table emptyText="Vazio"><tbody><tr><td>{content}</td></tr></tbody></Table>,
+  'DataGrid header': (content) => <DataGrid copy={PT_BR_DATA_GRID_COPY} emptyText="Vazio" rows={[{ nome: 'Ana' }]} columns={[{ id: 'nome', header: content }]} />,
+  'pinned DataViews toolbar': (content) => (
+    <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+      <GridToolbar {...({ sticky: true, testIdPrefix: 'lista', selectedRows: [{}], selectionExtra: content } as unknown as React.ComponentProps<typeof GridToolbar>)} />
+    </DataViewsCopyProvider>
+  ),
+  'ScheduleGrid corner': (content) => <ScheduleGrid columns={[]} groups={[]} cell={() => ({ blocks: [] })} corner={content} />,
+  'ScheduleGrid name': (content) => (
+    <ScheduleGrid columns={[]} groups={[{ title: 'Sala', rows: [{ id: 'ana', label: 'Ana', chips: content }] }]} cell={() => ({ blocks: [] })} />
+  ),
+  Sidebar: (content) => <Sidebar>{content}</Sidebar>,
+  AppHeader: (content) => <AppHeader actions={content} />,
+  'vertical Menubar': (content) => <Menubar ariaLabel="Menu" orientation="vertical" items={[]} endContent={content} />,
+  'SettingsLayout card rail': (content) => <SettingsLayout railVariant="card" navVariant="drilldown" title={content} groups={[]}>{null}</SettingsLayout>,
 };
 
 describe('a see-through Button on a paper written inside a gradient Card', () => {
@@ -163,4 +187,29 @@ it.each(['light', 'dark'] as const)('an uncoloured Text in a plain cell of a Tab
   const word = screen.getByTestId('word');
   expect(ink(word)).toBe('inherit');
   expect(ink(word.closest('td'))).toBe(ink(screen.getByTestId('page')));
+});
+
+/** The dark bubbles, each open on `content`. */
+const BUBBLES: Record<string, (content: React.ReactElement) => React.ReactElement> = {
+  Tooltip: (content) => <Tooltip open dataTestId="tip" title={content}><span>i</span></Tooltip>,
+  InteractiveTooltip: (content) => <InteractiveTooltip open dataTestId="tip" hoverContent={content} pinnedContent={content}><span>i</span></InteractiveTooltip>,
+};
+
+describe.each(Object.keys(BUBBLES))('a see-through Button in a %s', (bubbleName) => {
+  const cases = (['light', 'dark'] as const).flatMap((mode) =>
+    (['page', 'gradient Card'] as const).flatMap((place) => (['outline', 'ghost', 'text', 'glass'] as const).map((variant) => ({ mode, place, variant }))),
+  );
+
+  // The brand on the dark bubble: `ghost` and `text` 2.09:1 on main, light.
+  it.each(cases)('$variant reads on the bubble, from a $place, $mode', ({ mode, place, variant }) => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+    const tip = BUBBLES[bubbleName]?.(<Button variant={variant} data-testid="in-tip">Abrir</Button>);
+    render(<ThemeProvider theme={theme}>{place === 'page' ? tip : <Card variant="gradient">{tip}</Card>}</ThemeProvider>);
+    const button = screen.getByTestId('in-tip');
+    const bubble = getComputedStyle(screen.getByTestId('tip-content'));
+    for (const state of ['', ':hover'] as const) {
+      const ink = painted(button, lastOf(declared(button, state), 'color'));
+      expect(exactSeen(ink, bubble.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });

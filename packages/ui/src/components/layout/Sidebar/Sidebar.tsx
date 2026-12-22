@@ -9,6 +9,7 @@ import type {
   SidebarHeaderProps,
   SidebarProps,
 } from './Sidebar.types';
+import { offCard } from '../../../provider/card-ink';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -87,7 +88,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         ...getVariantStyles(),
       }}
     >
-      {children}
+      {['floating', 'glass', 'collapsible'].includes(variant) ? children : offCard(children)}
     </Box>
   );
 };
