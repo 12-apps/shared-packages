@@ -1,13 +1,42 @@
+import { Popover } from '@12-apps/ui/data-display/Popover';
 import { Dialog, DialogActions, DialogContent, DialogHeader } from '@12-apps/ui/feedback/Dialog';
 import { InlineConfirm } from '@12-apps/ui/feedback/InlineConfirm';
 import { Button } from '@12-apps/ui/form/Button';
 import { Drawer, DrawerContent } from '@12-apps/ui/layout/Drawer';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
+import { DropdownMenu } from '@12-apps/ui/navigation/DropdownMenu';
 import * as React from 'react';
-import { Pressable, TextInput } from 'react-native';
+import { Pressable, TextInput, type View } from 'react-native';
 
 import { Section } from './Section';
+
+/** What a drawer's own buttons open over it, each beside the button that opened it. */
+function SheetLayers(): React.JSX.Element {
+  const [anchor, setAnchor] = React.useState<View | null>(null);
+  const opener = React.useRef<View>(null);
+  return (
+    <>
+      <Button ref={opener} variant="outline" onClick={() => setAnchor(opener.current)} testID="focus-note-open">
+        Aviso
+      </Button>
+      <Popover open={anchor !== null} anchorEl={anchor} onClose={() => setAnchor(null)} dataTestId="focus-note" aria-label="Aviso">
+        <Button size="sm" onClick={() => setAnchor(null)} testID="focus-note-done">
+          Entendi
+        </Button>
+      </Popover>
+      <DropdownMenu
+        trigger={
+          <Button variant="outline" testID="focus-menu-open">
+            Mais
+          </Button>
+        }
+        items={[{ id: 'split', label: 'Dividir a conta', dataTestId: 'focus-menu-item' }]}
+        dataTestId="focus-menu"
+      />
+    </>
+  );
+}
 
 /** A dialog with a confirmation inside it, and a sheet, short enough not to scroll, whose first control is a text field. */
 export function OverlayFocusSection(): React.JSX.Element {
@@ -68,10 +97,11 @@ export function OverlayFocusSection(): React.JSX.Element {
               <Text key={index}>{`${index + 7}. Mesa livre.`}</Text>
             ))}
           </DrawerContent>
-          <Stack p={2}>
+          <Stack p={2} gap={1} direction="row">
             <Button onClick={close} testID="focus-sheet-done">
               Pronto
             </Button>
+            <SheetLayers />
           </Stack>
         </Drawer>
       </Pressable>

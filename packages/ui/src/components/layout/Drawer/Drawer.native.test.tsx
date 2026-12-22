@@ -8,6 +8,7 @@ import { DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerProps } from './Drawer.types.native';
 import { edgePanelLength } from './EdgePanel.native';
 import { Drawer, DrawerContent, DrawerHeader } from './index.native';
+import { Popover } from '../../data-display/Popover/index.native';
 import { Dialog } from '../../feedback/Dialog/index.native';
 import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
 import { UsableModal } from '../../feedback/UsableModal/index.native';
@@ -600,6 +601,7 @@ describe('Drawer (native) scrolling', () => {
         'DropdownMenu',
         (open, field) => <DropdownMenu open={open} items={[{ id: 'f', label: '', component: field }]} trigger="Menu" />,
       ],
+      ['Popover', (open, field) => <Popover open={open} onClose={vi.fn()}>{field}</Popover>],
     ])('stays where it is for a field in a %s opened over it', async (_name, overlay) => {
       const drawer = (open: boolean): React.ReactElement => (
         <ModalStackProvider>

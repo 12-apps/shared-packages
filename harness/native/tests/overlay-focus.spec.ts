@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * WHERE THE KEYBOARD GOES IN A NATIVE OVERLAY, AND WHAT A PRESS OUTSIDE IT
@@ -27,6 +27,12 @@ async function walk(page: Page, key: 'Tab' | 'Shift+Tab', stops: string[]): Prom
     await page.keyboard.press(key);
     await expect.poll(() => focused(page)).toBe(stop);
   }
+}
+
+/** The empty height between two boxes, below zero when they overlap; `NaN` when either is not drawn. */
+async function gapBetween(one: Locator, other: Locator): Promise<number> {
+  const [a, b] = [await one.boundingBox(), await other.boundingBox()];
+  return a && b ? Math.max(a.y, b.y) - Math.min(a.y + a.height, b.y + b.height) : Number.NaN;
 }
 
 /** A point over the covered button, once the page has it at the top of the window. */
@@ -102,6 +108,38 @@ test.describe('the keyboard in an overlay of the native build', () => {
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect.poll(() => focused(page)).toBe('focus-dialog-remove');
   });
+
+  for (const { name, opener, layer, inside, back } of [
+    { name: 'Popover', opener: 'focus-note-open', layer: 'focus-note-paper', inside: 'focus-note-done', back: ['focus-note-open'] },
+    // Its own restore races the `Modal`'s, which may leave the drawer's first control with the focus.
+    { name: 'DropdownMenu', opener: 'focus-menu-open', layer: 'focus-menu', inside: 'focus-menu-item', back: ['focus-menu-open', 'focus-sheet-field'] },
+  ]) {
+    test(`${name} inside a Drawer opens beside its button, takes Escape first, and gives the focus back to it`, async ({ page }) => {
+      await openOverlays(page);
+      await page.getByTestId('focus-sheet-open').click();
+      await expect.poll(() => focused(page)).toBe('focus-sheet-field');
+      const [button, drawn] = [page.getByTestId(opener), page.getByTestId(layer)];
+      const closes = [
+        () => page.keyboard.press('Escape'),
+        async () => {
+          await page.getByTestId(inside).click();
+        },
+        () => page.mouse.click(380, 10),
+      ];
+      for (const close of closes) {
+        await button.press('Enter');
+        await expect(drawn).toBeInViewport({ ratio: 1 });
+        expect(await gapBetween(button, drawn)).toBeLessThanOrEqual(1);
+        await close();
+        await expect(drawn).toHaveCount(0);
+        await expect(page.getByTestId('focus-sheet-paper')).toBeVisible();
+        await expect.poll(async () => back.includes((await focused(page)) ?? '')).toBe(true);
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect.poll(() => focused(page)).toBe('focus-sheet-open');
+    });
+  }
 });
 
 test.describe('a press outside an overlay of the native build', () => {

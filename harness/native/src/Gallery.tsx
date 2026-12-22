@@ -208,12 +208,13 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
+      <PopoverSection />
       <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
-      <PopoverSection />
     </>
   );
 }
