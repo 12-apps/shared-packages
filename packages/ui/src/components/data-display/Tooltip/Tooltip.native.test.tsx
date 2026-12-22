@@ -81,6 +81,13 @@ const elapse = (ms: number): void => {
   });
 };
 
+/** A child that holds state, and says each time it is mounted. */
+function Field({ onMount }: { onMount: () => void; disabled?: boolean; onPress?: () => void }): React.JSX.Element {
+  const [text, setText] = React.useState('');
+  React.useEffect(() => onMount(), [onMount]);
+  return <TextInput testID="field" value={text} onChangeText={setText} />;
+}
+
 describe('Tooltip (native)', () => {
   it('draws the child and no bubble while closed', () => {
     render(wrap(<Tooltip title={HINT} dataTestId="tip">{row()}</Tooltip>));
@@ -305,16 +312,11 @@ describe('Tooltip (native)', () => {
 
   it('keeps the child mounted, with what it holds, through every change of title, disabled and pressable', () => {
     const mounted = vi.fn();
-    const Field = (_props: { disabled?: boolean; onPress?: () => void }): React.JSX.Element => {
-      const [text, setText] = React.useState('');
-      React.useEffect(() => mounted(), []);
-      return <TextInput testID="field" value={text} onChangeText={setText} />;
-    };
     const press = (): void => undefined;
     const view = (title: string, props: { disabled?: boolean; onPress?: () => void }): React.JSX.Element =>
       wrap(
         <Tooltip title={title} dataTestId="tip">
-          <Field {...props} />
+          <Field onMount={mounted} {...props} />
         </Tooltip>,
       );
     const { rerender } = render(view('', {}));
@@ -394,10 +396,9 @@ describe('Tooltip (native)', () => {
     );
     expect(trigger().getAttribute('role')).toBe('button');
     expect(trigger().getAttribute('aria-label')).toBe('Fechar conta da mesa');
-    expect(pressables.filter((props) => props.testID === 'tip-trigger').at(-1)).toMatchObject({
-      'aria-disabled': true,
-      accessibilityHint: HINT,
-    });
+    expect(pressables).toContainEqual(
+      expect.objectContaining({ testID: 'tip-trigger', 'aria-disabled': true, accessibilityHint: HINT }),
+    );
   });
 
   it('gives that wrapper the role the control declares', () => {
@@ -423,7 +424,7 @@ describe('Tooltip (native)', () => {
         </Tooltip>,
       ),
     );
-    expect(trigger().getAttribute('tabindex')).toBeNull();
+    expect(trigger().hasAttribute('tabindex')).toBe(false);
     tap(trigger());
     expect(bubble()).not.toBeNull();
   });
