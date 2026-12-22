@@ -1,12 +1,12 @@
-import type { NotificationUnblockCopy } from '../../../copy';
-import type { AlertVariant } from '../../data-display/Alert/Alert.types';
+import type { NotificationUnblockCopy } from '../../../copy/feedback';
+import type { AlertVariant } from '../../data-display/Alert/Alert.base';
 
 import type {
   NotificationBrowser,
   NotificationBrowserFamily,
   NotificationPlatform,
   NotificationStatus,
-} from './NotificationStatusNotice.types';
+} from './NotificationStatusNotice.base';
 
 /**
  * How loud each status is.
