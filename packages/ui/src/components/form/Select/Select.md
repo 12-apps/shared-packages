@@ -51,6 +51,7 @@ function MyComponent() {
 - `pulse`: Whether to show pulse animation
 - `fullWidth`: Whether select should take full width of container
 - `searchable`: Force the search box on (`true`) or the menu on (`false`); unset, it follows the option count (see below)
+- `wrapOptions`: Wrap an option longer than the field whole, inside the field's width, instead of growing the menu past the field
 - `noOptionsText`: The host's sentence the search box shows when nothing matches the typed text
 
 ## Six options or more: a search box
