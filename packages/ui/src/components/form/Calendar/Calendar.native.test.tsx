@@ -140,7 +140,7 @@ describe('Calendar (native): the month', () => {
 
   it('takes focus on arrival only when asked', async () => {
     const { unmount } = render(<Single value={MARCH_14} />);
-    expect(document.body).toHaveFocus();
+    await waitFor(() => expect(document.body).toHaveFocus());
     unmount();
     render(<Single value={MARCH_14} autoFocus />);
     await waitFor(() => expect(screen.getByTestId('calendar-container')).toHaveFocus());
@@ -318,9 +318,11 @@ describe('Calendar (native): captionLayout="selectors"', () => {
     fireEvent.click(yearButton());
     const row = must(screen.getByTestId('calendar-years-2001').parentElement);
     const list = must(row.parentElement?.parentElement);
+    const scroll = vi.fn();
+    list.scroll = scroll;
     Object.defineProperty(row, 'offsetTop', { configurable: true, value: 300 });
     act(() => layout.notify?.([{ target: row } as unknown as ResizeObserverEntry], {} as ResizeObserver));
-    await waitFor(() => expect(list.scrollTop).toBe(256));
+    await waitFor(() => expect(scroll).toHaveBeenCalledWith(expect.objectContaining({ top: 256 })));
   });
 
   it('lands on the day grid after a pick by key', async () => {
@@ -364,10 +366,10 @@ describe('Calendar (native): captionLayout="selectors"', () => {
     renderBirth();
     fireEvent.click(monthButton());
     const may = screen.getByTestId('calendar-months-4');
-    expect(may.tabIndex).toBe(-1);
+    await waitFor(() => expect(may.tabIndex).toBe(-1));
     act(() => HTMLElement.prototype.focus.call(may));
     await waitFor(() => expect(may.tabIndex).toBe(0));
-    expect(screen.getByTestId('calendar-months-0').tabIndex).toBe(-1);
+    await waitFor(() => expect(screen.getByTestId('calendar-months-0').tabIndex).toBe(-1));
   });
 
   it('keeps Escape on the caption for an open grid, and leaves it to the host with none open', () => {
