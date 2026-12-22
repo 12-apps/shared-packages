@@ -58,7 +58,9 @@ describe('Select (native)', () => {
   it('closes on Escape and opens on the arrow keys', async () => {
     render(<Select options={OPTIONS} />);
     openList();
+    // The whole key: the list is a `Modal`, which react-native-web closes as the key comes up.
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    fireEvent.keyUp(screen.getByRole('combobox'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
     expect(screen.getByRole('listbox')).toBeInTheDocument();
@@ -222,13 +224,12 @@ describe('Select (native)', () => {
     expect(screen.getByTestId('t-select')).toHaveStyle({ borderTopColor: 'rgb(0, 137, 123)' });
   });
 
-  it('lifts the whole field while open, so the next field down cannot cover the list', () => {
-    // react-native-web gives every View `z-index: 0`, so a z-index on the
-    // list's own anchor stays inside the field; the field itself must rise.
+  it('draws the open list outside the field, so nothing on the page can cover or clip it', () => {
     render(<Select dataTestId="z" options={OPTIONS} />);
-    expect(screen.getByTestId('z')).not.toHaveStyle({ zIndex: String(theme.zIndex.modal) });
+    const page = screen.getByTestId('z').parentElement as HTMLElement;
     openList('z-select');
-    expect(screen.getByTestId('z')).toHaveStyle({ zIndex: String(theme.zIndex.modal) });
+    expect(page).not.toContainElement(screen.getByRole('listbox'));
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('listbox'));
   });
 
   it('renders the pulse bar only while pulsing', async () => {

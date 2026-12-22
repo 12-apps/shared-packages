@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as folderEntry from './index.native';
 import { MenuSelect } from './menu.native';
 import { splitNaming, triggerNaming } from './Select.naming.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import type { Focusable } from '../../utility/TopLayer/TopLayer.base';
 
 /**
@@ -32,18 +33,14 @@ const focusedOption = async (): Promise<HTMLElement> => {
   return option;
 };
 
-/** Android with a Back stack of our own: the last to subscribe answers first. */
-const android = (): { press: () => boolean; listening: () => number } => {
-  const handlers: (() => boolean | null | undefined)[] = [];
-  vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
-  vi.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
-    handlers.push(handler);
-    return { remove: () => void handlers.splice(handlers.indexOf(handler), 1) };
-  });
-  return {
-    press: vi.fn(() => [...handlers].reverse().some((handler) => handler() === true)),
-    listening: () => handlers.length,
-  };
+/**
+ * The whole key, from where the focus is. Android's Back is the same call: both
+ * reach the list as its `Modal`'s `onRequestClose`, and Escape's key-up is how
+ * react-native-web makes it.
+ */
+const escape = (target: Element): void => {
+  fireEvent.keyDown(target, { key: 'Escape' });
+  fireEvent.keyUp(target, { key: 'Escape' });
 };
 
 afterEach(() => {
@@ -154,43 +151,47 @@ describe('MenuSelect (native): the name is on the trigger', () => {
 });
 
 describe('MenuSelect (native): Back', () => {
-  it('closes the open list, once, and is consumed', async () => {
-    const back = android();
+  it('closes the open list, once, and is left alone while the list is closed', async () => {
     const onClose = vi.fn();
     render(<MenuSelect options={OPTIONS} onClose={onClose} />);
+    escape(document.body);
+    expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(trigger());
-    act(() => void back.press());
-    expect(back.press).toHaveLastReturnedWith(true);
+    escape(document.body);
     expect(onClose).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-    // Closed again: the next Back is the screen's.
-    expect(back.press()).toBe(false);
+    escape(document.body);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('gives the focus back to the trigger', async () => {
-    const back = android();
     render(<MenuSelect options={OPTIONS} />);
     fireEvent.click(trigger());
-    await focusedOption();
-    act(() => void back.press());
+    escape(await focusedOption());
     await waitFor(() => expect(trigger()).toHaveFocus());
   });
 
-  it('is left to the screen while the list is closed, and after an unmount', () => {
-    const back = android();
-    const { unmount } = render(<MenuSelect options={OPTIONS} />);
-    expect(back.press()).toBe(false);
-    fireEvent.click(trigger());
-    expect(back.listening()).toBe(1);
-    unmount();
-    expect(back.listening()).toBe(0);
-  });
-
-  it('is not subscribed to in a browser, where react-native-web logs an error for it', () => {
+  it("is the Modal's to take: the list never subscribes to the screen's own Back", () => {
     const add = vi.spyOn(BackHandler, 'addEventListener');
     render(<MenuSelect options={OPTIONS} />);
     fireEvent.click(trigger());
+    expect(screen.getByRole('listbox')).toBeInTheDocument();
     expect(add).not.toHaveBeenCalled();
+  });
+
+  it('closes the list and not the dialog it is in, and the next one closes the dialog', async () => {
+    const onDialogClose = vi.fn();
+    render(
+      <Dialog open onClose={onDialogClose} title="Entrega">
+        <MenuSelect options={OPTIONS} />
+      </Dialog>,
+    );
+    fireEvent.click(trigger());
+    escape(await focusedOption());
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    expect(onDialogClose).not.toHaveBeenCalled();
+    escape(trigger());
+    expect(onDialogClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -274,10 +275,9 @@ describe('MenuSelect (native): focus', () => {
     });
 
     it('sends it to the trigger on Back', () => {
-      const back = android();
       render(<MenuSelect options={OPTIONS} />);
       fireEvent.click(trigger());
-      act(() => void back.press());
+      escape(document.body);
       expect(send.mock.calls).toEqual([[trigger(), 'focus']]);
     });
 
@@ -294,7 +294,7 @@ describe('MenuSelect (native): keys in a browser', () => {
     const onClose = vi.fn();
     render(<MenuSelect options={OPTIONS} onClose={onClose} />);
     fireEvent.click(trigger());
-    fireEvent.keyDown(await focusedOption(), { key: 'Escape' });
+    escape(await focusedOption());
     await waitFor(() => expect(trigger()).toHaveFocus());
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -338,25 +338,23 @@ describe('MenuSelect (native): disabled while its list is open', () => {
 
   it('still closes on Escape from the trigger, once', () => {
     const onClose = openThenDisable();
-    fireEvent.keyDown(trigger(), { key: 'Escape' });
+    escape(trigger());
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('still closes on Escape from an option, once', async () => {
     const onClose = openThenDisable();
-    fireEvent.keyDown(await focusedOption(), { key: 'Escape' });
+    escape(await focusedOption());
     await waitFor(() => expect(trigger()).toHaveFocus());
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("still closes on Android's Back, once", () => {
-    const back = android();
     const onClose = openThenDisable();
-    act(() => void back.press());
+    escape(document.body);
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(back.listening()).toBe(0);
   });
 });

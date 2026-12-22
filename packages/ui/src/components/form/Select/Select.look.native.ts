@@ -61,11 +61,6 @@ export function selectLook(
 /** The option list's paper: MUI's `Menu`, at elevation 8 on the theme's radius. */
 export function menuStyle(theme: UiTheme, maxHeight: number): ViewStyle {
   return {
-    position: 'absolute',
-    top: '100%',
-    left: 0,
-    right: 0,
-    zIndex: theme.zIndex.modal,
     maxHeight,
     paddingVertical: SELECT_MENU.listPaddingVertical,
     backgroundColor: theme.palette.background.paper,
