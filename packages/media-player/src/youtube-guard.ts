@@ -20,6 +20,8 @@ const PLAYER_HOST = 'https://www.youtube-nocookie.com';
 const PROGRESS_MS = 500;
 /** The poster goes up this long before the last frame: more than one playhead read, so the black frame and spinner at the wrap are never seen. */
 const END_LEAD_S = 1;
+/** A poster raised for a wrap that has not come this long after it went up comes down again: a live stream has a duration and no wrap. */
+const WRAP_GRACE_MS = 5000;
 /**
  * After a start the player draws its own title bar, channel, "more videos" and
  * share buttons over the picture, even with `controls: 0`, and takes them away by
@@ -141,14 +143,54 @@ function mountPlayer(api: YouTubeApi, host: HTMLElement, videoId: string, events
 
 interface PlayheadHooks {
   onProgress: () => void;
-  onNearEnd: () => void;
+  /** The poster goes up (`true`) before a wrap, or comes down (`false`) because no wrap is coming. */
+  onEarly: (up: boolean) => void;
   onWrap: () => void;
+}
+
+/** Where the playhead is against a duration: in its last second, clearly past it (no end to wait for), or elsewhere (a duration of 0 is unknown). */
+function endOf(time: number, duration: number): 'near' | 'past' | 'far' {
+  if (!(duration > 0) || time < duration - END_LEAD_S) return 'far';
+  return time > duration + END_LEAD_S ? 'past' : 'near';
+}
+
+/**
+ * The poster for the wrap, raised in the last second of a pass. It always comes down again: a wrap
+ * (the playhead going back) or the end of its grace both end it, so no state where the playhead
+ * keeps moving can leave the video hidden. After the grace it stays down until the next wrap.
+ * A live stream reports a fixed duration the playhead passes, a DVR window or late metadata grows it:
+ * none of them has a wrap.
+ */
+function createEarlyPoster(onEarly: (up: boolean) => void) {
+  let phase: 'idle' | 'up' | 'gave-up' = 'idle';
+  let upAt = 0;
+  const comeDown = (playing: boolean, next: typeof phase): void => {
+    phase = next;
+    if (playing) onEarly(false);
+  };
+  return {
+    /** One playhead read; `playing` is whether the player says it plays. */
+    read(time: number, duration: number, playing: boolean, now: number): void {
+      const where = endOf(time, duration);
+      if (phase === 'idle' && where === 'near') {
+        phase = 'up';
+        upAt = now;
+        onEarly(true);
+      } else if (phase === 'up' && where !== 'near') comeDown(playing, 'idle');
+      else if (phase === 'up' && now - upAt >= WRAP_GRACE_MS) comeDown(playing, 'gave-up');
+    },
+    /** The playhead went back: a new pass, so the next end gets its poster. */
+    wrapped(): void {
+      phase = 'idle';
+    },
+  };
 }
 
 /** YouTube has no `timeupdate`: the playhead is read on a timer, and each move counts as progress. */
 function createPlayhead(hooks: PlayheadHooks, current: () => YouTubePlayer | null) {
   let lastTime = -1;
   let timer: ReturnType<typeof setInterval> | undefined;
+  const early = createEarlyPoster(hooks.onEarly);
   return {
     /** Reads the playhead now and counts it as progress. */
     mark(target: YouTubePlayer): void {
@@ -163,12 +205,14 @@ function createPlayhead(hooks: PlayheadHooks, current: () => YouTubePlayer | nul
         if (target === null) return;
         attempt(() => {
           const time = target.getCurrentTime();
+          const playing = target.getPlayerState() === PLAYER_STATE.playing;
+          const wrapped = time < lastTime;
+          if (wrapped) early.wrapped();
           // The real player loops with no ENDED and the poster must be up before its black frame and spinner: so it goes up just before the end.
-          const duration = target.getDuration?.() ?? 0;
-          if (duration > 0 && time >= duration - END_LEAD_S) hooks.onNearEnd();
+          attempt(() => early.read(time, target.getDuration?.() ?? 0, playing, Date.now()));
           if (time === lastTime) return;
           // A playhead that jumped back while playing is a loop that sent no state the guard heard.
-          if (time < lastTime && target.getPlayerState() === PLAYER_STATE.playing) hooks.onWrap();
+          if (wrapped && playing) hooks.onWrap();
           lastTime = time;
           hooks.onProgress();
         });
@@ -196,7 +240,7 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
   let ready = false;
   let player: YouTubePlayer | null = null;
   const view = createReveal(options.onPlaying, () => done);
-  const hooks = { onProgress: () => stall.arm(), onNearEnd: () => view.setPlaying(false), onWrap: () => view.setPlaying(true) };
+  const hooks = { onProgress: () => stall.arm(), onEarly: (up) => view.setPlaying(!up), onWrap: () => view.setPlaying(true) };
   const playhead = createPlayhead(hooks, () => player);
 
   const finish = (reason: MediaFailReason | null): void => {

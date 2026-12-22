@@ -149,6 +149,11 @@ the other kinds, with the poster as the blurred fill.
   is reported): for a short loop, use an uploaded file with `kind="video"`, which has
   no title bar. A video longer than the slide is cut by the host's rotation before
   it reaches a restart, so it shows one clean stretch and no wrap.
+- **A live stream has no pass.** Its reported duration is real but does not end it, and
+  its playhead goes past it. The poster that goes up before a wrap therefore comes down
+  again when no wrap follows within 5 s (or at once, when the playhead is clearly past the
+  duration), and the video is shown 4.5 s later: once, about 10 s of poster at most, never
+  for good. The same holds for a duration that grows or is corrected late.
 - **The frame is 16:9.** It is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
   and crops. A video that is not 16:9 gets YouTube's own black bars inside the frame.
@@ -156,10 +161,10 @@ the other kinds, with the poster as the blurred fill.
   loaded once for every slot; if the host already loaded the API (or has its own
   script tag) no second one is added, and the host's ready callback is chained and
   restored. A load that fails, or dies half way (the second file YouTube's script adds never arrives), is cleaned up: its tags, a dead tag of the host's included, and the
-  loader's `YT.loading` mark are removed, so the next attempt asks YouTube again with no page reload. A `window.YT` that is ready, or a load of the host's that is still under way, is never touched.
+  loader's `YT.loading` mark are removed, so the next attempt asks YouTube again with no page reload. A `window.YT` that is ready, or a load of the host's that is still under way, is left alone while it runs. A load that has not settled after 60 s is taken as dead and cleaned up, a host's slow tag included.
 - Error 2, 5, 100, 101 and 150 each fire `onFail` once; the script not loading is
   `offline`; no progress is `stall`. A source change, an unmount or a failure
-  destroys the player (no iframe, no sound, no polling is left), and a late event
+  destroys the player (no iframe, no sound, no player polling is left; a shared API request still loading ends within 60 s), and a late event
   of an old player is dropped.
 
 ### What the host must allow, and the trade-offs
@@ -173,7 +178,7 @@ The package calls these URLs, and a host with a Content-Security-Policy must all
 | `https://i.ytimg.com/vi/<id>/mqdefault.jpg` | the default poster and blurred fill (not used when the host passes a poster) | `img-src https://i.ytimg.com` |
 
 - **YouTube needs a connection.** There is no offline mode and no cache: a device
-  with no route to YouTube gets `offline` after `stallSeconds`.
+  with no route to YouTube gets `offline` at once when the script or the frame is refused, and after `stallSeconds` when nothing answers.
 - **Ads and branding.** The package cannot turn them off. A monetised video can
   show ads, and YouTube branding (a logo, the watermark) may appear in the frame.
   Prefer videos the host owns, and know that a looping ad is YouTube's choice.

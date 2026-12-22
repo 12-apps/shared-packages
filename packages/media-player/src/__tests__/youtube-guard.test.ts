@@ -245,6 +245,99 @@ describe('guardYouTube', () => {
     expect(onPlaying).toHaveBeenLastCalledWith(true);
   });
 
+  describe('a duration that does not end the video', () => {
+    /** Moves the playhead to `time`, then lets `ms` pass (two playhead reads at the default). */
+    async function moveTo(player: FakePlayer | undefined, time: number, ms = 1000): Promise<void> {
+      if (player !== undefined) player.time = time;
+      await vi.advanceTimersByTimeAsync(ms);
+    }
+
+    it('shows a live stream whose duration is behind its playhead, and keeps it shown', async () => {
+      const { player, onFail, onPlaying } = await start();
+      if (player !== undefined) {
+        player.duration = 10_798_303.6;
+        player.time = 10_798_303;
+      }
+      player?.ready();
+      player?.emitState(1);
+      for (let second = 1; second <= 120; second += 1) await moveTo(player, 10_798_303 + second);
+      expect(onPlaying).toHaveBeenLastCalledWith(true);
+      expect(onPlaying).not.toHaveBeenCalledWith(false);
+      expect(onFail).not.toHaveBeenCalled();
+    });
+
+    it('brings a live stream back when its playhead reaches the fixed duration an hour later', async () => {
+      const { player, onFail, onPlaying } = await start();
+      if (player !== undefined) player.duration = 3700;
+      player?.ready();
+      player?.emitState(1);
+      for (let time = 100; time <= 3690; time += 10) await moveTo(player, time);
+      expect(onPlaying).toHaveBeenLastCalledWith(true);
+      // The duration is reached and passed: the poster may come up, but never for good.
+      for (let time = 3700; time <= 3760; time += 1) await moveTo(player, time);
+      expect(onPlaying).toHaveBeenLastCalledWith(true);
+      expect(onFail).not.toHaveBeenCalled();
+    });
+
+    it('brings the video back when the duration grows while the poster is up', async () => {
+      const { player, onPlaying } = await start();
+      if (player !== undefined) player.duration = 600;
+      player?.ready();
+      player?.emitState(1);
+      for (let time = 100; time <= 599; time += 100) await moveTo(player, time);
+      await moveTo(player, 599.5);
+      expect(onPlaying).toHaveBeenLastCalledWith(false);
+      if (player !== undefined) player.duration = 1200;
+      await moveTo(player, 600.5);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      expect(onPlaying).toHaveBeenLastCalledWith(true);
+    });
+
+    it('never raises the poster for a duration of 0, and raises it once the duration is real', async () => {
+      const { player, onPlaying } = await start();
+      player?.ready();
+      player?.emitState(1);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      for (const time of [5, 10, 18.5]) await moveTo(player, time);
+      expect(onPlaying).not.toHaveBeenCalledWith(false);
+      if (player !== undefined) player.duration = 19;
+      await moveTo(player, 18.6);
+      expect(onPlaying).toHaveBeenLastCalledWith(false);
+    });
+
+    it('still holds the poster across a wrap when the duration is a little shorter than the last position', async () => {
+      const { player, onPlaying } = await start();
+      if (player !== undefined) player.duration = 19;
+      player?.ready();
+      player?.emitState(1);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      for (const time of [10, 18.5, 19.4]) await moveTo(player, time);
+      expect(onPlaying).toHaveBeenLastCalledWith(false);
+      player?.wrap();
+      await vi.advanceTimersByTimeAsync(SETTLE_MS - 1000);
+      expect(onPlaying).toHaveBeenLastCalledWith(false);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(onPlaying).toHaveBeenLastCalledWith(true);
+    });
+
+    it('keeps the poster through a wrap that comes late because the player buffers at the end', async () => {
+      const { player, onPlaying } = await start();
+      if (player !== undefined) player.duration = 19;
+      player?.ready();
+      player?.emitState(1);
+      await vi.advanceTimersByTimeAsync(SETTLE_MS);
+      for (const time of [10, 18.5, 19]) await moveTo(player, time);
+      player?.emitState(3);
+      await vi.advanceTimersByTimeAsync(4000);
+      expect(onPlaying).toHaveBeenLastCalledWith(false);
+      player?.wrap();
+      await vi.advanceTimersByTimeAsync(SETTLE_MS - 500);
+      expect(onPlaying).toHaveBeenLastCalledWith(false);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(onPlaying).toHaveBeenLastCalledWith(true);
+    });
+  });
+
   it('hides the player on a pause or a cue, and keeps it while buffering', async () => {
     const { player, onPlaying } = await start();
     player?.ready();

@@ -18,7 +18,7 @@ export interface YouTubePlayer {
   playVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead: boolean) => void;
   getCurrentTime: () => number;
-  /** Seconds, 0 until the player knows it (and for a live stream). Optional: a stub may lack it. */
+  /** Seconds, 0 until the player knows it. A live stream reports a real one that does not follow the playhead. Optional: a stub may lack it. */
   getDuration?: () => number;
   getPlayerState: () => number;
   getIframe: () => HTMLIFrameElement;
