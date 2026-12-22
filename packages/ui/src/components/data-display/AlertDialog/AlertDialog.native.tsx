@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, Text as RNText, useWindowDimensions, View, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, useWindowDimensions, View, type BlurEvent, type TextStyle } from 'react-native';
 
 import {
   ALERT_DIALOG_CLOSE,
@@ -103,6 +103,31 @@ function paperAria(ids: { title: string; description: string }, title: string | 
 
 const bodyType = (theme: UiTheme, color: string): TextStyle => ({ ...muiTypeStyle(theme, 'body1'), color });
 
+/**
+ * The paper as a place for the browser's focus, only while it holds it: a paper
+ * that always accepted it would be one more stop each time Tab goes round.
+ */
+function usePaperFocus(open: boolean) {
+  const ref = React.useRef<View>(null);
+  const [holds, setHolds] = React.useState(false);
+  React.useEffect(() => {
+    if (holds) focusOn(ref.current);
+  }, [holds]);
+  React.useEffect(() => {
+    // A paper taken away with the focus on it never says that it lost it.
+    if (!open) setHolds(false);
+  }, [open]);
+  const props = {
+    ref,
+    tabIndex: holds ? (-1 as const) : undefined,
+    onBlur: (event: BlurEvent) => {
+      // A control inside that loses the focus says so here too.
+      if (event.target === event.currentTarget) setHolds(false);
+    },
+  };
+  return { props, focus: () => setHolds(true) };
+}
+
 export function AlertDialog({
   open,
   onClose,
@@ -137,7 +162,7 @@ export function AlertDialog({
   const ids = { title: `${id}-title`, description: `${id}-description` };
   const hasDescription = Boolean(description);
   const [shown, setShown] = React.useState(0);
-  const paperRef = React.useRef<View>(null);
+  const paper = usePaperFocus(open);
   const titleRef = React.useRef<RNText>(null);
   const scroller = useScroller();
 
@@ -146,7 +171,8 @@ export function AlertDialog({
   // A field that focused itself keeps it. A screen reader stops at words, never at the paper.
   const focusDialog = (): void => {
     if (scroller.at.current.field) return;
-    focusOn(Platform.OS === 'web' ? paperRef.current : titleRef.current);
+    if (Platform.OS === 'web') paper.focus();
+    else focusOn(titleRef.current);
   };
   const leave = (): void => {
     onCancel?.();
@@ -163,7 +189,7 @@ export function AlertDialog({
       layerStyle={layerStyle(theme, insets)}
       liftStyle={(overlap) => liftStyle(theme, insets, overlap)}
     >
-      <View ref={paperRef} testID={testID} tabIndex={-1} {...paperAria(ids, title, hasDescription)} style={look.paper}>
+      <View {...paper.props} testID={testID} {...paperAria(ids, title, hasDescription)} style={look.paper}>
         {pulse ? (
           <PulseRing
             color={theme.palette.primary.main}

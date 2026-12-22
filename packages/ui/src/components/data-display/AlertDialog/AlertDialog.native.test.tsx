@@ -304,6 +304,26 @@ describe('AlertDialog (native) focus', () => {
     expect(paper()).toHaveFocus();
   });
 
+  it('opens on the dialog each time that button is off', async () => {
+    const calls: Calls = [];
+    const { rerender } = render(question(calls, { loading: true }));
+    rerender(question(calls, { loading: true, open: false }));
+    await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
+    rerender(question(calls, { loading: true }));
+    expect(paper()).toHaveFocus();
+  });
+
+  it('is a stop of the keyboard only while it holds the focus itself', () => {
+    const calls: Calls = [];
+    const { rerender } = render(question(calls));
+    expect(paper()).not.toHaveAttribute('tabindex');
+    rerender(question(calls, { loading: true }));
+    expect(paper()).toHaveAttribute('tabindex', '-1');
+    act(() => part('close-button').focus());
+    expect(paper()).not.toHaveAttribute('tabindex');
+    expect(part('close-button')).toHaveFocus();
+  });
+
   it('opens on the button each time it opens', async () => {
     const calls: Calls = [];
     const { rerender } = render(question(calls));
