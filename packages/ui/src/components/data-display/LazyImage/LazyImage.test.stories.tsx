@@ -1,9 +1,9 @@
 import Box from '@mui/material/Box/index.js';
-import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, waitFor, within } from 'storybook/test';
 
 import { LazyImage } from './LazyImage';
+import { Text } from '../../typography/Text';
 import { DEFAULT_FIELD_HEIGHT, FIELD_HEIGHT_SCALE } from '../../../tokens/field-height.core';
 
 /**
@@ -154,7 +154,7 @@ export const UnsetHeightFallbackClipping: Story = {
     'data-testid': 'fallback-probe',
     fallback: (
       <Box data-testid="fallback-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },
@@ -380,7 +380,7 @@ export const RelativeWidthFallbackContainerSquare: Story = {
     'data-testid': 'rel-width-fallback-probe',
     fallback: (
       <Box data-testid="rel-width-fallback-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },
@@ -406,7 +406,7 @@ export const RelativeHeightFallbackContainerSquare: Story = {
     'data-testid': 'rel-height-fallback-probe',
     fallback: (
       <Box data-testid="rel-height-fallback-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },
@@ -534,7 +534,7 @@ export const RetryTransitionRelativeAxisNoCollapse: Story = {
     'data-testid': 'retry-rel-probe',
     fallback: (
       <Box data-testid="retry-rel-probe-content">
-        <Typography variant="caption">Image unavailable</Typography>
+        <Text size="xs">Image unavailable</Text>
       </Box>
     ),
   },

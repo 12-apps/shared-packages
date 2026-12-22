@@ -48,12 +48,12 @@ const candidatesOf = (srcSet: string): Candidate[] =>
 
 /**
  * The `srcSet` file for a box `width` dp wide at `density` pixels per dp: the
- * smallest that covers it, else the largest. A `srcSet` with no readable
- * candidate leaves `src`.
+ * smallest that covers it, else the largest. A `srcSet` that is one bare URL is
+ * that file; any other with no readable candidate leaves `src`.
  */
 export function pickSource(src: string, srcSet: string, width: number, density: number): string {
   const candidates = candidatesOf(srcSet);
   const needed = (unit: Candidate['unit']): number => (unit === 'w' ? Math.ceil(width * density) : density);
   const chosen = candidates.find(({ size, unit }) => size >= needed(unit)) ?? candidates.at(-1);
-  return chosen?.uri ?? src;
+  return chosen?.uri ?? (/^\S+$/.test(srcSet.trim()) ? srcSet.trim() : src);
 }

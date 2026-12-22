@@ -197,6 +197,16 @@ describe('LazyImage (native) forwarded props', () => {
     expect(screen.getByTestId('lazy-image-skeleton')).toHaveStyle({ borderTopLeftRadius: '9999px' });
   });
 
+  it('hands skeletonProps.animation to the skeleton', () => {
+    render(<LazyImage src="a.png" alt="Banana" skeletonProps={{ animation: 'wave' }} />);
+    expect(screen.getByTestId('lazy-image-skeleton-wash')).toBeInTheDocument();
+  });
+
+  it('hands skeletonProps.intensity to the skeleton', () => {
+    render(<LazyImage src="a.png" alt="Banana" skeletonProps={{ intensity: 'high' }} />);
+    expect(screen.getByTestId('lazy-image-skeleton').style.backgroundColor).toMatch(/0\.15\)$/);
+  });
+
   it('names the fallback picture by fallbackAlt', () => {
     render(<LazyImage src="a.png" alt="Banana" fallback="b.png" fallbackAlt="Sem foto" />);
     fail('img');
@@ -259,7 +269,8 @@ describe('LazyImage (native) srcSet', () => {
     expect(pickSource('a.png', srcSet, 900, 2)).toBe('big.png');
     expect(pickSource('a.png', 'one.png 1x, two.png 2x', 100, 2)).toBe('two.png');
     expect(pickSource('a.png', 'i/w_160,q_80.png 160w,i/w_320,q_80.png 320w', 200, 1)).toBe('i/w_320,q_80.png');
-    expect(pickSource('a.png', 'nonsense', 100, 1)).toBe('a.png');
+    expect(pickSource('a.png', 'two files', 100, 1)).toBe('a.png');
+    expect(pickSource('a.png', ' one.png ', 100, 2)).toBe('one.png');
     expect(retryUri('a.png?v=2', 1)).toBe('a.png?v=2&retry=1');
   });
 });
