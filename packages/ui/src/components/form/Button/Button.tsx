@@ -10,7 +10,7 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { CardInkContext, inkedOnCard, themeOnCard } from '../../../provider/card-ink';
+import { CardInkContext, themeOnCard } from '../../../provider/card-ink';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
 import {
@@ -18,6 +18,7 @@ import {
   buttonVariantStyles,
   getColorFromTheme,
   iconAlignmentStyles,
+  inkedOnCard,
   buttonInk,
   buttonSize,
   rippleUnderLabelStyles,

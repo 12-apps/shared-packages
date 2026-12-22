@@ -304,3 +304,15 @@ export const buttonInline = (theme: Theme): CSSObject => ({
   font: 'inherit',
   [phoneOrTouchQuery(theme)]: { display: 'flex', width: 'fit-content', minHeight: rem(theme, INLINE_TAP_HEIGHT) },
 });
+
+/**
+ * What a SEE-THROUGH button (outline, ghost, text, glass) paints on a gradient
+ * card. Its label is read on the card's fill, not on the page its own ink was
+ * held for, so it writes the card's ink, with an edge of the same ink where it
+ * lays no ground.
+ */
+export function inkedOnCard(styles: CSSObject, ink: string | null | undefined): CSSObject {
+  if (!ink) return styles;
+  const own = { color: ink, ...(styles.backgroundColor === 'transparent' ? { borderColor: ink } : {}) };
+  return { ...styles, ...own, '&:hover': { ...(styles['&:hover'] as CSSObject), ...own }, '&.active': { ...(styles['&.active'] as CSSObject), ...own } };
+}
