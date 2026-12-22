@@ -28,4 +28,14 @@ export const NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR = {
     "courier taken": "O motoboy já saiu com o pedido",
   },
   refusalWithoutReason: "Recusar sem informar o motivo",
+  refundReasonLabels: {
+    430001: "Combinado com o cliente: nova entrega",
+    430002: "Combinado com o cliente: troca por outro item",
+    430003: "O pedido já está com o motoboy",
+    430004: "Erro do motoboy na entrega",
+    430005: "O cliente se enganou",
+    430006: "Quero reembolsar só uma parte",
+    430007: "Faltam informações do cliente",
+    430008: "Outro motivo",
+  },
 } as const satisfies NinetyNineFoodAdapterCopy;

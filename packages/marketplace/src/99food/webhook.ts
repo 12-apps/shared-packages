@@ -1,11 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import type { NormalizedDisputeOpened } from "../core/dispute-port";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import { asString, firstString, pick } from "../core/payload-read";
 import type { NormalizedEvent } from "../core/types";
 import { ninetyNineFoodCancelRequest, type NinetyNineFoodCancelRequestCopy } from "./cancel-requests";
 import { cancellationOf } from "./fetch-order";
 import { NINETY_NINE_FOOD_PROVIDER, normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
+import { ninetyNineFoodRefundRequest, type NinetyNineFoodRefundRequestCopy } from "./refund-requests";
 
 /**
  * The 99Food adapter's webhook half (FUT-7706): the Open Platform's one
@@ -35,7 +37,10 @@ export function verifyNinetyNineFoodSignature(
 }
 
 /** What reading an event needs from the host's words. */
-export interface NinetyNineFoodEventOptions extends NinetyNineFoodOrderOptions, NinetyNineFoodCancelRequestCopy {}
+export interface NinetyNineFoodEventOptions
+  extends NinetyNineFoodOrderOptions,
+    NinetyNineFoodCancelRequestCopy,
+    NinetyNineFoodRefundRequestCopy {}
 
 /** What the engine does for each type it acts on besides `orderNew`. Any other type is recorded and acts on nothing. */
 const ACTS_ON: ReadonlyMap<string, Partial<NormalizedEvent>> = new Map([
@@ -49,7 +54,7 @@ const ACTS_ON: ReadonlyMap<string, Partial<NormalizedEvent>> = new Map([
 
 /** Types an order has at most one of: a resend is the same event, whatever its timestamp. */
 const ONCE_PER_ORDER: ReadonlySet<string> = new Set(["orderNew", "orderConfirm", "orderReady", "orderCancel", "orderFinish"]);
-/** The buyer's applications, resent every 2 minutes until answered: one event per `apply_id`. */
+/** The buyer's applications, resent until answered: one event per `apply_id`. */
 const ONCE_PER_APPLICATION: ReadonlySet<string> = new Set(["orderCancelApply", "orderRefundApply"]);
 
 /** `data` as sent (an object or a list), or read from JSON text. Unreadable text stays text: it names nothing. */
@@ -87,11 +92,18 @@ function newOrder(data: unknown, options: NinetyNineFoodOrderOptions): Partial<N
   return order ? { order } : { orderToFetch: true };
 }
 
+/** The buyer's applications, each read into a dispute of the order. */
+const REQUESTS: ReadonlyMap<string, (data: unknown, options: NinetyNineFoodEventOptions) => NormalizedDisputeOpened | null> = new Map([
+  ["orderCancelApply", ninetyNineFoodCancelRequest],
+  ["orderRefundApply", ninetyNineFoodRefundRequest],
+]);
+
 /** What an event about an order says. */
 function aboutOrder(eventType: string, data: unknown, options: NinetyNineFoodEventOptions): Partial<NormalizedEvent> | undefined {
   if (eventType === "orderNew") return newOrder(data, options);
-  if (eventType !== "orderCancelApply") return ACTS_ON.get(eventType);
-  const request = ninetyNineFoodCancelRequest(data, options);
+  const read = REQUESTS.get(eventType);
+  if (!read) return ACTS_ON.get(eventType);
+  const request = read(data, options);
   return request ? { dispute: { kind: "opened", dispute: request } } : undefined;
 }
 

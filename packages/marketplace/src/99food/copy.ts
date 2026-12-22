@@ -35,6 +35,9 @@ export const NINETY_NINE_FOOD_ITEM_UNAVAILABLE: NinetyNineFoodReasonCode = "1010
 /** The reasons 99Food's docs list for refusing a customer's request to cancel, in 99Food's own text. */
 export type NinetyNineFoodRefusalReason = "preparing" | "prepared" | "courier arrived" | "courier taken";
 
+/** The reasons 99Food's docs list for refusing a customer's request for a refund: its `base_reason_id`s. */
+export type NinetyNineFoodRefundReason = "430001" | "430002" | "430003" | "430004" | "430005" | "430006" | "430007" | "430008";
+
 export interface NinetyNineFoodAdapterCopy {
   /** One label per reason code. Sent as the request's `reason` text when the store wrote none. */
   reasonLabels: Readonly<Record<NinetyNineFoodReasonCode, string>>;
@@ -44,4 +47,6 @@ export interface NinetyNineFoodAdapterCopy {
   refusalReasonLabels: Readonly<Record<NinetyNineFoodRefusalReason, string>>;
   /** The one reason offered when 99Food lists none: the store still refuses. */
   refusalWithoutReason: string;
+  /** The reasons 99Food takes when the store refuses a customer's request for a refund. One it adds later is shown as sent. */
+  refundReasonLabels: Readonly<Record<NinetyNineFoodRefundReason, string>>;
 }
