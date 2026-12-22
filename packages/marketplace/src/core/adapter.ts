@@ -244,8 +244,11 @@ export type OutboundResult =
    * so fails as UNREACHABLE, not REFUSED.
    */
   | { kind: "refused"; status: number; message: string; own?: true }
-  /** 408, 425, 429, 5xx, a timeout, a network error: retried until the last attempt. */
-  | { kind: "retry"; reason: string };
+  /**
+   * 408, 425, 429, 5xx, a timeout, a network error: retried until the last attempt.
+   * `retryAfterMs`: how long until the call may succeed, when it is known (FUT-7876).
+   */
+  | { kind: "retry"; reason: string; retryAfterMs?: number };
 
 /**
  * One order-body fetch's answer: the order, normalized, or the same refusal and

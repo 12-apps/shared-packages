@@ -1,6 +1,7 @@
 import { catalogueDedupeKey, enqueueCatalogue, type CatalogueJobPayload } from "./catalogue-job";
 import { CATALOGUE_ROW_SELECT, catalogueTable, type CatalogueRow } from "./catalogue-store";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS } from "./retry-wait";
 
 /**
  * The outbound sweep's catalogue half (FUT-4768): nothing the store switched
@@ -13,7 +14,7 @@ import type { EngineContext } from "./ports";
  */
 
 /** Longer than the catalogue job's three attempts with their backoff. */
-export const CATALOGUE_STALE_MS = 10 * 60_000;
+export const CATALOGUE_STALE_MS = SWEPT_JOBS.catalogue.sweepAgeMs;
 
 /** Past this, the marketplace is not going to answer this ask. */
 export const CATALOGUE_GIVE_UP_MS = 24 * 60 * 60_000;

@@ -1,4 +1,4 @@
-import { OUTBOUND_GIVE_UP_MS, OUTBOUND_STALE_MS } from "./outbound-sweep";
+import { OUTBOUND_GIVE_UP_MS } from "./outbound-sweep";
 import {
   availabilityDedupeKey,
   enqueueAvailability,
@@ -8,6 +8,7 @@ import {
   type StorePauseRow,
 } from "./pause-store";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS } from "./retry-wait";
 
 /**
  * The availability sweep (`marketplace.availability-sweep`, every five
@@ -131,7 +132,7 @@ export async function sweepAvailability(ctx: EngineContext, now: Date): Promise<
   const db = await ctx.ports.db();
   if (!hasPauseTable(db)) return { expired: 0, requeued: 0, givenUp: 0 };
   const table = pauseTable(db);
-  const stale = new Date(now.getTime() - OUTBOUND_STALE_MS);
+  const stale = new Date(now.getTime() - SWEPT_JOBS.availability.sweepAgeMs);
   const cutoff = new Date(now.getTime() - OUTBOUND_GIVE_UP_MS);
 
   const expired = await expire(ctx, now);

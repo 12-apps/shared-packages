@@ -7,7 +7,7 @@ import Drawer from '@mui/material/Drawer/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
 
-import { METRICS as CATEGORY_SELECT_METRICS } from '../CategorySelect/CategorySelect.styles';
+import { METRICS as CATEGORY_SELECT_METRICS } from '../CategorySelect/CategorySelect.metrics';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { PickerSheetHead, PickerSheetList, PickerSheetSearch } from './PickerSheet.parts';
 import { bodySx, dialogPaperSx, footSx, sheetPaperSx } from './PickerSheet.styles';

@@ -8,7 +8,7 @@ import { categoryPath, summarizeSelection } from './category-tree';
 import { CategoryPanel } from './CategoryPanel';
 import { CategoryPanelSurface } from './CategoryPanelSurface';
 import { CategoryTrigger } from './CategoryTrigger';
-import { METRICS } from './CategorySelect.styles';
+import { METRICS } from './CategorySelect.metrics';
 import type { CategoryGroup, CategorySelectProps } from './CategorySelect.types';
 import { useCategoryCommit } from './useCategoryCommit';
 import { useCategoryKeyHandler } from './useCategoryKeyHandler';
@@ -121,7 +121,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
   const sheet = useMediaQuery(theme.breakpoints.down(METRICS.sheetBreakpoint));
   const applied = appliedIds(props);
 
-  const state = useCategorySelect({ options, selected: applied });
+  const state = useCategorySelect<HTMLButtonElement>({ options, selected: applied });
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   usePanelFocus(state.open, state.activeIndex, searchInputRef, listRef);

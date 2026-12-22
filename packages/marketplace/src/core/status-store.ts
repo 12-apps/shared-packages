@@ -24,6 +24,8 @@ export interface StatusRow {
   state: StatusRowState;
   /** Which run holds a SENDING claim. */
   claimKey: string;
+  /** When it was last written: the date the outbound sweep judges a claim by. */
+  updatedAt: Date;
 }
 
 type StatusTable = NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>;
@@ -41,7 +43,7 @@ export async function readStatusRows(
 ): Promise<StatusRow[]> {
   return (await table.findMany({
     where: { orderId, step: { in: [...steps] } },
-    select: { orderId: true, step: true, source: true, state: true, claimKey: true },
+    select: { orderId: true, step: true, source: true, state: true, claimKey: true, updatedAt: true },
   })) as StatusRow[];
 }
 
