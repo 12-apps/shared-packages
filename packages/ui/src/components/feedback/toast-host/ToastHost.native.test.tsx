@@ -26,17 +26,29 @@ class LayoutObserver {
   disconnect(): void {}
 }
 
-/** react-native-web answers `onLayout` a tick after the observer fires. */
-async function layOut(element: HTMLElement, height: number): Promise<void> {
+/** Where the layer stands in the window: jsdom answers zeros on its own. */
+function place(element: HTMLElement, y: number, height: number): void {
   Object.defineProperty(element, 'offsetWidth', { configurable: true, value: 390 });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+  element.getBoundingClientRect = () => new DOMRect(0, y, 390, height);
+}
+
+/** react-native-web answers a layout and a measure a tick later each. */
+async function settle(change: () => void): Promise<void> {
   vi.useFakeTimers();
+  // Rendered first: the measure is asked for by an effect of that render.
+  act(change);
   await act(async () => {
-    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
     await vi.runAllTimersAsync();
   });
   vi.useRealTimers();
 }
+
+const layOut = (element: HTMLElement, y: number, height: number): Promise<void> =>
+  settle(() => {
+    place(element, y, height);
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  });
 
 function resizeWindow(width: number): void {
   Object.defineProperty(document.documentElement, 'clientWidth', { configurable: true, value: width });
@@ -49,8 +61,9 @@ function resizeWindow(width: number): void {
 const insets = { top: 47, right: 12, bottom: 34, left: 10 };
 const stack = (): HTMLElement => screen.getByTestId('host');
 const stackStyle = (): CSSStyleDeclaration => window.getComputedStyle(stack());
-const showKeyboard = (screenY: number): void =>
-  act(() => keyboard.keyboardDidShow?.({ endCoordinates: { screenY } } as KeyboardEvent));
+const layer = (): HTMLElement => stack().parentElement as HTMLElement;
+const showKeyboard = (screenY: number): Promise<void> =>
+  settle(() => keyboard.keyboardDidShow?.({ endCoordinates: { screenY } } as KeyboardEvent));
 const hideKeyboard = (): void => act(() => keyboard.keyboardDidHide?.({} as KeyboardEvent));
 
 const host = (position: ToastPosition, gap?: number): React.JSX.Element => (
@@ -78,10 +91,9 @@ describe('ToastHost (native)', () => {
 
   it('fills the view it is written in, above it, and lets every touch through but the toast', () => {
     const { container } = render(host('top-right'));
-    const layer = stack().parentElement as HTMLElement;
-    const style = window.getComputedStyle(layer);
+    const style = window.getComputedStyle(layer());
     // Drawn in place: no portal and no modal window.
-    expect(container.contains(layer)).toBe(true);
+    expect(container.contains(layer())).toBe(true);
     expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(0);
     expect([style.position, style.top, style.right, style.bottom, style.left]).toEqual([
       'absolute', '0px', '0px', '0px', '0px',
@@ -118,17 +130,55 @@ describe('ToastHost (native)', () => {
 
   it('rises over the keyboard and never counts the home indicator twice', async () => {
     render(host('bottom-right'));
-    await layOut(stack().parentElement as HTMLElement, 800);
-    showKeyboard(500);
+    await layOut(layer(), 0, 800);
+    await showKeyboard(500);
     expect(stackStyle().paddingBottom).toBe('316px');
     hideKeyboard();
     expect(stackStyle().paddingBottom).toBe('50px');
   });
 
+  it('rises over the keyboard when the root view starts below a header', async () => {
+    render(host('bottom-right'));
+    // 100 of header and 700 of root view: the same bottom edge as above.
+    await layOut(layer(), 100, 700);
+    await showKeyboard(500);
+    expect(stackStyle().paddingBottom).toBe('316px');
+  });
+
+  it('follows the layer when it is resized while the keyboard is up', async () => {
+    render(host('bottom-right'));
+    await layOut(layer(), 100, 700);
+    await showKeyboard(500);
+    // A bar of 80 comes in under the root view.
+    await layOut(layer(), 100, 620);
+    expect(stackStyle().paddingBottom).toBe('236px');
+  });
+
+  it('follows the layer when it is only moved while the keyboard is up', async () => {
+    const { rerender } = render(host('bottom-right'));
+    await layOut(layer(), 100, 600);
+    await showKeyboard(500);
+    expect(stackStyle().paddingBottom).toBe('216px');
+    // The header grows and the root view keeps its height: no layout event.
+    await settle(() => {
+      place(layer(), 160, 600);
+      rerender(host('bottom-right'));
+    });
+    expect(stackStyle().paddingBottom).toBe('276px');
+  });
+
+  it('finds where the layer stands when the keyboard shows, wherever it was laid out', async () => {
+    render(host('bottom-right'));
+    await layOut(layer(), 0, 700);
+    place(layer(), 100, 700);
+    await showKeyboard(500);
+    expect(stackStyle().paddingBottom).toBe('316px');
+  });
+
   it('does not move at the top while the keyboard is up', async () => {
     render(host('top-right'));
-    await layOut(stack().parentElement as HTMLElement, 800);
-    showKeyboard(500);
+    await layOut(layer(), 0, 800);
+    await showKeyboard(500);
     expect(stackStyle().paddingTop).toBe('63px');
   });
 

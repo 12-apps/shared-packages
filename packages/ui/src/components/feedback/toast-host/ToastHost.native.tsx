@@ -12,7 +12,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { enterSide, type ToastPosition } from './toast-host.base';
 import { TOAST_HOST } from './toast-host.metrics';
-import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -73,14 +73,15 @@ const EnterContext = React.createContext<{ from: 'left' | 'right'; still: boolea
 export function ToastHost({ position, gap = TOAST_HOST.gap, testID, children }: ToastHostProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = React.useContext(SafeAreaInsetsContext);
-  const { overlap, onLayout } = useKeyboardOverlap();
+  // The root view may start under a header, so the layer is measured in the window.
+  const { overlap, onLayout, ref } = useKeyboardOverlapInWindow();
   const compact = useWindowDimensions().width < theme.breakpoints.sm;
   const still = useReducedMotion();
   const from = enterSide(position);
   const enter = React.useMemo(() => ({ from, still }), [from, still]);
 
   return (
-    <View style={styles.layer} onLayout={onLayout}>
+    <View ref={ref} style={styles.layer} onLayout={onLayout}>
       <View testID={testID} style={[styles.stack, stackStyle(position, compact, insets, overlap), { gap }]}>
         <EnterContext.Provider value={enter}>{children}</EnterContext.Provider>
       </View>
