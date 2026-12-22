@@ -2,7 +2,7 @@ import { Popover } from '@12-apps/ui/data-display/Popover';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
-import { MultiSelectDropdown } from '@12-apps/ui/layout/ContentToolbar';
+import { ContentToolbar, FilterTrigger, MultiSelectDropdown } from '@12-apps/ui/layout/ContentToolbar';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import { Drawer, DrawerContent, DrawerHeader } from '@12-apps/ui/layout/Drawer';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -305,6 +305,34 @@ export function MultiSelectSection(): React.JSX.Element {
         onClear={() => setSelected(new Set())}
         data-testid="roles"
       />
+    </Section>
+  );
+}
+
+/** The list toolbar: selection on the left, the filter trigger on the right, partial select all below md. */
+export function ContentToolbarSection(): React.JSX.Element {
+  const [selected, setSelected] = React.useState(0);
+  const [open, setOpen] = React.useState(false);
+  const total = 3;
+  return (
+    <Section title="ContentToolbar" testID="section-content-toolbar">
+      <ContentToolbar
+        selectAllText="Selecionar todos nesta página"
+        clearAllText="Limpar seleção"
+        selectAllLabel="Selecionar todos os aparelhos"
+        hasSelection={selected > 0}
+        allSelected={selected === total}
+        selectedCount={selected}
+        selectedCountLabel={(n) => `${n} ${n === 1 ? 'selecionado' : 'selecionados'}`}
+        selectAll={() => setSelected(total)}
+        clearSelection={() => setSelected(0)}
+        selectAllTestId="toolbar-select-all"
+        clearAllTestId="toolbar-clear-all"
+        rightControls={<FilterTrigger open={open} onOpenChange={setOpen} activeCount={2} data-testid="toolbar-filters" />}
+      />
+      <Button size="sm" testID="toolbar-pick-one" onPress={() => setSelected(1)}>
+        Marcar um
+      </Button>
     </Section>
   );
 }

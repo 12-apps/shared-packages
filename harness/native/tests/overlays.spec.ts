@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
- * Drawer, TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * Drawer, TopLayer, Popover, MultiSelectDropdown, ContentToolbar and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -377,5 +377,31 @@ test.describe('the overlays of the native build', () => {
     await page.mouse.click(315, 890);
     await expect(paper).toHaveCount(0);
     await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
+  });
+  test('ContentToolbar: a partial checkbox below md, the text button from md, and the filter trigger', async ({ page }) => {
+    await openOverlays(page, 360);
+    const section = page.getByTestId('section-content-toolbar');
+    const box = section.getByTestId('toolbar-select-all-checkbox');
+    await expect(box).toHaveAttribute('aria-label', 'Selecionar todos os aparelhos');
+    await expect(box).toHaveAttribute('aria-checked', 'false');
+    await section.getByTestId('toolbar-pick-one').click();
+    await expect(box).toHaveAttribute('aria-checked', 'mixed');
+    await expect(section.getByTestId('selected-count-indicator')).toHaveText('1 selecionado');
+    await box.click();
+    await expect(box).toHaveAttribute('aria-checked', 'true');
+    await expect(section.getByTestId('selected-count-indicator')).toHaveText('3 selecionados');
+    await section.getByTestId('toolbar-clear-all').click();
+    await expect(section.getByTestId('selected-count-indicator')).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+
+    const filters = section.getByTestId('toolbar-filters');
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(section.getByTestId('toolbar-filters-count')).toHaveText('2');
+    await filters.click();
+    await expect(filters).toHaveAttribute('aria-expanded', 'true');
+
+    await openOverlays(page, 1280);
+    await expect(page.getByTestId('toolbar-select-all-checkbox')).toHaveCount(0);
+    await expect(page.getByTestId('toolbar-select-all')).toHaveText('Selecionar todos nesta página');
   });
 });

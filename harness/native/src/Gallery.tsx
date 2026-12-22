@@ -18,6 +18,7 @@ import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
 import {
+  ContentToolbarSection,
   DashboardSection,
   DrawerSection,
   MultiSelectSection,
@@ -235,6 +236,7 @@ export function OverlaySections(): React.JSX.Element {
       <DrawerSection />
       <TopLayerSection />
       <MultiSelectSection />
+      <ContentToolbarSection />
     </>
   );
 }
