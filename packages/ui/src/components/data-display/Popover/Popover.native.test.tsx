@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Popover, type PopoverProps } from './index.native';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { Button } from '../../form/Button/Button.native';
+import { Card } from '../../layout/Card/Card.native';
 import { Text } from '../../typography/Text/Text.native';
 
 /** jsdom lays nothing out: the paper's size and the window's are given here. */
@@ -294,6 +296,25 @@ describe('Popover (native), nonModal', () => {
     expect(layer.style.top).toBe('-70px');
     await landsAt(60, 220);
     box.mockRestore();
+  });
+
+  // Its paper is drawn inside the card, so React's context still says "gradient card" (FUT-8028).
+  it.each(['light', 'dark'] as const)('writes the page\u2019s ink when it is written inside a gradient Card, %s', async (mode) => {
+    const notice = (inCard: boolean) => {
+      const both = (
+        <Popover nonModal open anchorEl={anchor}>
+          <Text>Aviso</Text>
+          <Button variant="ghost">Abrir</Button>
+        </Popover>
+      );
+      return <UiProvider theme={{ mode }}>{inCard ? <Card variant="gradient">{both}</Card> : both}</UiProvider>;
+    };
+    const inks = (): string[] => ['Aviso', 'Abrir'].map((words) => getComputedStyle(screen.getByText(words)).color);
+    const { unmount } = render(notice(false));
+    const onThePage = inks();
+    unmount();
+    render(notice(true));
+    expect(inks()).toEqual(onThePage);
   });
 
   it('does not take the focus', async () => {
