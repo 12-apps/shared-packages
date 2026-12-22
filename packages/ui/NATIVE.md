@@ -85,7 +85,7 @@ config plugin, `CAMERA` on Android). See [QrCamera](./src/components/media/QrCam
 ## Ledger
 
 <!-- native-parity:start -->
-Ported: **62 of 179** public subpaths carry a `react-native` condition.
+Ported: **63 of 179** public subpaths carry a `react-native` condition.
 
 | subpath | shared stories run natively | skipped (`native-skip`) | known gaps |
 |---|---|---|---|
