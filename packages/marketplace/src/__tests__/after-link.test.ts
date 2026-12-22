@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceAdapter, OutboundResult } from "../core/adapter";
 import { AfterLinkRetryError, MARKETPLACE_AFTER_LINK_JOB } from "../core/after-link";
@@ -85,6 +85,14 @@ describe("when the marketplace is told", () => {
     expect(asked(h)).toBe(2);
   });
 
+  it("credentials saved again in bulk ask again, on a store already on", async () => {
+    const { h } = telling();
+    await connect(h);
+    h.setNow(new Date(h.clock.at.getTime() + 1_000));
+    await bulk(h, { provider: PROVIDER, credentials: CREDENTIALS });
+    expect(asked(h)).toBe(2);
+  });
+
   it.each([
     ["at the code, when the marketplace names one store", ["m-1"], 1],
     ["at the pick, when it names two", ["m-1", "m-2"], 0],
@@ -122,6 +130,26 @@ describe("runAfterLink", () => {
     expect(await h.engine.runAfterLink(PAYLOAD, { attempt: 1, maxAttempts: 6 })).toEqual({ kind: "failed" });
     expect(calls).toEqual([]);
     expect(h.logged.at(-1)).toMatchObject({ level: "error" });
+  });
+
+  it("ends too on a linked store's blob that does not open", async () => {
+    const { h } = linkable(["m-1"]);
+    await linkWithCode(h);
+    h.patchIntegration({ credentials: "sealed-with-another-key" });
+    expect(await h.engine.runAfterLink(PAYLOAD, { attempt: 1, maxAttempts: 6 })).toEqual({ kind: "failed" });
+  });
+
+  it("a read that fails for another reason is thrown for the queue, logged as it came, and the next try calls", async () => {
+    const { h, calls } = telling();
+    await connect(h);
+    const lost = new Error("connection reset by peer");
+    vi.spyOn(h.memory.db.marketplaceIntegration, "findUnique").mockRejectedValueOnce(lost);
+    await expect(h.engine.runAfterLink(PAYLOAD, { attempt: 1, maxAttempts: 6 })).rejects.toBe(lost);
+    expect(h.loggedErrors).toEqual([lost]);
+    expect(calls).toEqual([]);
+
+    expect(await h.engine.runAfterLink(PAYLOAD, { attempt: 2, maxAttempts: 6 })).toEqual({ kind: "done" });
+    expect(calls).toEqual(["m-1"]);
   });
 
   it.each([

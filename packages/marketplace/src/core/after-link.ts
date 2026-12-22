@@ -1,5 +1,6 @@
 import type { OutboundResult } from "./adapter";
 import { listMarketplaceIntegrations, readOutboundConnection, saveMarketplaceIntegration, type MarketplaceIntegrationView, type SaveMarketplaceIntegrationInput } from "./integration";
+import { CredentialsUnopenedError } from "./link-store";
 import type { AfterLinkAdapter } from "./linking-port";
 import { guardMerchantClaim } from "./merchant-claim";
 import type { EngineContext } from "./ports";
@@ -75,11 +76,15 @@ export async function saveConnection(ctx: EngineContext, input: SaveMarketplaceI
   return after;
 }
 
-/** The call itself, once: a connection that will not open is a final no. */
+/** The call itself, once: credentials that do not open are a final no, and any other failed read is thrown for the queue. */
 async function tell(ctx: EngineContext, payload: AfterLinkJobPayload, call: NonNullable<AfterLinkAdapter["afterLink"]>): Promise<OutboundResult | null> {
   const [view] = await listMarketplaceIntegrations(ctx, payload.clientId, { providers: [payload.provider] });
   if (!view || !isOn(view)) return null;
-  const connection = await readOutboundConnection(ctx, payload.clientId, payload.provider).catch(() => undefined);
+  const connection = await readOutboundConnection(ctx, payload.clientId, payload.provider).catch((error: unknown) => {
+    if (error instanceof CredentialsUnopenedError) return undefined;
+    ctx.ports.logger.error(`${MARKETPLACE_AFTER_LINK_JOB}: ${payload.provider} for ${payload.clientId}: the connection could not be read`, error);
+    throw error;
+  });
   if (connection === undefined) return { kind: "refused", status: 0, message: "the connection could not be opened", own: true };
   return connection && call({ http: ctx.ports.http, tokens: ctx.tokens, now: ctx.ports.clock.now(), ...connection });
 }
