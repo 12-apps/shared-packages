@@ -257,9 +257,8 @@ export interface TenantPlacesPort<Tx = unknown> extends TenantTreePort<Tx> {
    * a child insert in flight, and throws. A `NOT EXISTS` guard on the children
    * is NOT enough alone: under READ COMMITTED it reads a snapshot and takes no
    * lock, so a child inserted by a transaction not yet committed is missed and
-   * every row goes. A guard is only extra protection on top of the key (or
-   * enough under SERIALIZABLE, or with a parent-row lock both acts take). Any
-   * answer other than `ids.length` is a refusal: `delete` throws
+   * every row goes. A `NOT EXISTS` guard may sit on top of the key, never
+   * instead of it. Any answer other than `ids.length` is a refusal: `delete` throws
    * `TenantTreeError` `moved` and the caller's transaction rolls back. Never
    * delete the named rows and leave such a place behind: it would keep a
    * parent that no longer exists.

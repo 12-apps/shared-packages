@@ -916,9 +916,8 @@ const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, eac
   throws even when the other transaction has not committed yet. A
   `NOT EXISTS` guard on the children in the same statement does NOT replace
   it: under READ COMMITTED it reads a snapshot with no lock, misses a child
-  inserted by a transaction still open, and deletes every row. Keep a guard
-  only as extra protection on top of the key (it is enough alone only under
-  SERIALIZABLE, or when both acts lock the parent row first). `delete` turns
+  inserted by a transaction still open, and deletes every row. A `NOT EXISTS`
+  guard may sit on top of the key, never instead of it. `delete` turns
   any count other than `ids.length` into `moved` and your transaction rolls
   back. The same foreign key makes `createPlace` throw when its parent was
   deleted since the plan.
