@@ -13,6 +13,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A thumbnail with no photo is not dimmed while idle, and its number is dark in both modes, because its tile is light in both.
 - `hideArrowsOnTouch` always hides the arrows, because the build cannot tell a phone from a tablet with a mouse.
 - A new indicator, thumbnail or arrow state is drawn at once: the web's 0.3 s colour and width transitions, and its hover states, are not.
+- Nothing pauses `autoPlay` on a phone: `pauseOnHover` answers a pointer that hovers, and a finger does not.
 - The frame's keyboard focus shows the browser's own ring under react-native-web, not the web's two-tone one; a device has no key handling on it.
 - On a device, a slide with `onClick` is announced as one button unless its `content` holds elements; then those elements stay reachable, and one that answers a press takes it from the slide.
 - `thumbnails` and `outside` arrows fall outside the frame and are clipped by it, as on the web.
