@@ -6,8 +6,8 @@ import { EMPTY, viewOf, type Fresh, type VideoAsset, type VideoUploadBinding, ty
 /**
  * The mutable parts of one hook instance, shared by the send, the actions and the status
  * follow. A ref, not state, because a late answer has to read what is true NOW: the run
- * number says which pick or follow an answer belongs to, the subject says whose it is, and
- * any change of either retires every answer still on its way.
+ * number says which pick or follow an answer belongs to, and every action, another subject or
+ * an unmount raises it, which retires every answer still on its way.
  */
 export interface Ctl {
   /** The view as last set, by this hook: `setView` writes it at once, so an action never reads a stale one. */
@@ -28,17 +28,15 @@ export interface Ctl {
   setView: (next: Fresh | ((view: View) => View)) => void;
 }
 
-/** Whose answer it is: the pick or the follow, under the subject it started with. */
+/** Whose answer it is: the pick or the follow that started at this run. Another subject retires the run too. */
 export interface Turn {
   run: number;
-  subject: string;
 }
 
-export const turnOf = (ctl: Ctl): Turn => ({ run: ctl.run.current, subject: ctl.subject.current });
+export const turnOf = (ctl: Ctl): Turn => ({ run: ctl.run.current });
 
-/** True while nothing has retired the turn: the same run, still the committed subject, still mounted. */
-export const isCurrent = (ctl: Ctl, turn: Turn): boolean =>
-  ctl.mounted.current && ctl.run.current === turn.run && ctl.subject.current === turn.subject;
+/** True while nothing has retired the turn: the same run, still mounted. */
+export const isCurrent = (ctl: Ctl, turn: Turn): boolean => ctl.mounted.current && ctl.run.current === turn.run;
 
 /** Retire every answer on its way and stop the send in flight. */
 export function halt(ctl: Ctl): void {

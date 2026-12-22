@@ -20,7 +20,7 @@ interface Follow {
   ctl: Ctl;
   key: string;
   control: AbortController;
-  /** The run and the subject this follow belongs to: any action or subject that retires answers retires it too. */
+  /** The run this follow belongs to: any action, or another subject, that retires answers retires it too. */
   turn: Turn;
   /** Milliseconds the tab was visible before `visibleSince`; the give-up counts only these. */
   elapsed: number;
@@ -36,7 +36,7 @@ interface Follow {
   told: boolean;
 }
 
-/** False once the follow was stopped, any action retired its run, or another subject was committed. */
+/** False once the follow was stopped, or any action or another subject retired its run. */
 function live(f: Follow): boolean {
   return !f.stopped && isCurrent(f.ctl, f.turn);
 }

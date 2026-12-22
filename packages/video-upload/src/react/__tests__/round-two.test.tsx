@@ -214,12 +214,17 @@ describe('round 2', () => {
     });
 
     it('abort() on a ready tile, an empty one and a failed one changes nothing', async () => {
-      const h = mount(fakeFetch(), { subject: 'p1', asset: HELD });
-      act(() => h.result.current.abort());
-      expect(h.result.current.phase).toBe('ready');
-      h.rerender({ subject: 'p2', asset: null });
-      act(() => h.result.current.abort());
-      expect(h.result.current.phase).toBe('empty');
+      const ready = mount(fakeFetch(), { subject: 'p1', asset: HELD });
+      act(() => ready.result.current.abort());
+      expect(ready.result.current.phase).toBe('ready');
+      const empty = mount(fakeFetch(), { subject: 'p1', asset: null });
+      act(() => empty.result.current.abort());
+      expect(empty.result.current.phase).toBe('empty');
+      const failed = mount(fakeFetch(), { subject: 'p1', asset: { videoKey: KEY_B, status: 'failed', reason: 'too_long' } });
+      const before = failed.result.current.failure;
+      expect(failed.result.current.phase).toBe('failed');
+      act(() => failed.result.current.abort());
+      expect([failed.result.current.phase, failed.result.current.failure, failed.result.current.asset?.videoKey]).toEqual(['failed', before, KEY_B]);
     });
   });
 

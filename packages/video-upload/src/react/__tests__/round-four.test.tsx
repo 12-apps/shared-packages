@@ -280,6 +280,33 @@ describe('round 3: the hook owns its video', () => {
       expect([FakeXhr.all.length, h.result.current.phase]).toEqual([0, 'empty']);
     });
 
+    it('N10: a slow conversion leaves nothing running; online and the tab ask nothing; retry starts one chain', async () => {
+      const net = fakeFetch();
+      for (let i = 0; i < 400; i += 1) net.answer(200, processing(KEY_A));
+      const base = vi.getTimerCount();
+      const h = mount(net, { subject: 'p1', initialAsset: pA });
+      await settle();
+      await tick(16 * 60_000);
+      expect(h.result.current.failure?.kind).toBe('conversion_slow');
+      const asked = net.calls.length;
+      expect(vi.getTimerCount()).toBe(base);
+      act(() => {
+        window.dispatchEvent(new Event('online'));
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await tick(20 * 60_000);
+      expect(net.calls.length).toBe(asked);
+      act(() => {
+        h.result.current.retry();
+        h.result.current.retry();
+      });
+      await settle();
+      expect([net.calls.length, vi.getTimerCount() - base]).toEqual([asked + 1, 1]);
+      h.unmount();
+      await tick(60_000);
+      expect([net.calls.length, vi.getTimerCount() - base]).toEqual([asked + 1, 0]);
+    });
+
     it('N11: a slow conversion, a 60 MB pick refused, Close: followed again', async () => {
       const net = fakeFetch();
       for (let i = 0; i < 400; i += 1) net.answer(200, processing(KEY_A));
