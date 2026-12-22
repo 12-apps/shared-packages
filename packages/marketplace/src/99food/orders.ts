@@ -35,7 +35,7 @@ const TRANSACTION_FAILED = 12007;
 const aboutTheOrder = (errno: number): boolean => errno >= 12000 && errno <= 12999 && errno !== TRANSACTION_FAILED;
 
 /** An errno that is not about our access (`./token.ts` judges those). One the docs do not list is a retry. */
-function judged(errno: number, message: string): OutboundResult {
+export function judged(errno: number, message: string): OutboundResult {
   const said = `99Food errno ${errno}: ${message}`;
   if (OUR_SIDE.has(errno)) return { kind: "refused", status: 0, message: said, own: true };
   return aboutTheOrder(errno) ? { kind: "refused", status: 200, message: said } : { kind: "retry", reason: said };

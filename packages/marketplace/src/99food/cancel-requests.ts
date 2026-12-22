@@ -1,4 +1,4 @@
-import type { AdapterCallContext } from "../core/adapter";
+import type { AdapterCallContext, OutboundResult } from "../core/adapter";
 import type {
   DisputeAnswer,
   DisputeAnswerResult,
@@ -8,7 +8,8 @@ import type {
 } from "../core/dispute-port";
 import { firstString, pick } from "../core/payload-read";
 import type { NinetyNineFoodAdapterCopy } from "./copy";
-import { orderCall } from "./orders";
+import { judged, orderCall } from "./orders";
+import { ninetyNineFoodStoreCall } from "./token";
 
 /**
  * A 99Food customer asks to cancel an order in progress (FUT-7710):
@@ -83,3 +84,19 @@ async function answerRequest(
 }
 
 export const ninetyNineFoodDisputes: MarketplaceDisputeApi = { answer: answerRequest, announcesSettlement: false };
+
+/**
+ * Ask 99Food for the customers' requests to cancel: it asks no store that did
+ * not say so. The call takes the two answers together and has no default, so
+ * the refund one says no until its requests can be answered here (FUT-7711).
+ * Repeating it changes nothing; 99Food takes one a minute per store.
+ */
+export async function ninetyNineFoodAskForRequests(ctx: AdapterCallContext): Promise<OutboundResult> {
+  const answer = await ninetyNineFoodStoreCall(ctx, {
+    method: "POST",
+    path: "/v1/shop/apply/set",
+    fields: { receive_cancel_apply: 1, receive_refund_apply: 0 },
+  });
+  if (answer.kind === "errno") return judged(answer.errno, answer.message);
+  return answer.kind === "ok" ? { kind: "accepted" } : answer;
+}

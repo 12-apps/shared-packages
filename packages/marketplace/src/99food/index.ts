@@ -1,7 +1,7 @@
 import type { CancellationReason, MarketplaceAdapter } from "../core/adapter";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import type { MarketplaceLogger } from "../core/ports";
-import { ninetyNineFoodDisputes } from "./cancel-requests";
+import { ninetyNineFoodAskForRequests, ninetyNineFoodDisputes } from "./cancel-requests";
 import { NINETY_NINE_FOOD_ITEM_UNAVAILABLE, NINETY_NINE_FOOD_REASON_CODES, type NinetyNineFoodAdapterCopy } from "./copy";
 import { ninetyNineFoodFetchOrder } from "./fetch-order";
 import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
@@ -134,6 +134,7 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
     statusPrerequisite: ninetyNineFoodStatusPrerequisite,
     informStatus: ninetyNineFoodInformStatus,
     disputes: ninetyNineFoodDisputes,
+    afterLink: ninetyNineFoodAskForRequests,
     appLink: () => NINETY_NINE_FOOD_PORTAL_URL,
     ...(config.pauseByStoreSwitch ? { availability: openDeliveryAvailability() } : {}),
   };

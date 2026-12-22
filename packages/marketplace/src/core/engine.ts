@@ -1,3 +1,4 @@
+import { saveConnection } from "./after-link";
 import { deliveryCodeEngine, type MarketplaceDeliveryCodeEngine } from "./delivery-code";
 import { merchantEngine, type MarketplaceMerchantEngine } from "./merchant";
 import { openingHoursEngine, type MarketplaceOpeningHoursEngine } from "./opening-hours";
@@ -65,12 +66,11 @@ import { ingestMarketplaceOrder, type IngestResult, type IngestSettings } from "
 import {
   listMarketplaceIntegrations,
   resolveIngestionTarget,
-  saveMarketplaceIntegration,
   type IngestionTarget,
   type MarketplaceIntegrationView,
   type SaveMarketplaceIntegrationInput,
 } from "./integration";
-import { guardMerchantClaim, resolveTenantByMerchant } from "./merchant-claim";
+import { resolveTenantByMerchant } from "./merchant-claim";
 import { resolveDeliveryOwner, type DeliveryOwner } from "./delivery-owner";
 import { pollEvents, type EventsPollSummary } from "./events-poll";
 import { listMarketplaceMenuLinks, type MarketplaceMenuLinkView } from "./menu-links";
@@ -340,10 +340,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     deliver: (input) => processDelivery(ctx, input),
 
     integrations: (clientId, options) => listMarketplaceIntegrations(ctx, clientId, options),
-    saveIntegration: (input) =>
-      guardMerchantClaim(ctx, { ...input, merchantId: input.externalMerchantId }, async () =>
-        saveMarketplaceIntegration(ctx, input, await ports.db()),
-      ),
+    saveIntegration: (input) => saveConnection(ctx, input),
     upsertIntegrations: (input) => upsertIntegrations(ctx, input),
 
     menuLinks: (input) => listMarketplaceMenuLinks(ctx, input),

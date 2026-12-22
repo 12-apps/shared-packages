@@ -1,3 +1,4 @@
+import { cameOn, connectionCameOn } from "./after-link";
 import {
   listMarketplaceIntegrations,
   saveMarketplaceIntegration,
@@ -194,6 +195,11 @@ export async function upsertIntegrations(
   const rows = validateOnly
     ? []
     : await listMarketplaceIntegrations(ctx, input.clientId, { providers, includeArchived: true });
+  for (const view of rows) {
+    const saved = input.rows.find((row) => row.provider === view.provider);
+    const credentialsSaved = saved !== undefined && "credentials" in saved && saved.credentials !== undefined;
+    if (cameOn(stored.find((row) => row.provider === view.provider), view, credentialsSaved)) await connectionCameOn(ctx, input.clientId, view);
+  }
   return { kind: "saved", validateOnly, rows };
 }
 
