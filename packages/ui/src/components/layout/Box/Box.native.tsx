@@ -185,7 +185,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
  * (`radius.md`), `rem(N)` as N dp, and a percentage as React Native's own
  * percentage string.
  */
-function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
+export function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
   const corner = parseCorner(radius);
   if (corner === null) return null;
   if (corner.unit === '%') return { borderRadius: `${corner.value}%` };

@@ -4,7 +4,7 @@ import type { View } from 'react-native';
 import { FormSubmitContext } from './BoxForm.submit.native';
 import type { BoxFormProps } from './BoxForm.types.native';
 import { Box } from '../Box/Box.native';
-import { deviceProps } from '../box-element.native';
+import { deviceProps } from '../fixed-element.native';
 import { withDividers } from '../Stack/with-dividers';
 
 /**

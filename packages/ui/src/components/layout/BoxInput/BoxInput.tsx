@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import type { BoxInputProps } from './BoxInput.types';
-import { boxElement } from '../box-element';
+import { fixedElement } from '../fixed-element';
 
 /**
  * The layout `Box` as an `<input>` of any `type`: the browser's own control,
@@ -9,7 +9,7 @@ import { boxElement } from '../box-element';
  * use `Input`.
  */
 export const BoxInput: React.ForwardRefExoticComponent<BoxInputProps & React.RefAttributes<HTMLInputElement>> = React.forwardRef(
-  (props: BoxInputProps, ref: React.Ref<HTMLInputElement>) => boxElement('input', props, ref),
+  (props: BoxInputProps, ref: React.Ref<HTMLInputElement>) => fixedElement('input', props, ref),
 );
 
 BoxInput.displayName = 'BoxInput';

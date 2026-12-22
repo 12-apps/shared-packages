@@ -3,7 +3,7 @@ import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 
 import type { BoxButtonProps } from './BoxButton.types.native';
 import { renderTextChildren } from '../../../platform/text-children';
-import { deviceProps, useBoxElement } from '../box-element.native';
+import { deviceProps, useFixedElement } from '../fixed-element.native';
 import { FormSubmitContext } from '../BoxForm/BoxForm.submit.native';
 
 /**
@@ -18,7 +18,7 @@ const roleProps = ({ role, accessibilityRole }: Pick<BoxButtonProps, 'role' | 'a
 
 /** The native `BoxButton`: a `Pressable` laid out with `Box`'s resolver, with no look of its own, pressed or not. */
 export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, style: own, type, ...props }, ref) => {
-  const { style, rest, common, inert } = useBoxElement(props);
+  const { style, rest, common, inert } = useFixedElement(props);
   const { role, accessibilityRole, disabled, onClick, onPress, 'aria-pressed': pressed, 'aria-selected': selected = pressed, ...others } = rest;
   const submit = React.useContext(FormSubmitContext);
   const press = (event: GestureResponderEvent): void => {

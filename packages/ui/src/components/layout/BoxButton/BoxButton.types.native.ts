@@ -1,7 +1,8 @@
 import type { GestureResponderEvent, PressableProps, StyleProp, ViewStyle } from 'react-native';
 
 import type { BoxBaseProps } from '../Box/Box.base';
-import type { BoxOnlyProps } from '../box-element.native';
+import type { WithCorner } from '../Box/Box.types.native';
+import type { BoxOnlyProps } from '../fixed-element.native';
 
 /**
  * The native `BoxButton`: the neutral `Box` props and a `Pressable`'s own.
@@ -10,7 +11,7 @@ import type { BoxOnlyProps } from '../box-element.native';
  * callback reads its event's type.
  */
 export interface BoxButtonProps
-  extends Omit<BoxBaseProps, BoxOnlyProps>,
+  extends Omit<WithCorner<BoxBaseProps>, BoxOnlyProps>,
     Omit<PressableProps, keyof BoxBaseProps | 'children' | 'style' | 'disabled' | 'onPress'> {
   /** As on the web: anything but `button` runs the `onSubmit` of the `BoxForm` it is in. A device has no form reset. */
   type?: 'button' | 'submit';

@@ -1,4 +1,4 @@
-import type { BoxElementProps } from '../box-element.types';
+import type { FixedElementProps } from '../fixed-element.types';
 
 /** The web `BoxButton`: every `Box` prop, `sx` included, and a `<button>`'s own attributes and events. */
-export type BoxButtonProps = BoxElementProps<'button'>;
+export type BoxButtonProps = FixedElementProps<'button'>;

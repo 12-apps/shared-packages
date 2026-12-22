@@ -2,7 +2,8 @@ import type { StyleProp, TextInputProps, TextStyle } from 'react-native';
 
 import type { TextChangeEvent } from '../../../platform/text-change.native';
 import type { BoxBaseProps } from '../Box/Box.base';
-import type { BoxOnlyProps } from '../box-element.native';
+import type { WithCorner } from '../Box/Box.types.native';
+import type { BoxOnlyProps } from '../fixed-element.native';
 
 /** The `type` values a text field can be; a device has no other input. */
 export type BoxInputTextType = 'text' | 'search' | 'email' | 'tel' | 'url' | 'number' | 'password';
@@ -13,7 +14,7 @@ export type BoxInputTextType = 'text' | 'search' | 'email' | 'tel' | 'url' | 'nu
  * `date` and every other: draw `Slider`, `RadioGroup`, `Checkbox`… there.
  */
 export interface BoxInputProps
-  extends Omit<BoxBaseProps, BoxOnlyProps | 'children'>,
+  extends Omit<WithCorner<BoxBaseProps>, BoxOnlyProps | 'children'>,
     Omit<TextInputProps, keyof BoxBaseProps | 'style' | 'onChange'> {
   type?: BoxInputTextType;
   disabled?: boolean;

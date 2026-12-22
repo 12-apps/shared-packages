@@ -3,7 +3,7 @@ import { Image, type ImageStyle, type StyleProp } from 'react-native';
 
 import type { BoxImageProps } from './BoxImage.types.native';
 import { isDecorative, NATIVE_RESIZE_MODE } from '../../data-display/Image/Image.metrics';
-import { deviceProps, useBoxElement } from '../box-element.native';
+import { deviceProps, useFixedElement } from '../fixed-element.native';
 
 /** What the picture tells a screen reader: its `alt`, nothing when `alt` is empty, and React Native's own silence with none. */
 const naming = (alt: string | undefined): object => {
@@ -17,7 +17,7 @@ const naming = (alt: string | undefined): object => {
  */
 export const BoxImage = React.forwardRef<React.ComponentRef<typeof Image>, BoxImageProps>(
   ({ src, alt, loading: _loading, style: own, ...props }, ref) => {
-    const { style, rest, common } = useBoxElement(props);
+    const { style, rest, common } = useFixedElement(props);
     return (
       <Image
         ref={ref}

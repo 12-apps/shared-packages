@@ -74,6 +74,15 @@ describe('an element Box (web) is the Box it stands for', () => {
     expect(drawn(<BoxForm gap={2}>x</BoxForm>)).toEqual(drawn(<UiStack component="form" gap={2}>x</UiStack>));
   });
 
+  it.each(['1.5x', '50%', 'rem(12)'] as const)('takes the corner %s as the layout Box does', (radius) => {
+    const boxed = (component: string): object => drawn(<Ui component={component} radius={radius} />);
+    expect(drawn(<BoxButton radius={radius} />)).toEqual(boxed('button'));
+    expect(drawn(<BoxForm radius={radius} />)).toEqual(boxed('form'));
+    expect(drawn(<BoxInput radius={radius} />)).toEqual(boxed('input'));
+    expect(drawn(<BoxImage radius={radius} />)).toEqual(boxed('img'));
+    expect((drawn(<BoxButton radius={radius} />) as { css: Record<string, string> }).css['border-radius']).toBeTruthy();
+  });
+
   it('spaces the fields of a form as the MUI Stack does with the same spacing', () => {
     const box = drawn(<BoxForm gap={2} />) as { css: Record<string, string> };
     const stack = drawn(<MuiStack component="form" spacing={2} useFlexGap />) as { css: Record<string, string> };

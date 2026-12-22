@@ -6,7 +6,7 @@ import { webAria, webDisabled } from '../../../platform/aria';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { typeProps } from '../../form/Input/Input.native';
-import { deviceProps, useBoxElement } from '../box-element.native';
+import { deviceProps, useFixedElement } from '../fixed-element.native';
 
 /**
  * The native `BoxInput`: a `TextInput` laid out with `Box`'s resolver, with no
@@ -17,7 +17,7 @@ import { deviceProps, useBoxElement } from '../box-element.native';
  */
 export const BoxInput = React.forwardRef<TextInput, BoxInputProps>(({ style: own, type, ...props }, ref) => {
   const { text } = useUiTheme().palette;
-  const { style, rest, common, inert } = useBoxElement(props);
+  const { style, rest, common, inert } = useFixedElement(props);
   const { disabled, required, onChange, editable = true, ...others } = rest;
   const off = disabled === true || inert;
   return (

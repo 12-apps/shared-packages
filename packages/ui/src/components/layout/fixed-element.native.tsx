@@ -3,7 +3,9 @@ import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-nati
 import { applyBelow } from './Box/box-below';
 import { useContainerWidths } from './Box/box-container.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
+import { cornerStyle } from './Box/Box.native';
 import { BOX_INERT_OPACITY, type BoxBaseProps } from './Box/Box.base';
+import type { WithCorner } from './Box/Box.types.native';
 import { resolveTestId } from '../../platform/test-id';
 import { useUiTheme } from '../../provider/use-ui-theme.native';
 
@@ -46,12 +48,13 @@ const INERT = {
 } as const;
 
 /** The element's neutral props as a native element's own: its style, its test id and its states; `rest` is everything else. */
-export function useBoxElement<P extends BoxBaseProps>(props: P) {
+export function useFixedElement<P extends WithCorner<BoxBaseProps>>(props: P) {
   const theme = useUiTheme();
-  const { props: own, hidden } = applyBelow(props, useContainerWidths());
+  const { props: own, hidden } = applyBelow(props as P & BoxBaseProps, useContainerWidths());
   const { layout, rest } = splitBoxProps(own);
   const style: StyleProp<ViewStyle> = [
     nativeBoxLayout(resolveBoxLayout(layout, theme)),
+    cornerStyle(layout.radius, theme),
     layout.inert ? styles.inert : null,
     hidden ? styles.hidden : null,
   ];
