@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { MarketplaceFactsWire } from '../order-types';
 import { host } from './harness';
 
-const { cancelBusy, cancelLabel: marketplaceCancelLabel, whileCancels: whileMarketplaceCancels } = host().web.order;
+const { cancelBusy, cancelWaits, cancelLabel: marketplaceCancelLabel, whileCancels: whileMarketplaceCancels } = host().web.order;
 
 /**
  * Request first (FUT-4758): while the store's cancel waits on iFood, and after
@@ -49,6 +49,31 @@ describe("the bar while the store's cancel is asked of iFood", () => {
     expect(split.lead).toBeUndefined();
     expect(split.cancel).toBeUndefined();
     expect(split.overflow.map((move) => move.label)).toEqual(['Concluir', 'Cancelar pedido']);
+  });
+
+  it('keeps the bar waiting once iFood received the cancel: no primary, and Cancelar still disabled', () => {
+    const detail = { fulfillmentStatus: 'PENDING', marketplace: marketplace({ cancellation: 'REQUESTED' }) };
+
+    expect(whileMarketplaceCancels(detail, SPLIT)).toEqual({ lead: undefined, cancel: { label: 'Cancelando…' }, overflow: [{ label: 'Concluir' }] });
+    expect(cancelBusy(detail, false, false)).toEqual({ busy: true, spins: false });
+  });
+
+  it('disables Cancelar while the write is in flight, on any order', () => {
+    expect(cancelBusy({ marketplace: null }, true, true)).toEqual({ busy: true, spins: true });
+    expect(cancelBusy({ marketplace: null }, false, false)).toEqual({ busy: false, spins: false });
+  });
+
+  it('leaves the bar of an order already cancelled here, whatever the marketplace answered', () => {
+    expect(whileMarketplaceCancels({ fulfillmentStatus: 'CANCELED', marketplace: marketplace({ cancellation: 'FAILED' }) }, SPLIT)).toBe(SPLIT);
+  });
+
+  it.each([
+    ['PENDING', true],
+    ['REQUESTED', true],
+    ['FAILED', false],
+    [null, false],
+  ] as [MarketplaceFactsWire['cancellation'], boolean][])('answers whether a cancel %s waits: %s', (cancellation, waits) => {
+    expect(cancelWaits(marketplace({ cancellation }))).toBe(waits);
   });
 
   it("leaves every other pedido's bar as it was", () => {

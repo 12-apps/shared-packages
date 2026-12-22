@@ -44,4 +44,10 @@ describe('Select wrapOptions', () => {
     open();
     expect(styleOf(LONG).overflowWrap).toBe('anywhere');
   });
+
+  it('leaves the search box rows alone when unset', () => {
+    render(<Select options={OPTIONS} value="missing" searchable />);
+    open();
+    expect(styleOf(LONG).overflowWrap).not.toBe('anywhere');
+  });
 });

@@ -121,6 +121,12 @@ describe('the notice', () => {
     expect(render(<Notice facts={facts(overrides)} />).container.innerHTML).toBe('');
   });
 
+  it('floors the button at 40px, whatever height the theme of the host gives its size', () => {
+    const { Notice } = host().web.order;
+    render(<Notice facts={facts({ confirmFailed: true })} />);
+    expect(getComputedStyle(screen.getByTestId(IDS.open)).minHeight).toMatch(/^max\(.+, 2\.5rem\)$/);
+  });
+
   it('has no button without an address', () => {
     const { Notice } = host().web.order;
     render(<Notice facts={facts({ confirmFailed: true, appUrl: null })} />);
