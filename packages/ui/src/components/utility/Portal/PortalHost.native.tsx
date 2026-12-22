@@ -5,6 +5,7 @@ import { createPortalStore, PortalContext, type PortalStore } from './portal-sto
 import type { PortalHostProps } from './Portal.types.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 
 /** The portals' content, over the app, each under the theme it was written in. */
 function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | null {
@@ -47,6 +48,8 @@ export function PortalHost({ children }: PortalHostProps): React.JSX.Element {
   const [store] = React.useState(createPortalStore);
   return <PortalRoot store={store}>{children}</PortalRoot>;
 }
+
+(PortalHost as InlineLevel).inlineLevel = byWhatItHolds;
 
 /**
  * The host inside a library modal (not public): a `Modal` is a window of its

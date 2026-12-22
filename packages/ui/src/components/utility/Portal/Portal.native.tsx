@@ -3,6 +3,7 @@ import * as React from 'react';
 import { PortalContext } from './portal-store.native';
 import type { PortalProps } from './Portal.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 
 const NO_HOST =
   '@12-apps/ui Portal: no PortalHost is mounted above, so the children render in place. Mount <PortalHost> at the app root.';
@@ -32,3 +33,5 @@ export function Portal({ children, disablePortal = false }: PortalProps): React.
 
   return hosted ? null : <>{children}</>;
 }
+
+(Portal as InlineLevel).inlineLevel = ({ disablePortal, children }) => !disablePortal || byWhatItHolds({ children });

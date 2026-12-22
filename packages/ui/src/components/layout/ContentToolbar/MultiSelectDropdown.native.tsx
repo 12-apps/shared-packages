@@ -11,6 +11,7 @@ import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { MultiSelectMenu } from './MultiSelectMenu.native';
 import { InlineTrigger, PillTrigger, StackedTrigger } from './MultiSelectTriggers.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The native `MultiSelectDropdown`: a trigger and, over it, a checkbox menu
@@ -90,3 +91,5 @@ export function MultiSelectDropdown<TValue extends string = string>({
     </>
   );
 }
+
+(MultiSelectDropdown as InlineLevel).inlineLevel = ({ layout }) => layout === 'pill';

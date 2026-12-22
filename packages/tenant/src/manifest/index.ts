@@ -1,19 +1,26 @@
 /**
  * `@12-apps/tenant/manifest` — the SHARED wiring manifest.
  *
- * - `db` — the partial names no host table (the tenant id is an opaque
- *   string, no foreign key), so it composes into any host's schema folder.
+ * The package-owned tables (`db`), and the network half's capabilities: its
+ * permission ids, its logging namespace, one HTTP route set for a server host
+ * (`./manifest/server`) and one screen for a web host (`./manifest/web`).
+ * `@12-apps/wiring` is a TYPE-ONLY devDependency; the producer assertions run
+ * in this package's own suite.
  *
- * Every other capability is declined for now, each with its argument in
- * `.wiring-conformance.json`: the routes, jobs, mail, notifications,
- * permissions and screens arrive with the slices that add them.
- *
- * `@12-apps/wiring` is a TYPE-ONLY dependency here.
+ * Not declared, each argued in the root `.wiring-conformance.json`: the
+ * lifecycle's own routes keep their `createApiTenant` and `mountTenant` seam,
+ * and invites (`notifications`, `email`) come with a later slice.
  */
 import type { PackageManifest } from '@12-apps/wiring';
+
+import { TENANT_NETWORK_PERMISSIONS } from '../network/permissions';
 
 export const tenantManifest = {
   name: '@12-apps/tenant',
   contract: 1,
   db: { partial: 'prisma/tenant.prisma', migrations: 'prisma/migrations' },
+  permissions: TENANT_NETWORK_PERMISSIONS,
+  observability: { namespace: 'tenant' },
+  server: ['http'],
+  web: ['surface'],
 } as const satisfies PackageManifest;

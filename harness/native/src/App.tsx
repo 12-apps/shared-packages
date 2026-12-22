@@ -9,6 +9,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
+import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
@@ -23,10 +24,11 @@ function queryParam(name: string): string | null {
  * asks for one (a spec shoots the gallery in both). `?view=overlays` renders
  * the overlay sections alone, so a viewport-sized shot holds them, and
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
- * the camera. `?view=autocomplete` is the Autocomplete's places and states,
- * under a `PortalHost` mounted at the root. The toast container and the Sonner
- * provider are written in the root view, around or beside the `Screen`, as an
- * app writes them.
+ * the camera. `?view=form-kinds` renders the children of an inline form one by
+ * one, `&open=dialog` with that overlay open. `?view=autocomplete` is the
+ * Autocomplete's places and states, under a `PortalHost` mounted at the root.
+ * The toast container and the Sonner provider are written in the root view,
+ * around or beside the `Screen`, as an app writes them.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -49,6 +51,8 @@ export function App(): React.JSX.Element {
                   <CameraSection />
                 ) : queryParam('view') === 'autocomplete' ? (
                   <AutocompleteSections />
+                ) : queryParam('view') === 'form-kinds' ? (
+                  <FormKinds open={queryParam('open')} />
                 ) : (
                   <Gallery />
                 )}

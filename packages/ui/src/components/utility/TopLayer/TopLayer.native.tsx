@@ -3,6 +3,7 @@ import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { claimFocus } from '../../../platform/focused-field.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
@@ -63,6 +64,8 @@ export function TopLayer({
     </Modal>
   );
 }
+
+(TopLayer as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   layer: { flex: 1, flexDirection: 'column' },

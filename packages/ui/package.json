@@ -42,6 +42,10 @@
       "default": "./dist/user-avatar.js"
     },
     "./utils": {
+      "react-native": {
+        "types": "./dist/types-native/utils/index.native.d.ts",
+        "default": "./dist/native/utils.js"
+      },
       "types": "./dist/types/utils/index.d.ts",
       "default": "./dist/utils.js"
     },
@@ -54,6 +58,10 @@
       "default": "./dist/tokens.js"
     },
     "./tokens/layers": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/layers.native.d.ts",
+        "default": "./dist/native/tokens/layers.js"
+      },
       "types": "./dist/types/tokens/layers.d.ts",
       "default": "./dist/tokens/layers.js"
     },
@@ -326,6 +334,10 @@
       "default": "./dist/data-display/Lightbox.js"
     },
     "./data-display/MapPreview": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/MapPreview/index.native.d.ts",
+        "default": "./dist/native/data-display/MapPreview.js"
+      },
       "types": "./dist/types/components/data-display/MapPreview/index.d.ts",
       "default": "./dist/data-display/MapPreview.js"
     },
@@ -538,6 +550,10 @@
       "default": "./dist/form/DateRangePicker.js"
     },
     "./form/Form": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Form/index.native.d.ts",
+        "default": "./dist/native/form/Form.js"
+      },
       "types": "./dist/types/components/form/Form/index.d.ts",
       "default": "./dist/form/Form.js"
     },
@@ -662,6 +678,10 @@
       "default": "./dist/form/Switch.js"
     },
     "./form/Textarea": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Textarea/index.native.d.ts",
+        "default": "./dist/native/form/Textarea.js"
+      },
       "types": "./dist/types/components/form/Textarea/index.d.ts",
       "default": "./dist/form/Textarea.js"
     },
@@ -838,6 +858,10 @@
       "default": "./dist/layout/SettingsLayout.js"
     },
     "./layout/Sidebar": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Sidebar/index.native.d.ts",
+        "default": "./dist/native/layout/Sidebar.js"
+      },
       "types": "./dist/types/components/layout/Sidebar/index.d.ts",
       "default": "./dist/layout/Sidebar.js"
     },
