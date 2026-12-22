@@ -1,4 +1,5 @@
 import { Popover } from '@12-apps/ui/data-display/Popover';
+import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
@@ -213,6 +214,19 @@ export function PopoverSection(): React.JSX.Element {
       <Popover nonModal open={notice} anchorEl={underNode} maxWidth={220} dataTestId="popover-notice">
         <Text>{NOTICE}</Text>
       </Popover>
+    </Section>
+  );
+}
+
+/** A hint on a row with no tap of its own: the tooltip brings the press target. */
+export function TooltipSection(): React.JSX.Element {
+  return (
+    <Section title="Tooltip" testID="section-tooltip">
+      <Tooltip title="Esta mesa não tem itens para imprimir." dataTestId="tooltip">
+        <Stack>
+          <Text>Mesa 4</Text>
+        </Stack>
+      </Tooltip>
     </Section>
   );
 }

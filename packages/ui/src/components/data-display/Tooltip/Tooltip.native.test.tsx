@@ -5,15 +5,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
+import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Text } from '../../typography/Text/Text.native';
 
+/** react-native-web ignores `accessibilityHint`: what a Pressable is given is kept here. */
+const hints = vi.hoisted((): unknown[] => []);
+
 vi.mock('react-native', async (importOriginal) => {
+  const React = await import('react');
   const actual = await importOriginal<typeof import('react-native')>();
   return {
     ...actual,
+    Pressable: React.forwardRef<InstanceType<typeof actual.View>, React.ComponentProps<typeof actual.Pressable>>((props, ref) => {
+      hints.push(props.accessibilityHint);
+      return React.createElement(actual.Pressable, { ...props, ref });
+    }),
     Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } },
   };
 });
@@ -245,6 +254,44 @@ describe('Tooltip (native)', () => {
     };
     expect(inkOf('default')).toBe('rgb(255, 255, 255)');
     expect(inkOf('light')).not.toBe(inkOf('default'));
+  });
+
+  it('gives the trigger the text title as its screen reader hint, before anything opens', () => {
+    const given = vi.fn<(hint: string | undefined) => void>();
+    const Row = (props: { onPress: () => void; accessibilityHint?: string }): React.JSX.Element => {
+      given(props.accessibilityHint);
+      return row();
+    };
+    hints.length = 0;
+    render(wrap(<Tooltip title={HINT}>{row()}</Tooltip>));
+    expect(hints).toContain(HINT);
+    render(
+      wrap(
+        <Tooltip title={LONG}>
+          <Row onPress={() => undefined} />
+        </Tooltip>,
+      ),
+    );
+    expect(given).toHaveBeenLastCalledWith(LONG);
+  });
+
+  it('sizes the bubble by `size` and caps the bubble at `maxWidth`', () => {
+    const drawn = (props: { size?: 'sm' | 'lg'; maxWidth?: number }): { padding: number; cap: string } => {
+      const { unmount } = render(wrap(<Tooltip title={HINT} dataTestId="tip" {...props}>{row()}</Tooltip>));
+      tap(trigger());
+      const padding = Number.parseFloat(getComputedStyle(screen.getByTestId('tip-content')).paddingLeft);
+      let node = bubble()?.parentElement ?? null;
+      while (node !== null && ['', 'none'].includes(getComputedStyle(node).maxWidth)) node = node.parentElement;
+      const cap = node === null ? '' : getComputedStyle(node).maxWidth;
+      unmount();
+      return { padding, cap };
+    };
+    // Wider than the cap, so it is the tooltip's own number that limits it, not the window.
+    layout.undo();
+    layout = layOut({ width: 800, height: 568 }, { width: 200, height: 40 });
+    expect(drawn({ size: 'lg' }).padding).toBeGreaterThan(drawn({ size: 'sm' }).padding);
+    expect(drawn({}).cap).toBe(`${TOOLTIP_MAX_WIDTH}px`);
+    expect(drawn({ maxWidth: 180 }).cap).toBe('180px');
   });
 
   it('is drawn by the PortalHost, over the view the trigger sits in', () => {

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
- * TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * TopLayer, Popover, Tooltip, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -121,6 +121,17 @@ test.describe('the overlays of the native build', () => {
     await page.keyboard.press('Escape');
     await expect(layer).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
+  });
+
+  test('Tooltip shows its hint on a tap, under the portal, and closes on the second one', async ({ page }) => {
+    await openOverlays(page, 320);
+    await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
+    await page.getByTestId('tooltip-trigger').click();
+    await expect(page.getByTestId('tooltip-content')).toHaveText('Esta mesa não tem itens para imprimir.');
+    const box = await page.getByTestId('tooltip-content').boundingBox();
+    expect((box?.x ?? -1) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+    await page.getByTestId('tooltip-trigger').click();
+    await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
   });
 
   test('Popover opens under its button, wraps at maxWidth, and closes from outside and from Escape', async ({ page }) => {
