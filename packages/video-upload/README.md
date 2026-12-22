@@ -136,9 +136,31 @@ What comes out:
   leaves its folder, and possibly a running ffmpeg.
 - **Failures** answer `conversion_failed`; `detail` carries the end of what ffmpeg
   printed (4 KB at most), for the log.
+- **What it takes.** Pictures in H.264, HEVC, VP8, VP9 or AV1, up to 9,000,000
+  pixels: 4K, upright or not. An 8K clip, ProRes, Motion JPEG, the older MPEG-4 Part 2
+  or a file of more than 16 streams is a `conversion_failed`, and `detail` says why.
+  Sound, a cover picture and a phone's data tracks can be in any format: they are not
+  read.
+- **Memory.** The limits above are there because a file of a few MB could take
+  gigabytes. Give the worker **2 GB for each conversion it runs at once**, on top of
+  its own needs. Measured with ffmpeg 6.1.1, the peak of the ffmpeg process:
+
+  | clip | peak |
+  |---|---|
+  | 1080p | 0.2 GB |
+  | 4K H.264, 8-bit | 0.35 GB |
+  | 4K HEVC, 10-bit | 0.55 GB |
+  | the worst file we could make within the limits | 1.8 GB |
+
+  That is a measurement and not a proof, so also set a memory limit on the worker's
+  container. ffmpeg decodes on two threads and encodes on four whatever the machine
+  has, so more cores should not raise it (measured on 4). 8K is refused because the
+  worst such file takes over 3 GB.
+- **ffmpeg 4.4 or later**, the first with `-fpsmax`. Run with 6.1.1 and 8.0.1; the
+  options were looked up in the source of 4.4 and 5.1, which were not run. An older one
+  fails every conversion.
 - **Not handled.** HDR is not tone-mapped, so an HDR clip can look washed out. A
-  file cut short may convert to the part that is there. The source's resolution
-  has no limit, so a huge one costs memory: bound the worker's.
+  file cut short may convert to the part that is there.
 
 ## Formats
 

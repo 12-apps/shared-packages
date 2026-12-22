@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import { VIDEO_CONTENT_TYPES } from '../../formats';
 import { VideoUploadConfigError, isTooLong } from '../../limits';
 import type { TranscodeInput, TranscodeResult, VideoTranscoder } from '../ports';
+import { ffmpegInput, type Demuxer, type VideoFile } from './input-arguments';
 import { outputSize } from './output-size';
-import { inputArguments, probeVideo, type Demuxer, type ProbedVideo } from './probe';
+import { probeVideo, type ProbedVideo } from './probe';
 import { ConversionError, runProcess, startDeadline, type Deadline } from './run-process';
 
 /**
@@ -41,10 +42,13 @@ const DEMUXERS: Readonly<Record<string, Demuxer>> = {
 
 const QUIET = ['-nostdin', '-hide_banner', '-loglevel', 'error', '-y'];
 
-/** How the picture is encoded. At most 60 frames and 6 Mbit a second, which TV decoders take. */
+/**
+ * How the picture is encoded. At most 60 frames and 6 Mbit a second, which TV decoders
+ * take. Four threads on any host, so the memory does not grow with its cores.
+ */
 const H264 = [
   ...['-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryfast', '-pix_fmt', 'yuv420p'],
-  ...['-crf', '23', '-maxrate', '6M', '-bufsize', '12M', '-fpsmax', '60'],
+  ...['-crf', '23', '-maxrate', '6M', '-bufsize', '12M', '-fpsmax', '60', '-threads', '4'],
 ];
 
 /**
@@ -75,7 +79,7 @@ function checkConfig({ ffmpegPath, ffprobePath, timeoutMs }: FfmpegTranscoderCon
 /** Write the MP4. ffmpeg turns the picture by its rotation flag before the filters run. */
 async function writeVideo(
   run: Run,
-  original: { path: string; demuxer: Demuxer },
+  original: VideoFile,
   source: ProbedVideo,
   limits: TranscodeInput['limits'],
 ): Promise<string> {
@@ -85,7 +89,7 @@ async function writeVideo(
     run.ffmpegPath,
     [
       ...QUIET,
-      ...inputArguments(original.path, original.demuxer),
+      ...ffmpegInput(original),
       ...PICTURE_ONLY,
       ...['-t', String(limits.maxSeconds + 2), '-vf', `scale=${width}:${height},setsar=1`],
       ...H264,
@@ -112,7 +116,7 @@ async function writePoster(run: Run, video: string): Promise<string> {
       run.ffmpegPath,
       [
         ...QUIET,
-        ...['-ss', second, ...inputArguments(video, 'mov'), '-frames:v', '1'],
+        ...['-ss', second, ...ffmpegInput({ path: video, demuxer: 'mov' }), '-frames:v', '1'],
         ...['-c:v', 'libwebp', '-quality', '80', '-f', 'image2', '-update', '1', path],
       ],
       run.deadline,

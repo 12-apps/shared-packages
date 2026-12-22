@@ -11,13 +11,16 @@ import { harness, post } from '../../__tests__/fixtures';
 import { createFfmpegTranscoder, type ApiVideoUpload, type FfmpegTranscoderConfig, type TranscodeResult } from '../../index';
 import {
   FFMPEG_MISSING,
+  busyClip,
   claimLength,
+  coverFirstClip,
   dashManifest,
   edges,
   ffmpeg,
   inspect,
   iphoneClip,
   isRunning,
+  manyPictures,
   mp4Clip,
   script,
   unmeasuredWebm,
@@ -96,6 +99,12 @@ describe('createFfmpegTranscoder', () => {
   });
 });
 
+/** An ffmpeg that leaves a mark when it is run at all. */
+function markingFfmpeg(): { path: string; ran: () => boolean } {
+  const mark = join(clips, `ran-${Math.floor(performance.now() * 1000)}`);
+  return { path: script(clips, 'marking', `: > "${mark}"\nexec ffmpeg "$@"`), ran: () => existsSync(mark) };
+}
+
 const suite = FFMPEG_MISSING ? `with a real ffmpeg (SKIPPED: ${FFMPEG_MISSING})` : 'with a real ffmpeg';
 
 describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
@@ -138,6 +147,42 @@ describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
     expect(edges(clips, result.poster)).toMatchObject({ left: 'red', right: 'blue' });
   });
 
+  it('takes a clip with several kinds of sound, a phone\'s data tracks and chapters, and keeps the picture', async () => {
+    const original = busyClip(clips, { ...SMALL, seconds: 1 });
+    const { streams, chapters } = inspect(clips, original);
+    const kinds = streams.map((stream) => stream.codec_tag_string);
+    expect(kinds).toEqual(['avc1', 'mp4a', 'sowt', 'alac', 'mebx', 'tmcd']);
+    expect(chapters).toHaveLength(1);
+
+    const written = inspect(clips, converted(await convert(original, 'video/quicktime')).video);
+    expect(written.streams.map((stream) => stream.codec_name)).toEqual(['h264']);
+    expect(written.chapters).toEqual([]);
+  });
+
+  it('converts the video and not a cover picture that comes before it', async () => {
+    const original = coverFirstClip(clips, { ...SMALL, seconds: 1 });
+    expect(inspect(clips, original).streams.map((stream) => stream.codec_name)).toEqual(['png', 'h264']);
+    const result = converted(await convert(original, 'video/mp4'));
+    expect(result).toMatchObject({ width: 160, height: 90 });
+    expect(edges(clips, result.video)).toMatchObject({ left: 'red', right: 'blue' });
+  });
+
+  it('widens a clip whose stored pixels are not square', async () => {
+    const original = mp4Clip(clips, { ...SMALL, seconds: 1 }, '-vf', 'setsar=4/3');
+    const result = converted(await convert(original, 'video/mp4'));
+    expect(result).toMatchObject({ width: 212, height: 90 });
+    // 212 is 213.3 made even: the pixels are still stated as square.
+    expect(inspect(clips, result.video).streams[0]?.sample_aspect_ratio).toBe('1:1');
+  });
+
+  it('keeps a picture that is all noise near 6 Mbit a second', async () => {
+    const noise = ['-vf', 'noise=alls=100:allf=t+u', '-preset', 'ultrafast', '-crf', '20'];
+    const original = mp4Clip(clips, { width: 640, height: 360, fps: 30, seconds: 6 }, ...noise);
+    const megabits = (bytes: Uint8Array): number => (bytes.length * 8) / 6 / 1_000_000;
+    expect(megabits(original)).toBeGreaterThan(20);
+    expect(megabits(converted(await convert(original, 'video/mp4')).video)).toBeLessThan(9);
+  });
+
   it('drops what the file says about itself, and caps the frame rate', async () => {
     const place = ['-metadata', 'location=-23.5-046.6/', '-metadata', 'title=home'];
     const original = mp4Clip(clips, { ...SMALL, fps: 120, seconds: 1 }, ...place);
@@ -168,12 +213,6 @@ describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
   });
 
   describe('the length', () => {
-    /** An ffmpeg that leaves a mark when it is run at all. */
-    function markingFfmpeg(): { path: string; ran: () => boolean } {
-      const mark = join(clips, `ran-${Math.floor(performance.now() * 1000)}`);
-      return { path: script(clips, 'marking', `: > "${mark}"\nexec ffmpeg "$@"`), ran: () => existsSync(mark) };
-    }
-
     it('refuses a clip that states 61 s without converting it', async () => {
       const marking = markingFfmpeg();
       const original = webmClip(clips, { ...SMALL, fps: 1, seconds: 61 });
@@ -201,6 +240,67 @@ describe.skipIf(FFMPEG_MISSING !== null)(suite, { timeout: 60_000 }, () => {
       const lying = claimLength(honest, 5);
       expect(Number(inspect(clips, lying).format.duration)).toBe(5);
       expect(await convert(lying, 'video/webm')).toEqual({ ok: false, reason: 'too_long' });
+    });
+
+    it('stops converting two seconds past the limit, however long the clip goes on', async () => {
+      // An ffmpeg that keeps a copy of the video it wrote, whose folder is gone after a refusal.
+      const kept = join(clips, 'kept.mp4');
+      const body = `ffmpeg "$@" || exit 1\nfor last; do :; done\ncp "$last" "${kept}"`;
+      const original = unmeasuredWebm({ ...SMALL, fps: 1, seconds: 90 });
+      const result = await convert(original, 'video/webm', { ffmpegPath: script(clips, 'keeping', body) });
+      expect(result).toEqual({ ok: false, reason: 'too_long' });
+      expect(Number(inspect(clips, readFileSync(kept)).format.duration)).toBeCloseTo(62, 0);
+    });
+  });
+
+  describe('a file made to exhaust the memory', () => {
+    // Small versions of files that took 2 to 4 GB: what must hold is the refusal.
+    it.each([
+      ['more streams than a phone writes', () => manyPictures(clips, { ...SMALL, seconds: 0.2 }, 'libx264', 17), /max_streams/],
+      ['PNG pictures', () => manyPictures(clips, { ...SMALL, seconds: 0.2 }, 'png', 2), /\(png\) not on whitelist/],
+      [
+        'a picture larger than 4K',
+        () => mp4Clip(clips, { width: 4096, height: 2200, fps: 1, seconds: 1 }, '-preset', 'ultrafast'),
+        /4096x2200 exceeds specified max pixel count/,
+      ],
+    ])('refuses %s before converting anything', async (_name, original, why) => {
+      const marking = markingFfmpeg();
+      const result = await convert(original(), 'video/quicktime', { ffmpegPath: marking.path });
+      expect(detailOf(result)).toMatch(why);
+      expect(marking.ran()).toBe(false);
+    });
+
+    it('takes the largest 4K picture there is, held upright', async () => {
+      const flat = join(clips, 'flat-4k.mp4');
+      const upright = join(clips, 'upright-4k.mp4');
+      const clip = { width: 4096, height: 2160, fps: 2, seconds: 1 };
+      writeFileSync(flat, mp4Clip(clips, clip, '-preset', 'ultrafast'));
+      ffmpeg('-display_rotation', '-90', '-i', flat, '-c', 'copy', upright);
+      const result = converted(await convert(readFileSync(upright), 'video/mp4'));
+      expect(result).toMatchObject({ width: 570, height: 1080 });
+    });
+
+    it('gives every ffprobe and ffmpeg it runs the same limits', async () => {
+      const log = join(clips, 'commands.txt');
+      const logging = (tool: string): string =>
+        script(clips, `logging-${tool}`, `echo "${tool} $*" >> "${log}"\nexec ${tool} "$@"`);
+      const host = { ffmpegPath: logging('ffmpeg'), ffprobePath: logging('ffprobe') };
+      converted(await convert(mp4Clip(clips, { ...SMALL, seconds: 2 }), 'video/mp4', host));
+
+      const commands = readFileSync(log, 'utf8').trim().split('\n');
+      expect(commands.map((command) => command.split(' ')[0])).toEqual(['ffprobe', 'ffmpeg', 'ffprobe', 'ffmpeg']);
+      for (const command of commands) {
+        const beforeInput = command.slice(0, command.indexOf(' -i '));
+        expect(beforeInput).toContain('-max_alloc 40000000 -max_streams 16 -max_pixels 9000000');
+        expect(beforeInput).toContain('-protocol_whitelist file -format_whitelist mov -f mov');
+        expect(beforeInput).toContain('-enable_drefs 0 -use_absolute_path 0');
+        // ffprobe decodes nothing. ffmpeg does, on two threads whatever the machine has.
+        const own = command.startsWith('ffprobe')
+          ? '-nofind_stream_info -codec_whitelist:V h264,'
+          : '-threads 2 -codec_whitelist h264,';
+        expect(beforeInput).toContain(own);
+      }
+      expect(commands[1]?.split(' -i ')[1]).toContain('-threads 4');
     });
   });
 

@@ -1,34 +1,14 @@
 import { z } from 'zod';
 
+import { ffprobeInput, type VideoFile } from './input-arguments';
 import type { SourcePicture } from './output-size';
 import { ConversionError, runProcess, type Deadline } from './run-process';
-
-/**
- * Reading a file with ffprobe, and the input options every read of it goes through.
- */
-
-/** The two demuxers an accepted upload can need. */
-export type Demuxer = 'mov' | 'matroska';
-
-/**
- * Open `path` as `demuxer` and nothing else. ffmpeg otherwise picks a demuxer by
- * content, and a DASH manifest makes it open the addresses and local files the
- * upload names. The whitelists hold for anything opened from
- * inside the file too, and a MOV's references to other files stay unread.
- */
-export function inputArguments(path: string, demuxer: Demuxer): string[] {
-  return [
-    ...['-protocol_whitelist', 'file', '-format_whitelist', demuxer, '-f', demuxer],
-    ...(demuxer === 'mov' ? ['-enable_drefs', '0', '-use_absolute_path', '0'] : []),
-    ...['-i', path],
-  ];
-}
 
 /** What ffprobe reads from a file. */
 export interface ProbedVideo extends SourcePicture {
   container: string;
   codec: string;
-  /** The shortest length the file states, or `null` when it states none that is readable. */
+  /** The length the file states, or `null` when it states none that is readable. */
   durationSeconds: number | null;
 }
 
@@ -60,9 +40,9 @@ function readRatio(ratio: string | undefined): number {
   return across > 0 && down > 0 ? across / down : 1;
 }
 
-function shortest(durations: readonly (string | undefined)[]): number | null {
-  const read = durations.map(Number).filter((seconds) => Number.isFinite(seconds) && seconds > 0);
-  return read.length > 0 ? Math.min(...read) : null;
+/** An MP4 or MOV states a length for the stream, a WebM only one for the whole file. */
+function readLength(durations: readonly (string | undefined)[]): number | null {
+  return durations.map(Number).find((seconds) => Number.isFinite(seconds) && seconds > 0) ?? null;
 }
 
 function parseProbe(json: string): z.infer<typeof probeSchema> {
@@ -76,7 +56,7 @@ function parseProbe(json: string): z.infer<typeof probeSchema> {
 /** Probe the first real video stream (`V`: an attached cover picture does not count). */
 export async function probeVideo(
   ffprobePath: string,
-  input: { path: string; demuxer: Demuxer },
+  file: VideoFile,
   deadline: Deadline,
 ): Promise<ProbedVideo> {
   const answer = await runProcess(
@@ -84,7 +64,7 @@ export async function probeVideo(
     [
       ...['-hide_banner', '-loglevel', 'error', '-select_streams', 'V:0'],
       ...['-show_entries', ENTRIES, '-of', 'json'],
-      ...inputArguments(input.path, input.demuxer),
+      ...ffprobeInput(file),
     ],
     deadline,
   );
@@ -97,6 +77,6 @@ export async function probeVideo(
     height: stream.height,
     pixelAspect: readRatio(stream.sample_aspect_ratio),
     rotation: stream.side_data_list.find((data) => data.rotation !== undefined)?.rotation ?? 0,
-    durationSeconds: shortest([stream.duration, format.duration]),
+    durationSeconds: readLength([stream.duration, format.duration]),
   };
 }

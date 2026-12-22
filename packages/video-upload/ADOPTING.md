@@ -166,11 +166,13 @@ const transcoder = createFfmpegTranscoder({
 ```
 
 - Install ffmpeg in the image of the **worker** (`apt-get install ffmpeg`, or
-  `apk add ffmpeg`). It must list `libx264` and `libwebp` in `ffmpeg -encoders`.
+  `apk add ffmpeg`). It must be 4.4 or later, and list `libx264` and `libwebp` in
+  `ffmpeg -encoders`.
 - The queue must give a job longer than `timeoutMs`, or it delivers the job again
   while the first is still converting.
-- Run few conversions at once: one uses every core it finds. Bound the worker's
-  memory, and leave its temporary directory room for the original plus the result.
+- Run few conversions at once: one keeps about four cores busy. Allow 2 GB of memory
+  for each (README.md has the measurements), and set a memory limit on the worker's
+  container. Leave its temporary directory room for the original plus the result.
 - README.md states what comes out, and why it has no sound.
 
 ## 7. `onSettled`

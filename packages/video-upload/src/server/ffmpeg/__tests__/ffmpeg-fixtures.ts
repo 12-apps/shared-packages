@@ -82,6 +82,46 @@ export function mp4Clip(folder: string, clip: Clip, ...options: string[]): Buffe
   return readFileSync(path);
 }
 
+/** What a phone adds to a clip: sound in three codecs, timed data, a timecode and chapters. */
+export function busyClip(folder: string, clip: Clip): Buffer {
+  const chapters = join(folder, 'chapters.txt');
+  const path = join(folder, 'busy.mov');
+  writeFileSync(chapters, ';FFMETADATA1\n[CHAPTER]\nTIMEBASE=1/1000\nSTART=0\nEND=500\ntitle=home\n');
+  const maps = ['-map', '0', '-map', '1', '-map', '1', '-map', '1', '-map_chapters', '2'];
+  const sound = ['-c:a:0', 'aac', '-c:a:1', 'pcm_s16le', '-c:a:2', 'alac'];
+  const video = ['-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-timecode', '01:00:00:00'];
+  ffmpeg(...picture(clip), ...SOUND(clip.seconds), '-i', chapters, ...maps, ...video, ...sound, path);
+  // The chapters' track, renamed to the kind an iPhone writes, which ffmpeg cannot make.
+  const bytes = readFileSync(path).toString('latin1');
+  return Buffer.from(bytes.replace(/(stsd[^]{12})text/, '$1mebx'), 'latin1');
+}
+
+/** An MP4 whose first stream is a green PNG cover, the video coming after it. */
+export function coverFirstClip(folder: string, clip: Clip): Buffer {
+  const cover = join(folder, 'cover.png');
+  const video = join(folder, 'video.mp4');
+  const path = join(folder, 'covered.mp4');
+  ffmpeg('-f', 'lavfi', '-i', 'color=green:s=64x64', '-frames:v', '1', cover);
+  writeFileSync(video, mp4Clip(folder, clip));
+  ffmpeg('-i', video, '-i', cover, '-map', '0', '-map', '1', '-c', 'copy', '-disposition:v:1', 'attached_pic', path);
+  const bytes = readFileSync(path);
+  // ffmpeg writes the cover (`udta`) at the end of the header: move it ahead of the tracks.
+  const moov = bytes.indexOf('moov') + 4;
+  const track = moov + bytes.readUInt32BE(moov);
+  const udta = bytes.indexOf('udta', track) - 4;
+  const end = udta + bytes.readUInt32BE(udta);
+  const [head, tracks, tail] = [bytes.subarray(0, track), bytes.subarray(track, udta), bytes.subarray(end)];
+  return Buffer.concat([head, bytes.subarray(udta, end), tracks, tail]);
+}
+
+/** `count` pictures side by side in one file, each a stream of its own. */
+export function manyPictures(folder: string, clip: Clip, codec: 'libx264' | 'png', count: number): Buffer {
+  const path = join(folder, 'many.mov');
+  const maps = Array.from({ length: count }, () => ['-map', '0:v']).flat();
+  ffmpeg(...picture(clip), ...maps, '-c:v', codec, path);
+  return readFileSync(path);
+}
+
 /**
  * A DASH manifest whose video is at `address`. An ffmpeg left to choose its demuxer
  * recognises it whatever the file is called, and opens the address.
@@ -108,10 +148,13 @@ interface Inspected {
     codec_name: string;
     width: number;
     height: number;
+    codec_tag_string: string;
     pix_fmt?: string;
+    sample_aspect_ratio?: string;
     avg_frame_rate: string;
     side_data_list?: unknown[];
   }[];
+  chapters: unknown[];
   format: { duration?: string; tags?: Record<string, string> };
 }
 
