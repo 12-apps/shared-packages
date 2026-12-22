@@ -61,14 +61,17 @@ function channelOf(code: number | null, onUnknownPayChannel?: (payChannel: numbe
 }
 
 /**
- * What the store collects when it hands the order over. In cash it is
- * `customer_need_paying_money`, 0 included; the docs give the other channels
- * no such rule, so they collect the total.
+ * What the store collects when it hands the order over: the stated
+ * `customer_need_paying_money` when it is above 0, whatever the channel. A
+ * stated 0 is nothing to collect in cash only; on a card machine or an unknown
+ * channel it is not trusted, and like a missing amount it collects the total,
+ * so no order leaves unpaid.
  */
 function centsToCollect(order: unknown, channel: Channel, facts: { totalCents: number; deliveredByPlatform: boolean }): number {
   if (facts.deliveredByPlatform || !channel.atTheDoor) return 0;
-  const toPay = channel.method === "CASH" ? centsAt(pick(order, "price"), "customer_need_paying_money") : null;
-  return toPay ?? facts.totalCents;
+  const toPay = centsAt(pick(order, "price"), "customer_need_paying_money");
+  if (toPay === 0 && channel.method === "CASH") return 0;
+  return toPay || facts.totalCents;
 }
 
 /**

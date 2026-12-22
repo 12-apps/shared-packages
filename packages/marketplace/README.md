@@ -428,10 +428,18 @@ order has been seen yet: the tests read the examples of 99Food's docs.
 | `deliveryFeeCents` | `delivery_price`, else `store_charged_delivery_price` less `delivery_discount`, else null |
 | `additionalFees` | `others_fees`: `SMALL_ORDER_PRICE`, `SERVICE_PRICE`, `MEAL_TOP_UP_PRICE`, `TOTAL_TIP_MONEY` (the tip only when the total holds it) |
 | `discounts` | `promotions[]`: `shop_subside_price` is `MERCHANT`, the rest `MARKETPLACE`; what no promotion explains is `OTHER`. Delivery promotions (types 3, 12, 20 and 30) are left out: the fee is net of them. The discounts never pass a stated `items_discount`: the types the docs do not list are cut first, and an amount whose payer is then not known is `OTHER`, whatever order the promotions come in |
-| `payments` | `pay_channel`, never `pay_type`. Cash (153) and the card machine (154, 262-264) are paid at the door on a store delivery. In cash what is pending is `customer_need_paying_money`, 0 included (the total when it is not stated); the rest is prepaid, as a second method `OTHER`, and there is no change when nothing is pending. **A delivery by 99Food is always already paid**, with no change, whatever the channel, a missing one included. On any other order **an unknown channel reads as not paid**. An unknown one is always reported to the adapter's optional `logger` |
+| `payments` | `pay_channel`, never `pay_type`. Cash (153) and the card machine (154, 262-264) are paid at the door on a store delivery or a pickup. How much is pending: "What is collected at the door", below. **A delivery by 99Food is always already paid**, with no change, whatever the channel, a missing one included. On any other order **an unknown channel reads as not paid**. An unknown one is always reported to the adapter's optional `logger` |
 | `orderType`, `deliveredBy` | `fulfillment_mode` 1 or `delivery_type` 0: `TAKEOUT`; `delivery_type` 1: `MARKETPLACE`; 2: `MERCHANT` |
 | `deliveryAddress` | its parts, never `poi_display_name`; null on a pickup or with no street |
 | `buyer` | what 99Food hides ("privacy protection") reads as null; a masked phone gives way to `virtual_phone_number` |
+
+**What is collected at the door.** On every channel paid at the door, an unknown
+one included, the pending amount is `customer_need_paying_money` when it is
+above 0. A stated 0 means nothing to collect in cash only; on the other
+channels a 0, and on every channel a missing amount, collects the total. The
+rest of the total is prepaid, as a second method `OTHER`. Only cash has change,
+and only when something is pending. `src/99food/__tests__/amounts-table.test.ts`
+crosses the delivery kinds, the channels and both amounts.
 
 What the store is paid (`logistics_cost`, `shop_paid_money`, `real_price`)
 is not on the order. Not carried, for want of a field: the order's own
