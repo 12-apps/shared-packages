@@ -193,3 +193,5 @@ export const formControlSize = (size: SelectProps['size']): 'small' | 'medium' |
   return selectInputSize(size) === 'sm' ? 'small' : 'medium';
 };
 
+/** `wrapOptions`: an option's words over as many lines as they need, a word longer than a line included. */
+export const WRAPPED_OPTION = { whiteSpace: 'normal', overflowWrap: 'anywhere' } as const;

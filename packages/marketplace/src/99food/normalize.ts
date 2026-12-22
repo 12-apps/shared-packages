@@ -33,6 +33,15 @@ export interface NinetyNineFoodOrderOptions {
 /** A whole, positive count; 1 when absent or nonsense. */
 const countAt = (source: unknown): number => centsAt(source, "amount") || 1;
 
+/** How many of an item the order still has: its `amount` less the refunded ones (`submit_refund_amount`), as the docs count it. */
+const remainingAt = (item: unknown): number => Math.max(0, countAt(item) - (centsAt(item, "submit_refund_amount") ?? 0));
+
+/** Whether the order in `data` lists items and 99Food refunded all of them. */
+export function everyItemRefunded(data: unknown): boolean {
+  const items = listAt(pick(data, "order_info"), "order_items");
+  return items.length > 0 && items.every((item) => remainingAt(item) === 0);
+}
+
 /** A sub-item and the ones inside it. Its `amount` is per unit of what it sits in; a normalized option's is the whole line's. */
 function readOptions(parent: unknown, parentCount: number): NormalizedLineOption[] {
   return listAt(parent, "sub_item_list").flatMap((raw) => {
@@ -75,12 +84,11 @@ const readOrderNote = (order: unknown): string | null => readRemark(order).join(
 /**
  * One item as one line. `app_item_id` is the store's own id for it, and is
  * empty for an item made in 99Food's app: the name then keys the line, which
- * the store maps. (`mdu_id` changes with the options chosen, so it is the last resort.)
+ * the store maps. (`mdu_id` changes with the options chosen, so it is the last resort.) Nothing for one with none left.
  */
-function readLine(item: unknown): NormalizedOrderLine[] {
+function readLine(item: unknown, quantity: number): NormalizedOrderLine[] {
   const externalSku = firstString(item, [["app_item_id"], ["name"], ["mdu_id"]]);
-  if (externalSku === null) return [];
-  const quantity = countAt(item);
+  if (externalSku === null || quantity === 0) return [];
   const options = readOptions(item, quantity);
   return [
     {
@@ -164,14 +172,16 @@ function readCutlery(order: unknown): boolean | null {
 export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineFoodOrderOptions): NormalizedMarketplaceOrder | null {
   const order = pick(data, "order_info");
   const externalOrderId = firstString(data, [["order_id"], ["order_info", "order_id"]]);
-  const lines = listAt(order, "order_items").flatMap(readLine);
+  const items = listAt(order, "order_items");
+  const lines = items.flatMap((item) => readLine(item, remainingAt(item)));
   if (externalOrderId === null || lines.length === 0) return null;
 
   const address = pick(order, "receive_address");
   const handover = readHandover(order);
   const takeout = handover.orderType === "TAKEOUT";
   const deliveredByPlatform = handover.deliveredBy === "MARKETPLACE";
-  const lineSumCents = lines.reduce((total, line) => total + normalizedLineTotalCents(line), 0);
+  // As placed, like the amounts 99Food states: a refund is never taken off the total.
+  const lineSumCents = items.flatMap((item) => readLine(item, countAt(item))).reduce((total, line) => total + normalizedLineTotalCents(line), 0);
   const money = readMoney(order, { lineSumCents, deliveredByPlatform });
   const payments = readPayments(order, { totalCents: money.totalCents, deliveredByPlatform }, options.onUnknownPayChannel);
   return {
@@ -182,6 +192,7 @@ export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineF
     buyer: readBuyer(address),
     lines,
     ...money,
+    refundedCents: centsAt(pick(order, "price"), "refund_price"),
     // 99Food states no commission on an order.
     commissionCents: null,
     deliveryDueAt: momentAt(order, "expected_arrived_eta"),

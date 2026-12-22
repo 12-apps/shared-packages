@@ -55,6 +55,16 @@ describe('Select (native)', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('takes wrapOptions, and keeps the whole label of a long option with or without it', () => {
+    const long = 'A reason much longer than the field it is chosen in, read whole before it is sent';
+    const { rerender } = render(<Select options={[{ value: 'a', label: long }]} />);
+    openList();
+    const plain = screen.getByRole('option').outerHTML;
+    rerender(<Select options={[{ value: 'a', label: long }]} wrapOptions />);
+    expect(screen.getByRole('option').outerHTML).toBe(plain);
+    expect(screen.getByText(long)).toHaveStyle({ whiteSpace: 'pre-wrap' });
+  });
+
   it('closes on Escape and opens on the arrow keys', async () => {
     render(<Select options={OPTIONS} />);
     openList();
