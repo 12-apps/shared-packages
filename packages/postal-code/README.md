@@ -61,7 +61,9 @@ else say('The lookup is unavailable right now; type the address.');
 
 It returns `{ lookup, searchByStreet, isFree, searchQuery, routes }`:
 
-- `lookup(raw)` resolves a masked or bare code to a `LookupResult`.
+- `lookup(raw)` resolves a masked or bare code to a `LookupResult`. Its
+  `street` is the name alone: a number range a Brazilian provider writes after
+  it ("Avenida Paulista - de 612 a 1510 - lado par") is cut.
 - `searchByStreet({ street, city, state })` resolves to a `StreetSearchResult`.
 - `isFree(raw | search)` says whether the call would answer without asking any
   provider: the code is malformed, the search cannot be asked (a part under
