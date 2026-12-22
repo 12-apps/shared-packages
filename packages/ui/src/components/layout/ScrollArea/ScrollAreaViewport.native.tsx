@@ -114,8 +114,10 @@ export function ScrollAreaViewport({
     ...handlers,
     onLayout: measure,
     testID: `${testId}-viewport`,
-    pointerEvents: disabled || loading ? 'none' : 'auto',
-    style: [{ opacity: loading ? SCROLL_AREA.loadingOpacity : 1 }, ring],
+    style: [
+      { opacity: loading ? SCROLL_AREA.loadingOpacity : 1, pointerEvents: disabled || loading ? 'none' : 'auto' },
+      ring,
+    ],
   };
   const wide = (onLayout?: (event: LayoutChangeEvent) => void) => (
     <WideContent width={inside} onLayout={onLayout}>

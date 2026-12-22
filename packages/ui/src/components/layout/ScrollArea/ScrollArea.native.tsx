@@ -30,7 +30,7 @@ function LoadingIndicator(): React.JSX.Element {
   const { palette } = useUiTheme();
   // The region says it is busy, so the spinner has nothing to add.
   return (
-    <View aria-hidden pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+    <View aria-hidden style={[StyleSheet.absoluteFill, { pointerEvents: 'none', alignItems: 'center', justifyContent: 'center' }]}>
       <ActivityIndicator size={Platform.OS === 'ios' ? 'large' : 40} color={palette.primary.main} />
     </View>
   );
