@@ -5,6 +5,7 @@ import type * as React from 'react';
 
 import type { ScheduleGridLabels } from './ScheduleGrid.labels';
 import { daysBetween, isOpen } from './schedule-grid-model';
+import { breakInside, keepDatesWhole, keepRangesWhole, titleOf } from './schedule-grid-text';
 import { SCHEDULE_GRID_METRICS } from './ScheduleGrid.metrics';
 import {
   blockedLabelSx,
@@ -77,8 +78,6 @@ function shortcutsOf(movable: boolean, copyable: boolean): string | undefined {
   return keys.filter(Boolean).join(' ') || undefined;
 }
 
-const titleOf = (block: ScheduleGridBlock): string => block.title ?? [block.label, block.note].filter(Boolean).join(' · ');
-
 interface BlockProps {
   block: ScheduleGridBlock;
   row: ScheduleGridRow;
@@ -95,10 +94,9 @@ function Grip({ side, onPointerDown, testId }: { side: 'l' | 'r'; onPointerDown:
 
 /** The block's break, kept inside it whatever the host sent. */
 function BreakBand({ span, testId }: { span: { start: number; end: number }; testId: string }): React.JSX.Element | null {
-  const start = Math.min(1, Math.max(0, span.start));
-  const end = Math.min(1, Math.max(0, span.end));
-  if (!(end > start)) return null;
-  return <Box component="span" aria-hidden sx={breakSx({ start, end })} data-sg-break="" data-testid={testId} />;
+  const inside = breakInside(span);
+  if (!inside) return null;
+  return <Box component="span" aria-hidden sx={breakSx(inside)} data-sg-break="" data-testid={testId} />;
 }
 
 function BlockButton({ block, row, day, can, dragApi, onBlockClick, testId }: BlockProps): React.JSX.Element {
@@ -256,17 +254,6 @@ interface HeaderProps {
 }
 
 /** The days, their counts and the total column's header — pinned while the grid scrolls. */
-
-/** A range ("11h–23h") breaks before or after it, never at its dash; a spaced dash ("11h – 23h") keeps its spaces. */
-function keepRangesWhole(node: React.ReactNode): React.ReactNode {
-  return typeof node === 'string' ? node.replace(/(\S)–(\S)/g, '$1\u2060–\u2060$2') : node;
-}
-
-/** A label wraps between words, never inside "Seg 19/10": the space before a number holds. */
-function keepDatesWhole(label: string): string {
-  return label.replace(/ (?=\d)/g, '\u00a0');
-}
-
 export function GridHeader({ columns, totalLabel, corner, rowSx, testId }: HeaderProps): React.JSX.Element {
   return (
     <Box role="row" sx={[rowSx, headerRowSx]} data-testid={`${testId}-header`}>
