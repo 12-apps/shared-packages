@@ -103,4 +103,12 @@ describe('a setting on a device', () => {
     expect(byId('g-title')).toMatchObject(QUIET);
     expect(lastWhere((props) => props.element === 'Pressable' && props.role === undefined)).toMatchObject({ accessible: false, tabIndex: -1 });
   });
+
+  it('takes a touch on a group`s title and on its switch across 40px, and no further than the line below', () => {
+    render(<SettingGroup title="Entrega" checked onChange={vi.fn()} copy={COPY} inactiveHint="Ative" testID="g">{null}</SettingGroup>);
+    const title = lastWhere((props) => props.element === 'Pressable' && props.role === undefined);
+    // The title is one 28px line and the switch is 26px high; the next line starts 12px under them.
+    expect(title?.hitSlop).toEqual({ top: 6, bottom: 6 });
+    expect(byId('g-switch')?.hitSlop).toEqual({ top: 7, bottom: 7 });
+  });
 });

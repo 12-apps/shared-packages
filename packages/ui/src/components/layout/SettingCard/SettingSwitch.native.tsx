@@ -2,6 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Pressable, Text as RNText, View, type ViewStyle } from 'react-native';
 
 import {
+  SWITCH_SLOP,
   controlLook,
   descriptionLook,
   errorLook,
@@ -10,6 +11,7 @@ import {
   titleBoxLook,
   titleLook,
   titleRowLook,
+  titleSlop,
 } from './SettingCard.look.native';
 import { SETTING_CARD } from './SettingCard.metrics';
 import { partTestId } from './SettingCard.part-id';
@@ -67,7 +69,7 @@ function SettingTitle(props: SettingSwitchBlockProps & { theme: UiTheme }): Reac
   );
   if (!titleTap) return words;
   return (
-    <Pressable {...titleTap.props} style={[titleBoxLook, titleTap.look]}>
+    <Pressable {...titleTap.props} hitSlop={titleSlop(theme)} style={[titleBoxLook, titleTap.look]}>
       {words}
     </Pressable>
   );
@@ -99,6 +101,7 @@ function SettingControl(props: SettingSwitchBlockProps & { theme: UiTheme; descr
           {...webAria({ 'aria-describedby': describedBy || undefined })}
           {...(color ? { color } : {})}
           {...handlers}
+          hitSlop={SWITCH_SLOP}
           checked={shown}
           disabled={disabled}
           // The space bar reaches a disabled `Switch` too, so the guard is here.

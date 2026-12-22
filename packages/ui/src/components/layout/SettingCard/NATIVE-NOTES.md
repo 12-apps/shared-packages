@@ -14,3 +14,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A group that is off disables its own rows. Another control inside it takes no touch and is hidden from a screen reader, but a browser's Tab still reaches it through react-native-web, which has no `inert`: pass that control `disabled` as well.
 - A card is as tall as its content: there is no grid row to fill, so the web's `height: 100%` is not kept.
 - Type is MUI's own (`subtitle1` at 16 over 28, `body2` at 14 over 20); a host that re-themes MUI's typography moves the web only.
+- A group's title and switch take a touch across 40px of height (`hitSlop`), the touch floor, and are drawn at the web's 28 and 26; the web's take a click at the height they are drawn.
