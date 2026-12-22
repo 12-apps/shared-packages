@@ -4,7 +4,7 @@ import { useState, type JSX, type ReactNode } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
-import { HeaderButton } from '@12-apps/ui/form/HeaderButton';
+import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import { Tabs } from '@12-apps/ui/navigation/Tabs';
@@ -95,7 +95,10 @@ function useScreenState() {
   return { tab, setTab, filter, setFilter, view, setView, opened, open, close: () => setOpened(null) };
 }
 
-/** The title and the button that follows the tab (T-Q1). */
+/**
+ * The title and the button that follows the tab (T-Q1). A `Button`, not a
+ * `HeaderButton`: the prototype keeps the action worded on a phone, never icon-only.
+ */
 /**
  * The header, called as a function rather than mounted as a component: the
  * Dashboard places its children by their own type, so a wrapper component
@@ -112,22 +115,16 @@ function screenHeader(props: {
       <Dashboard.Spacer />
       {onInvite && (
         <Dashboard.Action>
-          <HeaderButton
-            text={copy.inviteAction}
-            icon={<Icon name="Add" />}
-            onClick={onInvite}
-            dataTestId="network-team-invite"
-          />
+          <Button icon={<Icon name="Add" />} onClick={onInvite} dataTestId="network-team-invite">
+            {copy.inviteAction}
+          </Button>
         </Dashboard.Action>
       )}
       {roleAction && (
         <Dashboard.Action>
-          <HeaderButton
-            text={roleAction.label}
-            icon={<Icon name="Add" />}
-            onClick={roleAction.onClick}
-            dataTestId="network-team-roles-action"
-          />
+          <Button icon={<Icon name="Add" />} onClick={roleAction.onClick} dataTestId="network-team-roles-action">
+            {roleAction.label}
+          </Button>
         </Dashboard.Action>
       )}
     </Dashboard.Header>

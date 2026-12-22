@@ -5,6 +5,7 @@ import { useState, type JSX } from 'react';
 import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
+import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
@@ -59,28 +60,42 @@ interface TeamRowProps {
   testId: string;
 }
 
-/** One row: name, the line under it, the chips under both, and "Editar" (L-Q2). */
+/**
+ * One row: name, the line under it, the chips under both, and "Editar" (L-Q2).
+ * The whole row is the button, as the prototype draws it: "Editar" is its
+ * words, not a control of its own.
+ */
 function TeamRow(props: TeamRowProps): JSX.Element {
   return (
-    <Box direction="row" align="center" gap={1} py={1.5} dataTestId={props.testId}>
-      <Stack gap={0.5} grow={1} minWidth={0}>
-        <Text weight="medium" truncate>
-          {props.title}
+    <Box dataTestId={props.testId}>
+      <RowButton
+        aria-label={`${props.editLabel} ${props.title}`}
+        onClick={props.onEdit}
+        direction="row"
+        align="center"
+        gap={1}
+        py={1.5}
+        data-testid={`${props.testId}-edit`}
+      >
+        <Stack gap={0.5} grow={1} minWidth={0}>
+          <Text weight="semibold" truncate>
+            {props.title}
+          </Text>
+          <Text variant="caption" fade={false} color={props.late ? 'danger' : 'secondary'} truncate>
+            {props.subtitle}
+          </Text>
+          {props.chips.length > 0 && (
+            <Box direction="row" wrap gap={0.5}>
+              {props.chips.map((label, index) => (
+                <Chip key={`${index}-${label}`} label={label} size="sm" variant="soft" />
+              ))}
+            </Box>
+          )}
+        </Stack>
+        <Text weight="semibold" color="primary">
+          {props.editLabel}
         </Text>
-        <Text variant="caption" fade={false} color={props.late ? 'danger' : 'secondary'} truncate>
-          {props.subtitle}
-        </Text>
-        {props.chips.length > 0 && (
-          <Box direction="row" wrap gap={0.5}>
-            {props.chips.map((label, index) => (
-              <Chip key={`${index}-${label}`} label={label} size="sm" variant="soft" />
-            ))}
-          </Box>
-        )}
-      </Stack>
-      <Button variant="text" size="sm" onClick={props.onEdit} dataTestId={`${props.testId}-edit`}>
-        {props.editLabel}
-      </Button>
+      </RowButton>
     </Box>
   );
 }

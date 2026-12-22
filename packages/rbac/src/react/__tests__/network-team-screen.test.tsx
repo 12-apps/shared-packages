@@ -58,6 +58,17 @@ describe('Equipe da rede screen: the list', () => {
     expect(screen.getByTestId('network-team-nobody').textContent).toBe('Ninguém encontrado.');
   });
 
+  it('makes the whole row the button that opens the panel, and keeps the action worded (L-Q2, T-Q1)', async () => {
+    mount();
+    const tomas = await screen.findByTestId('network-team-person-u-tomas');
+    const row = within(tomas).getByRole('button');
+    expect(row.getAttribute('aria-label')).toContain(copy.edit);
+    expect(within(row).getByText('Savassi · Garçom, Sommelier')).toBeTruthy();
+    expect(screen.getByTestId('network-team-invite').textContent).toContain(copy.inviteAction);
+    fireEvent.click(within(row).getByText(copy.edit));
+    expect(await screen.findByTestId('network-team-panel')).toBeTruthy();
+  });
+
   it('shows the tab row only with two tabs, and the button follows the tab (R-Q13, T-Q1)', async () => {
     const onNew = vi.fn();
     mount({ rolesTab: { content: 'papéis', action: { label: 'Novo papel', onClick: onNew } } });
