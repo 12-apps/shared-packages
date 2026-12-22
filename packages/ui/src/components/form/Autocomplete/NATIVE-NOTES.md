@@ -1,0 +1,13 @@
+# Autocomplete on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- The app must mount `PortalHost` (`@12-apps/ui/utility/Portal`) at its root, inside `UiProvider`: it draws the list over the page. With no host the list opens in the page, under the field, pushing what follows down, and development logs a warning.
+- Inside a `ScrollView` of the app, that `ScrollView` needs `keyboardShouldPersistTaps="handled"`, or the first tap on an option only puts the keyboard away. `Screen` has it already.
+- Inside a `Popover`, `DropdownMenu` or `PickerSheet`, or an app's own `Modal`, mount a `PortalHost` in it: the app's host is under them. `Dialog`, `UsableModal`, `StackedModal` and `TopLayer` have their own.
+- The `*ClassName` props and `portal` do not exist here; `style` reaches the outer view.
+- `renderSuggestion` draws under the host, so of the React contexts around the field only the ui theme reaches it.
+- `countLabel` is native only: a screen reader is told how many suggestions there are, and it words the count (the bare number without it).
+- With a hardware keyboard on a device, React Native reports typed characters, Enter and Backspace; arrows, Tab and Escape are only heard on react-native-web. Back closes the list on Android, once the system has put the keyboard away.
+- While a newer text waits out `debounceMs`, a `value` that comes back older does not replace it; the web lets it.
+- A list with no option and no message to show is not drawn; the web draws an empty paper.

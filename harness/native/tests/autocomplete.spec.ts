@@ -1,0 +1,141 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * AN `Autocomplete`'S LIST IS ABOVE THE PAGE AND ITS FIELD KEEPS THE FOCUS.
+ * Hit-tested, because a covered or clipped option is still "visible" to the DOM:
+ * each option is brought into the list's own view, then the point at its middle
+ * has to answer that option.
+ */
+
+async function openPage(page: Page, width: number, height: number, mode = 'light'): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await page.goto(`/?view=autocomplete&mode=${mode}`);
+  await expect(page.getByTestId('gallery-autocomplete')).toBeVisible();
+}
+
+const fieldOf = (page: Page, id: string) => page.getByRole('combobox', { name: `Produto ${id}`, exact: true });
+const listOf = (page: Page) => page.getByTestId('suggestions-dropdown');
+
+async function typeIn(page: Page, id: string, text: string): Promise<void> {
+  await fieldOf(page, id).click();
+  await page.keyboard.type(text);
+  await expect(listOf(page)).toBeVisible();
+}
+
+/** The options whose middle point answers something else: covered, clipped or off the window. */
+async function unreachable(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const list = document.querySelector('[role="listbox"]');
+    const options = Array.from(document.querySelectorAll('[role="option"]'));
+    if (list === null || options.length === 0) return ['no options drawn'];
+    return options
+      .filter((option) => {
+        // Scrolls the list alone: the page itself may not move to make room.
+        list.scrollTop += option.getBoundingClientRect().top - list.getBoundingClientRect().top - 48;
+        const box = option.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return hit?.closest('[role="option"]') !== option;
+      })
+      .map((option) => option.id);
+  });
+}
+
+for (const mode of ['light', 'dark']) {
+  test(`last in a card with a card after it, ${mode}: every option takes its tap`, async ({ page }) => {
+    for (const [width, height] of [[390, 844], [1280, 800], [1920, 1080]] as const) {
+      await openPage(page, width, height, mode);
+      await typeIn(page, 'last', 'p');
+      await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
+    }
+  });
+}
+
+for (const id of ['clipped', 'scrolled', 'chips', 'many', 'bottom']) {
+  test(`${id}: every option is reachable at 320 and 390`, async ({ page }) => {
+    for (const width of [320, 390]) {
+      await openPage(page, width, 700);
+      await typeIn(page, id, 'p');
+      await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  });
+}
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true });
+
+  test('the first tap picks, and the focus never leaves the field', async ({ page }) => {
+    await openPage(page, 390, 844);
+    await typeIn(page, 'last', 'fran');
+    await fieldOf(page, 'last').evaluate((input) => {
+      input.addEventListener('blur', () => document.body.setAttribute('data-blurred', 'yes'));
+    });
+    await page.getByRole('option', { name: 'Pão francês' }).tap();
+    await expect(page.getByTestId('last-picked')).toHaveText('Escolhido: Pão francês');
+    await expect(fieldOf(page, 'last')).toHaveValue('Pão francês');
+    await expect(fieldOf(page, 'last')).toBeFocused();
+    await expect(page.locator('body')).not.toHaveAttribute('data-blurred', 'yes');
+    await expect(listOf(page)).toHaveCount(0);
+  });
+
+  test('a tap outside closes the list', async ({ page }) => {
+    await openPage(page, 390, 844);
+    await typeIn(page, 'last', 'p');
+    await page.touchscreen.tap(195, 835);
+    await expect(listOf(page)).toHaveCount(0);
+    await expect(page.getByTestId('last-picked')).toHaveText('Escolhido: ');
+  });
+});
+
+test('the list hangs from its field, at its width, and goes with it', async ({ page }) => {
+  await openPage(page, 1280, 800);
+  await typeIn(page, 'last', 'p');
+  const hangs = async (): Promise<void> =>
+    expect(async () => {
+      const list = await listOf(page).boundingBox();
+      const field = await page.getByTestId('autocomplete-container').first().boundingBox();
+      expect(list?.x).toBeCloseTo(field?.x ?? 0, 0);
+      expect(list?.width).toBeCloseTo(field?.width ?? 0, 0);
+      expect(list?.y).toBeCloseTo((field?.y ?? 0) + (field?.height ?? 0), 0);
+    }).toPass();
+  await hangs();
+  await page.setViewportSize({ width: 390, height: 700 });
+  await hangs();
+  await page.mouse.move(195, 690);
+  await page.mouse.wheel(0, 40);
+  await hangs();
+  await page.evaluate(() => document.documentElement.style.setProperty('zoom', '1.25'));
+  await hangs();
+});
+
+test('in a dialog every option is reachable, and Escape closes the list before the dialog', async ({ page }) => {
+  for (const width of [320, 390, 1280]) {
+    await openPage(page, width, 800);
+    await page.getByTestId('autocomplete-dialog-open').click();
+    await typeIn(page, 'in-dialog', 'p');
+    await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
+    await page.keyboard.press('Escape');
+    await expect(listOf(page)).toHaveCount(0);
+    await expect(fieldOf(page, 'in-dialog')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(fieldOf(page, 'in-dialog')).toHaveCount(0);
+  }
+});
+
+test('the arrows keep the option under the cursor in view, and Enter picks it', async ({ page }) => {
+  await openPage(page, 390, 700);
+  await typeIn(page, 'many', 'produto');
+  for (let step = 0; step < 30; step += 1) await page.keyboard.press('ArrowDown');
+  const active = page.locator('[role="option"][aria-selected="true"]');
+  await expect(active).toHaveText('Produto 31');
+  // Under one pixel, not zero: the DOM rounds the row offsets the scroll is worked out from.
+  await expect
+    .poll(async () => {
+      const [option, list] = [await active.boundingBox(), await listOf(page).boundingBox()];
+      if (!option || !list) return Infinity;
+      return Math.max(list.y - option.y, option.y + option.height - (list.y + list.height));
+    })
+    .toBeLessThan(1);
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('many-picked')).toHaveText('Escolhido: Produto 31');
+});

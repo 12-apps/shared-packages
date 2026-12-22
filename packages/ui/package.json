@@ -470,6 +470,10 @@
       "default": "./dist/form/AddressAutocomplete.js"
     },
     "./form/Autocomplete": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Autocomplete/index.native.d.ts",
+        "default": "./dist/native/form/Autocomplete.js"
+      },
       "types": "./dist/types/components/form/Autocomplete/index.d.ts",
       "default": "./dist/form/Autocomplete.js"
     },
