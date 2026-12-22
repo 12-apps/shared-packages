@@ -13,3 +13,5 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - While a newer text waits out `debounceMs`, a `value` that comes back older does not replace it; the web lets it.
 - A list with no option and no message to show is not drawn; the web draws an empty paper.
 - An option is at least 40 px high, for a finger; the web's one-line row is 36.
+- While a `ScrollView` scrolls, an open list trails its field: the field is measured once a frame and the answer comes later. On react-native-web that is 40 to 60 px for a frame, up to about 90 px over 8 to 16 frames of a smooth Page Down; it then stands exactly on the field. The web's list has no such delay, and neither has a scroll of the whole document.
+- Any touch that starts outside the field and the list closes the list, a swipe included; the web keeps it open on a swipe.
