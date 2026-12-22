@@ -8,6 +8,7 @@ import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { Button } from '../../form/Button/Button.native';
+import { Text } from '../../typography/Text/Text.native';
 
 const WINDOW = { width: 320, height: 500 };
 const ROOT = { width: 200, height: 240 };
@@ -89,5 +90,32 @@ describe('DropdownMenu (native), where it is drawn', () => {
       await laid.settle();
       expect(drawnAt(menu)).toMatchObject(held);
     }
+  });
+});
+
+describe('DropdownMenu (native), when its trigger goes away while it is open', () => {
+  const Spinner = (): React.JSX.Element => <Text>Saving</Text>;
+  const button = <Button aria-label="More">⋮</Button>;
+  const draw = (trigger: React.ReactNode, open = true) => <DropdownMenu open={open} items={items} trigger={trigger} />;
+
+  it.each([
+    ['is null', null, new DOMRect(60, 200, 40, 40)],
+    ['is a component that takes no ref', <Spinner key="busy" />, new DOMRect(60, 200, 40, 40)],
+    ['is hidden, so it measures as nothing', button, new DOMRect(0, 0, 0, 0)],
+  ])('stays where it is when the trigger %s', async (_name, trigger, box) => {
+    const laid = layOut(WINDOW, ROOT);
+    const boxes = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(60, 200, 40, 40));
+    const { rerender } = render(draw(button));
+    const menu = await screen.findByRole('menu');
+    await waitFor(() => expect(drawnAt(menu)).toMatchObject({ left: 60, top: 240 }));
+    boxes.mockReturnValue(box);
+    rerender(draw(trigger));
+    await laid.settle();
+    expect(drawnAt(menu)).toMatchObject({ left: 60, top: 240 });
+  });
+
+  it('opens at the corner of the window when it never had a trigger to measure', async () => {
+    render(draw(<Spinner />));
+    expect(drawnAt(await screen.findByRole('menu'))).toMatchObject({ left: 8, top: 8 });
   });
 });

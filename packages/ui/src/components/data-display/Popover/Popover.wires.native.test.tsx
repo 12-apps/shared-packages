@@ -162,16 +162,20 @@ describe('Popover (native), after a render that moved its anchor', () => {
     await waitFor(() => expect(drawnAt(screen.getByTestId('popover-content-paper'))).toMatchObject({ left: 60, top: 250 }));
   });
 
-  it('keeps a notice at its place when the view it is written in moved', async () => {
+  it.each([
+    ['down', 120],
+    ['to the corner of the window', 0],
+  ])('keeps a notice at its place when the view it is written in moved %s', async (_name, y) => {
     const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 70, 0, 0));
     const anchorEl = anchorAt(60, 200);
     const draw = () => <Popover nonModal open anchorEl={anchorEl}><Text>Aviso</Text></Popover>;
     const { rerender } = render(draw());
     const layer = (): HTMLElement => screen.getByTestId('popover-content-paper').parentElement!;
     await waitFor(() => expect(layer().style.top).toBe('-70px'));
-    box.mockReturnValue(new DOMRect(30, 120, 0, 0));
+    box.mockReturnValue(new DOMRect(0, y, 0, 0));
     rerender(draw());
-    await waitFor(() => expect(layer().style.top).toBe('-120px'));
+    await waitFor(() => expect(Math.abs(Number.parseFloat(layer().style.top))).toBe(y));
+    expect(Math.abs(Number.parseFloat(layer().style.left))).toBe(0);
   });
 
   it('measures once per render, and an anchor that did not move asks for no other', async () => {
@@ -184,5 +188,37 @@ describe('Popover (native), after a render that moved its anchor', () => {
     rerender(draw());
     await laid.settle();
     expect(anchorEl.measureInWindow).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Popover (native), when its anchor goes away', () => {
+  const LOST = [
+    ['is null', null],
+    ['is a node that cannot be measured', {}],
+    ['is measured as nothing, as an unmounted or hidden view is', anchorAt(0, 0, 0, 0)],
+  ] as const;
+  const cases = LOST.flatMap(([name, lost]) => [false, true].map((nonModal) => [name, nonModal, lost] as const));
+  const draw = (nonModal: boolean, open: boolean, anchorEl: MeasurableNode | null) => (
+    <Popover nonModal={nonModal} open={open} anchorEl={anchorEl} anchorOrigin={UNDER}><Text>Aviso</Text></Popover>
+  );
+  const paper = (): HTMLElement => screen.getByTestId('popover-content-paper');
+
+  it.each(cases)('stays where it is when the anchor %s, nonModal %s', async (_name, nonModal, lost) => {
+    const laid = layOut({ width: 320, height: 568 }, { width: 200, height: 100 });
+    const { rerender } = render(draw(nonModal, true, anchorAt(60, 200)));
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 60, top: 220 }));
+    rerender(draw(nonModal, true, lost));
+    await laid.settle();
+    expect(drawnAt(paper())).toMatchObject({ left: 60, top: 220 });
+    rerender(draw(nonModal, true, anchorAt(80, 240)));
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 80, top: 260 }));
+  });
+
+  it.each(cases)('opens again at the corner, not at its last place, when the anchor %s, nonModal %s', async (_name, nonModal, lost) => {
+    const { rerender } = render(draw(nonModal, true, anchorAt(60, 200)));
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 60, top: 220 }));
+    rerender(draw(nonModal, false, lost));
+    rerender(draw(nonModal, true, lost));
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 16, top: 16 }));
   });
 });

@@ -18,9 +18,43 @@ function nodeOf(source: AnchorSource): MeasurableNode | null {
   return 'current' in source ? source.current : source;
 }
 
-function sameRect(a: AnchorRect | null, b: AnchorRect): boolean {
-  return a !== null && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+/** What a device answers for a view that is unmounted or hidden: no box at all, at the window's corner. */
+function isNoBox({ x, y, width, height }: AnchorRect): boolean {
+  return x === 0 && y === 0 && width === 0 && height === 0;
 }
+
+function sameRect(a: AnchorRect, b: AnchorRect): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+/**
+ * `useAnchorRect`, told which answers are no place: one of those is taken only
+ * while there is no other since `active` began.
+ */
+function useMeasuredRect(
+  active: boolean,
+  source: AnchorSource,
+  isNoPlace: (rect: AnchorRect) => boolean,
+): AnchorRect | null {
+  const [rect, setRect] = React.useState<AnchorRect | null>(null);
+  React.useEffect(() => {
+    if (!active) return setRect(null);
+    const node = nodeOf(source);
+    if (node?.measureInWindow === undefined) return setRect((now) => now ?? CORNER);
+    let current = true;
+    node.measureInWindow((x, y, width, height) => {
+      if (!current) return;
+      const next = { x, y, width, height };
+      setRect((now) => (now !== null && (sameRect(now, next) || isNoPlace(next)) ? now : next));
+    });
+    return () => {
+      current = false;
+    };
+  });
+  return rect;
+}
+
+const everyBoxIsAPlace = (): boolean => false;
 
 /**
  * The anchor's box in the window while `active`, `null` until it is measured,
@@ -28,26 +62,12 @@ function sameRect(a: AnchorRect | null, b: AnchorRect): boolean {
  * had. It is read again after every render of the caller, as MUI's `Popover`
  * does: the render that opened a banner over the anchor moves the panel too. A
  * caller that takes the window's size renders when that changes. An anchor that
- * cannot be measured is the window's corner: the panel opens there rather than
- * never.
+ * cannot be measured any more keeps the last box it had; one that never could
+ * be is the window's corner, so a panel opens there rather than never. An empty
+ * box is a place like any other here, for a caller that measures a point.
  */
 export function useAnchorRect(active: boolean, source: AnchorSource): AnchorRect | null {
-  const [rect, setRect] = React.useState<AnchorRect | null>(null);
-  React.useEffect(() => {
-    if (!active) return setRect(null);
-    const node = nodeOf(source);
-    if (node?.measureInWindow === undefined) return setRect(CORNER);
-    let current = true;
-    node.measureInWindow((x, y, width, height) => {
-      if (!current) return;
-      const next = { x, y, width, height };
-      setRect((now) => (sameRect(now, next) ? now : next));
-    });
-    return () => {
-      current = false;
-    };
-  });
-  return rect;
+  return useMeasuredRect(active, source, everyBoxIsAPlace);
 }
 
 export interface AnchoredPanelOptions {
@@ -89,12 +109,14 @@ const OUT_OF_SIGHT: { x: Hold; y: Hold } = { x: { at: OFF_WINDOW, byEnd: false }
  * A panel held by its right or bottom edge is moved back by its own size as a
  * percentage, which the renderer works out from the size it draws: one that
  * grows or shrinks stays on its anchor with no measure in between. Only a panel
- * the window's edge pushed off its anchor waits for the next `onLayout`.
+ * the window's edge pushed off its anchor waits for the next `onLayout`. Only the
+ * New Architecture resolves that percentage. An anchor that is unmounted or
+ * hidden while the panel is open leaves the panel where it is.
  */
 export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager } = options;
   const { width, height } = useWindowDimensions();
-  const rect = useAnchorRect(open, anchor);
+  const rect = useMeasuredRect(open, anchor, isNoBox);
   const [panel, setPanel] = React.useState<BoxSize | null>(null);
 
   const onLayout = React.useCallback((event: LayoutChangeEvent): void => {

@@ -185,6 +185,7 @@ function useMenuState(props: DropdownMenuProps): MenuState {
   const open = controlled ? controlledOpen : internalOpen;
 
   // A trigger that does not take a ref cannot be measured: the menu opens at the window's corner rather than never.
+  // One that goes away while the menu is open leaves the menu where it is.
   const panel = useAnchoredPanel({
     open,
     anchor: triggerRef,
