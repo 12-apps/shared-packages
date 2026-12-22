@@ -47,15 +47,18 @@ test('the handle is a 44 dp target with a name in the language given', async ({ 
 test('the list scrolls inside its own height, and the button takes it back to the top', async ({ page }) => {
   await page.goto('/');
   const area = page.getByTestId('scroll-orders');
-  const viewport = page.getByTestId('scroll-orders-viewport');
+  const first = area.getByText('Pedido 1', { exact: true });
   await area.scrollIntoViewIfNeeded();
   expect((await boxOf(area)).height).toBeCloseTo(180, 0);
+  await expect(first).toBeInViewport({ ratio: 1 });
+  await expect(area.getByText('Pedido 10', { exact: true })).not.toBeInViewport();
   await expect(page.getByRole('button', { name: 'Voltar ao início' })).toHaveCount(0);
 
   await area.hover();
   await page.mouse.wheel(0, 400);
-  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBeGreaterThan(300);
+  await expect(first).not.toBeInViewport();
+  await expect(area.getByText('Pedido 10', { exact: true })).toBeInViewport();
   await page.getByRole('button', { name: 'Voltar ao início' }).click();
-  await expect.poll(() => viewport.evaluate((el) => el.scrollTop)).toBe(0);
+  await expect(first).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Voltar ao início' })).toHaveCount(0);
 });
