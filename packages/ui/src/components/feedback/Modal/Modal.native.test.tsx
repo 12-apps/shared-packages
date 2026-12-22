@@ -292,16 +292,15 @@ describe('Modal (native) under the soft keyboard', () => {
 
   type KeyboardListener = (event: KeyboardEvent) => void;
   const keyboardListeners = new Map<string, KeyboardListener>();
-  const layout: { notify?: ResizeObserverCallback } = {};
-
-  class LayoutObserver {
-    constructor(notify: ResizeObserverCallback) {
-      layout.notify = notify;
-    }
-    observe(): void {}
-    unobserve(): void {}
-    disconnect(): void {}
-  }
+  // Each test reads the callback of the observer its own render made, so no
+  // state outlives a test.
+  const LayoutObserver = vi.fn(function LayoutObserver(_notify: ResizeObserverCallback) {
+    return { observe: (): void => {}, unobserve: (): void => {}, disconnect: (): void => {} };
+  });
+  const notifyLayout = (target: HTMLElement): void => {
+    const notify = LayoutObserver.mock.calls.at(-1)?.[0];
+    notify?.([{ target } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  };
 
   beforeAll(() => {
     vi.stubGlobal('ResizeObserver', LayoutObserver);
@@ -314,6 +313,7 @@ describe('Modal (native) under the soft keyboard', () => {
   beforeEach(() => {
     // jsdom lays nothing out, so react-native-web reads a 0-tall window: give it a phone's.
     vi.spyOn(Dimensions, 'get').mockReturnValue({ width: PHONE.width, height: PHONE.height, scale: 1, fontScale: 1 });
+    LayoutObserver.mockClear();
     keyboardListeners.clear();
     vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
       keyboardListeners.set(name, listener);
@@ -338,7 +338,7 @@ describe('Modal (native) under the soft keyboard', () => {
     const overlay = screen.getByTestId('m').parentElement as HTMLElement;
     Object.defineProperty(overlay, 'offsetHeight', { configurable: true, value: height });
     act(() => {
-      layout.notify?.([{ target: overlay } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+      notifyLayout(overlay);
     });
     const edge = height * 0.1;
     const paddingBottom = (): number => parseFloat(getComputedStyle(overlay).paddingBottom);
