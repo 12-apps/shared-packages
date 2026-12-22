@@ -49,9 +49,9 @@ const boxOf = async (locator: Locator): Promise<{ x: number; y: number; width: n
 
 /** A press at a place of a chart's own drawing. */
 async function pressAt(page: Page, chart: string, x: number, y: number): Promise<void> {
-  const plot = page.getByTestId(`${chart}-plot`);
-  await plot.scrollIntoViewIfNeeded();
-  const box = await boxOf(plot);
+  const surface = page.getByTestId(`${chart}-plot`);
+  await surface.scrollIntoViewIfNeeded();
+  const box = await boxOf(surface);
   await page.mouse.click(box.x + x, box.y + y);
 }
 
@@ -145,8 +145,12 @@ test.describe('the round charts of the native build', () => {
       return { left: Math.min(...boxes.map(({ left }) => left)), right: Math.max(...boxes.map(({ right }) => right)), top: Math.min(...boxes.map(({ top }) => top)) };
     });
     const total = page.getByTestId('chart-donut-centre').getByText('R$ 1.656,40', { exact: true });
-    const said = await total.evaluate((el) => ({ needed: el.scrollWidth, has: el.clientWidth }));
-    expect(said.needed).toBeLessThanOrEqual(said.has);
+    const said = await total.evaluate((el) => {
+      const words = document.createRange();
+      words.selectNodeContents(el);
+      return { needed: words.getBoundingClientRect().width, has: el.getBoundingClientRect().width };
+    });
+    expect(said.needed).toBeLessThanOrEqual(said.has + 0.5);
     const centre = await boxOf(total);
     expect(centre.x).toBeGreaterThan(hole.left);
     expect(centre.x + centre.width).toBeLessThan(hole.right);

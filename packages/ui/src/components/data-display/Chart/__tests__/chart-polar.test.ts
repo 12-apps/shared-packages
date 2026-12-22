@@ -58,8 +58,8 @@ function pieOf({ props, width, height, legend }: Painted, labels: number[] | nul
   const room = { width, height, legend, line: LINE };
   const ring = pieRing(spans, labels, wanted, room);
   if (!ring) throw new Error('no room for a pie');
-  const slices = pieSlices(spans, ring, LINE);
-  return { ring, spans, slices, target: pieTarget(spans, slices, ring, room), numbers: slices.map(({ d }) => numbers(d)) };
+  const cut = pieSlices(spans, ring, LINE);
+  return { ring, spans, slices: cut, target: pieTarget(spans, cut, ring, room), numbers: cut.map(({ d }) => numbers(d)) };
 }
 
 const radarInput = ({ props, width, height, legend }: Painted, over: Partial<RadarInput> = {}): RadarInput => ({
@@ -241,21 +241,26 @@ describe('a radar inside its box', () => {
 });
 
 describe('a press on a radar', () => {
-  const painted = named('radar: a null');
-  const layout = radarOf(painted);
-  const target = radarTarget(layout, radarInput(painted), () => []);
+  const pressed = () => {
+    const painted = named('radar: a null');
+    const drawn = radarOf(painted);
+    return { layout: drawn, target: radarTarget(drawn, radarInput(painted), () => []) };
+  };
 
   it('takes the nearest spoke, on both sides of every one', () => {
+    const { layout, target } = pressed();
     const at = (degrees: number): number | null =>
       target.rowAt({ x: layout.cx + 50 * Math.cos((degrees * Math.PI) / 180), y: layout.cy - 50 * Math.sin((degrees * Math.PI) / 180) });
     expect([90, 50, 40, 0, -40, -50, -90, -130, -140, 180, 140, 130].map(at)).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3, 0]);
   });
 
   it('finds nothing outside the circle', () => {
+    const { layout, target } = pressed();
     expect(target.rowAt({ x: layout.cx + layout.radius + 1, y: layout.cy })).toBeNull();
   });
 
   it('stands the tooltip on the spoke, as far out as the press', () => {
+    const { layout, target } = pressed();
     expect(target.anchorOf(1, { x: layout.cx, y: layout.cy - 30 })).toEqual({ x: layout.cx + 30, y: layout.cy });
     expect(target.cursorOf(1)?.d).toBe('M163,200L273.4,200');
   });
