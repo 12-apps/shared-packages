@@ -250,7 +250,7 @@ describe('PickerSheet on React Native: the search', () => {
 
   it('shows its focus with the accent, and no ring of the browser', () => {
     show();
-    act(() => field().focus());
+    fireEvent.focus(field());
     expect(StyleSheet.flatten(last('kind', 'TextInput').style as StyleProp<ViewStyle>)).toMatchObject({
       borderColor: light.palette.primary.main,
       outlineStyle: 'solid',

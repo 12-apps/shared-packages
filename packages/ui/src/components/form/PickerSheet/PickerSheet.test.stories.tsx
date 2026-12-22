@@ -60,7 +60,8 @@ export const SearchAndPick: Story = {
     await userEvent.type(search(), 'acai');
     await waitFor(() => expect(rows()).toEqual(['picker-item-acai']));
     await userEvent.click(page.getByTestId('picker-item-acai'));
-    await expect(args.onPick).toHaveBeenCalledExactlyOnceWith('acai');
+    await expect(args.onPick).toHaveBeenCalledTimes(1);
+    await expect(args.onPick).toHaveBeenCalledWith('acai');
     await expect(args.onClose).not.toHaveBeenCalled();
     await expect(page.getByRole('dialog', { name: 'Categoria' })).toBeInTheDocument();
   },
@@ -76,7 +77,8 @@ export const KeyboardPick: Story = {
       expect(search()).toHaveAttribute('aria-activedescendant', page.getByTestId('picker-item-juices').id),
     );
     await userEvent.keyboard('{Enter}');
-    await expect(args.onPick).toHaveBeenCalledExactlyOnceWith('juices');
+    await expect(args.onPick).toHaveBeenCalledTimes(1);
+    await expect(args.onPick).toHaveBeenCalledWith('juices');
   },
 };
 
@@ -92,7 +94,8 @@ export const CreateFromQuery: Story = {
     await userEvent.type(search(), 'Vinhos');
     await waitFor(() => expect(page.getByTestId('picker-create')).toHaveTextContent('Criar categoria "Vinhos"'));
     await userEvent.keyboard('{Enter}');
-    await expect(args.onCreate).toHaveBeenCalledExactlyOnceWith('Vinhos');
+    await expect(args.onCreate).toHaveBeenCalledTimes(1);
+    await expect(args.onCreate).toHaveBeenCalledWith('Vinhos');
   },
 };
 
