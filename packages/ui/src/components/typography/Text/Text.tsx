@@ -73,6 +73,7 @@ interface TextStyleArgs {
   customInk?: TextInk;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
+  preserveLines?: boolean;
   customSize?: TextSize;
   customWeight?: string;
   customLineHeight?: number;
@@ -87,9 +88,15 @@ interface TextStyleArgs {
 const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
   [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || 'none';
 
+/** One line wins over the text's own lines. */
+const whiteSpaceOf = ({ noWrap, preserveLines }: TextStyleArgs): CSSObject => {
+  if (noWrap) return { whiteSpace: 'nowrap' };
+  return preserveLines ? { whiteSpace: 'pre-wrap' } : {};
+};
+
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
   color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
-  ...(a.noWrap ? { whiteSpace: 'nowrap' } : {}),
+  ...whiteSpaceOf(a),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
   lineHeight: a.customLineHeight ?? stepFor(a.customSize)?.lineHeight,
@@ -219,6 +226,7 @@ const StyledText = styled(Typography, {
       'customInk',
       'noWrap',
       'wrapAnywhere',
+      'preserveLines',
       'customSize',
       'customWeight',
       'italic',
@@ -240,6 +248,7 @@ const StyledText = styled(Typography, {
   customInk?: TextInk;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
+  preserveLines?: boolean;
   customSize?: TextSize;
   customWeight?: string;
   customLineHeight?: number;
@@ -286,6 +295,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       ink,
       noWrap,
       wrapAnywhere,
+      preserveLines,
       tabularNums,
       tracking,
       lineHeight,
@@ -310,6 +320,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customInk={ink}
         noWrap={noWrap}
         wrapAnywhere={wrapAnywhere}
+        preserveLines={preserveLines}
         customSize={size}
         customWeight={weight}
         italic={italic}
