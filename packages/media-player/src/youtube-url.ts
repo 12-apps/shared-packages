@@ -6,14 +6,18 @@
 
 /** YouTube's id: 11 characters of a URL-safe alphabet. */
 const ID = /^[A-Za-z0-9_-]{11}$/;
-/** The path segment of an embedded playlist (`/embed/videoseries?list=`): 11 characters, so it fits the id's shape, and it is no video. */
-const PLAYLIST_EMBED = 'videoseries';
+/**
+ * Path words of `/embed/` that are 11 characters, so they fit the id's shape, and are no video:
+ * an embedded playlist (`videoseries?list=`) and a channel's current live (`live_stream?channel=`).
+ * A real id's last character is one of 16 (64 bits in base64url), and `m` is not among them.
+ */
+const RESERVED_EMBED = new Set(['videoseries', 'live_stream']);
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com']);
 const PATH_ID = /^\/(?:shorts|embed|live)\/([^/?#]+)\/?$/;
 
 /** Whether `value` is the shape of a YouTube video id. */
 export function isYouTubeVideoId(value: string): boolean {
-  return ID.test(value) && value !== PLAYLIST_EMBED;
+  return ID.test(value) && !RESERVED_EMBED.has(value);
 }
 
 /** The address as a plain https URL (no credentials, no port), or null. */
@@ -43,7 +47,7 @@ function candidateId(url: URL): string | null {
  * Refused: a playlist with no video (`/playlist?list=`), any other host (a
  * lookalike such as `youtube.com.evil.test` included), an address carrying
  * credentials or a port, plain http, a bare `youtu.be/...` with no scheme, and
- * an embedded playlist (`/embed/videoseries`), and an id that is not 11 characters of `A-Z a-z 0-9 _ -`.
+ * an embedded playlist (`/embed/videoseries`), a channel's live (`/embed/live_stream`), and an id that is not 11 characters of `A-Z a-z 0-9 _ -`.
  */
 export function parseYouTubeUrl(input: string): string | null {
   if (typeof input !== 'string') return null;

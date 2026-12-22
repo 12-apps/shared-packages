@@ -43,6 +43,9 @@ describe('parseYouTubeUrl', () => {
     ['https://www.youtube.com/channel/UCabcdefghijk', 'a channel'],
     ['https://www.youtube.com/@somechannel', 'a handle'],
     ['https://www.youtube.com/embed/videoseries?list=PLabcdefghijk', 'an embedded playlist'],
+    ['https://www.youtube.com/embed/live_stream?channel=UCabcdefghijklmnopqrstuv', 'a channel live address'],
+    ['https://www.youtube.com/watch?v=live_stream', 'a reserved word as v'],
+    ['https://youtu.be/videoseries', 'a reserved word on the short host'],
     ['https://user:pw@youtu.be/dQw4w9WgXcQ', 'credentials'],
     ['https://youtu.be:8443/dQw4w9WgXcQ', 'a port'],
     ['javascript:alert(1)', 'a script address'],
@@ -64,6 +67,8 @@ describe('YouTube ids', () => {
     expect(isYouTubeVideoId('')).toBe(false);
     expect(isYouTubeVideoId('dQw4w9WgXc')).toBe(false);
     expect(isYouTubeVideoId('dQw4w9WgXc!')).toBe(false);
+    expect(isYouTubeVideoId('live_stream')).toBe(false);
+    expect(isYouTubeVideoId('videoseries')).toBe(false);
   });
 
   it('points at the 16:9 still on the image host', () => {
