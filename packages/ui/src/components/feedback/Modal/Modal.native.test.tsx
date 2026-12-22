@@ -1,0 +1,315 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as React from 'react';
+import { Dimensions, Keyboard, Text as RNText, TextInput, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { Modal, ModalContent } from './Modal.native';
+import {
+  modalBackdrop,
+  modalContentPadding,
+  modalLook,
+  modalRadius,
+  modalWidth,
+  type ModalLookArgs,
+  type ModalWindow,
+} from './Modal.look.native';
+import { MODAL_WIDTH_PX } from './Modal.metrics';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
+import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
+import { BLACK, type UiShadow } from '../../../tokens/shadow';
+import { createUiTheme } from '../../../tokens/theme';
+
+/**
+ * Rendered through react-native-web, so React Native's `Modal` becomes the
+ * `[role="dialog"]` overlay the shared stories query. What is asserted is the
+ * NUMBERS — the ones `Modal.styles.ts` derives its CSS from — and the routes
+ * out: the backdrop, Escape (Android's Back on a device) and `persistent`.
+ */
+const theme = createUiTheme();
+
+const PHONE: ModalWindow = { width: 390, height: 844, keyboardOverlap: 0 };
+
+function look(over: Partial<ModalLookArgs> = {}, win: ModalWindow = PHONE): ReturnType<typeof modalLook> {
+  return modalLook(
+    theme,
+    { variant: 'center', size: 'md', borderRadius: 'lg', glass: false, gradient: false, glow: false, pulse: false, ...over },
+    win,
+  );
+}
+
+const shadows = (style: { boxShadow?: unknown }): UiShadow[] => style.boxShadow as UiShadow[];
+
+describe('Modal (native)', () => {
+  it('renders nothing until it is open, then a dialog with its panel and backdrop', () => {
+    const { rerender } = render(
+      <Modal open={false} dataTestId="m">
+        <ModalContent>corpo</ModalContent>
+      </Modal>,
+    );
+    // Counted rather than asserted absent: the modal was never mounted.
+    expect(screen.queryAllByRole('dialog')).toHaveLength(0);
+    expect(screen.queryAllByTestId('m')).toHaveLength(0);
+
+    rerender(
+      <Modal open dataTestId="m">
+        <ModalContent dataTestId="m-body">corpo</ModalContent>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('m')).toBeInTheDocument();
+    expect(screen.getByTestId('m-backdrop')).toBeInTheDocument();
+    expect(screen.getByTestId('m-body')).toHaveTextContent('corpo');
+  });
+
+  it('names its parts as the web does when no test id is given', () => {
+    render(
+      <Modal open>
+        <ModalContent>corpo</ModalContent>
+      </Modal>,
+    );
+    expect(screen.getByTestId('modal')).toBeInTheDocument();
+    expect(screen.getByTestId('modal-backdrop')).toBeInTheDocument();
+    expect(screen.getByTestId('modal-content')).toHaveTextContent('corpo');
+  });
+
+  it('hands the accessibility props to the dialog, as the keyboard story asks', () => {
+    render(
+      <Modal open aria-labelledby="titulo" aria-modal role="dialog">
+        <RNText nativeID="titulo">Título</RNText>
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-labelledby', 'titulo');
+  });
+
+  it('closes on Escape unless persistent', () => {
+    // React Native routes Escape (and Android's Back) through `onRequestClose`;
+    // react-native-web listens for `keyup` on the document.
+    const onClose = vi.fn();
+    const { unmount } = render(
+      <Modal open onClose={onClose} dataTestId="plain">
+        corpo
+      </Modal>,
+    );
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const onCloseFirm = vi.fn();
+    render(
+      <Modal open persistent onClose={onCloseFirm} dataTestId="firm">
+        corpo
+      </Modal>,
+    );
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    expect(onCloseFirm).not.toHaveBeenCalled();
+  });
+
+  it.each(['center', 'top', 'bottom', 'glass'] as const)('closes %s on a backdrop press unless persistent', (variant) => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <Modal open variant={variant} onClose={onClose} dataTestId="m">
+        corpo
+      </Modal>,
+    );
+    fireEvent.click(screen.getByTestId('m-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Modal open variant={variant} persistent onClose={onClose} dataTestId="m">
+        corpo
+      </Modal>,
+    );
+    fireEvent.click(screen.getByTestId('m-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('sets raw text in a Text, and lets the caller style the panel', () => {
+    render(
+      <Modal open dataTestId="m" style={{ padding: 8 }}>
+        solto
+      </Modal>,
+    );
+    expect(screen.getByTestId('m')).toHaveTextContent('solto');
+    expect(screen.getByTestId('m')).toHaveStyle({ padding: '8px' });
+  });
+
+  it('draws the pulse ring only when asked', () => {
+    const { rerender } = render(<Modal open dataTestId="m">x</Modal>);
+    expect(screen.queryAllByTestId('m-pulse')).toHaveLength(0);
+    rerender(<Modal open pulse dataTestId="m">x</Modal>);
+    expect(screen.getByTestId('m-pulse')).toBeInTheDocument();
+  });
+
+  it('reads the provider theme', () => {
+    render(
+      <UiProvider theme={{ mode: 'dark' }}>
+        <Modal open dataTestId="dark">
+          x
+        </Modal>
+      </UiProvider>,
+    );
+    expect(screen.getByTestId('dark')).toHaveStyle({ backgroundColor: 'rgb(18, 18, 18)' });
+  });
+});
+
+describe('Modal (native) look', () => {
+  it('sizes the panel by the web\'s px, capped at 90% of the window', () => {
+    expect(modalWidth('md', 1280)).toBe(MODAL_WIDTH_PX.md);
+    expect(modalWidth('xs', 320)).toBe(288);
+    expect(modalWidth('md', 390)).toBe(351);
+    expect(look({ size: 'xl' }, { width: 1440, height: 900, keyboardOverlap: 0 }).panel.width).toBe(960);
+  });
+
+  it('centres center and glass at most 90% tall; top and bottom stand 10% in, at most 80% tall', () => {
+    for (const variant of ['center', 'glass'] as const) {
+      const l = look({ variant });
+      expect(l.overlay).toMatchObject({ flex: 1, alignItems: 'center', justifyContent: 'center' });
+      expect(l.panel.maxHeight).toBeCloseTo(844 * 0.9);
+    }
+    const top = look({ variant: 'top' });
+    expect(top.overlay).toMatchObject({ justifyContent: 'flex-start', paddingTop: 84.4 });
+    expect(top.panel.maxHeight).toBeCloseTo(844 * 0.8);
+    const bottom = look({ variant: 'bottom' });
+    expect(bottom.overlay).toMatchObject({ justifyContent: 'flex-end', paddingBottom: 84.4 });
+    expect(bottom.panel.maxHeight).toBeCloseTo(844 * 0.8);
+  });
+
+  it('gives up the part of the window the keyboard covers, and never goes negative', () => {
+    const win = { ...PHONE, keyboardOverlap: 300 };
+    const center = look({ variant: 'center' }, win);
+    expect(center.overlay.paddingBottom).toBe(300);
+    expect(center.panel.maxHeight).toBe(844 - 300);
+    const bottom = look({ variant: 'bottom' }, win);
+    expect(bottom.overlay.paddingBottom).toBeCloseTo(84.4 + 300);
+    expect(bottom.panel.maxHeight).toBeCloseTo(844 - 84.4 - 300);
+    expect(look({ variant: 'top' }, { ...PHONE, keyboardOverlap: 2000 }).panel.maxHeight).toBe(0);
+  });
+
+  it('rounds by the named radius in spacing units, and none is square', () => {
+    expect(modalRadius(theme, 'none')).toBe(0);
+    expect(modalRadius(theme, 'sm')).toBe(4);
+    expect(modalRadius(theme, 'lg')).toBe(16);
+    expect(modalRadius(theme, 'xl')).toBe(24);
+    expect(look({ borderRadius: 'md' }).panel.borderRadius).toBe(8);
+  });
+
+  it('paints the plain panel on paper at elevation 8, clipping its children', () => {
+    const { panel } = look();
+    expect(panel.backgroundColor).toBe(theme.palette.background.paper);
+    expect(panel.boxShadow).toBe(ELEVATION_SHADOWS[8]);
+    expect(panel.overflow).toBe('hidden');
+    expect(panel.borderWidth).toBeUndefined();
+  });
+
+  it('paints glass as a paper wash inside a primary hairline, dropped 8 over 32', () => {
+    const { panel } = look({ glass: true });
+    expect(panel.backgroundColor).toBe(alpha(theme.palette.background.paper, 0.1));
+    expect(panel).toMatchObject({ borderWidth: 1, borderColor: alpha(theme.palette.primary.main, 0.2) });
+    expect(shadows(panel)).toEqual([
+      { offsetX: 0, offsetY: 8, blurRadius: 32, spreadDistance: 0, color: alpha(BLACK, 0.1) },
+    ]);
+  });
+
+  it('lets glow\'s halo win over glass, as the web\'s order does, and stops clipping', () => {
+    const { panel } = look({ glass: true, glow: true });
+    expect(shadows(panel)).toEqual([
+      { offsetX: 0, offsetY: 0, blurRadius: 40, spreadDistance: 0, color: alpha(theme.palette.primary.main, 0.3) },
+    ]);
+    expect(panel.overflow).toBe('visible');
+    expect(look({ pulse: true }).panel.overflow).toBe('visible');
+  });
+
+  it('paints gradient as the first stop of the web\'s wash', () => {
+    expect(look({ gradient: true }).panel.backgroundColor).toBe(alpha(theme.palette.primary.main, 0.1));
+  });
+
+  it('darkens the scrim to half, or a fifth for glass', () => {
+    expect(modalBackdrop(false)).toEqual({ backgroundColor: alpha(BLACK, 0.5) });
+    expect(modalBackdrop(true)).toEqual({ backgroundColor: alpha(BLACK, 0.2) });
+  });
+
+  it('insets ModalContent by spacing units, a CSS length, or 3 units', () => {
+    expect(modalContentPadding(theme, undefined, 3)).toBe(24);
+    expect(modalContentPadding(theme, 2, 3)).toBe(16);
+    expect(modalContentPadding(theme, '20px', 3)).toBe(20);
+    expect(modalContentPadding(theme, '1rem', 3)).toBe(16);
+    render(<ModalContent padding={1}>x</ModalContent>);
+    expect(screen.getByTestId('modal-content')).toHaveStyle({ padding: '8px' });
+  });
+});
+
+/**
+ * The soft keyboard, through the same two pipes a device uses: `Keyboard`'s
+ * events and the overlay's `onLayout`, which react-native-web measures from a
+ * ResizeObserver — supplied here, since jsdom lays nothing out.
+ */
+describe('Modal (native) under the soft keyboard', () => {
+  const KEYBOARD = 300;
+
+  type KeyboardListener = (event: KeyboardEvent) => void;
+  const keyboardListeners = new Map<string, KeyboardListener>();
+  const layout: { notify?: ResizeObserverCallback } = {};
+
+  class LayoutObserver {
+    constructor(notify: ResizeObserverCallback) {
+      layout.notify = notify;
+    }
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+  }
+
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+  });
+
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  beforeEach(() => {
+    // jsdom lays nothing out, so react-native-web reads a 0-tall window: give it a phone's.
+    vi.spyOn(Dimensions, 'get').mockReturnValue({ width: PHONE.width, height: PHONE.height, scale: 1, fontScale: 1 });
+    keyboardListeners.clear();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      keyboardListeners.set(name, listener);
+      return { remove: () => keyboardListeners.delete(name) } as unknown as EmitterSubscription;
+    });
+  });
+
+  afterEach(() => {
+    vi.mocked(Keyboard.addListener).mockRestore();
+    vi.mocked(Dimensions.get).mockRestore();
+  });
+
+  it('lifts a field in the panel above the keyboard, and lets it back down', async () => {
+    const { height } = PHONE;
+    render(
+      <Modal open variant="bottom" dataTestId="m">
+        <ModalContent>
+          <TextInput testID="campo" />
+        </ModalContent>
+      </Modal>,
+    );
+    const overlay = screen.getByTestId('m').parentElement as HTMLElement;
+    Object.defineProperty(overlay, 'offsetHeight', { configurable: true, value: height });
+    act(() => {
+      layout.notify?.([{ target: overlay } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
+    const edge = height * 0.1;
+    const paddingBottom = (): number => parseFloat(getComputedStyle(overlay).paddingBottom);
+    expect(paddingBottom()).toBeCloseTo(edge);
+
+    const endCoordinates = { screenX: 0, screenY: height - KEYBOARD, width: 390, height: KEYBOARD };
+    act(() => {
+      keyboardListeners.get('keyboardDidShow')?.({ endCoordinates } as KeyboardEvent);
+    });
+    await waitFor(() => expect(paddingBottom()).toBeCloseTo(edge + KEYBOARD));
+
+    act(() => {
+      keyboardListeners.get('keyboardDidHide')?.({ endCoordinates: { ...endCoordinates, screenY: height, height: 0 } } as KeyboardEvent);
+    });
+    await waitFor(() => expect(paddingBottom()).toBeCloseTo(edge));
+  });
+});

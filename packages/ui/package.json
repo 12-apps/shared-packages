@@ -430,6 +430,10 @@
       "default": "./dist/feedback/InlineConfirm.js"
     },
     "./feedback/Modal": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Modal/index.native.d.ts",
+        "default": "./dist/native/feedback/Modal.js"
+      },
       "types": "./dist/types/components/feedback/Modal/index.d.ts",
       "default": "./dist/feedback/Modal.js"
     },

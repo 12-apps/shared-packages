@@ -30,6 +30,7 @@
   "feedback/ConfirmAction": "src/components/feedback/ConfirmAction/index.native.ts",
   "feedback/Dialog": "src/components/feedback/Dialog/index.native.ts",
   "feedback/InlineConfirm": "src/components/feedback/InlineConfirm/index.native.ts",
+  "feedback/Modal": "src/components/feedback/Modal/index.native.ts",
   "feedback/StackedModal": "src/components/feedback/StackedModal/index.native.ts",
   "feedback/Toast": "src/components/feedback/Toast/index.native.ts",
   "feedback/UsableModal": "src/components/feedback/UsableModal/index.native.ts",
