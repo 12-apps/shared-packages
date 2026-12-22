@@ -98,7 +98,10 @@ make an agent maintainable from a distance:
   `settings()` per check with the switch and the feed URL — `null` while setup
   is unfinished. A gated feed gets the session as a `Cookie` header via
   `sessionCookieReader`. macOS reports `unsupported`: Squirrel.Mac refuses an
-  unsigned update after downloading it.
+  unsigned update after downloading it. A download cut by the connection is
+  the `failed` state and nothing more; one that fails for any other reason (a
+  bad checksum, a full disk, an error status) is also left to the process as an
+  unhandled rejection, which `startCrashReporting` reports.
 - **Releases.** `desktop-shell-upload-release <key-prefix> <file>...` uploads
   with `@aws-sdk/client-s3` (an optional peer), as a buffer so the object is
   byte-for-byte the file's size. A missing file is reported and skipped; no

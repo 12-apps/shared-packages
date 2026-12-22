@@ -10,6 +10,7 @@ import { Button } from './Button';
 import { Box } from '../../layout/Box/Box';
 import { Input } from '../Input/Input';
 import { Stack as SharedStack } from '../../layout/Stack/Stack';
+import { Text } from '../../typography/Text/Text';
 import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof Button> = {
@@ -248,6 +249,27 @@ export const Underline: Story = {
       <Button variant="text" underline loading>
         Desfazer
       </Button>
+    </Box>
+  ),
+};
+
+/**
+ * `inline`: a text action inside a sentence, in the sentence's type on its
+ * baseline. Under `md` or on a coarse pointer it takes its own 40px line and
+ * the " · " before it leaves (`Box` `below` `{ phoneOrTouch: true, hidden: true }`).
+ */
+export const Inline: Story = {
+  render: () => (
+    <Box maxWidth={480}>
+      <Text variant="caption" color="secondary">
+        Loja cantina0
+        <Box component="span" below={{ phoneOrTouch: true, hidden: true }}>
+          {' · '}
+        </Box>
+        <Button variant="text" size="sm" inline underline dataTestId="story-inline">
+          Copiar endereço de integração
+        </Button>
+      </Text>
     </Box>
   ),
 };

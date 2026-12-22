@@ -119,6 +119,19 @@ export interface ButtonBaseProps {
    */
   minTapHeight?: number;
 
+  /**
+   * A text action that sits inside a line of text ("Loja 123 · Copiar
+   * endereço"): on the web it takes the sentence's own type (`font: inherit`),
+   * no padding and no minimum width, on the text's baseline. On a phone or a
+   * touch screen (a viewport under `md`, or a coarse pointer) it takes its own
+   * line instead, as wide as its label and 40px tall, so a fingertip reaches
+   * it (docs RESPONSIVE §4.2); a separator before it leaves on the same rule
+   * (`Box` `below` `{ phoneOrTouch: true, hidden: true }`). Native is always a
+   * touch screen: its own 40px line, as wide as its label. Pair it with
+   * `variant="text"` and, for a link's look, `underline`.
+   */
+  inline?: boolean;
+
   children?: React.ReactNode;
 
   /**

@@ -43,6 +43,17 @@ describe('the kebab', () => {
     fireEvent.click(await screen.findByText('Edit'));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('K2b: tapSize draws the trigger as a square of that many px with no padding', () => {
+    render(
+      <>
+        <CardKebab menuLabel="Square" tapSize={40} items={[]} />
+        <CardKebab menuLabel="Plain" items={[]} />
+      </>,
+    );
+    expect(screen.getByRole('button', { name: 'Square' })).toHaveStyle({ width: '2.5rem', height: '2.5rem', minWidth: '0', padding: '0px' });
+    expect(screen.getByRole('button', { name: 'Plain' })).not.toHaveStyle({ width: '2.5rem' });
+  });
 });
 
 describe('one action list, two surfaces', () => {

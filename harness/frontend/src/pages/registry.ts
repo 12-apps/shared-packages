@@ -13,6 +13,7 @@ import { FeatureFlagsPage } from './feature-flags';
 import { ImpersonationPage } from './impersonation';
 import { IntegrationDiagnosticsPage } from './integration-diagnostics';
 import { LifecycleAdminPage } from './lifecycle-admin';
+import { MarketplaceConnectionsPage } from './marketplace-connections';
 import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
 import { OnboardingGuidedPage } from './onboarding-guided';
@@ -363,5 +364,14 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/integration-log-ui',
     group: 'backoffice',
     Component: IntegrationDiagnosticsPage,
+  },
+  // @12-apps/marketplace's web half: the store's marketplace connections card.
+  // Backoffice: a store's staff connect and disconnect marketplaces there.
+  {
+    slug: 'marketplace-connections',
+    title: 'Marketplace connections',
+    pkg: '@12-apps/marketplace',
+    group: 'backoffice',
+    Component: MarketplaceConnectionsPage,
   },
 ];
