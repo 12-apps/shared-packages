@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { ToastContainer, ToastProvider, useToast } from './Toast.native';
 import type { ToastContainerProps, ToastProps } from './Toast.types.native';
@@ -73,8 +73,18 @@ type Story = StoryObj<typeof meta>;
 
 const LONG = 'Não foi possível salvar as alterações do cardápio porque a conexão com a internet caiu';
 
-/** Every toast, and each button in it, is inside the screen and clear of its insets. */
+/** A raised toast slides in from outside the screen: its place is where the slide ends, with no offset left. */
+async function expectSettled(canvasElement: HTMLElement): Promise<void> {
+  await waitFor(async () => {
+    for (const item of within(canvasElement).getAllByTestId(/-item-\d+$/)) {
+      await expect(new DOMMatrixReadOnly(getComputedStyle(item).transform).isIdentity).toBe(true);
+    }
+  });
+}
+
+/** Every toast, and each button in it, comes to rest inside the screen and clear of its insets. */
 async function expectInside(canvasElement: HTMLElement, insets: ScreenProps['insets']): Promise<void> {
+  await expectSettled(canvasElement);
   const screen = within(canvasElement).getByTestId('screen').getBoundingClientRect();
   for (const toast of within(canvasElement).getAllByRole('alert')) {
     const boxes = [toast, ...within(toast).queryAllByRole('button')].map((part) => part.getBoundingClientRect());
