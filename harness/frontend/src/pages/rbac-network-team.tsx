@@ -4,6 +4,7 @@ import {
   createMemoryNetworkTeamPort,
   NetworkTeamScreen,
   PT_BR_NETWORK_TEAM_COPY,
+  type MemoryNetworkTeamPort,
   type NetworkInvite,
   type NetworkTeamSnapshot,
 } from '@12-apps/rbac/react';
@@ -21,8 +22,10 @@ import { Text } from '@12-apps/ui/typography/Text';
  * the later tickets of the series. Until then this page is where the screen is
  * driven end to end, the way a host would drive it: a port, the pt-BR copy, the
  * host's own `notify`, and a roles tab handed in through the `rolesTab` slot.
- * The two buttons above the screen make the NEXT write refused or lost, so the
- * panel's two failure paths can be seen without a server.
+ * The buttons above the screen make the NEXT write refused, lost before the
+ * server, or applied with its answer lost, so the panel's failure paths can be
+ * seen without a server. In the hash's query, `viewer=bh` signs in as who
+ * manages Belo Horizonte only, and `load=fail` makes the first read fail once.
  */
 
 const day = (iso: string, plus = 0): string => {
@@ -46,6 +49,14 @@ const invite = (
   expired,
   accesses: [{ placeId, roles }],
 });
+
+const hashQuery = (): URLSearchParams => new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+
+/** Who manages Belo Horizonte only: the network's and São Paulo's accesses are shown, never changed. */
+const BH_VIEWER: NetworkTeamSnapshot['viewer'] = {
+  managePlaceIds: ['bh'],
+  grantableRoles: ['manager', 'cashier', 'waiter', 'courier', 'sommelier'],
+};
 
 /** A network of two cities, five stores, the three role levels and a few invites. */
 function demoNetwork(): NetworkTeamSnapshot {
@@ -126,15 +137,40 @@ function demoNetwork(): NetworkTeamSnapshot {
   };
 }
 
+type Fault = 'refuse' | 'fail' | 'lose';
+
+const ARMED: Record<Fault, string> = {
+  refuse: 'A próxima gravação será recusada.',
+  fail: 'A próxima gravação perderá a resposta.',
+  lose: 'A próxima gravação será feita, e a resposta perdida.',
+};
+
+function demoPort(): MemoryNetworkTeamPort {
+  const query = hashQuery();
+  const seed = demoNetwork();
+  const memory = createMemoryNetworkTeamPort(query.get('viewer') === 'bh' ? { ...seed, viewer: BH_VIEWER } : seed);
+  if (query.get('load') !== 'fail') return memory;
+  let failed = false;
+  return {
+    ...memory,
+    load: () => {
+      if (failed) return memory.load();
+      failed = true;
+      return Promise.reject(new Error('network'));
+    },
+  };
+}
+
 function NetworkTeamDemo(): JSX.Element {
-  const port = useMemo(() => createMemoryNetworkTeamPort(demoNetwork()), []);
+  const port = useMemo(demoPort, []);
   const [notice, setNotice] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
 
-  const arm = (kind: 'refuse' | 'fail'): void => {
+  const arm = (kind: Fault): void => {
     if (kind === 'refuse') port.refuseNext('Você não pode dar esse papel nesse lugar.');
-    else port.failNext();
-    setArmed(kind === 'refuse' ? 'A próxima gravação será recusada.' : 'A próxima gravação perderá a resposta.');
+    else if (kind === 'fail') port.failNext();
+    else port.loseNextAnswer();
+    setArmed(ARMED[kind]);
   };
 
   return (
@@ -146,6 +182,9 @@ function NetworkTeamDemo(): JSX.Element {
           </Button>
           <Button variant="outline" size="sm" onClick={() => arm('fail')} dataTestId="harness-fail-next">
             Perder a próxima resposta
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => arm('lose')} dataTestId="harness-lose-next">
+            Gravar e perder a resposta
           </Button>
         </Box>
         {armed ? <Text color="secondary" dataTestId="harness-armed">{armed}</Text> : null}
@@ -175,7 +214,7 @@ function NetworkTeamDemo(): JSX.Element {
 
 /** `?mode=dark` in the hash's query wraps the page in the dark palette, as the other harness pages do. */
 export function RbacNetworkTeamPage(): JSX.Element {
-  const dark = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('mode') === 'dark';
+  const dark = hashQuery().get('mode') === 'dark';
   const theme = useMemo(() => (dark ? createTheme({ palette: { mode: 'dark' } }) : null), [dark]);
   return theme ? (
     <ThemeProvider theme={theme}>
