@@ -5,7 +5,6 @@ import {
   Platform,
   Pressable,
   View,
-  type FocusEvent,
   type GestureResponderEvent,
   type ViewStyle,
 } from 'react-native';
@@ -28,6 +27,8 @@ import type {
   AccordionSummaryProps,
 } from './Accordion.types.native';
 import { Icon } from '../../../icons/Icon.native';
+import { inkedIcon } from '../../../icons/inked-icon.native';
+import { showsFocusRing } from '../../../platform/focus-ring.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -138,18 +139,6 @@ function useTurn(expanded: boolean): AnimatedStyle {
   };
 }
 
-/** The caller's icon as given, except the house `Icon` with no colour of its own, which takes the ink. */
-function inkedIcon(icon: React.ReactNode, color: string): React.ReactNode {
-  if (icon === undefined) return <Icon name="ExpandMore" color={color} />;
-  if (!React.isValidElement<{ color?: string }>(icon) || icon.type !== Icon || icon.props.color) return icon;
-  return React.cloneElement(icon, { color });
-}
-
-/** A touch never focuses a view on a device, so any focus there is a keyboard's; a browser says which it was. */
-function isFocusVisible(event: FocusEvent): boolean {
-  return Platform.OS !== 'web' || (event.target as unknown as { matches(selector: string): boolean }).matches(':focus-visible');
-}
-
 export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((props, ref) => {
   const { children, expandIcon, disabled: ownDisabled = false, style, onPress, onPressIn, onPressOut, onFocus, onBlur, ...others } = props;
   const theme = useUiTheme();
@@ -159,7 +148,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
   const disabled = panelDisabled || ownDisabled;
   const state = { expanded, pressed: pressed && !disabled, disabled };
   const roomy = expanded && !disableGutters;
-  const icon = inkedIcon(expandIcon, iconInk(theme, state));
+  const icon = inkedIcon(expandIcon === undefined ? <Icon name="ExpandMore" /> : expandIcon, iconInk(theme, state));
 
   return (
     <Pressable
@@ -183,7 +172,7 @@ export const AccordionSummary = React.forwardRef<View, AccordionSummaryProps>((p
         onPressOut?.(event);
       }}
       onFocus={(event) => {
-        setFocusVisible(isFocusVisible(event));
+        setFocusVisible(showsFocusRing(event));
         onFocus?.(event);
       }}
       onBlur={(event) => {

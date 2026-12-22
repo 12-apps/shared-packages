@@ -37,6 +37,10 @@ const meta: Meta<typeof AspectRatio> = {
 export default meta;
 type Story = StoryObj<typeof AspectRatio>;
 
+// For a story that is one AspectRatio alone: the meta's `centered` layout shrinks to the
+// content, and the absolutely placed content has no width, so nothing would draw.
+const fullWidth = { layout: 'padded' };
+
 const DemoContent = ({ title, color }: { title: string; color: string }) => (
   <Box
     sx={{
@@ -57,6 +61,7 @@ const DemoContent = ({ title, color }: { title: string; color: string }) => (
 );
 
 export const Default: Story = {
+  parameters: fullWidth,
   args: {
     variant: '16:9',
     maxWidth: 400,
@@ -69,6 +74,7 @@ export const Default: Story = {
 };
 
 export const Standard16x9: Story = {
+  parameters: fullWidth,
   args: {
     variant: '16:9',
     maxWidth: 400,
@@ -81,6 +87,7 @@ export const Standard16x9: Story = {
 };
 
 export const Square1x1: Story = {
+  parameters: fullWidth,
   args: {
     variant: '1:1',
     maxWidth: 300,
@@ -93,18 +100,20 @@ export const Square1x1: Story = {
 };
 
 export const Classic4x3: Story = {
+  parameters: fullWidth,
   args: {
     variant: '4:3',
     maxWidth: 400,
   },
   render: (args) => (
     <AspectRatio {...args}>
-      <DemoContent title="4:3 Classic" color="#f57c00" />
+      <DemoContent title="4:3 Classic" color="#e65100" />
     </AspectRatio>
   ),
 };
 
 export const Ultrawide21x9: Story = {
+  parameters: fullWidth,
   args: {
     variant: '21:9',
     maxWidth: 500,
@@ -117,6 +126,7 @@ export const Ultrawide21x9: Story = {
 };
 
 export const CustomRatio: Story = {
+  parameters: fullWidth,
   args: {
     variant: 'custom',
     ratio: 2.5,
@@ -130,11 +140,12 @@ export const CustomRatio: Story = {
 };
 
 export const AllVariants: Story = {
+  parameters: fullWidth,
   render: () => {
     const variants: Array<{ variant: AspectRatioVariant; title: string; color: string }> = [
       { variant: '16:9', title: '16:9 Video', color: '#1976d2' },
       { variant: '4:3', title: '4:3 Classic', color: '#388e3c' },
-      { variant: '1:1', title: '1:1 Square', color: '#f57c00' },
+      { variant: '1:1', title: '1:1 Square', color: '#e65100' },
       { variant: '3:2', title: '3:2 Photo', color: '#7b1fa2' },
       { variant: '21:9', title: '21:9 Cinema', color: '#d32f2f' },
     ];
@@ -143,7 +154,7 @@ export const AllVariants: Story = {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(min(250px, 100%), 1fr))',
           gap: 3,
           width: '100%',
           maxWidth: 1000,
@@ -165,12 +176,14 @@ export const AllVariants: Story = {
 };
 
 export const WithImages: Story = {
+  parameters: fullWidth,
   render: () => (
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))',
         gap: 3,
+        width: '100%',
         maxWidth: 900,
       }}
     >
@@ -216,6 +229,7 @@ export const WithImages: Story = {
 };
 
 export const ResponsiveGallery: Story = {
+  parameters: fullWidth,
   render: () => {
     const images = [
       {
@@ -235,7 +249,7 @@ export const ResponsiveGallery: Story = {
         alt: 'Food 4',
       },
       {
-        src: 'https://images.unsplash.com/photo-1533725602536-5d0c7ff2f42b?w=400&h=300',
+        src: 'https://images.unsplash.com/photo-1551963831-b3b1ca40c98e?w=400&h=300',
         alt: 'Food 5',
       },
       {
@@ -248,8 +262,9 @@ export const ResponsiveGallery: Story = {
       <Box
         sx={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(min(200px, 100%), 1fr))',
           gap: 2,
+          width: '100%',
           maxWidth: 800,
         }}
       >
@@ -278,18 +293,25 @@ export const ResponsiveGallery: Story = {
 };
 
 export const AllSizes: Story = {
+  parameters: fullWidth,
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-        <AspectRatio variant="16:9" maxWidth={150}>
-          <DemoContent title="Small" color="#1976d2" />
-        </AspectRatio>
-        <AspectRatio variant="16:9" maxWidth={250}>
-          <DemoContent title="Medium" color="#388e3c" />
-        </AspectRatio>
-        <AspectRatio variant="16:9" maxWidth={400}>
-          <DemoContent title="Large" color="#f57c00" />
-        </AspectRatio>
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', width: '100%' }}>
+        <Box sx={{ width: 150, maxWidth: '100%' }}>
+          <AspectRatio variant="16:9" maxWidth={150}>
+            <DemoContent title="Small" color="#1976d2" />
+          </AspectRatio>
+        </Box>
+        <Box sx={{ width: 250, maxWidth: '100%' }}>
+          <AspectRatio variant="16:9" maxWidth={250}>
+            <DemoContent title="Medium" color="#388e3c" />
+          </AspectRatio>
+        </Box>
+        <Box sx={{ width: 400, maxWidth: '100%' }}>
+          <AspectRatio variant="16:9" maxWidth={400}>
+            <DemoContent title="Large" color="#e65100" />
+          </AspectRatio>
+        </Box>
       </Box>
     </Box>
   ),
@@ -319,7 +341,7 @@ export const AllStates: Story = {
           Custom Ratio
         </Typography>
         <AspectRatio variant="custom" ratio={3} maxWidth={250}>
-          <DemoContent title="3:1 Custom" color="#f57c00" />
+          <DemoContent title="3:1 Custom" color="#e65100" />
         </AspectRatio>
       </Box>
     </Box>
@@ -408,7 +430,7 @@ export const Responsive: Story = {
           <AspectRatio key={i} variant="4:3">
             <DemoContent
               title={`Item ${i + 1}`}
-              color={['#1976d2', '#388e3c', '#f57c00', '#7b1fa2', '#d32f2f', '#0288d1'][i] ?? '#1976d2'}
+              color={['#1976d2', '#388e3c', '#e65100', '#7b1fa2', '#d32f2f', '#0288d1'][i] ?? '#1976d2'}
             />
           </AspectRatio>
         ))}

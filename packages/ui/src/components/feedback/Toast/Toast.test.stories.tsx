@@ -512,7 +512,10 @@ export const ThemeVariations: Story = {
 };
 
 // Visual States Tests
+// Reads the computed `backdrop-filter`: React Native has none, and the native
+// `glass` is an opaque paper instead (see NATIVE-NOTES.md).
 export const VisualStates: Story = {
+  tags: ['native-skip'],
   render: function VisualStatesTest() {
     const { addToast } = useToast();
 

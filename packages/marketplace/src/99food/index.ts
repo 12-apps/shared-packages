@@ -1,18 +1,25 @@
 import type { CancellationReason, MarketplaceAdapter } from "../core/adapter";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import type { MarketplaceLogger } from "../core/ports";
-import {
-  openDeliveryConfirm,
-  openDeliveryRequestCancellation,
-  openDeliveryStatus,
-} from "../open-delivery/orders";
-import { OPEN_DELIVERY_ITEM_UNAVAILABLE } from "../open-delivery/reasons";
-import { NINETY_NINE_FOOD_REASON_CODES, type NinetyNineFoodAdapterCopy } from "./copy";
+import { ninetyNineFoodAskForRequests, ninetyNineFoodDisputes } from "./cancel-requests";
+import { NINETY_NINE_FOOD_ITEM_UNAVAILABLE, NINETY_NINE_FOOD_REASON_CODES, type NinetyNineFoodAdapterCopy } from "./copy";
 import { ninetyNineFoodFetchOrder } from "./fetch-order";
-import { NINETY_NINE_FOOD_PROVIDER, type NinetyNineFoodOrderOptions } from "./normalize";
-import { ninetyNineFoodDialect } from "./outbound";
+import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
+import {
+  ninetyNineFoodCancel,
+  ninetyNineFoodConfirm,
+  ninetyNineFoodInformStatus,
+  ninetyNineFoodReasonApplies,
+  ninetyNineFoodStatusPrerequisite,
+  ninetyNineFoodStatusSupported,
+} from "./orders";
 import { openDeliveryAvailability } from "./pause";
-import { NINETY_NINE_FOOD_SIGNATURE_HEADER, normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "./webhook";
+import {
+  NINETY_NINE_FOOD_SIGNATURE_HEADER,
+  normalizeNinetyNineFoodEvent,
+  verifyNinetyNineFoodSignature,
+  type NinetyNineFoodEventOptions,
+} from "./webhook";
 
 /**
  * `@12-apps/marketplace/99food` — 99Food, as one adapter on the engine.
@@ -20,10 +27,12 @@ import { NINETY_NINE_FOOD_SIGNATURE_HEADER, normalizeNinetyNineFoodEvent, verify
  * 99Food's API is its own Open Platform, not Open Delivery (FUT-6196). This
  * adapter is moving onto it: `./client.ts` and `./token.ts` are its call and
  * its per-store token (FUT-7704), `./webhook.ts` its deliveries (FUT-7706),
- * and `./normalize.ts` and `./fetch-order.ts` its orders (FUT-7707). The order
- * calls, the status steps and the pause are still Open Delivery v1.7.1
- * (`../open-delivery/`, shared with Keeta), and have never been seen to work
- * against 99Food; FUT-7708 and FUT-7709 replace them.
+ * `./normalize.ts` and `./fetch-order.ts` its orders (FUT-7707),
+ * `./orders.ts` what the store answers (FUT-7708), `./cancel-requests.ts`
+ * the customers' requests to cancel (FUT-7710) and `./refund-requests.ts`
+ * those for a refund (FUT-7711). The pause alone is still
+ * Open Delivery v1.7.1 (`../open-delivery/`, shared with Keeta), and has never
+ * been seen to work against 99Food; FUT-7709 replaces it.
  *
  * The engine reaches it only through the {@link MarketplaceAdapter} port, and
  * registering it is the whole cost:
@@ -48,7 +57,7 @@ import { NINETY_NINE_FOOD_SIGNATURE_HEADER, normalizeNinetyNineFoodEvent, verify
 
 export { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
 
-/** How long 99Food may take to answer a cancellation request. ESTIMATED: the spec names no deadline. */
+/** Past this, a cancellation still not sent is not sent any more. ESTIMATED: 99Food's docs name no deadline. */
 export const NINETY_NINE_FOOD_CANCELLATION_ANSWER_WINDOW_MS = 5 * 60_000;
 
 /**
@@ -57,11 +66,8 @@ export const NINETY_NINE_FOOD_CANCELLATION_ANSWER_WINDOW_MS = 5 * 60_000;
  */
 export const NINETY_NINE_FOOD_PORTAL_URL = "https://merchant.99app.com/pt-BR/manager";
 
-/** 99Food serves `pickedUp` for a take-out (v1.7.1). */
-const STATUS = openDeliveryStatus({ takeoutPickedUp: true });
-
 export interface NinetyNineFoodAdapterConfig {
-  /** The words the adapter needs: reason labels and the missing-number text. Required. */
+  /** The words the adapter needs: reason labels, the missing-number text and the refusals of a customer's request. Required. */
   copy: NinetyNineFoodAdapterCopy;
   /**
    * OPTIONAL, off by default. Offer the store pause (FUT-4851) through Open
@@ -79,41 +85,42 @@ export interface NinetyNineFoodAdapterConfig {
 
 /** Build the 99Food adapter. Its reasons are static: a dialog never waits on 99Food. */
 export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig): MarketplaceAdapter {
-  const dialect = ninetyNineFoodDialect();
   const reasons: readonly CancellationReason[] = NINETY_NINE_FOOD_REASON_CODES.map((code) => ({
     code,
     label: config.copy.reasonLabels[code],
-    itemUnavailable: code === OPEN_DELIVERY_ITEM_UNAVAILABLE,
-    // `outOfStockItems` is optional in the spec, and not sent (see `cancellation` below).
+    itemUnavailable: code === NINETY_NINE_FOOD_ITEM_UNAVAILABLE,
+    // The call takes no items.
     needsItems: false,
   }));
-  const orderOptions: NinetyNineFoodOrderOptions = {
+  const orderOptions: NinetyNineFoodEventOptions = {
     missingStreetNumber: config.copy.missingStreetNumber,
+    refusalReasonLabels: config.copy.refusalReasonLabels,
+    refusalWithoutReason: config.copy.refusalWithoutReason,
+    refundReasonLabels: config.copy.refundReasonLabels,
     onUnknownPayChannel: (payChannel) => config.logger?.warn(`99Food pay_channel ${payChannel} is not a known one: the order reads as not paid, unless 99Food delivers it`),
   };
-  // `outOfStockItems` wants 99Food's item uuids; the engine keeps SKUs (`externalCode`). Not sent.
-  const cancellation = { outOfStockAsSkus: false };
   return {
     provider: NINETY_NINE_FOOD_PROVIDER,
     capabilities: {
       apiConfirm: true,
       apiCancel: true,
-      // The spec lets a merchant request a cancellation before or after the
-      // confirm ("rules may vary depending on the timing"); the answer says.
+      // No page forbids it at any moment; 99Food's answer says.
       cancelAfterAccept: true,
-      // 202, then a CANCELLED or CANCELLATION_REQUEST_DENIED event.
-      asyncCancellationOutcome: true,
+      // The answer is the outcome.
+      asyncCancellationOutcome: false,
       perOrderAppLink: false,
-      // `OrderConfirmed.preparationTime`, in minutes.
-      confirmTakesPreparationTime: true,
+      confirmTakesPreparationTime: false,
       cancellationAnswerWindowMs: NINETY_NINE_FOOD_CANCELLATION_ANSWER_WINDOW_MS,
-      // Open Delivery's readyForPickup, dispatch and delivered / pickedUp (`../open-delivery/orders.ts`).
-      statusSteps: ["READY", "DISPATCHED", "HANDED_OVER"],
+      statusSteps: ["READY", "HANDED_OVER"],
+      // "You cannot skip steps": none goes before 99Food took the confirm.
+      statusAfterConfirm: true,
       // 99Food resends a delivery until it reads this.
       webhookAnswerStatus: 200,
       webhookAnswerBody: { errno: 0, errmsg: "ok" },
       // `orderConfirm`: the store accepted in 99Food's own app.
       marketplaceConfirms: true,
+      // `orderCancelApply` and `orderRefundApply`: the customer asks to cancel, or for a refund.
+      disputes: true,
     },
     // Its ids are 64-bit integers.
     parseDelivery: parseJsonSafeIntegers,
@@ -121,12 +128,15 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
     readSignature: (header) => header(NINETY_NINE_FOOD_SIGNATURE_HEADER),
     verifySignature: verifyNinetyNineFoodSignature,
     cancellationReasons: () => reasons,
+    reasonApplies: ninetyNineFoodReasonApplies,
     fetchOrder: (ctx, order) => ninetyNineFoodFetchOrder(ctx, order, orderOptions),
-    confirm: (ctx, order, input) => openDeliveryConfirm(ctx, dialect, order, input),
-    requestCancellation: (ctx, order, input) =>
-      openDeliveryRequestCancellation(ctx, dialect, order, input, cancellation),
-    statusSupported: STATUS.supported,
-    informStatus: (ctx, order, facts) => STATUS.inform(ctx, dialect, order, facts),
+    confirm: ninetyNineFoodConfirm,
+    requestCancellation: ninetyNineFoodCancel,
+    statusSupported: ninetyNineFoodStatusSupported,
+    statusPrerequisite: ninetyNineFoodStatusPrerequisite,
+    informStatus: ninetyNineFoodInformStatus,
+    disputes: ninetyNineFoodDisputes,
+    afterLink: ninetyNineFoodAskForRequests,
     appLink: () => NINETY_NINE_FOOD_PORTAL_URL,
     ...(config.pauseByStoreSwitch ? { availability: openDeliveryAvailability() } : {}),
   };
@@ -136,10 +146,12 @@ export {
   NINETY_NINE_FOOD_REASON_CODES,
   type NinetyNineFoodAdapterCopy,
   type NinetyNineFoodReasonCode,
+  type NinetyNineFoodRefundReason,
+  type NinetyNineFoodRefusalReason,
 } from "./copy";
 export { ninetyNineFoodFetchOrder } from "./fetch-order";
 export { normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
-export { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "./webhook";
+export { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature, type NinetyNineFoodEventOptions } from "./webhook";
 export {
   NINETY_NINE_FOOD_API_URL,
   ninetyNineFoodCall,

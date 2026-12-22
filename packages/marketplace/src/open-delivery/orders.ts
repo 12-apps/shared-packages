@@ -129,23 +129,14 @@ export function openDeliveryConfirm(
 /** The standard's limit on `outOfStockItems`. */
 const MAX_OUT_OF_STOCK_ITEMS = 100;
 
-/** How a marketplace reads `RequestCancelled.outOfStockItems`. */
-interface OpenDeliveryCancellationOptions {
-  /**
-   * The offending SKUs (`externalCode`) are sent as `outOfStockItems` with an
-   * item-unavailable reason. False where the marketplace wants its own item
-   * uuids there, which the engine does not keep (99Food, v1.7.1).
-   */
-  outOfStockAsSkus: boolean;
-}
-
 /**
  * `POST /v1/orders/{orderId}/requestCancellation` with the standard's
  * `RequestCancelled`: `reason` (free text: the store's, else the label),
  * `code` (one of the standard's codes) and `mode` (`MANUAL` or `AUTO`). 202
  * means taken; the outcome is a later event. A 422 whose `cancellationStatus`
  * is `CANCELLED` means the order is cancelled already, which is what the
- * request wanted. A 400 is a malformed request (a bad id or body: ours); a
+ * request wanted. The offending SKUs (`externalCode`) go as `outOfStockItems`
+ * with an item-unavailable reason. A 400 is a malformed request (a bad id or body: ours); a
  * 422 is the business answer and stays a refusal.
  */
 export function openDeliveryRequestCancellation(
@@ -153,10 +144,9 @@ export function openDeliveryRequestCancellation(
   dialect: OpenDeliveryDialect,
   order: OutboundOrderRef,
   input: CancellationRequestInput,
-  options: OpenDeliveryCancellationOptions,
 ): Promise<OutboundResult> {
   const skus =
-    options.outOfStockAsSkus && input.reason.itemUnavailable && input.offendingSkus.length > 0
+    input.reason.itemUnavailable && input.offendingSkus.length > 0
       ? { outOfStockItems: input.offendingSkus.slice(0, MAX_OUT_OF_STOCK_ITEMS) }
       : {};
   return answered(async () => {
@@ -181,12 +171,6 @@ export function openDeliveryRequestCancellation(
 /** Which standard status call a step takes, for which kind of order. */
 type StatusPath = (facts: StatusFacts) => { action: string; body?: unknown } | null;
 
-/** The status calls a marketplace serves. */
-interface OpenDeliveryStatusOptions {
-  /** A take-out's HANDED_OVER is `POST /v1/orders/{id}/pickedUp`. False where the marketplace has no take-out. */
-  takeoutPickedUp: boolean;
-}
-
 /**
  * The standard's status calls (FUT-4653):
  *
@@ -194,48 +178,38 @@ interface OpenDeliveryStatusOptions {
  * - DISPATCHED: `POST /v1/orders/{id}/dispatch`, body `OrderDispatched`
  *   (`deliveryTrackingInfo` optional, sent empty). Only where the logistics
  *   is the merchant's.
- * - HANDED_OVER: the merchant's bag `POST /v1/orders/{id}/delivered`; a
- *   take-out `POST /v1/orders/{id}/pickedUp` where the marketplace serves it.
- *   The marketplace's own fleet: none.
+ * - HANDED_OVER: the merchant's bag `POST /v1/orders/{id}/delivered`. The
+ *   marketplace's own fleet and a take-out: none (Keeta, the one adapter on
+ *   these calls, has no take-out).
  *
  * The kind of order is `deliveredBy` (null: a take-out; ESTIMATED: an order
  * that merely omits it reads as a take-out here).
  */
-function statusPaths(options: OpenDeliveryStatusOptions): Readonly<Record<string, StatusPath>> {
-  return {
-    READY: () => ({ action: "readyForPickup" }),
-    DISPATCHED: (facts) => (facts.deliveredBy === "MERCHANT" ? { action: "dispatch", body: {} } : null),
-    HANDED_OVER: (facts) =>
-      facts.deliveredBy === "MERCHANT"
-        ? { action: "delivered", body: {} }
-        : facts.deliveredBy === null && options.takeoutPickedUp
-          ? { action: "pickedUp", body: {} }
-          : null,
-  };
-}
+const STATUS_PATHS: Readonly<Record<string, StatusPath>> = {
+  READY: () => ({ action: "readyForPickup" }),
+  DISPATCHED: (facts) => (facts.deliveredBy === "MERCHANT" ? { action: "dispatch", body: {} } : null),
+  HANDED_OVER: (facts) => (facts.deliveredBy === "MERCHANT" ? { action: "delivered", body: {} } : null),
+};
 
-/** A marketplace's status half: whether a step is taken (offline), and the call that tells it. */
-export function openDeliveryStatus(options: OpenDeliveryStatusOptions) {
-  const paths = statusPaths(options);
-  return {
-    supported: (facts: StatusFacts): boolean => paths[facts.step]?.(facts) != null,
-    inform(
-      ctx: AdapterCallContext,
-      dialect: OpenDeliveryDialect,
-      order: OutboundOrderRef,
-      facts: StatusFacts,
-    ): Promise<OutboundResult | { kind: "unsupported" }> {
-      const path = paths[facts.step]?.(facts) ?? null;
-      if (path === null) return Promise.resolve({ kind: "unsupported" });
-      return answered(async () => {
-        const response = await callOrder(ctx, dialect, {
-          method: "POST",
-          externalOrderId: order.externalOrderId,
-          action: path.action,
-          ...(path.body === undefined ? {} : { body: path.body }),
-        });
-        return isStop(response) ? response : outboundResultOf(response);
+/** The status half: whether a step is taken (offline), and the call that tells it. */
+export const openDeliveryStatus = {
+  supported: (facts: StatusFacts): boolean => STATUS_PATHS[facts.step]?.(facts) != null,
+  inform(
+    ctx: AdapterCallContext,
+    dialect: OpenDeliveryDialect,
+    order: OutboundOrderRef,
+    facts: StatusFacts,
+  ): Promise<OutboundResult | { kind: "unsupported" }> {
+    const path = STATUS_PATHS[facts.step]?.(facts) ?? null;
+    if (path === null) return Promise.resolve({ kind: "unsupported" });
+    return answered(async () => {
+      const response = await callOrder(ctx, dialect, {
+        method: "POST",
+        externalOrderId: order.externalOrderId,
+        action: path.action,
+        ...(path.body === undefined ? {} : { body: path.body }),
       });
-    },
-  };
-}
+      return isStop(response) ? response : outboundResultOf(response);
+    });
+  },
+};

@@ -440,6 +440,17 @@ describe('Button — underline', () => {
     expect(screen.getByTestId('busy-busy-label')).toHaveStyle({ opacity: '0' });
     expect(screen.getByTestId('busy-busy-label')).toHaveTextContent('Desfazer');
   });
+
+  it('fills its container through MUI with fullWidth, and only then (FUT-7072)', () => {
+    render(
+      <>
+        <Button dataTestId="hug">Depois</Button>
+        <Button dataTestId="wide" fullWidth>Entrar</Button>
+      </>,
+    );
+    expect(screen.getByTestId('wide')).toHaveClass('MuiButton-fullWidth');
+    expect(screen.getByTestId('hug')).not.toHaveClass('MuiButton-fullWidth');
+  });
 });
 
 /**

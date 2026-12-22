@@ -1,84 +1,8 @@
 import type { ElementType, ReactNode } from 'react';
 
-/**
- * How an entry is doing, as a marker beside its label.
- *
- * The host RESOLVES this — the rail never derives it from the screen behind the
- * row. A settings shell cannot know whether "Endereço" counts as configured, and
- * a rail that guesses disagrees with the screen the moment the rule moves.
- *
- * - `ok` — set up and working.
- * - `off` — exists, switched off.
- * - `new` — never opened. Drawn as a hollow ring in the primary colour: not
- *   visiting a section yet is not a fault, so it is not red.
- * - `attention` — needs the viewer to act, and is neither late, failed nor money
- *   owed. Drawn in `warning.main` (amber), and the one status that carries a
- *   VISIBLE word beside its marker ({@link SettingsNavItem.statusText}), so a
- *   reader who cannot tell amber from the other dots still finds the row. The
- *   row stays where it is: the rail never reorders for a status.
- * - `locked` — the plan does not include it, so it has no configuration state at
- *   all. Rendered as a padlock rather than a coloured dot for exactly that
- *   reason: a locked row is not "off", and colouring it grey would say it is.
- */
-export type SettingsNavStatus = 'ok' | 'off' | 'new' | 'attention' | 'locked';
+import type { SettingsNavGroup, SettingsNavItem } from './SettingsLayout.base';
 
-/**
- * A single navigable configuration entry inside a {@link SettingsNavGroup}. The
- * `id` drives the active highlight and `data-testid`; `label` (plus optional
- * `keywords`) is what the rail search field matches against.
- */
-export interface SettingsNavItem {
-  /** Stable id — drives the active highlight + `data-testid`; never derived from `href`. */
-  id: string;
-  /** Visible label; also matched (case-insensitive) by the search field. */
-  label: string;
-  /** Optional leading icon. */
-  icon?: ReactNode;
-  /** Optional link target; rendered through `linkComponent` when set. */
-  href?: string;
-  /** Extra search terms so an item is findable beyond its visible label. */
-  keywords?: string[];
-  /** Host-resolved situation marker. Omit to render no marker at all. */
-  status?: SettingsNavStatus;
-  /**
-   * What the marker MEANS, in the host's language — "Ligado", "Não visitado",
-   * "Incluído no plano Pro". Rendered as text only a screen reader reaches, so
-   * colour is never the sole carrier of the meaning. Required alongside
-   * `status`: a marker nobody can name is decoration.
-   */
-  statusLabel?: string;
-  /**
-   * A short VISIBLE word beside the marker, in the host's language — "Pending".
-   *
-   * Drawn for `attention` only, and ignored for every other status: those are
-   * background a rail repeats on most rows, and a word on each would bury the
-   * one that needs action. Keep it to a word or two; the full sentence belongs
-   * in `statusLabel`, which a screen reader hears instead of this (the word is
-   * hidden from it, so nothing is read twice). Without a `statusLabel`, the word
-   * becomes the hidden label too.
-   */
-  statusText?: string;
-  /**
-   * Render the entry as inert text rather than a control.
-   *
-   * For a row that is listed but not reachable from here. It is deliberately not
-   * a disabled button: disabled says "you cannot", and the honest statement is
-   * "not from this screen".
-   */
-  inert?: boolean;
-}
-
-/** A labelled category grouping related items in the left rail. */
-export interface SettingsNavGroup {
-  /** Stable id for the group header's `data-testid`. */
-  id: string;
-  /** Category header label (uppercased in the rail). */
-  label: string;
-  /** Optional one-line description shown under the header. */
-  description?: string;
-  /** The subcategories/items in this group. */
-  items: SettingsNavItem[];
-}
+export type { SettingsNavGroup, SettingsNavItem, SettingsNavStatus } from './SettingsLayout.base';
 
 /**
  * Which width the rail appears at — and, in `drilldown`, where the whole shell

@@ -1,0 +1,57 @@
+import * as React from 'react';
+import { Text as RNText, View } from 'react-native';
+
+import { dependentsLook, hintGlyphLook, hintLook, hintTextLook, surfaceLook } from './SettingCard.look.native';
+import { partTestId } from './SettingCard.part-id';
+import { useAsyncSwitch } from './SettingCard.save';
+import { useTapTarget } from './SettingCard.tap.native';
+import type { SettingGroupProps } from './SettingCard.types.native';
+import { SettingGroupContext } from './SettingGroup.context';
+import { SettingSwitchBlock } from './SettingSwitch.native';
+import { Icon } from '../../../icons/Icon.native';
+import { resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { Box } from '../Box/Box.native';
+
+/**
+ * The native `SettingGroup`: a main switch, and the settings that only mean
+ * something while it is on. The web's contract is on `SettingGroup.tsx`.
+ *
+ * With the main switch off the dependent rows stay in place, dimmed, untouchable
+ * and hidden from a screen reader, and `inactiveHint` says why. They light once
+ * a turn-on is SAVED, and dim at once on a turn-off.
+ */
+export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function SettingGroup(props, ref) {
+  const { checked, onChange, copy, formatError, inactiveHint, children, disabled = false, style } = props;
+  const theme = useUiTheme();
+  const titleId = `${React.useId()}-title`;
+  const state = useAsyncSwitch({ checked, onChange, formatError, fallback: copy.saveFailed });
+  const active = checked && state.shown && !disabled;
+  const context = React.useMemo(() => ({ inactive: !active }), [active]);
+  const { controlRef, target } = useTapTarget(state, disabled);
+  const testId = resolveTestId(props);
+
+  return (
+    <View ref={ref} role="region" aria-labelledby={titleId} testID={testId} style={[surfaceLook(theme), style]}>
+      <SettingSwitchBlock {...props} disabled={disabled} state={state} titleId={titleId} testId={testId} controlRef={controlRef} titleTap={target} />
+      {active ? null : (
+        <View testID={partTestId(testId, 'hint')} style={hintLook(theme)}>
+          <Icon name="InfoOutlined" size="xs" color={theme.palette.text.secondary} style={hintGlyphLook} />
+          <RNText style={hintTextLook(theme)}>{inactiveHint}</RNText>
+        </View>
+      )}
+      <Box
+        role="group"
+        aria-labelledby={titleId}
+        aria-hidden={!active}
+        inert={!active}
+        testID={partTestId(testId, 'dependents')}
+        style={dependentsLook(theme, active)}
+      >
+        <SettingGroupContext.Provider value={context}>{children}</SettingGroupContext.Provider>
+      </Box>
+    </View>
+  );
+});
+
+SettingGroup.displayName = 'SettingGroup';

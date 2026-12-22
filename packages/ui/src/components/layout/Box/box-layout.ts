@@ -14,7 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
-import { alpha } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -112,10 +112,15 @@ const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunk
 
 const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
 
+/** How much of the body ink `inverse-opaque` mixes into the paper. */
+const INVERSE_OPAQUE_STRENGTH = 0.9;
+
 function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
   if (bg === 'transparent') return 'transparent';
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
+  // The same ink flattened onto the paper, so nothing shows through a floating layer.
+  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
@@ -298,13 +303,16 @@ function pointerLayout({ cursor, outline }: BoxBaseProps, theme: UiTheme): BoxLa
   return { ...(cursor === undefined ? {} : { cursor }), ...(outline === undefined ? {} : ringLayout(outline, theme)) };
 }
 
+/** A px corner or a step of the scale. A {@link BoxCorner} spelling is not one: each renderer writes it (`box-corner.ts`). */
+const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | undefined =>
+  typeof radius === 'number' || radius === undefined ? radius : theme.radius[radius];
+
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
   if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
-  if (props.radius !== undefined) {
-    layout.borderRadius = typeof props.radius === 'number' ? props.radius : theme.radius[props.radius];
-  }
+  const radius = radiusPx(props.radius, theme);
+  if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, borderLayout(props, theme));
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {

@@ -141,7 +141,7 @@ new component that portals should too.
 | `size` | `'default' \| 'wide'` | `'default'` | Viewport share of the top panel: default is 80vw (`sm`–`lg`), 60vw (`lg`+), 40vw (≥2200px); `wide` is 90vw up to `xl`, 75vw above, 60vw ≥2200px — for a dense two-column editor |
 | `panelWidth` | `{ share: string; maxPx: number; fullBelowPx?: number }` | - | An exact width for the top panel: `min(share, maxPx)` of the viewport, the whole screen under `fullBelowPx`. Replaces `size` and `maxWidth`. Viewport only — nothing inside the panel feeds back into it |
 | `disableBackdrop` | `boolean` | `false` | Hide backdrop |
-| `disableFocusTrap` | `boolean` | `false` | Disable focus trapping |
+| `disableFocusTrap` | `boolean` | `false` | Do not pull focus back when something outside the panel takes it (a third-party popup). Focus still moves in on open, and Tab still cycles |
 | `keepMounted` | `boolean` | `false` | Keep modal mounted when closed |
 | `aria-labelledby` | `string` | - | ARIA label reference |
 | `aria-describedby` | `string` | - | ARIA description reference |
@@ -164,6 +164,9 @@ const { stack, push, pop, clear } = useModalStack();
 
 - Full keyboard navigation support (Tab, Shift+Tab, Escape)
 - Focus trapped within active modal
+- On open, focus moves to the first tabbable control inside the dialog, or to the dialog when it has none; an `autoFocus` of yours inside it wins (not in a `keepMounted` panel that mounted closed: React applies `autoFocus` only at mount). Closing gives focus back to the opener
+- The panel does not scroll to take that focus. When the first tabbable control is out of view there (a long panel with `hideHeader` or `hideClose`), the box that scrolls takes the focus instead, inside the dialog, with no ring and no tab stop: the arrows and Page Down scroll it, Tab goes to the control and Shift+Tab to the last one. With `disableFocusTrap` the dialog itself takes it, as it does when that control cannot take focus yet (still `visibility: hidden` as the slide ends). Either way focus is inside the dialog once the panel is open
+- An Enter or Space that is still held from before the panel opened, or first pressed while it slides in and focus is not yet inside the dialog, reaches nothing in it (no press, no form submit, no new line) until it is pressed again. A key pressed inside the dialog, or in a menu or popover it opened, repeats as usual
 - Proper ARIA attributes for screen readers
 - Semantic HTML structure
 - Accessible loading states

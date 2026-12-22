@@ -58,21 +58,44 @@ const FOCUSABLE_SELECTOR = [
  * already sitting ON `target` (as `FocusTrap` leaves it on the drawer's
  * paper, which is its own trap root) is not a caller's choice, so it does
  * not block a first-tabbable descendant from taking over.
+ *
+ * `options` goes to `focus()`: `preventScroll` keeps a long dialog at its start.
  */
-export function focusFirstTabbable(target: HTMLElement): void {
+export function focusFirstTabbable(target: HTMLElement, options?: FocusOptions): void {
   const active = target.ownerDocument.activeElement;
   if (active !== target && target.contains(active)) return;
 
-  const tabbable = Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).find(
-    (element) => element.tabIndex >= 0,
-  );
+  const tabbable = firstTabbable(target);
   if (tabbable) {
-    tabbable.focus();
+    tabbable.focus(options);
     return;
   }
-  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-  target.focus();
+  focusItself(target, options);
 }
+
+const firstTabbable = (target: HTMLElement): HTMLElement | undefined =>
+  Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).find((element) => element.tabIndex >= 0);
+
+/** Puts focus on an element that is no tab stop of its own. */
+function focusItself(target: HTMLElement, options?: FocusOptions): void {
+  if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+  target.focus(options);
+}
+
+/** The box of `root` that clips the middle of `element` out of view, if one does. */
+function hidingBox(element: HTMLElement, root: HTMLElement): HTMLElement | null {
+  const box = element.getBoundingClientRect();
+  const middle = box.top + box.height / 2;
+  for (let parent = element.parentElement; parent && root.contains(parent); parent = parent.parentElement) {
+    if (getComputedStyle(parent).overflowY === 'visible') continue;
+    const frame = parent.getBoundingClientRect();
+    if (middle < frame.top || middle > frame.bottom) return parent;
+  }
+  return null;
+}
+
+const dialogOf = (node: HTMLElement): HTMLElement =>
+  node.getAttribute('role') === 'dialog' ? node : (node.querySelector<HTMLElement>('[role="dialog"]') ?? node);
 
 /**
  * `node` is what the transition hands back: `.MuiDialog-container` for
@@ -83,8 +106,30 @@ export function focusFirstTabbable(target: HTMLElement): void {
  * one, else `node` itself.
  */
 export function focusDialogOnEntered(node: HTMLElement): void {
-  const dialog = node.getAttribute('role') === 'dialog'
-    ? node
-    : (node.querySelector<HTMLElement>('[role="dialog"]') ?? node);
-  focusFirstTabbable(dialog);
+  focusFirstTabbable(dialogOf(node));
+}
+
+/**
+ * The same move, leaving the dialog's scroll where it is, deciding before
+ * anything is focused: a control out of view cannot be seen being pressed, so it
+ * gets no focus (and no blur) and the box that hides it takes it (no tab stop, no
+ * ring): the arrows scroll it and Tab goes on to the control. With no focus
+ * `trapped`, or a control that cannot take focus yet (still `visibility: hidden`
+ * when the slide ends), the dialog itself does. Focus the caller already placed
+ * inside stays.
+ */
+export function focusDialogInPlace(node: HTMLElement, trapped: boolean): void {
+  const dialog = dialogOf(node);
+  const active = dialog.ownerDocument.activeElement;
+  if (active !== dialog && dialog.contains(active)) return;
+
+  const control = firstTabbable(dialog);
+  const box = control ? hidingBox(control, dialog) : null;
+  if (control && !box) {
+    control.focus({ preventScroll: true });
+    if (dialog.ownerDocument.activeElement === control) return;
+  }
+  const target = box && trapped ? box : dialog;
+  if (control) target.style.outline = 'none';
+  focusItself(target, { preventScroll: true });
 }

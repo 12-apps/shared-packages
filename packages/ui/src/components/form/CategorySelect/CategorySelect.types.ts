@@ -1,5 +1,5 @@
 import type { CategorySelectCopy } from "../../../copy";
-import type { SizeValue } from '../../../tokens/scales';
+import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
  * One category as the caller already stores it: a FLAT row carrying its parent.

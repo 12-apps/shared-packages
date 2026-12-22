@@ -4,6 +4,7 @@ import type { EmitJobEvent } from "../core/events";
 import type { JobLogger } from "../core/types";
 
 import { isTerminalFailure } from "./bullmq-policy";
+import { honouredWaitMs } from "./bullmq-retry-after";
 
 /**
  * What the BullMQ driver says when a job goes wrong: one ERROR line per failed
@@ -15,6 +16,9 @@ import { isTerminalFailure } from "./bullmq-policy";
  * when it is the last one, leaves nothing to investigate when the pattern is
  * the problem: a job that fails twice a day and succeeds on retry, or a
  * worker that stalls every night and recovers.
+ *
+ * One failure is not something going wrong: an attempt whose error said how
+ * long to wait (`retryAfterMs`), and got it. That is one INFO line.
  */
 interface ReportingState {
   logger: JobLogger;
@@ -39,13 +43,19 @@ export function reportFailure(
   const maxAttempts = job.opts.attempts ?? 1;
   const terminal = isTerminalFailure(job.attemptsMade, maxAttempts, error);
   const runId = job.id ?? `${job.name}:unknown`;
+  const run = `run ${runId}, attempt ${job.attemptsMade}/${maxAttempts}`;
+  const waitMs = honouredWaitMs(job);
   // The outcome is stated rather than left to be inferred from the attempt
   // count: a stall-limit or no-handler failure is terminal on attempt 1 of 3.
-  state.logger.error(
-    `job "${job.name}" failed (run ${runId}, attempt ${job.attemptsMade}/${maxAttempts}, ` +
-      `${terminal ? "no retry left" : "will retry"}):`,
-    error,
-  );
+  if (waitMs === undefined) {
+    state.logger.error(
+      `job "${job.name}" failed (${run}, ${terminal ? "no retry left" : "will retry"}):`,
+      error,
+    );
+  } else {
+    const reason = error instanceof Error ? error.message : String(error);
+    state.logger.info(`job "${job.name}" waits ${waitMs} ms, as asked, before it retries (${run}): ${reason}`);
+  }
   state.emit((events) =>
     events.onJobFailed?.({
       name: job.name,

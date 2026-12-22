@@ -1,10 +1,12 @@
 import Box from '@mui/material/Box/index.js';
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Stepper } from './Stepper';
 import type { Step } from './Stepper.types';
+import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 
 const meta: Meta<typeof Stepper> = {
   title: 'Navigation/Stepper/Tests',
@@ -601,4 +603,172 @@ export const Integration: Story = {
     const step2Content = canvas.getByTestId('step2-content');
     await expect(step2Content).toHaveTextContent('Welcome, John Doe!');
   },
+};
+
+/** One step of each grey or lit kind: done, current, idle, disabled. */
+const toneSteps: Step[] = [
+  { id: 'done', label: 'Done' },
+  { id: 'current', label: 'Current' },
+  { id: 'idle', label: 'Idle' },
+  { id: 'off', label: 'Off', disabled: true },
+];
+
+const toneArgs = {
+  steps: toneSteps,
+  activeId: 'current',
+  completed: new Set(['done']),
+  variant: 'non-linear' as const,
+};
+
+/** A circle's computed fill and ink, and their ratio with the ink's alpha composited. */
+const paintOf = (canvasElement: HTMLElement, index: number) => {
+  const style = getComputedStyle(within(canvasElement).getByTestId(`stepper-step-icon-${index}`));
+  const [fill, ink] = [style.backgroundColor, style.color];
+  const seen = blend(fill, ink, decomposeColor(ink).values[3] ?? 1);
+  return { fill, ink, ratio: getContrastRatio(seen, fill) };
+};
+
+const idleConnectorOf = (canvasElement: HTMLElement): string =>
+  getComputedStyle(within(canvasElement).getByTestId('stepper-connector-2')).backgroundColor;
+
+/** FUT-7124: light mode keeps the grey fills and inks it always had. */
+export const LightTones: Story = {
+  // Reads the web button's computed colours; `Stepper.native.test.tsx` pins native's.
+  tags: ['native-skip'],
+  globals: { theme: 'light' },
+  args: toneArgs,
+  play: async ({ canvasElement }) => {
+    await expect(paintOf(canvasElement, 2)).toMatchObject({ fill: 'rgb(224, 224, 224)', ink: 'rgba(0, 0, 0, 0.87)' });
+    await expect(paintOf(canvasElement, 3)).toMatchObject({ fill: 'rgb(224, 224, 224)', ink: 'rgba(0, 0, 0, 0.38)' });
+    await expect(idleConnectorOf(canvasElement)).toBe('rgb(224, 224, 224)');
+  },
+};
+
+/**
+ * FUT-7124: every digit reads on its circle in dark mode. The hovered states
+ * need a real pointer, so `.storybook/test-runner.ts` asserts them
+ * (`trustedStepHover`).
+ */
+export const DarkContrast: Story = {
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  parameters: { trustedStepHover: true, trustedStepPress: true },
+  args: toneArgs,
+  play: async ({ canvasElement }) => {
+    const idle = paintOf(canvasElement, 2);
+    const disabled = paintOf(canvasElement, 3);
+    await expect(paintOf(canvasElement, 1).ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(idle.ratio).toBeGreaterThanOrEqual(4.5);
+    // A darker disabled circle (grey 800), so a dim disabled ink still reads on it.
+    await expect(disabled.fill).toBe('rgb(66, 66, 66)');
+    await expect(disabled.ratio).toBeGreaterThanOrEqual(2.5);
+    await expect(disabled.ratio).toBeLessThan(idle.ratio);
+    // The idle line is the circle's own grey, never light mode's glaring one.
+    await expect(idleConnectorOf(canvasElement)).toBe(idle.fill);
+    await expect(idle.fill).not.toBe('rgb(224, 224, 224)');
+  },
+};
+
+/**
+ * A night theme whose text is off-white and whose disabled ink is dim, with the
+ * values of a host that has both: the default palette's `#fff` hides what it shows.
+ */
+const offWhiteNight = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: { main: '#EE7B1F' },
+    background: { default: '#1C231C', paper: '#283127' },
+    text: { primary: '#F4F6F3', disabled: '#929B90' },
+  },
+});
+
+/** FUT-7124: the same numbers hold on an off-white night theme, hovered, focused and pressed too. */
+export const DarkOffWhiteContrast: Story = {
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  parameters: { trustedStepHover: true, trustedStepPress: true },
+  args: toneArgs,
+  decorators: [
+    (Story) => (
+      <ThemeProvider theme={offWhiteNight}>
+        <Box sx={{ bgcolor: 'background.default', p: 2, width: 480, maxWidth: '100%' }}>
+          <Story />
+        </Box>
+      </ThemeProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const idle = paintOf(canvasElement, 2);
+    const disabled = paintOf(canvasElement, 3);
+    await expect(paintOf(canvasElement, 1).ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(idle.ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(disabled.ratio).toBeGreaterThanOrEqual(2.5);
+    await expect(disabled.ratio).toBeLessThan(idle.ratio);
+    await expect(idleConnectorOf(canvasElement)).not.toBe(disabled.fill);
+  },
+};
+
+/**
+ * A store's night theme as the storefront builds it for a green brand, with its
+ * ink on the text Button written at `&&`: that outranks a plain styled rule.
+ */
+const storeNight = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: { main: '#1B7F3B', dark: '#006D2C', contrastText: '#F7FEF8' },
+    text: { primary: '#EDF1EE', secondary: '#959996', disabled: '#646764' },
+    grey: { 600: '#707771', 700: '#5D635E', 800: '#3E443F' },
+  },
+  components: {
+    MuiButton: { styleOverrides: { root: { '&&': { color: '#4FA866', '&:hover': { color: '#4FA866' } } } } },
+  },
+});
+
+/** FUT-8133: the circle's ink wins over a host's Button ink, on a store's night colours too. */
+export const StoreNightInk: Story = {
+  // A host's MUI `styleOverrides` exist on the web only.
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  parameters: { trustedStepHover: true },
+  args: toneArgs,
+  decorators: [
+    (Story) => (
+      <ThemeProvider theme={storeNight}>
+        <Box sx={{ bgcolor: 'background.default', p: 2, width: 480, maxWidth: '100%' }}>
+          <Story />
+        </Box>
+      </ThemeProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    for (const lit of [0, 1]) {
+      await expect(paintOf(canvasElement, lit).ink).toBe('rgb(247, 254, 248)');
+      await expect(paintOf(canvasElement, lit).ratio).toBeGreaterThanOrEqual(4.5);
+    }
+    await expect(paintOf(canvasElement, 2).ratio).toBeGreaterThanOrEqual(4.5);
+    // The theme's own disabled ink reads 1.74:1 on this fill.
+    await expect(paintOf(canvasElement, 3).ratio).toBeGreaterThanOrEqual(2.5);
+    await expect(paintOf(canvasElement, 3).ratio).toBeLessThan(paintOf(canvasElement, 2).ratio);
+  },
+};
+
+/**
+ * FUT-7124: a vertical step's label sits right under its circle, where the focus
+ * ring and its halo would paint over an accent. The pixels need a real Tab and
+ * pointer, so `.storybook/test-runner.ts` reads them (`trustedStepLabel`).
+ */
+export const VerticalFocusLabel: Story = {
+  tags: ['native-skip'],
+  globals: { theme: 'light' },
+  parameters: { trustedStepLabel: true },
+  args: { steps: [{ id: 'accent', label: 'Óleo' }], activeId: '', variant: 'non-linear', orientation: 'vertical' },
+  render: (args) => (
+    <Box sx={{ display: 'flex', gap: 3, p: 2, bgcolor: 'background.paper' }}>
+      {(['xs', 'sm', 'md', 'lg', 'xl'] as const).map((size) => (
+        <div key={size} data-testid={`label-${size}`}>
+          <Stepper {...args} size={size} />
+        </div>
+      ))}
+    </Box>
+  ),
 };

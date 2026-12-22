@@ -2,8 +2,9 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import Box from '@mui/material/Box/index.js';
 import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
-import BrokenImageIcon from '@mui/icons-material/BrokenImage';
 import { LazyImage } from './LazyImage';
+import { Icon } from '../../../icons';
+import { Text } from '../../typography/Text';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
 const meta: Meta<typeof LazyImage> = {
@@ -134,10 +135,8 @@ export const WithCustomFallback: Story = {
     src: INVALID_IMAGE,
     fallback: (
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-        <BrokenImageIcon sx={{ fontSize: 64, color: 'text.secondary' }} />
-        <Typography variant="body2" color="text.secondary">
-          Image not available
-        </Typography>
+        <Icon name="BrokenImage" size={64} />
+        <Text size="sm">Image not available</Text>
       </Box>
     ),
     alt: 'Image with custom fallback component',
@@ -355,6 +354,7 @@ const HOVER_RADIUS = 12;
 // rounded to match (FUT-2657).
 const hoverFrameSx: SxProps<Theme> = {
   display: 'inline-flex',
+  maxWidth: '100%',
   borderRadius: (theme) => theme.typography.pxToRem(HOVER_RADIUS),
   transition: 'transform 0.3s, box-shadow 0.3s',
   cursor: 'pointer',

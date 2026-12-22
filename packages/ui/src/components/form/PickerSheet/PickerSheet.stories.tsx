@@ -1,4 +1,3 @@
-import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 
@@ -51,7 +50,7 @@ export const CategoryPicker: Story = {
     const [rows, setRows] = useState(CATEGORIES);
     const [value, setValue] = useState<string | null>('juices');
     return (
-      <Box>
+      <>
         <Button onClick={() => setOpen(true)}>{rows.find((row) => row.id === value)?.label ?? 'Escolher'}</Button>
         <PickerSheet
           open={open}
@@ -76,7 +75,7 @@ export const CategoryPicker: Story = {
           foot="Subcategorias aparecem recuadas sob a categoria pai."
           dataTestId="category-picker"
         />
-      </Box>
+      </>
     );
   },
 };
@@ -87,7 +86,7 @@ export const PickOnly: Story = {
     const [open, setOpen] = useState(true);
     const [value, setValue] = useState<string | null>(null);
     return (
-      <Box>
+      <>
         <Button onClick={() => setOpen(true)}>Escolher praça</Button>
         <PickerSheet
           open={open}
@@ -107,7 +106,7 @@ export const PickOnly: Story = {
           }}
           emptyText={(query) => `Nenhuma praça para "${query}"`}
         />
-      </Box>
+      </>
     );
   },
 };

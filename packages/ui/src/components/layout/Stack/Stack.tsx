@@ -1,10 +1,10 @@
 import * as React from 'react';
 
-import type { StackProps } from './Stack.types';
+import type { StackComponent, StackProps } from './Stack.types';
 import { withDividers } from './with-dividers';
 import { Box } from '../Box/Box';
 
-export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
+const StackView = React.forwardRef<HTMLDivElement, StackProps>(
   ({ direction = 'column', gap = 0, divider, children, ...rest }, ref) => (
     <Box ref={ref} direction={direction} gap={gap} {...rest}>
       {withDividers(children, divider)}
@@ -12,4 +12,6 @@ export const Stack = React.forwardRef<HTMLDivElement, StackProps>(
   ),
 );
 
-Stack.displayName = 'Stack';
+StackView.displayName = 'Stack';
+
+export const Stack = StackView as StackComponent;

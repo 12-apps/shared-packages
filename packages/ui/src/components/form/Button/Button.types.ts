@@ -2,9 +2,9 @@ import type { ButtonProps as MuiButtonProps } from '@mui/material/Button/index.j
 import type { OverridableComponent, OverrideProps } from '@mui/material/OverridableComponent/index.js';
 import type * as React from 'react';
 
-import type { ButtonBaseProps } from './Button.base';
+import type { ButtonBaseProps, ButtonProgress } from './Button.base';
 
-export type { ButtonBaseProps, ButtonVariant, ButtonWeight } from './Button.base';
+export type { ButtonBaseProps, ButtonProgress, ButtonVariant, ButtonWeight } from './Button.base';
 
 /**
  * Everything this Button adds, WITHOUT the element it renders as.
@@ -14,16 +14,6 @@ export type { ButtonBaseProps, ButtonVariant, ButtonWeight } from './Button.base
  * `component?: React.ElementType` as a plain prop is exactly what threw the
  * target's own props away (12-70).
  */
-/**
- * The button as a progress bar (`Button`'s `progress`): `fraction` 0–1 fills it
- * left to right, `null` shows a spinner; `label` replaces the children and says
- * what the button is waiting for ("Sending photo · ~5 s").
- */
-export interface ButtonProgress {
-  fraction: number | null;
-  label: string;
-}
-
 export interface ButtonOwnProps
   extends ButtonBaseProps,
     Omit<MuiButtonProps, 'variant' | 'color' | 'size' | 'component' | keyof ButtonBaseProps> {

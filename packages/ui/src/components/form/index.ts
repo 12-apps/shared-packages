@@ -26,4 +26,5 @@ export * from './Switch';
 export * from './Textarea';
 export * from './Toggle';
 export * from './ToggleGroup';
+export * from './FilePicker';
 export * from './UploadButton';

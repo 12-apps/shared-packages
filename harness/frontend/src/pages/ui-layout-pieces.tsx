@@ -56,6 +56,27 @@ function Target() {
   );
 }
 
+/** FUT-7069: rows with and without the optional cells share the list's columns. */
+function Downloads() {
+  return (
+    <List columns={{ tracks: [1, 'auto', 'auto'], from: 640, gap: 2 }} aria-label="Downloads" dataTestId="pieces-list">
+      <List.Item py={1}>
+        <List.Cell column={1}><Text>Desktop app</Text></List.Cell>
+        <List.Cell column={2} dataTestId="pieces-list-get-a"><Text>Get</Text></List.Cell>
+        <List.Cell column={3} dataTestId="pieces-list-link-a"><Text>Copy</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1}><Text>Phone app</Text></List.Cell>
+        <List.Cell column={2} dataTestId="pieces-list-get-b"><Text>Open the store</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1} dataTestId="pieces-list-name-c"><Text>Printer driver</Text></List.Cell>
+        <List.Cell column={3} dataTestId="pieces-list-link-c"><Text>Copy the address</Text></List.Cell>
+      </List.Item>
+    </List>
+  );
+}
+
 function Card({ title, testId }: { title: string; testId: string }) {
   return (
     <Box bordered radius="lg" bg="paper" px={2} py={1.75} gap={1} minWidth={0} dataTestId={testId}>
@@ -159,6 +180,7 @@ function Pieces() {
         </Text>
       </Box>
       <Target />
+      <Downloads />
       <Stack direction="row" gap={1.5} wrap dataTestId="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} dataTestId={`pieces-glyph-${name}`} />

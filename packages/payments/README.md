@@ -140,6 +140,12 @@ its own dialog, sheet or page. In `legs`, the last tender that was only tapped
 carries no amount. It is "the rest", divided against the total the host's
 server composes. See `src/tender-split/math.ts`.
 
+Pass `pinActions` when the split sits in something that scrolls, such as a
+dialog on a phone: cancel and confirm stick to the foot of the scroller, on the
+theme's `background.paper`. In a split under 400px wide they stack full width
+with the confirm on top. The Tab order stays cancel, confirm. It is off by
+default.
+
 ### A short capture: option C (FUT-612)
 
 When a capture arrives short of the total, `/status` answers the host's token with a `shortfall` beside it (`checkoutStatusBody`, `{ totalCents, paidCents, dueCents, paidMethod, resolution }`). When the whole amount arrived but an item ran out, it answers a `stockGone` instead. `<CheckoutFlow>` reads both from the same poll and shows them on its confirmation step. The package wires the buyer's two acts itself. `payDifference` raises the balance order with `POST { method, taxId? }`, answered `{ data: <order> }`. `requestShortRefund` asks for the capture back with `POST` and is answered like `/status`. On the server, the host returns it through `refundCaptureOnRequest`.

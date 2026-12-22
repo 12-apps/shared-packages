@@ -1,4 +1,4 @@
-import type { MarketplaceCredentials, MarketplaceHttp, OutboundResult } from "./adapter";
+import type { AdapterCallContext, MarketplaceCredentials, MarketplaceHttp, OutboundResult } from "./adapter";
 
 /**
  * LINKING a store through the software's OWN marketplace app (FUT-5613): the
@@ -145,4 +145,14 @@ export interface MarketplaceLinkAttemptDelegate {
   findMany?(args: unknown): Promise<unknown[]>;
   /** Stamp a check on an attempt (FUT-5798). */
   updateMany?(args: unknown): Promise<{ count: number }>;
+}
+
+/** What an adapter adds when its marketplace must be told something once a store is connected (FUT-7710). */
+export interface AfterLinkAdapter {
+  /**
+   * OPTIONAL. Called only from the `marketplace.after-link` job, queued each
+   * time a store's connection comes on, and asked again after a lost answer:
+   * it must be safe to repeat. Absent: connecting a store sends nothing.
+   */
+  afterLink?(ctx: AdapterCallContext): Promise<OutboundResult>;
 }

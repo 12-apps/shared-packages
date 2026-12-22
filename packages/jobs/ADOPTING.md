@@ -301,7 +301,9 @@ What the driver does about it:
   recovers on its own, but the stall that caused it hits every job on that
   worker, and it needs looking at.
 - **Every failed attempt is an ERROR line** naming the job, its run id, the
-  attempt out of the budget, and whether it will be retried.
+  attempt out of the budget, and whether it will be retried. The exception is
+  an attempt whose error asked for a wait and got it (next section): one INFO
+  line.
 - **A job that stalls more than `maxStalledCount` times is failed**, as
   unrecoverable. It lands in the failed set (kept for `retention.failed`) and
   reaches `onJobFailed` with `terminal: true`, the dead-letter.
@@ -331,6 +333,33 @@ A longer lock is also a slower recovery when a worker really dies, since the
 job is only put back once its lock has expired. Every number is validated:
 `createApiJobs` refuses a bad one at assembly with `InvalidJobStallError`, and
 `createBullMqJobDriver` refuses it again.
+
+### When an error says how long to wait
+
+A provider that answers "not before 30 s" is asked again too soon by a 5 s
+backoff, and the attempts are spent for nothing. Put the wait on the error:
+
+```ts
+throw Object.assign(new Error("rate limited"), { retryAfterMs: 30_000 });
+```
+
+The next attempt of the SAME job starts after that wait. It is read from the
+error's property, not its class, so a package needs no import from this one.
+
+| `retryAfterMs` | Next attempt |
+|---|---|
+| longer than the job's own backoff for this attempt, up to 120,000 (included) | after `retryAfterMs` |
+| shorter than, or equal to, that backoff | after the backoff |
+| over 120,000 | after the backoff, not after 2 minutes |
+| missing, 0, negative, `NaN`, infinite, or not a number | after the backoff |
+| on the last attempt, or on an `UnrecoverableError` | none: the job fails for good |
+
+- The job keeps its attempts and its dedupe key while it waits, so a second
+  enqueue under that key is still a no-op. If a sweep re-queues rows under
+  another key once they reach some age, make sure the wait ends before that age.
+- Nothing new is written to Redis: workers of an older version can share the
+  queue, and use the job's own backoff.
+- The `inline` driver ignores the wait, as it ignores every backoff.
 
 ## What changed in behaviour
 

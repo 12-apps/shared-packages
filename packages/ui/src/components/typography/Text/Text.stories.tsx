@@ -40,6 +40,11 @@ const meta: Meta<typeof Text> = {
       options: ['light', 'normal', 'medium', 'semibold', 'bold'],
       description: 'Font weight',
     },
+    family: {
+      control: { type: 'select' },
+      options: [undefined, 'mono'],
+      description: 'Monospace font on any variant',
+    },
     italic: {
       control: 'boolean',
       description: 'Italic text',
@@ -480,6 +485,18 @@ export const CodeDigits: Story = {
       <Text variant="caption" tabularNums tracking={0.06} noWrap>
         Código válido por 09:59
       </Text>
+    </LayoutBox>
+  ),
+};
+
+/** `family="mono"`: a monospace font on any variant, without the `code` variant's ground, border and padding. */
+export const MonoFamily: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text variant="figure" family="mono" tracking={0.12}>7K4P9Q</Text>
+      <Text family="mono">7K4P9Q</Text>
+      <Text variant="caption" family="mono">7K4P9Q</Text>
+      <Text variant="code">7K4P9Q</Text>
     </LayoutBox>
   ),
 };

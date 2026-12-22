@@ -10,7 +10,7 @@ import type { BoxBaseProps } from '../Box/Box.base';
  * are a `Box`'s. Its keyboard ring is its own unless it names one
  * (`focusRing`, Box's).
  */
-type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below'>;
+type RowButtonLayoutProps = Omit<BoxBaseProps, 'scroll' | 'columns' | 'rows' | 'autoRows' | 'container' | 'below' | 'androidElevation'>;
 
 export interface RowButtonBaseProps extends RowButtonLayoutProps {
   /** What the press does: open the row's detail. */

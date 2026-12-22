@@ -1,5 +1,5 @@
-import { Box, Paper, Typography } from "@mui/material";
-import { useState, type JSX } from "react";
+import { Box, FormControlLabel, Paper, Radio, RadioGroup, Typography } from "@mui/material";
+import { useState, type JSX, type ReactNode } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 // Through the PUBLISHED entry point, deliberately: a symbol dropped from
@@ -45,32 +45,55 @@ function Glyph({ d }: { d: string }): JSX.Element {
   );
 }
 
+/** The split's root flattened into the host's column, its actions ordered after the host's question. */
+const QUESTION_BEFORE_ACTIONS_SX = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 2,
+  "& > [data-testid='tender-split']": { display: "contents" },
+  "& > [data-testid='tender-split'] > :last-child": { order: 1 },
+} as const;
+
 function Host({
   copy,
   locale,
   currency,
   totalCents,
   tenders = TENDERS,
+  width = 360,
+  scrollerHeight,
+  pinActions,
+  question,
 }: {
   copy: TenderSplitCopy;
   locale: string;
   currency: string;
   totalCents: number;
   tenders?: TenderOption<Tender>[];
+  width?: number;
+  /** Caps the panel's height, so it scrolls the way a short dialog does. */
+  scrollerHeight?: number;
+  pinActions?: boolean;
+  /** A control of the host's own, drawn between the cards and the actions. */
+  question?: ReactNode;
 }): JSX.Element {
   const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
   return (
-    <Box sx={{ width: 360, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
-      <Paper sx={{ p: 2.5 }}>
-        <TenderSplit
-          tenders={tenders}
-          totalCents={totalCents}
-          copy={copy}
-          locale={locale}
-          currency={currency}
-          onConfirm={setAnswer}
-          onCancel={() => setAnswer(null)}
-        />
+    <Box sx={{ width, maxWidth: "100%", display: "flex", flexDirection: "column", gap: 2 }}>
+      <Paper sx={{ p: 2.5, ...(scrollerHeight === undefined ? {} : { maxHeight: scrollerHeight, overflowY: "auto" }) }} data-testid="story-panel">
+        <Box sx={question === undefined ? undefined : QUESTION_BEFORE_ACTIONS_SX}>
+          <TenderSplit
+            tenders={tenders}
+            totalCents={totalCents}
+            copy={copy}
+            locale={locale}
+            currency={currency}
+            onConfirm={setAnswer}
+            onCancel={() => setAnswer(null)}
+            pinActions={pinActions}
+          />
+          {question}
+        </Box>
       </Paper>
       <Typography component="pre" variant="caption" data-testid="story-answer">
         {answer === null ? "" : JSON.stringify(answer, null, 2)}
@@ -100,4 +123,64 @@ export const PricedPtBr: StoryObj = {
 export const EnUs: StoryObj = {
   name: "en-US, $82.00",
   render: () => <Host copy={EN_US_TENDER_SPLIT_COPY} locale="en-US" currency="USD" totalCents={8200} />,
+};
+
+/**
+ * `pinActions` in a padded panel too short for its cards. Pinned, cancel and
+ * confirm stay at the foot while the cards scroll behind them: side by side
+ * from 400px of split, one per row with the confirm on top below that. Not
+ * pinned, they come after the cards and the panel scrolls to reach them.
+ */
+function shortPanel(width: number, pinActions: boolean, question?: ReactNode): JSX.Element {
+  return (
+    <Host
+      copy={PT_BR_TENDER_SPLIT_COPY}
+      locale="pt-BR"
+      currency="BRL"
+      totalCents={44440}
+      width={width}
+      scrollerHeight={260}
+      pinActions={pinActions}
+      question={question}
+    />
+  );
+}
+
+export const PinnedNarrow: StoryObj = {
+  name: "Actions pinned, 360px",
+  render: () => shortPanel(360, true),
+};
+
+export const PinnedWide: StoryObj = {
+  name: "Actions pinned, 560px",
+  render: () => shortPanel(560, true),
+};
+
+/**
+ * A host's radios scroll under the pinned actions. A radio's invisible input
+ * carries a z-index of 1 and comes later in the DOM: a tap near the left edge
+ * of an action still belongs to the action, and the radio stays as it was.
+ */
+export const PinnedOverRadios: StoryObj = {
+  name: "Actions pinned over a host's radios, 360px",
+  render: () =>
+    shortPanel(
+      360,
+      true,
+      <RadioGroup defaultValue="1" data-testid="story-question">
+        {["1", "2", "3"].map((value) => (
+          <FormControlLabel key={value} value={value} control={<Radio />} label={`Gaveta ${value}`} />
+        ))}
+      </RadioGroup>,
+    ),
+};
+
+export const UnpinnedNarrow: StoryObj = {
+  name: "Actions not pinned, 360px",
+  render: () => shortPanel(360, false),
+};
+
+export const UnpinnedWide: StoryObj = {
+  name: "Actions not pinned, 560px",
+  render: () => shortPanel(560, false),
 };

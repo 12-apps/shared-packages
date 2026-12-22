@@ -1,7 +1,8 @@
 import { useTheme } from '@mui/material/styles/index.js';
 import useMediaQuery from '@mui/material/useMediaQuery/index.js';
-import type { RefObject } from 'react';
-import { useEffect, useRef } from 'react';
+import type { KeyboardEvent, RefObject } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
+import { focusDialogInPlace } from '../Dialog/Dialog.focus';
 import {
   FALLBACK_Z_INDEX,
   useCloseHandlers,
@@ -13,35 +14,105 @@ import {
 } from './StackedModal.stack';
 import type { ModalPanelRole } from './StackedModal.types';
 
-const FOCUSABLE = 'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])';
+/** Focus on something else on the page (an overlay above the panel) is left alone. */
+const focusUnlessElsewhere = (root: HTMLElement, trapped: boolean): void => {
+  const { activeElement, body } = root.ownerDocument;
+  if (activeElement !== body && !root.contains(activeElement)) return;
+  // The panel stays where it is: a long one opens at its start (or comes back
+  // where it was left).
+  focusDialogInPlace(root, trapped);
+};
 
-/** Keeps Tab cycling inside the open panel instead of escaping to the page behind. */
-const useFocusTrap = (
+/**
+ * WHERE FOCUS GOES (FUT-7378). MUI's own trap cycles Tab and gives focus back to
+ * the opener, but on open it focuses `.MuiDialog-container`, outside the dialog
+ * (see `Dialog.focus.ts`). Its children are portalled, so no mount effect here
+ * can reach them: the panel is focused from the transition's `onEntered`, and
+ * again when it is back on top with the focus left outside its dialog (an
+ * opener that is gone). Both back off from a focus already inside the dialog.
+ */
+const useDialogFocus = (
   ref: RefObject<HTMLElement | null>,
-  isActive: boolean,
-  disabled?: boolean,
-): void => {
+  isPrimary: boolean,
+  trapped: boolean,
+): ((node: HTMLElement) => void) => {
+  const primaryNow = useRef(isPrimary);
+  const wasPrimary = useRef(isPrimary);
+
   useEffect(() => {
-    if (!isActive || disabled || !ref.current) return;
+    primaryNow.current = isPrimary;
+    const returned = isPrimary && !wasPrimary.current;
+    wasPrimary.current = isPrimary;
+    if (returned && ref.current) focusUnlessElsewhere(ref.current, trapped);
+  }, [ref, isPrimary, trapped]);
 
-    const element = ref.current;
-    const focusable = element.querySelectorAll(FOCUSABLE);
-    const first = focusable[0] as HTMLElement | undefined;
-    const last = focusable[focusable.length - 1] as HTMLElement | undefined;
+  // A panel already covered when its slide ends must not take the focus.
+  return useCallback(
+    (node: HTMLElement) => {
+      if (primaryNow.current) focusUnlessElsewhere(node, trapped);
+    },
+    [trapped],
+  );
+};
 
-    window.setTimeout(() => first?.focus(), 100);
+/** The keys that press a focused control. */
+const PRESS_KEYS = new Set(['Enter', ' ']);
+const swallow = (event: KeyboardEvent): void => {
+  event.preventDefault();
+  event.stopPropagation();
+};
 
-    const handleTabKey = (e: globalThis.KeyboardEvent): void => {
-      if (e.key !== 'Tab') return;
-      const atEdge = e.shiftKey ? first : last;
-      if (document.activeElement !== atEdge) return;
-      e.preventDefault();
-      (e.shiftKey ? last : first)?.focus();
+/** Whether a key is aimed at the panel: not at the container, backdrop or sentinels around its dialog. */
+const inPanel = ({ currentTarget, target }: KeyboardEvent): boolean => {
+  const node = target as Element;
+  // What portals out of the panel (a menu, a popover) is its own too.
+  return !currentTarget.contains(node) || node.closest('[role="dialog"]') !== null;
+};
+
+type KeyHandler = (event: KeyboardEvent) => void;
+type KeyGuard = { onKeyDownCapture: KeyHandler; onKeyUpCapture: KeyHandler };
+
+/**
+ * The Enter or Space that opened the panel, still held, must reach nothing in it
+ * (FUT-7378): held on Fechar it closed and reopened in a loop. A key is the
+ * panel's own once it goes down, not repeating, inside its dialog since this
+ * opening. Until then its repeats and its release are swallowed. A press that
+ * starts elsewhere (the container, while the panel slides in), or the window
+ * losing focus, takes the key back: a release can be lost.
+ */
+const useOpeningKeyGuard = (open: boolean): KeyGuard => {
+  const pressedHere = useRef(new Set<string>());
+
+  useEffect(() => {
+    if (open) pressedHere.current.clear();
+  }, [open]);
+
+  useEffect(() => {
+    const keys = pressedHere.current;
+    // Runs before the panel's own handler, which takes the key back if the press is inside.
+    const pressed = (event: globalThis.KeyboardEvent) => {
+      if (!event.repeat) keys.delete(event.key);
     };
+    const left = () => keys.clear();
+    window.addEventListener('keydown', pressed, true);
+    window.addEventListener('blur', left);
+    return () => {
+      window.removeEventListener('keydown', pressed, true);
+      window.removeEventListener('blur', left);
+    };
+  }, []);
 
-    element.addEventListener('keydown', handleTabKey);
-    return () => element.removeEventListener('keydown', handleTabKey);
-  }, [ref, isActive, disabled]);
+  const onKeyDownCapture = useCallback((event: KeyboardEvent) => {
+    if (!PRESS_KEYS.has(event.key)) return;
+    if (event.repeat) {
+      if (!pressedHere.current.has(event.key)) swallow(event);
+    } else if (inPanel(event)) pressedHere.current.add(event.key);
+  }, []);
+  const onKeyUpCapture = useCallback((event: KeyboardEvent) => {
+    if (PRESS_KEYS.has(event.key) && !pressedHere.current.has(event.key)) swallow(event);
+  }, []);
+
+  return { onKeyDownCapture, onKeyUpCapture };
 };
 
 /** Closes the panel on Escape — only while it is the top one. */
@@ -72,6 +143,10 @@ interface PanelChromeOptions {
 
 interface PanelChrome {
   dialogRef: RefObject<HTMLDivElement | null>;
+  /** For the transition's `onEntered`: moves focus into the dialog. */
+  focusOnEntered: (node: HTMLElement) => void;
+  /** For the dialog root: hold back the key that opened the panel. */
+  keyGuard: KeyGuard;
   modalRole: ModalPanelRole;
   isAnimating: boolean;
   showSkeleton: boolean;
@@ -94,8 +169,7 @@ interface PanelChrome {
  * the component stays a description of the markup.
  */
 export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
-  const { open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose } =
-    options;
+  const { open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose } = options;
 
   const dialogRef = useRef<HTMLDivElement>(null);
   const { modalRole, isAnimating } = useModalRole(Boolean(open), modalId);
@@ -107,7 +181,8 @@ export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
   const isPrimary = modalRole === 'primary';
   const { canGoBack, isRoot } = usePanelPlace(modalId);
 
-  useFocusTrap(dialogRef, Boolean(open) && isPrimary, disableFocusTrap);
+  const focusOnEntered = useDialogFocus(dialogRef, isPrimary, !disableFocusTrap);
+  const keyGuard = useOpeningKeyGuard(Boolean(open));
   useEscapeToClose(Boolean(open && closeOnEsc) && isPrimary, onClose);
 
   const { handleBack, handleClose } = useCloseHandlers({
@@ -120,6 +195,8 @@ export const usePanelChrome = (options: PanelChromeOptions): PanelChrome => {
 
   return {
     dialogRef,
+    focusOnEntered,
+    keyGuard,
     modalRole,
     isAnimating,
     showSkeleton,

@@ -1,11 +1,16 @@
 import type { PopoverProps as MuiPopoverProps } from '@mui/material/Popover/index.js';
 
-export interface PopoverProps extends Omit<MuiPopoverProps, 'variant'> {
-  /**
-   * The variant of the popover
-   */
-  variant?: 'default' | 'glass' | 'arrow';
+import type { PopoverBaseProps } from './Popover.base';
 
+export type {
+  PopoverBaseProps,
+  PopoverCorner,
+  PopoverPaperLength,
+  PopoverPaperStyle,
+  PopoverVariant,
+} from './Popover.base';
+
+export interface PopoverProps extends Omit<MuiPopoverProps, 'variant' | keyof PopoverBaseProps>, PopoverBaseProps {
   /**
    * Whether the popover should have a glow effect
    */
@@ -22,12 +27,12 @@ export interface PopoverProps extends Omit<MuiPopoverProps, 'variant'> {
   arrow?: boolean;
 
   /**
-   * Maximum width of the popover
+   * A notice rather than a dialog: no backdrop, no focus trap, the pointer goes
+   * through it to what is under, and assistive technology does not see it. It
+   * reads the anchor props, `maxWidth`, `variant`, `paperStyle`, `PaperProps`,
+   * `keepMounted`, `container`, `disablePortal`, `sx`, `className`, `style`,
+   * `id` and any `data-*`; what is about being modal (`onClose`, the backdrop,
+   * the transition) means nothing here and is ignored.
    */
-  maxWidth?: number;
-
-  /**
-   * Test ID for testing purposes
-   */
-  dataTestId?: string;
+  nonModal?: boolean;
 }
