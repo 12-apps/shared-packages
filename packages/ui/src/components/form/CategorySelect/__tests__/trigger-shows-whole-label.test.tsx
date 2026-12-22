@@ -4,7 +4,7 @@
  * "Toda a rede › Belo Horizonte › Savassi" was cut in a wide panel and shown
  * nowhere whole).
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { PT_BR_CATEGORY_SELECT_COPY } from "../../../../pt-BR";
@@ -77,8 +77,11 @@ describe("CategorySelect trigger: clearable", () => {
     expect(screen.getByLabelText(PT_BR_CATEGORY_SELECT_COPY.clearSelection)).toBeInTheDocument();
   });
 
-  it("draws no clear for a field that must hold a value", () => {
+  it("draws no clear for a field that must hold a value", async () => {
     draw(false);
-    expect(screen.queryByLabelText(PT_BR_CATEGORY_SELECT_COPY.clearSelection)).toBeNull();
+    expect(screen.getByTestId("cat-trigger")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByLabelText(PT_BR_CATEGORY_SELECT_COPY.clearSelection)).toBeNull(),
+    );
   });
 });

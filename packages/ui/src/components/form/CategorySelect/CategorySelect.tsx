@@ -120,8 +120,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
     dataTestId,
   } = resolveConfig(props);
 
-  const theme = useTheme();
-  const sheet = useMediaQuery(theme.breakpoints.down(METRICS.sheetBreakpoint));
+  const sheet = useMediaQuery(useTheme().breakpoints.down(METRICS.sheetBreakpoint));
   const applied = appliedIds(props);
 
   const state = useCategorySelect<HTMLButtonElement>({ options, selected: applied });

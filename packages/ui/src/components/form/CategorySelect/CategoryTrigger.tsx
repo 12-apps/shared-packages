@@ -2,7 +2,7 @@
 
 import type { CategorySelectCopy } from "../../../copy";
 import Box from '@mui/material/Box/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
+import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 
 import { CaretGlyph } from './CategoryIcons';
 import {
@@ -40,6 +40,18 @@ interface CategoryTriggerProps {
  * find Clear, apply. Its click is stopped from reaching the trigger, which would
  * otherwise open the panel on the way out.
  */
+/** The label's box: cut with an ellipsis, capped unless the trigger is full width. */
+function triggerLabelSx(fullWidth: boolean): SxProps<Theme> {
+  return {
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    maxWidth: fullWidth ? 'none' : sxRem(190),
+    flex: fullWidth ? 1 : '0 1 auto',
+    textAlign: 'left',
+  };
+}
+
 export function CategoryTrigger({
   placeholder,
   selectionLabel,
@@ -55,6 +67,7 @@ export function CategoryTrigger({
 }: CategoryTriggerProps): React.JSX.Element {
   const theme = useTheme();
   const hasSelection = Boolean(selectionLabel) || (count ?? 0) > 0;
+  const label = selectionLabel ?? placeholder;
   return (
     <Box
       component="button"
@@ -75,17 +88,10 @@ export function CategoryTrigger({
           width instead of stopping at the compact cap. */}
       <Box
         component="span"
-        title={selectionLabel ?? placeholder}
-        sx={{
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          maxWidth: fullWidth ? 'none' : sxRem(190),
-          flex: fullWidth ? 1 : '0 1 auto',
-          textAlign: 'left',
-        }}
+        title={label}
+        sx={triggerLabelSx(fullWidth)}
       >
-        {selectionLabel ?? placeholder}
+        {label}
       </Box>
       {count !== undefined && count > 0 && (
         <Box component="span" sx={triggerCountSx} data-testid={`${dataTestId}-count`}>
