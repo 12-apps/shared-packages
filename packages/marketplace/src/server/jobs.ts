@@ -11,6 +11,7 @@ import { AvailabilityRetryError } from "../core/pause-job";
 import { DisputeAnswerRetryError, type DisputeAnswerJobPayload } from "../core/dispute-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
 import { openingHours } from "./jobs-opening-hours";
+import { SWEPT_JOBS } from "../core/retry-wait";
 
 /**
  * The engine's jobs, declared here because every number in them is the
@@ -144,7 +145,7 @@ const reconcileInbox: WireJobBlueprint<void, MarketplaceJobDeps> = {
 const outbound: WireJobBlueprint<OutboundJobPayload, MarketplaceJobDeps> = {
   name: "outbound",
   attempts: MARKETPLACE_OUTBOUND_ATTEMPTS,
-  backoff: { type: "exponential", delayMs: 30_000 },
+  backoff: { type: "exponential", delayMs: SWEPT_JOBS.outbound.backoffMs },
   handle: async (payload, deps, context) => {
     try {
       const outcome = await deps.engine.runOutbound(payload, {
@@ -168,7 +169,7 @@ const fetchOrder: WireJobBlueprint<FetchOrderJobPayload, MarketplaceJobDeps> = {
   name: "fetch-order",
   attempts: MARKETPLACE_FETCH_ORDER_ATTEMPTS,
   // Short: an order waiting for its body is on the store's acceptance clock.
-  backoff: { type: "exponential", delayMs: 5_000 },
+  backoff: { type: "exponential", delayMs: SWEPT_JOBS.fetchOrder.backoffMs },
   handle: async (payload, deps, context) => {
     try {
       const outcome = await deps.engine.runFetchOrder(payload, {
@@ -228,7 +229,7 @@ const catalogue: WireJobBlueprint<CatalogueJobPayload, MarketplaceJobDeps> = {
   name: "catalogue",
   attempts: MARKETPLACE_CATALOGUE_ATTEMPTS,
   // Short: a person is watching the switch say "sending".
-  backoff: { type: "exponential", delayMs: 10_000 },
+  backoff: { type: "exponential", delayMs: SWEPT_JOBS.catalogue.backoffMs },
   handle: async (payload, deps, context) => {
     try {
       const outcome = await deps.engine.runCatalogue(payload, {
@@ -270,7 +271,7 @@ const availability: WireJobBlueprint<AvailabilityJobPayload, MarketplaceJobDeps>
   name: "availability",
   attempts: MARKETPLACE_AVAILABILITY_ATTEMPTS,
   // Short: a store is open on the marketplace while the kitchen is paused.
-  backoff: { type: "exponential", delayMs: 10_000 },
+  backoff: { type: "exponential", delayMs: SWEPT_JOBS.availability.backoffMs },
   handle: async (payload, deps, context) => {
     try {
       const outcome = await deps.engine.runAvailability(payload, {
@@ -357,7 +358,7 @@ const disputeAnswer: WireJobBlueprint<DisputeAnswerJobPayload, MarketplaceJobDep
   name: "dispute-answer",
   attempts: MARKETPLACE_DISPUTE_ANSWER_ATTEMPTS,
   // Short: the marketplace's deadline is minutes, and a person waits on the card.
-  backoff: { type: "exponential", delayMs: 10_000 },
+  backoff: { type: "exponential", delayMs: SWEPT_JOBS.disputeAnswer.backoffMs },
   handle: async (payload, deps, context) => {
     try {
       const outcome = await deps.engine.runDisputeAnswer(payload, { attempt: context.attempt, maxAttempts: context.maxAttempts });
