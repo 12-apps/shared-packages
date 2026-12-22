@@ -305,6 +305,10 @@ export function useCancelInviteConfirm(
  * A refused save is said in the dialog, which stays open on what was ticked.
  * `onError`, the page banner, hears one only when the dialog that asked is gone
  * by the time the answer lands: there is no longer a dialog to say it in.
+ *
+ * A save that goes through closes the dialog even when it was closed and opened
+ * again meanwhile for the SAME member: its ticks are from before the write. One
+ * open for another member stays.
  */
 export function useRoleEditor(
   api: RbacApiClient,
@@ -322,10 +326,10 @@ export function useRoleEditor(
   const [editing, setEditing] = useState<MemberWithRoles | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<RbacRefusal | null>(null);
-  // Which opening of the dialog is on screen, so a late answer never lands in another's.
-  const opening = useRef(0);
+  // The opening on screen now (each is a new object), so a late answer never lands in another's.
+  const shown = useRef<MemberWithRoles | null>(null);
   const show = (member: MemberWithRoles | null): void => {
-    opening.current += 1;
+    shown.current = member;
     setRefusal(null);
     setEditing(member);
   };
@@ -348,19 +352,17 @@ export function useRoleEditor(
     close: () => show(null),
     async save(roleNames) {
       if (!editing) return;
-      const asked = opening.current;
       setBusy(true);
       setRefusal(null);
       onError(null);
       const failure = await applyRoleSet(api, editing, roleNames);
       setBusy(false);
-      const stillOpen = opening.current === asked;
       if (failure) {
-        if (stillOpen) setRefusal(failure);
+        if (shown.current === editing) setRefusal(failure);
         else onError(failure.error);
         return;
       }
-      if (stillOpen) show(null);
+      if (shown.current?.userId === editing.userId) show(null);
       refresh();
     },
   };

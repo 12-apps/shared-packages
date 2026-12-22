@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 /**
- * A refused role save is said IN the role dialog (FUT-2434).
+ * What the role dialog does with the answer to a save (FUT-2434): a refusal is
+ * said IN it, a success closes it, and a late one never acts on another member's.
  *
- * The reason used to go to the page banner, behind the modal: the dialog stayed
+ * The refusal used to go to the page banner, behind the modal: the dialog stayed
  * open on what was ticked with no word at all. Driven through the whole screen,
  * because the fault was one prop the screen did not pass, which no test of the
  * dialog on its own could see.
@@ -32,6 +33,8 @@ const FORBIDDEN: RbacResult<never> = {
   status: 403,
   body: { error: 'Sem permissão.' },
 };
+
+const GRANTED: RbacResult<unknown> = { ok: true, data: { status: 'granted' } };
 
 const wayOut: RefusalAction = (refusal) =>
   refusal.status === 402 ? <button data-testid="upgrade">Ver planos</button> : null;
@@ -96,10 +99,14 @@ function tickAndSave(): void {
   fireEvent.click(screen.getByTestId('role-edit-save'));
 }
 
-function isTicked(role: string): boolean {
+function checkbox(role: string): HTMLInputElement {
   const option = screen.getByTestId(`role-opt-${role}`);
   const input = option.matches('input') ? option : option.querySelector('input');
-  return (input as HTMLInputElement).checked;
+  return input as HTMLInputElement;
+}
+
+function isTicked(role: string): boolean {
+  return checkbox(role).checked;
 }
 
 function shown(testId: string): boolean {
@@ -107,11 +114,14 @@ function shown(testId: string): boolean {
 }
 
 /** A grant whose answer the test gives when it chooses to. */
-function heldGrant(): { grant: () => Promise<RbacResult<unknown>>; answer: () => void } {
+function heldGrant(): {
+  grant: () => Promise<RbacResult<unknown>>;
+  answer: (value?: RbacResult<unknown>) => void;
+} {
   const waiting: Array<(value: RbacResult<unknown>) => void> = [];
   return {
     grant: () => new Promise((resolve) => waiting.push(resolve)),
-    answer: () => waiting.shift()?.(FULL),
+    answer: (value = FULL) => waiting.shift()?.(value),
   };
 }
 
@@ -187,13 +197,14 @@ describe('a refused role save', () => {
     tickAndSave();
     held.answer();
     await screen.findByTestId('role-edit-error');
-    expect(scrolled).toHaveLength(1);
+    // The scroll runs in an effect, which can land just after the alert does.
+    await waitFor(() => expect(scrolled).toHaveLength(1));
 
     fireEvent.click(screen.getByTestId('role-edit-save'));
     await waitFor(() => expect(shown('role-edit-error')).toBe(false));
     held.answer();
     const again = await screen.findByTestId('role-edit-error');
-    expect(scrolled).toHaveLength(2);
+    await waitFor(() => expect(scrolled).toHaveLength(2));
     expect(scrolled[1]?.contains(again)).toBe(true);
   });
 
@@ -210,6 +221,93 @@ describe('a refused role save', () => {
     expect((await screen.findByTestId('team-error')).textContent).toContain('Sem vagas.');
     expect(shown('role-edit-error')).toBe(false);
     expect(shown('role-edit-dialog')).toBe(true);
+  });
+
+  it('goes to the banner when the same member was opened again meanwhile', async () => {
+    const { answer } = await saveThenClose();
+    await openEditor('u-ana');
+    answer();
+
+    expect((await screen.findByTestId('team-error')).textContent).toContain('Sem vagas.');
+    expect(shown('role-edit-error')).toBe(false);
+    expect(shown('role-edit-dialog')).toBe(true);
+  });
+});
+
+/** Save Ana's roles and close the dialog with the answer still out. */
+async function saveThenClose() {
+  const held = heldGrant();
+  const api = apiAnswering(held.grant);
+  mountScreen(api);
+  await openEditor('u-ana');
+  tickAndSave();
+  await closeDialog();
+  return { answer: held.answer, listReads: readsOf(api) };
+}
+
+async function closeDialog(): Promise<void> {
+  fireEvent.keyDown(screen.getByTestId('role-edit-dialog'), { key: 'Escape' });
+  await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+}
+
+/** How many times the list was read since this was called. */
+function readsOf(api: RbacApiClient): () => number {
+  const list = vi.mocked(api.listTeam);
+  const before = list.mock.calls.length;
+  return () => list.mock.calls.length - before;
+}
+
+function isDisabled(role: string): boolean {
+  return checkbox(role).disabled;
+}
+
+describe('a role save that goes through', () => {
+  it('closes the dialog and reads the list again', async () => {
+    const api = apiAnswering(async () => GRANTED);
+    mountScreen(api);
+    await openEditor();
+    const listReads = readsOf(api);
+    tickAndSave();
+
+    await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+    await waitFor(() => expect(listReads()).toBe(1));
+  });
+
+  it('reads the list again when its dialog was closed first', async () => {
+    const { answer, listReads } = await saveThenClose();
+    expect(listReads()).toBe(0);
+    answer(GRANTED);
+
+    await waitFor(() => expect(listReads()).toBe(1));
+    expect(shown('role-edit-dialog')).toBe(false);
+  });
+
+  it('closes the dialog opened again for the same member, whose ticks are now old', async () => {
+    const { answer, listReads } = await saveThenClose();
+    await openEditor('u-ana');
+    expect(isTicked('HEAD_LIBRARIAN')).toBe(false);
+    answer(GRANTED);
+
+    await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+    await waitFor(() => expect(listReads()).toBe(1));
+  });
+
+  it("holds another member's dialog still until it lands, then leaves it open", async () => {
+    const { answer, listReads } = await saveThenClose();
+    await openEditor('u-bia');
+    // One save at a time: hers waits, on her own roles, and can still be closed.
+    expect(isTicked('CLERK')).toBe(true);
+    expect(isDisabled('HEAD_LIBRARIAN')).toBe(true);
+    expect((screen.getByTestId('role-edit-save') as HTMLButtonElement).disabled).toBe(true);
+    answer(GRANTED);
+
+    await waitFor(() => expect(listReads()).toBe(1));
+    await waitFor(() => expect(isDisabled('HEAD_LIBRARIAN')).toBe(false));
+    expect(screen.getByTestId('role-edit-dialog').textContent).toContain('Bia');
+    expect(isTicked('CLERK')).toBe(true);
+    fireEvent.click(screen.getByTestId('role-opt-HEAD_LIBRARIAN'));
+    expect(isTicked('HEAD_LIBRARIAN')).toBe(true);
+    expect((screen.getByTestId('role-edit-save') as HTMLButtonElement).disabled).toBe(false);
   });
 });
 
