@@ -546,6 +546,10 @@
       "default": "./dist/form/DateRangePicker.js"
     },
     "./form/Form": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Form/index.native.d.ts",
+        "default": "./dist/native/form/Form.js"
+      },
       "types": "./dist/types/components/form/Form/index.d.ts",
       "default": "./dist/form/Form.js"
     },
@@ -670,6 +674,10 @@
       "default": "./dist/form/Switch.js"
     },
     "./form/Textarea": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Textarea/index.native.d.ts",
+        "default": "./dist/native/form/Textarea.js"
+      },
       "types": "./dist/types/components/form/Textarea/index.d.ts",
       "default": "./dist/form/Textarea.js"
     },
@@ -854,6 +862,10 @@
       "default": "./dist/layout/SettingsLayout.js"
     },
     "./layout/Sidebar": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Sidebar/index.native.d.ts",
+        "default": "./dist/native/layout/Sidebar.js"
+      },
       "types": "./dist/types/components/layout/Sidebar/index.d.ts",
       "default": "./dist/layout/Sidebar.js"
     },

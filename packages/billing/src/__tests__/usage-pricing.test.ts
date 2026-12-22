@@ -484,7 +484,7 @@ describe("several meters", () => {
     expect(reversed).toEqual(forward);
     expect(forward).toMatchObject({ ready: true, charge: { amountCents: 29_900 + 100 + 150 } });
     if (forward.ready && forward.charge) {
-      expect(forward.charge.lines.map((line) => (line.kind === "BASE" ? "BASE" : line.meter))).toEqual(["BASE", "a", "b"]);
+      expect(forward.charge.lines.map((line) => (line.kind === "OVERAGE" ? line.meter : line.kind))).toEqual(["BASE", "a", "b"]);
     }
   });
 });

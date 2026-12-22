@@ -33,4 +33,6 @@ export type InputProps = InputBaseProps &
     /** The busy spinner's accessible name; defaults to the labels pack's `loading`. */
     loadingLabel?: string;
     inputStyle?: StyleProp<TextStyle>;
+    /** The ids of the `FormMessage`s in the same `FormField` or `FormControl` that the field reads as its hint. */
+    'aria-describedby'?: string;
   };

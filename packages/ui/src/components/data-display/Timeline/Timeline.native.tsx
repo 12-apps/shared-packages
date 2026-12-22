@@ -6,6 +6,7 @@ import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import { TimelineRow } from './Timeline.row.native';
 import type { TimelineProps } from './Timeline.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -73,3 +74,5 @@ export function Timeline({
     </ScrollView>
   );
 }
+
+(Timeline as InlineLevel).inlineLevel = false;
