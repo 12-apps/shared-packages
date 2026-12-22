@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { Button } from './Button.native';
@@ -107,9 +107,9 @@ function Loader(): React.JSX.Element {
       <Row title="Começa a carregar" dataTestId="loader" loading={loading}>
         Finalizar pedido
       </Row>
-      <Pressable testID="start" role="button" onPress={() => setLoading(true)}>
-        <Text>Iniciar</Text>
-      </Pressable>
+      <Button dataTestId="start" variant="outline" onPress={() => setLoading(true)}>
+        Iniciar
+      </Button>
     </>
   );
 }

@@ -38,7 +38,7 @@ function Refused(): React.JSX.Element {
         value={null}
         options={OPTIONS}
       />
-      <Text nativeID="sale-error" style={{ color: palette.error.main }}>
+      <Text nativeID="sale-error" style={{ color: palette.danger.main }}>
         {ERROR}
       </Text>
     </View>
