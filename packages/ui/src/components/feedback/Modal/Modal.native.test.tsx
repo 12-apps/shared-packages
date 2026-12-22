@@ -107,6 +107,39 @@ describe('Modal (native)', () => {
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-labelledby', 'titulo');
   });
 
+  it('passes React Native\'s onShow on to the caller, once, with what it was given', async () => {
+    // react-native-web calls `onShow` with no event; a device hands a native
+    // event. Either way the caller gets exactly what React Native gave.
+    const onShow = vi.fn();
+    render(
+      <Modal open onShow={onShow} dataTestId="m">
+        corpo
+      </Modal>,
+    );
+    await waitFor(() => expect(onShow).toHaveBeenCalledTimes(1));
+    expect(onShow).toHaveBeenCalledWith(undefined);
+  });
+
+  it('makes the panel the dialog again when an animated modal is closed and reopened', async () => {
+    // Shown and closed with no animation (`onShow` fires; jsdom never ends a
+    // fade, so an animated close would never unmount), then reopened
+    // animated: `onShow` does not fire again here, so the panel must be the
+    // dialog once more, with its name.
+    const ui = (open: boolean, animationType: 'none' | 'fade'): React.ReactElement => (
+      <Modal open={open} animationType={animationType} aria-labelledby="titulo" dataTestId="m">
+        <RNText nativeID="titulo">Título</RNText>
+      </Modal>
+    );
+    const { rerender } = render(ui(true, 'none'));
+    await waitFor(() => expect(screen.getByTestId('m')).not.toHaveAttribute('role'));
+    rerender(ui(false, 'none'));
+    await waitFor(() => expect(screen.queryByTestId('m')).toBeNull());
+    rerender(ui(true, 'fade'));
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toBe(screen.getByTestId('m'));
+    expect(dialog).toHaveAttribute('aria-labelledby', 'titulo');
+  });
+
   it('puts the focus on the panel when it opens, so Enter does not close it', async () => {
     const onClose = vi.fn();
     render(
