@@ -42,6 +42,10 @@
       "default": "./dist/user-avatar.js"
     },
     "./utils": {
+      "react-native": {
+        "types": "./dist/types-native/utils/index.native.d.ts",
+        "default": "./dist/native/utils.js"
+      },
       "types": "./dist/types/utils/index.d.ts",
       "default": "./dist/utils.js"
     },
@@ -54,6 +58,10 @@
       "default": "./dist/tokens.js"
     },
     "./tokens/layers": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/layers.native.d.ts",
+        "default": "./dist/native/tokens/layers.js"
+      },
       "types": "./dist/types/tokens/layers.d.ts",
       "default": "./dist/tokens/layers.js"
     },
@@ -330,6 +338,10 @@
       "default": "./dist/data-display/Lightbox.js"
     },
     "./data-display/MapPreview": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/MapPreview/index.native.d.ts",
+        "default": "./dist/native/data-display/MapPreview.js"
+      },
       "types": "./dist/types/components/data-display/MapPreview/index.d.ts",
       "default": "./dist/data-display/MapPreview.js"
     },
@@ -750,6 +762,10 @@
       "default": "./dist/layout/Dashboard.js"
     },
     "./layout/Drawer": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Drawer/index.native.d.ts",
+        "default": "./dist/native/layout/Drawer.js"
+      },
       "types": "./dist/types/components/layout/Drawer/index.d.ts",
       "default": "./dist/layout/Drawer.js"
     },

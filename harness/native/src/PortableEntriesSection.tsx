@@ -4,7 +4,10 @@ import { openPlanCompare, subscribeToUpsell } from '@12-apps/entitlements/react/
 import { bindErrorReporter, reportError } from '@12-apps/observability-frontend/report';
 import { createRbacLabels } from '@12-apps/rbac/react/labels';
 import { Button } from '@12-apps/ui/form/Button';
+import { useUiTheme } from '@12-apps/ui/provider';
+import { stackedOverlayZIndex } from '@12-apps/ui/tokens/layers';
 import { Text } from '@12-apps/ui/typography/Text';
+import { exportRows, REVEAL_GAP, revealDelta, withDefaults } from '@12-apps/ui/utils';
 import * as React from 'react';
 
 import { Section } from './Section';
@@ -17,7 +20,9 @@ import { Section } from './Section';
  * `@12-apps/observability-frontend/report` and the channel-bound opener of
  * `@12-apps/entitlements/react/plan-compare`, and `loadRouteChunk` from the
  * `@12-apps/app-shell` root, whose native build settles with the loader instead
- * of reloading a document. The android export bundling them
+ * of reloading a document. `@12-apps/ui/utils` (FUT-7868) answers the reveal
+ * arithmetic and `withDefaults`, and `@12-apps/ui/tokens/layers` lifts a
+ * stacked overlay above the theme's modal layer. The android export bundling them
  * is the proof that none reaches a web-only module; the spec reads what they
  * answered on the react-native-web render.
  */
@@ -27,6 +32,8 @@ export function PortableEntriesSection(): React.JSX.Element {
   const [reported, setReported] = React.useState('none');
   const [opened, setOpened] = React.useState('none');
   const [chunk, setChunk] = React.useState('none');
+  const theme = useUiTheme();
+  const filled = withDefaults({ gap: undefined as number | undefined }, { gap: REVEAL_GAP });
 
   React.useEffect(() => {
     void loadRouteChunk(() => Promise.resolve('loaded')).then(setChunk);
@@ -57,6 +64,8 @@ export function PortableEntriesSection(): React.JSX.Element {
       </Button>
       <Text testID="entries-opened">{opened}</Text>
       <Text testID="entries-chunk">{chunk}</Text>
+      <Text testID="entries-reveal">{`${String(revealDelta({ top: 550, bottom: 700 }, { top: 0, bottom: 600 }))} ${String(filled.gap)} ${typeof exportRows}`}</Text>
+      <Text testID="entries-layer">{String(stackedOverlayZIndex(theme) - theme.zIndex.modal)}</Text>
     </Section>
   );
 }
