@@ -1,6 +1,10 @@
 import { megabytes } from '@12-apps/storage';
 
-import type { VideoUploadMessageContext, VideoUploadMessages } from './problems';
+import type {
+  VideoFailureCauseMessages,
+  VideoUploadMessageContext,
+  VideoUploadMessages,
+} from './problems';
 
 /**
  * The en-US pack: a NAMED factory a host passes by hand
@@ -22,5 +26,18 @@ export function EN_US_VIDEO_UPLOAD_MESSAGES(context: VideoUploadMessageContext):
       'That link redirects to an address that is not public or not https. Use the direct link to the video.',
     source_timeout: 'That link took too long to deliver the video. Try again or send the file.',
     source_unavailable: 'The video could not be downloaded from that link. Check the address and try again.',
+  };
+}
+
+/**
+ * The sentences for a failure's `cause` (a `conversion_failed` the converter explained). Beside
+ * the pack above, never inside it: a host's own pack keeps the type it had.
+ */
+export function EN_US_VIDEO_FAILURE_CAUSE_MESSAGES(): VideoFailureCauseMessages {
+  return {
+    resolution_too_high:
+      "That video's resolution is larger than we can convert (above 4K, such as 8K). Record or export it at 4K or lower and send it again.",
+    format_unsupported:
+      'We cannot read the format of that video (such as ProRes). Export it as an MP4 (H.264) and send it again.',
   };
 }

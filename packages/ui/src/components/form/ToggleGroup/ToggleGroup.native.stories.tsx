@@ -53,3 +53,39 @@ export const Invalid: Story = {
     await expect(group).toHaveAccessibleDescription(ERROR);
   },
 };
+
+const SYSTEMS = [
+  { value: 'windows', label: 'Windows' },
+  { value: 'linux', label: 'Linux' },
+  { value: 'android', label: 'Android' },
+];
+
+function FramedCases(): React.JSX.Element {
+  const { palette } = useUiTheme();
+  const cases = [
+    { title: 'Chosen and unchosen' },
+    { title: 'Hugging its parts', fullWidth: false },
+    { title: 'A disabled part', options: [...SYSTEMS.slice(0, 2), { ...SYSTEMS[2]!, disabled: true }] },
+    { title: 'Disabled, the chosen part included', disabled: true },
+    { title: 'Quiet selection', selection: 'quiet' as const },
+    { title: 'Too long for its part', options: [{ value: 'windows', label: 'Windows 11 para computadores de balcão' }, ...SYSTEMS.slice(1)] },
+  ];
+  return (
+    <View style={[styles.page, { backgroundColor: palette.background.default }]}>
+      {cases.map(({ title, ...props }) => (
+        <View key={title}>
+          <Text style={{ color: palette.text.secondary }}>{title}</Text>
+          <ToggleGroup look="framed" variant="exclusive" labelWeight="semibold" aria-label={title} options={SYSTEMS} value="windows" {...props} />
+        </View>
+      ))}
+    </View>
+  );
+}
+
+export const Framed: Story = {
+  render: () => <FramedCases />,
+  play: async ({ canvasElement }) => {
+    const group = within(canvasElement).getByRole('group', { name: 'Chosen and unchosen' });
+    await expect(within(group).getByRole('button', { name: 'Windows' })).toHaveAttribute('aria-pressed', 'true');
+  },
+};
