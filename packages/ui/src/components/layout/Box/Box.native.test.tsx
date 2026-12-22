@@ -394,6 +394,25 @@ describe('Box (native), scroll', () => {
     expect(sides(scroller.firstElementChild as HTMLElement)).toEqual(['', '', '', '']);
   });
 
+  it('still moves a number padding in when another style value is a string', () => {
+    const { box, scroller } = draw(<Box scroll style={{ paddingLeft: 16, backgroundColor: 'rgb(1, 2, 3)' }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '16px' });
+    expect(box.style.paddingLeft).toBe('');
+  });
+
+  it.each([
+    ['as one object', { marginTop: 2, backgroundColor: 'rgb(1, 2, 3)', padding: '10%' }],
+    ['in an array', [{ marginTop: 2, backgroundColor: 'rgb(1, 2, 3)' }, { padding: '10%' }]],
+  ] as const)('keeps the whole style, %s, on a box with a percentage padding', (_name, style) => {
+    const { box } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(box).toHaveStyle({ paddingTop: '10%', marginTop: '2px', backgroundColor: 'rgb(1, 2, 3)' });
+  });
+
+  it('counts a numeric string as a string, adding to the p prop as main does', () => {
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '8px' });
+  });
+
   it('leaves the scroller square when the padding stays on the box, away from its border', () => {
     const { box, scroller } = draw(<Box scroll radius={24} style={{ padding: '10%' }} dataTestId="s" />);
     expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
