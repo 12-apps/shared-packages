@@ -1506,6 +1506,7 @@ const Loading = ({ opensLoading = true, hideClose = true, noActions, disableFocu
         open={covered}
         onClose={() => setCovered(false)}
         navigationTitle="Cover"
+        backLabel="Back"
         modalId="loading-cover"
       >
         <StackedModalContent>
@@ -1663,7 +1664,7 @@ export const LoadingLeavesAFieldInALayerAbove: Story = {
     const dialog = await openedPanel();
     const above = document.body.appendChild(document.createElement('input'));
     try {
-      above.focus();
+      await userEvent.click(above);
       await startLoading(dialog);
       await afterTheSlide();
       await waitFor(() => expect(above).toHaveFocus());
@@ -1683,7 +1684,7 @@ export const LoadingCoveredPanelTakesNoFocus: Story = {
     loads.dispatchEvent(new Event(COVER));
     await within(document.body).findByRole('dialog', { name: 'Cover' });
     await afterTheSlide();
-    (document.activeElement as HTMLElement).blur();
+    await userEvent.click(document.body);
     await waitFor(() => expect(document.body).toHaveFocus());
     await startLoading(dialog);
     await afterTheSlide();
