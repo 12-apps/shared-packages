@@ -358,15 +358,14 @@ describe('MultiSelectDropdown (native) menu', () => {
   });
 
   it('answers the touch itself on a device, which sends no click', async () => {
-    const web = Platform.OS;
-    Platform.OS = 'ios';
+    const os = vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     try {
       render(<Held />);
       openMenu();
       touchOutside();
       await closed();
     } finally {
-      Platform.OS = web;
+      os.mockRestore();
       // react-native-web ignores the mouse after a touch until a `mouseup`, which jsdom will not send by itself.
       fireEvent.mouseUp(document.body);
     }
