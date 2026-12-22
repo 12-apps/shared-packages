@@ -8,7 +8,7 @@ import { isTerminalFailure } from "./bullmq-policy";
  */
 
 /** The longest wait honoured. A longer one is ignored: the job keeps its own backoff. */
-export const MAX_RETRY_AFTER_MS = 2 * 60_000;
+const MAX_RETRY_AFTER_MS = 2 * 60_000;
 
 /** The fields of a BullMQ job a wait is decided from. */
 type WaitingJob = Pick<Job, "attemptsMade" | "opts">;
