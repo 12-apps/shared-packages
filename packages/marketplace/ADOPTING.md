@@ -1450,8 +1450,9 @@ never a difference, with what the customer got back in `refundedCents`.
 
 - Compare it with what you hold: **it may be called twice with the same order, and
   calls may arrive out of order**, an older reading after a newer one. Ignore a call
-  whose `refundedCents` is lower than the one you hold. When none is stated, compare
-  the quantities: a call with more of an item than you hold is the older one.
+  whose `refundedCents` is lower than the one you hold. When it is equal, or none is
+  stated, compare the quantities: a call with more of an item than you hold is the
+  older one.
 - A throw is retried, with the order read again.
 - `refundedCents` stands beside `totalCents` and is not taken off it. 99Food's docs
   do not say whether its total already leaves the refund out: check the first real

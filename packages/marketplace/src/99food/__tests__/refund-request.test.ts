@@ -76,6 +76,7 @@ describe("[Q] the request", () => {
       orderId,
       provider: P,
       externalOrderId: ORDER_ID,
+      action: "REFUND",
       status: "OPEN",
       message: "missing items, I want to refund",
       evidenceUrls: [PHOTO],
@@ -415,6 +416,20 @@ describe("[A] the answer", () => {
 
     const tokens = http.bodies(REFUND_PATH).map((body) => [/"apply_id":(\d+)/.exec(body)?.[1], /"auth_token":"([^"]+)"/.exec(body)?.[1]]);
     expect(tokens).toEqual([[REFUND_ID, "token-shop-1-1"], [OTHER_REFUND_ID, "token-shop-2-1"]]);
+  });
+
+  it.each([
+    ["refund", applyRefund],
+    ["cancel", apply],
+  ])("[A16] a %s request whose apply_id is not a number goes back to the store, with no call", async (_name, request) => {
+    const http = refundsPlatform();
+    const { h, orderId } = await withOrder(http);
+    expect(await request(h, { apply_id: "abc" })).toMatchObject({ kind: "dispute", change: "opened" });
+    const [view] = await disputes(h, orderId);
+    await answered(h, view!, YES);
+
+    expect([http.count(REFUND_PATH), http.count(ANSWER_PATH)]).toEqual([0, 0]);
+    expect(await disputes(h, orderId)).toEqual([expect.objectContaining({ status: "OPEN", failure: "UNSUPPORTED" })]);
   });
 });
 
