@@ -175,6 +175,7 @@
   "RepeatOutlined",
   "Replay",
   "ReportProblemOutlined",
+  "RestartAlt",
   "RestaurantMenuOutlined",
   "RestaurantOutlined",
   "RestaurantRounded",
@@ -234,5 +235,7 @@
   "WhatshotOutlined",
   "WifiOff",
   "WifiOffOutlined",
-  "Window"
+  "Window",
+  "ZoomIn",
+  "ZoomOut"
 ]
