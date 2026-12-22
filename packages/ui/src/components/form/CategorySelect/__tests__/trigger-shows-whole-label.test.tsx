@@ -54,3 +54,31 @@ describe("CategorySelect trigger: a cut label is still had whole", () => {
     expect(getComputedStyle(label(false, "sav")).maxWidth).not.toBe("none");
   });
 });
+
+describe("CategorySelect trigger: clearable", () => {
+  afterEach(cleanup);
+
+  function draw(clearable?: boolean): void {
+    render(
+      <CategorySelect
+        copy={PT_BR_CATEGORY_SELECT_COPY}
+        mode="single"
+        options={OPTIONS}
+        value="sav"
+        onChange={vi.fn()}
+        clearable={clearable}
+        dataTestId="cat"
+      />,
+    );
+  }
+
+  it("offers the clear by default when something is chosen", () => {
+    draw();
+    expect(screen.getByLabelText(PT_BR_CATEGORY_SELECT_COPY.clearSelection)).toBeInTheDocument();
+  });
+
+  it("draws no clear for a field that must hold a value", () => {
+    draw(false);
+    expect(screen.queryByLabelText(PT_BR_CATEGORY_SELECT_COPY.clearSelection)).toBeNull();
+  });
+});
