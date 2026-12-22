@@ -1,7 +1,8 @@
 /**
  * The profile half of the document service: the emitter profile, the
  * certificate upload and the issuing points. A secret is encrypted through the
- * host's cipher the moment it arrives, and only its ciphertext is stored.
+ * host's cipher the moment it arrives, and only its ciphertext is stored. The
+ * reads every step of the service starts with are here too.
  */
 
 import type { FiscalContext, FiscalDocumentsConfig } from "./context";
@@ -9,6 +10,7 @@ import { FiscalDocumentError } from "./errors";
 import type { Cipher } from "./ports";
 import type { CertificateUpload, EmitterProfileInput, IssuingPointInput } from "./profile-input";
 import type { EmitterProfile, IssuingPoint } from "./profile";
+import type { FiscalDocument } from "./types";
 
 /** What the host learns from an A1 without this package parsing PKCS#12. */
 export interface CertificateFacts {
@@ -30,6 +32,21 @@ export interface FiscalDocumentsServiceConfig extends FiscalDocumentsConfig {
 export interface Deps {
   readonly ctx: FiscalContext;
   readonly config: FiscalDocumentsServiceConfig;
+}
+
+/** The profile of an owner that issues its documents here; any other policy is refused. */
+export async function issuingProfile({ ctx }: Deps, ownerId: string) {
+  const profile = await ctx.requireProfile(ownerId);
+  if (profile.documentPolicy !== "ISSUED_HERE") {
+    throw new FiscalDocumentError("NOT_ISSUABLE", `owner ${ownerId}'s documentPolicy is ${profile.documentPolicy}.`);
+  }
+  return profile;
+}
+
+export async function requireDocument({ config }: Deps, ownerId: string, documentId: string): Promise<FiscalDocument> {
+  const document = await config.store.getDocument(ownerId, documentId);
+  if (document === null) throw new FiscalDocumentError("NOT_FOUND", `owner ${ownerId} has no document ${documentId}.`);
+  return document;
 }
 
 /**

@@ -16,7 +16,9 @@ import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
-import { HeatMapSection, StatCardSection } from './FigureSections';
+import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { TimelineSection } from './TimelineSections';
+import { TimingDiagramSection } from './TimingSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
 import { ToastSection } from './ToastSections';
@@ -188,10 +190,13 @@ export function Gallery(): React.JSX.Element {
       <SkeletonSection />
       <LazyImageSection />
       <HeatMapSection />
+      <DrawingSection />
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
       <MapPreviewSection />
+      <TimingDiagramSection />
+      <TimelineSection />
       <InputSection />
       <SelectSection />
       <PickerSheetSection />

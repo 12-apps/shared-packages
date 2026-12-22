@@ -1,6 +1,6 @@
 import type { DisputeAnswer, DisputeAnswerResult, DisputeFailureCode, MarketplaceDisputeDelegate } from "./dispute-port";
 import { answerDeadline, closeDispute, endsHere, httpUntil, isPast, outcomeOfAnswer } from "./dispute-close";
-import { MARKETPLACE_DISPUTE_ANSWER_JOB, alternativesOf, disputeTable, findDispute, type DisputeRow } from "./dispute-store";
+import { MARKETPLACE_DISPUTE_ANSWER_JOB, alternativesOf, disputeTable, findDispute, reasonsOf, type DisputeRow } from "./dispute-store";
 import { enqueueDisputeAnswer } from "./disputes";
 import { readOutboundConnection } from "./integration";
 import type { EngineContext } from "./ports";
@@ -32,10 +32,18 @@ export class DisputeAnswerRetryError extends Error {
   }
 }
 
+/** A refusal with its reason, and the marketplace's own text for it when the dispute kept one. */
+function refusalToSend(row: DisputeRow): DisputeAnswer | null {
+  const reasonCode = row.answerReasonCode;
+  if (!reasonCode) return null;
+  const text = reasonsOf(row.rejectReasons).find((reason) => reason.code === reasonCode)?.text;
+  return { kind: "REJECT", reasonCode, ...(text === undefined ? {} : { reasonText: text }) };
+}
+
 /** The kept answer, as the adapter sends it; null when the row no longer holds one it can send. */
 function answerToSend(row: DisputeRow): DisputeAnswer | null {
   if (row.answer === "ACCEPT") return { kind: "ACCEPT", reasonCode: row.answerReasonCode };
-  if (row.answer === "REJECT") return row.answerReasonCode ? { kind: "REJECT", reasonCode: row.answerReasonCode } : null;
+  if (row.answer === "REJECT") return refusalToSend(row);
   const alternative = alternativesOf(row.alternatives).find((entry) => entry.id === row.answerAlternativeId);
   if (row.answer !== "ALTERNATIVE" || !alternative) return null;
   return { kind: "ALTERNATIVE", alternative, amountCents: row.answerAmountCents, minutes: row.answerMinutes };

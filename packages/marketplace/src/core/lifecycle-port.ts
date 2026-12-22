@@ -24,8 +24,9 @@ export interface OrderChangedPort {
    *
    * It may be called twice with the same order, and calls may arrive OUT OF
    * ORDER: an older reading can come after a newer one. A host ignores a call
-   * whose `refundedCents` is lower than the one it holds, and where none is
-   * stated compares the lines' quantities: a part cancelled never comes back.
+   * whose `refundedCents` is lower than the one it holds, and where it is equal,
+   * or none is stated, compares the lines' quantities: a part cancelled never
+   * comes back.
    *
    * A throw is retried, with the order read again. It never means a cancelled
    * order (`onRefused` does), and an order that already ended here is not told.

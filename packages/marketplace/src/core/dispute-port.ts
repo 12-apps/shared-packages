@@ -27,6 +27,12 @@ export interface DisputeAlternative {
 export interface DisputeReason {
   code: string;
   description: string;
+  /**
+   * OPTIONAL. The marketplace's own text, when a refusal must repeat it and
+   * `description` is worded for the store. Kept and handed back to the
+   * adapter with the refusal; a host never sees it.
+   */
+  text?: string;
 }
 
 /** One line the buyer disputes, as the marketplace lists it. */
@@ -94,7 +100,8 @@ export type NormalizedDisputeEvent =
 /** The store's answer, as it is sent. */
 export type DisputeAnswer =
   | { kind: "ACCEPT"; reasonCode: string | null }
-  | { kind: "REJECT"; reasonCode: string }
+  /** `reasonText`: the reason's `text`, when it was kept with one. */
+  | { kind: "REJECT"; reasonCode: string; reasonText?: string }
   | { kind: "ALTERNATIVE"; alternative: DisputeAlternative; amountCents: number | null; minutes: number | null };
 
 /** Why an answer did not land. */

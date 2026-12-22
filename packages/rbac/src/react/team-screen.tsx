@@ -12,6 +12,7 @@ import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import type { RbacApiClient } from './api';
 import { useCan } from './context';
 import type { RbacWebCopy } from './copy';
+import { editableRoles } from './held-roles';
 import type { RbacLabels } from './labels';
 import {
   buildTeamRowActions,
@@ -157,7 +158,11 @@ function useRosterControls(
   // time one of those functions is recreated.
   const rowActions = buildTeamRowActions(
     {
-      openRoleEdit: editor.open,
+      openRoleEdit: (row) =>
+        editor.open({
+          ...row,
+          roles: editableRoles(row, data.context?.customRoleNames),
+        }),
       toggleActive: (row) => void actions.toggleActive(row),
       remove: (row) => removeConfirm.request([row]),
       cancelInvite: (row) => cancelInviteConfirm.request([row]),

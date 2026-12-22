@@ -28,8 +28,9 @@ import {
  * adapter is moving onto it: `./client.ts` and `./token.ts` are its call and
  * its per-store token (FUT-7704), `./webhook.ts` its deliveries (FUT-7706),
  * `./normalize.ts` and `./fetch-order.ts` its orders (FUT-7707),
- * `./orders.ts` what the store answers (FUT-7708), and `./cancel-requests.ts`
- * the customers' requests to cancel (FUT-7710). The pause alone is still
+ * `./orders.ts` what the store answers (FUT-7708), `./cancel-requests.ts`
+ * the customers' requests to cancel (FUT-7710) and `./refund-requests.ts`
+ * those for a refund (FUT-7711). The pause alone is still
  * Open Delivery v1.7.1 (`../open-delivery/`, shared with Keeta), and has never
  * been seen to work against 99Food; FUT-7709 replaces it.
  *
@@ -95,6 +96,7 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
     missingStreetNumber: config.copy.missingStreetNumber,
     refusalReasonLabels: config.copy.refusalReasonLabels,
     refusalWithoutReason: config.copy.refusalWithoutReason,
+    refundReasonLabels: config.copy.refundReasonLabels,
     onUnknownPayChannel: (payChannel) => config.logger?.warn(`99Food pay_channel ${payChannel} is not a known one: the order reads as not paid, unless 99Food delivers it`),
   };
   return {
@@ -117,7 +119,7 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
       webhookAnswerBody: { errno: 0, errmsg: "ok" },
       // `orderConfirm`: the store accepted in 99Food's own app.
       marketplaceConfirms: true,
-      // `orderCancelApply`: the customer asks to cancel (`./cancel-requests.ts`).
+      // `orderCancelApply` and `orderRefundApply`: the customer asks to cancel, or for a refund.
       disputes: true,
     },
     // Its ids are 64-bit integers.
@@ -144,6 +146,7 @@ export {
   NINETY_NINE_FOOD_REASON_CODES,
   type NinetyNineFoodAdapterCopy,
   type NinetyNineFoodReasonCode,
+  type NinetyNineFoodRefundReason,
   type NinetyNineFoodRefusalReason,
 } from "./copy";
 export { ninetyNineFoodFetchOrder } from "./fetch-order";

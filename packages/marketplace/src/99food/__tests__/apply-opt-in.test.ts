@@ -40,14 +40,14 @@ const connected = async (h: Harness): Promise<boolean> => (await h.engine.target
 const complaints = (h: Harness) => h.logged.filter((line) => line.level !== "info");
 
 describe("[O] asking 99Food for the customers' requests", () => {
-  it("[O1] connecting a store queues it, and the job says yes to cancel requests and not yet to refunds", async () => {
+  it("[O1] connecting a store queues it, and the job says yes to cancel and to refund requests", async () => {
     const http = requestsPlatform();
     const h = engineOver(http);
     await connect(h);
     expect(http.requests).toEqual([]);
     await drain(h);
 
-    expect(optIns(http)).toEqual([{ auth_token: "token-shop-1-1", receive_cancel_apply: 1, receive_refund_apply: 0 }]);
+    expect(optIns(http)).toEqual([{ auth_token: "token-shop-1-1", receive_cancel_apply: 1, receive_refund_apply: 1 }]);
   });
 
   it("[O2] linking through the software's app does the same", async () => {
@@ -66,7 +66,7 @@ describe("[O] asking 99Food for the customers' requests", () => {
     expect(await h.engine.selectLinkedMerchant({ clientId: TENANT, provider: P, merchantId: SHOP })).toMatchObject({ kind: "selected" });
     await drain(h);
 
-    expect(optIns(http)).toEqual([{ auth_token: "token-shop-1-1", receive_cancel_apply: 1, receive_refund_apply: 0 }]);
+    expect(optIns(http)).toEqual([{ auth_token: "token-shop-1-1", receive_cancel_apply: 1, receive_refund_apply: 1 }]);
   });
 
   it("[O3] lost on the way, it is sent again a minute later or more", async () => {
