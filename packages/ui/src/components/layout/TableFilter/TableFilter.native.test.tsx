@@ -317,12 +317,12 @@ describe('TableFilter (native) drafts under a finger', () => {
     render(<Shop range={{ min: 5 }} />);
     change('price-max', '-');
     await shows('price-max', '-');
-    commits.mockClear();
+    const typed = commits.mock.calls.length;
     clearAll();
     await shows('price-min', '');
     await shows('price-max', '');
     fireEvent.blur(input('price-max'));
-    expect(commits).not.toHaveBeenCalled();
+    expect(commits).toHaveBeenCalledTimes(typed);
   });
 
   it('keeps what a host does not clear', async () => {
