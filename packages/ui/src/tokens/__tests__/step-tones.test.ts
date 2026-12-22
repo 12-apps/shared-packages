@@ -38,6 +38,14 @@ describe('stepDisabledInk', () => {
     expect(stepDisabledInk(day)).toBe(day.palette.text.disabled);
   });
 
+  it('keeps a light disabled ink that is under the night floor (FUT-8133)', () => {
+    // A light storefront theme's pair: 2.45:1, and it has to stay looking disabled.
+    const day = createTheme({
+      palette: { text: { disabled: 'rgb(138, 144, 151)' }, grey: { 300: 'rgb(219, 225, 232)' } },
+    });
+    expect(stepDisabledInk(day)).toBe('rgb(138, 144, 151)');
+  });
+
   it('keeps a disabled ink that shows on the night fill', () => {
     expect(stepDisabledInk(night)).toBe(night.palette.text.disabled);
   });
