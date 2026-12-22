@@ -6,7 +6,9 @@ import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
 import { fillUnderInk, holdContrast } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
-import { accentFor, rem, themeHoverFill } from '../../../tokens/scales';
+import { filledPair } from '../../../tokens/hover-fill';
+import { accentFor, rem } from '../../../tokens/scales';
+import { oppositeAbsolute } from '../Button/Button.ripple';
 
 type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
@@ -38,13 +40,33 @@ const seeThroughInk = (theme: Theme, paper: number): string => {
   return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
 };
 
-const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
-  const surface =
-    color === 'neutral'
-      ? { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary }
-      : { backgroundColor: accentFor(theme, color).main, color: accentFor(theme, color).contrastText };
+/**
+ * A bar filled with a role, and the one ink of what sits on it, held as a filled chip's is.
+ * A Button with no fill and no colour of its own writes in that ink too: its default one is
+ * chosen for the page, and on a bar of its own colour it read 1.00. Hovered or pressed it is
+ * filled with the role's `hover`, which holds the ink. A menu is a portal, or its own paper.
+ */
+const onFill = (theme: Theme, color: Color) => {
+  const { main, light, ...role } = accentFor(theme, color);
+  const { ink, hover } = filledPair({ main, ...role }, themeContrast(theme).text);
+  const buttons: CSSObject = {
+    color: 'inherit',
+    borderColor: 'currentColor',
+    backgroundColor: 'transparent',
+    filter: 'none',
+    '& [data-page-ink]': { color: 'inherit' },
+    '&:hover, &:active, &.active': { backgroundColor: hover },
+    '& .MuiTouchRipple-ripple': { color: oppositeAbsolute(theme, ink, hover) },
+  };
+  const quiet = '& .MuiButton-root[data-page-ink]:not(.Mui-disabled):not([aria-disabled="true"]):not(.MuiToolbar-root .MuiPaper-root *)';
+  return { main, light, hover, ink: { color: ink, [quiet]: buttons } as CSSObject };
+};
 
-  return transparent ? { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) } : surface;
+const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
+  if (transparent) return { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) };
+  if (color === 'neutral') return { backgroundColor: theme.palette.background.paper, color: theme.palette.text.primary };
+  const { main, ink } = onFill(theme, color);
+  return { backgroundColor: main, ...ink };
 };
 
 interface MenubarStyleFlags {
@@ -75,13 +97,9 @@ const SURFACES: Record<Variant, (theme: Theme, flags: MenubarStyleFlags) => CSSO
 
   gradient: (theme, { color, gradient }) => {
     // `neutral` borrows primary for the gradient, as this branch always did.
-    const accent = accentFor(theme, color === 'neutral' ? 'primary' : color);
-    return {
-      background: gradient
-        ? `linear-gradient(135deg, ${fillUnderInk(accent.light, accent.contrastText, absoluteInk(theme), themeContrast(theme).text)}, ${themeHoverFill(theme, accent)})`
-        : accent.main,
-      color: accent.contrastText,
-    };
+    const { main, light, hover, ink } = onFill(theme, color === 'neutral' ? 'primary' : color);
+    const from = fillUnderInk(light, String(ink.color), absoluteInk(theme), themeContrast(theme).text);
+    return { background: gradient ? `linear-gradient(135deg, ${from}, ${hover})` : main, ...ink };
   },
 
   elevated: (theme, { blur, elevation }) => ({
@@ -113,7 +131,8 @@ export const barStyles = (theme: Theme, flags: MenubarStyleFlags): CSSObject => 
       duration: theme.transitions.duration.standard,
     }),
     ...sizeStyles(theme, size),
-    ...colorStyles(theme, color, transparent),
+    // A glass bar shows the page, whatever its colour.
+    ...colorStyles(theme, variant === 'glass' ? 'neutral' : color, transparent),
     ...(glow && { boxShadow: `0 0 ${rem(theme, 20)} ${alpha(accentOf(theme, color), 0.4)}` }),
     ...(pulse && {
       animation: 'pulse 2s infinite',

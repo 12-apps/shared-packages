@@ -244,6 +244,15 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
 }
 
 /**
+ * A button with no fill and no colour the caller chose: its ink was picked for the page, so a bar
+ * filled with a colour writes it in the bar's own (`Menubar`). A `className` may colour it: kept.
+ */
+function writesPageInk({ variant = 'solid', color, className, sx }: ButtonProps): boolean {
+  const ownInk = sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx);
+  return variant !== 'solid' && variant !== 'gradient' && color === undefined && className === undefined && !ownInk;
+}
+
+/**
  * The design system's button.
  *
  * Typed as an `OverridableComponent` (12-70) rather than a plain `forwardRef`,
@@ -330,6 +339,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
+        data-page-ink={writesPageInk(rawProps) ? '' : undefined}
         {...props}
         className={mergedClassName}
       >

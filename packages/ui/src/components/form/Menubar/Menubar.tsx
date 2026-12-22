@@ -153,6 +153,7 @@ export const MenubarGroup: React.FC<MenubarGroupProps> = ({
       <Button
         onClick={handleClick}
         disabled={disabled}
+        data-page-ink=""
         startIcon={icon}
         endIcon={<KeyboardArrowDownIcon />}
         className={className}
