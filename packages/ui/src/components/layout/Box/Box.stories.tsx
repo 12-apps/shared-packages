@@ -573,3 +573,20 @@ export const PaddedRoundedScroller: Story = {
     </Box>
   ),
 };
+
+/**
+ * A scroller with `p`, its sides set again by `style` (FUT-8210): the `style` wins on the sides it
+ * covers, on the web and on native alike.
+ */
+export const StylePaddingOverProps: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingHorizontal: 24 }, { paddingBlock: 24 }, { padding: 24, paddingLeft: 4 }, { paddingInlineStart: 32 }].map((style, index) => (
+        <Box key={index} scroll direction="column" p={1} height={96} width={160} radius={24} bordered bg="paper" style={style} dataTestId={`over-${index}`}>
+          <Text>Hello</Text>
+          <Text>{Object.keys(style).join(' + ')}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};

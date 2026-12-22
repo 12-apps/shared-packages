@@ -386,11 +386,11 @@ describe('Box (native), scroll', () => {
     ['paddingVertical', { paddingVertical: 24 }, '24px 8px 24px 8px'],
     ['paddingBlock', { paddingBlock: 24 }, '24px 8px 24px 8px'],
     ['paddingBlockEnd', { paddingBlockEnd: 2 }, '8px 8px 2px 8px'],
-    ['a longhand over the style\'s own shorthand', { padding: 24, paddingTop: 2, paddingLeft: 3 }, '2px 24px 24px 3px'],
-    ['a logical block side over the style\'s own shorthand', { paddingVertical: 24, paddingBlockStart: 2 }, '2px 8px 24px 8px'],
-    ['a zero', { paddingHorizontal: 0 }, '8px 0px 8px 0px'],
-    ['an unset key', { paddingTop: undefined }, '8px 8px 8px 8px'],
-  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style'], string]>)('lets a style\'s %s win over p around the content', (_name, style, sides) => {
+    ['its own longhands over its padding', { padding: 24, paddingTop: 2, paddingLeft: 3 }, '2px 24px 24px 3px'],
+    ['its paddingBlockStart over its paddingVertical', { paddingVertical: 24, paddingBlockStart: 2 }, '2px 8px 24px 8px'],
+    ['a paddingHorizontal of 0', { paddingHorizontal: 0 }, '8px 0px 8px 0px'],
+    ['and keeps p under an unset paddingTop', { paddingTop: undefined }, '8px 8px 8px 8px'],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style'], string]>)('lets the style win over p around the content: %s', (_name, style, sides) => {
     expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides);
   });
 
