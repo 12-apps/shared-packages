@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
- * Drawer, TopLayer, Popover and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * Drawer, TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -353,5 +353,29 @@ test.describe('the overlays of the native build', () => {
     expect((paper?.y ?? 0) + (paper?.height ?? 0)).toBeGreaterThan(at.y);
     await page.mouse.click(at.x, at.y);
     await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
+  });
+
+  test('MultiSelectDropdown stays open while boxes are ticked, names the pick, clears it and closes', async ({ page }) => {
+    await openOverlays(page, 320);
+    await page.getByTestId('roles').click();
+    const paper = page.getByTestId('roles-paper');
+    await page.getByRole('checkbox', { name: 'Caixa (5)' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Caixa (5)' })).toBeChecked();
+    await expect(paper).toBeVisible();
+    await expect(page.getByTestId('roles')).toContainText('Caixa');
+    const box = await paper.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+
+    await page.getByTestId('roles-clear').click();
+    await expect(paper).toHaveCount(0);
+    await expect(page.getByTestId('roles')).toContainText('Todos');
+
+    // No search field: the focus lands on the first option, and a press outside hands it back.
+    await page.getByTestId('roles').click();
+    await expect(page.locator('[role=checkbox][aria-label="Gerente (2)"]:focus')).toHaveCount(1);
+    await page.mouse.click(315, 890);
+    await expect(paper).toHaveCount(0);
+    await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
   });
 });

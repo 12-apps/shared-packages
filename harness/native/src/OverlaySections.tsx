@@ -2,6 +2,7 @@ import { Popover } from '@12-apps/ui/data-display/Popover';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
+import { MultiSelectDropdown } from '@12-apps/ui/layout/ContentToolbar';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import { Drawer, DrawerContent, DrawerHeader } from '@12-apps/ui/layout/Drawer';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -276,6 +277,34 @@ export function PopoverSection(): React.JSX.Element {
       <Popover nonModal open={notice} anchorEl={underNode} maxWidth={220} dataTestId="popover-notice">
         <Text>{NOTICE}</Text>
       </Popover>
+    </Section>
+  );
+}
+
+const ROLES = [
+  { value: 'gerente', label: 'Gerente', count: 2 },
+  { value: 'caixa', label: 'Caixa', count: 5 },
+];
+
+/** A toolbar filter: the menu stays open while its boxes are ticked. */
+export function MultiSelectSection(): React.JSX.Element {
+  const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set());
+  return (
+    <Section title="MultiSelectDropdown" testID="section-multi-select">
+      <MultiSelectDropdown
+        label="Papéis"
+        allLabel="Todos"
+        clearText="Limpar"
+        clearLabel="Limpar papéis"
+        extraOptionsHeading="Opções"
+        options={ROLES}
+        selected={selected}
+        onToggle={(value, checked) =>
+          setSelected((now) => new Set(checked ? [...now, value] : [...now].filter((role) => role !== value)))
+        }
+        onClear={() => setSelected(new Set())}
+        data-testid="roles"
+      />
     </Section>
   );
 }
