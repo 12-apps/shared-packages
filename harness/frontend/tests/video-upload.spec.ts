@@ -49,6 +49,18 @@ const open = async (page: Page, query = '', mode: Mode = 'light') => {
   await expect(page.getByTestId('video-upload-page')).toBeVisible();
 };
 
+/** The upload mount's routes. The harness page makes calls of its own (`/api/observability-config`, `/api/desk-session`); the claim is that no UPLOAD request leaves the tab. */
+const UPLOAD_ROUTE = '/api/uploads/video';
+
+/**
+ * Put the keyboard at a known place: the top edge of the page's own box, before the tile. A click on a
+ * box with no handler moves where the next Tab starts from; it does not depend on how many controls the
+ * harness shell holds ahead of the page, which is what a bare first Tab does.
+ */
+const startKeyboardAtThePage = async (page: Page) => {
+  await page.getByTestId('video-upload-page').click({ position: { x: 1, y: 1 } });
+};
+
 const shoot = async (page: Page, name: string, mode: Mode = 'light') => {
   for (const screen of SCREENS) {
     await page.setViewportSize({ width: screen.width, height: screen.height });
@@ -209,7 +221,7 @@ for (const mode of MODES) {
   test(`a 60 MB file is refused before any request leaves the tab (${mode})`, async ({ page }) => {
     const requests: string[] = [];
     page.on('request', (request) => {
-      if (request.url().includes('/api/')) requests.push(request.url());
+      if (request.url().includes(UPLOAD_ROUTE)) requests.push(request.url());
     });
     await open(page, '', mode);
     // Playwright refuses a buffer over 50 MB, so the file is a sparse one on disk: a real
@@ -229,7 +241,7 @@ for (const mode of MODES) {
 test('a file that is not a video is refused by its bytes, whatever its name says', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => {
-    if (request.url().includes('/api/')) requests.push(request.url());
+    if (request.url().includes(UPLOAD_ROUTE)) requests.push(request.url());
   });
   await open(page);
   await page.locator('input[type="file"]').setInputFiles({ name: 'filme.mp4', mimeType: 'video/mp4', buffer: Buffer.from('apenas texto, nada de video') });
@@ -326,6 +338,7 @@ test('a 401 during the upload says the session ended', async ({ page }) => {
 test('the keyboard reaches the tile and the action, Enter opens the picker, and a remove leaves the focus on the tile', async ({ page }) => {
   await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 }));
   await open(page);
+  await startKeyboardAtThePage(page);
   await page.keyboard.press('Tab');
   // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
   await expect(page.getByTestId('vu-tile-press')).toBeFocused();
@@ -341,6 +354,7 @@ test('the keyboard reaches the tile and the action, Enter opens the picker, and 
   await page.goto('/#/video-upload?state=ready');
   await page.reload();
   await expect(page.getByTestId('vu-tile-ready')).toBeVisible();
+  await startKeyboardAtThePage(page);
   await page.keyboard.press('Tab');
   // eslint-disable-next-line test-flakiness/no-focus-check -- the web-first assertion retries; the rule does not tell it from a one-shot read
   await expect(page.getByRole('button', { name: 'Remover vídeo' })).toBeFocused();
