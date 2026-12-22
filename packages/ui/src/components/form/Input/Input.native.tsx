@@ -170,10 +170,12 @@ export function useFocusState(
  */
 export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
+  inputRef: React.Ref<RNTextInput> | undefined,
   inactive: boolean,
 ): { field: React.RefObject<RNTextInput | null>; pressLabel: (() => void) | undefined } {
   const field = React.useRef<RNTextInput>(null);
   React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
+  React.useImperativeHandle(inputRef, () => field.current as RNTextInput, []);
   return { field, pressLabel: inactive ? undefined : () => field.current?.focus() };
 }
 
@@ -190,13 +192,13 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, onClick, onPress, onFocus, onBlur, onChange, ...others
+    style, inputStyle, inputRef, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = disabled || loading;
-  const { field, pressLabel } = useLabelledField(ref, inactive);
+  const { field, pressLabel } = useLabelledField(ref, inputRef, inactive);
   const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
