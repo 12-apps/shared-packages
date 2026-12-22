@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
- * TopLayer and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -121,5 +121,105 @@ test.describe('the overlays of the native build', () => {
     await page.keyboard.press('Escape');
     await expect(layer).toHaveCount(0);
     await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
+  });
+
+  test('Popover opens under its button, wraps at maxWidth, and closes from outside and from Escape', async ({ page }) => {
+    await openOverlays(page, 320);
+    const paper = page.getByTestId('popover-paper');
+    await page.getByTestId('popover-open').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const button = await page.getByTestId('popover-open').boundingBox();
+    const bottom = Math.round((button?.y ?? 0) + (button?.height ?? 0));
+    await expect.poll(async () => Math.round((await paper.boundingBox())?.y ?? 0)).toBe(bottom);
+    expect((await paper.boundingBox())?.width).toBeLessThanOrEqual(220);
+
+    await page.mouse.click(310, 10);
+    await expect(paper).toHaveCount(0);
+
+    await page.getByTestId('popover-open').click();
+    // The dialog role, not the paper: react-native-web hears Escape only once the modal is active.
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(paper).toHaveCount(0);
+  });
+
+  test('Popover opens on its content, and Tab and Shift+Tab go round it without the backdrop', async ({ page }) => {
+    await openOverlays(page, 390);
+    const done = page.getByTestId('popover-done');
+    const details = page.getByTestId('popover-details');
+    for (const open of ['mouse', 'Enter']) {
+      if (open === 'mouse') await page.getByTestId('popover-open').click();
+      else await page.getByTestId('popover-open').press('Enter');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      /* eslint-disable test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself. */
+      await expect(done).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(details).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(done).toBeFocused();
+      await page.keyboard.press('Shift+Tab');
+      await expect(details).toBeFocused();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page.getByTestId('popover-open')).toBeFocused();
+      /* eslint-enable test-flakiness/no-focus-check */
+    }
+  });
+
+  test.describe('by touch', () => {
+    test.use({ hasTouch: true });
+
+    test('a tap outside a Popover closes it and does not press what is under the tap', async ({ page }) => {
+      await openOverlays(page, 390);
+      await page.getByTestId('popover-open').tap();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      const covered = await page.getByTestId('popover-open-notice').boundingBox();
+      await page.touchscreen.tap((covered?.x ?? 0) + (covered?.width ?? 0) / 2, (covered?.y ?? 0) + (covered?.height ?? 0) / 2);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      // A press that does go through answers, so the absence below means the first tap did not.
+      await page.getByTestId('popover-under').tap();
+      await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
+      await expect(page.getByTestId('popover-notice-paper')).toHaveCount(0);
+    });
+  });
+
+  test('a nonModal Popover is no dialog and lets a tap through to the button under it', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('popover-open-notice').click();
+    await expect(page.getByTestId('popover-notice-paper')).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const under = await page.getByTestId('popover-under').boundingBox();
+    const paper = await page.getByTestId('popover-notice-paper').boundingBox();
+    const at = { x: (under?.x ?? 0) + 30, y: (under?.y ?? 0) + (under?.height ?? 0) / 2 };
+    // The paper does cover the point that is tapped.
+    expect(paper?.x).toBeLessThanOrEqual(at.x);
+    expect(paper?.y).toBeLessThanOrEqual(at.y);
+    expect((paper?.y ?? 0) + (paper?.height ?? 0)).toBeGreaterThan(at.y);
+    await page.mouse.click(at.x, at.y);
+    await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
+  });
+
+  test('MultiSelectDropdown stays open while boxes are ticked, names the pick, clears it and closes', async ({ page }) => {
+    await openOverlays(page, 320);
+    await page.getByTestId('roles').click();
+    const paper = page.getByTestId('roles-paper');
+    await page.getByRole('checkbox', { name: 'Caixa (5)' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Caixa (5)' })).toBeChecked();
+    await expect(paper).toBeVisible();
+    await expect(page.getByTestId('roles')).toContainText('Caixa');
+    const box = await paper.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+
+    await page.getByTestId('roles-clear').click();
+    await expect(paper).toHaveCount(0);
+    await expect(page.getByTestId('roles')).toContainText('Todos');
+
+    // No search field: the focus lands on the first option, and a press outside hands it back.
+    await page.getByTestId('roles').click();
+    await expect(page.locator('[role=checkbox][aria-label="Gerente (2)"]:focus')).toHaveCount(1);
+    await page.mouse.click(315, 890);
+    await expect(paper).toHaveCount(0);
+    await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
   });
 });

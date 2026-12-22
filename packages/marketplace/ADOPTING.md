@@ -280,10 +280,10 @@ optional in the type; without it linking reports itself unavailable.
 
 ## 6. What stays the host's
 
-The stock draw at the acceptance, the settlement effects, the board's and the
-order screen's UI, the cancel route itself, the HTTP client's timeout and CA,
+The stock draw at the acceptance, the settlement effects, the board's UI and
+the order screen around the marketplace block (§24), the cancel route itself, the HTTP client's timeout and CA,
 the jobs runtime and its leases, which roles hold the two permissions, and
-every sentence a person reads.
+every sentence a person reads that is not in a copy pack.
 
 ## 7. Pausing a store
 
@@ -1008,7 +1008,7 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
 | **Hook** | OPTIONAL `order.onDispute(clientId, orderId, { kind: "opened" \| "settled", disputeId })`, after the commit: refresh the board, tell a person. A throw is logged. `publishChanged` is called either way. |
 | **Read** | `engine.disputes({ clientId, settledSince })` for the board (the host's own shift start), `{ orderIds }` for an order. Draw `status` OPEN (with `expiresAt`'s countdown; past it, the host's "deadline gone" line and no answer), SENDING / ANSWERED (what was sent, `answer`, and "waiting on the marketplace"; `failure: ALREADY_ANSWERED` means another answer stood), SETTLED (`settlement.outcome`). A `failure` on an OPEN dispute is the last answer's refusal: say so beside the answer controls. |
 | **Answer** | `engine.answerDispute({ clientId, disputeId, orderId, answer })` (pass the order the person acted on: a dispute of another order is NOT_FOUND before anything is claimed) with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
-| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood and, since FUT-7710, 99Food: §24 and §25). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
+| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood and, since FUT-7710, 99Food: §25 and §26). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
 
 ## 16. iFood Logistics: the job that reports the store's courier (FUT-6166)
 
@@ -1411,7 +1411,93 @@ A cancel still owed with an old code when the bump lands fails UNREACHABLE: the
 code is no longer 99Food's. The adapters gained one optional function, `reasonApplies(code,
 deliveredBy)`; an adapter of your own without it behaves as before.
 
-## 24. 99Food's cancel requests, and an order changed in part (FUT-7710)
+## 24. What the order screen shows of a marketplace order (FUT-7747)
+
+`createWebMarketplace(...).order` is the block the first host drew on its order
+screen: the notice, the step after a refused cancel, the cancel dialog's
+reasons, the list row's stage and the payment line. The order's own facts are
+new rows of it. Every sentence takes the marketplace's name from the facts, so
+a new marketplace needs no code on the screen.
+
+**What the host passes.** One new required key, `order`; nothing has a default.
+It breaks every call of `createWebMarketplace` that lacks it, a host that mounts
+only the connections card included: pass it in the same change as the bump.
+
+```ts
+createWebMarketplace({
+  // ...the connections card's config
+  useCopy, // now also carries `order` (both packs do)
+  order: {
+    // The same words, outside a component: read on every call.
+    readCopy: () => deviceCopy(MARKETPLACE_WEB_COPY).order,
+    testIds: {
+      notice: "order-marketplace-notice",
+      open: "order-marketplace-open",
+      reason: "order-cancel-marketplace-reason",
+      facts: "order-marketplace-facts",
+      note: "order-marketplace-note", // its text is `<note>-text`
+      cutlery: "order-marketplace-cutlery",
+      locator: "order-marketplace-locator",
+      pickupCode: "order-marketplace-pickup-code",
+    },
+  },
+});
+```
+
+The first three ids are the ones the first host's tests already read.
+
+**What replaces what**, in the first host's `apps/admin/src/pages/orders/`:
+
+| Before | Now |
+|---|---|
+| `useMarketplaceOrderCopy()` | `web.order.useCopy()` |
+| `marketplaceOrderWords()` | the host's own `order.readCopy` |
+| `marketplaceFacts(detail)` | `web.order.facts(detail)` |
+| `<MarketplaceOrderNotice facts />` | `<web.order.Notice facts />` |
+| `marketplaceStepAction(facts, kind, cancelHere)` | `web.order.stepAction(facts, kind, cancelHere)` |
+| `<MarketplaceReasonSelect ... />` | `<web.order.ReasonSelect ... />` |
+| `cancelBusy(...)`, `whileMarketplaceCancels(...)` | `web.order.cancelBusy(...)`, `web.order.whileCancels(...)` |
+| `marketplaceCancelLabel(cancel)`, `marketplaceRowFacts(cancel)` | `web.order.cancelLabel(cancel)`, `web.order.rowFacts(cancel)` |
+| `MarketplaceFactsWire`, `OrderMarketplaceWire`, `OrderMarketplaceFacts`, `MarketplaceOrderCopy` | the same names, from `@12-apps/marketplace/react` |
+| nothing | `<web.order.Facts facts={detail.marketplace} />`, under the notice: the new rows |
+
+**Files that go**: `detail-marketplace.ts`, `detail-marketplace-tender.ts`,
+`marketplace-order-notes.tsx`, `marketplace-order-copy.pt-BR.ts`,
+`marketplace-order-copy.en-US.ts`, `__tests__/detail-marketplace-tender.test.ts`,
+and the last two `describe`s of `__tests__/marketplace-cancel-step.test.ts`
+(the bar, the list row). Its first `describe` tests `next-step.ts` and stays.
+
+**What stays the host's, and why**: its detail type (it extends the package's),
+its action bar's menu entries (`whileCancels` takes any entry with a `label`),
+the next step and its words, the cancel dialog (`order-cancel-marketplace.tsx`:
+it also holds the store's own reason and the message to the buyer),
+`marketplace-cancel-here.tsx` (its PIN and audit row; it is handed to
+`stepAction`), and `use-marketplace-cancel-facts.ts` (the host's API).
+
+**The rows.** Four optional fields of the facts, one row each. Absent, null or
+blank draws no row, and a long value wraps whole.
+
+| Field | Row (pt-BR) | From |
+|---|---|---|
+| `note` | "Observação do cliente", in the amber note block | `NormalizedMarketplaceOrder.note` |
+| `needCutlery` | "Talheres: enviar" or "Talheres: não enviar" | `.needCutlery`; null is "did not say", so no row |
+| `locator` | "Localizador: ..." | `.locator`; never part of the phone |
+| `pickupCode` | "Código de retirada: ..." | see below |
+
+- **No server sends them yet.** The first host's
+  `apps/web/lib/marketplace/order-facts.ts` returns none of the four: until it
+  does, `Facts` draws nothing and the screen is unchanged.
+- **`NormalizedMarketplaceOrder.handoverCode` is not one of them, and the host
+  never passes it**: the marketplace asks that no screen shows it. The block has
+  no field, row or word for it, and a code sent to the browser anyway would be
+  readable in the response. Keep it on the server.
+- **`pickupCode`**: send it only for an order whose code the store may read.
+  Where the store checks the code the courier says (§10, every iFood order
+  today), leave it out: showing it would undo the check.
+- **`note`**: leave it out when the host already draws the same note as the
+  order's own, or it is on the screen twice.
+
+## 25. 99Food's cancel requests, and an order changed in part (FUT-7710)
 
 No migration. Three things arrive, and iFood, Rappi and Keeta behave as before.
 
@@ -1450,9 +1536,9 @@ never a difference, with what the customer got back in `refundedCents`.
 
 - Compare it with what you hold: **it may be called twice with the same order, and
   calls may arrive out of order**, an older reading after a newer one. Ignore a call
-  whose `refundedCents` is lower than the one you hold. When it is equal, or none is
-  stated, compare the quantities: a call with more of an item than you hold is the
-  older one.
+  whose `refundedCents` is lower than the one you hold. When it is equal to the one
+  you hold, or none is stated, compare the quantities: a call with more of an item
+  than you hold is the older one.
 - A throw is retried, with the order read again.
 - `refundedCents` stands beside `totalCents` and is not taken off it. 99Food's docs
   do not say whether its total already leaves the refund out: check the first real
@@ -1464,12 +1550,12 @@ never a difference, with what the customer got back in `refundedCents`.
   the whole order.
 - An adapter of your own flags its event `orderChanged` and has `fetchOrder`.
 
-## 25. 99Food's refund requests (FUT-7711)
+## 26. 99Food's refund requests (FUT-7711)
 
 No migration, no new job and no new port. A 99Food customer's request for a refund is
-one more dispute (§15), answered as §24's cancel requests are.
+one more dispute (§15), answered as §25's cancel requests are.
 
-| | A request to cancel (§24) | A request for a refund |
+| | A request to cancel (§25) | A request for a refund |
 |---|---|---|
 | The time | 5 minutes | 24 hours from its arrival (`expiresAt`) |
 | Silence | 99Food refuses it: `timeoutAction` `REJECT_CANCELLATION` | 99Food **agrees** to it: `timeoutAction` `ACCEPT_CANCELLATION` |
