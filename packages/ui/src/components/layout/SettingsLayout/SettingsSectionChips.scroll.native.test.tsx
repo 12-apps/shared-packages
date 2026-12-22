@@ -230,6 +230,23 @@ describe('SettingsSectionChips scroll (native)', () => {
     });
   });
 
+  it('scrolls to the first section after a wheel took the idle strip to its end', async () => {
+    const { rerender } = await mount('b');
+    scrolledTo(58);
+    fireEvent.wheel(node(), { deltaX: 300 });
+    scrolledTo(FURTHEST);
+    rerender(strip('a'));
+    expect(targets()).toEqual([58, 0]);
+  });
+
+  it('scrolls back to the same place after a drag during its own scroll, when the sections change', async () => {
+    const { rerender } = await mount('c');
+    scrolledTo(40);
+    act(() => recorded.get('s-chips')!.onScrollBeginDrag());
+    rerender(strip('c', ['a', 'b', 'c', 'd']));
+    expect(targets()).toEqual([164, 164]);
+  });
+
   it('takes the strip back when the sections change, not when the host rebuilds the same ones', async () => {
     const { rerender } = await mount('c');
     scrolledTo(300);
