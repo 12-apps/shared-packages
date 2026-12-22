@@ -3,6 +3,7 @@ export { isOpenable } from './Link.safe';
 export { matchPath } from './match-path';
 export type { PathMatch, PathPattern } from './match-path';
 export { NavigationProvider } from './NavigationProvider.native';
+export { setDefaultNavigationBinding } from './default-binding';
 export {
   useHref,
   useLocation,
@@ -17,10 +18,12 @@ export type {
   LinkProps,
   NavigateFunction,
   NavigateOptions,
+  NavigateTarget,
   NavigationBinding,
   NavigationLocation,
   NavigationProviderProps,
   NavigationType,
+  PortNavigateFunction,
   SearchParamsInit,
   SetSearchParams,
 } from './Link.types.native';

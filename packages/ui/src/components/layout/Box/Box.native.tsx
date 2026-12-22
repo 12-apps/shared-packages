@@ -209,6 +209,56 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
 const elevationOf = (elevation: number | undefined): ViewStyle | null =>
   elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
 
+/** Each corner React Native draws: its two sides, and the logical names that also set it. */
+const CORNERS = [
+  ['borderTopLeftRadius', 'Top', 'Left', 'borderTopStartRadius', 'borderStartStartRadius'],
+  ['borderTopRightRadius', 'Top', 'Right', 'borderTopEndRadius', 'borderStartEndRadius'],
+  ['borderBottomLeftRadius', 'Bottom', 'Left', 'borderBottomStartRadius', 'borderEndStartRadius'],
+  ['borderBottomRightRadius', 'Bottom', 'Right', 'borderBottomEndRadius', 'borderEndEndRadius'],
+] as const;
+
+/**
+ * The web's `overflow: auto` clips a rounded scroller's content to its corner,
+ * and leaves its focus ring and shadow alone. So the corner goes on the
+ * `ScrollView`, which clips its own content, never on the `View` around it,
+ * which would cut the scroller's ring and, on iOS, its own shadow.
+ *
+ * The scroller sits inside the box's border, so each of its corners is the
+ * box's less the border, never below 0. Only a number reaches it: Android's
+ * corner setter takes no string, so a percentage leaves that corner square.
+ * A `style` with `overflow: 'visible'` asks for no clip.
+ */
+function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
+  const drawn: Record<string, unknown> = { ...StyleSheet.flatten(styles) };
+  if (drawn.overflow === 'visible') return null;
+  const border = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => (drawn[`border${side}Width`] ?? drawn.borderWidth ?? 0) as number;
+  const corners = CORNERS.flatMap(([corner, block, inline, ...logical]) => {
+    const radius = [corner, ...logical, 'borderRadius'].map((key) => drawn[key]).find((value) => value !== undefined);
+    if (typeof radius !== 'number' || radius === 0) return [];
+    return [[corner, Math.max(0, radius - Math.min(border(block), border(inline)))]];
+  });
+  return corners.length === 0 ? null : (Object.fromEntries(corners) as ViewStyle);
+}
+
+/**
+ * A scrolling box's `style`, its padding apart: padding arranges the content,
+ * as the `p` props do, so the scroller fills the box and clips at its border,
+ * as the web's `overflow: auto` does, and never cuts the padded content.
+ *
+ * A percentage is a share of the parent's width, which inside the box would be
+ * the box's own. So when one side is a string, all the padding stays on the box
+ * and the scroller, no longer at the border, is not `atBorder`.
+ */
+function splitStylePadding(style: BoxProps['style']): { around: ViewStyle; padding: ViewStyle; atBorder: boolean } {
+  const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
+  const isPadding = ([key]: [string, unknown]) => key.startsWith('padding');
+  const entries = Object.entries(flat);
+  const padding = entries.filter(isPadding);
+  if (padding.some(([, value]) => typeof value === 'string')) return { around: flat, padding: {}, atBorder: false };
+  const around = entries.filter((entry) => !isPadding(entry));
+  return { around: Object.fromEntries(around), padding: Object.fromEntries(padding), atBorder: true };
+}
+
 /**
  * What `scroll="end"` adds to the `ScrollView`: the end kept in view on every
  * layout and content-size change, and taps that reach a control while the
@@ -282,9 +332,10 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   }
 
   const { box, content } = splitScrollLayout(resolved);
+  const { around, padding, atBorder } = splitStylePadding(style);
   return (
-    <View ref={ref} style={[box, raised, corner, ...extraStyle, style]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={styles.fill} contentContainerStyle={[styles.content, content]}
+    <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
+      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content, padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>

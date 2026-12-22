@@ -118,7 +118,9 @@ describe("the build emits one module per component", () => {
     // 179 → 180 adds `layout/TargetCard`, the card whose heading's button is the
     // whole card's target (FUT-7062).
     // 180 → 181 adds `media/VideoEmbed`, a provider's player (FUT-7886).
-    expect(Object.keys(entries).length - internal.length).toBe(181);
+    // 181 → 182 adds `form/FilePicker`, the file picker (FUT-7764).
+    // 182 → 183 adds `layout/ChoiceRow`, two choices side by side or stacked (FUT-7948).
+    expect(Object.keys(entries).length - internal.length).toBe(183);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

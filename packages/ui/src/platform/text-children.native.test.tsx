@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { View } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { Text, TextInput, View } from 'react-native';
+import { describe, expect, it, vi } from 'vitest';
 
 import { plainText, renderTextChildren, textContent } from './text-children';
 
@@ -52,6 +52,94 @@ describe('renderTextChildren', () => {
     const host = screen.getByTestId('host');
     expect(host.childElementCount).toBe(1);
     expect(host.textContent).toBe('O total é 3.');
+  });
+
+  it('keeps the elements of two fragments apart', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <Host>
+        <><View testID="a" /><View testID="b" /></>
+        <><View testID="c" /><View testID="d" /></>
+      </Host>,
+    );
+    expect(screen.getByTestId('host').childElementCount).toBe(4);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('keeps an element apart from a fragment whose key holds a dot or a colon', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(
+      <Host>
+        <React.Fragment key="x"><View /></React.Fragment>
+        <View key="x.0" />
+        <View key="x:.0" />
+        {[<React.Fragment key="y"><View /></React.Fragment>, <View key="y:.0" />]}
+      </Host>,
+    );
+    expect(screen.getByTestId('host').childElementCount).toBe(5);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('keeps the elements of nested fragments apart, and their state', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = (words: string): React.JSX.Element => (
+      <Host>
+        <>
+          <><TextInput testID="a" /><View /></>
+          <>{words}<TextInput testID="b" /></>
+        </>
+        <><><TextInput testID="c" /></></>
+      </Host>
+    );
+    const { rerender } = render(view(''));
+    const fields = ['a', 'b', 'c'].map((id) => screen.getByTestId(id));
+    rerender(view('Total'));
+    expect(screen.getByTestId('host').childElementCount).toBe(5);
+    expect(['a', 'b', 'c'].map((id) => screen.getByTestId(id))).toEqual(fields);
+    fields.forEach((field) => expect(field).toBeInTheDocument());
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('draws no leftover when a mapped list gains a lead and then loses an item', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = (lead: string | null, names: string[]): React.JSX.Element => (
+      <Host>
+        {lead}
+        {names.map((name) => <React.Fragment key={name}><Text>{name}</Text>, </React.Fragment>)}
+      </Host>
+    );
+    const { rerender } = render(view(null, ['A', 'B']));
+    const host = screen.getByTestId('host');
+    expect(host.textContent).toBe('A, B, ');
+    rerender(view('Marcas: ', ['A', 'B']));
+    expect(host.textContent).toBe('Marcas: A, B, ');
+    rerender(view(null, ['B']));
+    expect(host.textContent).toBe('B, ');
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it('keeps the state of an element while the text before it comes and goes', () => {
+    function Field(): React.JSX.Element {
+      const [value, setValue] = React.useState('');
+      return <TextInput testID="field" value={value} onChangeText={setValue} />;
+    }
+    const view = (words: string | false, inFragment: boolean): React.JSX.Element => {
+      const count = words ? 2 : null;
+      return <Host>{inFragment ? <>{words} {count}<Field /></> : [words, count, <Field key="field" />]}</Host>;
+    };
+    for (const inFragment of [false, true]) {
+      const { rerender, unmount } = render(view('Total', inFragment));
+      fireEvent.change(screen.getByTestId('field'), { target: { value: 'arroz' } });
+      rerender(view(false, inFragment));
+      expect(screen.getByTestId('field')).toHaveValue('arroz');
+      rerender(view('Outro total', inFragment));
+      expect(screen.getByTestId('field')).toHaveValue('arroz');
+      unmount();
+    }
   });
 
   it('renders nothing for no children', () => {

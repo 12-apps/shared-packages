@@ -1,6 +1,10 @@
 import { megabytes } from '@12-apps/storage';
 
-import type { VideoUploadMessageContext, VideoUploadMessages } from './problems';
+import type {
+  VideoFailureCauseMessages,
+  VideoUploadMessageContext,
+  VideoUploadMessages,
+} from './problems';
 
 /**
  * The pt-BR pack: a NAMED factory a host passes by hand
@@ -24,5 +28,18 @@ export function PT_BR_VIDEO_UPLOAD_MESSAGES(context: VideoUploadMessageContext):
       'Esse link redireciona para um endereço que não é público ou não é https. Use o link direto do vídeo.',
     source_timeout: 'O link demorou demais para entregar o vídeo. Tente novamente ou envie o arquivo.',
     source_unavailable: 'Não foi possível baixar o vídeo desse link. Confira o endereço e tente novamente.',
+  };
+}
+
+/**
+ * The sentences for a failure's `cause` (a `conversion_failed` the converter explained). Beside
+ * the pack above, never inside it: a host's own pack keeps the type it had.
+ */
+export function PT_BR_VIDEO_FAILURE_CAUSE_MESSAGES(): VideoFailureCauseMessages {
+  return {
+    resolution_too_high:
+      'A resolução desse vídeo é maior que a que conseguimos converter (acima de 4K, como 8K). Grave ou exporte em 4K ou menos e envie de novo.',
+    format_unsupported:
+      'Não conseguimos ler o formato desse vídeo (como ProRes). Exporte em MP4 (H.264) e envie de novo.',
   };
 }
