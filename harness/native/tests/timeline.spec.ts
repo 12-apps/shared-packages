@@ -48,7 +48,10 @@ test.describe('Timeline (native build)', () => {
     await entryOf(rail, 'Pedido recebido').getByRole('button', { name: 'Mostrar detalhes do item' }).click();
     await expect(words).toBeVisible();
     await expect(page.getByText('Timeline: Nada tocado')).toBeVisible();
-    await rail.getByRole('button', { name: 'Ver pedido' }).click();
+    const action = rail.getByRole('button', { name: 'Acompanhar o encaminhamento do comprovante' });
+    const [button, card] = [await boxOf(action), await boxOf(entryOf(rail, 'Pedido recebido').getByTestId('timeline-card'))];
+    expect(button.x + button.width).toBeLessThan(card.x + card.width);
+    await action.click();
     await expect(page.getByText('Timeline: Ação: pedido')).toBeVisible();
     await rail.screenshot({ path: 'test-results/timeline-open.png' });
     await rail.getByText('Saiu para entrega').click();

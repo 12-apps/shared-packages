@@ -23,7 +23,7 @@ export const TIMELINE_METRICS = {
     toggle: 34,
     toggleIcon: 24,
     touchTarget: 44,
-    chip: { radius: 16, paddingHorizontal: 8 },
+    chip: { radius: 16, paddingHorizontal: 8, paddingVertical: 2 },
     button: { fontSize: 13, lineHeight: 22.75, tracking: 0.02857, minWidth: 64, paddingVertical: 4, paddingHorizontal: 10 },
   },
 } as const;

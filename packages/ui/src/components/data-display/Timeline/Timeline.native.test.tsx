@@ -252,6 +252,14 @@ describe('the card of a timeline entry (native)', () => {
     expect(screen.getAllByTestId('timeline-metadata').map((chip) => chip.textContent)).toEqual(['Pedido: #12345', 'Situação: Confirmado']);
   });
 
+  it('keeps the lines of a wrapped chip off its edge, inside the 24 px of one line', () => {
+    draw({ variant: 'detailed' });
+    const chip = screen.getByText('Pedido: #12345');
+    const box = chip.parentElement;
+    expect(px(box, 'padding-top')).toBe(2);
+    expect(parseFloat(chip.style.lineHeight) + 2 * (px(box, 'padding-top') + px(box, 'border-top-width'))).toBe(px(box, 'min-height'));
+  });
+
   it.each(['light', 'dark'] as const)('writes the time in 12 px capitals of the second ink, on a ringed card, in %s', (mode) => {
     draw({}, mode);
     const time = screen.getAllByTestId('timeline-timestamp')[0] as HTMLElement;
@@ -297,6 +305,11 @@ describe('the card of a timeline entry (native)', () => {
     expect(drawn).toBeCloseTo(30.75);
     expect(drawn + 2 * px(button, 'padding-top')).toBeCloseTo(44);
     expect(px(button, 'margin-top')).toBeCloseTo(-px(button, 'padding-top'));
+  });
+
+  it('lets a long action label wrap inside its card', () => {
+    draw({ variant: 'detailed', items: [{ ...placed, action: { label: 'Acompanhar o encaminhamento', onClick: vi.fn() } }] });
+    expect(screen.getByRole('button', { name: 'Acompanhar o encaminhamento' })).toHaveStyle({ flexShrink: '1' });
   });
 
   it('rings the toggle and the action for a keyboard, and not for a finger', () => {

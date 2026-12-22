@@ -27,7 +27,7 @@ export function TimelineSection(): React.JSX.Element {
       icon: <Icon name="CheckCircle" />,
       color: '#2e7d32',
       metadata: { Pedido: '#12345', 'Forma de pagamento': 'Cartão de crédito em três parcelas' },
-      action: { label: 'Ver pedido', onClick: () => setSaid('Ação: pedido') },
+      action: { label: 'Acompanhar o encaminhamento do comprovante', onClick: () => setSaid('Ação: pedido') },
     },
     { id: 'packed', title: 'Pedido separado e conferido', description: 'Tudo na caixa', timestamp: '17 set 2026, 11:05' },
     { id: 'sent', title: 'Saiu para entrega', timestamp: '17 set 2026, 14:00' },

@@ -101,6 +101,7 @@ export const chipStyle = (theme: UiTheme, scale: Scale): ViewStyle => ({
   maxWidth: '100%',
   justifyContent: 'center',
   paddingHorizontal: M.mui.chip.paddingHorizontal,
+  paddingVertical: M.mui.chip.paddingVertical,
   borderRadius: M.mui.chip.radius,
   borderWidth: 1,
   borderColor: alpha(theme.palette.primary.main, M.chip.borderAlpha),
@@ -122,11 +123,11 @@ export const buttonStyle = (theme: UiTheme, pressed: boolean): ViewStyle => ({
   boxShadow: ELEVATION_SHADOWS[pressed ? 8 : 2],
 });
 
-/** The room round the button that makes a finger's 44 px of its 31. */
+/** The room round the button that makes a finger's 44 px of its 31. A long label wraps, as a web button's does. */
 export const BUTTON_REACH: ViewStyle = (() => {
   const { lineHeight, paddingVertical } = M.mui.button;
   const missing = (M.mui.touchTarget - lineHeight - 2 * paddingVertical) / 2;
-  return { paddingVertical: missing, marginVertical: -missing };
+  return { paddingVertical: missing, marginVertical: -missing, flexShrink: 1 };
 })();
 
 export const buttonTextStyle = (theme: UiTheme): TextStyle => ({
