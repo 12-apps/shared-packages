@@ -143,6 +143,14 @@ export interface ButtonBaseProps {
    */
   inline?: boolean;
 
+  /**
+   * Where the icon and the label sit in a button wider than they are:
+   * `center` (the default) or `start`, for options read as a list. They move
+   * together, a label on several lines aligns every line the same way, and the
+   * place holds while loading.
+   */
+  labelAlign?: 'start' | 'center';
+
   children?: React.ReactNode;
 
   /**
