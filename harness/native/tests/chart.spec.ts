@@ -77,21 +77,17 @@ test.describe('the charts of the native build', () => {
   test('no frame shows an axis that then moves', async ({ page }) => {
     await page.addInitScript(() => {
       const seen = new Set<string>();
-      Object.assign(window, { chartFrames: seen });
-      const look = (): void => {
+      Object.assign(window, { chartDrawings: seen });
+      new MutationObserver(() => {
         const plot = document.querySelector('[data-testid="chart-line-plot"]');
-        if (plot && getComputedStyle(plot).opacity !== '0') seen.add([...plot.querySelectorAll('path')].map((path) => path.getAttribute('d')).join(' '));
-        requestAnimationFrame(look);
-      };
-      requestAnimationFrame(look);
+        if (plot && getComputedStyle(plot).opacity !== '0') seen.add(Array.from(plot.querySelectorAll('path'), (mark) => mark.getAttribute('d')).join(' '));
+      }).observe(document, { subtree: true, childList: true, attributes: true });
     });
     await openGallery(page);
-    await expect(page.getByTestId('chart-line-plot')).toHaveCSS('opacity', '1');
-    const drawings = await page.evaluate(async () => {
-      for (let frame = 0; frame < 30; frame += 1) await new Promise(requestAnimationFrame);
-      return (window as unknown as { chartFrames: Set<string> }).chartFrames.size;
-    });
-    expect(drawings).toBe(1);
+    const start = async (): Promise<number> => numbers((await curveOf(page, 'chart-line', SALES)) ?? '')[0] ?? NaN;
+    // The last drawing is the one that starts where the measured labels end.
+    await expect.poll(async () => (await start()) - (await placeOf(page, 'chart-line', '10000'))(WEB.left)).toBeCloseTo(0, 1);
+    expect(await page.evaluate(() => (window as unknown as { chartDrawings: Set<string> }).chartDrawings.size)).toBe(1);
   });
 
   test('bars stand where the web puts them, alone and stacked', async ({ page }) => {
