@@ -118,10 +118,13 @@ The route copy (`MarketplaceServerCopy`) and each adapter's copy
 required config; pt-BR and en-US packs ship beside each. The 99Food adapter
 needs nothing else: its API host and its portal are built in. So a host that
 registered it only when their URLs were set must keep another gate: 99Food's
-order calls do not work yet (README, "99Food"). The Rappi adapter requires its
-`apiBaseUrl` and `tokenUrl` per environment (on Rappi's country domains), its
-`portalUrl` and its `amountUnit` (how Rappi states money for the host's
-country); see the README's Rappi section for what is still ESTIMATED.
+order read and order calls do not work yet (README, "99Food"). A 99Food
+connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
+and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
+adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
+country domains), its `portalUrl` and its `amountUnit` (how Rappi states money
+for the host's country); see the README's Rappi section for what is still
+ESTIMATED.
 
 ## 4. What the origin host changes when it adopts this package
 
@@ -227,7 +230,10 @@ so the mapping dies with the category, and may delete its rows with a NULL
 `host_category_id` (keyed by name before it) so they are found again. An item in no
 category (`hostCategoryId: null`) stays keyed by name through a PARTIAL unique index
 (`marketplace_catalogue_categories_unkeyed_name_key`, `WHERE host_category_id IS NULL`),
-SQL-only like the other partial indexes. A host that states no id is unchanged.
+SQL-only like the other partial indexes. A host that states no id keeps the name key,
+once it has applied this migration and regenerated its Prisma client: the engine writes
+`hostCategoryId` on every row, and a client without the column refuses it ("Unknown
+argument `hostCategoryId`").
 
 The migrations are replay-safe. `20261112120000_marketplace_cancellation_failure`
 (1.1) adds `marketplace_acceptances.cancellation_failure_reason` (REFUSED or

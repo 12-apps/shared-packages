@@ -56,6 +56,7 @@ import { Text } from '@procurement/ui';
 | `lineHeight`    | `number`                                                                      | -           | The line height as a ratio of the size (`1.05`); replaces the step's own. Native multiplies it out |
 | `truncate`      | `boolean`                                                                     | `false`     | One line, cut with an ellipsis where the box ends (a flex child also needs `minWidth={0}` on its box); native: `numberOfLines={1}`, tail ellipsis |
 | `lines`         | `number`                                                                      | -           | At most this many lines, the last cut with an ellipsis. Web: a line clamp (`-webkit-line-clamp`, a block of its own); native: `numberOfLines`, tail ellipsis. A whole number from 1, or nothing is clamped; `truncate` wins |
+| `balance`       | `boolean`                                                                     | `false`     | Even out the lines of a wrapping text, so no lone word ends it. Web: `text-wrap: balance` on a block of its own (a browser balances only a block container, so the default `<span>` and `as="span"` become one); `noWrap` and `truncate` win (one line). Native: a no-op, React Native has no equivalent |
 | `children`      | `React.ReactNode`                                                             | -           | Text content                            |
 
 ## Colors
@@ -137,6 +138,16 @@ Monospace text with background styling for inline code snippets.
 `text-align`, and the Text becomes a block, since alignment needs a line box of
 its own; on native it is the style's `textAlign`, with `start`/`end` as React
 Native's `left`/`right`.
+
+### Balanced Wrapping
+
+```tsx
+// A question that must not end on a lone word. `as="p"` or the default span: both become a block.
+<Text balance>Desconectar a impressora do balcão número 1?</Text>
+```
+
+A browser balances only short blocks (Chromium stops at 6 lines); past that the
+text wraps as usual. On native the prop is accepted and changes nothing.
 
 ### Inline Code
 

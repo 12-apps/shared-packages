@@ -1,6 +1,8 @@
 import type { Preview } from '@storybook/react-native-web-vite';
 import React from 'react';
 
+import type { NavigationBinding } from '../src/components/navigation/Link/Link.base';
+import { NavigationProvider } from '../src/components/navigation/Link/navigation-context';
 import { UiProvider } from '../src/provider/UiProvider.native';
 import { createUiTheme } from '../src/tokens/theme';
 
@@ -12,6 +14,14 @@ import { createUiTheme } from '../src/tokens/theme';
  */
 const light = createUiTheme({ mode: 'light' });
 const dark = createUiTheme({ mode: 'dark' });
+
+const STILL_LOCATION = { pathname: '/', search: '', hash: '' };
+/** A router that goes nowhere: a crumb or a link with an address needs one bound, and no story moves. */
+const stillRouter: NavigationBinding = {
+  useNavigate: () => () => undefined,
+  useLocation: () => STILL_LOCATION,
+  useParams: () => ({}),
+};
 
 const preview: Preview = {
   parameters: {
@@ -25,7 +35,9 @@ const preview: Preview = {
   decorators: [
     (Story, context) => (
       <UiProvider theme={context.globals.theme === 'dark' ? dark : light}>
-        <Story />
+        <NavigationProvider binding={stillRouter}>
+          <Story />
+        </NavigationProvider>
       </UiProvider>
     ),
   ],

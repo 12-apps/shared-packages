@@ -25,6 +25,9 @@ for (const mode of ['light', 'dark'] as const) {
       // The breakpoint hooks read the window.
       await expect(page.getByTestId('pieces-down-sm')).toHaveText(width < 600 ? 'down sm: yes' : 'down sm: no');
       await expect(page.getByTestId('pieces-up-md')).toHaveText(width >= 900 ? 'up md: yes' : 'up md: no');
+      // The native build always answers touch, whatever renders it; `balance` is a no-op there.
+      await expect(page.getByTestId('pieces-coarse')).toHaveText('coarse pointer: yes');
+      await expect(page.getByTestId('pieces-balanced')).toBeVisible();
 
       // Columns: stacked on the phone, side by side 3:2 once its own box is 760 wide.
       const columns = await rect(page, 'pieces-columns');
@@ -98,8 +101,8 @@ for (const mode of ['light', 'dark'] as const) {
       const lines = await code.evaluate((el) => Math.round(el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)));
       expect(lines).toBe(1);
 
-      // Every device glyph drew a path.
-      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined']) {
+      // Every device glyph drew a path, and so did the one imported from `icons/glyphs/`.
+      for (const name of ['TvOutlined', 'ScaleOutlined', 'PrintOutlined', 'CreditScoreOutlined', 'LocalAtmOutlined', 'DeliveryDiningOutlined', 'LocalDiningOutlined', 'LockOutlined', 'LockOpenOutlined']) {
         expect(await page.getByTestId(`pieces-glyph-${name}`).locator('path').count()).toBeGreaterThan(0);
       }
 
