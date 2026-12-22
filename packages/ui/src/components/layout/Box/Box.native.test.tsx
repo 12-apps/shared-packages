@@ -263,6 +263,47 @@ describe('Box (native), scroll', () => {
     expect(scroller.style.borderTopRightRadius).toBe('');
   });
 
+  it('gives four different corners each their own', () => {
+    const style = { borderTopLeftRadius: 4, borderTopRightRadius: 8, borderBottomLeftRadius: 12, borderBottomRightRadius: 16 };
+    const { scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(scroller).toHaveStyle({
+      borderTopLeftRadius: '4px',
+      borderTopRightRadius: '8px',
+      borderBottomLeftRadius: '12px',
+      borderBottomRightRadius: '16px',
+    });
+  });
+
+  it.each([
+    ['borderTopStartRadius', 'borderTopLeftRadius'],
+    ['borderStartStartRadius', 'borderTopLeftRadius'],
+    ['borderTopEndRadius', 'borderTopRightRadius'],
+    ['borderStartEndRadius', 'borderTopRightRadius'],
+    ['borderBottomStartRadius', 'borderBottomLeftRadius'],
+    ['borderEndStartRadius', 'borderBottomLeftRadius'],
+    ['borderBottomEndRadius', 'borderBottomRightRadius'],
+    ['borderEndEndRadius', 'borderBottomRightRadius'],
+  ] as const)('reads the logical %s as %s, over the radius of all four', (logical, physical) => {
+    const { scroller } = draw(<Box scroll radius={24} style={{ [logical]: 6 }} dataTestId="s" />);
+    expect(scroller.style[physical]).toBe('6px');
+  });
+
+  it('takes a side\'s own border width, a 0 included, over the width of all four', () => {
+    const style = { borderWidth: 4, borderTopWidth: 0, borderLeftWidth: 0 };
+    const { scroller } = draw(<Box scroll radius={24} style={style} dataTestId="s" />);
+    expect(scroller).toHaveStyle({
+      borderTopLeftRadius: '24px',
+      // One side of the corner with no border: the lesser width, the inline one here, is what is taken off.
+      borderBottomLeftRadius: '24px',
+      borderBottomRightRadius: '20px',
+    });
+  });
+
+  it('keeps the box\'s own corner for a multiple', () => {
+    const { box } = draw(<Box scroll radius="1.5x" dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: `${theme.radius.md * 1.5}px` });
+  });
+
   it.each([
     ['with no radius', <Box key="none" scroll bordered dataTestId="s" />],
     ['with a radius of 0', <Box key="zero" scroll radius={0} dataTestId="s" />],
@@ -325,6 +366,11 @@ describe('Box (native), scroll', () => {
     expect(box).toHaveStyle({ marginTop: '2px' });
     expect(box.style.paddingLeft).toBe('');
     expect(box.style.paddingTop).toBe('');
+  });
+
+  it('lets a style\'s padding win over the p prop around the content', () => {
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingTop: 1 }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
   });
 
   it('keeps the heading role of its component on the box', () => {
