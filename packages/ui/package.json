@@ -700,6 +700,14 @@
       "types": "./dist/types/components/layout/SettingCard/index.d.ts",
       "default": "./dist/layout/SettingCard.js"
     },
+    "./layout/TargetCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/TargetCard/index.native.d.ts",
+        "default": "./dist/native/layout/TargetCard.js"
+      },
+      "types": "./dist/types/components/layout/TargetCard/index.d.ts",
+      "default": "./dist/layout/TargetCard.js"
+    },
     "./layout/SettingsLayout": {
       "types": "./dist/types/components/layout/SettingsLayout/index.d.ts",
       "default": "./dist/layout/SettingsLayout.js"
