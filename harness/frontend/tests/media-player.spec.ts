@@ -319,6 +319,27 @@ test('YouTube with the API script blocked calls onFail("offline") once within th
   await expect(page.getByTestId('mp-poster')).toHaveCSS('visibility', 'visible');
 });
 
+test('YouTube recovers on the next attempt when only the second script of the API failed', async ({ page }) => {
+  // YouTube's own loader: it marks YT.loading and adds the second file once, as the real iframe_api does.
+  const widget = 'https://www.youtube.com/s/player/harness/www-widgetapi.js';
+  const loader = `var YT = window.YT || { loading: 0 }; window.YT = YT;
+    if (!YT.loading) { YT.loading = 1; var s = document.createElement('script'); s.id = 'www-widgetapi-script'; s.src = '${widget}'; document.head.appendChild(s); }`;
+  let widgetRequests = 0;
+  await stubYouTube(page);
+  await page.route('https://www.youtube.com/iframe_api', (route) => route.fulfill({ contentType: 'text/javascript', body: loader }));
+  await page.route(widget, (route) => {
+    widgetRequests += 1;
+    return widgetRequests === 1 ? route.abort() : route.fulfill({ contentType: 'text/javascript', body: API_STUB });
+  });
+  await open(page, 'shape=wide&slot=land&state=yt-play');
+  await expect(page.getByTestId('mp-reason')).toHaveText('reason: offline');
+  await page.getByTestId('mp-toggle').click();
+  await page.getByTestId('mp-toggle').click();
+  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+  expect(widgetRequests).toBe(2);
+  await expect(page.getByTestId('mp-fails')).toHaveText('fails: 1');
+});
+
 test('YouTube whose player never becomes ready fails as offline, and one that freezes as a stall', async ({ page }) => {
   await stubYouTube(page);
   await open(page, 'shape=wide&slot=land&state=yt-silent');

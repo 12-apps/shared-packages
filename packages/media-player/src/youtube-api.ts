@@ -66,7 +66,8 @@ function existingScript(): HTMLScriptElement | null {
   return document.querySelector<HTMLScriptElement>('script[src^="https://www.youtube.com/iframe_api"]');
 }
 
-const WIDGET_SELECTOR = 'script#www-widgetapi-script';
+const WIDGET_ID = 'www-widgetapi-script';
+const WIDGET_SELECTOR = `script#${WIDGET_ID}`;
 
 /**
  * Forgets a load that died half way, so the next attempt really asks again.
@@ -87,8 +88,6 @@ function request(): Promise<YouTubeApi> {
   return new Promise<YouTubeApi>((resolve, reject) => {
     const previous = win().onYouTubeIframeAPIReady;
     let settled = false;
-    let script: HTMLScriptElement | null = existingScript();
-    const watched = new WeakSet<Element>();
     // The API calls this when it is ready. The host's own callback, if any, still runs first.
     const ours = (): void => {
       try {
@@ -97,18 +96,17 @@ function request(): Promise<YouTubeApi> {
         succeed();
       }
     };
-    // The second file is added by YouTube's own loader: its failure ends the wait too.
-    const watch = (tag: Element | null): void => {
-      if (tag === null || watched.has(tag)) return;
-      watched.add(tag);
-      tag.addEventListener('error', fail);
-    };
-    const checker = setInterval(() => {
-      succeed();
-      watch(document.querySelector(WIDGET_SELECTOR));
-    }, CHECK_MS);
+    const checker = setInterval(() => succeed(), CHECK_MS);
     const deadline = setTimeout(() => fail(), LOAD_TIMEOUT_MS);
+    // A script's `error` does not bubble: a capture listener on the document hears the loader's second file
+    // (added by YouTube's own code, so there is no tag to listen on) and a host's own tag, however fast they fail.
+    const onScriptError = (event: Event): void => {
+      const tag = event.target;
+      if (tag instanceof HTMLScriptElement && (tag.id === WIDGET_ID || tag.src.startsWith(API_URL))) fail();
+    };
+    document.addEventListener('error', onScriptError, true);
     function settle(): void {
+      document.removeEventListener('error', onScriptError, true);
       settled = true;
       clearInterval(checker);
       clearTimeout(deadline);
@@ -133,13 +131,10 @@ function request(): Promise<YouTubeApi> {
       reject(new Error('The YouTube IFrame API did not load'));
     }
     win().onYouTubeIframeAPIReady = ours;
-    if (script !== null) {
-      watch(script);
-    } else {
-      script = document.createElement('script');
+    if (existingScript() === null) {
+      const script = document.createElement('script');
       script.async = true;
       script.src = API_URL;
-      watch(script);
       document.head.appendChild(script);
     }
   });

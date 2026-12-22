@@ -156,6 +156,16 @@ describe('a load that dies half way', () => {
     await expect(retry).resolves.toHaveProperty('Player', FakePlayer);
   });
 
+  it('hears the second file fail at once, before any polling', async () => {
+    const { loadYouTubeApi } = await freshLoader();
+    const first = loadYouTubeApi().catch((error: unknown) => error);
+    runIframeApi();
+    widgetTags()[0]?.dispatchEvent(new Event('error'));
+    await expect(first).resolves.toBeInstanceOf(Error);
+    expect(loadingFlag()).toBe(0);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('gives the same recovery when the second file never answers', async () => {
     const { loadYouTubeApi } = await freshLoader();
     const first = loadYouTubeApi().catch((error: unknown) => error);
