@@ -910,6 +910,14 @@ Device capabilities a screen draws, with one implementation per platform.
 **Location**: `src/components/media/QrCamera`
 **Docs**: `src/components/media/QrCamera/QrCamera.md`
 
+### VideoEmbed
+**Purpose**: A provider's own player (YouTube) in a 16:9 box, with sound, controls and captions (web AND React Native)
+**Use Cases**: A how-to or product video a person chose to watch, instead of an `<iframe>` in the screen. A muted, looping display nobody touches is `@12-apps/media-player`
+**Features**: `videoId`, `title`, `autoPlay`, `captionLanguage`; `onReady`; `onError(reason)` with `offline`/`invalid`/`unavailable`/`embed-blocked`/`error`. The privacy-enhanced address only, asked for only once mounted. Native: `react-native-webview` (optional peer)
+**Native**: yes
+**Location**: `src/components/media/VideoEmbed`
+**Docs**: `src/components/media/VideoEmbed/VideoEmbed.md`
+
 ---
 
 ## Navigation Components
@@ -1232,6 +1240,7 @@ const CustomCard = ({ children, ...props }) => (
 | Load more items | InfiniteScroll | Pagination |
 | File upload | UploadButton | Input (type="file") |
 | Scan a QR or a barcode with the camera | QrCamera | — |
+| Play a YouTube video on the page | VideoEmbed | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
 | Async data states | AsyncStateContainer | LoadingState, ErrorState, EmptyState |
 | Settings screen | SettingCard, SettingToggle in a SettingGrid | SettingGroup (one subject, main switch) |
