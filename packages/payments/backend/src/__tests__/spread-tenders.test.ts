@@ -158,6 +158,7 @@ describe('spreadTenders: with two faults, the first check in the documented orde
     ['a bad bill, before a bad tender', billsOf(-1), [pay('CASH', -1)], 'INVALID_BILL_AMOUNT'],
     ['a bad tender, before a tender of zero', billsOf(100), [pay('CASH', 0), pay('PIX', -1)], 'INVALID_TENDER_AMOUNT'],
     ['a tender of zero, before a short payment', billsOf(100), [pay('CASH', 0)], 'ZERO_TENDER'],
+    ['a tender of zero, before a payment above', billsOf(100), [pay('CASH', 200), pay('PIX', 0)], 'ZERO_TENDER'],
   ])('%s', (_, bills, tenders, refusal) => {
     expect(spreadTenders(bills, tenders)).toEqual({ ok: false, refusal });
   });
