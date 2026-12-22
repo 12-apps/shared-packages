@@ -50,6 +50,22 @@ describe('processVideo', () => {
     expect((logged.mock.calls[0]?.[1] as { error: Error }).error.message).toBe('moov atom not found');
   });
 
+  it('carries the cause the transcoder explained to the record and the host, and still logs the detail', async () => {
+    const transcoder = createFakeTranscoder({
+      ok: false,
+      reason: 'conversion_failed',
+      detail: 'Picture size 7680x4320 exceeds specified max pixel count',
+      cause: 'resolution_too_high',
+    });
+    const { api, records, onSettled, logged } = harness({ transcoder });
+    const videoKey = await uploaded(api);
+    await api.processVideo(videoKey);
+    const state = { status: 'failed', reason: 'conversion_failed', cause: 'resolution_too_high' };
+    expect((await records.get(videoKey))?.state).toEqual(state);
+    expect(onSettled.mock.calls).toEqual([[videoKey, state]]);
+    expect((logged.mock.calls[0]?.[1] as { error: Error }).error.message).toContain('7680x4320');
+  });
+
   it('fails a video whose original is gone, or whose result cannot be stored', async () => {
     const gone = harness();
     const goneKey = await uploaded(gone.api);

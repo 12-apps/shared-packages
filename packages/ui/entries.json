@@ -114,6 +114,7 @@
   "form/Textarea": "src/components/form/Textarea/index.ts",
   "form/Toggle": "src/components/form/Toggle/index.ts",
   "form/ToggleGroup": "src/components/form/ToggleGroup/index.ts",
+  "form/FilePicker": "src/components/form/FilePicker/index.ts",
   "form/UploadButton": "src/components/form/UploadButton/index.ts",
   "layout/Accordion": "src/components/layout/Accordion/index.ts",
   "layout/Box": "src/components/layout/Box/index.ts",

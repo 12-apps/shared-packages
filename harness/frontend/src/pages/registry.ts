@@ -7,6 +7,7 @@ import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
 import { McpAiConnectPage } from './mcp-ai-connect';
 import { MediaPlayerPage } from './media-player';
+import { VideoUploadPage } from './video-upload';
 import { AUTH_PAGES, AUTH_SETTINGS_PAGE } from './auth-pages';
 import { EmailPreviewsPage } from './email-previews';
 import { EntitlementsPlanPage } from './entitlements-plan';
@@ -189,6 +190,15 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/media-player',
     group: 'storefront',
     Component: MediaPlayerPage,
+  },
+  // @12-apps/video-upload/react: the tile that sends a video and follows its
+  // conversion, and the piece that says why one was refused.
+  {
+    slug: 'video-upload',
+    title: 'Video upload',
+    pkg: '@12-apps/video-upload',
+    group: 'storefront',
+    Component: VideoUploadPage,
   },
   {
     slug: 'ui-qr-camera',
