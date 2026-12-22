@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Platform, Text, type ViewProps } from 'react-native';
+import { AccessibilityInfo, Platform, Text, type PressableProps, type View, type ViewProps } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TimelineItem } from './Timeline.base';
@@ -14,18 +14,23 @@ import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 /** The reader's text size, which a browser does not have. */
 const fontScaleOf = vi.hoisted(() => vi.fn(() => 1));
 
-/** What each heading block told a device's reader to do: react-native-web drops it. */
-const activations = vi.hoisted((): Array<() => void> => []);
-const activate = (index: number): void => activations[index]?.();
+/** The heading blocks and the pressable cards, as given: react-native-web drops what only a device's reader hears. */
+const readerBlocks = vi.hoisted((): ViewProps[] => []);
+const pressedCards = vi.hoisted((): PressableProps[] => []);
+const activate = (index: number): void => (readerBlocks[index]?.onAccessibilityAction as (() => void) | undefined)?.();
 
 vi.mock('react-native', async (importOriginal) => {
   const native = await importOriginal<typeof import('react-native')>();
   const { createElement, forwardRef } = await import('react');
   const View = forwardRef<HTMLElement, ViewProps>(function View(props, ref) {
-    if (props.onAccessibilityAction) activations.push(props.onAccessibilityAction as unknown as () => void);
+    if (props.onAccessibilityAction) readerBlocks.push(props);
     return createElement(native.View, { ...props, ref } as object);
   });
-  return { ...native, View, useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: fontScaleOf() }) };
+  const Pressable = forwardRef<View, PressableProps>(function Pressable(props, ref) {
+    if (props.testID === 'timeline-card') pressedCards.push(props);
+    return createElement(native.Pressable, { ...props, ref });
+  });
+  return { ...native, View, Pressable, useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: fontScaleOf() }) };
 });
 
 const readAt = (fontScale: number): void => void fontScaleOf.mockReturnValue(fontScale);
@@ -64,7 +69,8 @@ const shown = (words: string): boolean => {
 const px = (node: Element | null | undefined, property: string): number => parseFloat(getComputedStyle(node as Element).getPropertyValue(property));
 
 beforeEach(() => {
-  activations.length = 0;
+  readerBlocks.length = 0;
+  pressedCards.length = 0;
   fontScaleOf.mockReturnValue(1);
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
 });
@@ -337,11 +343,17 @@ describe('the card of a timeline entry (native)', () => {
   it('gives a device reader the press on the heading block, only where a card has one', () => {
     draw({ onItemClick: vi.fn() });
     expect(screen.queryAllByRole('button', { name: /Pedido/ })).toHaveLength(0);
+    // The card itself is no stop, for a keyboard or for a reader: either one would hide the controls inside it.
+    expect(cards().map((card) => card.getAttribute('tabindex'))).toEqual(['-1', '-1', '-1']);
+    expect(pressedCards.map(({ accessible }) => accessible)).toEqual([false, false, false]);
     cleanup();
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     const onItemClick = vi.fn();
     draw({ onItemClick });
     expect(screen.getAllByRole('button', { name: /Pedido/ })).toHaveLength(3);
+    expect(readerBlocks.map(({ accessible, accessibilityActions }) => [accessible, accessibilityActions])).toEqual(
+      entries.map(() => [true, [{ name: 'activate' }]]),
+    );
     activate(1);
     expect(onItemClick.mock.calls).toEqual([[packed]]);
     cleanup();

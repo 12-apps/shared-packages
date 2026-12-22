@@ -330,6 +330,14 @@ describe('the explanation of a bar (native)', () => {
     expect([grow(bubble.previousElementSibling), grow(bubble.nextElementSibling)]).toEqual([0.75, 0.25]);
   });
 
+  it.each(['waterfall', 'stacked'] as const)('%s lets a press through it, and does not read out twice what the bar says', (variant) => {
+    draw({ variant });
+    fireEvent.click(segment('ssl'));
+    const layer = screen.getByTestId('timing-tooltip').parentElement?.parentElement;
+    expect(layer).toHaveAttribute('aria-hidden', 'true');
+    expect(layer).toHaveStyle({ pointerEvents: 'none' });
+  });
+
   it('leaves the bars plain when the caller turns explanations off', () => {
     draw({ showTooltips: false });
     expect(segments()).toHaveLength(5);
