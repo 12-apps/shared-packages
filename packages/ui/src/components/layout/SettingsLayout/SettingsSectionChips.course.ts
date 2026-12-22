@@ -6,6 +6,8 @@ export interface StripMeasure {
   readonly widths: readonly (number | undefined)[];
   readonly index: number;
   readonly strip: number;
+  /** The width of everything in the strip; `undefined` until it has been laid out. */
+  readonly content: number | undefined;
   readonly gap: number;
   readonly start: number;
   readonly end: number;
@@ -17,10 +19,13 @@ export interface StripMeasure {
  *
  * Added up from the widths rather than read from the chip's own `x`:
  * react-native-web reports a layout only when a SIZE changes, so the `x` of a
- * chip pushed along by a wider one before it would be stale.
+ * chip pushed along by a wider one before it would be stale. Those widths come
+ * rounded to whole pixels, so over a long list their sum can end several pixels
+ * past the real end. The content's own width is rounded once, and an aim the
+ * strip cannot reach would look like a stop short of it.
  */
-export function centredOffset({ widths, index, strip, gap, start, end }: StripMeasure): number | undefined {
-  if (index < 0 || strip <= 0) return undefined;
+export function centredOffset({ widths, index, strip, content, gap, start, end }: StripMeasure): number | undefined {
+  if (index < 0 || strip <= 0 || content === undefined) return undefined;
   let edge = start;
   let centre = 0;
   for (const [at, width] of widths.entries()) {
@@ -29,7 +34,8 @@ export function centredOffset({ widths, index, strip, gap, start, end }: StripMe
     if (at === index) centre = edge + width / 2;
     edge += width;
   }
-  return Math.max(0, Math.min(centre - strip / 2, edge + end - strip));
+  // The sum still counts: a shorter list is known here before its content is laid out.
+  return Math.max(0, Math.min(centre - strip / 2, Math.min(edge + end, content) - strip));
 }
 
 /** One reported scroll position, and the furthest the strip could scroll then. */
@@ -121,7 +127,7 @@ export class StripCourse {
     const { glide } = this;
     const { offset, furthest } = this.at;
     this.glide = undefined;
-    // Widths come rounded to whole pixels, so their sum can aim past the real end.
+    // The strip stops at a nearer end that came up on its way.
     const end = glide?.end ?? furthest;
     if (glide?.aim !== undefined && !landed(offset, Math.max(0, Math.min(glide.aim, end)))) this.taken = true;
     return glide?.touched === true;

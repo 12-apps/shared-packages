@@ -66,6 +66,7 @@ export function useCentredChip({ idsKey, activeItemId, spacing }: CentredChipOpt
   const ref = React.useRef<ScrollView>(null);
   const widths = React.useRef(new Map<string, number>());
   const strip = React.useRef(0);
+  const content = React.useRef<number>(undefined);
   const [course] = React.useState(() => new StripCourse());
   const reduced = useReducedMotionRef();
   const { gap, start, end } = spacing;
@@ -85,6 +86,7 @@ export function useCentredChip({ idsKey, activeItemId, spacing }: CentredChipOpt
       widths: ids.map((id) => widths.current.get(id)),
       index: ids.indexOf(activeItemId),
       strip: strip.current,
+      content: content.current,
       gap,
       start,
       end,
@@ -119,6 +121,10 @@ export function useCentredChip({ idsKey, activeItemId, spacing }: CentredChipOpt
     scrollEventThrottle: REPORT_EVERY_MS,
     onLayout: (event: LayoutChangeEvent) => {
       strip.current = event.nativeEvent.layout.width;
+      centre();
+    },
+    onContentSizeChange: (width: number) => {
+      content.current = width;
       centre();
     },
     onScroll,

@@ -1,8 +1,8 @@
 /**
  * Where the native strip scrolls, and when it leaves the scroll to the visitor.
- * jsdom lays nothing out, so each chip's and the strip's width is reported
- * through the `onLayout` they were given, and a scroll through the DOM event
- * react-native-web listens to.
+ * jsdom lays nothing out, so each chip's, the strip's and its content's width is
+ * reported through the handler they were given, and a scroll through the DOM
+ * event react-native-web listens to.
  */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
@@ -16,6 +16,7 @@ import { createUiTheme } from '../../../tokens/theme';
 
 type Recorded = Record<string, unknown> & {
   onLayout: (event: { nativeEvent: { layout: { width: number } } }) => void;
+  onContentSizeChange: (width: number, height: number) => void;
   onScrollBeginDrag: () => void;
   onScroll: (event: unknown) => void;
   onMomentumScrollEnd: (event: unknown) => void;
@@ -41,8 +42,21 @@ const FURTHEST = CONTENT_WIDTH - STRIP_WIDTH;
 
 const scroll = vi.fn();
 const node = (): HTMLElement => screen.getByTestId('s-chips');
-const layout = (id: string, width: number): void =>
+/** The chips as last laid out, and the content's own width, which their rounded widths need not add up to. */
+const chips = new Map<string, number>();
+let content = 0;
+const contentIs = (width: number): void => {
+  content = width;
+  act(() => recorded.get('s-chips')!.onContentSizeChange(width, 44));
+};
+/** Lays out the strip, or a chip and then, once there is one, the content that grew or shrank with it. */
+const layout = (id: string, width: number): void => {
   act(() => recorded.get(id)!.onLayout({ nativeEvent: { layout: { width } } }));
+  if (id === 's-chips') return;
+  const before = chips.get(id) ?? -6;
+  chips.set(id, width);
+  if (content > 0) contentIs(content + width - before);
+};
 
 /** Where the browser has the strip, and its sizes, before it reports them. */
 const placed = (left: number, content = CONTENT_WIDTH, strip = STRIP_WIDTH): void => {
@@ -95,14 +109,15 @@ const strip = (activeItemId: string, ids: string[] = IDS, spacingUnit?: number) 
   </UiProvider>
 );
 
-/** The strip mounted, the motion setting answered, and everything laid out. */
-async function mount(activeItemId: string) {
+/** The strip mounted, the motion setting answered, and everything laid out; the chips are `short` px less than their rounded widths add up to. */
+async function mount(activeItemId: string, short = 0) {
   const view = render(strip(activeItemId));
   await act(async () => {
     await Promise.resolve();
   });
   layout('s-chips', STRIP_WIDTH);
   for (const id of IDS) layout(`s-chip-${id}`, CHIP_WIDTH);
+  contentIs(CONTENT_WIDTH - short);
   return view;
 }
 
@@ -112,6 +127,8 @@ const removed = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers();
   recorded.clear();
+  chips.clear();
+  content = 0;
   scroll.mockClear();
   removed.mockClear();
   Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scroll });
@@ -168,6 +185,7 @@ describe('SettingsSectionChips scroll (native)', () => {
     render(strip('c'));
     layout('s-chips', STRIP_WIDTH);
     for (const id of IDS) layout(`s-chip-${id}`, CHIP_WIDTH);
+    contentIs(CONTENT_WIDTH);
     expect(behaviors()).toEqual(['auto']);
   });
 
@@ -371,36 +389,78 @@ describe('SettingsSectionChips scroll (native)', () => {
     expect(targets()).toEqual([164, 204, 214]);
   });
 
-  describe('when rounded widths add up past the real end', () => {
-    /** The chips are 2px narrower than their rounded widths say, so the strip stops 2px short of its aim. */
-    const NARROWER = CONTENT_WIDTH - 2;
-
+  describe('when the strip stops a pixel before its end as laid out', () => {
     it('has arrived there, so a scroll back is the visitor’s', async () => {
       await mount('e');
-      scrolledTo(FURTHEST - 2, NARROWER);
+      scrolledTo(FURTHEST - 1);
       settled();
-      scrolledTo(FURTHEST - 120, NARROWER);
+      scrolledTo(FURTHEST - 120);
       layout('s-chips', STRIP_WIDTH - 20);
       expect(targets()).toEqual([FURTHEST]);
     });
 
     it('still centres again for a new width', async () => {
       await mount('e');
-      scrolledTo(FURTHEST - 2, NARROWER);
+      scrolledTo(FURTHEST - 1);
       settled();
       layout('s-chips', STRIP_WIDTH - 20);
       expect(targets()).toEqual([FURTHEST, FURTHEST + 20]);
     });
+  });
 
-    it('is not held up by a key when that new width moves nothing', async () => {
-      await mount('e');
-      scrolledTo(FURTHEST - 2, NARROWER);
-      settled();
-      layout('s-chip-a', CHIP_WIDTH + 1);
+  it('is not held up by a key when a new section moves nothing', async () => {
+    const { rerender } = await mount('a');
+    layout('s-chips', 360);
+    rerender(strip('d'));
+    scrolledTo(172, CONTENT_WIDTH, 360);
+    settled();
+    rerender(strip('e'));
+    key('Shift');
+    layout('s-chips', 340);
+    settled();
+    expect(targets()).toEqual([172, 172, 192]);
+  });
+
+  it('knows a shorter list’s end before its content is laid out', async () => {
+    const { rerender } = await mount('b');
+    scrolledTo(58);
+    settled();
+    rerender(strip('c', ['a', 'b', 'c']));
+    expect(targets()).toEqual([58, 120]);
+  });
+
+  describe.each([2, 5])('when the strip ends %i px before its rounded widths say', (short) => {
+    const real = CONTENT_WIDTH - short;
+
+    /** The last chip, and one whose place is the end only because the strip is wide. */
+    it.each<[string, number, string, () => void]>([
+      ['e', STRIP_WIDTH, 'a narrower strip', () => layout('s-chips', STRIP_WIDTH - 15)],
+      ['d', 340, 'a narrower strip', () => layout('s-chips', 325)],
+      ['e', STRIP_WIDTH, 'a longer label before it', () => layout('s-chip-a', CHIP_WIDTH + 15)],
+      ['d', 340, 'a longer label before it', () => layout('s-chip-a', CHIP_WIDTH + 15)],
+    ])('goes on to the new end for %s in %i px after a key and %s', async (open, width, _, change) => {
+      const { rerender } = await mount('a', short);
+      layout('s-chips', width);
+      rerender(strip(open));
+      for (const left of [60, 120]) scrolledTo(left, real, width);
       key('Shift');
-      layout('s-chips', STRIP_WIDTH - 20);
+      change();
+      for (const left of [150, real - width]) scrolledTo(left, real + 15, width);
       settled();
-      expect(targets()).toEqual([FURTHEST, FURTHEST + 1, FURTHEST + 21]);
+      expect(targets()).toEqual([real - width, real - width + 15]);
+    });
+
+    it.each([true, false])('goes back to the open chip when a strip only partly wider narrows again after a key (scroll reported first: %s)', async (first) => {
+      await mount('d', short);
+      for (const left of [90, 180, 270]) scrolledTo(left, real);
+      if (!first) layout('s-chips', 340);
+      scrolledTo(real - 340, real, 340);
+      if (first) layout('s-chips', 340);
+      key('Shift');
+      placed(real - 340, real);
+      layout('s-chips', STRIP_WIDTH);
+      settled();
+      expect(targets()).toEqual([270, real - 340, 270]);
     });
   });
 
@@ -475,6 +535,7 @@ describe('SettingsSectionChips scroll (native)', () => {
       const PUSHES: [string, number, number, number][] = [
         ['the strip was wider', 0, CONTENT_WIDTH, 600],
         ['a label was shorter', FURTHEST - 80, CONTENT_WIDTH - 80, STRIP_WIDTH],
+        ['the same, resting a fraction before that end', FURTHEST - 80.4, CONTENT_WIDTH - 80, STRIP_WIDTH],
       ];
 
       it.each(PUSHES.flatMap((push) => [20, 60, 90].map((ms) => [...push, ms] as const)))(
@@ -527,10 +588,10 @@ describe('SettingsSectionChips scroll (native)', () => {
         expect(targets()).toEqual([FURTHEST]);
       });
 
-      it('has arrived when its scroll goes on to its aim', async () => {
+      it.each([18, 4])('has arrived when its scroll goes on to its aim, %i px past that end', async (past) => {
         await mount('d');
-        scrolledTo(FURTHEST - 80, CONTENT_WIDTH - 80);
-        for (const left of [260, 270]) scrolledTo(left);
+        scrolledTo(270 - past, STRIP_WIDTH + 270 - past);
+        scrolledTo(270);
         settled();
         layout('s-chip-a', CHIP_WIDTH + 40);
         expect(targets()).toEqual([270, 310]);
