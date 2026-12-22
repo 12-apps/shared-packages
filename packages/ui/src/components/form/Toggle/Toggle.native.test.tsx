@@ -100,9 +100,15 @@ describe('Toggle (native): content and semantics', () => {
     expect(screen.getByTestId('mark')).toHaveAttribute('data-ink', '#123456');
   });
 
-  it('draws an icon that is not an element as it is', () => {
-    render(<Toggle value="a" icon="★" dataTestId="t" />);
-    expect(screen.getByTestId('t-icon')).toHaveTextContent('★');
+  it.each([
+    ['a string', '★'],
+    ['a number', 7],
+  ])('draws %s icon inside a Text, in the label ink', (_kind, icon) => {
+    render(<Toggle value="a" icon={icon} selected dataTestId="t" />);
+    const slot = screen.getByTestId('t-icon');
+    const text = slot.firstElementChild as HTMLElement | null;
+    expect(text).toHaveTextContent(String(icon));
+    expect(text?.style.color).toBe(rgb(createUiTheme().palette.primary.contrastText));
   });
 
   it('wraps a long label instead of pushing past its box', () => {
@@ -348,8 +354,8 @@ describe.each(THEMES)('Toggle (native): 4.5:1 in %s', (_mode, on) => {
     it.each(['primary', ...COLORS] as const)('%s, every state', (color) => {
       for (const selected of [false, true]) {
         for (const disabled of [false, true]) {
-          // The primary token is the brand's own; only its muted disabled ink is measured.
-          if (color === 'primary' && !(disabled && !selected)) continue;
+          // The primary token's own pair is the brand's; the washes and the muted ink are the toggle's.
+          if (color === 'primary' && variant !== 'soft' && !(disabled && !selected)) continue;
           const { frame, ink } = togglePaint(on, { variant, color, selected, disabled });
           const main = togglePalette(on, color).main;
           const fill = String(frame.backgroundColor);

@@ -77,7 +77,8 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
     >
       {icon ? (
         <View testID={ids.icon} style={{ marginRight: children ? TOGGLE_ICON_GAP_PX : 0 }}>
-          {inked(icon, paint.ink)}
+          {/* React Native draws no string or number outside a `Text`. */}
+          {renderTextChildren(inked(icon, paint.ink), toggleLabel(theme, size, paint.ink))}
         </View>
       ) : null}
       {renderTextChildren(children, toggleLabel(theme, size, paint.ink))}

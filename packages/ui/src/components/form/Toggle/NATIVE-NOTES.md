@@ -3,8 +3,10 @@
 - `glow`, `glass` and `gradient` draw the plain look: React Native has no keyframes over `box-shadow`, no `backdrop-filter` and no CSS gradient.
 - `loading`, `ripple` and `pulse` are declared and read on neither renderer.
 - No hover: the web's hover wash, lift, float animation and growing circle are not drawn, and neither is the selected fill's diagonal sheen.
+- No pressed look: nothing changes while a finger is down, where the web scales the button down.
+- A very long word with no space is drawn past the frame on both sides, where the web clips it.
 - `sx` is not read; `style` is the override. The looks the `order-composer` screens draw with `sx` (chip, grid tile, full-width row) do not exist here.
-- Contrast: the label and the icon hold 4.5:1 for every colour but `primary`, so a coloured ink (`outline`, `soft`) or a `contrastText` that falls short on the web is stepped toward black or white.
+- Contrast: the label and the icon hold 4.5:1, so a coloured ink (`outline`, `soft`) or a `contrastText` that falls short on the web is stepped toward black or white. The one exception is the `primary` token's own pair, white on it or it on the bare page (`outline`, or a selected `default` or `outline`); `soft` `primary` stands on a wash the toggle paints, so it is held too.
 - A disabled, unselected toggle reads at 4.5:1 or better, where MUI draws `action.disabled`. A selected one keeps its selected look while disabled, as on the web.
 - `selected` is `accessibilityState.selected` on a device (VoiceOver and TalkBack say "selected") and `aria-pressed` in a browser.
 - The press area reaches 44px through `hitSlop`, which a device clips at the parent's bounds; react-native-web ignores it.

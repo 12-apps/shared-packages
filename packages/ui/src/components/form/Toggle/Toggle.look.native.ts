@@ -1,7 +1,8 @@
 /**
  * The paint of the native `Toggle`, read from the web's styles (`Toggle.styles`)
- * as plain values. Every ink but the primary token's holds 4.5:1 on what it is
- * painted over; the differences from the web are in `NATIVE-NOTES.md`.
+ * as plain values. Every ink holds 4.5:1 on what it is painted over, all but
+ * the primary token's own pair (white on it, or it on the bare page); the
+ * differences from the web are in `NATIVE-NOTES.md`.
  */
 import type { TextStyle, ViewStyle } from 'react-native';
 
@@ -51,13 +52,18 @@ function seeThroughGrounds(theme: UiTheme, main: string, wash: number): string[]
   return [page, paper].map((surface) => blend(surface, main, wash));
 }
 
+/** A soft ink stands on a wash the toggle paints itself, so it is held for every colour, `primary` too. */
+function softInk(theme: UiTheme, main: string, wash: number): string {
+  return holdContrast(main, seeThroughGrounds(theme, main, wash), LABEL_MIN_CONTRAST, ABSOLUTE_INK);
+}
+
 function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
   const { variant, color } = state;
   if (variant === 'soft') {
     const wash = TOGGLE_SOFT_WASH.selected;
     return {
       frame: { backgroundColor: alpha(tone.main, wash), borderWidth: 0 },
-      ink: readable(tone.main, seeThroughGrounds(theme, tone.main, wash), color),
+      ink: softInk(theme, tone.main, wash),
     };
   }
   const { y, blur, alpha: shade } = TOGGLE_SELECTED_SHADOW;
@@ -77,7 +83,6 @@ function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): To
   const { variant, color } = state;
   const { divider, background, text } = theme.palette;
   const soft = variant === 'soft';
-  const grounds = seeThroughGrounds(theme, tone.main, soft ? TOGGLE_SOFT_WASH.rest : 0);
   const backgroundColor = soft ? alpha(tone.main, TOGGLE_SOFT_WASH.rest) : 'transparent';
   if (variant === 'default') {
     return {
@@ -89,7 +94,7 @@ function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): To
     frame: soft
       ? { backgroundColor, borderWidth: 0 }
       : { backgroundColor, borderWidth: TOGGLE_OUTLINE_BORDER_PX, borderColor: tone.main },
-    ink: readable(tone.main, grounds, color),
+    ink: soft ? softInk(theme, tone.main, TOGGLE_SOFT_WASH.rest) : readable(tone.main, seeThroughGrounds(theme, tone.main, 0), color),
   };
 }
 
