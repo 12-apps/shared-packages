@@ -111,7 +111,7 @@ export function chipPillStyle(theme: UiTheme, state: ChipState): ViewStyle {
     gap: theme.spacing(CHIP.gap),
     paddingHorizontal: theme.spacing(CHIP.paddingX),
     borderRadius: CHIP.radius,
-    borderWidth: CHIP.border,
+    borderWidth: 1,
     ...chipTone(theme, state),
   };
 }

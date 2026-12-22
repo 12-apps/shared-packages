@@ -49,7 +49,7 @@ export interface ScrollReport {
  * the visitor's (a wheel, a scrollbar, the keyboard), and so is any drag.
  */
 export class StripCourse {
-  private offset = 0;
+  private position = 0;
   private aim = 0;
   private low = 0;
   private high = 0;
@@ -69,8 +69,8 @@ export class StripCourse {
   headFor(target: number): boolean {
     if (Math.abs(target - this.aim) < SCROLL_AIM_SLACK) return false;
     // The old aim stays in the stretch: a report of the scroll this one replaces can still arrive.
-    this.low = Math.min(this.offset, this.aim, target);
-    this.high = Math.max(this.offset, this.aim, target);
+    this.low = Math.min(this.position, this.aim, target);
+    this.high = Math.max(this.position, this.aim, target);
     this.aim = target;
     return true;
   }
@@ -78,16 +78,16 @@ export class StripCourse {
   /** A finger took the strip. */
   drag(): void {
     this.taken = true;
-    this.settle(this.offset);
+    this.settle(this.position);
   }
 
   /** A wheel or a touch that may scroll it: the strip's own scroll is over, so any further move is the visitor's. */
   interrupt(): void {
-    this.settle(this.offset);
+    this.settle(this.position);
   }
 
   report({ offset, furthest }: ScrollReport): void {
-    this.offset = offset;
+    this.position = offset;
     if (offset >= this.low - OFF_COURSE && offset <= this.high + OFF_COURSE) {
       if (Math.abs(offset - this.aim) <= OFF_COURSE) this.settle(this.aim);
       return;

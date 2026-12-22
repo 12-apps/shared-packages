@@ -32,7 +32,7 @@ export const SELECTED_ROW_OPACITY = 0.18;
  */
 export const CHIP_HEIGHT = 34;
 /** The pill: gap and padding in spacing units, the rest in px. */
-export const CHIP = { gap: 0.75, paddingX: 1.5, radius: 999, fontSize: 13, weight: 500, activeWeight: 700, border: 1 } as const;
+export const CHIP = { gap: 0.75, paddingX: 1.5, radius: 999, fontSize: 13, weight: 500, activeWeight: 700 } as const;
 /** How much of its colour a chip's fill and border carry. */
 export const CHIP_TONE = { activeFill: 0.12, activeBorder: 0.4, attentionBorder: 0.5 } as const;
 /** The strip, in spacing units. */

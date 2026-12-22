@@ -147,16 +147,16 @@ function chipTone(theme: Theme, active: boolean, attention: boolean): Record<str
   if (active) {
     return {
       bgcolor: alpha(theme.palette.primary.main, CHIP_TONE.activeFill),
-      border: `${CHIP.border}px solid ${alpha(theme.palette.primary.main, CHIP_TONE.activeBorder)}`,
+      border: `1px solid ${alpha(theme.palette.primary.main, CHIP_TONE.activeBorder)}`,
     };
   }
   if (attention) {
     return {
       bgcolor: softSignal(theme, 'warning'),
-      border: `${CHIP.border}px solid ${alpha(theme.palette.warning.main, CHIP_TONE.attentionBorder)}`,
+      border: `1px solid ${alpha(theme.palette.warning.main, CHIP_TONE.attentionBorder)}`,
     };
   }
-  return { bgcolor: 'transparent', border: `${CHIP.border}px solid ${theme.palette.divider}` };
+  return { bgcolor: 'transparent', border: `1px solid ${theme.palette.divider}` };
 }
 
 /** One chip: a link when the host gave it a target, else a button. */
