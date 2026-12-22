@@ -217,7 +217,7 @@ export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap 
         </Animated.View>
       </View>
       {status === 'loading' && (
-        <View pointerEvents="none" aria-hidden style={styles.loading}>
+        <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, styles.loading]}>
           <ActivityIndicator testID={testId('loading')} size={Platform.OS === 'ios' ? 'large' : 40} color={WORDS_INK} />
         </View>
       )}
@@ -228,7 +228,7 @@ export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap 
 const styles = StyleSheet.create({
   box: { width: PHOTO_BOX.width, height: PHOTO_BOX.height },
   fill: { width: '100%', height: '100%' },
-  loading: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
+  loading: { alignItems: 'center', justifyContent: 'center' },
   standIn: { maxWidth: PANEL.captionMaxWidth, alignItems: 'center', gap: PANEL.stripGap },
   standInWords: { color: WORDS_INK, textAlign: 'center' },
 });
