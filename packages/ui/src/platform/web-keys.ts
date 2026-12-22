@@ -17,7 +17,9 @@
  */
 export interface WebKeyEvent {
   key: string;
+  shiftKey: boolean;
   preventDefault: () => void;
+  stopPropagation: () => void;
 }
 
 export type WebKeyHandler = (event: WebKeyEvent) => void;

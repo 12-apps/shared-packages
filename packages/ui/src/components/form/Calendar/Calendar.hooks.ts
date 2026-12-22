@@ -1,9 +1,10 @@
+import type { ForwardedRef } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { addMonths, generateMonthMatrix, getWeekdayNames, normalizeDate } from './Calendar.dates';
 import { ACTIVATION_KEYS, navigateFocus } from './Calendar.keyboard';
 import { isDateDisabledBy, nextRangeStep } from './Calendar.selection';
-import type { MonthMatrix, ResolvedCalendarProps } from './Calendar.types';
+import type { DayCellContext, MonthMatrix, ResolvedCalendarProps } from './Calendar.types';
 
 /** What the calendar asks of the element it focuses: a DOM node, or a React Native view. */
 export interface Focusable {
@@ -297,5 +298,81 @@ export const useCalendar = <TGrid extends Focusable>(props: ResolvedCalendarProp
     handleDateMouseEnter,
     handleDateMouseLeave,
     handleKeyDown,
+  };
+};
+
+/** What every cell shares that both renderers have; each adds its own hooks on top. */
+export const dayContextOf = (
+  props: ResolvedCalendarProps,
+  calendar: Pick<
+    ReturnType<typeof useCalendar>,
+    'hoveredDate' | 'focusedDate' | 'today' | 'isDisabled' | 'handleDateClick'
+  >,
+): Omit<DayCellContext, 'dayClassName' | 'onHover' | 'onHoverEnd'> => ({
+  selectionMode: props.selectionMode,
+  locale: props.locale,
+  value: props.value,
+  range: props.range,
+  showOutsideDays: props.showOutsideDays,
+  todayIndicator: props.todayIndicator,
+  fullWidth: props.fullWidth,
+  locked: props.navigationDisabled === true,
+  renderDay: props.renderDay,
+  hoveredDate: calendar.hoveredDate,
+  focusedDate: calendar.focusedDate,
+  today: calendar.today,
+  isDisabled: calendar.isDisabled,
+  onSelect: calendar.handleDateClick,
+});
+
+/** The container is the forwarded ref's AND the picker's: focus falls back to it. */
+export const useForwardedRoot = <T>(forwarded: ForwardedRef<T>) => {
+  const rootRef = useRef<T | null>(null);
+  const setRoot = useCallback(
+    (node: T | null) => {
+      rootRef.current = node;
+      if (typeof forwarded === 'function') forwarded(node);
+      else if (forwarded) forwarded.current = node;
+    },
+    [forwarded],
+  );
+  return { rootRef, setRoot };
+};
+
+/**
+ * Keeps the keyboard's place visible when it is on a DAY.
+ *
+ * The arrows move the grid's one tab stop (`focusedDate`), and that is enough
+ * while the container holds focus. But a reader who tabbed onto a day, or
+ * clicked one, has focus on that day's button: the tab stop moved and focus
+ * stayed behind on a cell that is no longer it, so the ring sat on the old day
+ * and a month change unmounted it under the reader.
+ *
+ * So a NAVIGATION key pressed on a day notes where the tab stop was, and once
+ * it has moved, focus follows it to the day in its own month. Any other key —
+ * Enter, Tab, Escape — clears the note: Enter re-sets the same day and must
+ * leave focus alone, and a stale note would pull focus into the grid on the
+ * next mouse pick.
+ */
+export const useFollowDayFocus = ({
+  focusedDate,
+  firstDayOfWeek,
+  focusStop,
+}: {
+  focusedDate: Date;
+  firstDayOfWeek: number;
+  /** Focuses the tab stop, on the day of its own month. Must be stable: the effect depends on it. */
+  focusStop: () => void;
+}) => {
+  const movedFrom = useRef<number | null>(null);
+  useEffect(() => {
+    const from = movedFrom.current;
+    movedFrom.current = null;
+    if (from === null || from === focusedDate.getTime()) return;
+    focusStop();
+  }, [focusStop, focusedDate]);
+  return (event: Pick<CalendarKeyEvent, 'key' | 'shiftKey'>, onDay: boolean) => {
+    const moves = navigateFocus(event.key, focusedDate, { firstDayOfWeek, shiftKey: event.shiftKey }) !== null;
+    movedFrom.current = onDay && moves ? focusedDate.getTime() : null;
   };
 };

@@ -40,6 +40,10 @@ export interface WebAria {
    * atomic flag directly rather than through this helper.
    */
   'aria-activedescendant'?: string;
+  /** The one item of a set that is the present one: today's day, the shown month. */
+  'aria-current'?: 'date' | 'true';
+  /** The id of the element a control opens. */
+  'aria-controls'?: string;
 }
 
 /**
