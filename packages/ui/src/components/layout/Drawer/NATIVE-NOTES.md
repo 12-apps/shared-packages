@@ -3,7 +3,7 @@
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - The drawer opens and closes without the slide the web gets from MUI's `Slide`.
-- `variant="glass"` paints a 0.92 paper wash inside its primary hairline, where the web paints 0.1 over a 20px backdrop blur: React Native has no backdrop filter, and a thin wash alone lets the page's words read through the drawer's.
+- `variant="glass"` paints a 0.95 paper wash inside its primary hairline, where the web paints 0.1 over a 20px backdrop blur: React Native has no backdrop filter, and a thin wash alone lets the page's words read through the drawer's.
 - Every native drawer is modal. `persistent`, `temporary` and `keepMounted` are web-only, so the native types leave them out: a closed drawer is unmounted, and a panel docked beside a page is a `View` around `DrawerHeader` and `DrawerContent`.
 - MUI's focus-trap props (`disableEnforceFocus`, `disableAutoFocus`, `disableRestoreFocus`) are inert: `Modal` is a window of its own and keeps the focus. They are dropped, never forwarded.
 - `paperSx`, `className`, `style` and DOM attributes are web-only; `paperStyle` asks for the paper's corners, `maxWidth` and `maxHeight` on both renderers.

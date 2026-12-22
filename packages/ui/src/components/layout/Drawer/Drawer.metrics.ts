@@ -14,7 +14,7 @@ export const DRAWER_PAPER_SHADOW = ELEVATION_SHADOWS[16];
  */
 export const DRAWER_GLASS = {
   backgroundAlpha: 0.1,
-  nativeBackgroundAlpha: 0.92,
+  nativeBackgroundAlpha: 0.95,
   blurPx: 20,
   borderAlpha: 0.2,
   shadow: { offsetY: 8, blurRadius: 32, alpha: 0.1 },

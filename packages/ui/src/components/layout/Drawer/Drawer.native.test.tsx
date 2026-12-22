@@ -199,7 +199,7 @@ describe('Drawer (native)', () => {
       </UiProvider>,
     );
     expect(paper()).toHaveStyle({
-      backgroundColor: alpha(theme.palette.background.paper, 0.92),
+      backgroundColor: alpha(theme.palette.background.paper, 0.95),
       borderTopWidth: '1px',
       borderTopColor: alpha(theme.palette.primary.main, 0.2),
     });
