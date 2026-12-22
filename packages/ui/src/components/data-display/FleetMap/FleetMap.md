@@ -168,8 +168,8 @@ picking it for every consumer.
 - **The React Native build has no MAP.** This subpath now carries a
   `react-native` export condition, and what it renders there is the roster: the
   heading, the rows with their freshness, the empty state, the skeletons and the
-  reload announcement. `MapPreview` — ~2,200 lines that project, tile and
-  decorate their own surface — is still unported, so the native copy interface
+  reload announcement. `MapPreview` has a native build since FUT-7843 and is not
+  drawn here yet, so the native copy interface
   has neither `map` nor `mapLabel` and a native board draws no canvas. That is a
   smaller loss than it sounds for this component in particular, because the
   roster is already its accessible representation rather than a sidebar: every

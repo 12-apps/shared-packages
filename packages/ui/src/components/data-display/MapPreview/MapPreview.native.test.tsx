@@ -1,0 +1,529 @@
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import * as React from 'react';
+import * as ReactNative from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { MapPreview } from './MapPreview.native';
+import type { MapPreviewProps } from './MapPreview.types.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+
+const COPY: MapPreviewProps['copy'] = {
+  zoomIn: 'Aproximar',
+  zoomOut: 'Afastar',
+  center: 'Centralizar',
+  mapType: 'Tipo de mapa',
+  fullscreen: 'Tela cheia',
+  search: 'Buscar endereço',
+  searchPlaceholder: 'Rua, número',
+  viewDescription: (lat, lng, zoom) => `Mapa em ${lat}, ${lng}, zoom ${zoom}`,
+  mapTypeNames: { roadmap: 'Ruas', satellite: 'Satélite', hybrid: 'Híbrido', terrain: 'Relevo' },
+  coordinates: (lat, lng) => `Lat ${lat} Lng ${lng}`,
+  zoomLevel: (zoom) => `Zoom ${zoom}`,
+};
+
+const PLACE = { lat: 10, lng: 20 };
+
+const element = (props: Partial<MapPreviewProps>): React.JSX.Element => (
+  <UiProvider>
+    <MapPreview copy={COPY} center={PLACE} animated={false} {...props} />
+  </UiProvider>
+);
+
+const draw = (props: Partial<MapPreviewProps> = {}) => {
+  const view = render(element(props));
+  return { redraw: (next: Partial<MapPreviewProps>) => view.rerender(element(next)) };
+};
+
+const map = (): HTMLElement => screen.getByTestId('map-preview-container');
+const mapName = (): string | null => map().getAttribute('aria-label');
+const button = (name: string): HTMLElement => screen.getByRole('button', { name });
+
+type Point = readonly [x: number, y: number];
+
+let clock = 0;
+
+const touch = (target: HTMLElement, kind: 'touchStart' | 'touchMove' | 'touchEnd', points: Point[], ended: Point[] = []): void => {
+  clock += 16;
+  const asTouches = (list: Point[], from = 0) =>
+    list.map(([x, y], index) => ({ identifier: from + index, target, pageX: x, pageY: y, clientX: x, clientY: y, force: 1 }));
+  const touches = asTouches(points);
+  const changedTouches = kind === 'touchEnd' ? asTouches(ended, points.length) : touches;
+  fireEvent[kind](target, { touches, targetTouches: touches, changedTouches, timeStamp: clock });
+};
+
+/** One finger down at the origin, through every point, and up at the last. */
+const slide = (target: HTMLElement, ...path: Point[]): void => {
+  touch(target, 'touchStart', [[0, 0]]);
+  for (const point of path) touch(target, 'touchMove', [point]);
+  touch(target, 'touchEnd', [], [path.at(-1) ?? [0, 0]]);
+};
+
+const search = (address: string): void => {
+  const field = screen.getByRole('textbox', { name: 'Buscar endereço' });
+  fireEvent.change(field, { target: { value: address } });
+  fireEvent.keyDown(field, { key: 'Enter' });
+};
+
+const answerAddress = () => act(() => vi.advanceTimersByTimeAsync(300));
+
+describe('MapPreview (native)', () => {
+  beforeEach(() => {
+    clock = 1000;
+  });
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  describe('what it says', () => {
+    it('is an image named by its place and zoom, in the words of the host', () => {
+      draw();
+      expect(screen.getByRole('img', { name: 'Mapa em 10.0000, 20.0000, zoom 15' })).toBe(map());
+      expect(map()).toHaveAttribute('tabindex', '0');
+      expect(map()).toHaveAttribute('aria-live', 'polite');
+      expect(map()).toHaveAttribute('aria-atomic', 'true');
+    });
+
+    it('falls back to the legacy coordinates, and to 0, 0 with no place at all', () => {
+      const { redraw } = draw({ center: undefined, coordinates: { lat: 1, lng: 2 } });
+      expect(mapName()).toBe('Mapa em 1.0000, 2.0000, zoom 15');
+      redraw({ center: undefined });
+      expect(mapName()).toBe('Mapa em 0.0000, 0.0000, zoom 15');
+    });
+
+    it('writes the coordinates and the zoom, hidden from readers', () => {
+      draw({ zoom: 3 });
+      const words = screen.getByTestId('coordinates-display');
+      expect(words).toHaveTextContent('Lat 10.000000 Lng 20.000000Zoom 3');
+      expect(words.closest('[aria-hidden="true"]')).not.toBeNull();
+      expect(screen.getByTestId('map-scale')).toHaveTextContent('1957 km');
+    });
+
+    it('hides the zoom line at zoom 0, as the web does', () => {
+      draw({ zoom: 0 });
+      expect(screen.getByTestId('coordinates-display')).toHaveTextContent(/^Lat 10.000000 Lng 20.000000$/);
+    });
+
+    it('speaks a new place on iOS, and not the first one', () => {
+      const say = vi.fn();
+      const info = ReactNative.AccessibilityInfo as { announceForAccessibilityWithOptions?: unknown };
+      const before = info.announceForAccessibilityWithOptions;
+      const system = ReactNative.Platform.OS;
+      info.announceForAccessibilityWithOptions = say;
+      ReactNative.Platform.OS = 'ios';
+      try {
+        draw();
+        expect(say).not.toHaveBeenCalled();
+        fireEvent.click(button('Aproximar'));
+        expect(say.mock.calls).toEqual([['Mapa em 10.0000, 20.0000, zoom 16', { queue: true }]]);
+      } finally {
+        ReactNative.Platform.OS = system;
+        info.announceForAccessibilityWithOptions = before;
+      }
+    });
+  });
+
+  describe('tiles', () => {
+    it('numbers the tiles around the place once the zoom is past 10', () => {
+      draw({ zoom: 10, center: { lat: 0, lng: 0 } });
+      expect(screen.getByTestId('map-tiles')).toHaveTextContent(/^$/);
+      fireEvent.click(button('Aproximar'));
+      expect(screen.getByText('1024,1024')).toBeInTheDocument();
+    });
+
+    it.each([
+      ['roadmap', ['#f5f5f5', '#eeeeee', '#f5f5f5', '#eeeeee']],
+      ['hybrid', ['#f5f5f5', '#eeeeee', '#f5f5f5', '#eeeeee']],
+      ['satellite', ['#212121', '#424242', '#1a1a1a', '#2a2a2a']],
+      ['terrain', ['#8BC34A', '#4CAF50', '#7cb342', '#558b2f']],
+    ] as const)('stands %s on its own ground, the map and then each tile', (mapType, colours) => {
+      draw({ mapType });
+      const stops = Array.from(screen.getByTestId('static-map-view').querySelectorAll('stop'), (stop) =>
+        stop.getAttribute('stop-color'),
+      );
+      expect(stops.slice(0, 4)).toEqual(colours);
+    });
+  });
+
+  describe('controls', () => {
+    it('zooms one step at a time and stops at both ends', () => {
+      draw({ zoom: 19 });
+      fireEvent.click(button('Aproximar'));
+      expect(mapName()).toContain('zoom 20');
+      expect(button('Aproximar')).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(button('Aproximar'));
+      expect(mapName()).toContain('zoom 20');
+      fireEvent.click(button('Afastar'));
+      expect(mapName()).toContain('zoom 19');
+    });
+
+    it('stops zooming out at 1', () => {
+      draw({ zoom: 1 });
+      expect(button('Afastar')).toHaveAttribute('aria-disabled', 'true');
+      expect(button('Aproximar')).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('goes round the map types and says which one is on', () => {
+      draw();
+      const said = Array.from({ length: 5 }, () => {
+        const value = button('Tipo de mapa').getAttribute('aria-valuetext');
+        fireEvent.click(button('Tipo de mapa'));
+        return value;
+      });
+      expect(said).toEqual(['Ruas', 'Satélite', 'Híbrido', 'Relevo', 'Ruas']);
+    });
+
+    it('takes the marker and the ground back to the centre', () => {
+      draw({ interactive: true });
+      slide(map(), [100, 0]);
+      expect(mapName()).toContain('20.0100');
+      fireEvent.click(button('Centralizar'));
+      expect(mapName()).toContain('10.0000, 20.0000');
+    });
+
+    it('gives every control a 44 px press', () => {
+      draw();
+      for (const control of within(screen.getByTestId('map-controls')).getAllByRole('button')) {
+        expect(control).toHaveStyle({ width: '44px', height: '44px' });
+      }
+    });
+
+    it('leaves them out when the host does', () => {
+      draw({ showControls: false });
+      expect(screen.queryByRole('button')).toBeNull();
+    });
+  });
+
+  describe('gestures', () => {
+    it('drags the marker by the full slide and tells the host each step', () => {
+      const onMarkerDrag = vi.fn();
+      draw({ interactive: true, onMarkerDrag });
+      slide(map(), [50, 0], [100, 200]);
+      expect(onMarkerDrag.mock.calls).toEqual([
+        [{ lat: 10, lng: expect.closeTo(20.005, 6) }],
+        [{ lat: expect.closeTo(10.02, 6), lng: expect.closeTo(20.01, 6) }],
+      ]);
+      expect(mapName()).toContain('10.0200, 20.0100');
+    });
+
+    it('is quiet to readers while the finger drags', () => {
+      draw({ interactive: true });
+      touch(map(), 'touchStart', [[0, 0]]);
+      touch(map(), 'touchMove', [[50, 0]]);
+      expect(map()).toHaveAttribute('aria-live', 'off');
+      touch(map(), 'touchEnd', [], [[50, 0]]);
+      expect(map()).toHaveAttribute('aria-live', 'polite');
+    });
+
+    it('does not take the end of a drag for a tap', () => {
+      const onMapClick = vi.fn();
+      draw({ interactive: true, onMapClick });
+      slide(map(), [50, 0]);
+      expect(onMapClick).not.toHaveBeenCalled();
+    });
+
+    it('takes a slide of 8 px for a tap, and tells the host a place beside the centre', () => {
+      const onMapClick = vi.fn();
+      const onMarkerDrag = vi.fn();
+      draw({ interactive: true, onMapClick, onMarkerDrag });
+      slide(map(), [8, 0]);
+      expect(onMapClick.mock.calls).toEqual([[expect.closeTo(10, 2), expect.closeTo(20, 2)]]);
+      const [lat, lng] = onMapClick.mock.calls[0] as [number, number];
+      expect(onMarkerDrag.mock.calls).toEqual([[{ lat, lng }]]);
+    });
+
+    it('hears a tap on a map that is not interactive, and moves nothing', () => {
+      const onMapClick = vi.fn();
+      const onMarkerDrag = vi.fn();
+      draw({ onMapClick, onMarkerDrag });
+      slide(map());
+      slide(map(), [80, 0]);
+      expect(onMapClick).toHaveBeenCalledTimes(1);
+      expect(onMarkerDrag).not.toHaveBeenCalled();
+      expect(mapName()).toContain('10.0000, 20.0000');
+    });
+
+    it('pans the ground with two fingers and leaves the marker, until both are up', () => {
+      const onMarkerDrag = vi.fn();
+      draw({ interactive: true, onMarkerDrag });
+      const ground = screen.getByTestId('map-tiles');
+      touch(map(), 'touchStart', [[0, 0]]);
+      touch(map(), 'touchStart', [[0, 0], [40, 0]]);
+      touch(map(), 'touchMove', [[0, 0], [40, 0]]);
+      touch(map(), 'touchMove', [[30, 10], [70, 10]]);
+      const panned = ground.style.transform;
+      expect(panned).not.toBe('translateX(0px) translateY(0px)');
+      expect(onMarkerDrag).not.toHaveBeenCalled();
+      touch(map(), 'touchEnd', [[30, 10]], [[70, 10]]);
+      touch(map(), 'touchMove', [[60, 10]]);
+      expect(onMarkerDrag).not.toHaveBeenCalled();
+      touch(map(), 'touchEnd', [], [[60, 10]]);
+      fireEvent.click(button('Aproximar'));
+      expect(ground.style.transform).toBe('translateX(0px) translateY(0px)');
+    });
+
+    it('stops at the pole and comes round the 180 meridian', () => {
+      draw({ interactive: true, center: { lat: 89.99, lng: 179.99 } });
+      slide(map(), [300, 300]);
+      expect(mapName()).toBe('Mapa em 90.0000, -179.9800, zoom 15');
+    });
+  });
+
+  describe('a host that changes its mind', () => {
+    it('keeps a dragged marker when the host draws again with the same place', () => {
+      const { redraw } = draw({ interactive: true });
+      slide(map(), [100, 0]);
+      redraw({ interactive: true, center: { ...PLACE } });
+      expect(mapName()).toContain('20.0100');
+    });
+
+    it('goes to a new place', () => {
+      const { redraw } = draw();
+      redraw({ center: { lat: -5, lng: 7 } });
+      expect(mapName()).toContain('-5.0000, 7.0000');
+    });
+  });
+
+  describe('markers', () => {
+    const markers = [
+      { position: { lat: 10.5, lng: 21 }, title: 'Loja', description: 'Aberta', onClick: vi.fn() },
+      { position: { lat: 10, lng: 20 }, title: 'Depósito' },
+      { position: { lat: 9, lng: 19 } },
+    ];
+
+    it('names each by its words, or by its place when it has none', () => {
+      draw({ markers });
+      expect(button('Loja, Aberta')).toBe(screen.getByTestId('map-marker-0'));
+      expect(screen.getByRole('img', { name: 'Depósito' })).toBe(screen.getByTestId('map-marker-1'));
+      expect(screen.getByRole('img', { name: 'Lat 9.000000 Lng 19.000000' })).toBe(screen.getByTestId('map-marker-2'));
+      expect(map()).not.toContainElement(screen.getByTestId('map-marker-0'));
+    });
+
+    it('puts each where it lies from the centre', () => {
+      draw({ markers });
+      expect(screen.getByTestId('map-marker-0').style.transform).toBe('translateX(100px) translateY(-50px)');
+    });
+
+    it('goes the short way round the 180 meridian', () => {
+      draw({ center: { lat: 0, lng: 179.5 }, markers: [{ position: { lat: 0, lng: -179.5 }, title: 'Fiji' }] });
+      expect(screen.getByTestId('map-marker-0').style.transform).toContain('translateX(100px)');
+    });
+
+    it('answers the press of its own, and the map does not', () => {
+      const onMapClick = vi.fn();
+      const onClick = vi.fn();
+      draw({ interactive: true, onMapClick, markers: [{ position: PLACE, title: 'Loja', onClick }] });
+      const marker = button('Loja');
+      slide(marker);
+      fireEvent.click(marker);
+      expect(onClick).toHaveBeenCalledTimes(1);
+      expect(onMapClick).not.toHaveBeenCalled();
+    });
+
+    it('steps the centre marker aside for a list, or when the host turns it off', () => {
+      const { redraw } = draw();
+      expect(screen.getByTestId('map-marker')).toBeInTheDocument();
+      redraw({ markers });
+      expect(screen.queryByTestId('map-marker')).toBeNull();
+      redraw({ marker: false });
+      expect(screen.queryByTestId('map-marker')).toBeNull();
+    });
+  });
+
+  describe('search', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+    });
+
+    it('goes to the address at city zoom, and is deaf while it looks', async () => {
+      draw({ showSearch: true });
+      search(' Tokyo ');
+      expect(screen.getByRole('textbox')).toBeDisabled();
+      await answerAddress();
+      expect(mapName()).toBe('Mapa em 35.6762, 139.6503, zoom 12');
+      expect(screen.getByRole('textbox')).toBeEnabled();
+    });
+
+    it('stays where it is for an address nobody knows, and for none', async () => {
+      draw({ showSearch: true });
+      search('Atlantis');
+      await answerAddress();
+      expect(mapName()).toContain('10.0000, 20.0000, zoom 15');
+      search('');
+      expect(screen.getByRole('textbox')).toBeEnabled();
+    });
+
+    it('lets a late answer win over a place that came meanwhile, as the web does', async () => {
+      const { redraw } = draw({ showSearch: true });
+      search('Paris');
+      redraw({ showSearch: true, center: { lat: 1, lng: 1 } });
+      expect(mapName()).toContain('1.0000, 1.0000');
+      await answerAddress();
+      expect(mapName()).toContain('48.8566, 2.3522, zoom 12');
+    });
+
+    it('reads the placeholder of the prop before the one of the copy', () => {
+      const { redraw } = draw({ showSearch: true });
+      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Rua, número');
+      redraw({ showSearch: true, searchPlaceholder: 'Onde?' });
+      expect(screen.getByRole('textbox')).toHaveAttribute('placeholder', 'Onde?');
+    });
+  });
+
+  describe('fullscreen', () => {
+    it('opens in a dialog with its state, closes by the same button, and gives the focus back', () => {
+      draw({ zoom: 3 });
+      fireEvent.click(button('Aproximar'));
+      expect(button('Tela cheia')).toHaveAttribute('aria-expanded', 'false');
+      fireEvent.click(button('Tela cheia'));
+      const dialog = screen.getByRole('dialog', { name: 'Tela cheia' });
+      expect(dialog).toContainElement(map());
+      expect(mapName()).toContain('zoom 4');
+      const close = within(dialog).getByTestId('fullscreen-button');
+      expect(close).toHaveAttribute('aria-expanded', 'true');
+      expect(close).toHaveFocus();
+      fireEvent.click(close);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(button('Tela cheia')).toHaveFocus();
+    });
+
+    it.each([
+      ['ios', 'once, when its modal is gone', 1],
+      ['android', 'at once as well, for it never says its modal is gone', 2],
+    ] as const)('gives the focus of the reader back on %s, %s', (system, _when, times) => {
+      const info = ReactNative.AccessibilityInfo as { sendAccessibilityEvent?: unknown };
+      const before = ReactNative.Platform.OS;
+      const send = vi.fn();
+      draw();
+      info.sendAccessibilityEvent = send;
+      ReactNative.Platform.OS = system;
+      try {
+        fireEvent.click(button('Tela cheia'));
+        send.mockClear();
+        fireEvent.click(within(screen.getByRole('dialog')).getByTestId('fullscreen-button'));
+        expect(send.mock.calls).toEqual(Array.from({ length: times }, () => [button('Tela cheia'), 'focus']));
+      } finally {
+        ReactNative.Platform.OS = before;
+        delete info.sendAccessibilityEvent;
+      }
+    });
+
+    it('does not take the focus when it is first drawn', () => {
+      draw();
+      expect(document.body).toHaveFocus();
+    });
+
+    it('closes when the platform asks: Back, or Escape in a browser', () => {
+      draw();
+      fireEvent.click(button('Tela cheia'));
+      fireEvent.keyUp(document, { key: 'Escape' });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(button('Tela cheia')).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('keeps the controls clear of the bars of the device', () => {
+      render(
+        <SafeAreaInsetsContext.Provider value={{ top: 47, right: 0, bottom: 34, left: 0 }}>
+          {element({})}
+        </SafeAreaInsetsContext.Provider>,
+      );
+      const chrome = () => screen.getByTestId('map-controls').parentElement;
+      expect(chrome()).not.toHaveStyle({ top: '47px' });
+      fireEvent.click(button('Tela cheia'));
+      expect(chrome()).toHaveStyle({ top: '47px', bottom: '34px' });
+    });
+  });
+
+  describe('size and look', () => {
+    const frame = (): HTMLElement => screen.getByTestId('map-field').parentElement?.parentElement as HTMLElement;
+    const clip = (): HTMLElement => screen.getByTestId('map-field').parentElement as HTMLElement;
+
+    it.each([
+      [undefined, '400px'],
+      ['200px', '200px'],
+      ['10rem', '160px'],
+      ['50vh', '300px'],
+      ['calc(100% - 10px)', '400px'],
+    ])('reads a height of %s as %s', (height, drawn) => {
+      vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 390, height: 600, scale: 1, fontScale: 1 });
+      draw({ height });
+      expect(clip()).toHaveStyle({ height: drawn });
+    });
+
+    it('takes a share of its parent, and the style of the host', () => {
+      draw({ height: '50%', style: { marginTop: 7 } });
+      expect(frame()).toHaveStyle({ height: '50%', marginTop: '7px' });
+    });
+
+    it('stands flat as glass and raised otherwise', () => {
+      const { redraw } = draw();
+      expect(frame().style.boxShadow).not.toBe('');
+      redraw({ variant: 'glass' });
+      expect(frame().style.boxShadow).toBe('');
+    });
+
+    it('makes room for the second column of controls on a short map', () => {
+      const { redraw } = draw({ showSearch: true, height: '400px' });
+      const right = () => screen.getByTestId('map-search').style.right;
+      expect(right()).toBe('54px');
+      redraw({ showSearch: true, height: '200px' });
+      expect(right()).toBe('98px');
+      redraw({ showSearch: true, showControls: false });
+      expect(right()).toBe('16px');
+    });
+  });
+
+  describe('overlays', () => {
+    it('draws one circle per heat point by its weight, and none without the flag', () => {
+      const heatmapData = [
+        { lat: 10, lng: 20, weight: 0.5 },
+        { lat: 0, lng: 0, weight: -1 },
+        { lat: 0, lng: 0, weight: 9 },
+      ];
+      const { redraw } = draw({ heatmapData, showHeatmap: true });
+      const drawn = Array.from(screen.getByTestId('map-heatmap').querySelectorAll('circle'), (circle) =>
+        ['cx', 'cy', 'r', 'opacity'].map((name) => circle.getAttribute(name)),
+      );
+      expect(drawn).toEqual([
+        ['600', '100', '15', '0.15'],
+        ['400', '200', '0', '0'],
+        ['400', '200', '270', '1'],
+      ]);
+      redraw({ heatmapData });
+      expect(screen.queryByTestId('map-heatmap')).toBeNull();
+      redraw({ showHeatmap: true });
+      expect(screen.queryByTestId('map-heatmap')).toBeNull();
+    });
+
+    it('draws the route in the colour of the host', () => {
+      draw({ showRoute: true, routeColor: 'rgb(1, 2, 3)' });
+      expect(screen.getByTestId('map-route').querySelector('path')).toHaveAttribute('stroke', 'rgb(1, 2, 3)');
+    });
+  });
+
+  describe('motion', () => {
+    /** The laps asked for: react-native-web ends an animation as it starts under test, so they are held. */
+    const laps = async (reduced: boolean, props: Partial<MapPreviewProps>): Promise<unknown[]> => {
+      vi.spyOn(ReactNative.AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(reduced);
+      const held = { start: vi.fn(), stop: vi.fn(), reset: vi.fn() } as unknown as ReactNative.Animated.CompositeAnimation;
+      const timing = vi.spyOn(ReactNative.Animated, 'timing').mockReturnValue(held);
+      draw(props);
+      await act(async () => undefined);
+      return timing.mock.calls.map(([, { duration }]) => duration);
+    };
+
+    it('bounces the pins every two seconds and marches the route every one', async () => {
+      expect(await laps(false, { animated: true, showRoute: true })).toEqual(expect.arrayContaining([2000, 1000]));
+    });
+
+    it('stands still when the person asked for less motion', async () => {
+      expect(await laps(true, { animated: true, showRoute: true })).toEqual([]);
+    });
+
+    it('stands still when the host asked for none', async () => {
+      expect(await laps(false, { animated: false, showRoute: true })).toEqual([]);
+    });
+  });
+});

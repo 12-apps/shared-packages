@@ -318,6 +318,10 @@
       "default": "./dist/data-display/Lightbox.js"
     },
     "./data-display/MapPreview": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/MapPreview/index.native.d.ts",
+        "default": "./dist/native/data-display/MapPreview.js"
+      },
       "types": "./dist/types/components/data-display/MapPreview/index.d.ts",
       "default": "./dist/data-display/MapPreview.js"
     },

@@ -6,7 +6,7 @@ import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
  * THE GROUND THE MAP STANDS ON, FOR BOTH RENDERERS (FUT-7843).
  *
  * Each ground is a two-stop diagonal gradient. The web writes it as CSS
- * (`./mapSurface`), a device draws it as SVG (`./mapGround.native`).
+ * (`./mapSurface`), a device draws it as SVG (`./GroundFill.native`).
  */
 export interface GroundStop {
   color: string;

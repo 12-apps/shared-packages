@@ -73,16 +73,14 @@ function FleetStatus({
  *
  * ## What this renderer does NOT draw, and why
  *
- * There is no map. `MapPreview` — 2,200 lines that project, tile and decorate
- * their own surface — has no React Native build, and porting it is its own
- * change with its own consumers. What that costs is smaller than it sounds,
+ * There is no map. `MapPreview` has a React Native build since FUT-7843, and
+ * putting it here is its own change. What that costs is smaller than it sounds,
  * because the web half already calls this list "the accessible representation,
  * not a sidebar": every fact a pin carries — who, how recently, how precisely,
  * what they are carrying — is on a row, in an order the map cannot express. So
  * a native board is the half a screen reader was always given, and a device
  * gets the same answers a dispatcher asks for. The gap is stated in
- * `NATIVE-NOTES.md` rather than claimed away, and it is where the map goes when
- * `MapPreview` is ported.
+ * `NATIVE-NOTES.md` rather than claimed away.
  *
  * The consequence for the API is one line in `FleetMap.types.native.ts`: the
  * native copy interface has no `map` and no `mapLabel`, because a caller should
