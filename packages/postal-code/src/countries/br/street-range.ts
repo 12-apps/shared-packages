@@ -25,7 +25,7 @@ const NUMBERS = new RegExp(String.raw`^(?:d[eo] ${END} (?:ao? ${END}|ao fim)|ate
  * accented ones included, and single spaces. The letters are named because
  * Unicode's own class holds signs too ("º", "ʼ").
  */
-const PLAIN_NAME = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?: [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
+const PLAIN_NAME = /^[A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]+(?: [A-Za-z\u00C0-\u00D6\u00D8-\u00F6\u00F8-\u00FF]+)*$/;
 
 /** Lower case, no accents, single spaces. */
 function plain(text: string): string {
