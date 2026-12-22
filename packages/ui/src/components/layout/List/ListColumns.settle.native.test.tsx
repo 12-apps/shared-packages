@@ -399,4 +399,58 @@ describe('List columns settle (native)', () => {
     expect(settled).toBe(true);
     expect(direction()).toBe('column');
   });
+
+  describe('a layout told through the handler of an older render', () => {
+    /** Keeps the handler a view has now, to call it after a later render, as react-native-web does. */
+    const handlerOf = (view: Element) => {
+      const { __reactLayoutHandler: handler } = view as unknown as { __reactLayoutHandler: (event: unknown) => void };
+      return (width: number) => act(() => handler({ nativeEvent: { layout: { width, height: 40 } } }));
+    };
+    const label = (id: string, column: number) => (
+      <List.Cell key={id} column={column} dataTestId={id}>
+        <Text>{id}</Text>
+      </List.Cell>
+    );
+    const page = (rows: Record<string, React.ReactNode>) => (
+      <List columns={{ tracks: [1, 'auto', 'auto'] }} dataTestId="list">
+        {Object.entries(rows).map(([id, cells]) => (
+          <List.Item key={id} dataTestId={id}>
+            {cells}
+          </List.Item>
+        ))}
+      </List>
+    );
+    const told = (widths: Record<string, number>) =>
+      Object.entries(widths).forEach(([id, width]) => act(() => tell(id === 'list' ? screen.getByTestId(id) : contentOf(id), width)));
+
+    it('goes to the column the cell is in now', () => {
+      const { rerender } = render(page({ row: [label('moves', 2), label('stays', 3)] }));
+      told({ list: 800, moves: 40, stays: 50 });
+      const late = handlerOf(contentOf('moves'));
+      rerender(page({ row: [label('stays', 2), label('moves', 3)] }));
+      late(120);
+      expect([minWidth('stays'), minWidth('moves')]).toEqual(['50px', '120px']);
+    });
+
+    it('is of the columns once the row is lined up', () => {
+      render(page({ row: label('cell', 2) }));
+      const late = handlerOf(contentOf('cell'));
+      expect(direction()).toBe('column');
+      told({ cell: 120, list: 300 });
+      expect(direction()).toBe('row');
+      late(340);
+      expect(direction()).toBe('column');
+      told({ cell: 120 });
+      expect(direction()).toBe('column');
+    });
+
+    it('is not kept for a cell that is gone', () => {
+      const { rerender } = render(page({ gone: label('leaves', 2), row: label('stays', 2) }));
+      told({ list: 800, leaves: 90, stays: 40 });
+      const late = handlerOf(contentOf('leaves'));
+      rerender(page({ row: label('stays', 2) }));
+      late(200);
+      expect(minWidth('stays')).toBe('40px');
+    });
+  });
 });

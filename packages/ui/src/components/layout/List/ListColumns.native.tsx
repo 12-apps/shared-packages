@@ -153,6 +153,14 @@ function useContentWidth({ aligned, report }: Rows, index: number) {
   const inColumns = React.useRef<number | null>(null);
   /** The stacked width the columns are being tried with. */
   const tried = React.useRef<number | null>(null);
+  /** The cell as last drawn, `null` once it is gone: a layout can come through the handler of an older render. */
+  const drawn = React.useRef<{ aligned: boolean; index: number; report: Rows['report'] } | null>(null);
+  React.useLayoutEffect(() => {
+    drawn.current = { aligned, index, report };
+    return () => {
+      drawn.current = null;
+    };
+  }, [aligned, index, report]);
   React.useLayoutEffect(() => () => report(cell, index, null), [cell, index, report]);
   React.useLayoutEffect(() => {
     // No layout says it for a cell moved to another column, nor for one as wide in the columns as it was stacked.
@@ -164,12 +172,13 @@ function useContentWidth({ aligned, report }: Rows, index: number) {
   }, [aligned, cell, index, report]);
   return (event: LayoutChangeEvent) => {
     const { width } = event.nativeEvent.layout;
-    if (now.current === width) return;
+    const row = drawn.current;
+    if (row === null || now.current === width) return;
     now.current = width;
-    if (aligned) inColumns.current = width;
+    if (row.aligned) inColumns.current = width;
     const said = tried.current === width ? (inColumns.current ?? width) : width;
-    if (!aligned) tried.current = width;
-    report(cell, index, said);
+    if (!row.aligned) tried.current = width;
+    row.report(cell, row.index, said);
   };
 }
 
