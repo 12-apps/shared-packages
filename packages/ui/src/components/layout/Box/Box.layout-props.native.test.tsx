@@ -244,12 +244,14 @@ describe('Box (native): grid and container', () => {
   });
 
   // Placed on the right in right-to-left, the start must not be read again as the left.
-  it('counts a start once in right-to-left without the swap, with no p beside it', async () => {
+  it.each([
+    ['a start', { paddingStart: 41 }],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style']]>)('counts %s once in right-to-left without the swap, with no p beside it', async (_name, style) => {
     const manager = I18nManager as { isRTL?: boolean };
     const before = manager.isRTL;
     manager.isRTL = true;
     try {
-      await sizedInside(under({ scroll: true, style: { paddingStart: 41 } }), 41);
+      await sizedInside(under({ scroll: true, style }), 41);
     } finally {
       manager.isRTL = before;
     }
