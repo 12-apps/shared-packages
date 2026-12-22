@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { BackHandler, type View } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Calendar } from './Calendar.native';
 import type { CalendarProps, DateRange } from './Calendar.types.native';
@@ -92,9 +92,13 @@ describe('Calendar (native): the month', () => {
   });
 
   it('marks today, and rings it only when asked', () => {
+    vi.setSystemTime(MARCH_14);
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     const ring = { borderTopWidth: '1.5px' };
     const today = (): HTMLElement => screen.getByRole('gridcell', { current: 'date' });
-    const face = (): Element | null => within(today()).getByText(String(new Date().getDate())).parentElement;
+    const face = (): Element | null => within(today()).getByText('14').parentElement;
     const { rerender } = render(<Calendar ariaLabel="Datas" />);
     expect(today()).toContainElement(screen.getByTestId('calendar-today'));
     expect(face()).not.toHaveStyle(ring);
@@ -288,16 +292,16 @@ describe('Calendar (native): captionLayout="selectors"', () => {
     expect(picked).not.toHaveBeenCalled();
   });
 
-  it('steps the arrow keys over months that cannot be picked', () => {
+  it('steps the arrow keys over months that cannot be picked', async () => {
     // October 2013 is the last month: November and December are out.
     renderBirth({ defaultMonth: new Date(2013, 9, 1) });
     fireEvent.click(monthButton());
     const october = screen.getByTestId('calendar-months-9');
     expect(screen.getByTestId('calendar-months-10')).toBeDisabled();
     fireEvent.keyDown(october, { key: 'End' });
-    expect(october).toHaveFocus();
+    await waitFor(() => expect(october).toHaveFocus());
     fireEvent.keyDown(october, { key: 'Home' });
-    expect(screen.getByTestId('calendar-months-0')).toHaveFocus();
+    await waitFor(() => expect(screen.getByTestId('calendar-months-0')).toHaveFocus());
   });
 
   it("closes an open grid on Android's Back, and only then listens", () => {
