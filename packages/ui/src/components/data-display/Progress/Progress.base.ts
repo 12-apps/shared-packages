@@ -11,6 +11,8 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  */
 export type ProgressVariant = 'linear' | 'circular' | 'segmented' | 'gradient' | 'glass';
 export type ProgressSize = SizeValue;
+/** What the circular track is drawn in: a semantic hue, or the theme's `divider`. */
+export type ProgressTrackColor = ColorValue | 'divider';
 
 export interface ProgressBaseProps {
   /**
@@ -70,6 +72,19 @@ export interface ProgressBaseProps {
    * Size for circular variant
    */
   circularSize?: number;
+
+  /**
+   * Draws the unfilled ring behind the arc of the circular variant. `true` is
+   * the theme's `divider`; a name draws it in that colour. Absent or `false`
+   * leaves the arc on its own. Ignored by other variants.
+   */
+  track?: boolean | ProgressTrackColor;
+
+  /**
+   * Rounds the ends of the circular variant's arc. A value of 0 draws no arc,
+   * so it draws no cap either. Ignored by other variants.
+   */
+  roundCap?: boolean;
 
   /**
    * How far along, 0 to 100. Absent means INDETERMINATE — the bar animates

@@ -2137,3 +2137,32 @@ export const CustomCircularCenterTest: Story = {
     await expect(Math.abs(dial.y + dial.height / 2 - center.y - center.height / 2)).toBeLessThan(1);
   },
 };
+
+export const CircularTrackAndRoundCapTest: Story = {
+  // A column stretches its children: the track must follow the dial, not the wrapper.
+  render: () => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+      <Progress variant="circular" value={40} track roundCap aria-label="Both" testID="both" />
+      <Progress variant="circular" value={0} track roundCap aria-label="Empty" testID="empty" />
+      <Progress variant="circular" value={40} aria-label="Neither" testID="neither" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const arcCap = (id: string): string =>
+      getComputedStyle(canvas.getByTestId(`${id}-circular`).querySelector('circle') as Element)
+        .strokeLinecap;
+    await expect(arcCap('both')).toBe('round');
+    await expect(arcCap('empty')).toBe('butt');
+    await expect(arcCap('neither')).toBe('butt');
+    await expect(canvas.queryAllByTestId('neither-track')).toHaveLength(0);
+
+    for (const id of ['both', 'empty']) {
+      const dial = canvas.getByTestId(`${id}-circular`).getBoundingClientRect();
+      const track = canvas.getByTestId(`${id}-track`).getBoundingClientRect();
+      await expect(Math.abs(dial.x + dial.width / 2 - track.x - track.width / 2)).toBeLessThan(1);
+      await expect(Math.abs(dial.y + dial.height / 2 - track.y - track.height / 2)).toBeLessThan(1);
+      await expect(Math.abs(dial.width - track.width)).toBeLessThan(1);
+    }
+  },
+};

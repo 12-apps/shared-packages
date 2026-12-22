@@ -247,7 +247,7 @@ Components for displaying data, visualizations, and information to users.
 ### Progress
 **Purpose**: Display progress indicators
 **Use Cases**: Loading states, task completion, upload progress
-**Features**: Linear/circular variants, determinate/indeterminate, labels, custom circular center content (web/native)
+**Features**: Linear/circular variants, determinate/indeterminate, labels, custom circular center content (web/native), optional circular track and round line cap (web/native)
 **Location**: `src/components/data-display/Progress`
 **Docs**: `src/components/data-display/Progress/Progress.md`
 

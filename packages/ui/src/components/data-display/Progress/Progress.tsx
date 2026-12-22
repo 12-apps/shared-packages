@@ -7,6 +7,12 @@ import React from 'react';
 
 import { progressLabelText, resolveProgressProps } from './Progress.helpers';
 import {
+  CIRCULAR_VIEWBOX,
+  circularLineCap,
+  circularRadius,
+  circularTrackColor,
+} from './Progress.metrics';
+import {
   barEmphasisStyles,
   barVariantStyles,
   circularEmphasisStyles,
@@ -14,7 +20,13 @@ import {
   getSizeStyles,
   pulseAnimation,
 } from './Progress.styles';
-import type { ProgressProps, ProgressSize, ProgressVariant } from './Progress.types';
+import type {
+  ProgressBaseProps,
+  ProgressProps,
+  ProgressSize,
+  ProgressTrackColor,
+  ProgressVariant,
+} from './Progress.types';
 import { rem, rems } from '../../../tokens/relative';
 
 const StyledLinearProgress = styled(LinearProgress, {
@@ -45,17 +57,23 @@ const StyledLinearProgress = styled(LinearProgress, {
 });
 
 const StyledCircularProgress = styled(CircularProgress, {
-  shouldForwardProp: (prop) => !['customColor', 'glow', 'pulse'].includes(prop as string),
+  shouldForwardProp: (prop) =>
+    !['customColor', 'glow', 'pulse', 'lineCap', 'tracked'].includes(prop as string),
 })<{
   customColor?: string;
   glow?: boolean;
   pulse?: boolean;
-}>(({ theme, customColor = 'primary', glow, pulse }) => {
+  lineCap?: 'round';
+  tracked?: boolean;
+}>(({ theme, customColor = 'primary', glow, pulse, lineCap, tracked }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
     color: colorPalette.main,
     ...circularEmphasisStyles(theme, colorPalette, glow, pulse),
+    // Positioned, so the arc paints over the absolutely placed track.
+    ...(tracked && { position: 'relative' }),
+    ...(lineCap && { '& .MuiCircularProgress-circle': { strokeLinecap: lineCap } }),
   };
 });
 
@@ -135,10 +153,46 @@ const ProgressLabel: React.FC<{ size: ProgressSize; label: string; testId: strin
   </Typography>
 );
 
-const CircularView = React.forwardRef<
-  HTMLDivElement,
-  ViewProps & { thickness: number; circularSize?: number; centerContent?: React.ReactNode }
->(
+/**
+ * The ring behind the arc. MUI 6's `CircularProgress` draws one circle and has
+ * no track of its own, so this is a sibling in MUI's own box: outside the
+ * progressbar, where neither the spin, the pulse nor the glow reaches it. It
+ * takes the dial's size, not the wrapper's, which a flex parent may stretch.
+ */
+const CircularTrack: React.FC<{
+  color: ProgressTrackColor;
+  size: string;
+  thickness: number;
+  testId: string;
+}> = ({ color, size, thickness, testId }) => {
+  const theme = useTheme();
+  const half = CIRCULAR_VIEWBOX / 2;
+
+  return (
+    <Box
+      component="svg"
+      aria-hidden
+      data-testid={testId}
+      viewBox={`${half} ${half} ${CIRCULAR_VIEWBOX} ${CIRCULAR_VIEWBOX}`}
+      sx={{ position: 'absolute', top: 0, left: 0, width: size, height: size }}
+    >
+      <circle
+        cx={CIRCULAR_VIEWBOX}
+        cy={CIRCULAR_VIEWBOX}
+        r={circularRadius(thickness)}
+        fill="none"
+        stroke={color === 'divider' ? theme.palette.divider : getColorFromTheme(theme, color).main}
+        strokeWidth={thickness}
+      />
+    </Box>
+  );
+};
+
+type CircularProps = Pick<ProgressBaseProps, 'circularSize' | 'centerContent' | 'track' | 'roundCap'> & {
+  thickness: number;
+};
+
+const CircularView = React.forwardRef<HTMLDivElement, ViewProps & CircularProps>(
   (
     {
       size,
@@ -153,23 +207,37 @@ const CircularView = React.forwardRef<
       thickness,
       circularSize,
       centerContent,
+      track,
+      roundCap,
       ...props
     },
     ref,
   ) => {
     const theme = useTheme();
     const sizeStyles = getSizeStyles(size);
+    const diameter = rem(theme, circularSize || sizeStyles.circularSizePx);
+    const trackColor = circularTrackColor(track);
 
     return (
       <Box ref={ref} sx={{ position: 'relative', display: 'inline-flex' }} data-testid={dataTestId}>
+        {trackColor && (
+          <CircularTrack
+            color={trackColor}
+            size={diameter}
+            thickness={thickness}
+            testId={`${dataTestId}-track`}
+          />
+        )}
         <StyledCircularProgress
           variant={value !== undefined ? 'determinate' : 'indeterminate'}
           value={displayValue}
-          size={rem(theme, circularSize || sizeStyles.circularSizePx)}
+          size={diameter}
           thickness={thickness}
           customColor={color}
           glow={glow}
           pulse={pulse}
+          lineCap={circularLineCap(roundCap, value)}
+          tracked={trackColor !== undefined}
           data-testid={`${dataTestId}-circular`}
           {...props}
         />
@@ -269,6 +337,8 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       segments,
       thickness,
       circularSize,
+      track,
+      roundCap,
       value,
       dataTestId,
       testID,
@@ -293,7 +363,15 @@ export const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
 
     if (variant === 'circular') {
       return (
-        <CircularView ref={ref} {...shared} thickness={thickness} circularSize={circularSize} centerContent={centerContent} />
+        <CircularView
+          ref={ref}
+          {...shared}
+          thickness={thickness}
+          circularSize={circularSize}
+          centerContent={centerContent}
+          track={track}
+          roundCap={roundCap}
+        />
       );
     }
 

@@ -9,8 +9,8 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 
+import { CircularDial, CircularTrack } from './Progress.dial.native';
 import { progressFraction, progressLabelText, resolveProgressProps } from './Progress.helpers';
 import {
   barStyle,
@@ -22,7 +22,6 @@ import {
 import {
   CIRCULAR_INDETERMINATE,
   CIRCULAR_ROTATION_DEG,
-  CIRCULAR_VIEWBOX,
   LABEL_MARGIN_TOP_UNITS,
   LINEAR_INDETERMINATE,
   PROGRESS_SIZES,
@@ -30,9 +29,16 @@ import {
   SEGMENT_GAP_UNITS,
   circularCircumference,
   circularDashOffset,
+  circularLineCap,
+  circularTrackColor,
   progressPalette,
 } from './Progress.metrics';
-import type { ProgressProps, ProgressSize, ProgressVariant } from './Progress.types.native';
+import type {
+  ProgressBaseProps,
+  ProgressProps,
+  ProgressSize,
+  ProgressVariant,
+} from './Progress.types.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -186,37 +192,9 @@ function useSpinStyle(enabled: boolean): Animated.WithAnimatedValue<ViewStyle> {
   };
 }
 
-function CircularDial({
-  diameter,
-  thickness,
-  stroke,
-  dashOffset,
-}: {
-  diameter: number;
+type CircularArgs = Pick<ProgressBaseProps, 'circularSize' | 'centerContent' | 'track' | 'roundCap'> & {
   thickness: number;
-  stroke: string;
-  dashOffset: number;
-}): React.JSX.Element {
-  const half = CIRCULAR_VIEWBOX / 2;
-  return (
-    <Svg
-      width={diameter}
-      height={diameter}
-      viewBox={`${half} ${half} ${CIRCULAR_VIEWBOX} ${CIRCULAR_VIEWBOX}`}
-    >
-      <Circle
-        cx={CIRCULAR_VIEWBOX}
-        cy={CIRCULAR_VIEWBOX}
-        r={(CIRCULAR_VIEWBOX - thickness) / 2}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={thickness}
-        strokeDasharray={circularCircumference(thickness)}
-        strokeDashoffset={dashOffset}
-      />
-    </Svg>
-  );
-}
+};
 
 function CircularView({
   size,
@@ -235,17 +213,28 @@ function CircularView({
   thickness,
   circularSize,
   centerContent,
-}: ViewArgs & { thickness: number; circularSize?: number; centerContent?: React.ReactNode }): React.JSX.Element {
+  track,
+  roundCap,
+}: ViewArgs & CircularArgs): React.JSX.Element {
   const theme = useUiTheme();
   const indeterminate = value === undefined;
   const pulseStyle = usePulseStyle(pulse);
   const spin = useSpinStyle(indeterminate);
   const diameter = circularSize || PROGRESS_SIZES[size].circularSize;
   const box = { width: diameter, height: diameter };
+  const trackColor = circularTrackColor(track);
 
   return (
     <View ref={containerRef} testID={testID} style={[styles.inline, style]}>
       <View style={[box, styles.inline]}>
+        {trackColor ? (
+          <CircularTrack
+            diameter={diameter}
+            thickness={thickness}
+            color={trackColor}
+            testID={`${testID}-track`}
+          />
+        ) : null}
         <Animated.View
           testID={elementTestID}
           role="progressbar"
@@ -258,7 +247,9 @@ function CircularView({
               diameter={diameter}
               thickness={thickness}
               stroke={progressPalette(theme, color).main}
-              dashOffset={
+              strokeLinecap={circularLineCap(roundCap, value)}
+              strokeDasharray={circularCircumference(thickness)}
+              strokeDashoffset={
                 indeterminate
                   ? circularCircumference(thickness) * (1 - CIRCULAR_INDETERMINATE.arc)
                   : circularDashOffset(displayValue, thickness)
@@ -340,6 +331,8 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
     segments,
     thickness,
     circularSize,
+    track,
+    roundCap,
     value,
     dataTestId,
     testID,
@@ -375,6 +368,8 @@ export const Progress = React.forwardRef<View, ProgressProps>((rawProps, ref) =>
         thickness={thickness}
         circularSize={circularSize}
         centerContent={centerContent}
+        track={track}
+        roundCap={roundCap}
       />
     );
   }
