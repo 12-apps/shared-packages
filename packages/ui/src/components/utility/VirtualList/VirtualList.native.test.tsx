@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Text, View, type ViewStyle } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
+import { InteractionManager, Text, View, type ViewStyle } from 'react-native';
+import { afterAll, describe, expect, it, vi } from 'vitest';
 
 import type { VirtualListItem } from './VirtualList.base';
 import { nativeWidth, VirtualGrid, VirtualList, windowFor } from './VirtualList.native';
@@ -17,6 +17,23 @@ function Row({ index, style }: { index: number; style: ViewStyle }) {
     </View>
   );
 }
+
+/**
+ * FlatList renders its later batches from a timer (`updateCellsBatchingPeriod`,
+ * 50 ms) that queues an InteractionManager task, and an unmount cancels the task
+ * but not the timer. Let the last ones run while jsdom still has a window, or one
+ * fires after the file's environment is torn down ("TaskQueue: Error with task :
+ * window is not defined").
+ */
+afterAll(async () => {
+  // Each round outlasts one batching period, and a busy machine can stretch any of them.
+  for (let round = 0; round < 5; round += 1) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 60));
+    await new Promise<void>((resolve) => {
+      InteractionManager.runAfterInteractions(() => setTimeout(resolve, 0));
+    });
+  }
+});
 
 const mountedRows = () => screen.queryAllByTestId(/^row-\d+$/).map((row) => row.getAttribute('data-testid'));
 

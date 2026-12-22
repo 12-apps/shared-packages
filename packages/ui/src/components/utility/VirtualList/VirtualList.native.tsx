@@ -11,6 +11,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 
 import {
@@ -239,3 +240,7 @@ export function VirtualGrid(props: VirtualGridProps): React.JSX.Element {
     />
   );
 }
+
+// The web draws each as a block `Box`, a line of its own in an inline form.
+(VirtualList as InlineLevel).inlineLevel = false;
+(VirtualGrid as InlineLevel).inlineLevel = false;
