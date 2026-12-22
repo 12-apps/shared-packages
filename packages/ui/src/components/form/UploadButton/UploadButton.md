@@ -65,5 +65,6 @@ React Native has no file dialog, so the native build takes one more prop, and it
 - It must always settle: one picker opens at a time.
 - A file with no `size` is not judged by `maxSizeMB`; `validate` still receives it.
 - `accept` is only what the picker is asked for, as on the web: a wrong type it lets through is `validate`'s to refuse.
+- Your own `icon` must bring its colour: React Native hands no text colour down to it, so a library `Icon` with no `color` is drawn in `text.primary`, black on the filled button.
 
 What the native build leaves out is in [`NATIVE-NOTES.md`](./NATIVE-NOTES.md).
