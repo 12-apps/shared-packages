@@ -138,6 +138,8 @@ describe('what reaches the device', () => {
   it.each([
     ['<svg overflow="auto"/>', { overflow: 'visible' }],
     ['<svg overflow="inherit"/>', { overflow: 'visible' }],
+    ['<svg overflow="initial"/>', { overflow: 'visible' }],
+    ['<svg overflow="unset"/>', { overflow: 'visible' }],
     ['<svg style="overflow: auto"/>', { style: { overflow: 'visible' } }],
     ['<svg style="overflow: VISIBLE"/>', { style: { overflow: 'visible' } }],
     ['<svg overflow="Hidden"/>', { overflow: 'hidden' }],
@@ -157,6 +159,11 @@ describe('what reaches the device', () => {
     const root = parse(`<svg ${attribute}/>`, deviceSafe);
     expect(root?.props).not.toHaveProperty('overflow');
     expect(root?.props).not.toHaveProperty('style.overflow');
+  });
+
+  it('keeps a root opacity attribute when its style says none', () => {
+    const root = parse('<svg opacity="0.5" style="fill: red"/>', deviceSafe);
+    expect(root?.props).toMatchObject({ opacity: 0.5 });
   });
 
   it('hands a root its style opacity once, over its attribute', () => {
