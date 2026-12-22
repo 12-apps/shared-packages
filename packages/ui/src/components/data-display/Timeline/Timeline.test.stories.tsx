@@ -266,6 +266,14 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReader: Story = {
+  // It reads a CSS gradient off each dot; React Native has none, and paints the dot flat.
+  // What it asserts is in `Timeline.native.test.tsx`:
+  // - 'draws one named card and one dot for each entry, in order, with its title a level 6 heading'
+  // - 'gives the toggle a finger of 44 px in the 34 it takes, and the keyboard a stop'
+  // - 'gives a house icon the size and ink of the dot, and a plain entry a small disc'
+  // - 'is a 40 px disc in the entry colour, ringed in paper, with a shadow of its own'
+  // - 'joins each dot to the next one, and the last to nothing'
+  tags: ['native-skip'],
   args: {
     items: sampleItems,
     variant: 'detailed',
@@ -488,6 +496,14 @@ export const ResponsiveDesign: Story = {
 };
 
 export const ThemeVariations: Story = {
+  // It reads CSS gradients off the dots, cards and lines, and `backdrop-filter` off the cards;
+  // React Native has neither.
+  // What it asserts is in `Timeline.native.test.tsx`:
+  // - 'draws one named card and one dot for each entry, in order, with its title a level 6 heading'
+  // - 'is a 40 px disc in the entry colour, ringed in paper, with a shadow of its own'
+  // - 'writes the time in 12 px capitals of the second ink, on a ringed card, in %s'
+  // - 'joins each dot to the next one, and the last to nothing'
+  tags: ['native-skip'],
   args: {
     items: sampleItems,
     variant: 'detailed',
@@ -570,6 +586,17 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // It reads `cursor: pointer` off a card with no `onItemClick`, CSS `animation` shorthands and a CSS gradient;
+  // React Native has no such styles, and `Animated` moves the entries and the dots.
+  // What it asserts is in `Timeline.native.test.tsx`:
+  // - 'draws one named card and one dot for each entry, in order, with its title a level 6 heading'
+  // - 'mirrors every second entry of an alternating column, words and action included'
+  // - 'is a 40 px disc in the entry colour, ringed in paper, with a shadow of its own'
+  // - 'gives a house icon the size and ink of the dot, and a plain entry a small disc'
+  // and in `Timeline.motion.native.test.tsx`:
+  // - 'brings the entries in one after the other, 100 ms apart, over half a second'
+  // - 'breathes each dot out and back every 2 s, without an end'
+  tags: ['native-skip'],
   args: {
     items: [
       ...sampleItems,

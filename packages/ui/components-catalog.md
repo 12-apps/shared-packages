@@ -6,7 +6,7 @@ This document provides a comprehensive inventory of all available UI components 
 
 **Documentation Structure**: Each component includes detailed documentation in `{Location}/{ComponentName}.md` files. For example, the Alert component's documentation is at `packages/ui/src/components/data-display/Alert/Alert.md`.
 
-> **React Native**: a component marked **Native: yes** below renders on React Native from the SAME import path. The list, the rules and the ledger are in [NATIVE.md](./NATIVE.md).
+> **React Native**: a component marked **Native: yes** below renders on React Native from the SAME import path. The rules are in [NATIVE.md](./NATIVE.md), and `pnpm native:ledger` prints the list.
 
 ## Table of Contents
 
