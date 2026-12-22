@@ -13,7 +13,7 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
 import { inkOn } from '../../../tokens/hold-contrast';
-import { declaredPair, solidHover } from '../../../tokens/hover-fill';
+import { declaredPair, solidHover, tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { opaqueRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
@@ -130,7 +130,7 @@ const outlineInk = (theme: Theme, palette: ColorPalette): string =>
 
 /** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
-  inkOverWash(quietInk(theme, palette), palette.main, paper(theme), WASH, absoluteInk(theme), themeContrast(theme).text);
+  inkOverWash(quietInk(theme, palette), tintOf(palette), paper(theme), WASH, absoluteInk(theme), themeContrast(theme).text);
 
 const VARIANT_STYLES: Record<
   string,
@@ -181,7 +181,7 @@ const VARIANT_STYLES: Record<
     backgroundColor: 'transparent',
     color: quietInk(theme, palette),
     '&:hover': {
-      backgroundColor: alpha(palette.main, WASH),
+      backgroundColor: alpha(tintOf(palette), WASH),
       color: quietWashInk(theme, palette),
     },
   }),
@@ -190,11 +190,11 @@ const VARIANT_STYLES: Record<
     color: quietInk(theme, palette),
     border: `none`,
     '&:hover': {
-      backgroundColor: alpha(palette.main, WASH),
+      backgroundColor: alpha(tintOf(palette), WASH),
       color: quietWashInk(theme, palette),
     },
     '&.active': {
-      backgroundColor: alpha(palette.main, 0.1),
+      backgroundColor: alpha(tintOf(palette), 0.1),
       color: quietInk(theme, palette),
     },
   }),

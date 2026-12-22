@@ -9,6 +9,7 @@ import { blend } from '../color';
 import { createUiTheme } from '../theme';
 import { inkOnPrimaryWash } from '../wash-ink';
 import { exactSeen } from './measure';
+import { tintOf } from '../hover-fill';
 
 const themeOn = (background: { default: string; paper: string }): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light', palette: { primary: '#6366F1', background } })));
@@ -20,7 +21,7 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
   ] as const)('is held where %s is the harder ground', (_name, background, hard) => {
     const theme = themeOn(background);
     const ink = theme.palette.primary.dark;
-    const ground = blend(theme.palette.background[hard], theme.palette.primary.main, 0.1);
+    const ground = blend(theme.palette.background[hard], tintOf(theme.palette.primary), 0.1);
     expect(exactSeen(ink, ground)).toBeLessThan(4.5);
     expect(exactSeen(inkOnPrimaryWash(theme, ink, [[0.1]]), ground)).toBeGreaterThanOrEqual(4.5);
   });
@@ -46,7 +47,7 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     const reads = (ink: string, alphas: readonly number[]): number =>
       Math.min(
         ...[background.default, background.paper].map((page) =>
-          exactSeen(ink, alphas.reduce((ground, alpha) => blend(ground, brand.main, alpha), page)),
+          exactSeen(ink, alphas.reduce((ground, alpha) => blend(ground, tintOf(brand), alpha), page)),
         ),
       );
     for (const wash of [OPEN_WASH.rest, OPEN_WASH.hover]) {

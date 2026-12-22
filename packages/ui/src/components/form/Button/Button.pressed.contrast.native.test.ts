@@ -13,6 +13,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
 import { paintFor } from './Button.native';
+import { tintOf } from '../../../tokens/hover-fill';
 
 const HOST = { main: '#d9867a', dark: '#9b5f56', light: '#e8aaa1', contrastText: '#140c0b' };
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -45,7 +46,7 @@ describe.each(THEMES)('pressed native Button, %s theme', (_name, theme) => {
   it.each(COLORS)('%s: outline border holds 3:1 on the surface and on the wash', (color) => {
     const palette = buttonPalette(theme, color);
     const paint = paintFor(theme, 'outline', color, palette, false);
-    const washed = blend(paper, color === 'neutral' ? theme.palette.text.primary : palette.main, 0.1);
+    const washed = blend(paper, color === 'neutral' ? theme.palette.text.primary : tintOf(palette), 0.1);
     const edge = String(paint.pressed.borderColor);
     expect(getContrastRatio(edge, paper)).toBeGreaterThanOrEqual(3);
     expect(getContrastRatio(edge, washed)).toBeGreaterThanOrEqual(3);
@@ -85,7 +86,7 @@ describe.each(['light', 'dark'] as const)('the label over the pressed wash, %s',
         const { label, pressed, pressedInk } = paintFor(theme, variant, color, palette, false);
         const ink = pressedInk ?? String((label as { color: string }).color);
         for (const ground of [theme.palette.background.default, theme.palette.background.paper]) {
-          const wash = variant === 'outline' && color === 'neutral' ? theme.palette.text.primary : palette.main;
+          const wash = variant === 'outline' && color === 'neutral' ? theme.palette.text.primary : tintOf(palette);
           expect(pressed.backgroundColor).toBeDefined();
           expect(exactSeen(ink, blend(ground, wash, 0.1)), `${color} ${variant}`).toBeGreaterThanOrEqual(text - 0.01);
         }

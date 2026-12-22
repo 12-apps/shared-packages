@@ -15,6 +15,7 @@ import { blend, getContrastRatio } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { inkOn } from '../Button/Button.hover';
+import { tintOf } from '../../../tokens/hover-fill';
 
 const pressed: Array<Record<string, unknown>> = [];
 
@@ -360,7 +361,7 @@ describe.each(THEMES)('Toggle (native): 4.5:1 in %s', (_mode, on) => {
           const main = togglePalette(on, color).main;
           const fill = String(frame.backgroundColor);
           const wash = fill.startsWith('rgba') ? Number(fill.slice(fill.lastIndexOf(',') + 1, -1)) : 0;
-          const grounds = fill === main ? [main] : [page, paper].map((surface) => blend(surface, main, wash));
+          const grounds = fill === main ? [main] : [page, paper].map((surface) => blend(surface, tintOf(togglePalette(on, color)), wash));
           for (const ground of grounds) {
             expect(getContrastRatio(inkOn(ink, ground), ground), `${ink} on ${ground}`).toBeGreaterThanOrEqual(4.5);
           }
@@ -375,7 +376,7 @@ describe.each(['light', 'dark'] as const)('Toggle (native): a declared 7 in %s',
   const worst = (on: ReturnType<typeof createUiTheme>, variant: (typeof VARIANTS)[number], color: 'primary' | (typeof COLORS)[number]) => {
     const { frame, ink } = togglePaint(on, { variant, color, selected: true, disabled: false });
     const { default: page, paper } = on.palette.background;
-    const { main } = togglePalette(on, color);
+    const main = tintOf(togglePalette(on, color));
     const grounds = variant === 'soft' ? [page, paper].map((surface) => blend(surface, main, 0.2)) : [String(frame.backgroundColor)];
     return Math.min(...grounds.map((ground) => getContrastRatio(inkOn(ink, ground), ground)));
   };

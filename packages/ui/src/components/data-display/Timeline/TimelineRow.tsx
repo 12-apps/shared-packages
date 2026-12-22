@@ -17,6 +17,7 @@ import React from 'react';
 import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
+import { tintOf } from '../../../tokens/hover-fill';
 import { onMedia, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -138,7 +139,7 @@ const TimelineTimestamp = styled(Typography)(({ theme }) => ({
 const MetadataChip = styled(Chip)(({ theme }) => ({
   height: rem(theme, M.chip.minHeight),
   fontSize: rem(theme, M.chip.fontSize),
-  background: alpha(theme.palette.primary.main, M.chip.fillAlpha),
+  background: alpha(tintOf(theme.palette.primary), M.chip.fillAlpha),
   border: `1px solid ${alpha(theme.palette.primary.main, M.chip.borderAlpha)}`,
 }));
 

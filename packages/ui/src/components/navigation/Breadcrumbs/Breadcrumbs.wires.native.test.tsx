@@ -16,6 +16,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { NavigationProvider } from '../Link/navigation-context';
+import { tintOf } from '../../../tokens/hover-fill';
 
 const pressables: Array<Record<string, unknown>> = [];
 const recorded = (testID: string) => pressables.filter((props) => props.testID === testID).at(-1);
@@ -169,7 +170,7 @@ describe('Breadcrumbs wires (native)', () => {
       const style = recorded(id)?.style as (state: { pressed: boolean }) => StyleProp<ViewStyle>;
       expect(StyleSheet.flatten(style({ pressed: false })).backgroundColor).toBeUndefined();
       expect(StyleSheet.flatten(style({ pressed: true })).backgroundColor).toBe(
-        alpha(theme.palette.primary.main, CRUMB_PRESSED_ALPHA),
+        alpha(tintOf(theme.palette.primary), CRUMB_PRESSED_ALPHA),
       );
     }
   });

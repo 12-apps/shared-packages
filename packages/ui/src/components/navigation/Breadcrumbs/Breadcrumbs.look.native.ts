@@ -16,6 +16,7 @@ import {
   LIST_GAP_NARROW,
 } from './Breadcrumbs.metrics';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { GLASS_SLATE } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, WHITE } from '../../../tokens/shadow';
@@ -112,7 +113,7 @@ export function activeGlassStyle({ theme, variant }: CrumbLook): ViewStyle {
   if (variant !== 'glass') return {};
   const { main } = theme.palette.primary;
   return {
-    backgroundColor: alpha(main, (CRUMB_GLASS.from + CRUMB_GLASS.to) / 2),
+    backgroundColor: alpha(tintOf(theme.palette.primary), (CRUMB_GLASS.from + CRUMB_GLASS.to) / 2),
     borderWidth: 1,
     borderColor: alpha(main, CRUMB_GLASS.border),
   };
@@ -123,14 +124,14 @@ export function pressStateStyle({ theme }: CrumbLook, state: { pressed: boolean;
   return {
     ...(state.focused
       ? {
-          backgroundColor: alpha(main, CRUMB_FOCUS.washAlpha),
+          backgroundColor: alpha(tintOf(theme.palette.primary), CRUMB_FOCUS.washAlpha),
           outlineWidth: CRUMB_FOCUS.width,
           outlineStyle: 'solid',
           outlineColor: main,
           outlineOffset: CRUMB_FOCUS.offset,
         }
       : { outlineWidth: 0 }),
-    ...(state.pressed ? { backgroundColor: alpha(main, CRUMB_PRESSED_ALPHA) } : {}),
+    ...(state.pressed ? { backgroundColor: alpha(tintOf(theme.palette.primary), CRUMB_PRESSED_ALPHA) } : {}),
   };
 }
 

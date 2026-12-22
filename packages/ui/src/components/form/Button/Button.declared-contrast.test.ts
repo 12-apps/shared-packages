@@ -13,6 +13,7 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { blend, decomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { buttonEmphasisStyles, buttonVariantStyles, getColorFromTheme } from './Button.styles';
+import { tintOf } from '../../../tokens/hover-fill';
 
 type Rule = Record<string, unknown>;
 
@@ -49,7 +50,7 @@ describe.each(['light', 'dark'] as const)('a theme at contrast.text 7, %s', (mod
   it.each(['ghost', 'text'])('%s: the label holds 7 over its hover wash', (variant) => {
     for (const color of COLORS) {
       const palette = getColorFromTheme(theme, color);
-      const ground = blend(paper, palette.main, 0.1);
+      const ground = blend(paper, tintOf(palette), 0.1);
       expect(exactSeen(String(hoverOf(variant, color).color), ground), color).toBeGreaterThanOrEqual(6.99);
     }
   });

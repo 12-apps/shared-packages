@@ -14,6 +14,7 @@ import {
 } from './SettingsLayout.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -51,7 +52,7 @@ export function statusMarkStyle(theme: UiTheme, status: DrawnStatus): ViewStyle 
 
 /** The theme's soft warning ground, as the web's `softSignal` blends it. */
 function softWarning({ palette }: UiTheme): string {
-  return blend(palette.background.paper, palette.warning.main, STATUS_MARK_SOFT_OPACITY);
+  return blend(palette.background.paper, tintOf(palette.warning), STATUS_MARK_SOFT_OPACITY);
 }
 
 /** 13px body text, with no tracking: the web's chip is a button, which drops the body's letter spacing. */
@@ -69,7 +70,7 @@ export function statusWordStyle(theme: UiTheme): TextStyle {
     flexShrink: 0,
     color: readableStatusInk(
       palette,
-      () => [paper, softWarning(theme), blend(paper, palette.primary.main, SELECTED_ROW_OPACITY)],
+      () => [paper, softWarning(theme), blend(paper, tintOf(palette.primary), SELECTED_ROW_OPACITY)],
       theme.contrast.text,
     ),
   };
@@ -95,7 +96,7 @@ function chipTone(theme: UiTheme, { active, attention }: ChipState): ViewStyle {
   const { primary, warning, divider } = theme.palette;
   if (active) {
     return {
-      backgroundColor: alpha(primary.main, CHIP_TONE.activeFill),
+      backgroundColor: alpha(tintOf(primary), CHIP_TONE.activeFill),
       borderColor: alpha(primary.main, CHIP_TONE.activeBorder),
     };
   }
@@ -125,7 +126,7 @@ export function chipPillStyle(theme: UiTheme, state: ChipState): ViewStyle {
 function openChipInk({ palette, contrast }: UiTheme): string {
   const { action, mode, primary } = palette;
   const pages = pageGrounds({ palette });
-  const washes = pages.map((page) => blend(page, primary.main, CHIP_TONE.activeFill));
+  const washes = pages.map((page) => blend(page, tintOf(primary), CHIP_TONE.activeFill));
   return holdContrast(primary[mode === 'dark' ? 'light' : 'dark'], [...washes, ...paintedOver([action.hover], pages)], contrast.text, ABSOLUTE_INK);
 }
 

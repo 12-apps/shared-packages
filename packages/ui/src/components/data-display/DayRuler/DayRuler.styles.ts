@@ -1,6 +1,7 @@
 import { alpha, type CSSObject, type SxProps, type Theme } from '@mui/material/styles/index.js';
 
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 import { actualBarColor, blockToneStyles, breakHatch, dashedLabelGround } from '../ScheduleGrid/schedule-tones';
 import type { ScheduleBlockTone } from '../ScheduleGrid/ScheduleGrid.types';
@@ -80,7 +81,7 @@ export function coverageCellSx(count: number): SxProps<Theme> {
       // the success colour over the page, so a staffed hour is LIGHTER than an empty one in dark mode
       // and plainly green in light, where the soft-signal blend read as the empty grey. The hairline
       // stays transparent so a count never shifts its cell.
-      backgroundColor: strength > 0 ? alpha(theme.palette.success.main, strength) : theme.palette.action.hover,
+      backgroundColor: strength > 0 ? alpha(tintOf(theme.palette.success), strength) : theme.palette.action.hover,
       border: '1px solid transparent',
       minWidth: 0,
       overflow: 'hidden',

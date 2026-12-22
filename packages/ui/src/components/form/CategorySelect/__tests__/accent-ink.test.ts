@@ -1,6 +1,6 @@
 /**
  * The selected trigger and the chip keep the theme's text ratio on every tint
- * their words are read on (FUT-8028). The tint is `primary.main`'s, so the ink
+ * their words are read on (FUT-8028). The tint is the brand's as the host typed it (`tintOf`), so the ink
  * cannot be a palette step taken as it comes: in dark mode `primary.dark` read
  * 3.06:1 on the default theme.
  */
@@ -12,6 +12,7 @@ import { blend } from '../../../../tokens/color';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { chipSx, pinnedLabelSx, triggerChevronSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';
+import { tintOf } from '../../../../tokens/hover-fill';
 
 type Mode = 'light' | 'dark';
 
@@ -23,9 +24,9 @@ const themeOf = (mode: Mode, primary?: string, text?: number): Theme =>
 const triggerInk = (theme: Theme): string => String(triggerSx(theme, true, false).color);
 const chipInk = (theme: Theme): string => String(chipSx(theme).color);
 
-/** `primary.main` painted at each alpha, one over the other, over `page`. */
+/** The tint painted at each alpha, one over the other, over `page`. */
 const painted = (theme: Theme, page: string, alphas: number[]): string =>
-  alphas.reduce((ground, alpha) => blend(ground, theme.palette.primary.main, alpha), page);
+  alphas.reduce((ground, alpha) => blend(ground, tintOf(theme.palette.primary), alpha), page);
 
 /** The lowest ratio of `ink` on that ground, over the page and over the paper. */
 const lowest = (theme: Theme, ink: string, ...alphas: number[]): number =>
@@ -43,8 +44,8 @@ const expectHeld = (theme: Theme, min: number): void => {
 };
 
 describe('the accent ink of the trigger and the chip', () => {
-  it('holds on the hovered button, where the dark step of #ff3ce1 does not', () => {
-    const theme = themeOf('light', '#ff3ce1');
+  it('holds on the hovered button, where the dark step of #00a5ff does not', () => {
+    const theme = themeOf('light', '#00a5ff');
     expect(lowest(theme, theme.palette.primary.dark, 0.16)).toBeLessThan(4.5);
     expectHeld(theme, 4.5);
   });

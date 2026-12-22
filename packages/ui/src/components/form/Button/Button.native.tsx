@@ -42,7 +42,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
 import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { solidHover } from '../../../tokens/hover-fill';
+import { solidHover, tintOf } from '../../../tokens/hover-fill';
 import { opaqueRole } from '../../../tokens/palette-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
@@ -74,7 +74,7 @@ const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
 
 /** `ink` over the pressed wash of `palette`, held on the page and the paper alike (the web's `washedLabel`). */
 const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, palette.main, BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
+  holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, tintOf(palette), BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
 function gradientPaint(stops: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
@@ -105,7 +105,7 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
     container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
     pressed: {
       backgroundColor: wash,
-      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, palette.main, BUTTON_WASH_ALPHA)], ABSOLUTE_INK, theme.contrast.nonText),
+      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, tintOf(palette), BUTTON_WASH_ALPHA)], ABSOLUTE_INK, theme.contrast.nonText),
     },
     label: { color: groundInk(palette, theme) },
     pressedInk: washedInk(groundInk(palette, theme), palette, theme),
@@ -137,7 +137,7 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(palette.main, BUTTON_WASH_ALPHA);
+  const wash = alpha(tintOf(palette), BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
       return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);

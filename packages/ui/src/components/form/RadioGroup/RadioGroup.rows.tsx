@@ -3,6 +3,7 @@ import { alpha, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { DefaultRadios, type VariantProps } from './RadioGroup.variants';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
 
@@ -15,7 +16,7 @@ import { accentFor } from '../../../tokens/scales';
  * `sx` of its own.
  */
 export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | undefined): SxProps<Theme> => (theme: Theme) => {
-  const main = accentFor(theme, color).main;
+  const accent = accentFor(theme, color);
   return {
     containerType: 'inline-size',
     '& .MuiRadioGroup-root': { gap: theme.spacing(1.25) },
@@ -33,8 +34,8 @@ export const rowsSx = (color: VariantProps['color'], descriptionsFrom: number | 
     '& .MuiFormControlLabel-label > div > div': { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 },
     '& .MuiFormControlLabel-label .MuiTypography-body1': { fontWeight: 700, color: 'text.primary' },
     '& .MuiFormControlLabel-root:has(.Mui-checked)': {
-      borderColor: main,
-      bgcolor: alpha(main, theme.palette.action.selectedOpacity),
+      borderColor: accent.main,
+      bgcolor: alpha(tintOf(accent), theme.palette.action.selectedOpacity),
     },
     '& .MuiFormControlLabel-root.Mui-disabled': { bgcolor: theme.palette.action.hover },
     '& .MuiFormControlLabel-root.Mui-disabled .MuiTypography-body1': { color: 'text.secondary' },

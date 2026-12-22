@@ -7,6 +7,7 @@ import type { CSSProperties, PropsWithChildren, ReactNode } from 'react';
 import React from 'react';
 
 import { slideIn } from './NavigationMenu.styles';
+import { tintOf } from '../../../tokens/hover-fill';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -58,7 +59,7 @@ const NavigationContainer = styled(Box, {
         left: 0,
         right: 0,
         height: rem(theme, 200),
-        background: `radial-gradient(ellipse at top, ${alpha(theme.palette.primary.main, 0.05)} 0%, transparent 70%)`,
+        background: `radial-gradient(ellipse at top, ${alpha(tintOf(theme.palette.primary), 0.05)} 0%, transparent 70%)`,
         pointerEvents: 'none',
       },
     }),
@@ -98,7 +99,7 @@ const LogoContainer = styled(Box)(({ theme }) => ({
   padding: theme.spacing(2.5),
   marginBottom: theme.spacing(2),
   position: 'relative',
-  background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha(theme.palette.primary.dark, 0.04)} 100%)`,
+  background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.08)} 0%, ${alpha(theme.palette.primary.dark, 0.04)} 100%)`,
   borderBottom: `${rem(theme, 2)} solid ${alpha(theme.palette.primary.main, 0.2)}`,
   overflow: 'hidden',
 
@@ -122,12 +123,12 @@ const LogoContainer = styled(Box)(({ theme }) => ({
 const CollapseButton = styled(ListItemButton)(({ theme }) => ({
   borderRadius: theme.spacing(1.5),
   margin: theme.spacing(1),
-  background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.08)} 0%, ${alpha(theme.palette.primary.dark, 0.04)} 100%)`,
+  background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.08)} 0%, ${alpha(theme.palette.primary.dark, 0.04)} 100%)`,
   border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
   transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
 
   '&:hover': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.12),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.12),
     transform: 'scale(1.05)',
     boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(theme.palette.primary.main, 0.2)}`,
 

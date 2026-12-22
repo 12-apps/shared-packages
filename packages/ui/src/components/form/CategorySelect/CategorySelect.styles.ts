@@ -4,6 +4,7 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { inkOn } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
@@ -45,7 +46,7 @@ const CHIP_WASHES = [
 const accent = (theme: Theme, washes: readonly (readonly number[])[]) => ({
   main: theme.palette.primary.main,
   ink: inkOnPrimaryWash(theme, theme.palette.primary.dark, washes),
-  soft: alpha(theme.palette.primary.main, ACCENT_ALPHA.soft),
+  soft: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.soft),
   edge: alpha(theme.palette.primary.main, ACCENT_ALPHA.edge),
   ring: alpha(theme.palette.primary.main, ACCENT_ALPHA.ring),
 });
@@ -175,7 +176,7 @@ export const panelHeadSx = (theme: Theme, sheet: boolean): CSSObject => ({
 export const pinnedSx = (theme: Theme): CSSObject => ({
   padding: rems(theme, PINNED.paddingY, PINNED.paddingX),
   borderBottom: `1px solid ${theme.palette.divider}`,
-  background: alpha(theme.palette.primary.main, ACCENT_ALPHA.pinnedTray),
+  background: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.pinnedTray),
 });
 
 /** The muted ink held on the pinned tray, solid as it shows there: only a solid ink can be held. */
@@ -229,7 +230,7 @@ export const chipSx = (theme: Theme): CSSObject => {
       opacity: CHIP.removeOpacity,
       fontSize: rem(theme, CHIP.removeFontSize),
       lineHeight: CHIP.removeLineHeight,
-      '&:hover': { background: alpha(theme.palette.primary.main, ACCENT_ALPHA.chipRemoveHover), opacity: 1 },
+      '&:hover': { background: alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.chipRemoveHover), opacity: 1 },
     },
   };
 };
@@ -257,13 +258,13 @@ export const rowSx = (theme: Theme, active: boolean, sheet: boolean): CSSObject 
   border: 0,
   textAlign: 'left',
   font: 'inherit',
-  background: active ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow) : 'transparent',
+  background: active ? alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.activeRow) : 'transparent',
   boxShadow: active
     ? `inset 0 0 0 ${rem(theme, ROW.activeEdgeWidth)} ${alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRowEdge)}`
     : 'none',
   '&:hover': {
     background: active
-      ? alpha(theme.palette.primary.main, ACCENT_ALPHA.activeRow)
+      ? alpha(tintOf(theme.palette.primary), ACCENT_ALPHA.activeRow)
       : theme.palette.action.hover,
   },
   '&:focus-visible': {

@@ -6,6 +6,7 @@ import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { BlockquoteProps } from './Blockquote.types';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -53,7 +54,7 @@ const StyledBlockquote = styled('blockquote', {
       padding: theme.spacing(3),
       border: `${rem(theme, 2)} solid ${alpha(colorPalette.main, 0.2)}`,
       borderRadius: theme.shape.borderRadius * 2,
-      backgroundColor: alpha(colorPalette.main, 0.03),
+      backgroundColor: alpha(tintOf(colorPalette), 0.03),
       '&::before': {
         content: '""',
         position: 'absolute',
@@ -93,7 +94,7 @@ const StyledBlockquote = styled('blockquote', {
     ...baseStyles,
     paddingLeft: theme.spacing(3),
     borderLeft: `${rem(theme, 4)} solid ${colorPalette.main}`,
-    backgroundColor: alpha(colorPalette.main, 0.05),
+    backgroundColor: alpha(tintOf(colorPalette), 0.05),
     padding: theme.spacing(2, 3),
     borderRadius: theme.shape.borderRadius,
   };

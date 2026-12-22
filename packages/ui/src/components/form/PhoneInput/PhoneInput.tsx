@@ -21,6 +21,7 @@ import { EN_US_PHONE_INPUT_COPY } from '../../../en-US.form';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { fieldControlStyles, fieldTextFieldStyles } from '../../../tokens/field-height';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 
 // Country data with expanded support
@@ -58,7 +59,7 @@ const CountrySelector = styled(Box)(({ theme }) => ({
   cursor: 'pointer',
   transition: theme.transitions.create(['background-color']),
   '&:hover': {
-    backgroundColor: alpha(theme.palette.primary.main, 0.08) } }));
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.08) } }));
 
 const CountryMenu = styled(Menu)(({ theme }) => ({
   '& .MuiPaper-root': {
@@ -259,7 +260,7 @@ const CountryPicker: React.FC<{
               data-testid={`country-option-${country.code}`}
               sx={{
                 '&:hover': {
-                  background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)` } }}
+                  background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.1)} 0%, ${alpha(tintOf(theme.palette.primary), 0.05)} 100%)` } }}
             >
               <ListItemIcon sx={{ minWidth: sxRem(36) }}>
                 <Typography variant="h5" component="span">

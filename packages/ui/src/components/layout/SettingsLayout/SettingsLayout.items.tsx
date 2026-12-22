@@ -12,6 +12,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { atLeastRail, OPEN_WASH, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
 import type {
@@ -148,8 +149,8 @@ export function SettingsRailItem({
       ...(card ? cardRowSx(theme, breakpoint) : null),
       color: railItemColor(active, card, theme),
       '&.Mui-selected': {
-        bgcolor: alpha(theme.palette.primary.main, OPEN_WASH.rest),
-        '&:hover': { bgcolor: alpha(theme.palette.primary.main, OPEN_WASH.hover) },
+        bgcolor: alpha(tintOf(theme.palette.primary), OPEN_WASH.rest),
+        '&:hover': { bgcolor: alpha(tintOf(theme.palette.primary), OPEN_WASH.hover) },
       },
       ...FOCUS_RING_SX,
     },

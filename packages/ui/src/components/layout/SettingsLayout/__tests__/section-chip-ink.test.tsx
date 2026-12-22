@@ -14,6 +14,7 @@ import { SettingsRailItem } from '../SettingsLayout.items';
 import { openInk } from '../SettingsLayout.styles';
 import { SettingsSectionChips } from '../SettingsSectionChips';
 import type { SettingsNavItem } from '../SettingsLayout.types';
+import { tintOf } from '../../../../tokens/hover-fill';
 
 const ITEMS: SettingsNavItem[] = [
   { id: 'branding', label: 'Perfil e marca', href: '#/config/branding' },
@@ -60,7 +61,7 @@ describe('the open chip ink', () => {
   });
 });
 
-/** A seed whose `main` moves to hold its label, so its wash comes nearer to the ink (FUT-8028). */
+/** A seed whose `main` moves to hold its label: its wash stays the brand's own (FUT-8028). */
 describe('the open section ink on a theme that moves its primary', () => {
   const inkOf = (testId: string): string => {
     const found = /(?:^|[;{])color:([^;}]+)/u.exec(styleTextOf(screen.getByTestId(testId)));
@@ -68,10 +69,10 @@ describe('the open section ink on a theme that moves its primary', () => {
     return found[1];
   };
   const lowest = (theme: Theme, ink: string, wash: number): number =>
-    Math.min(...[theme.palette.background.default, theme.palette.background.paper].map((page) => exactSeen(ink, blend(page, theme.palette.primary.main, wash))));
+    Math.min(...[theme.palette.background.default, theme.palette.background.paper].map((page) => exactSeen(ink, blend(page, tintOf(theme.palette.primary), wash))));
 
   it('holds the text ratio on the hovered row, where the dark step does not', () => {
-    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light', palette: { primary: '#a587d2' } })));
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light', palette: { primary: '#ff00ff' } })));
     expect(lowest(theme, theme.palette.primary.dark, 0.18)).toBeLessThan(4.5);
     render(
       <ThemeProvider theme={theme}>

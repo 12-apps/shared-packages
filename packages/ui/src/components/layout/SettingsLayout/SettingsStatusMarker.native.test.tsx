@@ -8,6 +8,7 @@ import { STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { tintOf } from '../../../tokens/hover-fill';
 
 const MODES = ['light', 'dark'] as const;
 type Mode = (typeof MODES)[number];
@@ -59,7 +60,7 @@ describe.each(MODES)('SettingsStatusMarker (native, %s)', (mode) => {
     const { palette } = createUiTheme({ mode });
     const { paper } = palette.background;
     const ink = getComputedStyle(screen.getByTestId('w')).color;
-    for (const ground of [paper, blend(paper, palette.warning.main, 0.08), blend(paper, palette.primary.main, 0.18)]) {
+    for (const ground of [paper, blend(paper, palette.warning.main, 0.08), blend(paper, tintOf(palette.primary), 0.18)]) {
       expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
     }
   });
@@ -70,7 +71,7 @@ describe('the status word on a theme that declares its contrast (FUT-8028)', () 
     const theme = createUiTheme({ mode, contrast: { text: 7 } });
     const { background, primary, warning } = theme.palette;
     const ink = statusWordStyle(theme).color as string;
-    for (const ground of [background.paper, blend(background.paper, warning.main, 0.08), blend(background.paper, primary.main, 0.18)]) {
+    for (const ground of [background.paper, blend(background.paper, warning.main, 0.08), blend(background.paper, tintOf(primary), 0.18)]) {
       expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(7);
     }
   });

@@ -10,6 +10,7 @@ import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsSectionChips
 import { CHIP, CHIP_HEIGHT, CHIP_TONE, SCROLL_AIM_SLACK, STRIP, TOUCH_TARGET } from './SettingsLayout.metrics';
 import { openInk } from './SettingsLayout.styles';
 import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
@@ -147,7 +148,7 @@ function useCentreActiveChip(
 function chipTone(theme: Theme, active: boolean, attention: boolean): Record<string, string> {
   if (active) {
     return {
-      bgcolor: alpha(theme.palette.primary.main, CHIP_TONE.activeFill),
+      bgcolor: alpha(tintOf(theme.palette.primary), CHIP_TONE.activeFill),
       border: `1px solid ${alpha(theme.palette.primary.main, CHIP_TONE.activeBorder)}`,
     };
   }

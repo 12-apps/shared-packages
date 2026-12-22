@@ -9,6 +9,7 @@ import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { INPUT_BORDER, inputPadding, MUI_INPUT_PADDING } from '../Input/Input.metrics';
+import { tintOf } from '../../../tokens/hover-fill';
 
 const theme = createUiTheme();
 const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
@@ -122,7 +123,7 @@ describe('Select (native)', () => {
     render(<Select dataTestId="s" options={OPTIONS} defaultValue="option1" />);
     openList('s-select');
     expect(screen.getByTestId('s-option-option1')).toHaveStyle({
-      backgroundColor: alpha(theme.palette.primary.main, selectedWashAlpha(theme)),
+      backgroundColor: alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme)),
     });
     expect(screen.getByTestId('s-option-option3')).toHaveStyle({
       opacity: String(SELECT_MENU.disabledOpacity),

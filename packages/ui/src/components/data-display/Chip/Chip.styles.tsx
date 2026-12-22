@@ -26,7 +26,7 @@ import {
 import { softInk } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
-import { filledPair } from '../../../tokens/hover-fill';
+import { filledPair, tintOf } from '../../../tokens/hover-fill';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -111,13 +111,13 @@ const paletteKey = (color: NonNullable<ChipProps['color']>): 'primary' | 'second
 const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
   const key = paletteKey(color);
   const ground = (theme: Theme): string =>
-    key ? alpha(theme.palette[key].main, SOFT_GROUND_ALPHA) : theme.palette.action.selected;
+    key ? alpha(tintOf(theme.palette[key]), SOFT_GROUND_ALPHA) : theme.palette.action.selected;
   const ink = (theme: Theme): string => {
     if (!key) return theme.palette.text.secondary;
-    const { main, light, dark } = theme.palette[key];
+    const { light, dark } = theme.palette[key];
     // Warning's `dark` step is too light for its own tint (FUT-4464).
     const lightModeInk = key === 'warning' ? darken(dark, SOFT_WARNING_LIGHT_DARKEN) : dark;
-    return softInk(theme.palette.mode === 'dark' ? light : lightModeInk, main, theme.palette.background, themeContrast(theme).text);
+    return softInk(theme.palette.mode === 'dark' ? light : lightModeInk, tintOf(theme.palette[key]), theme.palette.background, themeContrast(theme).text);
   };
   return {
     backgroundColor: ground,
@@ -126,7 +126,7 @@ const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
     fontWeight: 600,
     '& .MuiChip-icon': { color: ink },
     '&.MuiChip-clickable:hover': {
-      backgroundColor: (theme: Theme) => (key ? alpha(theme.palette[key].main, SOFT_HOVER_ALPHA) : theme.palette.action.hover),
+      backgroundColor: (theme: Theme) => (key ? alpha(tintOf(theme.palette[key]), SOFT_HOVER_ALPHA) : theme.palette.action.hover),
     },
     // `neutral` keeps MUI's glyph and focus exactly as they were.
     ...(key ? (accentedStates(key, ink) as object) : {}),
@@ -146,7 +146,7 @@ const accentedStates = (
 ): SxProps<Theme> => ({
   '& .MuiChip-deleteIcon': { color: ink, '&:hover': { color: ink } },
   '&.Mui-focusVisible': {
-    backgroundColor: (theme: Theme) => alpha(theme.palette[key].main, SOFT_GROUND_ALPHA),
+    backgroundColor: (theme: Theme) => alpha(tintOf(theme.palette[key]), SOFT_GROUND_ALPHA),
     outlineStyle: 'solid',
     outlineWidth: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.width),
     outlineColor: ink,

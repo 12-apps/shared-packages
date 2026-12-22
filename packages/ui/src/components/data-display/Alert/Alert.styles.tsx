@@ -6,6 +6,7 @@ import { alpha, darken, keyframes, lighten } from '@mui/material/styles/index.js
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { tintOf } from '../../../tokens/hover-fill';
 import { sheen, softNeutral } from '../../../tokens/ink';
 
 import type { AlertVariant } from './Alert.base';
@@ -265,8 +266,8 @@ const semanticSurface = (theme: Theme, colorPalette: AlertPalette): CSSObject =>
   const dark = theme.palette.mode === 'dark';
   return {
     backgroundColor: dark
-      ? darken(colorPalette.main, SEMANTIC_SURFACE.tint.dark)
-      : lighten(colorPalette.main, SEMANTIC_SURFACE.tint.light),
+      ? darken(tintOf(colorPalette), SEMANTIC_SURFACE.tint.dark)
+      : lighten(tintOf(colorPalette), SEMANTIC_SURFACE.tint.light),
     color: dark
       ? lighten(colorPalette.main, SEMANTIC_SURFACE.ink)
       : darken(colorPalette.main, SEMANTIC_SURFACE.ink),

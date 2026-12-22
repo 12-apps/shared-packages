@@ -29,13 +29,14 @@ import type { Dispatch, SetStateAction } from 'react';
 
 import { alpha } from '@12-apps/ui/mui/styles';
 import type { Theme } from '@12-apps/ui/mui/styles';
+import { tintOf } from '@12-apps/ui/tokens';
 
 /**
  * The subtle primary tint that separates the sidebar panel from the content
  * beside it. A function of the theme, so it follows a tenant's brand colour and
  * both colour-scheme modes instead of being a second hard-coded grey.
  */
-export const sidebarPanelBg = (t: Theme): string => alpha(t.palette.primary.main, 0.04);
+export const sidebarPanelBg = (t: Theme): string => alpha(tintOf(t.palette.primary), 0.04);
 
 /**
  * The `localStorage` key for one sidebar's state: `prefix` and every `segment`,

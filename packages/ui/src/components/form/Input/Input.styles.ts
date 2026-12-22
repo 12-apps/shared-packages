@@ -15,6 +15,7 @@ import type { InputProps } from './Input.types';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -131,7 +132,7 @@ export const inputBaseStyles = (theme: Theme, variant?: InputVariant): CSSObject
 
 /** The 135° fill between the two brand hues, at one of its three strengths. */
 const gradientFill = (theme: Theme, strength: number): string =>
-  `linear-gradient(${INPUT_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, strength)}, ${alpha(theme.palette.secondary.main, strength)})`;
+  `linear-gradient(${INPUT_GRADIENT.angleDeg}deg, ${alpha(tintOf(theme.palette.primary), strength)}, ${alpha(tintOf(theme.palette.secondary), strength)})`;
 
 // The border is a gradient painted behind the field and masked to a 2px ring,
 // since CSS cannot put a gradient on `border-color` directly.

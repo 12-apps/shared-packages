@@ -92,6 +92,13 @@ interface Pair {
 export const declaredPair = (role: Pair & { declared?: Pair }): Pair => role.declared ?? role;
 
 /**
+ * The colour a role's tints are painted from: the brand as the host typed it. A solid
+ * fill moves so that its label reads on it; a wash, a tint or a held ground has no label
+ * of its own to serve, and one that moved with the fill came nearer to the text on it.
+ */
+export const tintOf = (role: { main: string; declared?: { main: string } }): string => role.declared?.main ?? role.main;
+
+/**
  * The hover of a solid that resolved its own rest pair ({@link solidAtRest}):
  * the role's `hover` wherever that still reads and shows, so a button and a
  * selected page hover on one colour; else the same walk from its own pair.

@@ -3,6 +3,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { blend } from './color';
 import { themeContrast } from './contrast';
 import { holdContrast } from './hold-contrast';
+import { tintOf } from './hover-fill';
 import { absoluteInk } from './ink';
 
 /**
@@ -18,7 +19,7 @@ import { absoluteInk } from './ink';
 export function inkOnPrimaryWash(theme: Theme, ink: string, washes: readonly (readonly number[])[]): string {
   const { primary, background } = theme.palette;
   const grounds = washes.flatMap((layers) =>
-    [background.default, background.paper].map((page) => layers.reduce((ground, alpha) => blend(ground, primary.main, alpha), page)),
+    [background.default, background.paper].map((page) => layers.reduce((ground, alpha) => blend(ground, tintOf(primary), alpha), page)),
   );
   return holdContrast(ink, grounds, themeContrast(theme).text, absoluteInk(theme));
 }

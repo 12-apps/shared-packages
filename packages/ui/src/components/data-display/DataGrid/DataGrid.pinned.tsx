@@ -24,6 +24,7 @@ import { alpha, type Theme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem } from '../../../tokens/relative';
 
 /** The light-mode fill's opacity at rest. */
@@ -33,13 +34,13 @@ export const PINNED_HOVER_OPACITY = 0.06;
 
 /** The pinned row's background: a faint primary wash in light mode, none in dark. */
 export function pinnedRowTint(theme: Theme): string {
-  return alpha(theme.palette.primary.main, theme.palette.mode === 'dark' ? 0 : PINNED_FILL_OPACITY);
+  return alpha(tintOf(theme.palette.primary), theme.palette.mode === 'dark' ? 0 : PINNED_FILL_OPACITY);
 }
 
 /** Under the pointer: a touch deeper in light mode; in dark, every row's own hover. */
 export function pinnedRowHoverTint(theme: Theme): string {
   if (theme.palette.mode === 'dark') return theme.palette.action.hover;
-  return alpha(theme.palette.primary.main, PINNED_HOVER_OPACITY);
+  return alpha(tintOf(theme.palette.primary), PINNED_HOVER_OPACITY);
 }
 
 /**

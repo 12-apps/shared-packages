@@ -27,6 +27,7 @@ import { webAria } from '../../../platform/aria';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
@@ -50,7 +51,7 @@ export function bannerInk(theme: UiTheme, main: string): string {
 
 /** The surface: the hue's 10% wash in a 20% hairline, on the web's padding and radius. Below 600px it stacks. */
 export function bannerSurface(theme: UiTheme, variant: BannerVariant, stacked: boolean): ViewStyle {
-  const { main } = bannerHue(theme, variant);
+  const hue = bannerHue(theme, variant);
   return {
     flexDirection: stacked ? 'column' : 'row',
     alignItems: stacked ? 'stretch' : 'flex-start',
@@ -59,8 +60,8 @@ export function bannerSurface(theme: UiTheme, variant: BannerVariant, stacked: b
     paddingHorizontal: theme.spacing(BANNER_PADDING_X_UNITS),
     borderRadius: theme.spacing(BANNER_RADIUS_UNITS),
     borderWidth: 1,
-    borderColor: alpha(main, BANNER_BORDER_ALPHA),
-    backgroundColor: alpha(main, BANNER_WASH_ALPHA),
+    borderColor: alpha(hue.main, BANNER_BORDER_ALPHA),
+    backgroundColor: alpha(tintOf(hue), BANNER_WASH_ALPHA),
   };
 }
 
@@ -157,7 +158,7 @@ function BannerTrailing({ actions, dismissible, dismissLabel, onDismiss, variant
           style={({ pressed }) => [
             styles.close,
             { opacity: pressed ? 1 : BANNER_CLOSE_OPACITY, borderRadius: BANNER_CONTROL_MIN / 2 },
-            pressed ? { backgroundColor: alpha(hue.main, BANNER_WASH_ALPHA) } : null,
+            pressed ? { backgroundColor: alpha(tintOf(hue), BANNER_WASH_ALPHA) } : null,
           ]}
         >
           <Icon name="Close" size={BANNER_CLOSE_ICON_SIZE} color={ink} />

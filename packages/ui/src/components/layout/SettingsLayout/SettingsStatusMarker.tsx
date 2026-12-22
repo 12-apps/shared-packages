@@ -21,6 +21,7 @@ import {
 import { SR_ONLY_SX, STATUS_COLOR } from './SettingsLayout.styles';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
@@ -64,7 +65,7 @@ function markShape(status: Exclude<SettingsNavStatus, 'locked'>): Record<string,
  */
 export function statusWordSurfaces(theme: Theme): string[] {
   const paper = theme.palette.background.paper;
-  return [paper, softSignal(theme, 'warning'), blend(paper, theme.palette.primary.main, SELECTED_ROW_OPACITY)];
+  return [paper, softSignal(theme, 'warning'), blend(paper, tintOf(theme.palette.primary), SELECTED_ROW_OPACITY)];
 }
 
 /** The word's ink on this theme: {@link readableStatusInk} over the surfaces above. */

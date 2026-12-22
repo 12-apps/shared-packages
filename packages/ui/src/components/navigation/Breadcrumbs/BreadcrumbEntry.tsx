@@ -14,6 +14,7 @@ import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrum
 import { breadcrumbLinkStyles } from './Breadcrumbs.styles';
 import type { BreadcrumbItem } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
+import { tintOf } from '../../../tokens/hover-fill';
 import { sheen, uiInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -36,7 +37,7 @@ const BreadcrumbText = styled(Typography, {
   position: 'relative',
 
   ...(visualStyle === 'glass' && {
-    background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, CRUMB_GLASS.from)} 0%, ${alpha(theme.palette.primary.main, CRUMB_GLASS.to)} 100%)`,
+    background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), CRUMB_GLASS.from)} 0%, ${alpha(tintOf(theme.palette.primary), CRUMB_GLASS.to)} 100%)`,
     backdropFilter: `blur(${rem(theme, 4)})`,
     border: `1px solid ${alpha(theme.palette.primary.main, CRUMB_GLASS.border)}` }),
 

@@ -1,6 +1,7 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { tintOf } from '../../../tokens/hover-fill';
 import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import {
@@ -146,7 +147,7 @@ const linkGlassIdleStyles = (theme: Theme): CSSObject => ({
           left: 0,
           right: 0,
           bottom: 0,
-          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`,
+          background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0)} 0%, ${alpha(tintOf(theme.palette.primary), 0.05)} 100%)`,
           opacity: 0,
           transition: 'opacity 0.3s ease',
           borderRadius: 'inherit' } });
@@ -158,7 +159,7 @@ const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
       fontWeight: ACTIVE_CRUMB.weight,
 
       ...(visualStyle === 'glass' && {
-        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, CRUMB_GLASS.from)} 0%, ${alpha(theme.palette.primary.main, CRUMB_GLASS.to)} 100%)`,
+        background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), CRUMB_GLASS.from)} 0%, ${alpha(tintOf(theme.palette.primary), CRUMB_GLASS.to)} 100%)`,
         animation: `${pulse(theme)} 2s infinite` }) });
 
 // Hover treatment. The tint is a touch stronger on the glass variant so it still
@@ -166,7 +167,7 @@ const linkActiveStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
 const linkHoverStyles = (theme: Theme, visualStyle?: string): CSSObject => ({
   '&:hover, &[data-hover="true"]': {
       color: theme.palette.primary.main,
-      backgroundColor: alpha(theme.palette.primary.main, visualStyle === 'glass' ? 0.1 : 0.08),
+      backgroundColor: alpha(tintOf(theme.palette.primary), visualStyle === 'glass' ? 0.1 : 0.08),
       transform: `translateY(${rem(theme, -1)})`,
 
       '&::before': {
@@ -208,12 +209,12 @@ export const breadcrumbLinkStyles = ({
 
     '&:active': {
       transform: 'translateY(0)',
-      backgroundColor: alpha(theme.palette.primary.main, CRUMB_PRESSED_ALPHA) },
+      backgroundColor: alpha(tintOf(theme.palette.primary), CRUMB_PRESSED_ALPHA) },
 
     '&:focus-visible': {
       outline: `${rem(theme, CRUMB_FOCUS.width)} solid ${theme.palette.primary.main}`,
       outlineOffset: rem(theme, CRUMB_FOCUS.offset),
-      backgroundColor: alpha(theme.palette.primary.main, CRUMB_FOCUS.washAlpha) },
+      backgroundColor: alpha(tintOf(theme.palette.primary), CRUMB_FOCUS.washAlpha) },
 
 
 

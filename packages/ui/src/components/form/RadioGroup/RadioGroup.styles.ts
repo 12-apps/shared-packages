@@ -8,6 +8,7 @@ import { themeHoverFill } from '../../../tokens/contrast';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { rem, remPx, rems } from '../../../tokens/relative';
 
@@ -23,6 +24,7 @@ interface ColorPalette {
   light?: string;
   contrastText?: string;
   hover?: string;
+  declared?: { main: string };
 }
 
 /** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
@@ -64,6 +66,7 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
     light: palette.light || palette.main || primary.light,
     contrastText: palette.contrastText || absoluteInk(theme).white,
     hover: palette.hover,
+    declared: palette.declared,
   };
 };
 
@@ -150,14 +153,14 @@ const cardBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSS
       left: '50%',
       width: selected ? '100%' : '0',
       height: selected ? '100%' : '0',
-      background: `radial-gradient(circle, ${alpha(palette.main, 0.1)} 0%, transparent 70%)`,
+      background: `radial-gradient(circle, ${alpha(tintOf(palette), 0.1)} 0%, transparent 70%)`,
       transform: 'translate(-50%, -50%)',
       transition: 'all 0.5s ease',
       borderRadius: '50%',
     },
     '&:hover': {
       borderColor: palette.main,
-      backgroundColor: alpha(palette.main, 0.02),
+      backgroundColor: alpha(tintOf(palette), 0.02),
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
       boxShadow: `${theme.shadows[4]}, 0 ${rems(theme, 10, 30, -5)} ${alpha(palette.main, 0.2)}`,
       '&::before': { width: '120%', height: '120%' },
@@ -201,14 +204,14 @@ export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
     ...cardBase(theme, flags, palette),
     ...(glass && {
       backgroundColor: selected
-        ? alpha(palette.main, 0.1)
+        ? alpha(tintOf(palette), 0.1)
         : alpha(theme.palette.background.paper, 0.1),
       backdropFilter: `blur(${rem(theme, 20)})`,
       border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
     }),
     ...(gradient &&
       selected && {
-        background: `linear-gradient(135deg, ${alpha(palette.main, 0.1)}, ${alpha(palette.light || palette.main, 0.05)})`,
+        background: `linear-gradient(135deg, ${alpha(tintOf(palette), 0.1)}, ${alpha(palette.light || palette.main, 0.05)})`,
         borderColor: palette.main,
       }),
     ...(glow &&
@@ -253,7 +256,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     },
     '&:hover': {
       borderColor: palette.main,
-      backgroundColor: selected ? chosenHover(theme, palette) : alpha(palette.main, 0.1),
+      backgroundColor: selected ? chosenHover(theme, palette) : alpha(tintOf(palette), 0.1),
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
     },
@@ -300,7 +303,7 @@ export const segmentContainerSx = (
     borderRadius: fieldRadius(theme) + remPx(theme, 4) + FIELD_BORDER_WIDTH,
     backgroundColor: glass
       ? alpha(theme.palette.background.paper, 0.1)
-      : alpha(palette.main, 0.05),
+      : alpha(tintOf(palette), 0.05),
     backdropFilter: glass ? `blur(${rem(theme, 20)})` : 'none',
     border: `${FIELD_BORDER_WIDTH}px solid ${alpha(theme.palette.divider, 0.2)}`,
     display: 'flex',

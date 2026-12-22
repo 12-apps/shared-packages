@@ -2,6 +2,7 @@ import { alpha, type CSSObject, type Theme } from '@mui/material/styles/index.js
 
 import { fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
+import { tintOf } from '../../../tokens/hover-fill';
 import { fieldWell, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
@@ -172,7 +173,7 @@ export const rowPaddingLeft = (theme: Theme, depth: number): string =>
 
 /** Background of a row: selected wins over the keyboard cursor, which wins over rest. */
 function rowBackground(theme: Theme, selected: boolean, active: boolean): string {
-  if (selected) return alpha(theme.palette.primary.main, TINT_ALPHA.selectedRow);
+  if (selected) return alpha(tintOf(theme.palette.primary), TINT_ALPHA.selectedRow);
   return active ? hoverWash(theme) : 'transparent';
 }
 
@@ -194,7 +195,7 @@ export const rowSx = (theme: Theme, selected: boolean, active: boolean): CSSObje
   color: theme.palette.text.primary,
   background: rowBackground(theme, selected, active),
   boxShadow: active ? `inset 0 0 0 ${rem(theme, 1)} ${alpha(theme.palette.primary.main, TINT_ALPHA.cursorRing)}` : 'none',
-  '&:hover': { background: selected ? alpha(theme.palette.primary.main, TINT_ALPHA.selectedRow) : hoverWash(theme) },
+  '&:hover': { background: selected ? alpha(tintOf(theme.palette.primary), TINT_ALPHA.selectedRow) : hoverWash(theme) },
 });
 
 export const rowTextSx: CSSObject = { flex: '1 1 auto', minWidth: 0 };

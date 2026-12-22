@@ -18,6 +18,7 @@ import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
+import { tintOf } from '../../../tokens/hover-fill';
 
 interface Recorded {
   testID?: string;
@@ -155,7 +156,7 @@ describe('SettingsSectionChips (native)', () => {
     const { palette } = createUiTheme({ mode });
     const ink = (label: string): string => getComputedStyle(screen.getByText(label)).color;
     const soft = blend(palette.background.paper, palette.warning.main, 0.08);
-    expect(pill('hours').backgroundColor).toBe(css(alpha(palette.primary.main, 0.12)));
+    expect(pill('hours').backgroundColor).toBe(css(alpha(tintOf(palette.primary), 0.12)));
     expect(pill('hours').borderTopColor).toBe(css(alpha(palette.primary.main, 0.4)));
     expect(pill('address').backgroundColor).toBe(css(soft));
     expect(pill('address').borderTopColor).toBe(css(alpha(palette.warning.main, 0.5)));
@@ -166,7 +167,7 @@ describe('SettingsSectionChips (native)', () => {
     expect(chipTextStyle(createUiTheme({ mode }), true).letterSpacing).toBe(0);
   });
 
-  // FUT-8028: the wash follows a `main` that moved to hold its label, so the ink holds the declared ratio on it.
+  // FUT-8028: the wash is the brand's own, wherever `main` moved to hold its label; the ink holds the declared ratio on it.
   it.each([
     { mode: 'light', text: 4.5, seed: '#a587d2' },
     { mode: 'light', text: 7, seed: '#0E9F6E' },
@@ -176,7 +177,7 @@ describe('SettingsSectionChips (native)', () => {
     const { action, background, primary } = theme.palette;
     const ink = chipTextStyle(theme, true).color as string;
     for (const page of [background.default, background.paper]) {
-      expect(exactSeen(ink, blend(page, primary.main, 0.12))).toBeGreaterThanOrEqual(text);
+      expect(exactSeen(ink, blend(page, tintOf(primary), 0.12))).toBeGreaterThanOrEqual(text);
       expect(exactSeen(ink, inkOn(action.hover, page))).toBeGreaterThanOrEqual(text);
     }
   });

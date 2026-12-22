@@ -57,7 +57,7 @@ export {
 export { DEFAULT_CONTRAST, resolveContrast, themeContrast, themeHoverFill } from './contrast';
 export { holdContrast, solidAtRest, type Absolutes } from './hold-contrast';
 // The fill of a hovered solid (FUT-8028), and MUI's own solids put on it.
-export { hoverFill, type HoverRole } from './hover-fill';
+export { hoverFill, tintOf, type HoverRole } from './hover-fill';
 export { hoverFillOverrides } from './hover-overrides';
 // The IconButton/Chip geometry overrides density threads through both
 // consumption paths (FUT-2766), and Checkbox/Radio/Switch's (FUT-2767) and
@@ -84,6 +84,8 @@ export interface Accent {
   contrastText: string;
   /** The fill of a hovered solid; read it with `themeHoverFill`. */
   hover?: string;
+  /** The pair as the host typed it; read it with `tintOf`. */
+  declared?: { main: string; contrastText: string };
 }
 
 export function accentFor(theme: Theme, color: ColorValue): Accent {

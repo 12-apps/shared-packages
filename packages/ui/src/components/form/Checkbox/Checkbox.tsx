@@ -21,6 +21,7 @@ import {
 } from './Checkbox.metrics';
 import type { CheckboxProps } from './Checkbox.types';
 import { splitTestId } from '../../../platform/test-id';
+import { tintOf } from '../../../tokens/hover-fill';
 import { uiInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 
@@ -88,7 +89,7 @@ const StyledCheckbox = styled(MuiCheckbox, {
         animation: `${pulse(theme)} ${CHECKBOX_PULSE.ms / 1000}s infinite`,
       }),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, CHECKBOX_HOVER_ALPHA),
+        backgroundColor: alpha(tintOf(theme.palette.primary), CHECKBOX_HOVER_ALPHA),
       },
     },
     
