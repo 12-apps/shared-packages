@@ -12,10 +12,11 @@ import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import { TableFilterSection } from './TableFilterSection';
 import { ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
@@ -163,6 +164,7 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <PortableEntriesSection />
+      <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
       <ButtonSection onCount={onCount} presses={presses} />
@@ -205,6 +207,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <TopLayerSection />
       <PopoverSection />
+      <MultiSelectSection />
     </>
   );
 }
