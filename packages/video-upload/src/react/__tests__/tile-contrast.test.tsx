@@ -58,26 +58,26 @@ function luminance([r = 0, g = 0, b = 0]: number[]): number {
 
 /** The ratio of a word over the grounds under it, the way a browser paints them. */
 function ratioOf(el: Element, poster: Element | null): { ratio: number; overPoster: boolean } {
-  const layers: number[][] = [];
-  let overPoster = false;
-  for (let at: Element | null = el; at; at = at.parentElement) {
-    const layer = parse(getComputedStyle(at).backgroundColor);
-    if ((layer[3] ?? 1) > 0) layers.unshift(layer);
-    if ((layer[3] ?? 1) === 1) {
-      // an opaque ground that holds the poster is painted over by it: the word sits on the picture
-      overPoster = poster !== null && at.contains(poster);
-      break;
-    }
-  }
-  const ground = layers.reduce<number[]>(
-    (under, [r = 0, g = 0, b = 0, a = 1]) => [r, g, b].map((c, i) => c * a + (under[i] ?? 255) * (1 - a)),
-    [255, 255, 255],
-  );
-  let opacity = 1;
-  for (let at: Element | null = el; at; at = at.parentElement) {
-    const o = getComputedStyle(at).opacity;
-    opacity *= o === '' ? 1 : Number(o);
-  }
+  const chain: Element[] = [];
+  for (let at: Element | null = el; at; at = at.parentElement) chain.push(at);
+  const alphaOf = (e: Element): number => parse(getComputedStyle(e).backgroundColor)[3] ?? 1;
+  // from the word up to the first opaque ground; the ones under it are painted over
+  const stop = chain.findIndex((e) => alphaOf(e) === 1);
+  const painted = (stop < 0 ? chain : chain.slice(0, stop + 1)).filter((e) => alphaOf(e) > 0);
+  // an opaque ground that holds the poster is painted over by it: the word sits on the picture
+  const opaque = stop < 0 ? undefined : chain[stop];
+  const overPoster = poster !== null && opaque !== undefined && opaque.contains(poster);
+  const ground = painted
+    .map((e) => parse(getComputedStyle(e).backgroundColor))
+    .reverse()
+    .reduce<number[]>(
+      (under, [r = 0, g = 0, b = 0, a = 1]) => [r, g, b].map((c, i) => c * a + (under[i] ?? 255) * (1 - a)),
+      [255, 255, 255],
+    );
+  const opacity = chain.reduce((product, e) => {
+    const o = getComputedStyle(e).opacity;
+    return product * (o === '' ? 1 : Number(o));
+  }, 1);
   const [r = 0, g = 0, b = 0, a = 1] = parse(getComputedStyle(el).color);
   const k = a * opacity;
   const ink = [r, g, b].map((c, i) => c * k + (ground[i] ?? 255) * (1 - k));

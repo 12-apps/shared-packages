@@ -265,7 +265,7 @@ describe('R2-code-5: a follow gives back what it took', () => {
   });
 
   /** The listeners of the two targets a follow uses, counted live, and the timers it leaves. */
-  function watch() {
+  function listeners() {
     const live = new Map<string, number>();
     const count = (name: string, by: number) => live.set(name, (live.get(name) ?? 0) + by);
     for (const target of [document, window]) {
@@ -276,7 +276,7 @@ describe('R2-code-5: a follow gives back what it took', () => {
   }
 
   it.each(['ready', 'unmount', 'remove', 'another subject'])('after %s: no listener, no timer, no request left', async (how) => {
-    const open = watch();
+    const open = listeners();
     const net = fakeFetch();
     net.answer(200, processing(KEY_A));
     net.answer(200, how === 'ready' ? ready(KEY_A) : processing(KEY_A));

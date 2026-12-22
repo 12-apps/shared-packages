@@ -32,27 +32,26 @@ function startOver(ctl: Ctl, asset: VideoAsset | null): void {
   take(ctl, asset);
 }
 
+/** Null: its answer to our removal, or while a send runs, is an echo; the host letting go of what the tile shows is not. */
+function applyNull(ctl: Ctl, before: string | null): void {
+  const shown = ctl.view.current.asset?.videoKey ?? null;
+  const sending = ctl.view.current.stage === 'sending';
+  if (!sending && shown !== null && shown === before) take(ctl, null);
+}
+
+/** A key the hook never gave: during a send the pick stays and only what a cancel returns to changes. */
+function applyForeign(ctl: Ctl, asset: VideoAsset): void {
+  if (ctl.view.current.stage !== 'sending') return take(ctl, asset);
+  const next = viewOf(asset, ctl.binding.current.messages);
+  ctl.rest.current = next.asset ? next : EMPTY;
+}
+
 /** The host's asset has another key under the same subject. */
 function applyHost(ctl: Ctl, asset: VideoAsset | null): void {
   const before = ctl.hostKey.current;
-  const key = asset?.videoKey ?? null;
-  ctl.hostKey.current = key;
-  const sending = ctl.view.current.stage === 'sending';
-  if (key === null) {
-    // its answer to our removal, or a null while a send runs, is an echo; the host letting go of
-    // the video the tile shows is not
-    const shown = ctl.view.current.asset?.videoKey ?? null;
-    if (!sending && shown !== null && shown === before) take(ctl, null);
-    return;
-  }
-  if (ctl.seen.current.has(key)) return;
-  if (sending) {
-    // the pick stays; what a cancel or a close returns to is now the host's video
-    const next = viewOf(asset, ctl.binding.current.messages);
-    ctl.rest.current = next.asset ? next : EMPTY;
-    return;
-  }
-  take(ctl, asset);
+  ctl.hostKey.current = asset?.videoKey ?? null;
+  if (asset === null) applyNull(ctl, before);
+  else if (!ctl.seen.current.has(asset.videoKey)) applyForeign(ctl, asset);
 }
 
 export function useHostSync(ctl: Ctl, options: HostOptions): void {
