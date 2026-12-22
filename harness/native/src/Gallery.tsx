@@ -11,6 +11,7 @@ import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
+import { ShareBarSection } from './ShareBarSection';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
@@ -184,6 +185,7 @@ export function Gallery(): React.JSX.Element {
       <LazyImageSection />
       <HeatMapSection />
       <StatCardSection />
+      <ShareBarSection />
       <InputSection />
       <SelectSection />
       <PickerSheetSection />
