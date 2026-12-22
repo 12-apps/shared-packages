@@ -18,9 +18,10 @@ const packs = [
 
 describe("the reasons of a refund request", () => {
   it.each(packs)("the %s pack words each documented reason, in the order 99Food lists them", (_name, copy) => {
+    const labels = new Map(Object.entries(copy.refundReasonLabels));
     const request = ninetyNineFoodRefundRequest({ apply_id: REFUND_ID, base_reason_list: reasonList() }, copy);
     expect(request?.rejectReasons).toEqual(
-      REFUND_REASONS.map(([code, text]) => ({ code, text, description: copy.refundReasonLabels[code as keyof typeof copy.refundReasonLabels] })),
+      REFUND_REASONS.map(([code, text]) => ({ code, text, description: labels.get(code) })),
     );
     for (const reason of request?.rejectReasons ?? []) expect(reason.description.trim()).not.toBe("");
   });

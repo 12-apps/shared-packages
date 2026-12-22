@@ -92,8 +92,10 @@ function newOrder(data: unknown, options: NinetyNineFoodOrderOptions): Partial<N
   return order ? { order } : { orderToFetch: true };
 }
 
+type RequestReader = (data: unknown, options: NinetyNineFoodEventOptions) => NormalizedDisputeOpened | null;
+
 /** The buyer's applications, each read into a dispute of the order. */
-const REQUESTS: ReadonlyMap<string, (data: unknown, options: NinetyNineFoodEventOptions) => NormalizedDisputeOpened | null> = new Map([
+const REQUESTS: ReadonlyMap<string, RequestReader> = new Map<string, RequestReader>([
   ["orderCancelApply", ninetyNineFoodCancelRequest],
   ["orderRefundApply", ninetyNineFoodRefundRequest],
 ]);
