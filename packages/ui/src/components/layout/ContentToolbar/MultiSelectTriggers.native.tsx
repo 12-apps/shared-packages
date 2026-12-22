@@ -76,11 +76,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, anchorRef, t
         onPress={onOpen}
         icon={<Icon name="KeyboardArrowDown" size={chevron} color={inks.fieldMuted} />}
         iconPosition="right"
-        style={{
-          paddingHorizontal: theme.spacing(1.5),
-          borderColor: inks.edge,
-          backgroundColor: theme.palette.background.paper,
-        }}
+        style={{ paddingHorizontal: theme.spacing(1.5), backgroundColor: theme.palette.background.paper }}
       >
         <Text numberOfLines={1} style={[styles.value, fontOf(family, fontSize, fontWeight), { color: inks.text }]}>
           {triggerLabel}

@@ -7,6 +7,7 @@ import { MultiSelectDropdown } from './index.native';
 import type { MultiSelectDropdownProps } from './MultiSelectDropdown.base';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from '../../form/Button/Button.hover';
 import { menuInks, pillLook, triggerInks } from './MultiSelectDropdown.look.native';
@@ -209,7 +210,8 @@ describe('MultiSelectDropdown (native) triggers', () => {
   it('outlines the stacked field in the field edge on its paper', () => {
     const theme = createUiTheme();
     render(<Held layout="stacked" />);
-    sameColor(css(trigger()).borderTopColor, triggerInks(theme).edge);
+    sameColor(css(trigger()).borderTopColor, resolveFieldEdge(theme.palette.divider, theme.palette.background.paper));
+    expect(css(trigger()).borderTopWidth).toBe('1px');
     sameColor(css(trigger()).backgroundColor, theme.palette.background.paper);
   });
 
@@ -449,8 +451,8 @@ describe('MultiSelectDropdown (native) placement', () => {
   const at = (x: number, y: number): Promise<void> =>
     waitFor(() => expect(paper().style.transform).toBe(`translateX(${x}px) translateY(${y}px)`));
 
-  it('opens under the trigger, right edges flush', async () => {
-    render(<Held />);
+  it.each(['inline', 'pill'] as const)('opens under the %s trigger, right edges flush', async (layoutName) => {
+    render(<Held layout={layoutName} />);
     openMenu();
     await at(ANCHOR.x + ANCHOR.width - BOX.width, ANCHOR.y + ANCHOR.height);
     expect(css(paper()).minWidth).toBe('180px');
@@ -559,6 +561,7 @@ describe('MultiSelectDropdown (native) inks', () => {
       expect(ratio(menu.text, ground)).toBeGreaterThanOrEqual(4.5);
       expect(ratio(menu.muted, ground)).toBeGreaterThanOrEqual(4.5);
     }
+    expect(ratio(menu.clear, card)).toBeGreaterThanOrEqual(4.5);
   });
 
   /** A theme whose own secondary ink and divider fail everywhere, so a skipped hold shows. */
@@ -575,6 +578,27 @@ describe('MultiSelectDropdown (native) inks', () => {
     };
   };
   const paints = (text: string, ink: string): void => sameColor(css(screen.getByText(text)).color, ink);
+
+  it('keeps the trigger and the clear action legible over the wash a press paints', () => {
+    const base = createUiTheme();
+    const card = base.palette.background.paper;
+    // Just legible on white, and no longer so under a tenth of black.
+    const edgy = '#767676';
+    const theme = {
+      ...base,
+      palette: {
+        ...base.palette,
+        background: { paper: card, default: card },
+        text: { ...base.palette.text, primary: edgy, secondary: edgy },
+        neutral: { ...base.palette.neutral, main: '#000000' },
+      },
+    };
+    const washed = inkOn('rgba(0, 0, 0, 0.1)', card);
+    expect(ratio(edgy, card)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(edgy, washed)).toBeLessThan(4.5);
+    expect(ratio(triggerInks(theme).text, washed)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(menuInks(theme, card).clear, washed)).toBeGreaterThanOrEqual(4.5);
+  });
 
   it('paints each inline and menu text in the held ink, not the theme one', () => {
     const theme = faint();
@@ -596,7 +620,7 @@ describe('MultiSelectDropdown (native) inks', () => {
     paints('Extra', menu.text);
     paints('(12)', menu.muted);
     paints('Opções', menu.muted);
-    paints('Limpar', menu.muted);
+    paints('Limpar', menu.clear);
     sameColor(search().parentElement?.querySelector('svg')?.getAttribute('fill') ?? '', menu.muted);
     type('zzz');
     paints('No results', menu.muted);
@@ -621,5 +645,170 @@ describe('MultiSelectDropdown (native) inks', () => {
     paints('Papéis (1)', pill.text);
     sameColor(trigger().querySelector('svg')?.getAttribute('fill') ?? '', pill.text);
     sameColor(screen.getByTestId('roles-clear').querySelector('svg')?.getAttribute('fill') ?? '', pill.cross);
+  });
+});
+
+/** A prop react-native-web draws nothing for, read where it was handed over: up from the DOM node. */
+const handed = (element: Element, name: string, type?: string): unknown => {
+  const key = Object.keys(element).find((k) => k.startsWith('__reactFiber')) as string;
+  type Fiber = { memoizedProps: Record<string, unknown>; return: Fiber | null };
+  let fiber = (element as unknown as Record<string, Fiber | null>)[key];
+  const found = (value: unknown): boolean => (type === undefined ? value !== undefined : typeof value === type);
+  while (fiber && !found(fiber.memoizedProps[name])) fiber = fiber.return;
+  return fiber?.memoizedProps[name];
+};
+
+/** Every side or property asked for, as the browser computes it. */
+const styleOf = (element: Element, ...names: string[]): string[] =>
+  names.map((name) => css(element).getPropertyValue(name));
+
+describe('MultiSelectDropdown (native) measures', () => {
+  const theme = createUiTheme();
+  const px = (units: number): string => `${theme.spacing(units)}px`;
+  const holder = (element: Element): HTMLElement => element.parentElement as HTMLElement;
+
+  it('lays the inline trigger out as a row that gives way', () => {
+    render(<Held selected={new Set(['lanches'])} />);
+    const name = screen.getByText('Papéis:');
+    expect(styleOf(holder(name), 'flex-direction', 'align-items', 'align-self', 'max-width', 'gap')).toEqual([
+      'row', 'center', 'flex-start', '100%', px(1),
+    ]);
+    expect(styleOf(name, 'text-overflow', 'flex-shrink', 'min-width')).toEqual(['ellipsis', '1', '0px']);
+    expect(name.style.fontSize).toBe('14px');
+    expect(styleOf(trigger(), 'flex-shrink', 'min-width', 'padding-left', 'padding-right', 'gap')).toEqual([
+      '1', '0px', px(1), px(1), px(0.5),
+    ]);
+    // A text button: no fill and no outline of its own.
+    expect(styleOf(trigger(), 'background-color', 'border-top-width')).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+    const value = within(trigger()).getByText('Lanches');
+    expect(styleOf(value, 'flex-shrink', 'min-width')).toEqual(['1', '0px']);
+    expect(trigger().querySelector('svg')).toHaveAttribute('width', '14');
+    // The chevron comes after the words.
+    expect(value.compareDocumentPosition(trigger().querySelector('svg') as Element)).toBe(4);
+  });
+
+  it('lays the stacked trigger out as a field across its column', () => {
+    render(<Held layout="stacked" />);
+    const name = screen.getByText('Papéis');
+    expect(styleOf(holder(name), 'align-self', 'gap')).toEqual(['stretch', px(1)]);
+    expect([name.style.fontSize, name.style.fontWeight]).toEqual(['12px', '500']);
+    expect(styleOf(trigger(), 'align-self', 'padding-left', 'padding-right')).toEqual(['stretch', px(1.5), px(1.5)]);
+    const value = within(trigger()).getByText('All');
+    expect(styleOf(value, 'flex-grow', 'text-align')).toEqual(['1', 'left']);
+    expect(trigger().querySelector('svg')).toHaveAttribute('width', '18');
+    expect(value.compareDocumentPosition(trigger().querySelector('svg') as Element)).toBe(4);
+  });
+
+  it('lays the pill out with its cross over the left end', () => {
+    render(<Held layout="pill" selected={new Set(['lanches'])} />);
+    expect(styleOf(holder(trigger()), 'align-self', 'max-width')).toEqual(['flex-start', '100%']);
+    expect(styleOf(trigger(), 'flex-shrink', 'min-width', 'padding-right')).toEqual(['1', '0px', px(1.5)]);
+    const value = within(trigger()).getByText('Papéis (1)');
+    expect(styleOf(value, 'flex-shrink', 'min-width')).toEqual(['1', '0px']);
+    const chevron = trigger().querySelector('svg') as Element;
+    expect(chevron).toHaveAttribute('width', '16');
+    expect(value.compareDocumentPosition(chevron)).toBe(4);
+    const cross = screen.getByTestId('roles-clear');
+    expect(styleOf(cross, 'position', 'left', 'top', 'bottom', 'align-items', 'justify-content')).toEqual([
+      'absolute', '0px', '0px', '0px', 'flex-end', 'center',
+    ]);
+    expect(cross.querySelector('svg')).toHaveAttribute('width', '14');
+  });
+
+  it('writes every word in the family of the theme', async () => {
+    const themed = { ...theme, typography: { ...theme.typography, fontFamily: 'Courier' } };
+    const family = (text: string): string => screen.getByText(text).style.fontFamily;
+    const view = (layout: 'inline' | 'stacked' | 'pill', searchable = false) => (
+      <UiProvider theme={themed}>
+        <Held
+          layout={layout}
+          searchable={searchable}
+          selected={new Set(['lanches'])}
+          extraOptions={[{ id: 'x', label: 'Extra', checked: false, onCheckedChange: vi.fn() }]}
+        />
+      </UiProvider>
+    );
+    const { rerender } = render(view('inline', true));
+    expect([family('Papéis:'), family('Lanches')]).toEqual(['Courier', 'Courier']);
+    openMenu();
+    expect(['Extra', 'Opções', 'Limpar'].map(family)).toEqual(['Courier', 'Courier', 'Courier']);
+    type('zzz');
+    await waitFor(() => expect(family('No results')).toBe('Courier'));
+    rerender(view('stacked'));
+    expect([family('Papéis'), family('Lanches')]).toEqual(['Courier', 'Courier']);
+    rerender(view('pill'));
+    expect(family('Papéis (1)')).toBe('Courier');
+  });
+
+  it('draws a row as the web menu item', () => {
+    render(<Held />);
+    openMenu();
+    const row = option('Bebidas (12)');
+    expect(
+      styleOf(row, 'flex-direction', 'align-items', 'gap', 'padding-left', 'padding-right', 'padding-top', 'padding-bottom'),
+    ).toEqual(['row', 'center', px(1), px(2), px(2), px(0.75), px(0.75)]);
+    const words = within(row).getByText('Bebidas', { exact: false, selector: '[dir="auto"]' });
+    expect(words.style.fontSize).toBe('16px');
+    expect(styleOf(words, 'flex-shrink', 'flex-grow')).toEqual(['1', '1']);
+    const box = within(row).getByRole('checkbox', { hidden: true });
+    expect(handed(box, 'importantForAccessibility')).toBe('no-hide-descendants');
+  });
+
+  it('washes a row while it is pressed', () => {
+    render(<Held />);
+    openMenu();
+    const key = Object.keys(option('Lanches')).find((k) => k.startsWith('__reactFiber')) as string;
+    type Fiber = { memoizedProps: { style?: unknown }; return: Fiber | null };
+    let fiber = (option('Lanches') as unknown as Record<string, Fiber>)[key] as Fiber;
+    while (typeof fiber.memoizedProps.style !== 'function') fiber = fiber.return as Fiber;
+    const style = fiber.memoizedProps.style as (state: { pressed: boolean }) => Array<{ backgroundColor?: string } | null>;
+    const washed = (pressed: boolean) => style({ pressed }).map((part) => part?.backgroundColor).filter(Boolean);
+    expect(washed(false)).toEqual([]);
+    expect(washed(true)).toEqual([menuInks(theme, css(paper()).backgroundColor).pressed]);
+  });
+
+  it('draws the no-results line as a row', () => {
+    render(<Held searchable />);
+    openMenu();
+    type('zzz');
+    const line = screen.getByTestId('roles-no-results');
+    expect(styleOf(line, 'min-height', 'padding-left', 'padding-top', 'align-items')).toEqual([
+      '48px', px(2), px(0.75), 'center',
+    ]);
+    expect((line.firstElementChild as HTMLElement).style.fontSize).toBe('13px');
+  });
+
+  it('rules off and heads the options section', () => {
+    render(<Held extraOptions={[{ id: 'x', label: 'Extra', checked: false, onCheckedChange: vi.fn() }]} />);
+    openMenu();
+    const heading = screen.getByRole('heading', { name: 'Opções' });
+    expect([heading.style.fontSize, heading.style.fontWeight]).toEqual(['12px', '600']);
+    expect(styleOf(heading, 'padding-left', 'padding-top')).toEqual([px(1), px(0.75)]);
+    const rule = heading.previousElementSibling as HTMLElement;
+    expect(styleOf(rule, 'height', 'margin-top', 'margin-bottom')).toEqual(['1px', px(1), px(1)]);
+    sameColor(css(rule).backgroundColor, theme.palette.divider);
+  });
+
+  it('frames the search and the clear footer', () => {
+    render(<Held searchable initial={['lanches']} />);
+    openMenu();
+    const field = paper().firstElementChild as HTMLElement;
+    expect(field).toContainElement(search());
+    expect(styleOf(field, 'padding-left', 'padding-top')).toEqual([px(1), px(0.75)]);
+    const clear = screen.getByTestId('roles-clear');
+    const footer = holder(clear);
+    expect(styleOf(footer, 'flex-direction', 'justify-content', 'border-top-width', 'padding-left', 'padding-top')).toEqual([
+      'row', 'flex-end', '1px', px(1), px(0.75),
+    ]);
+    sameColor(css(footer).borderTopColor, theme.palette.divider);
+    expect(styleOf(clear, 'min-width', 'padding-left', 'padding-right')).toEqual(['0px', px(1), px(1)]);
+    const words = screen.getByText('Limpar');
+    expect([words.style.fontSize, words.style.fontWeight]).toEqual(['12px', '400']);
+  });
+
+  it('lets a press reach a row while the search has the keyboard up', () => {
+    render(<Held searchable />);
+    openMenu();
+    expect(handed(option('Lanches').parentElement as HTMLElement, 'keyboardShouldPersistTaps')).toBe('handled');
   });
 });

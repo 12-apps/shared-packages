@@ -173,7 +173,7 @@ function ClearFooter<TValue extends string>(props: MultiSelectMenuProps<TValue> 
   const { clearText, clearDisabled, onClear, close, testId, inks } = props;
   const theme = useUiTheme();
   const ink = {
-    color: inks.muted,
+    color: inks.clear,
     fontFamily: theme.typography.fontFamily,
     fontSize: MULTI_SELECT.clear.fontSize,
     fontWeight: String(MULTI_SELECT.clear.fontWeight) as '400',

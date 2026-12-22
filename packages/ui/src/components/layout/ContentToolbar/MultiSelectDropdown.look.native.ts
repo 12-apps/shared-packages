@@ -1,3 +1,4 @@
+import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -7,6 +8,7 @@ import {
   inkOn,
   LABEL_MIN_CONTRAST,
 } from '../../form/Button/Button.hover';
+import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 
 const ABSOLUTES = { white: WHITE, black: BLACK };
 
@@ -14,15 +16,18 @@ const ABSOLUTES = { white: WHITE, black: BLACK };
 const label = (ink: string, grounds: readonly string[]): string =>
   holdContrast(ink, grounds, LABEL_MIN_CONTRAST, ABSOLUTES);
 
+/** `ground` as a pressed neutral ghost button paints it: the inline trigger and the clear action. */
+const ghostPressed = (theme: UiTheme, ground: string): string =>
+  inkOn(alpha(theme.palette.neutral.main, BUTTON_WASH_ALPHA), ground);
+
 /** What is written beside and inside a trigger, on the page or on a card. */
-export function triggerInks(theme: UiTheme): { text: string; muted: string; fieldMuted: string; edge: string } {
-  const { text, background, divider } = theme.palette;
+export function triggerInks(theme: UiTheme): { text: string; muted: string; fieldMuted: string } {
+  const { text, background } = theme.palette;
   const grounds = [background.paper, background.default];
   return {
-    text: label(text.primary, grounds),
+    text: label(text.primary, [...grounds, ...grounds.map((ground) => ghostPressed(theme, ground))]),
     muted: label(text.secondary, grounds),
     fieldMuted: label(text.secondary, [background.paper]),
-    edge: resolveFieldEdge(divider, background.paper),
   };
 }
 
@@ -41,12 +46,16 @@ export function pillLook(theme: UiTheme, active: boolean): { ground: string; edg
 }
 
 /** The menu's inks, held on its paper and on a row while it is pressed. */
-export function menuInks(theme: UiTheme, surface: string): { text: string; muted: string; pressed: string } {
+export function menuInks(
+  theme: UiTheme,
+  surface: string,
+): { text: string; muted: string; clear: string; pressed: string } {
   const { text, action } = theme.palette;
   const pressed = inkOn(action.hover, surface);
   return {
     text: label(text.primary, [surface, pressed]),
     muted: label(text.secondary, [surface, pressed]),
+    clear: label(text.secondary, [surface, ghostPressed(theme, surface)]),
     pressed,
   };
 }
