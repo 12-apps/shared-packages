@@ -20,6 +20,7 @@ import type { BadgeProps } from './Badge.types.native';
 import { webAria } from '../../../platform/aria';
 import { resolveTestId } from '../../../platform/test-id';
 import { useLoopedProgress } from '../../../platform/animation';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 const nativeDriver = Platform.OS !== 'web';
@@ -207,6 +208,7 @@ export const Badge = React.forwardRef<View, BadgeProps>((rawProps, ref) => {
 });
 
 Badge.displayName = 'Badge';
+(Badge as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   /** MUI's badge root: `inline-flex`, with the chip positioned against it. */

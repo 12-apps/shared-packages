@@ -8,7 +8,7 @@ import * as React from 'react';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { OverlayFocusSection } from './FocusSections';
-import { InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
+import { FormSection, InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { MapPreviewSection } from './MapPreviewSection';
@@ -212,6 +212,7 @@ export function Gallery(): React.JSX.Element {
       <TimingDiagramSection />
       <TimelineSection />
       <InputSection />
+      <FormSection />
       <TextareaSection />
       <SelectSection />
       <PickerSheetSection />

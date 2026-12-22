@@ -8,6 +8,7 @@ import { useSettingsShape } from './SettingsLayout.shape.native';
 import { shellStyle } from './SettingsLayout.shell.native';
 import type { SettingsLayoutProps } from './SettingsLayout.types.native';
 import { SettingsPanel } from './SettingsPanel.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -88,3 +89,4 @@ export function SettingsLayout(props: SettingsLayoutProps): React.JSX.Element {
 }
 
 SettingsLayout.displayName = 'SettingsLayout';
+(SettingsLayout as InlineLevel).inlineLevel = false;

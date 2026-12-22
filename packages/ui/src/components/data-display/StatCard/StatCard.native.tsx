@@ -12,6 +12,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { Skeleton } from '../../layout/Skeleton/Skeleton.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The arrow each direction draws (decorative: the text carries the meaning). */
 const DIRECTION_ICON = {
@@ -149,5 +150,6 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
 );
 
 StatCard.displayName = 'StatCard';
+(StatCard as InlineLevel).inlineLevel = false;
 
 export default StatCard;

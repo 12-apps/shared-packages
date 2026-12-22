@@ -40,6 +40,7 @@ import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** MUI's `h6` as an `h3`, medium weight, in the body ink, wrapping at 400px. */
 export function titleStyle(theme: UiTheme): TextStyle {
@@ -263,6 +264,7 @@ export const EmptyState: React.FC<EmptyStateProps> = React.memo(function EmptySt
 });
 
 EmptyState.displayName = 'EmptyState';
+(EmptyState as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   root: {

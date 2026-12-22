@@ -20,6 +20,7 @@ import type { TextareaProps } from './Textarea.types.native';
 import { fadedInk } from '../Input/Input.metrics';
 import { Line, useFocusState, useLabelledField } from '../Input/Input.native';
 import { webAria, webDisabled } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -111,6 +112,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
 });
 
 Textarea.displayName = 'Textarea';
+(Textarea as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   root: {
