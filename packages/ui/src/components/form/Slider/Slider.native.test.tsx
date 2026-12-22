@@ -477,6 +477,15 @@ describe('Slider (native) under a host that refuses', () => {
     expect(shown()).toEqual(['50', '50']);
     await waitFor(() => expect(thumb(1)).not.toHaveFocus());
   });
+
+  it('forgets a step that waits once a finger moves an end', async () => {
+    const { rerender } = renderSlider({ value: [40, 45] });
+    fireEvent.keyDown(thumb(0), { key: 'PageUp' });
+    tap(surface(), 92);
+    vi.useRealTimers();
+    rerender(<Slider dataTestId="s" value={[40, 46]} />);
+    await waitFor(() => expect(thumb(1)).not.toHaveFocus());
+  });
 });
 
 describe('Slider (native) long words', () => {

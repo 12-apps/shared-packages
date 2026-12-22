@@ -179,6 +179,17 @@ describe('Slider (native) under a host that answers later', () => {
       await stepTo(down, ['35', '40'], 0);
     });
 
+    it.each([
+      ['a key', press('ArrowRight')],
+      ['the adjust gesture', swipe('increment')],
+    ])('goes on raising the same end with %s when the host rounds the value', async (_with, up) => {
+      const nearest = (next: Pair): Pair => [Math.round(next[0] / 5) * 5, Math.round(next[1] / 5) * 5];
+      renderLate(later, [40, 45], { step: 3, answer: nearest });
+      await stepTo(up, ['45', '45']);
+      await stepTo(up, ['45', '50'], 1);
+      await stepTo(up, ['45', '55'], 1);
+    });
+
     it('keeps the focus where it is when the swap is refused', async () => {
       const { asked, answered } = renderLate(later, [50, 50], { answer: () => [50, 50] });
       for (let step = 1; step <= 2; step += 1) {
@@ -207,6 +218,14 @@ describe('Slider (native) under a host that answers later', () => {
     fireEvent.blur(ends()[0] as HTMLElement);
     rerender(held([50, 51]));
     expect(focused()).toBeUndefined();
+  });
+
+  it('moves the end the reader goes to while a step on the other one waits', () => {
+    const asked = vi.fn();
+    render(<Slider value={[40, 60]} getAriaLabel={(index) => `Ponta ${index}`} onChange={(_event, next) => asked(next)} />);
+    adjust('Ponta 0', 'increment');
+    adjust('Ponta 1', 'increment');
+    expect(asked.mock.calls).toEqual([[[41, 60]], [[40, 61]]]);
   });
 
   it('hands the focus to no one when a step at the limit changes nothing', () => {

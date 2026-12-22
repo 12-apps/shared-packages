@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { GestureResponderEvent, GestureResponderHandlers, View } from 'react-native';
 
+import { useHeldEnd } from './Slider.held.native';
 import { TOUCH_TARGET } from './Slider.look.native';
 import type { SliderChangeEvent, SliderProps } from './Slider.types.native';
 import {
@@ -13,7 +14,6 @@ import {
   type SliderRules,
 } from './Slider.values';
 import { useDragResponder, type DragOffset } from '../../../platform/drag-responder.native';
-import { focusOn } from '../../../platform/focus-on.native';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /** The rail's drawn length; `onLayout` fills it in. */
@@ -219,46 +219,42 @@ export function useSliderState(input: SliderStateInput): SliderState {
   const { disabled = false } = input.props;
   const values = useValues(input);
   const { current, move, commit } = values;
-  const touch = useTouch(input, values);
   const thumbRefs = React.useRef<Array<View | null>>([]);
-  /** A step that passed the other thumb and waits for the values to follow. */
-  const carried = React.useRef<{ index: number; from: number[]; to: number[] } | null>(null);
+  const { heldFrom, asked, forget } = useHeldEnd(input.values, thumbRefs);
 
-  /** Moves the thumb the user is on, and stays with it when it changes places. */
-  const step = (index: number, next: number): void => {
-    const from = current.current;
-    const moved = move(index, next);
-    const to = current.current;
-    carried.current = moved === index || sameValues(from, to) ? null : { index: moved, from, to };
+  // A finger takes an end of its own, so nothing is held for the last key.
+  const touch = useTouch(input, {
+    ...values,
+    move: (index, next) => {
+      forget();
+      return move(index, next);
+    },
+  });
+
+  /** Moves the end the user holds, and stays with it when it passes another. */
+  const step = (thumb: number, target: (value: number) => number | null): boolean => {
+    const from = heldFrom(thumb);
+    const value = current.current[from] ?? rules.min;
+    const next = disabled ? null : target(value);
+    if (next === null) return false;
+    const { values: to, index: held } = placeThumb(current.current, from, next, rules.disableSwap);
+    // Before the caller hears of it: it may answer inside the call.
+    // It rounds or caps by no more than the step was long, or than a large step is.
+    const slack = Math.max(Math.abs((to[held] ?? value) - value), rules.shiftStep);
+    if (!sameValues(to, current.current)) asked({ thumb, held, to, slack });
+    move(from, next);
     commit();
+    return true;
   };
-
-  // The caller answers in this render, in a later one, or never. Its answer is
-  // the first change of the values: the focus follows them to the new thumb when
-  // they are the ones asked for, and stays where it is when they are not.
-  const { values: shown } = input;
-  React.useEffect(() => {
-    const target = carried.current;
-    if (!target || sameValues(shown, target.from)) return;
-    carried.current = null;
-    if (sameValues(shown, target.to)) focusOn(thumbRefs.current[target.index]);
-  }, [shown]);
 
   return {
     ...touch,
     thumbRefs,
-    onAdjust: (index, direction) => {
-      if (!disabled) step(index, stepFrom(current.current[index] ?? rules.min, direction, rules));
-    },
+    onAdjust: (index, direction) => void step(index, (value) => stepFrom(value, direction, rules)),
     onKey: (index, event) => {
-      const value = current.current[index] ?? rules.min;
-      const next = disabled ? null : keyTarget(event.key, event.shiftKey ?? false, value, rules);
-      if (next === null) return;
-      event.preventDefault();
-      step(index, next);
+      const moved = step(index, (value) => keyTarget(event.key, event.shiftKey ?? false, value, rules));
+      if (moved) event.preventDefault();
     },
-    onLeave: () => {
-      carried.current = null;
-    },
+    onLeave: forget,
   };
 }
