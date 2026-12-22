@@ -5,6 +5,7 @@ import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGro
 import { groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
+import { webAria } from '../../../platform/aria';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -148,6 +149,13 @@ function segmentedPaint(
   };
 }
 
+/** The error state and its description, for a browser: on the group alone, as on the web. */
+const fieldAria = ({ 'aria-invalid': invalid, 'aria-describedby': describedBy }: ToggleGroupProps): object =>
+  webAria({
+    ...(invalid === undefined ? {} : { 'aria-invalid': invalid }),
+    ...(describedBy === undefined ? {} : { 'aria-describedby': describedBy }),
+  });
+
 const styles = StyleSheet.create({ content: { flexDirection: 'row', alignItems: 'center', gap: 8 } });
 
 /** The paint for the props' look. */
@@ -184,6 +192,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
       role="group"
       aria-label={props['aria-label']}
       aria-busy={busy || undefined}
+      {...fieldAria(props)}
       style={[paint.frame, style]}
     >
       {options.map((option, index) => {
@@ -197,6 +206,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
             role="button"
             aria-pressed={chosen}
             aria-label={option.ariaLabel ?? option.label}
+            accessibilityHint={props.accessibilityHint}
             disabled={off}
             aria-disabled={off}
             onPress={press(option)}

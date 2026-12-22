@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { PGlite } from '@electric-sql/pglite';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /* eslint-disable test-flakiness/no-database-operations, test-flakiness/no-unmocked-fs, test-flakiness/no-test-isolation --
    The shipped migration on real Postgres (PGlite) and the shipped partial on
@@ -45,15 +45,21 @@ const exportRow = (id: string, tenant: string, status: string) =>
   `INSERT INTO tenant_data_exports (id, tenant_id, requested_by_id, status, requested_at)
    VALUES ('${id}', '${tenant}', 'u-1', '${status}', now())`;
 
+// The migration is paid here, on its own limit, never on a case's (FUT-8100).
+const MIGRATION_TIMEOUT = 120_000;
+
 describe('the shipped migration', () => {
+  let db: PGlite;
+  beforeEach(async () => {
+    db = await migrated();
+  }, MIGRATION_TIMEOUT);
+
   it('creates exactly the columns the partial maps', async () => {
-    const db = await migrated();
     expect(await tableColumns(db, 'tenant_closings')).toEqual(partialColumns('TenantClosing'));
     expect(await tableColumns(db, 'tenant_data_exports')).toEqual(partialColumns('TenantDataExport'));
   });
 
   it('keeps every column of the closing and export rows it replaces, under the opaque tenant key', async () => {
-    const db = await migrated();
     expect(await tableColumns(db, 'tenant_closings')).toEqual([
       'tenant_id', 'requested_at', 'requested_by_id', 'reason', 'prior_status', 'purge_at',
       'reminded_week_at', 'reminded_day_at', 'purged_at', 'after_close_done_at',
@@ -66,7 +72,6 @@ describe('the shipped migration', () => {
   });
 
   it('declares no foreign key: the tenant id is opaque', async () => {
-    const db = await migrated();
     const { rows } = await db.query(
       `SELECT constraint_name FROM information_schema.table_constraints WHERE constraint_type = 'FOREIGN KEY'`,
     );
@@ -81,13 +86,11 @@ describe('the shipped migration', () => {
   });
 
   it("refuses an export status outside PREPARING | READY | FAILED", async () => {
-    const db = await migrated();
     for (const status of ['PREPARING', 'READY', 'FAILED']) await db.exec(exportRow(`e-${status}`, `t-${status}`, status));
     await expect(db.exec(exportRow('e-x', 't-x', 'DONE'))).rejects.toThrow(/tenant_data_exports_status_check/u);
   });
 
   it('allows one PREPARING export per tenant, and any number of finished ones', async () => {
-    const db = await migrated();
     await db.exec(exportRow('e-1', 't-1', 'PREPARING'));
     await expect(db.exec(exportRow('e-2', 't-1', 'PREPARING'))).rejects.toThrow(
       /tenant_data_exports_one_preparing_key/u,
