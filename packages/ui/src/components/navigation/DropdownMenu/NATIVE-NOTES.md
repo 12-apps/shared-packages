@@ -1,4 +1,4 @@
-- The menu opens in a transparent `Modal` anchored to the trigger's measured window position, flipped above it when there is no room below, instead of MUI's popover; `anchorEl` and the other MUI `MenuProps` are web-only.
+- The menu opens in a transparent `Modal` anchored to the trigger's measured window position, drawn above it only when it does not fit below and there is more room above (otherwise it stays below, moved back inside the window), instead of MUI's popover; `anchorEl` and the other MUI `MenuProps` are web-only.
 - Escape and the Android Back button close the menu through `Modal`'s `onRequestClose`; focus returns to the trigger only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.
 - Submenus replace the list in place with a "‹ <parent>" row that goes back, instead of a fly-out panel beside the item.
 - A touch screen has no hover: the wash is drawn while the item is pressed, and arrow-key navigation between items is the screen reader's own gesture.

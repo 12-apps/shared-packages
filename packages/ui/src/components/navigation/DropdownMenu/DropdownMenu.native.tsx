@@ -31,7 +31,7 @@ interface FocusableNode {
   focus?: () => void;
 }
 
-/** Under the trigger, from its left edge; above it when the window has no room below. */
+/** Under the trigger, from its left edge; above it when it does not fit below and there is more room above. */
 const UNDER: AnchorOrigin = { vertical: 'bottom', horizontal: 'left' };
 const FROM_TOP: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
 const FLIP = { vertical: true };
@@ -291,6 +291,8 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const rowSize = size === 'sm' || size === 'lg' ? size : 'md';
   const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
   const firstId = levelOf(items, trail).find((it) => isLeaf(it) && !it.disabled)?.id;
+  // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
+  const maxW = win.width - 2 * MENU_EDGE_GAP;
   const maxH = Math.min(lengthOf(maxHeight, MENU_MAX_HEIGHT, win.height), win.height - 2 * MENU_EDGE_GAP);
 
   return (
@@ -305,7 +307,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
           style={[
             paperStyle(theme, variant),
             panel.style,
-            { minWidth: lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxHeight: maxH },
+            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
           ]}
         >
           <ScrollView>
