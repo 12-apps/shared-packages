@@ -1,0 +1,90 @@
+/**
+ * A PLAIN `Text` IN A FILLED BUTTON OR BADGE WRITES IN THE FILL'S INK (FUT-8028).
+ * It kept the page's while the theme darkened the fill: 4.15 at rest, 3.17 hovered.
+ */
+import { render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { createPortal } from 'react-dom';
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import { Text } from './Text';
+import { createTheme, ThemeProvider } from '../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { getContrastRatio } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+import { Badge } from '../../data-display/Badge/Badge';
+import { Button } from '../../form/Button/Button';
+
+const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: '#0E9F6E' } })));
+const show = (node: React.ReactNode) => render(<ThemeProvider theme={theme}>{node}</ThemeProvider>);
+/** jsdom leaves `inherit` as written, so it is followed up here. */
+const seen = (node: Element): string => {
+  const { color } = getComputedStyle(node);
+  return color === 'inherit' && node.parentElement ? seen(node.parentElement) : color;
+};
+const inkOf = (id: string) => seen(screen.getByTestId(id));
+const pageInk = () => {
+  const { unmount } = show(<Text data-testid="page">a</Text>);
+  const ink = inkOf('page');
+  unmount();
+  return ink;
+};
+
+// jsdom cascades by document order, not specificity: the Text's own rule is written first, as the browser weighs it.
+beforeAll(() => void pageInk());
+
+describe('a Text in a filled Button', () => {
+  it.each(['solid', 'gradient'] as const)('%s: takes the button\'s ink, which holds on its fill', (variant) => {
+    show(<Button variant={variant} data-testid="button"><Text data-testid="text">Salvar</Text></Button>);
+    expect(inkOf('text')).toBe(inkOf('button'));
+    expect(getContrastRatio(inkOf('text'), theme.palette.primary.main)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['outline', 'ghost', 'text', 'glass'] as const)('%s: keeps the page\'s', (variant) => {
+    const page = pageInk();
+    show(<Button variant={variant}><Text data-testid="text">Salvar</Text></Button>);
+    expect(inkOf('text')).toBe(page);
+  });
+
+  it('keeps a colour the caller states, and the page\'s ink in what a portal opens', () => {
+    const page = pageInk();
+    show(
+      <Button variant="solid">
+        <Text data-testid="own" color="danger">!</Text>
+        <Text data-testid="inline" style={{ color: 'rgb(1, 2, 3)' }}>!</Text>
+        {createPortal(<Text data-testid="away">a</Text>, document.body)}
+      </Button>,
+    );
+    expect(inkOf('own')).not.toBe(inkOf('away'));
+    expect(inkOf('inline')).toBe('rgb(1, 2, 3)');
+    expect(inkOf('away')).toBe(page);
+  });
+});
+
+describe('a Text in the bubble of a Badge', () => {
+  it.each(['default', 'count', 'gradient', 'destructive', 'success', 'warning'] as const)(
+    '%s: takes the bubble\'s ink, and the child it hangs on keeps the page\'s',
+    (variant) => {
+      const page = pageInk();
+      show(
+        <Badge variant={variant} content={<Text data-testid="text">9</Text>} badgeContent={<Text data-testid="text">9</Text>}>
+          <Text data-testid="anchor">Pedidos</Text>
+        </Badge>,
+      );
+      const bubble = screen.getByTestId('text').closest('.MuiBadge-badge') as Element;
+      expect(inkOf('text')).toBe(seen(bubble));
+      expect(inkOf('anchor')).toBe(page);
+    },
+  );
+
+  it.each(['outline', 'secondary', 'glass'] as const)('%s: keeps the page\'s, inside a filled Button too', (variant) => {
+    const page = pageInk();
+    show(
+      <Button variant="solid">
+        <Badge variant={variant} content={<Text data-testid="text">9</Text>}><Text data-testid="anchor">a</Text></Badge>
+      </Button>,
+    );
+    expect(inkOf('text')).toBe(page);
+    expect(inkOf('anchor')).not.toBe(page);
+  });
+});

@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 import type { TextStyle } from 'react-native';
 
 import { BUTTON_SPINNER_SIZE } from './Button.metrics';
+import { textOnFill } from '../../typography/Text/Text.on-fill.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { renderTextChildren } from '../../../platform/text-children';
 
@@ -67,14 +68,17 @@ export function Label({
   loading,
   label,
   testID,
+  onFill,
   children,
 }: {
   loading: boolean | undefined;
   label: TextStyle;
+  /** The label sits on a brand fill, so a `Text` among the children writes in the label's ink. */
+  onFill: boolean;
   testID: string;
   children: React.ReactNode;
 }): React.ReactNode {
-  const text = renderTextChildren(children, label, 1);
+  const text = renderTextChildren(children, label, 1, onFill ? textOnFill(label.color as string) : undefined);
   return loading ? (
     <View style={styles.hidden} testID={testID}>
       {text}

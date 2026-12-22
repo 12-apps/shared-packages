@@ -169,11 +169,11 @@ describe('Button (native)', () => {
     // FUT-4894: white on #6366F1 is 4.47:1, so the rest fill is main stepped under its label to AA.
     expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: held('#6366F1') });
     expect(labelOf('solid')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
-    // FUT-8028: the theme's own `main` is now that held fill, so the border and the quiet ink follow it.
+    // FUT-8028: the theme's own `main` is now that held fill, so the border follows it.
     // react-native-web writes the longhands.
     expect(screen.getByTestId('outline')).toHaveStyle({ borderTopColor: held('#6366F1'), borderTopWidth: '1px' });
-    // quietInk: darken(main, 0.3) -> rgb(66, 67, 161)
-    expect(labelOf('ghost')).toHaveStyle({ color: 'rgb(66, 67, 161)' });
+    // quietInk: darken(the declared main, 0.3) -> rgb(69, 71, 168)
+    expect(labelOf('ghost')).toHaveStyle({ color: 'rgb(69, 71, 168)' });
     expect(screen.getByTestId('danger')).toHaveStyle({ backgroundColor: theme.palette.danger.main });
     expect(screen.getByTestId('neutral')).toHaveStyle({ backgroundColor: theme.palette.grey[700] });
   });

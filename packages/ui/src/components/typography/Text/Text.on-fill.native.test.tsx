@@ -1,0 +1,69 @@
+/** The native half of `Text.on-fill.test.tsx`: React Native inherits no colour, so the `Text` is handed the fill's (FUT-8028). */
+import { render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it } from 'vitest';
+
+import { Text } from './Text.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { filledPair } from '../../../tokens/hover-fill';
+import { createUiTheme } from '../../../tokens/theme';
+import { Badge } from '../../data-display/Badge/Badge.native';
+import { Button } from '../../form/Button/Button.native';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
+
+const theme = createUiTheme({ palette: { primary: '#0E9F6E' } });
+const show = (node: React.ReactNode) => render(<UiProvider theme={theme}>{node}</UiProvider>);
+const inkOf = (id: string) => screen.getByTestId(id).style.color;
+const page = () => {
+  const { unmount } = show(<Text testID="page">a</Text>);
+  const ink = inkOf('page');
+  unmount();
+  return ink;
+};
+
+describe('a Text in a filled Button (native)', () => {
+  it.each(['solid', 'gradient'] as const)('%s: takes an ink that holds on the fill', (variant) => {
+    const own = page();
+    show(<Button variant={variant}><Text testID="text">Salvar</Text></Button>);
+    expect(inkOf('text')).not.toBe(own);
+    expect(getContrastRatio(inkOf('text'), theme.palette.primary.main)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('keeps the page\'s in an outline one and in the dialog a child opens, and a colour the caller states', () => {
+    const own = page();
+    show(
+      <>
+        <Button variant="outline"><Text testID="outline">a</Text></Button>
+        <Button variant="solid">
+          <Text testID="own" color="danger">!</Text>
+          <Dialog open title="a"><Text testID="away">a</Text></Dialog>
+        </Button>
+      </>,
+    );
+    expect(inkOf('outline')).toBe(own);
+    expect(inkOf('away')).toBe(own);
+    expect(getContrastRatio(inkOf('own'), theme.palette.danger.main)).toBe(1);
+  });
+});
+
+describe('a Text in the bubble of a Badge (native)', () => {
+  it.each([
+    ['default', 'primary'],
+    ['count', 'danger'],
+    ['gradient', 'primary'],
+    ['destructive', 'danger'],
+    ['success', 'success'],
+    ['warning', 'warning'],
+  ] as const)('%s: takes the fill\'s ink, the anchored child keeps the page\'s', (variant, role) => {
+    const own = page();
+    show(
+      <Badge variant={variant} content={<Text testID="text">9</Text>} badgeContent={<Text testID="text">9</Text>}>
+        <Text testID="anchor">Pedidos</Text>
+      </Badge>,
+    );
+    expect(inkOf('anchor')).toBe(own);
+    const { ink } = filledPair(theme.palette[role], theme.contrast.text);
+    expect(inkOf('text')).toBe(ink.startsWith('#') ? hexToRgb(ink) : ink);
+  });
+});

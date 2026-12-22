@@ -52,6 +52,8 @@ export function renderTextChildren(
   style: TextStyle,
   /** Passed to each run, for a surface that clips rather than wraps (a button label). */
   numberOfLines?: number,
+  /** Draws an element child; as given, when left out. */
+  drawElement: (child: React.ReactNode) => React.ReactNode = (child) => child,
 ): React.ReactNode {
   const out: React.ReactNode[] = [];
   let run: Array<string | number> = [];
@@ -72,7 +74,7 @@ export function renderTextChildren(
       continue;
     }
     flush();
-    out.push(child);
+    out.push(drawElement(child));
   }
   flush();
 

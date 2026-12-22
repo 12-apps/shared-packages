@@ -41,6 +41,6 @@ describe('Text (web): family', () => {
 
   it('never reaches the DOM as an attribute', () => {
     render(<Text family="mono" dataTestId="code">7K4P9Q</Text>);
-    expect(screen.getByTestId('code').getAttributeNames().sort()).toEqual(['class', 'data-testid']);
+    expect(screen.getByTestId('code').getAttributeNames().sort()).toEqual(['class', 'data-page-ink', 'data-testid']);
   });
 });
