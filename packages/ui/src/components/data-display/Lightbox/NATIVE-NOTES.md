@@ -7,7 +7,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A zoomed photo is panned with one finger, until its own edge meets the edge of the box it was fitted in; the web has no panning. While it is zoomed in, a drag neither pages nor closes.
 - A double tap does nothing with `zoomable={false}`; the web's double click still zooms there.
 - A photo smaller than the screen is scaled up to fit it, where the web draws it at its own size.
-- A photo that does not come is a broken-picture glyph over its `alt`, or over its place in the gallery, and has no zoom; the web still offers one.
+- A photo that does not come is a broken-picture glyph over its `alt`, or over its place in the gallery, and has no zoom: the one it had is gone, so a photo put in its place starts at 1x. The web still offers one.
 - The counter's ground is as dark as the caption's (0.7, not the web's 0.5), so its white text reads at 4.5:1 over a white photo. Nothing is blurred behind the controls: React Native core has no backdrop blur.
 - On a screen wider than it is high the zoom buttons sit in a row, because a phone on its side is too low for the web's column.
 - A swipe counts from 50 dp, as on the web, or from less when it is flicked.

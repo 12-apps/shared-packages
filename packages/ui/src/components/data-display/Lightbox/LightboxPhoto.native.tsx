@@ -90,10 +90,11 @@ function useZoomAndPan(zoom: number, duration: number) {
   React.useEffect(() => {
     at.current = hold(at.current, panLimit(box.current, photo.current, zoom));
     const move = { duration, easing: Easing.ease, useNativeDriver };
-    const animation = Animated.parallel([
-      Animated.timing(scale, { toValue: zoom, ...move }),
-      Animated.timing(place, { toValue: at.current, ...move }),
-    ]);
+    const animation = Animated.parallel(
+      [Animated.timing(scale, { toValue: zoom, ...move }), Animated.timing(place, { toValue: at.current, ...move })],
+      // `panTo` ends the move of the place, and the scale still has its step to finish.
+      { stopTogether: false },
+    );
     animation.start();
     return () => animation.stop();
   }, [zoom, duration, scale, place]);

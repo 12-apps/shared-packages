@@ -57,7 +57,7 @@ function Media({ props: { items, copy }, state, testId, duration }: StageProps &
         if (state.isZoomedIn) state.resetZoom();
         else state.zoomIn();
       }}
-      onFailedChange={state.setPhotoFailed}
+      onFailedChange={state.onFailedChange}
     />
   );
 }

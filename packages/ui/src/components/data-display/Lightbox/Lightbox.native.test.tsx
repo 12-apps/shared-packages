@@ -400,6 +400,16 @@ describe('Lightbox on React Native: what it is given', () => {
     expect([shown(), missing('zoom-controls')]).toEqual(['z', false]);
   });
 
+  it('starts at 1x, and pages, when a new address replaces a photo that failed zoomed in', async () => {
+    const { update } = await mount();
+    press('zoom-in');
+    act(() => photoProps().onError?.());
+    update({ items: [{ src: 'https://x.test/z.jpg' }, ...photos().slice(1)] });
+    expect([shown(), zoom()]).toEqual(['z', 1]);
+    pan(-150, 0);
+    expect(shown()).toBe('b');
+  });
+
   it('spins until the photo comes, and again for a new address', async () => {
     const { update } = await mount();
     photoArrives(800, 600);

@@ -104,13 +104,21 @@ export function useLightbox(props: ResolvedLightboxProps, ref: React.ForwardedRe
   const [photoFailed, setPhotoFailed] = React.useState(false);
   const canZoom = zoomable && isImageItem(item) && !photoFailed;
   const zoom = canZoom ? gallery.zoom : 1;
+  const { goTo, next, prev, resetZoom } = gallery;
+  const onFailedChange = React.useCallback(
+    (failed: boolean) => {
+      setPhotoFailed(failed);
+      // Its zoom goes with it, as on a page turn: another photo may come in its place.
+      if (failed) resetZoom();
+    },
+    [resetZoom],
+  );
 
   const close = React.useCallback(() => {
     stop();
     onClose();
   }, [stop, onClose]);
 
-  const { goTo, next, prev } = gallery;
   React.useImperativeHandle(ref, () => ({ open: (index = 0) => goTo(index), close, next, prev, goTo }), [goTo, close, next, prev]);
 
   const onSwipe = (direction: SwipeDirection): void => {
@@ -118,7 +126,7 @@ export function useLightbox(props: ResolvedLightboxProps, ref: React.ForwardedRe
     answers[direction]?.();
   };
 
-  return { ...gallery, item, canZoom, zoom, isZoomedIn: zoom > 1, isPlaying, togglePlaying: toggle, close, onSwipe, setPhotoFailed };
+  return { ...gallery, item, canZoom, zoom, isZoomedIn: zoom > 1, isPlaying, togglePlaying: toggle, close, onSwipe, onFailedChange };
 }
 
 export type LightboxState = ReturnType<typeof useLightbox>;
