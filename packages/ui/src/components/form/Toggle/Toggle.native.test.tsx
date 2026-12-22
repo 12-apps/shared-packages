@@ -181,6 +181,13 @@ describe('Toggle (native): interaction', () => {
   });
 });
 
+/** A colour as the browser writes it back. */
+const rgb = (value: string): string => {
+  const probe = document.createElement('span');
+  probe.style.color = value;
+  return probe.style.color;
+};
+
 const SIZES = [
   ['xs', 32, 8, 12],
   ['sm', 40, 12, 14],
@@ -212,6 +219,23 @@ describe('Toggle (native): frame', () => {
     render(<Toggle value="a" fullWidth dataTestId="t">A</Toggle>);
     expect(styleOf('t').alignSelf).toBe('stretch');
     expect(styleOf('t').width).toBe('100%');
+  });
+
+  it('lays icon and label in one centred row', () => {
+    render(<Toggle value="a" dataTestId="t">A</Toggle>);
+    expect(styleOf('t').flexDirection).toBe('row');
+    expect(styleOf('t').alignItems).toBe('center');
+    expect(styleOf('t').justifyContent).toBe('center');
+  });
+
+  it('paints its frame, in the primary colour when none is given', () => {
+    render(<Toggle value="a" selected dataTestId="t">A</Toggle>);
+    expect(styleOf('t').backgroundColor).toBe(rgb(createUiTheme().palette.primary.main));
+  });
+
+  it('paints itself disabled', () => {
+    render(<Toggle value="a" disabled dataTestId="t">A</Toggle>);
+    expect(styleOf('t').borderTopColor).toBe(rgb(createUiTheme().palette.action.disabledBackground));
   });
 
   it('lets style win over its own', () => {
@@ -265,6 +289,7 @@ describe('Toggle (native): paint', () => {
 
   it('draws neutral as grey 700, and danger as the danger colour', () => {
     expect(togglePalette(theme, 'neutral').main).toBe(theme.palette.grey[700]);
+    expect(rgb(togglePalette(theme, 'neutral').contrastText)).toBe(rgb('#ffffff'));
     expect(paintOf(theme, { color: 'danger', selected: true }).frame.backgroundColor).toBe(theme.palette.danger.main);
   });
 
@@ -277,6 +302,24 @@ describe('Toggle (native): paint', () => {
     }
   });
 
+  it('washes a disabled soft toggle as it rests', () => {
+    expect(paintOf(theme, { variant: 'soft', disabled: true }).frame.backgroundColor).toBe(
+      paintOf(theme, { variant: 'soft' }).frame.backgroundColor,
+    );
+  });
+
+  it.each([
+    ['page', { default: '#c4c4c4', paper: '#ffffff' }],
+    ['paper', { default: '#ffffff', paper: '#c4c4c4' }],
+  ])('reads on the %s when that is the darker ground', (_name, background) => {
+    const on = createUiTheme({ palette: { background } });
+    const darker = '#c4c4c4';
+    for (const disabled of [false, true]) {
+      const { ink } = paintOf(on, { variant: 'outline', color: 'success', disabled });
+      expect(getContrastRatio(inkOn(ink, darker), darker)).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it.each(['glow', 'glass', 'gradient'] as const)('draws %s plain', (effect) => {
     render(<Toggle value="a" selected dataTestId="plain">A</Toggle>);
     render(<Toggle value="a" selected dataTestId="effect" {...{ [effect]: true }}>A</Toggle>);
@@ -286,9 +329,7 @@ describe('Toggle (native): paint', () => {
   it('draws the label in the paint ink', () => {
     render(<Toggle value="a" color="success" variant="soft">Pago</Toggle>);
     const expected = paintOf(theme, { color: 'success', variant: 'soft' }).ink;
-    const probe = document.createElement('span');
-    probe.style.color = expected;
-    expect(screen.getByText('Pago').style.color).toBe(probe.style.color);
+    expect(screen.getByText('Pago').style.color).toBe(rgb(expected));
   });
 });
 
