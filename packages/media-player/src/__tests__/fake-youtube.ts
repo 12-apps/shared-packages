@@ -11,6 +11,7 @@ export class FakePlayer implements YouTubePlayer {
   static instances: FakePlayer[] = [];
   readonly frame: HTMLIFrameElement;
   time = 0;
+  duration = 0;
   state = -1;
   destroyed = false;
   readonly destroy = vi.fn(() => {
@@ -34,6 +35,7 @@ export class FakePlayer implements YouTubePlayer {
   }
 
   getCurrentTime = (): number => this.time;
+  getDuration = (): number => this.duration;
   getPlayerState = (): number => this.state;
   getIframe = (): HTMLIFrameElement => this.frame;
 
@@ -45,6 +47,13 @@ export class FakePlayer implements YouTubePlayer {
   emitState = (state: number): void => {
     this.state = state;
     this.options.events.onStateChange(this.event(state));
+  };
+  /** The real player's loop (`loop: 1` with a one-video playlist), measured: unstarted, buffering, the playhead back to 0, playing. It never sends ENDED. */
+  wrap = (): void => {
+    this.emitState(-1);
+    this.emitState(3);
+    this.time = 0;
+    this.emitState(1);
   };
   emitError = (code: number): void => this.options.events.onError(this.event(code));
 }

@@ -183,7 +183,7 @@ describe('guardYouTube', () => {
     expect(onFail).not.toHaveBeenCalled();
   });
 
-  it('hides the player the moment a pass ends, and restarts it from 0 and shows it at once, with no failure', async () => {
+  it('hides the player the moment a pass ends, restarts it from 0, and shows it only once YouTube\'s title bar is gone', async () => {
     const { player, onFail, onPlaying } = await start();
     player?.ready();
     player?.emitState(1);
@@ -193,8 +193,56 @@ describe('guardYouTube', () => {
     expect(player?.seekTo).toHaveBeenCalledWith(0, true);
     expect(player?.playVideo).toHaveBeenCalledTimes(2);
     player?.emitState(1);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
     expect(onPlaying).toHaveBeenLastCalledWith(true);
     expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('puts the poster up before the real loop wrap and brings the video back one settle time after it', async () => {
+    const { player, onFail, onPlaying } = await start();
+    if (player !== undefined) player.duration = 19;
+    player?.ready();
+    player?.emitState(1);
+    for (let second = 1; second <= 17; second += 1) {
+      if (player !== undefined) player.time = second;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
+    // The last second: the playhead is read twice, and the poster is up before the wrap.
+    if (player !== undefined) player.time = 18.2;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    if (player !== undefined) player.time = 19;
+    await vi.advanceTimersByTimeAsync(500);
+    // The real player never sends ENDED: unstarted, buffering, playhead 0, playing.
+    player?.wrap();
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS - 1000);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
+    expect(player?.seekTo).not.toHaveBeenCalled();
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('shows the poster again when the playhead jumps back with no state change at all', async () => {
+    const { player, onPlaying } = await start();
+    if (player !== undefined) player.duration = 19;
+    player?.ready();
+    player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
+    for (const time of [5, 10, 15, 18.5]) {
+      if (player !== undefined) player.time = time;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    if (player !== undefined) player.time = 0.3;
+    await vi.advanceTimersByTimeAsync(500);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    await vi.advanceTimersByTimeAsync(SETTLE_MS);
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
   });
 
   it('hides the player on a pause or a cue, and keeps it while buffering', async () => {

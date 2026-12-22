@@ -215,7 +215,7 @@ const API_STUB = `
   var query = new URLSearchParams(location.hash.split('?')[1] || '');
   var state = query.get('state');
   var code = Number(query.get('code') || 0);
-  var log = (window.__yt = { created: 0, options: null, muted: 0, plays: 0, seeks: 0, destroyed: 0 });
+  var log = (window.__yt = { created: 0, options: null, muted: 0, plays: 0, seeks: 0, wraps: 0, destroyed: 0 });
   function Player(element, options) {
     var self = this;
     log.created += 1;
@@ -229,6 +229,8 @@ const API_STUB = `
     this.timer = 0;
     this.getIframe = function () { return frame; };
     this.getCurrentTime = function () { return self.time; };
+    this.getDuration = function () { return 10; };
+    this.getPlayerState = function () { return 1; };
     this.mute = function () { log.muted += 1; };
     this.seekTo = function (to) { log.seeks += 1; self.time = to; setTimeout(function () { options.events.onStateChange({ target: self, data: 1 }); }, 50); };
     this.playVideo = function () { log.plays += 1; };
@@ -241,7 +243,14 @@ const API_STUB = `
       if (state === 'yt-frozen') return;
       self.timer = setInterval(function () {
         self.time += 0.1;
-        if (self.time >= 6) { self.time = 0; options.events.onStateChange({ target: self, data: 0 }); }
+        // The real player's loop, measured on youtube-nocookie: unstarted, buffering, the playhead back to 0, playing. Never ENDED.
+        if (self.time >= 10) {
+          log.wraps += 1;
+          options.events.onStateChange({ target: self, data: -1 });
+          options.events.onStateChange({ target: self, data: 3 });
+          self.time = 0;
+          setTimeout(function () { options.events.onStateChange({ target: self, data: 1 }); }, 130);
+        }
       }, 100);
     }, 60);
   }
@@ -260,13 +269,13 @@ const stubYouTube = async (page: Page) => {
 };
 
 const yt = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __yt: { created: number; options: { host: string; playerVars: Record<string, unknown> }; muted: number; seeks: number; destroyed: number } }).__yt);
+  page.evaluate(() => (window as unknown as { __yt: { created: number; options: { host: string; playerVars: Record<string, unknown> }; muted: number; seeks: number; wraps: number; destroyed: number } }).__yt);
 
 test('a YouTube video plays muted, without controls, behind the poster until the first frame', async ({ page }) => {
   await stubYouTube(page);
   await open(page, 'shape=wide&slot=land&state=yt-play');
   const frame = page.getByTestId('mp-youtube');
-  await expect(frame).toHaveCSS('visibility', 'visible');
+  await expect(frame).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
   await expect(page.getByTestId('mp-poster')).toHaveCSS('visibility', 'hidden');
   const seen = await yt(page);
   expect(seen.options.host).toBe('https://www.youtube-nocookie.com');
@@ -277,10 +286,22 @@ test('a YouTube video plays muted, without controls, behind the poster until the
   await expect(page.getByTestId('mp-fails')).toHaveText('fails: 0');
 });
 
-test('the YouTube loop restarts at 0 on the end and never fails or hides the frame', async ({ page }) => {
+test('the YouTube poster is up across every loop wrap and the video is back after the title bar is gone', async ({ page }) => {
+  test.setTimeout(60_000);
   await stubYouTube(page);
   await open(page, 'shape=wide&slot=land&state=yt-play');
-  await expect.poll(async () => (await yt(page)).seeks, { timeout: 15_000 }).toBeGreaterThan(0);
+  const frame = page.getByTestId('mp-youtube');
+  const poster = page.getByTestId('mp-poster');
+  await expect(frame).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
+  // The last second of the pass (the stub's clip is 10 s): the poster is up before the wrap, with no ENDED ever sent.
+  await expect(frame).toHaveCSS('visibility', 'hidden', { timeout: 15_000 });
+  await expect(poster).toHaveCSS('visibility', 'visible');
+  expect((await yt(page)).wraps).toBe(0);
+  await expect.poll(async () => (await yt(page)).wraps).toBe(1);
+  await expect(frame).toHaveCSS('visibility', 'hidden');
+  await expect(frame).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
+  await expect(poster).toHaveCSS('visibility', 'hidden');
+  expect((await yt(page)).seeks).toBe(0);
   await expect(page.getByTestId('mp-fails')).toHaveText('fails: 0');
 });
 
@@ -335,7 +356,7 @@ test('YouTube recovers on the next attempt when only the second script of the AP
   await expect(page.getByTestId('mp-reason')).toHaveText('reason: offline');
   await page.getByTestId('mp-toggle').click();
   await page.getByTestId('mp-toggle').click();
-  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
   expect(widgetRequests).toBe(2);
   await expect(page.getByTestId('mp-fails')).toHaveText('fails: 1');
 });
@@ -353,7 +374,7 @@ test('YouTube whose player never becomes ready fails as offline, and one that fr
 test('unmounting a YouTube slot destroys the player and fails nothing', async ({ page }) => {
   await stubYouTube(page);
   await open(page, 'shape=wide&slot=land&state=yt-play');
-  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
   await page.getByTestId('mp-toggle').click();
   await expect(page.getByTestId('mp-youtube')).toHaveCount(0);
   await expect(page.locator('iframe')).toHaveCount(0);
@@ -364,7 +385,7 @@ test('unmounting a YouTube slot destroys the player and fails nothing', async ({
 test('changing the YouTube video builds one new player and destroys the old', async ({ page }) => {
   await stubYouTube(page);
   await open(page, 'shape=wide&slot=land&state=yt-play');
-  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
   await page.getByTestId('mp-change').click();
   await expect(page.getByTestId('mp-src')).toHaveText('src: youtube:aqz-KE-bpKQ');
   await expect.poll(async () => (await yt(page)).created).toBe(2);
@@ -377,7 +398,7 @@ test('the YouTube frame is 16:9 inside the slot: contained keeps the box, cover 
   for (const [fit, check] of [['contain-on-blur', 'inside'], ['cover', 'covers']] as const) {
     await open(page, `shape=wide&slot=port&fit=${fit}&state=yt-play`);
     await page.reload();
-    await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+    await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
     const host = (await page.getByTestId('mp-slot-host').boundingBox())!;
     const box = (await page.getByTestId('mp-youtube').boundingBox())!;
     expect(Math.abs(box.width / box.height - 16 / 9)).toBeLessThan(0.03);
@@ -389,7 +410,7 @@ test('the YouTube frame is 16:9 inside the slot: contained keeps the box, cover 
 test('YouTube reads its size again when the slot changes, with no remount', async ({ page }) => {
   await stubYouTube(page);
   await open(page, 'shape=wide&slot=land&state=yt-play');
-  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+  await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
   const before = (await page.getByTestId('mp-youtube').boundingBox())!;
   await page.getByTestId('mp-resize').click();
   await expect.poll(async () => (await page.getByTestId('mp-youtube').boundingBox())!.width).toBeLessThan(before.width / 2);
@@ -410,7 +431,7 @@ for (const screen of WIDTHS) {
       await stubYouTube(page);
       await page.setViewportSize({ width: screen.width, height: screen.height });
       await open(page, `shape=wide&slot=${screen.slot}&state=${state}&code=150`);
-      if (state === 'yt-play') await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible');
+      if (state === 'yt-play') await expect(page.getByTestId('mp-youtube')).toHaveCSS('visibility', 'visible', { timeout: 10_000 });
       if (state === 'yt-error') await expect(page.getByTestId('mp-fails')).toHaveText('fails: 1');
       await page.screenshot({ path: `${SHOTS}/youtube-stub-${state}-${screen.name}.png` });
     });

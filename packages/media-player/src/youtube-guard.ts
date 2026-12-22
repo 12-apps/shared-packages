@@ -18,6 +18,8 @@ interface YouTubeGuardOptions {
 const PLAYER_HOST = 'https://www.youtube-nocookie.com';
 /** How often the playhead is read: YouTube has no `timeupdate`. */
 const PROGRESS_MS = 500;
+/** The poster goes up this long before the last frame: more than one playhead read, so the black frame and spinner at the wrap are never seen. */
+const END_LEAD_S = 1;
 /**
  * After a start the player draws its own title bar, channel, "more videos" and
  * share buttons over the picture, even with `controls: 0`, and takes them away by
@@ -68,12 +70,13 @@ function attempt(action: () => void): void {
   }
 }
 
-/** What the slot shows is not what the player says: the two differ for OVERLAY_SETTLE_MS after each first start. */
+/**
+ * What the slot shows is not what the player says: the two differ for OVERLAY_SETTLE_MS after every start,
+ * the first and each pass of the loop (YouTube draws its title bar and a pause button for 3 to 4 s each time).
+ */
 function createReveal(onPlaying: ((playing: boolean) => void) | undefined, isDone: () => boolean) {
   let playing = false;
   let revealed = false;
-  // A pass that ended and restarted: the title bar only comes with the first start.
-  let looped = false;
   let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   const reveal = (next: boolean): void => {
@@ -88,11 +91,7 @@ function createReveal(onPlaying: ((playing: boolean) => void) | undefined, isDon
       playing = next;
       clearTimeout(settleTimer);
       if (!next) reveal(false);
-      else if (looped) reveal(true);
       else settleTimer = setTimeout(() => reveal(true), OVERLAY_SETTLE_MS);
-    },
-    markLooped(): void {
-      looped = true;
     },
     dispose(): void {
       clearTimeout(settleTimer);
@@ -140,8 +139,14 @@ function mountPlayer(api: YouTubeApi, host: HTMLElement, videoId: string, events
   });
 }
 
+interface PlayheadHooks {
+  onProgress: () => void;
+  onNearEnd: () => void;
+  onWrap: () => void;
+}
+
 /** YouTube has no `timeupdate`: the playhead is read on a timer, and each move counts as progress. */
-function createPlayhead(onProgress: () => void, current: () => YouTubePlayer | null) {
+function createPlayhead(hooks: PlayheadHooks, current: () => YouTubePlayer | null) {
   let lastTime = -1;
   let timer: ReturnType<typeof setInterval> | undefined;
   return {
@@ -150,7 +155,7 @@ function createPlayhead(onProgress: () => void, current: () => YouTubePlayer | n
       attempt(() => {
         lastTime = target.getCurrentTime();
       });
-      onProgress();
+      hooks.onProgress();
     },
     start(): void {
       timer = setInterval(() => {
@@ -158,9 +163,14 @@ function createPlayhead(onProgress: () => void, current: () => YouTubePlayer | n
         if (target === null) return;
         attempt(() => {
           const time = target.getCurrentTime();
+          // The real player loops with no ENDED and the poster must be up before its black frame and spinner: so it goes up just before the end.
+          const duration = target.getDuration?.() ?? 0;
+          if (duration > 0 && time >= duration - END_LEAD_S) hooks.onNearEnd();
           if (time === lastTime) return;
+          // A playhead that jumped back while playing is a loop that sent no state the guard heard.
+          if (time < lastTime && target.getPlayerState() === PLAYER_STATE.playing) hooks.onWrap();
           lastTime = time;
-          onProgress();
+          hooks.onProgress();
         });
       }, PROGRESS_MS);
     },
@@ -186,7 +196,10 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
   let ready = false;
   let player: YouTubePlayer | null = null;
   const view = createReveal(options.onPlaying, () => done);
-  const playhead = createPlayhead(() => stall.arm(), () => player);
+  const playhead = createPlayhead(
+    { onProgress: () => stall.arm(), onNearEnd: () => view.setPlaying(false), onWrap: () => view.setPlaying(true) },
+    () => player,
+  );
 
   const finish = (reason: MediaFailReason | null): void => {
     if (done) return;
@@ -233,7 +246,6 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
     // Anything else (the end of a pass, a pause, a cue) hides the player at once, so its end screen never shows.
     view.setPlaying(false);
     if (event.data === PLAYER_STATE.ended) {
-      view.markLooped();
       attempt(() => restart(target));
     }
   };
