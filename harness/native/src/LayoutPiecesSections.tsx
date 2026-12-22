@@ -1,9 +1,12 @@
 import { Icon } from '@12-apps/ui/icons';
 import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
+import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
+import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
@@ -61,6 +64,35 @@ function Card({ title, testID }: { title: string; testID: string }): React.JSX.E
   );
 }
 
+/** A router that goes nowhere: the link here is measured, not followed. */
+const ROUTER: NavigationBinding = {
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
+};
+
+/** An action closing a sentence, a tile's number, and a text link a finger can press. */
+function SentencePieces(): React.JSX.Element {
+  return (
+    <NavigationProvider binding={ROUTER}>
+      <List bullets gap={0.5} testID="pieces-bullets">
+        <List.Item testID="pieces-bullet-row">
+          <Text testID="pieces-sentence">The printer is offline. </Text>
+          <Button variant="text" size="sm" underline inline testID="pieces-inline">Reconnect it</Button>
+        </List.Item>
+        <List.Item>
+          <Text>Two screens wait for a name.</Text>
+        </List.Item>
+      </List>
+      <Text variant="figure" testID="pieces-figure">12</Text>
+      <Stack direction="row" gap={3} testID="pieces-links">
+        <Link to="/a" testID="pieces-link">Plain link</Link>
+        <Link to="/b" minTapHeight={40} testID="pieces-link-tall">Tall link</Link>
+      </Stack>
+    </NavigationProvider>
+  );
+}
+
 export function LayoutPiecesSection(): React.JSX.Element {
   return (
     <Section title="Layout pieces" testID="section-layout-pieces">
@@ -68,6 +100,7 @@ export function LayoutPiecesSection(): React.JSX.Element {
       <Box maxWidth={240}>
         <Text balance testID="pieces-balanced">A heading long enough to wrap over two even lines</Text>
       </Box>
+      <SentencePieces />
       <Columns columns={[3, 2]} from={760} gap={2} align="start" testID="pieces-columns">
         <Card title="Install the device" testID="pieces-col-a" />
         <Card title="Waiting devices" testID="pieces-col-b" />
