@@ -36,8 +36,9 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
 - It is the `component` of a `Button` too:
   `<Button component={BoxLink} to="/orders">Orders</Button>`. `Button` has an `href` of its own, so there the type does
   not refuse the pair, and `to` wins.
-- A bare one is the browser's blue underlined text, on a dark page too: set its
-  ink with a `Text` inside, or `sx`.
+- A bare one is the browser's blue underlined text, on a dark page too. A `Text`
+  inside writes its own ink, but the underline stays the browser's blue: only
+  `sx` (`color`, `textDecoration`) changes that, as on the MUI Box.
 
 A link with the house look is `Link`. Native: see
 [NATIVE-NOTES.md](./NATIVE-NOTES.md).

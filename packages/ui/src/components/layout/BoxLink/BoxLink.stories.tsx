@@ -16,7 +16,7 @@ const meta: Meta<typeof BoxLink> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** With no props but its address it is the browser's own link; the text inside writes its own ink. */
+/** With no props but its address it is the browser's own link; the text inside writes its own ink, under the browser's blue line. */
 export const NoLookOfItsOwn: Story = {
   render: () => (
     <BoxLink href="#help">
