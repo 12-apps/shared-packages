@@ -28,12 +28,7 @@ import {
   TRIGGER_COUNT,
 } from './CategorySelect.metrics';
 
-/*
- * Every size is the design's px from `./CategorySelect.metrics`, drawn through
- * `rem()` so it follows a density mode. The trigger's corner and height are the
- * theme's field radius and field height, and colours come from the theme, so a
- * white-labelled palette and dark mode carry through.
- */
+// Sizes are the design's px (`./CategorySelect.metrics`) through `rem()`; colours are the theme's.
 
 /** Accent family, derived so a white-labelled palette carries through. */
 const accent = (theme: Theme) => ({
