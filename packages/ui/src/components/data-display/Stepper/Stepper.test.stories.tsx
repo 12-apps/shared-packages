@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box/index.js';
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
@@ -651,18 +652,58 @@ export const LightTones: Story = {
 export const DarkContrast: Story = {
   tags: ['native-skip'],
   globals: { theme: 'dark' },
-  parameters: { trustedStepHover: true },
+  parameters: { trustedStepHover: true, trustedStepPress: true },
   args: toneArgs,
   play: async ({ canvasElement }) => {
     const idle = paintOf(canvasElement, 2);
     const disabled = paintOf(canvasElement, 3);
     await expect(paintOf(canvasElement, 1).ratio).toBeGreaterThanOrEqual(4.5);
     await expect(idle.ratio).toBeGreaterThanOrEqual(4.5);
-    await expect(disabled.fill).toBe(idle.fill);
+    // A darker disabled circle (grey 800), so a dim disabled ink still reads on it.
+    await expect(disabled.fill).toBe('rgb(66, 66, 66)');
     await expect(disabled.ratio).toBeGreaterThanOrEqual(2.5);
     await expect(disabled.ratio).toBeLessThan(idle.ratio);
     // The idle line is the circle's own grey, never light mode's glaring one.
     await expect(idleConnectorOf(canvasElement)).toBe(idle.fill);
     await expect(idle.fill).not.toBe('rgb(224, 224, 224)');
+  },
+};
+
+/**
+ * A night theme whose text is off-white and whose disabled ink is dim, with the
+ * values of a host that has both: the default palette's `#fff` hides what it shows.
+ */
+const offWhiteNight = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: { main: '#EE7B1F' },
+    background: { default: '#1C231C', paper: '#283127' },
+    text: { primary: '#F4F6F3', disabled: '#929B90' },
+  },
+});
+
+/** FUT-7124: the same numbers hold on an off-white night theme, hovered, focused and pressed too. */
+export const DarkOffWhiteContrast: Story = {
+  tags: ['native-skip'],
+  globals: { theme: 'dark' },
+  parameters: { trustedStepHover: true, trustedStepPress: true },
+  args: toneArgs,
+  decorators: [
+    (Story) => (
+      <ThemeProvider theme={offWhiteNight}>
+        <Box sx={{ bgcolor: 'background.default', p: 2, width: 480, maxWidth: '100%' }}>
+          <Story />
+        </Box>
+      </ThemeProvider>
+    ),
+  ],
+  play: async ({ canvasElement }) => {
+    const idle = paintOf(canvasElement, 2);
+    const disabled = paintOf(canvasElement, 3);
+    await expect(paintOf(canvasElement, 1).ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(idle.ratio).toBeGreaterThanOrEqual(4.5);
+    await expect(disabled.ratio).toBeGreaterThanOrEqual(2.5);
+    await expect(disabled.ratio).toBeLessThan(idle.ratio);
+    await expect(idleConnectorOf(canvasElement)).not.toBe(disabled.fill);
   },
 };

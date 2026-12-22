@@ -38,7 +38,7 @@ export function circleStyle(theme: UiTheme, size: SizeValue, lit: boolean, disab
     borderRadius: d / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: lit && !disabled ? theme.palette.primary.main : stepFills(theme).idle,
+    backgroundColor: disabled ? stepFills(theme).disabled : lit ? theme.palette.primary.main : stepFills(theme).idle,
   };
 }
 

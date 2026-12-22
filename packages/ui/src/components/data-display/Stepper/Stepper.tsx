@@ -22,7 +22,9 @@ import { inkPair } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 import type { SizeValue } from '../../../tokens/scales';
 import { stepFills, stepInkOver } from '../../../tokens/step-tones';
-
+import { focusRingStyles, focusRippleFor } from '../../form/Button/Button.focus';
+import { pressRippleStyles } from '../../form/Button/Button.ripple';
+import { rippleUnderLabelStyles } from '../../form/Button/Button.styles';
 
 
 const StepperRoot = styled(Box, {
@@ -75,6 +77,10 @@ const StepButton = styled(Button, {
 })<{ isActive: boolean; isCompleted: boolean; clickable: boolean; stepSize: SizeValue }>(
   ({ theme, isActive, isCompleted, clickable, stepSize }) => {
     const paint = circlePaint(theme, isActive || isCompleted);
+    // A filled circle, so it takes the filled Button's focus and press (FUT-7124): a ring
+    // instead of the pulsate, and a ripple under the digit that moves the fill away from it.
+    const press = ({ color, backgroundColor }: typeof paint.rest) =>
+      pressRippleStyles(theme, 'solid', color, backgroundColor);
     return {
       minWidth: rem(theme, CIRCLE_SIZE[stepSize]),
       width: rem(theme, CIRCLE_SIZE[stepSize]),
@@ -82,14 +88,17 @@ const StepButton = styled(Button, {
       borderRadius: '50%',
       padding: 0,
       ...paint.rest,
+      ...rippleUnderLabelStyles(),
+      ...press(paint.rest),
+      ...focusRingStyles(theme, 'solid'),
       cursor: clickable ? 'pointer' : 'default',
       pointerEvents: clickable ? 'auto' : 'none',
       transition: theme.transitions.create(['background-color', 'transform'], {
         duration: theme.transitions.duration.short,
       }),
-      '&:hover': clickable ? { ...paint.hover, transform: 'scale(1.05)' } : {},
+      '&:hover': clickable ? { ...paint.hover, ...press(paint.hover), transform: 'scale(1.05)' } : {},
       '&:disabled': {
-        backgroundColor: stepFills(theme).idle,
+        backgroundColor: stepFills(theme).disabled,
         color: theme.palette.text.disabled,
       },
     };
@@ -192,6 +201,7 @@ const StepCircle: React.FC<
       aria-current={isActive ? 'step' : undefined}
       aria-label={stepAriaLabel(labels, index, step, isActive, isCompleted)}
       data-testid={`stepper-step-icon-${index}`}
+      focusRipple={focusRippleFor('solid')}
     >
       {isCompleted ? (
         <CheckCircle sx={{ fontSize: sxRem(STEP_ICON_SIZE[size]) }} />

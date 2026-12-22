@@ -4,7 +4,8 @@ import { getStoryContext } from '@storybook/test-runner';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page } from 'playwright';
 
-import { blend, decomposeColor, getContrastRatio } from '../src/tokens/color';
+import { runTrustedStepHover, runTrustedStepPress } from './step-contrast';
+import { waitForSettled } from './wait-for-settled';
 
 /**
  * A real, OS-level "trusted" click at an element's centre — via
@@ -81,66 +82,6 @@ const runTrustedPointerNestedSelectRegression = async (page: Page) => {
     .then(() => true)
     .catch(() => false);
   assert.equal(closed, true, 'a TRUSTED press truly outside the card must still close it');
-};
-
-/**
- * Poll `read()` until it stops changing for `quietMs`, or give up at
- * `timeoutMs` and return whatever it last read. A POSITIVE wait — for an
- * in-flight animation (the strip's own smooth `scrollTo`) to finish — belongs
- * here, polling, rather than behind one fixed delay plus a single sample:
- * FUT-2882 found that exact shape flakes under a loaded CI runner, because
- * the animation's real length is outside this file's control.
- */
-async function waitForSettled(read: () => Promise<number>, timeoutMs = 5000, quietMs = 200): Promise<number> {
-  const deadline = Date.now() + timeoutMs;
-  let last = await read();
-  let lastChangedAt = Date.now();
-  while (Date.now() < deadline) {
-    // eslint-disable-next-line no-await-in-loop -- polling is sequential by nature: each read must follow the previous
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
-    // eslint-disable-next-line no-await-in-loop -- see above
-    const current = await read();
-    if (current !== last) {
-      last = current;
-      lastChangedAt = Date.now();
-    } else if (Date.now() - lastChangedAt >= quietMs) {
-      return last;
-    }
-  }
-  return last;
-}
-
-/** A circle's computed fill, and its digit's contrast on it with the ink's alpha composited. */
-const readStepPaint = async (page: Page, testId: string) => {
-  const { fill, ink } = await page.getByTestId(testId).evaluate((node) => {
-    const style = getComputedStyle(node);
-    return { fill: style.backgroundColor, ink: style.color };
-  });
-  const seen = blend(fill, ink, decomposeColor(ink).values[3] ?? 1);
-  return { fill, ratio: getContrastRatio(seen, fill) };
-};
-
-/**
- * FUT-7124: a hovered step's digit must still read. A script-dispatched hover
- * never sets `:hover`, so the pointer is Playwright's own, and the fill is read
- * once its transition has settled. Selected by `parameters.trustedStepHover`.
- */
-const runTrustedStepHover = async (page: Page) => {
-  // The current step (lit) and the idle one: the two grounds a hover repaints.
-  for (const testId of ['stepper-step-icon-1', 'stepper-step-icon-2']) {
-    // eslint-disable-next-line no-await-in-loop -- one pointer, one step at a time
-    const rest = await readStepPaint(page, testId);
-    // eslint-disable-next-line no-await-in-loop -- see above
-    await page.getByTestId(testId).hover();
-    // eslint-disable-next-line no-await-in-loop -- see above
-    const ratio = await waitForSettled(async () => (await readStepPaint(page, testId)).ratio);
-    // eslint-disable-next-line no-await-in-loop -- see above
-    const hovered = await readStepPaint(page, testId);
-    assert.notEqual(hovered.fill, rest.fill, `${testId}: the pointer did not repaint the step`);
-    assert.ok(ratio >= 4.5, `${testId}: hovered digit reads at ${ratio.toFixed(2)}:1`);
-  }
 };
 
 /** Whether `chipTestId`'s element ends up fully inside `stripTestId`'s visible box, polled. */
@@ -350,6 +291,7 @@ const config: TestRunnerConfig = {
 
     if (storyContext.parameters?.trustedStepHover) {
       await runTrustedStepHover(page);
+      if (storyContext.parameters.trustedStepPress) await runTrustedStepPress(page);
       return;
     }
 
