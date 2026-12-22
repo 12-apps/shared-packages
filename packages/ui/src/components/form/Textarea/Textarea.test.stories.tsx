@@ -767,9 +767,11 @@ export const HeightFollowsTheText: Story = {
       await userEvent.click(canvas.getByRole('button', { name: 'Preencher' }));
       await waitFor(() => expect(heightOf(free)).toBeGreaterThan(empty.free * 2));
       // The web box eases into its new height, so its last pixels come later.
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is the box holding its own lines: they are short and never wrap
       await waitFor(() => expect(free.scrollHeight).toBeLessThanOrEqual(free.clientHeight));
       expect(heightOf(capped)).toBeGreaterThan(empty.capped);
       expect(heightOf(capped)).toBeLessThan(heightOf(free));
+      // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is the box holding its own lines: they are short and never wrap
       expect(capped.scrollHeight).toBeGreaterThan(capped.clientHeight);
     });
 

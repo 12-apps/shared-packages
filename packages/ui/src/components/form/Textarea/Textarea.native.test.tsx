@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type { TextInput, TextInputProps } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -75,10 +75,10 @@ describe('Textarea (native): what it renders', () => {
     expect(box()).toHaveAttribute('aria-describedby', 'ajuda');
   });
 
-  it('takes the focus on mount when asked, and hands its field to a ref', () => {
+  it('takes the focus on mount when asked, and hands its field to a ref', async () => {
     const ref = React.createRef<TextInput>();
     render(<Textarea autoFocus ref={ref} />);
-    expect(box()).toHaveFocus();
+    await waitFor(() => expect(box()).toHaveFocus());
     expect(ref.current).toBe(box());
   });
 });
@@ -99,14 +99,14 @@ describe('Textarea (native): what it answers', () => {
     expect(box()).toHaveValue('');
   });
 
-  it('focuses the box when its label is pressed, unless it is disabled', () => {
+  it('focuses the box when its label is pressed, unless it is disabled', async () => {
     const { rerender } = render(<Textarea label="Nota" />);
     fireEvent.click(screen.getByText('Nota'));
-    expect(box()).toHaveFocus();
+    await waitFor(() => expect(box()).toHaveFocus());
     act(() => box().blur());
     rerender(<Textarea label="Nota" disabled />);
     fireEvent.click(screen.getByText('Nota'));
-    expect(box()).not.toHaveFocus();
+    await waitFor(() => expect(box()).not.toHaveFocus());
   });
 
   it('reports focus and blur', () => {

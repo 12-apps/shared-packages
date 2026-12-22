@@ -49,6 +49,14 @@ interface StyledTextareaProps {
   theme?: Theme;
 }
 
+// A size outside the scale adds nothing, so the box keeps its own defaults.
+const sizeStyles = (theme: Theme, size: string) => {
+  const step = TEXTAREA_SIZES[size as SizeValue];
+  return step && {
+    padding: rems(theme, step.vertical, step.horizontal),
+    fontSize: rem(theme, step.fontSize) };
+};
+
 // Glow animation for enhanced visual effects
 const StyledTextarea = styled(TextareaAutosize, {
   shouldForwardProp: (prop) =>
@@ -72,11 +80,6 @@ const StyledTextarea = styled(TextareaAutosize, {
   // `TextareaAutosize` measures one row on a hidden copy carrying this same
   // class, so a "row" came out as the whole floor and `minRows={2}` drew about
   // 200px (FUT-3504, FUT-3534).
-  const step = TEXTAREA_SIZES[customSize as SizeValue];
-  const sizeStyles = step && {
-    padding: rems(theme, step.vertical, step.horizontal),
-    fontSize: rem(theme, step.fontSize) };
-
   const baseStyles = {
     width: '100%',
     fontFamily: theme.typography.fontFamily,
@@ -87,7 +90,7 @@ const StyledTextarea = styled(TextareaAutosize, {
     transition: 'all 0.3s ease',
     resize: customVariant === 'resizable' ? 'vertical' : 'none',
     outline: 'none',
-    ...sizeStyles,
+    ...sizeStyles(theme, customSize),
 
     '&::placeholder': {
       color: theme.palette.text.secondary,
