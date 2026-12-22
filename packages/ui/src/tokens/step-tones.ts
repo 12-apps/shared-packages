@@ -67,7 +67,7 @@ export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: strin
 /**
  * A disabled step's digit ink (FUT-8133). Light mode keeps `text.disabled`, and
  * so does a night theme whose disabled ink still shows on the step's disabled
- * fill. A store's night colours solve that ink for the page, not for this
+ * fill. A host's night colours can solve that ink for the page, not for this
  * circle (1.74:1), so there the muted body ink stands in.
  */
 export function stepDisabledInk(theme: StepTonesTheme, inks?: InkChoices): string {
