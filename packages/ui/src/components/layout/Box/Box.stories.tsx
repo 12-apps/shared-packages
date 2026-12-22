@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Box } from './Box';
+import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 import { Stack } from '../Stack/Stack';
 
@@ -470,6 +471,67 @@ export const ActionGrounds: Story = {
       <Box bg="hover" radius="md" p={1.5} dataTestId="ground-hover"><Text>Sob o ponteiro</Text></Box>
       <Box role="status" bg="inverse" radius="md" p={1.5} dataTestId="status-band">
         <Text ink="inverseDefault" weight="semibold">Sem conexão: mostrando os últimos dados</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+function KeptEndLog() {
+  const [lines, setLines] = React.useState(8);
+  return (
+    <Box gap={1} width={300}>
+      <Box scroll="end" height={160} p={1} gap={1} bordered dataTestId="log">
+        {Array.from({ length: lines }, (_, index) => (
+          <Box key={index} p={1} bg="paper" radius="sm" bordered>
+            <Text>{`Linha ${index + 1}`}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="row" gap={1}>
+        <Button onClick={() => setLines((count) => count + 1)} dataTestId="log-add">
+          Nova linha
+        </Button>
+        <Button variant="outline" onClick={() => setLines((count) => Math.max(1, count - 4))} dataTestId="log-clear">
+          Apagar quatro
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/** `scroll="end"`: the scroller stays at its end while the content grows and after it shrinks (FUT-7072). */
+export const KeptEnd: Story = {
+  render: () => <KeptEndLog />,
+};
+
+/**
+ * `bg="inverse"` is the theme's ink as written, which may be translucent: a band on the page.
+ * `bg="inverse-opaque"` is that ink flattened on the paper, for a layer floating over content (FUT-7072).
+ */
+export const OpaqueInverseGround: Story = {
+  render: () => (
+    <Box position="relative" width={320} gap={1} p={1} bg="paper">
+      <Box bg="inverse" radius="md" p={1.5} dataTestId="ground-inverse">
+        <Text ink="inverse">inverse: a band on the page</Text>
+      </Box>
+      <Text>Texto da página por baixo da camada flutuante.</Text>
+      <Text>Segunda linha do conteúdo coberto.</Text>
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={2} bg="inverse-opaque" radius="md" p={1.5} dataTestId="ground-inverse-opaque">
+        <Text ink="inverse">inverse-opaque: nada aparece por trás</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `androidElevation` adds Android's `elevation` to a layered box that asks for it (FUT-7072).
+ * Only an Android device draws it; the web and iOS show the `zIndex` order alone.
+ */
+export const AndroidElevation: Story = {
+  render: () => (
+    <Box position="relative" width={320} height={120} bg="default" bordered dataTestId="elevation-pane">
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={1.5} dataTestId="elevation-toast">
+        <Text ink="inverse">Entrega confirmada</Text>
       </Box>
     </Box>
   ),
