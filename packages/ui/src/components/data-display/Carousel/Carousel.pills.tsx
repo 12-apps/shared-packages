@@ -4,6 +4,7 @@ import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { focusRing, indicatorAttrs, pillColours } from './Carousel.look';
+import { PILL } from './Carousel.metrics';
 import { rem } from '../../../tokens/scales';
 
 interface PillProps {
@@ -28,9 +29,9 @@ export const PillIndicator: React.FC<PillProps> = ({ index, label, isActive, onP
       onClick={onSelect}
       sx={{
         p: 0,
-        width: rem(theme, 24),
-        minWidth: rem(theme, 24),
-        height: rem(theme, 24),
+        width: rem(theme, PILL.target),
+        minWidth: rem(theme, PILL.target),
+        height: rem(theme, PILL.target),
         '&:focus-visible': focusRing(theme),
       }}
     >
@@ -38,9 +39,9 @@ export const PillIndicator: React.FC<PillProps> = ({ index, label, isActive, onP
         component="span"
         sx={{
           display: 'block',
-          width: rem(theme, isActive ? 20 : 8),
-          height: rem(theme, 8),
-          borderRadius: rem(theme, 4),
+          width: rem(theme, isActive ? PILL.activeWidth : PILL.width),
+          height: rem(theme, PILL.height),
+          borderRadius: rem(theme, PILL.radius),
           backgroundColor: pillColours(theme, isActive, onPhoto),
           transition: theme.transitions.create(['width', 'background-color']),
           '@media (prefers-reduced-motion: reduce)': { transition: 'none' },
