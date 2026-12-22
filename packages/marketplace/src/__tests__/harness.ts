@@ -24,6 +24,7 @@ import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrde
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { createMemoryDb } from "./memory-db";
+import { selectedColumnsOnly, type TestStore } from "./selected-columns";
 import { scriptedHttp } from "./scripted-http";
 
 export { scriptedHttp };
@@ -108,7 +109,9 @@ interface HarnessOptions {
   /** The host's opening-hours port (FUT-7394); absent, not bound. */
   openingHours?: MarketplaceOpeningHoursPort;
   /** A database other than the in-memory one (the PGlite suite's). */
-  store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
+  store?: TestStore;
+  /** Answer only the columns a query selects, as Prisma does (`./selected-columns.ts`). */
+  selectedColumnsOnly?: true;
 }
 
 /** The iFood adapter, linking through the centralized app (today's) or through codes (FUT-5613's suites). */
@@ -120,6 +123,8 @@ function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
 
 export function createHarness(options: HarnessOptions = {}) {
   const memory = createMemoryDb();
+  const whole = options.store ?? memory;
+  const store = options.selectedColumnsOnly ? selectedColumnsOnly(whole) : whole;
   const http = options.http ?? scriptedHttp([{ status: 500, body: "unscripted" }]);
   const clock = { at: NOW };
   const created: { clientId: string; order: NormalizedMarketplaceOrder; orderId: string; lines: readonly ResolvedOrderLine[] }[] = [];
@@ -200,8 +205,8 @@ export function createHarness(options: HarnessOptions = {}) {
     : {};
 
   const engine = createMarketplaceEngine({
-    db: async () => (options.store ?? memory).db,
-    transaction: (options.store ?? memory).transaction,
+    db: async () => store.db,
+    transaction: store.transaction,
     order: {
       admit: async (request) => {
         admitted.push(request);
