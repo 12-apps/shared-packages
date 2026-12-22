@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTheme } from '@12-apps/ui/mui/styles';
+import { createUiTheme } from '@12-apps/ui/tokens';
 
 import { inkOnWhite } from '../react/attention-button';
 
@@ -22,5 +23,13 @@ describe('the "+N" ink on its white ball', () => {
     expect(inkOnWhite(dark, 'calm')).toBe(`color-mix(in srgb, ${dark.palette.success.main} 65%, black)`);
     expect(inkOnWhite(dark, 'late')).toBe(`color-mix(in srgb, ${dark.palette.warning.main} 65%, black)`);
     expect(inkOnWhite(dark, 'spent')).toMatch(/^color-mix\(in srgb, color-mix\(.+\) 65%, black\)$/);
+  });
+
+  it.each(['#D97706', '#ed6c02', '#8A6408'])('starts from the declared amber where a dark theme lightened it, %s', (amber) => {
+    const { palette } = createUiTheme({ mode: 'dark', palette: { warning: amber }, contrast: { text: 7 } });
+    const theme = createTheme({ palette: { mode: 'dark', warning: { ...palette.warning } } });
+    expect(theme.palette.warning.main).not.toBe(amber);
+    expect(inkOnWhite(theme, 'late')).toBe(`color-mix(in srgb, ${amber} 65%, black)`);
+    expect(inkOnWhite(theme, 'spent')).toBe(`color-mix(in srgb, color-mix(in srgb, ${amber} 78%, black) 65%, black)`);
   });
 });

@@ -20,37 +20,57 @@ import type { JSX, MouseEvent, ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/mui/Box';
 import { alpha, darken, keyframes, type Theme } from '@12-apps/ui/mui/styles';
-import { absoluteInk, holdContrast, surfaces, themeContrast } from '@12-apps/ui/tokens';
+import { absoluteInk, solidAtRest, surfaces, themeContrast } from '@12-apps/ui/tokens';
 
 import { pulseOf, type AttentionEntry, type AttentionPulse, type AttentionSeverity } from '../core';
+
+/**
+ * A step darker than late, from the same token: the approved #6B4D06 is the
+ * warning amber at 78% over black, where MUI's `warning.dark` goes further.
+ */
+const spentMix = (amber: string): string => `color-mix(in srgb, ${amber} 78%, black)`;
+
+/**
+ * The spent fill and its ink, held at the theme's `contrast.text`. The step
+ * down is taken after the theme fitted `warning` to its ink, so it can fall
+ * between white and black, where neither reads. There it starts again from the
+ * amber as declared, and moves on until its ink reads.
+ */
+function spentPair(theme: Theme): { readonly ink: string; readonly fill: string } {
+  const { main, contrastText, declared } = theme.palette.warning;
+  const heldFrom = (amber: string): { ink: string; fill: string } =>
+    solidAtRest(darken(amber, 0.22), contrastText, absoluteInk(theme), undefined, themeContrast(theme).text);
+  const { ink, fill } = heldFrom(main);
+  return fill === darken(main, 0.22) ? { ink, fill: spentMix(main) } : heldFrom(declared?.main ?? main);
+}
 
 /** The fill a severity wears. */
 export function severityFill(theme: Theme, severity: AttentionSeverity): string {
   if (severity === 'calm') return theme.palette.success.main;
   if (severity === 'late') return theme.palette.warning.main;
-  // A step darker than late, from the same token: the approved #6B4D06 is the
-  // warning amber at 78% over black, where MUI's `warning.dark` goes further.
-  return `color-mix(in srgb, ${theme.palette.warning.main} 78%, black)`;
+  return spentPair(theme).fill;
 }
 
 /**
  * The ink of a severity on WHITE — the "+N" ball is white in every theme, so
  * its number cannot take the dark theme's light tones (~2.6:1 there). In the
  * dark theme the fill is mixed toward black until it reads on white (≥4.5:1
- * for 14px bold); the light theme's tones already do and are kept as approved.
+ * for 14px bold), from the role as declared: a dark theme that holds a higher
+ * ratio lightens the role, away from white. The light theme's tones already
+ * read and are kept as approved.
  */
 export function inkOnWhite(theme: Theme, severity: AttentionSeverity): string {
-  const fill = severity === 'calm' ? theme.palette.success.main : severityFill(theme, severity);
-  return theme.palette.mode === 'dark' ? `color-mix(in srgb, ${fill} 65%, black)` : fill;
+  const role = theme.palette[severity === 'calm' ? 'success' : 'warning'];
+  const dark = theme.palette.mode === 'dark';
+  const tone = dark ? (role.declared?.main ?? role.main) : role.main;
+  const fill = severity === 'spent' ? spentMix(tone) : tone;
+  return dark ? `color-mix(in srgb, ${fill} 65%, black)` : fill;
 }
 
-/** The ink on that fill. The spent fill is deeper than `warning`, so a dark ink chosen for `warning` may not read on it. */
+/** The ink on that fill. */
 export function severityInk(theme: Theme, severity: AttentionSeverity): string {
-  const { main, contrastText } = theme.palette[severity === 'calm' ? 'success' : 'warning'];
-  if (severity !== 'spent') return contrastText;
-  const fill = darken(main, 0.22);
-  const held = holdContrast(contrastText, [fill], themeContrast(theme).text, absoluteInk(theme));
-  return held === contrastText ? contrastText : theme.palette.getContrastText(fill);
+  if (severity === 'spent') return spentPair(theme).ink;
+  return severity === 'calm' ? theme.palette.success.contrastText : theme.palette.warning.contrastText;
 }
 
 const ringOut = keyframes`
