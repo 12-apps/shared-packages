@@ -4,6 +4,9 @@ import { getStoryContext } from '@storybook/test-runner';
 import type { TestRunnerConfig } from '@storybook/test-runner';
 import type { Page } from 'playwright';
 
+import { runTrustedStepHover, runTrustedStepLabel, runTrustedStepPress } from './step-contrast';
+import { waitForSettled } from './wait-for-settled';
+
 /**
  * A real, OS-level "trusted" click at an element's centre — via
  * `page.mouse`, exactly like the FUT-2776 adversarial probe that measured
@@ -80,35 +83,6 @@ const runTrustedPointerNestedSelectRegression = async (page: Page) => {
     .catch(() => false);
   assert.equal(closed, true, 'a TRUSTED press truly outside the card must still close it');
 };
-
-/**
- * Poll `read()` until it stops changing for `quietMs`, or give up at
- * `timeoutMs` and return whatever it last read. A POSITIVE wait — for an
- * in-flight animation (the strip's own smooth `scrollTo`) to finish — belongs
- * here, polling, rather than behind one fixed delay plus a single sample:
- * FUT-2882 found that exact shape flakes under a loaded CI runner, because
- * the animation's real length is outside this file's control.
- */
-async function waitForSettled(read: () => Promise<number>, timeoutMs = 5000, quietMs = 200): Promise<number> {
-  const deadline = Date.now() + timeoutMs;
-  let last = await read();
-  let lastChangedAt = Date.now();
-  while (Date.now() < deadline) {
-    // eslint-disable-next-line no-await-in-loop -- polling is sequential by nature: each read must follow the previous
-    await new Promise((resolve) => {
-      setTimeout(resolve, 50);
-    });
-    // eslint-disable-next-line no-await-in-loop -- see above
-    const current = await read();
-    if (current !== last) {
-      last = current;
-      lastChangedAt = Date.now();
-    } else if (Date.now() - lastChangedAt >= quietMs) {
-      return last;
-    }
-  }
-  return last;
-}
 
 /** Whether `chipTestId`'s element ends up fully inside `stripTestId`'s visible box, polled. */
 async function waitForChipInside(page: Page, stripTestId: string, chipTestId: string): Promise<boolean> {
@@ -312,6 +286,17 @@ const config: TestRunnerConfig = {
     const storyContext = await getStoryContext(page, context);
     if (storyContext.parameters?.trustedPointerRegression) {
       await runTrustedPointerNestedSelectRegression(page);
+      return;
+    }
+
+    if (storyContext.parameters?.trustedStepLabel) {
+      await runTrustedStepLabel(page);
+      return;
+    }
+
+    if (storyContext.parameters?.trustedStepHover) {
+      await runTrustedStepHover(page);
+      if (storyContext.parameters.trustedStepPress) await runTrustedStepPress(page);
       return;
     }
 

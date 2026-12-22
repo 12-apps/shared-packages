@@ -7,6 +7,7 @@ import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
@@ -131,6 +132,9 @@ function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
 /** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
 const SCROLLS = { overflowY: 'auto' } as const;
 
+/** `scroll="end"` jumps: a host's smooth `scroll-behavior` would animate it. */
+const KEEPS_END = { scrollBehavior: 'auto' } as const;
+
 /** `inert`'s look: the host theme's disabled opacity, and text that cannot be selected. */
 const inertLook = (theme: Theme) => ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
 
@@ -166,6 +170,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
     const cardInk = useCardInkOn(layout);
     const testId = resolveTestId(layout);
+    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
     const merged: SxProps<Theme> = [
       resolved,
       ...cornerSx(layout.radius, muiTheme),
@@ -173,6 +178,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
       ...containerSx(layout.container),
       ...surfaceSx(layout, muiTheme),
       ...(layout.scroll ? [SCROLLS] : []),
+      ...(layout.scroll === 'end' ? [KEEPS_END] : []),
       ...(layout.inert ? [inertLook(muiTheme)] : []),
       ...(layout.focusable ? [FOCUS_TARGET] : []),
       ...focusRingSx(layout, muiTheme, theme),
@@ -181,7 +187,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={ref} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
         {/* A void element (`col`, `img`) takes no child, not even a provider. */}
         {(children ?? null) === null ? null : <CardInkContext.Provider value={cardInk}>{children}</CardInkContext.Provider>}
       </MuiBox>

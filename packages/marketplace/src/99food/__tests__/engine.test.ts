@@ -167,6 +167,30 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.created[0]?.order).toEqual(fetched.created[0]?.order);
   });
 
+  it("[guard] hands the host the order's note, the cutlery, the locator and the first name, by the webhook and by the fetch, and stores the mark nowhere but in the raw event", async () => {
+    const base = storeDelivery({ order_id: SPEC_ORDER_ID, need_cutlery: true, remark: "sem cebola", shop: { app_shop_id: SPEC_MERCHANT_ID } });
+    const address = (base.order_info as Record<string, unknown>).receive_address;
+    const receive_address = { ...(address as Record<string, unknown>), name: "Ana Privacy  Protection", last_name: "Privacy  Protection" };
+    const data = { ...base, order_info: { ...base.order_info, receive_address } };
+
+    const pushed = harness().h;
+    await connect(pushed);
+    await deliver(pushed, { ...foodEvent("orderNew"), data });
+    const fetched = harness({ http: openDelivery({ order: () => orderAnswer(data) }) }).h;
+    await connect(fetched);
+    await arrive(fetched, SPEC_ORDER_ID);
+
+    for (const h of [pushed, fetched]) {
+      expect(h.created).toHaveLength(1);
+      expect(h.created[0]?.order).toMatchObject({ note: "sem cebola", needCutlery: true, locator: "00000003", handoverCode: null, buyer: { name: "Ana" } });
+      const { marketplaceInboxEvent, ...kept } = h.memory.tables;
+      expect(marketplaceInboxEvent.rows[0]).toMatchObject({ status: "PROCESSED", error: null });
+      const rows = Object.values(kept).flatMap((table) => table.rows);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(JSON.stringify([h.created, rows])).not.toMatch(/privacy/iu);
+    }
+  });
+
   it("[guard] an orderNew whose own body says it is cancelled gets the fetched one's answer, and creates nothing", async () => {
     const data = storeDelivery({ order_id: SPEC_ORDER_ID, status: 901, shop: { app_shop_id: SPEC_MERCHANT_ID } });
     const { h } = harness({ http: openDelivery({ order: () => orderAnswer(data) }) });

@@ -421,6 +421,10 @@
       "default": "./dist/feedback/StackedModal.js"
     },
     "./feedback/Toast": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Toast/index.native.d.ts",
+        "default": "./dist/native/feedback/Toast.js"
+      },
       "types": "./dist/types/components/feedback/Toast/index.d.ts",
       "default": "./dist/feedback/Toast.js"
     },
@@ -617,6 +621,10 @@
       "default": "./dist/form/Textarea.js"
     },
     "./form/Toggle": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Toggle/index.native.d.ts",
+        "default": "./dist/native/form/Toggle.js"
+      },
       "types": "./dist/types/components/form/Toggle/index.d.ts",
       "default": "./dist/form/Toggle.js"
     },

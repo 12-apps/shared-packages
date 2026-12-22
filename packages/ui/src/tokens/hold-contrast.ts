@@ -1,9 +1,7 @@
 /**
  * THE ONE CONTRAST CALCULATION, WITH NO RENDERER BEHIND IT (FUT-8028).
  *
- * Written for `Button` (FUT-6356, FUT-4894) and moved here so the theme itself
- * resolves its roles through the same walk: a fill that a `Chip` or a selected
- * page paints is the one a solid button paints. Every floor is an argument that
+ * The theme resolves its roles through it, and so does every component. A floor
  * defaults to {@link DEFAULT_CONTRAST}; a caller with a theme passes the
  * theme's own (`theme.contrast`). `form/Button/Button.hover` re-exports it all.
  */
