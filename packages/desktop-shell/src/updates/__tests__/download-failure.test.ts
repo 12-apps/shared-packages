@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 
 import { createUpdateManager, type UpdateManager, type UpdateState, type UpdaterPort } from "../manager";
 
@@ -39,7 +39,8 @@ async function drained(): Promise<void> {
 interface Rig {
   api: UpdateManager;
   states: UpdateState[];
-  checks: () => number;
+  /** The updater's own `checkForUpdates`. */
+  check: Mock<UpdaterPort["checkForUpdates"]>;
   emit: (event: string, payload?: { version?: string }) => void;
 }
 
@@ -48,17 +49,16 @@ function rig(result: () => unknown, announces = true): Rig {
   const listeners = new Map<string, (payload: { version?: string }) => void>();
   const emit: Rig["emit"] = (event, payload) => listeners.get(event)?.(payload ?? {});
   const states: UpdateState[] = [];
-  const seen = { checks: 0 };
+  const check = vi.fn<UpdaterPort["checkForUpdates"]>(() => {
+    if (announces) emit("update-available", { version: VERSION });
+    return Promise.resolve(result());
+  });
   const updater: UpdaterPort = {
     autoDownload: false,
     autoInstallOnAppQuit: false,
     requestHeaders: null,
     setFeedURL: () => undefined,
-    checkForUpdates: () => {
-      seen.checks += 1;
-      if (announces) emit("update-available", { version: VERSION });
-      return Promise.resolve(result());
-    },
+    checkForUpdates: check,
     quitAndInstall: () => undefined,
     on: (event, listener) => void listeners.set(event, listener),
   };
@@ -69,7 +69,7 @@ function rig(result: () => unknown, announces = true): Rig {
     onState: (state) => states.push(state),
     timers: { set: () => ({}), clear: () => undefined },
   });
-  return { api, states, checks: () => seen.checks, emit };
+  return { api, states, check, emit };
 }
 
 /** As the library does it: the `error` event first, then the rejection. */
@@ -123,7 +123,7 @@ describe("a download the connection cut", () => {
     await run.api.check();
     await drained();
 
-    expect(run.checks()).toBe(2);
+    expect(run.check).toHaveBeenCalledTimes(2);
     expect(unhandled).toEqual([]);
   });
 });
