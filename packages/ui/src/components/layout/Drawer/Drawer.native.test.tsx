@@ -443,12 +443,14 @@ describe('Drawer (native) scrolling', () => {
     it('stays where it is for a field in a drawer opened over it', async () => {
       const drawers = (inner: boolean): React.ReactElement => (
         <Drawer open onClose={vi.fn()} dataTestId="d">
-          <DrawerContent>{LONG_TITLE.repeat(40)}</DrawerContent>
-          <Drawer open={inner} onClose={vi.fn()} dataTestId="inner">
-            <DrawerContent dataTestId="inner-content">
-              <TextInput aria-label={FIELD} />
-            </DrawerContent>
-          </Drawer>
+          <DrawerContent>
+            <RNText>{LONG_TITLE.repeat(40)}</RNText>
+            <Drawer open={inner} onClose={vi.fn()} dataTestId="inner">
+              <DrawerContent dataTestId="inner-content">
+                <TextInput aria-label={FIELD} />
+              </DrawerContent>
+            </Drawer>
+          </DrawerContent>
         </Drawer>
       );
       // Opened after, as a tap does: the one mounted last holds the focus.
