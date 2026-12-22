@@ -596,6 +596,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/RichTextEditor`
 **Docs**: `src/components/form/RichTextEditor/RichTextEditor.md`
 
+### SearchPalette
+**Purpose**: One search card: a field over filter chips, rich result rows and a "see all results" footer
+**Use Cases**: Global search, a command palette over the host's own data
+**Features**: Arrow keys, Enter and Escape, bold match, inline completion of the top result, image/avatar/icon leads, content before typing, loading and no-results states; it neither fetches nor filters
+**Native**: yes
+**Location**: `src/components/form/SearchPalette`
+**Docs**: `src/components/form/SearchPalette/SearchPalette.md`
+
 ### Select
 **Purpose**: Dropdown selection
 **Use Cases**: Single/multiple choice, filters, settings
@@ -666,9 +674,9 @@ Components for structuring and organizing page layouts.
 **Docs**: `src/components/layout/AppFrame/AppFrame.md`
 
 ### List
-**Purpose**: A plain list: rows in a column with a gap, no bullets, indent or margin (web AND React Native)
+**Purpose**: A plain list: rows in a column with a gap, no bullets unless asked for, no indent or margin (web AND React Native)
 **Use Cases**: A list of cards or rows a screen must announce as a list; the portable replacement for a bare `<ul>`/`<li>`
-**Features**: `gap` in spacing units, `List.Item`; a `Card as="li"` is a row of its own
+**Features**: `gap` in spacing units, `bullets` (a disc per `List.Item`, 20px indent), `List.Item`; a `Card as="li"` is a row of its own
 **Native**: yes
 **Location**: `src/components/layout/List`
 **Docs**: `src/components/layout/List/List.md`
@@ -684,7 +692,7 @@ Components for structuring and organizing page layouts.
 ### Box
 **Purpose**: The layout primitive both renderers share (web AND React Native)
 **Use Cases**: Any container a screen meant for both platforms lays out — padding, gap, direction, surface, radius
-**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end of a flex parent; in a plain web block an auto top or bottom margin is 0), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, and `selected`/`hover`, the theme's action grounds), `radius` (a scale step or px), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), and a `below` entry `{ phoneOrTouch: true }` that holds under `md` or on a coarse pointer (always on native), for the separator before a `Button` `inline` action, `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
+**Features**: Spacing-scale props (`p`, `px`, `gap`…), `direction`/`align`/`justify`, `alignSelf`, `'auto'` margins (`mt="auto"` pushes a box to the end of a flex parent; in a plain web block an auto top or bottom margin is 0), `flex` or `grow`/`shrink`/`basis`, `minHeight`/`minWidth`/`maxWidth`, `aspectRatio`, `scroll`, `overflow="hidden"`, `position` with `inset`/`top`/`right`/`bottom`/`left` and a `zIndex` layer (theme scale or `stackedOverlay`), `bg` (the host's `raised`/`sunken` surfaces included, `inverse`, a ground in the body ink for `Text ink="inverse"`, and `selected`/`hover`, the theme's action grounds), `radius` (a scale step, px, a multiple of the theme radius `'1.5x'`, a percentage, or `'rem(12)'` through the type scale), a typed `component` for non-interactive elements (`h1`-`h6`, `section`, `ul`/`li`, `label`, table parts…; native gives headings their role), `bordered` (all round or one edge) with a `borderColor` role (or `transparent`, a border that holds its width unseen) and a `borderStep` (`light`/`dark` of a palette slot, for a coloured side stripe on a dark page), `tint` (a see-through wash of a role), `inert` (a gated function kept on screen: dimmed, unselectable, out of reach, announced as disabled), `focusable` (a place code moves the focus to, such as a refused save's message: no Tab stop, no focus ring); a grid (`columns` as a count or tracks, `rows`, `autoRows` with `{ min, max }` ranges; native lays it out in a measured wrapping row of cells), a named `container` and `below` entries keyed to its width (wrap, hide, turn, change columns or rows: a container query on the web, the measured width on native), and a `below` entry `{ phoneOrTouch: true }` that holds under `md` or on a coarse pointer (always on native), for the separator before a `Button` `inline` action, `outline` and `focusRing` rings, `borderWidth` 1-6 and 8 and `borderStyle` `solid`/`dashed` (with a `text` border colour), `overflowX`/`overflowY`, `cursor`, `opacity`, `grayscale` (web `filter: grayscale(1)`, an offline screen; native unchanged, never faded), `scale` with a `transformOrigin`; `sx` still accepted on the web
 **Location**: `src/components/layout/Box`
 **Native**: yes — `@12-apps/ui/layout/Box` resolves to `Box.native.tsx` under Metro. `@12-apps/ui/mui/Box` remains web-only.
 
@@ -949,7 +957,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams`, `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, whose `minTapHeight` grows only the box a finger presses, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams`, `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
@@ -1033,7 +1041,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), `variant="figure"` (a tile's number: 28px, bold, 1.1 line), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 
@@ -1084,6 +1092,7 @@ General-purpose utility components.
 **Purpose**: Maintain aspect ratio for content
 **Use Cases**: Responsive images, video embeds, media containers
 **Features**: Common ratios, custom ratios, responsive
+**Native**: yes
 **Location**: `src/components/utility/AspectRatio`
 **Docs**: `src/components/utility/AspectRatio/AspectRatio.md`
 
@@ -1105,6 +1114,7 @@ General-purpose utility components.
 **Purpose**: Render children outside parent DOM hierarchy
 **Use Cases**: Modals, popovers, tooltips
 **Features**: Custom container, z-index management
+**Native**: yes
 **Location**: `src/components/utility/Portal`
 **Docs**: `src/components/utility/Portal/Portal.md`
 

@@ -27,7 +27,7 @@ const meta: Meta<typeof Text> = {
   argTypes: {
     variant: {
       control: { type: 'select' },
-      options: ['body', 'heading', 'caption', 'overline', 'code'],
+      options: ['body', 'heading', 'caption', 'overline', 'figure', 'code'],
       description: 'Text variant',
     },
     color: {
@@ -91,6 +91,7 @@ export const AllVariants: Story = {
       </Text>
       <Text variant="caption">Caption - Small descriptive text</Text>
       <Text variant="overline">Overline - A section title over its fields</Text>
+      <Text variant="figure">12</Text>
     </Stack>
   ),
 };
