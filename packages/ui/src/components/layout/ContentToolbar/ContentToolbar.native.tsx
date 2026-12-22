@@ -189,7 +189,7 @@ export function ContentToolbar({
     <Box
       direction="row"
       align="center"
-      justify="space-between"
+      justify="between"
       wrap={leadingControls === undefined}
       gap={2}
       rowGap={1}
