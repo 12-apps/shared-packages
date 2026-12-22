@@ -23,7 +23,7 @@ const COPY = {
 
 const words = ({ lat, lng }: Place): string => `${lat.toFixed(6)} ${lng.toFixed(6)}`;
 
-/** A map a finger moves, one that lets the page scroll, one too short for a single column of controls, and one as tall as its parent. */
+/** A map a finger moves, one that lets the page scroll, and one too short for a single column of controls. */
 export function MapPreviewSection(): React.JSX.Element {
   const [place, setPlace] = React.useState(PLACE);
   return (
@@ -34,9 +34,6 @@ export function MapPreviewSection(): React.JSX.Element {
       <Text testID="map-place">{words(place)}</Text>
       <Box testID="map-still">
         <MapPreview copy={COPY} center={PLACE} markers={STORES} animated={false} height="200px" />
-      </Box>
-      <Box testID="map-share" height={200}>
-        <MapPreview copy={COPY} center={PLACE} animated={false} height="100%" showSearch />
       </Box>
     </Section>
   );

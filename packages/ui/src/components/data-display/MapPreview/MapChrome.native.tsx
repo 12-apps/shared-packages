@@ -135,6 +135,8 @@ const SearchBar = ({ label, search }: { label: string; search: MapSearch }): Rea
 
 export interface MapChromeProps extends MapControlBarProps {
   position: LatLng;
+  /** The map's height, where it is known: a short one takes the controls in more columns. */
+  height: number | undefined;
   showControls: boolean;
   search: MapSearch | null;
 }
@@ -142,23 +144,21 @@ export interface MapChromeProps extends MapControlBarProps {
 /** What stands over the map and stays while it moves. The map's own name says the bottom row's words. */
 export function MapChrome({
   position,
+  height,
   showControls,
   search,
   ...bar
 }: MapChromeProps): React.JSX.Element {
-  const { height } = bar;
-  // Placed by the height, so not seen before it is known.
-  const known = height === undefined ? styles.unseen : null;
   return (
     <>
-      <View aria-hidden style={[styles.bottom, clearOf(showControls ? columnsAtBottom(height) : 0), known]}>
+      <View aria-hidden style={[styles.bottom, clearOf(showControls ? columnsAtBottom(height) : 0)]}>
         <Coordinates position={position} zoom={bar.zoom} copy={bar.copy} />
         <ScaleBar zoom={bar.zoom} />
       </View>
       <Compass />
       {showControls ? <MapControlBar {...bar} /> : null}
       {search ? (
-        <View testID="map-search" style={[LAYOUT.search, clearOf(showControls ? controlColumns(height) : 0), known]}>
+        <View testID="map-search" style={[LAYOUT.search, clearOf(showControls ? controlColumns(height) : 0)]}>
           <SearchBar label={bar.copy.search} search={search} />
         </View>
       ) : null}
@@ -204,6 +204,5 @@ const styles = StyleSheet.create({
   capStart: { left: 0 },
   capEnd: { right: 0 },
   busy: { opacity: 0.5 },
-  unseen: { opacity: 0 },
   search: { width: '100%', maxWidth: SEARCH_MAX_WIDTH },
 });

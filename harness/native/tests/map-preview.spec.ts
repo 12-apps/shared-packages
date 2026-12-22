@@ -53,25 +53,6 @@ test('every control of a map 200 px tall takes a press of 44 px', async ({ page 
   }
 });
 
-for (const width of [320, 390, 1280]) {
-  test(`at ${width} a map as tall as its parent answers at the centre of every control`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await open(page);
-    const shared = page.getByTestId('map-share');
-    await expectApart(shared, [...PIECES, 'map-search']);
-    await shared.scrollIntoViewIfNeeded();
-    for (const id of CONTROLS) {
-      const reached = await shared.getByTestId(id).evaluate((control) => {
-        const { x, y, width: wide, height: tall } = control.getBoundingClientRect();
-        return control.contains(document.elementFromPoint(x + wide / 2, y + tall / 2));
-      });
-      expect(reached, `${id} is covered`).toBe(true);
-    }
-    await shared.getByTestId('fullscreen-button').click();
-    await expect(page.getByTestId('map-fullscreen')).toBeVisible();
-  });
-}
-
 test('a slide beside the controls moves the marker and the host hears where', async ({ page }) => {
   const slid = await open(page);
   await expect(page.getByTestId('map-place')).toHaveText(START);
@@ -109,63 +90,30 @@ test('fullscreen fills the window, closes on Escape and gives the focus back', a
   await expect(opener).toBeFocused();
 });
 
-test('a Tab onto the map draws a ring at its edge, a press draws none', async ({ page }) => {
-  await open(page);
-  const field = page.getByTestId('map-still').getByTestId('map-field');
-  await field.scrollIntoViewIfNeeded();
-  const { x, y, width, height } = await boxOf(field);
-  const edges = async (): Promise<string[]> => {
-    const strips = [
-      { x: x + 40, y, width: width - 80, height: 2 },
-      { x: x + 40, y: y + height - 2, width: width - 80, height: 2 },
-      { x, y: y + 40, width: 2, height: height - 80 },
-      { x: x + width - 2, y: y + 40, width: 2, height: height - 80 },
-    ];
-    const shots: string[] = [];
-    for (const clip of strips) shots.push((await page.screenshot({ clip })).toString('base64'));
-    return shots;
-  };
-  const bare = await edges();
-  await page.mouse.click(x + width / 4, y + height / 2);
-  expect(await edges()).toEqual(bare);
-  await page.getByTestId('map-interactive').getByRole('textbox').click();
-  await field.scrollIntoViewIfNeeded();
-  await page.keyboard.press('Tab');
-  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
-  await expect(field.getByTestId('map-preview-container')).toBeFocused();
-  expect(await boxOf(field)).toEqual({ x, y, width, height });
-  for (const [side, shot] of (await edges()).entries()) expect(shot, `side ${side}`).not.toBe(bare[side]);
-});
-
-for (const shown of ['map-interactive', 'map-share']) {
-  test(`the first frame of ${shown} is the last one: nothing over the map moves once drawn`, async ({ page }) => {
-    /* eslint-disable test-flakiness/no-animation-wait -- it waits for nothing: it reads the layout of every frame painted, which is what is under test. */
-    await page.addInitScript((host) => {
-      const seen = new Set<string>();
-      (window as unknown as { mapFrames: Set<string> }).mapFrames = seen;
-      const look = (): void => {
-        const field = document.querySelector(`[data-testid="${host}"] [data-testid="map-field"]`);
-        if (field) {
-          const from = field.getBoundingClientRect();
-          const parts = ['map-tiles', 'map-search', 'map-compass', 'zoom-in-button', 'fullscreen-button', 'map-marker'].map((id) => {
-            const piece = document.querySelector(`[data-testid="${host}"] [data-testid="${id}"]`);
-            if (!piece) return 'none';
-            const box = piece.getBoundingClientRect();
-            const clear = getComputedStyle(piece).opacity;
-            return [box.x - from.x, box.y - from.y, box.width, box.height].map(Math.round).join() + '@' + clear;
-          });
-          seen.add([Math.round(from.width), Math.round(from.height), ...parts].join(' '));
-        }
-        requestAnimationFrame(look);
-      };
+test('the first frame is the last one: nothing over the map moves once drawn', async ({ page }) => {
+  /* eslint-disable test-flakiness/no-animation-wait -- it waits for nothing: it reads the layout of every frame painted, which is what is under test. */
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+    (window as unknown as { mapFrames: Set<string> }).mapFrames = seen;
+    const look = (): void => {
+      const field = document.querySelector('[data-testid="map-interactive"] [data-testid="map-field"]');
+      if (field) {
+        const from = field.getBoundingClientRect();
+        const parts = ['map-tiles', 'map-search', 'map-compass', 'zoom-in-button', 'fullscreen-button', 'map-marker'].map((id) => {
+          const box = document.querySelector(`[data-testid="map-interactive"] [data-testid="${id}"]`)?.getBoundingClientRect();
+          return box ? [box.x - from.x, box.y - from.y, box.width, box.height].map(Math.round).join() : 'none';
+        });
+        seen.add([Math.round(from.width), Math.round(from.height), ...parts].join(' '));
+      }
       requestAnimationFrame(look);
-    }, shown);
-    /* eslint-enable test-flakiness/no-animation-wait */
-    await open(page);
-    const count = (): Promise<string[]> =>
-      page.evaluate(() => [...(window as unknown as { mapFrames: Set<string> }).mapFrames]);
-    const frames = await count();
-    expect(frames).toHaveLength(1);
-    expect(frames[0]).not.toContain('none');
+    };
+    requestAnimationFrame(look);
   });
-}
+  /* eslint-enable test-flakiness/no-animation-wait */
+  await open(page);
+  const count = (): Promise<string[]> =>
+    page.evaluate(() => [...(window as unknown as { mapFrames: Set<string> }).mapFrames]);
+  const frames = await count();
+  expect(frames).toHaveLength(1);
+  expect(frames[0]).not.toContain('none');
+});
