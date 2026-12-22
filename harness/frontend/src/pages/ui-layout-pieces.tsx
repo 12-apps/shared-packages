@@ -4,12 +4,13 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
 import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
 import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 
 /**
  * FUT-6991's layout pieces through the PUBLISHED web build: the breakpoint
@@ -41,6 +42,16 @@ function BreakpointReadout() {
       <Text dataTestId="pieces-up-md">{`up md: ${desktop ? 'yes' : 'no'}`}</Text>
       <Text dataTestId="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
+  );
+}
+
+/** FUT-7062: a press anywhere on the card is the heading's button's press. */
+function Target() {
+  const [presses, setPresses] = useState(0);
+  return (
+    <TargetCard heading="Printers" onClick={() => setPresses((count) => count + 1)} dataTestId="pieces-target">
+      <Text dataTestId="pieces-target-presses">{`Opened ${presses} times`}</Text>
+    </TargetCard>
   );
 }
 
@@ -146,6 +157,7 @@ function Pieces() {
           483 920
         </Text>
       </Box>
+      <Target />
       <Stack direction="row" gap={1.5} wrap dataTestId="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} dataTestId={`pieces-glyph-${name}`} />

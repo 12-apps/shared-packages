@@ -4,6 +4,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
 import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -38,6 +39,16 @@ function BreakpointReadout(): React.JSX.Element {
       <Text testID="pieces-up-md">{`up md: ${desktop ? 'yes' : 'no'}`}</Text>
       <Text testID="pieces-coarse">{`coarse pointer: ${touch ? 'yes' : 'no'}`}</Text>
     </Stack>
+  );
+}
+
+/** FUT-7062: a press anywhere on the card is the heading's button's press. */
+function Target(): React.JSX.Element {
+  const [presses, setPresses] = React.useState(0);
+  return (
+    <TargetCard heading="Printers" onClick={() => setPresses((count) => count + 1)} testID="pieces-target">
+      <Text testID="pieces-target-presses">{`Opened ${presses} times`}</Text>
+    </TargetCard>
   );
 }
 
@@ -142,6 +153,7 @@ export function LayoutPiecesSection(): React.JSX.Element {
           483 920
         </Text>
       </Box>
+      <Target />
       <Stack direction="row" gap={1.5} wrap testID="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} testID={`pieces-glyph-${name}`} />
