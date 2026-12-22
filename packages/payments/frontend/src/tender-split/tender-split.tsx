@@ -189,11 +189,16 @@ function ChangeLine({
  * The foot that holds pinned actions. It is its own inline-size container
  * because a host may flatten the panel's root (`display: contents`), and a
  * container cannot query itself, so the row that restacks sits inside it.
+ *
+ * `zIndex` is 2, the lowest that wins over a control scrolled under the foot:
+ * MUI puts a radio's or a checkbox's invisible input at 1, and at an equal
+ * z-index the later in the DOM takes the tap. Dialogs, menus and tooltips sit
+ * at 1000 and up, so the foot stays under them.
  */
 const PINNED_FOOT_SX = {
   position: 'sticky',
   bottom: 0,
-  zIndex: 1,
+  zIndex: 2,
   bgcolor: 'background.paper',
   py: 1,
   container: 'tender-actions / inline-size',

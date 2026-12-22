@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Radio } from '@mui/material';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -196,9 +197,16 @@ describe('TenderSplit pinActions', () => {
     const css = declaredFor(foot);
     expect(css).toContain('position: sticky');
     expect(css).toContain('bottom: 0');
-    expect(css).toContain('z-index: 1');
     expect(css).toContain('background-color: #fff');
     expect(css).toMatch(/container: tender-actions ?\/ ?inline-size/u);
+  });
+
+  it('stacks above a control the host scrolls under it, whose hidden input would take the tap', () => {
+    renderSplit(vi.fn(), true);
+    render(<Radio slotProps={{ input: { 'aria-label': 'under the foot' } }} />);
+    const under = Number(getComputedStyle(screen.getByRole('radio')).zIndex);
+    expect(under).toBeGreaterThan(0);
+    expect(Number(getComputedStyle(root().lastElementChild!).zIndex)).toBeGreaterThan(under);
   });
 
   it('stacks the confirm on top under 400px of foot and keeps the DOM order', () => {

@@ -659,6 +659,10 @@ export const EXPECTATIONS: Record<string, RenderExpectation> = {
     testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
     text: ["Falta R$ 444,40", "Escolha a forma"],
   },
+  "TenderSplit/PinnedOverRadios": {
+    testIds: ["story-panel", "story-question", "tender-split-cancel", "tender-split-confirm"],
+    text: ["Falta R$ 444,40", "Gaveta 3", "Escolha a forma"],
+  },
   "TenderSplit/UnpinnedNarrow": {
     testIds: ["story-panel", "tender-split-cancel", "tender-split-confirm"],
     text: ["Falta R$ 444,40", "Escolha a forma"],
