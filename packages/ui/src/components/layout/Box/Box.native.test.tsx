@@ -403,13 +403,14 @@ describe('Box (native), scroll', () => {
   it.each([
     ['as one object', { marginTop: 2, backgroundColor: 'rgb(1, 2, 3)', padding: '10%' }],
     ['in an array', [{ marginTop: 2, backgroundColor: 'rgb(1, 2, 3)' }, { padding: '10%' }]],
-  ] as const)('keeps the whole style, %s, on a box with a percentage padding', (_name, style) => {
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style']]>)('keeps the whole style, %s, on a box with a percentage padding', (_name, style) => {
     const { box } = draw(<Box scroll style={style} dataTestId="s" />);
     expect(box).toHaveStyle({ paddingTop: '10%', marginTop: '2px', backgroundColor: 'rgb(1, 2, 3)' });
   });
 
   it('counts a numeric string as a string, adding to the p prop as main does', () => {
-    const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' }} dataTestId="s" />);
+    // The types refuse a numeric string; the cast passes one in on purpose, as an untyped caller would.
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' as `${number}%` }} dataTestId="s" />);
     expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '8px' });
   });
 
