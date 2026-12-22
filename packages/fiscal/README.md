@@ -151,6 +151,8 @@ await documents.issue({ ownerId, subjectId, issuingPointId, model: "NFCE" });
 // A counter whose paper cannot wait gives the send an online deadline: unanswered by then
 // (or answered with no answer), the NFC-e goes offline on the point's contingency series.
 await documents.issue({ ownerId, subjectId, issuingPointId, model: "NFCE", onlineDeadlineMs: 10_000 });
+// A note already waiting online, taken offline now: this document, and only while it still waits.
+await documents.takeOffline({ ownerId, documentId });
 ```
 
 **One document is one number.** The state machine (`transition`) is pure:
@@ -187,6 +189,17 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   is signed. Signing follows (`tpEmis = 9`); the `transmit-contingency` job
   sends it, and warns at 20 hours (the deadline is 24). Offline, the paper is
   ONE copy, the consumer's.
+- **`takeOffline({ ownerId, documentId })` moves one document.** An online
+  NFC-e still PENDING or SUBMITTED, with no protocol, at a point with a
+  contingency series is replaced as above and its contingency note is
+  answered. Any other document is answered as it is, with no call to the
+  issuer and no number drawn: a rejected one waits for a person, a replaced
+  one is answered REPLACED (not its twin). A document that moves during the
+  call is read again and answered; losing that race is not an error. The
+  note's age is not looked at. A note that would move, of an owner whose
+  `documentPolicy` is not `ISSUED_HERE`, is refused with `NOT_ISSUABLE`.
+  `issue` numbers a sale that has no live document and this never does: for a
+  note already read, call this and not `issue` with a deadline of 0.
 - **Every number SEFAZ never used is settled.** `numberVoid` says what is
   owed: a lookup first when a send went unanswered (`outcomeUnknown` is
   sticky until a definitive answer or a lookup clears it — the package

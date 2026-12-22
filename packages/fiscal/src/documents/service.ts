@@ -20,7 +20,7 @@ import { type Deps, type FiscalDocumentsServiceConfig, createIssuingPoint, saveP
 import { settleNumber, settleWithXml, storeNfeProc } from "./settle";
 import { linkPayment } from "./payment-link";
 import { abandonBlocks, closeBlock, listBlocks, listKnownGaps, listUnknownRanges, recordSigned, reserveBlock, voidKnownGaps } from "./contingency";
-import { answerLive, assertOnlineDeadline, signPending, submit, transmit } from "./steps";
+import { answerLive, assertOnlineDeadline, canGoOffline, isWaiting, replaceOffline, signPending, submit, transmit } from "./steps";
 import { type CancelOrReturnInput, type CancelOrReturnResult, type DocumentTotals, type FiscalDocument, type SefazDocumentModel, isLive } from "./types";
 
 export type { CertificateFacts, FiscalDocumentsServiceConfig } from "./service-profile";
@@ -53,11 +53,17 @@ export const CONTINGENCY_WARNING_AFTER_MS = 20 * 3_600_000;
 /** A step's failure that no retry will cure: the document waits for a person. */
 const NEEDS_A_PERSON = new Set(["NOT_SUPPORTED", "NOT_ISSUABLE", "NOT_FOUND", "INVALID_INPUT", "SERIES_EXHAUSTED"]);
 
-async function issuable({ ctx }: Deps, ownerId: string, issuingPointId: string, model: SefazDocumentModel) {
+async function issuingProfile({ ctx }: Deps, ownerId: string) {
   const profile = await ctx.requireProfile(ownerId);
   if (profile.documentPolicy !== "ISSUED_HERE") {
     throw new FiscalDocumentError("NOT_ISSUABLE", `owner ${ownerId}'s documentPolicy is ${profile.documentPolicy}.`);
   }
+  return profile;
+}
+
+async function issuable(deps: Deps, ownerId: string, issuingPointId: string, model: SefazDocumentModel) {
+  const { ctx } = deps;
+  const profile = await issuingProfile(deps, ownerId);
   const point = await ctx.requirePoint(ownerId, issuingPointId);
   if (point.model !== model) throw new FiscalDocumentError("INVALID_INPUT", `issuing point ${point.id} issues ${point.model}, not ${model}.`);
   return { profile, point };
@@ -115,6 +121,33 @@ async function issueOffline(deps: Deps, input: Omit<IssueInput, "model">): Promi
     deps.ctx.createNumbered({ profile, point, subjectId: input.subjectId, model: "NFCE", seriesKind: "CONTINGENCY", draft }),
   );
   return numbered.created ? signPending(deps.ctx, numbered.document, profile, signing) : numbered.document;
+}
+
+/**
+ * Take ONE online NFC-e offline, now: the document `documentId` names, only
+ * while it still waits (PENDING or SUBMITTED, no protocol) at a point with a
+ * contingency series. The answer is its contingency note. Any other document
+ * is answered as it is — and so is one that moved during the call, read again.
+ * It never numbers an online document, and it is an order, not a deadline: the
+ * note's age is not looked at.
+ */
+async function takeOffline(deps: Deps, input: { readonly ownerId: string; readonly documentId: string }): Promise<FiscalDocument> {
+  const { ctx } = deps;
+  const document = await requireDocument(deps, input.ownerId, input.documentId);
+  if (!isWaiting(document)) return document;
+  const point = await ctx.requirePoint(document.ownerId, document.issuingPointId);
+  if (!canGoOffline(document, point)) return document;
+  const profile = await issuingProfile(deps, document.ownerId);
+  const signing = await ctx.material(profile);
+  let offline: FiscalDocument;
+  try {
+    offline = await replaceOffline(ctx, document, profile, point);
+  } catch (error) {
+    // Lost the race: SEFAZ answered, or another call took it offline. Signing is outside: a CONFLICT there is thrown.
+    if (error instanceof FiscalDocumentError && error.code === "CONFLICT") return requireDocument(deps, input.ownerId, input.documentId);
+    throw error;
+  }
+  return signPending(ctx, offline, profile, signing);
 }
 
 /**
@@ -351,6 +384,7 @@ export function createFiscalDocuments(config: FiscalDocumentsServiceConfig) {
     /** Issue the subject's document, or answer the live one it has. A rejection is final; anything SEFAZ may still answer is the sweep's. */
     issue: issue.bind(null, deps),
     issueOffline: issueOffline.bind(null, deps),
+    takeOffline: takeOffline.bind(null, deps),
     resendContingency: resendContingency.bind(null, deps),
     /** Cancel an authorised document. A refusal (late, say) answers the issuer's failure and changes nothing. */
     cancel: cancel.bind(null, deps),

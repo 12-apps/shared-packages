@@ -388,10 +388,15 @@ describe.each(STORES)("the numbering contract (%s store)", (_name, makeStore) =>
       });
     }
 
-    /** A call that lost the race: refused with CONFLICT, or answered with the document as it now is. */
+    /** A call that lost the race: answered with the document as it now is, never refused. */
     function expectLost(outcome: PromiseSettledResult<FiscalDocument>, now: FiscalDocument) {
-      if (outcome.status === "rejected") expect(outcome.reason).toMatchObject({ code: "CONFLICT" });
-      else expect(outcome.value).toEqual(now);
+      expect(outcome).toEqual({ status: "fulfilled", value: now });
+    }
+
+    /** The owner stops issuing here, once the note is already waiting. */
+    async function stopIssuingHere(store: FiscalStore) {
+      const profile = await store.getProfile("o");
+      await store.saveProfile({ ...profile!, documentPolicy: "ISSUED_ELSEWHERE" });
     }
 
     it("T1 rejected between the caller's read and the call: the note is answered REJECTED, alone, and no number is drawn", async () => {
@@ -594,6 +599,72 @@ describe.each(STORES)("the numbering contract (%s store)", (_name, makeStore) =>
       await expect(service.takeOffline({ ownerId: "o", documentId: "no-such-document" })).rejects.toMatchObject(notFound);
       expect(await docs()).toEqual(before);
       expect(calls.map((c) => c.method)).toEqual(["issue"]);
+    });
+
+    it("T13 only the replace's own conflict is a lost race: another failure there is thrown, and nothing moved", async () => {
+      const { service, calls, docs } = await setup(
+        unansweredOnce(),
+        atTheReplace(async () => {
+          throw new Error("the database is gone");
+        }),
+        TOLERANCE_MS,
+      );
+      const read = await service.issue(ISSUE);
+      const before = await docs();
+
+      await expect(service.takeOffline({ ownerId: "o", documentId: read.id })).rejects.toThrow("the database is gone");
+      expect(await docs()).toEqual(before);
+      expect(calls.map((c) => c.method)).toEqual(["issue"]);
+    });
+
+    it("T14 a conflict while the contingency note is signed is not a lost race: it is thrown, never answered as the replaced note", async () => {
+      const { service, docs } = await setup(
+        unansweredOnce(),
+        (s) => ({ ...s, saveTransition: async (previous, t) => (t.event.kind === "SIGN_OFFLINE" ? false : s.saveTransition(previous, t)) }),
+        TOLERANCE_MS,
+      );
+      const read = await service.issue(ISSUE);
+
+      await expect(service.takeOffline({ ownerId: "o", documentId: read.id })).rejects.toMatchObject({ code: "CONFLICT" });
+      expect((await docs()).map((d) => [d.seriesKind, d.status]).sort()).toEqual([["CONTINGENCY", "PENDING"], ["ONLINE", "REPLACED"]]);
+    });
+
+    it("T15 an owner that no longer issues here: a waiting note is refused with NOT_ISSUABLE and left waiting", async () => {
+      const { service, store, calls, docs } = await setup(unansweredOnce(), undefined, TOLERANCE_MS);
+      const read = await service.issue(ISSUE);
+      await stopIssuingHere(store);
+      const before = await docs();
+
+      await expect(service.takeOffline({ ownerId: "o", documentId: read.id })).rejects.toMatchObject({ code: "NOT_ISSUABLE" });
+      expect(await docs()).toEqual(before);
+      expect(calls.map((c) => c.method)).toEqual(["issue"]);
+    });
+
+    it("T16 an owner that no longer issues here: a note that would not move is answered all the same", async () => {
+      const { service, store, later, docs } = await setup(unansweredOnce(), undefined, TOLERANCE_MS);
+      await service.createIssuingPoint("o", { id: "reg-2", model: "NFCE", onlineSeries: 3, contingencySeries: null, firstOnlineNumber: 1, firstContingencyNumber: 1 });
+      const read = await service.issue(ISSUE);
+      later(NEXT_ATTEMPT_MS);
+      await service.sweep(10);
+      const noSeries = await service.issue({ ...ISSUE, subjectId: "sale-2", issuingPointId: "reg-2" });
+      await stopIssuingHere(store);
+      const [rejected] = await docs();
+      expect(rejected).toMatchObject({ status: "REJECTED" });
+      expect(noSeries).toMatchObject({ status: "SUBMITTED" });
+
+      expect(await service.takeOffline({ ownerId: "o", documentId: read.id })).toEqual(rejected);
+      expect(await service.takeOffline({ ownerId: "o", documentId: noSeries.id })).toEqual(noSeries);
+    });
+
+    it("T17 a note numbered by a process whose clock is ahead of this one still goes offline", async () => {
+      const { service, later, docs } = await setup(unansweredOnce(), undefined, TOLERANCE_MS);
+      const read = await service.issue(ISSUE);
+      later(-60_000);
+
+      const offline = await service.takeOffline({ ownerId: "o", documentId: read.id });
+
+      expect(offline).toMatchObject({ status: "CONTINGENCY", seriesKind: "CONTINGENCY", number: 1 });
+      expect((await docs()).find((d) => d.id === read.id)).toMatchObject({ status: "REPLACED", replacedById: offline.id });
     });
   });
 });
