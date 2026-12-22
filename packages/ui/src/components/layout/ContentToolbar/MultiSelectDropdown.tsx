@@ -35,9 +35,9 @@ function CheckboxRow({
   onToggle: (next: boolean) => void;
 }): React.JSX.Element {
   return (
-    <MenuItem onClick={() => onToggle(!checked)} sx={{ gap: 1 }}>
+    <MenuItem onClick={() => onToggle(!checked)} sx={{ gap: 1, whiteSpace: 'normal' }}>
       <Checkbox checked={checked} size="small" disableRipple sx={{ p: 0, pointerEvents: 'none' }} tabIndex={-1} />
-      <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+      <Box component="span" sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflowWrap: 'anywhere' }}>
         {label}
         {count != null && (
           <Box component="span" sx={{ color: 'text.secondary' }}>

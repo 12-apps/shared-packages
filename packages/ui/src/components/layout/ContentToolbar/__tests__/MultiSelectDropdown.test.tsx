@@ -144,3 +144,27 @@ describe('MultiSelectDropdown stacked trigger accessibility', () => {
     expect(screen.getByRole('button', { name: 'Papéis Todas' })).toBe(screen.getByTestId('roles'));
   });
 });
+
+describe('MultiSelectDropdown long option names (FUT-6107)', () => {
+  it('wraps a long name inside its row instead of cutting it', async () => {
+    const longName = 'Alterou a configuração de impressão automática dos pedidos da cozinha';
+    render(
+      <MultiSelectDropdown
+        extraOptionsHeading="Options"
+        clearText="Clear"
+        clearLabel="Clear filter"
+        label="Ação"
+        options={[{ value: 'long', label: longName, count: 3 }]}
+        selected={new Set<string>()}
+        onToggle={vi.fn()}
+        onClear={vi.fn()}
+        data-testid="cat"
+      />,
+    );
+    open();
+
+    const row = await screen.findByRole('menuitem', { name: `${longName} (3)` });
+    expect(row).toHaveStyle({ whiteSpace: 'normal' });
+    expect(screen.getByText(longName, { exact: false })).toHaveStyle({ overflowWrap: 'anywhere' });
+  });
+});

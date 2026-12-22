@@ -1,4 +1,4 @@
-import type { ColorValue, SizeValue } from '../../../tokens/scales';
+import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { CSSProperties } from 'react';
 
 export type ChartType = 'line' | 'bar' | 'area' | 'pie' | 'radar' | 'scatter' | 'composed';

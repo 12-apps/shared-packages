@@ -20,21 +20,21 @@ import { verifyKeetaSignature } from "./signature";
  * Keeta's API is Open Delivery v1.5.0 with Keeta's own changes
  * (https://api-docs.mykeeta.com/apis/opendelivery, `openapi.json` "v.1.0.7"
  * with the changelog to 1.0.9, read 2026-11-26), so the adapter is built on
- * the same Open Delivery module as 99Food's (`../open-delivery/`), which
- * speaks v1.7.1. What Keeta does differently, and where it is handled:
+ * the shared Open Delivery module (`../open-delivery/`), which speaks v1.7.1.
+ * What Keeta does differently, and where it is handled:
  *
- * | Keeta | 99Food (v1.7.1) | handled in |
+ * | Keeta | Open Delivery v1.7.1 | handled in |
  * |---|---|---|
  * | `X-App-Signature` on EVERY request: Base64 HMAC-SHA256 of URL + sorted query + RFC 8785 body, keyed by the client secret | no request signature | `./signature.ts`, `./outbound.ts` |
  * | webhook signature Base64 | lowercase hex | `./signature.ts` |
  * | token: JSON `grant_type: app_level_token`, one token per APPLICATION (every authorized store) | form-encoded `client_credentials` | `./outbound.ts` |
  * | merchant authorization by the software: authorization URL, authorized stores, onboarding, authorization webhook | none | `./authorization.ts` |
  * | `merchantUpdate/{merchantId}` (path names the merchant) | `merchantUpdate` | `./merchant.ts` |
- * | menu: full reload only (`ITEM_OFFER`/`OPTION` status excepted) | none: the adapter states no catalogue | `./merchant.ts` |
+ * | menu: full reload only (`ITEM_OFFER`/`OPTION` status excepted) | full reload | `./merchant.ts` |
  * | personal data encrypted (`ENC_…`), `batchDecrypt` for a merchant's own delivery | plain | `./normalize.ts` |
  * | no `CANCELLATION_REQUEST_DENIED`: a refused request is silent, so it ends TIMEOUT | the denial event | `./normalize.ts`, the answer window below |
- * | `outOfStockItems` carries the PDV codes (`externalCode`) | item uuids, not sent | `../open-delivery/orders.ts` option |
- * | no take-out: no `pickedUp`; `delivered` only for the merchant's bag | `pickedUp` for a take-out | `../open-delivery/orders.ts` option |
+ * | `outOfStockItems` carries the PDV codes (`externalCode`) | item uuids | `../open-delivery/orders.ts` |
+ * | no take-out: no `pickedUp`; `delivered` only for the merchant's bag | `pickedUp` for a take-out | `../open-delivery/orders.ts` |
  * | one public base URL and portal | given at onboarding | defaults below |
  *
  * ```ts
@@ -60,9 +60,6 @@ export const KEETA_CANCELLATION_ANSWER_WINDOW_MS = 5 * 60_000;
 
 /** Where "open it on Keeta" goes by default: the Merchant Portal (Keeta names no per-order link). */
 export const KEETA_PORTAL_URL = "https://merchant.mykeeta.com/";
-
-/** Keeta has no take-out (`PICKED_UP` "is not sent"), so no `pickedUp`. */
-const STATUS = openDeliveryStatus({ takeoutPickedUp: false });
 
 export interface KeetaAdapterConfig {
   /** The words the adapter needs: reason labels and the missing-number text. Required. */
@@ -107,7 +104,6 @@ export function createKeetaAdapter(config: KeetaAdapterConfig): MarketplaceAdapt
     prepare: (ctx: AdapterCallContext, order: unknown) => revealKeetaOrder(ctx, dialect, order),
   };
   // Keeta's own example sends PDV codes in `outOfStockItems` ("PDV-1002"). ESTIMATED that it reads them so.
-  const cancellation = { outOfStockAsSkus: true };
   return {
     provider: KEETA_PROVIDER,
     capabilities: {
@@ -133,9 +129,9 @@ export function createKeetaAdapter(config: KeetaAdapterConfig): MarketplaceAdapt
     fetchOrder: (ctx, order) => openDeliveryFetchOrder(ctx, dialect, order, fetchOptions),
     confirm: (ctx, order, input) => openDeliveryConfirm(ctx, dialect, order, input),
     requestCancellation: (ctx, order, input) =>
-      openDeliveryRequestCancellation(ctx, dialect, order, input, cancellation),
-    statusSupported: STATUS.supported,
-    informStatus: (ctx, order, facts) => STATUS.inform(ctx, dialect, order, facts),
+      openDeliveryRequestCancellation(ctx, dialect, order, input),
+    statusSupported: openDeliveryStatus.supported,
+    informStatus: (ctx, order, facts) => openDeliveryStatus.inform(ctx, dialect, order, facts),
     appLink: () => portalUrl,
     ...(config.pauseByStoreSwitch ? { availability: keetaAvailability(dialect) } : {}),
   };
