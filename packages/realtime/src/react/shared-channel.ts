@@ -187,7 +187,7 @@ export class SharedRealtimeChannel {
     // dropped in the middle of a routine resubscribe.
     const generation = this.generation;
     const isCurrent = (): boolean => generation === this.generation && !this.closed;
-    this.channel = new RealtimeChannel({
+    const channel = new RealtimeChannel({
       url: this.subscribeUrl(this.handshake),
       transport: this.options.transport,
       createSource: this.options.createSource,
@@ -225,6 +225,11 @@ export class SharedRealtimeChannel {
         this.options.onStatusChange(status);
       },
     });
+    // The first `connecting` fires inside the constructor, so a teardown from that callback
+    // (close, or an emptied union, even if set again) has not seen this channel. A direct
+    // change to other topics there runs no teardown and is not covered.
+    if (isCurrent()) this.channel = channel;
+    else channel.close();
   }
 
   /** Tell the screens which topics are now served (`TOPIC_JOINED`, FUT-7098). */
