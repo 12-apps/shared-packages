@@ -20,7 +20,8 @@ function cap(value: number | string | undefined): DimensionValue | undefined {
 /**
  * The native `AspectRatio`. As on the web, the outer box spans its parent under
  * the caps and the ratio box inside it takes its height from that width, so a
- * `maxHeight` clips the outer box and never narrows the content.
+ * `maxHeight` caps the outer box and never narrows the content, which then
+ * overflows it visibly.
  */
 export function AspectRatio({
   children,
