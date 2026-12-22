@@ -1,13 +1,14 @@
-import Chip from '@mui/material/Chip';
 import type { AttemptDirection, AttemptOutcome } from '@12-apps/integration-log';
+import { Chip } from '@12-apps/ui/data-display/Chip';
+import { Box } from '@12-apps/ui/layout/Box';
 import type { JSX } from 'react';
 
 import type { IntegrationDiagnosticsMessages } from './messages';
 
-const COLOR: Readonly<Record<AttemptOutcome, 'success' | 'error' | 'warning'>> = {
+const COLOR: Readonly<Record<AttemptOutcome, 'success' | 'danger' | 'warning'>> = {
   ok: 'success',
-  failure: 'error',
-  timeout: 'error',
+  failure: 'danger',
+  timeout: 'danger',
   refused: 'warning',
 };
 
@@ -30,15 +31,16 @@ interface OutcomeChipProps {
 export function OutcomeChip({ outcome, messages, testId }: OutcomeChipProps): JSX.Element {
   const refused = outcome === 'refused';
   return (
-    <Chip
-      size="small"
-      color={COLOR[outcome]}
-      variant={refused ? 'filled' : 'outlined'}
-      label={messages.outcome[outcome]}
-      data-testid={testId}
-      data-outcome={outcome}
-      // Dark ink on the solid amber: white on it is 3.1:1, under WCAG AA.
-      sx={{ fontWeight: refused ? 700 : 400, flex: 'none', ...(refused ? { color: 'common.black' } : {}) }}
-    />
+    <Box direction="row" shrink={0}>
+      <Chip
+        size="sm"
+        color={COLOR[outcome]}
+        variant={refused ? 'filled' : 'outlined'}
+        weight={refused ? 'bold' : undefined}
+        label={messages.outcome[outcome]}
+        dataTestId={testId}
+        data-outcome={outcome}
+      />
+    </Box>
   );
 }
