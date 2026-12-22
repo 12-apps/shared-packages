@@ -17,20 +17,27 @@ import { flatChildren } from '../../../platform/flat-children';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textContent } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { Box } from '../../layout/Box/Box.native';
+import { Stack } from '../../layout/Stack/Stack.native';
 
 /**
- * Whether a field sits in an inline form. There a field takes a whole line, the
- * block it is on the web, while a bare control shares its line with the next.
+ * Whether a field is itself a child of an inline form. There it takes a whole
+ * line, the block it is on the web, while a bare control shares its line with
+ * the next. A field deeper down is laid out by the box that holds it.
  */
 const InlineFormContext = React.createContext(false);
 
-/** What a child may say about its share of a line: as `style`, or as a `Box`'s own props. */
-interface LineShare {
+/** What a child may say about its share of a line (as `style`, or as a `Box`'s own props), and what says how it is laid out. */
+interface InlineChild {
   style?: StyleProp<ViewStyle>;
   flex?: number;
   grow?: number;
   basis?: number | string;
+  position?: string;
+  children?: React.ReactNode;
 }
+
+const NO_SHARE = { flex: undefined, grow: undefined, basis: undefined } as const;
 
 const isAsked = (share: unknown): boolean => share !== undefined;
 
@@ -42,25 +49,40 @@ function styleWithoutShare(style: StyleProp<ViewStyle>): ViewStyle | undefined {
   return [flex, flexGrow, flexBasis].some(isAsked) ? rest : undefined;
 }
 
+/** A `Box` or a `Stack`, or whatever asks for a share of a line in its props: a block on the web. */
+function isBlock({ type, props }: React.ReactElement<InlineChild>): boolean {
+  // A box out of the flow keeps the form as the parent its offsets are read against.
+  if (props.position === 'absolute') return false;
+  return type === Box || type === Stack || [props.flex, props.grow, props.basis].some(isAsked);
+}
+
+/** A field, or a component of the caller's that holds nothing we can see and may draw one. */
+const mayBeField = ({ type, props }: React.ReactElement<InlineChild>): boolean =>
+  type === FormField || props.children === undefined;
+
 /**
  * One child of an inline form. The web's inline form is a block, where a share
  * of a line (`flex: 1`) means nothing; here the children are flex items, and
  * one that starts from a basis of 0 is left no width beside a full-width one.
- * So a share in the child's `style` is taken off, and a box that asks for one
- * through its props takes a whole line, as a block does.
+ * So the share is taken off, and a box takes a whole line, as a block does. The
+ * line is a column: a share left on the box would be one of its height.
  */
 function inlineItem(child: React.ReactNode, key: string): React.ReactNode {
-  if (!React.isValidElement<LineShare>(child)) return child;
-  const { style, flex, grow, basis } = child.props;
-  if ([flex, grow, basis].some(isAsked)) {
+  if (!React.isValidElement<InlineChild>(child)) return child;
+  const own = styleWithoutShare(child.props.style);
+  const styled = own ? { style: own } : {};
+  if (isBlock(child)) {
     return (
       <View key={key} style={styles.fullWidth}>
-        {child}
+        {React.cloneElement(child, { ...NO_SHARE, ...styled })}
       </View>
     );
   }
-  const own = styleWithoutShare(style);
-  return <React.Fragment key={key}>{own ? React.cloneElement(child, { style: own }) : child}</React.Fragment>;
+  return (
+    <InlineFormContext.Provider key={key} value={mayBeField(child)}>
+      {React.cloneElement(child, styled)}
+    </InlineFormContext.Provider>
+  );
 }
 
 /**
@@ -109,7 +131,7 @@ export const Form = React.forwardRef<View, FormProps>(
             variant === 'inline' ? styles.inline : { gap: theme.spacing(FORM_SPACING[spacing]) },
           ]}
         >
-          <InlineFormContext.Provider value={variant === 'inline'}>
+          <InlineFormContext.Provider value={false}>
             {variant === 'inline' ? flatChildren(children).map(({ key, child }) => inlineItem(child, key)) : children}
           </InlineFormContext.Provider>
         </View>

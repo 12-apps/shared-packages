@@ -1,12 +1,13 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { errorTextInk } from './Form.ink.native';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
+import { Stack } from '../../layout/Stack/Stack.native';
 import { Input } from '../Input/Input.native';
 import { NumberField } from '../NumberField/NumberField.native';
 
@@ -92,12 +93,41 @@ describe('Form (native)', () => {
     expect(root('i').style.flexGrow).toBe('1');
   });
 
-  it('gives a box of an inline form that asks for a share in its props a whole line', () => {
-    render(<Form dataTestId="form" variant="inline"><Box flex={1} dataTestId="b" /><Box dataTestId="c" /></Form>);
-    const line = screen.getByTestId('b').parentElement;
-    expect(line).not.toBe(column());
-    expect(line).toHaveStyle({ width: '100%' });
-    expect(screen.getByTestId('c').parentElement).toBe(column());
+  it.each([
+    ['flex', { flex: 1 }],
+    ['grow', { grow: 1 }],
+    ['basis', { basis: 200 }],
+    ['style', { style: { flex: 1 } }],
+    ['no share', {}],
+  ] as const)('gives a Box or a Stack of an inline form a whole line, and no share of its height: %s', (_name, share) => {
+    render(<Form dataTestId="form" variant="inline"><Box {...share} dataTestId="b" /><Stack {...share} dataTestId="s" /></Form>);
+    for (const id of ['b', 's']) {
+      const line = screen.getByTestId(id).parentElement as HTMLElement;
+      expect(line.parentElement).toBe(column());
+      expect(line).toHaveStyle({ width: '100%' });
+      const { flexGrow, flexBasis } = screen.getByTestId(id).style;
+      expect([flexGrow, flexBasis]).toEqual(['', '']);
+    }
+  });
+
+  it('leaves a box drawn over an inline form against the form, not a line of its own', () => {
+    render(<Form dataTestId="form" variant="inline"><Box position="absolute" inset={0} dataTestId="over" /></Form>);
+    expect(screen.getByTestId('over').parentElement).toBe(column());
+  });
+
+  it('gives the whole line to the fields an inline form holds itself, never to one deeper', () => {
+    const field = (id: string): React.JSX.Element => <FormField name={id} dataTestId={id}><Input id={id} /></FormField>;
+    const Own = (): React.JSX.Element => field('own');
+    render(
+      <Form variant="inline">
+        <>{field('direct')}</>
+        <Own />
+        <Stack direction="row">{field('row')}<Box flex={1}>{field('boxed')}</Box></Stack>
+        <Box><Box>{field('deep')}</Box></Box>
+      </Form>,
+    );
+    for (const id of ['direct', 'own']) expect(screen.getByTestId(id)).toHaveStyle({ width: '100%' });
+    for (const id of ['row', 'boxed', 'deep']) expect(screen.getByTestId(id)).not.toHaveStyle({ width: '100%' });
   });
 
   it('hands its ref, style and view props to the outer view', () => {
@@ -249,5 +279,46 @@ describe('FormControl and FormMessage (native)', () => {
     const night = createUiTheme({ mode: 'dark' });
     render(<UiProvider theme={night}><FormMessage error dataTestId="m">Erro</FormMessage></UiProvider>);
     expect(screen.getByTestId('m').style.color).toBe(drawn(errorTextInk(night)));
+  });
+});
+
+/** jsdom lays nothing out: `onLayout`'s ResizeObserver and the height it reads are supplied here. */
+describe('the box round a field (native)', () => {
+  const layout: { notify?: ResizeObserverCallback } = {};
+  const seen = new Set<Element>();
+
+  /** react-native-web builds one observer for every `onLayout`, on first use. */
+  class LayoutObserver {
+    constructor(notify: ResizeObserverCallback) {
+      layout.notify = notify;
+    }
+    observe(target: Element): void {
+      seen.add(target);
+    }
+    unobserve(target: Element): void {
+      seen.delete(target);
+    }
+    disconnect(): void {}
+  }
+
+  beforeAll(() => {
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+  });
+  afterAll(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ['FormField', <FormField key="f" name="n" label="Nome" dataTestId="box"><Input id="n" /></FormField>],
+    ['FormControl', <FormControl key="c" dataTestId="box"><Input id="n" /></FormControl>],
+  ] as const)('%s shrinks in a row, and never under the height its content measures', async (_name, field) => {
+    render(field);
+    const box = screen.getByTestId('box');
+    expect(box).toHaveStyle({ flexShrink: '1', minHeight: '0px' });
+    const content = box.firstElementChild as HTMLElement;
+    expect(seen.has(content)).toBe(true);
+    vi.spyOn(content, 'offsetHeight', 'get').mockReturnValue(66.6);
+    act(() => layout.notify?.([{ target: content } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+    await waitFor(() => expect(box).toHaveStyle({ minHeight: '66px' }));
   });
 });
