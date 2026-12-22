@@ -23,12 +23,14 @@ export type {
   BoxJustify,
   BoxLayer,
   BoxMargin,
+  BoxMaxHeight,
   BoxOffset,
   BoxPosition,
   BoxRadius,
   BoxSpacingProps,
   BoxTint,
   BoxTintColor,
+  BoxViewportHeight,
 } from './Box.base';
 export { BOX_BASE_KEYS } from './Box.base';
 

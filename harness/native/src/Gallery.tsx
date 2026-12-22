@@ -11,7 +11,9 @@ import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSec
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
+import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -21,6 +23,7 @@ import { SidebarSection } from './SidebarSection';
 import {
   DashboardSection,
   DrawerSection,
+  ModalSection,
   MultiSelectSection,
   PopoverSection,
   StackedModalSection,
@@ -180,6 +183,8 @@ export function Gallery(): React.JSX.Element {
       <TextSection />
       <LayoutPiecesSection />
       <ElementBoxesSection />
+      <HtmlFrameSection />
+      <ListPaneSection />
       <PortableEntriesSection />
       <TableFilterSection />
       <HeadingSection />
@@ -228,6 +233,7 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      <ModalSection />
       {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
       <PopoverSection />
       <OverlayFocusSection />
