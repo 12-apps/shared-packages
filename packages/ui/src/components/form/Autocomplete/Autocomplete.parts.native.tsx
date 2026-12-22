@@ -122,10 +122,11 @@ interface ChipListProps<T> {
   getKey: (item: T) => string;
   getLabel: (item: T) => string;
   onRemove: (item: T) => void;
+  removeLabel: ((label: string) => string) | undefined;
 }
 
 /** What is selected, in `multiple` mode. Removing one leaves the caret in the field. */
-export function ChipList<T>({ items, getKey, getLabel, onRemove }: ChipListProps<T>): React.JSX.Element {
+export function ChipList<T>({ items, getKey, getLabel, onRemove, removeLabel }: ChipListProps<T>): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <View testID="selected-items-container" style={chipsStyle(theme)} {...webKeepsFocus()}>
@@ -136,6 +137,7 @@ export function ChipList<T>({ items, getKey, getLabel, onRemove }: ChipListProps
           size="sm"
           deletable
           onDelete={() => onRemove(item)}
+          deleteLabel={removeLabel?.(getLabel(item))}
           testID={`selected-chip-${index}`}
         />
       ))}

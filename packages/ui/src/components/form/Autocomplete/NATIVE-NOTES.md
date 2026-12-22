@@ -8,6 +8,8 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The `*ClassName` props and `portal` do not exist here; `style` reaches the outer view.
 - `renderSuggestion` draws under the host, so of the React contexts around the field only the ui theme reaches it.
 - `countLabel` is native only: a screen reader is told how many suggestions there are, and it words the count (the bare number without it).
+- `removeLabel` is native only: it names a chip's remove button (the English "delete" without it).
 - With a hardware keyboard on a device, React Native reports typed characters, Enter and Backspace; arrows, Tab and Escape are only heard on react-native-web. Back closes the list on Android, once the system has put the keyboard away.
 - While a newer text waits out `debounceMs`, a `value` that comes back older does not replace it; the web lets it.
 - A list with no option and no message to show is not drawn; the web draws an empty paper.
+- An option is at least 40 px high, for a finger; the web's one-line row is 36.

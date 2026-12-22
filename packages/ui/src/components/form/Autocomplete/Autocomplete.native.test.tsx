@@ -318,6 +318,11 @@ describe('several', () => {
 });
 
 describe('what a screen reader is told', () => {
+  it('is which chip a remove button takes away', () => {
+    draw({ multiple: true, selectedItems: [option('Abacate')], removeLabel: (label) => `Remover ${label}` });
+    expect(screen.getByRole('button', { name: 'Remover Abacate' })).toBeInTheDocument();
+  });
+
   it('is the count and the option under the cursor, or the message', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     const { rerender } = draw({ countLabel: (count) => `${count} opções` });

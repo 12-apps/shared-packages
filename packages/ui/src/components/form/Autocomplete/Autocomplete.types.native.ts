@@ -13,4 +13,6 @@ export interface AutocompleteProps<T = AutocompleteOption> extends AutocompleteB
    * one under the cursor: `(n) => `${n} opções``. The number alone when not passed.
    */
   countLabel?: (count: number) => string;
+  /** What a screen reader calls a chip's remove button, from the chip's label: `(label) => `Remover ${label}``. */
+  removeLabel?: (label: string) => string;
 }

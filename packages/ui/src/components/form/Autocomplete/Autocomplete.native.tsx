@@ -80,6 +80,7 @@ function SelectedItems<T>({ props, onRemove }: { props: AutocompleteProps<T>; on
       getKey={props.getKey ?? defaultGetKey}
       getLabel={props.getLabel ?? defaultGetLabel}
       onRemove={onRemove}
+      removeLabel={props.removeLabel}
     />
   );
 }

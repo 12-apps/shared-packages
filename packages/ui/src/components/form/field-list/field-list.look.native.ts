@@ -1,6 +1,7 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
 import { FIELD_LIST } from './field-list.metrics';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { blend } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -35,6 +36,11 @@ export function rowStyle(theme: UiTheme, state: { washed: boolean; disabled: boo
     backgroundColor: state.washed ? theme.palette.action.hover : 'transparent',
     opacity: state.disabled ? DISABLED_OPACITY : 1,
   };
+}
+
+/** A row that can be picked, which is never shorter than a finger needs: the next row leaves no room to reach past it. */
+export function optionStyle(theme: UiTheme, state: { washed: boolean; disabled: boolean }): ViewStyle {
+  return { ...rowStyle(theme, state), minHeight: TAP_FLOOR_PX };
 }
 
 export function messageTextStyle(theme: UiTheme): TextStyle {

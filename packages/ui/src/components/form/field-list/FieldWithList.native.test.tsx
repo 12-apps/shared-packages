@@ -183,6 +183,11 @@ describe('rows', () => {
     expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ keyboardShouldPersistTaps: 'handled' }));
   });
 
+  it('are never too short for a finger', () => {
+    draw(<Subject />);
+    expect(styleOf('row-0').minHeight).toBe('40px');
+  });
+
   it('says a disabled option is one and never picks it', () => {
     draw(<Subject rows={[row(0, { disabled: true }), row(1, { selected: true })]} />);
     const [disabled, chosen] = screen.getAllByRole('option');

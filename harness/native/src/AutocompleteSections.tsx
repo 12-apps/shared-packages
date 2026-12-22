@@ -40,6 +40,7 @@ function Field({ id, value: start = '', selectedItems: chosen = [], onType, ...p
         suggestions={PRODUCTS}
         maxVisibleItems={50}
         countLabel={(count) => `${count} opções`}
+        removeLabel={(label) => `Remover ${label}`}
         {...props}
         value={value}
         onChange={(text) => {

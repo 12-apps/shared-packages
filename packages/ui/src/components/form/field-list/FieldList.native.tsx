@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
-import { listContentStyle, messageTextStyle, paperStyle, rowStyle } from './field-list.look.native';
+import { listContentStyle, messageTextStyle, optionStyle, paperStyle, rowStyle } from './field-list.look.native';
 import { FIELD_LIST } from './field-list.metrics';
 import { placeFieldList, type FieldListPlace } from './field-list.place.native';
 import type { FieldListMessage, FieldListRow, FieldWithListProps } from './FieldWithList.types.native';
@@ -38,7 +38,7 @@ function Row({ row, active, onHover, pressRef }: RowProps): React.JSX.Element {
       onPress={row.onPick}
       onHoverIn={onHover}
       testID={row.testID}
-      style={({ pressed }) => rowStyle(theme, { washed: active || pressed, disabled })}
+      style={({ pressed }) => optionStyle(theme, { washed: active || pressed, disabled })}
     >
       {row.content}
     </Pressable>
