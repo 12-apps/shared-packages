@@ -286,11 +286,12 @@ function walk(node: XmlAST): void {
 export function deviceSafe(root: XmlAST): XmlAST {
   walk(root);
   // The root is clipped to its box, as the web's image is, whatever it says.
-  const { style = {} } = root.props as { style?: Record<string, unknown> };
-  delete root.props.overflow;
+  const props = root.props as Record<string, unknown>;
+  const style = (props.style ?? {}) as Record<string, unknown>;
+  delete props.overflow;
   delete style.overflow;
   // `Svg` gives a `style` to its view and to the group inside: an opacity there would count twice.
-  if (style.opacity !== undefined) root.props.opacity = style.opacity as number;
+  if (style.opacity !== undefined) props.opacity = style.opacity;
   delete style.opacity;
   return root;
 }
