@@ -8,6 +8,7 @@ import * as React from 'react';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
@@ -185,6 +186,7 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <InputSection />
       <SelectSection />
+      <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />
     </Stack>
