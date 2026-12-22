@@ -26,7 +26,7 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps, TextSize } from './Text.types';
+import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
@@ -159,6 +159,9 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
   }
 };
 
+/** `family`: unset declares nothing, so the variant's own font stands. */
+const familyStyles = (family: TextFamily | undefined): CSSObject => (family === 'mono' ? { fontFamily: 'monospace' } : {});
+
 interface LineArgs {
   customTabularNums?: boolean;
   customTracking?: number;
@@ -223,6 +226,7 @@ const StyledText = styled(Typography, {
       'strikethrough',
       'fade',
       'customAlign',
+      'customFamily',
       'customTabularNums',
       'customTracking',
       'customLineHeight',
@@ -244,6 +248,7 @@ const StyledText = styled(Typography, {
   strikethrough?: boolean;
   fade?: boolean;
   customAlign?: TextAlign;
+  customFamily?: TextFamily;
   customTabularNums?: boolean;
   customTracking?: number;
   customTruncate?: boolean;
@@ -257,6 +262,7 @@ const StyledText = styled(Typography, {
   const aligned = customAlign ? { display: 'block', textAlign: customAlign } : {};
   return {
     ...textVariantStyles(theme, args, baseTextStyles(theme, args)),
+    ...familyStyles(args.customFamily),
     ...aligned,
     ...balanceStyles(args),
     ...lineStyles(args),
@@ -270,6 +276,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       color = 'neutral',
       size = 'md',
       weight = 'normal',
+      family,
       as = 'span',
       italic = false,
       underline = false,
@@ -310,6 +317,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         strikethrough={strikethrough}
         fade={fade}
         customAlign={align}
+        customFamily={family}
         customTabularNums={tabularNums}
         customTracking={tracking}
         customLineHeight={lineHeight}

@@ -25,18 +25,20 @@ const isText = (child: React.ReactNode): child is string | number =>
  * Fragments are flattened first. A caller writing `<Alert><>{a} de {b}</></Alert>`
  * hands over ONE child, and `React.Children.toArray` does not look inside it —
  * so without this the fragment would reach React Native holding bare strings,
- * which throws "Text strings must be rendered within a <Text> component". What
- * comes out carries the fragment's key too: its children count from 0 again,
- * so beside a sibling they would share its key.
+ * which throws "Text strings must be rendered within a <Text> component".
+ *
+ * `toArray` numbers each fragment's children from zero, so an element out of a
+ * fragment takes the fragment's own key in front: two fragments never clash.
+ * React escapes a caller's `:` in a key and follows its own with no dot, so the
+ * `:.` of the join is in no other key.
  */
-function flatten(children: React.ReactNode): React.ReactNode[] {
-  return React.Children.toArray(children).flatMap((child) =>
-    React.isValidElement(child) && child.type === React.Fragment
-      ? flatten((child.props as { children?: React.ReactNode }).children).map((inner) =>
-          React.isValidElement(inner) ? React.cloneElement(inner, { key: `${child.key}${inner.key}` }) : inner,
-        )
-      : [child],
-  );
+function flatten(children: React.ReactNode, path = ''): React.ReactNode[] {
+  return React.Children.toArray(children).flatMap((child) => {
+    if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return [child];
+    const key = path === '' ? String(child.key) : `${path}:${child.key}`;
+    if (child.type === React.Fragment) return flatten(child.props.children, key);
+    return [path === '' ? child : React.cloneElement(child, { key })];
+  });
 }
 
 /** Children that are text and nothing else, as the one sentence they read as; `null` when any is an element. */
