@@ -18,6 +18,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { roleAsText } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** Same mapping as the web `getColorFromTheme`: neutral is body ink, every other colour its slot's main. */
 const inkFor = (theme: UiTheme, color: ColorValue): string =>
@@ -99,3 +100,5 @@ export const Paragraph = React.forwardRef<RNText, ParagraphProps>(
 );
 
 Paragraph.displayName = 'Paragraph';
+// A `<p>` on the web, unless a screen shared with it draws it as a `<span>` there.
+(Paragraph as InlineLevel).inlineLevel = ({ as }) => as === 'span';

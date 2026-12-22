@@ -400,3 +400,4 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
 });
 
 ToggleGroup.displayName = 'ToggleGroup';
+(ToggleGroup as { inlineLevel?: (props: ToggleGroupProps) => boolean }).inlineLevel = ({ fullWidth }) => fullWidth !== true;

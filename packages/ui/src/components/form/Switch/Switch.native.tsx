@@ -45,6 +45,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const nativeDriver = Platform.OS !== 'web';
 
@@ -366,6 +367,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 });
 
 Switch.displayName = 'Switch';
+(Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   labelBlock: {
