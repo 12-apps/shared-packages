@@ -19,6 +19,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { PT_BR_SETTING_CARD_COPY, PT_BR_SETTING_SWITCH_COPY } from '../../../pt-BR';
 import { Popover } from '../../data-display/Popover/Popover';
 import { Table } from '../../data-display/Table/Table';
+import { Text } from '../../typography/Text/Text';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 import { Card } from '../../layout/Card/Card';
 import { Drawer } from '../../layout/Drawer/Drawer';
@@ -152,4 +153,14 @@ describe('a see-through Button on a paper written inside a gradient Card', () =>
     expect(own).not.toContain(theme.palette.primary.contrastText);
     expect(inks()).toEqual(own);
   });
+});
+
+it.each(['light', 'dark'] as const)('an uncoloured Text in a plain cell of a Table on a gradient Card writes the page\u2019s ink, %s', (mode) => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode })));
+  const cell = <Text data-testid="word">Bebidas</Text>;
+  render(<ThemeProvider theme={theme}><Card variant="gradient">{SURFACES.Table?.(cell)}</Card><p data-testid="page" style={{ color: theme.palette.text.primary }} /></ThemeProvider>);
+  const ink = (drawn: Element | null): string => window.getComputedStyle(drawn as Element).color;
+  const word = screen.getByTestId('word');
+  expect(ink(word)).toBe('inherit');
+  expect(ink(word.closest('td'))).toBe(ink(screen.getByTestId('page')));
 });

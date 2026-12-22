@@ -80,11 +80,13 @@ const stripeRowColor = (
 const TABLE_VARIANTS: Record<string, (args: VariantArgs) => CSSObject> = {
   default: ({ theme }) => ({
       backgroundColor: theme.palette.background.paper,
+      color: theme.palette.text.primary,
       [CARD_INK_VAR]: 'initial',
       '& .MuiTableHead-root': {
         backgroundColor: alpha(theme.palette.primary.main, 0.1) } }),
   striped: ({ theme, stripeColor }) => ({
       backgroundColor: theme.palette.background.paper,
+      color: theme.palette.text.primary,
       [CARD_INK_VAR]: 'initial',
       '& .MuiTableBody-root .MuiTableRow-root:nth-of-type(even)': {
         backgroundColor: stripeRowColor(theme, stripeColor) } }),
