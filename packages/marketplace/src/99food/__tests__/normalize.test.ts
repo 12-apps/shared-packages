@@ -70,7 +70,7 @@ describe("each example of the docs, whole", () => {
     });
   });
 
-  it("a 99Food delivery: paid whatever the channel, its buyer hidden", () => {
+  it("a 99Food delivery: its cash already paid, its buyer hidden", () => {
     expect(must(platformDelivery({ change_for: 5000000 }))).toMatchObject({
       buyer: { externalId: null, name: null, phone: null },
       totalCents: 1833500,
