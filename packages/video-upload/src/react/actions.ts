@@ -78,7 +78,8 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
       announceRemoved(ctl, [asset]);
     } else if (asset) {
       ctl.setView({ ...current, stage: asset.status === 'ready' ? 'ready' : 'processing', failure: null, again: null });
-      if (current.stage === 'failed') setNonce((n) => n + 1);
+      // a follow that gave up (a failure, or a conversion that took long) is started again
+      if (current.stage === 'failed' || current.failure?.kind === 'conversion_slow') setNonce((n) => n + 1);
     } else {
       halt(ctl);
       ctl.file.current = null;

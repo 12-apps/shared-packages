@@ -55,7 +55,9 @@ function stop(f: Follow, kind: WebFailureKind, again: View['again']): void {
   if (!live(f)) return;
   f.stopped = true;
   const failure = failureOf(kind, f.ctl.binding.current.messages);
-  onKey(f, (v) => ({ ...v, stage: 'failed', failure, again: failure.retryable ? again : null }));
+  // nothing failed when the follow gave up on a slow conversion: the video is still converting
+  const stage = kind === 'conversion_slow' ? 'processing' : 'failed';
+  onKey(f, (v) => ({ ...v, stage, failure, again: failure.retryable ? again : null }));
 }
 
 function later(f: Follow): void {

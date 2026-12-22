@@ -225,6 +225,7 @@ describe('round 2', () => {
       const h = mount(net, { subject: 'p1', asset: proc() });
       await settle();
       await tick(16 * 60_000);
+      expect(h.result.current.phase).toBe('converting');
       expect(h.result.current.failure).toMatchObject({ kind: 'conversion_slow', retryable: true, message: messages.conversion_slow });
       expect(messages.conversion_slow).not.toBe(messages.unavailable);
       const calls = net.calls.length;
