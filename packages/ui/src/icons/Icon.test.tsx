@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DeliveryDiningOutlined from '@mui/icons-material/DeliveryDiningOutlined';
 import PointOfSaleOutlined from '@mui/icons-material/PointOfSaleOutlined';
@@ -6,11 +7,16 @@ import ScaleOutlined from '@mui/icons-material/ScaleOutlined';
 import SoupKitchenOutlined from '@mui/icons-material/SoupKitchenOutlined';
 import TvOutlined from '@mui/icons-material/TvOutlined';
 import { render, screen } from '@testing-library/react';
+import { createRequire } from 'node:module';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import LockOpenOutlined from './glyphs/LockOpenOutlined';
+import LOOKUP_NAMES from './glyphs.json';
 import { Icon } from './Icon';
-import { ICON_PATHS } from './paths.generated';
+import type { IconGlyph } from './Icon.types';
+import IMPORTABLE_NAMES from './importable-glyphs.json';
+import { ICON_NAMES, ICON_PATHS } from './paths.generated';
 
 /**
  * Every shape a rendered MUI icon draws, in order, as path data: a `<path>`'s
@@ -106,5 +112,62 @@ describe('Icon (web)', () => {
     expect(screen.getByTestId('deco')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByTestId('named').querySelector('title')).toHaveTextContent('Atenção');
     expect(screen.getByTestId('named')).not.toHaveAttribute('aria-hidden');
+  });
+});
+
+/** Every generated glyph module, as a consumer's import would read it. */
+const GLYPHS = Object.entries(import.meta.glob<IconGlyph>('./glyphs/*.ts', { eager: true, import: 'default' })).map(
+  ([file, glyph]) => ({ file, glyph }),
+);
+const GLYPH_FILES = GLYPHS.map(({ file }) => file);
+
+describe('Icon glyph={…} (web)', () => {
+  it('has a module for every listed glyph, named after it, and no other', () => {
+    expect(IMPORTABLE_NAMES).toHaveLength(236);
+    expect(GLYPH_FILES).toHaveLength(LOOKUP_NAMES.length + IMPORTABLE_NAMES.length);
+    expect(new Set(GLYPH_FILES)).toEqual(
+      new Set([...LOOKUP_NAMES, ...IMPORTABLE_NAMES].map((name) => `./glyphs/${name}.ts`)),
+    );
+    for (const { file, glyph } of GLYPHS) expect(file).toBe(`./glyphs/${glyph.name}.ts`);
+  });
+
+  // `ICON_PATHS` reaches every page that draws any Icon: a new glyph goes in importable-glyphs.json.
+  it('keeps the by-name table at its 86 glyphs', () => {
+    expect(ICON_NAMES).toHaveLength(86);
+    expect(ICON_NAMES.filter((name) => IMPORTABLE_NAMES.includes(name))).toEqual([]);
+  });
+
+  it.each(GLYPHS.map(({ glyph }) => [glyph.name, glyph] as const))('draws %s as the @mui/icons-material icon does', (name, glyph) => {
+    const load = createRequire(`${process.cwd()}/package.json`);
+    const MuiIcon = (load(`@mui/icons-material/${name}`) as { default: React.ElementType }).default;
+    render(
+      <>
+        <Icon glyph={glyph} testID="ours" />
+        <MuiIcon data-testid="mui" />
+      </>,
+    );
+    expect(shapes(screen.getByTestId('ours'))).toEqual(shapes(screen.getByTestId('mui')));
+  });
+
+  it('is the same element as the by-name spelling: size, colour, label and test id', () => {
+    const { container: byGlyph } = render(<Icon glyph={{ name: 'Close', paths: ICON_PATHS.Close }} size="lg" color="danger" label="Fechar" />);
+    const { container: byName } = render(<Icon name="Close" size="lg" color="danger" label="Fechar" />);
+    expect(byGlyph.innerHTML).toBe(byName.innerHTML);
+  });
+
+  it('sizes, fills and names an imported glyph', () => {
+    render(<Icon glyph={LockOpenOutlined} size="xs" color="danger" label="Aberto" />);
+    const svg = screen.getByTestId('icon-LockOpenOutlined');
+    expect(svg).toHaveStyle({ fontSize: '1rem', color: '#d32f2f' });
+    expect(svg.querySelector('title')).toHaveTextContent('Aberto');
+    expect(svg).toHaveAttribute('data-icon', 'LockOpenOutlined');
+  });
+
+  it('takes a name or a glyph, never both and never neither', () => {
+    // @ts-expect-error -- a second source would be ignored in silence
+    const both = <Icon name="Close" glyph={LockOpenOutlined} />;
+    // @ts-expect-error -- nothing to draw
+    const neither = <Icon size="sm" />;
+    expect([both, neither]).toHaveLength(2);
   });
 });

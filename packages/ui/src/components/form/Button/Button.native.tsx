@@ -13,6 +13,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import type { FillsRow } from '../../layout/Box/row-fill.native';
 import { resolveButtonProps } from './Button.helpers';
 import {
   BUTTON_FONT_WEIGHT,
@@ -35,6 +36,7 @@ import {
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, LABEL_MIN_CONTRAST, solidAtRest } from './Button.hover';
 import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
+import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
@@ -276,7 +278,7 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
-  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, fullWidth, style } = props;
+  const { variant, color, size, loading, icon, children, glow, pulse, active, disabled, underline, weight, minTapHeight, inline, fullWidth, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -287,8 +289,8 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
   const metrics = BUTTON_SIZES[size];
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
-  // `minTapHeight`: a floor under the size's own height, never below it (the web's `max()`).
-  const floor = minTapHeight === undefined ? null : { minHeight: Math.max(fieldHeightPx(theme.fieldHeight, size), minTapHeight) };
+  // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
+  const floors = tapFloors(theme, size, minTapHeight, inline);
   const glowing = glow && !inactive ? glowStyle(palette) : null;
 
   return {
@@ -309,7 +311,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps): ButtonLook {
       styles.base,
       { borderRadius: radius, overflow },
       sized,
-      floor,
+      ...floors,
       paint.container,
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
@@ -339,13 +341,12 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const look = buttonLook(theme, resolved);
 
-  // The shared stories pass `'data-testid'` as a plain prop; honour it here and
-  // keep all three spellings off the element (react-native-web would drop them).
+  // Honour the shared stories' plain `'data-testid'` prop; all three spellings stay off the element (react-native-web would drop them).
   const testId = resolveTestId(others, 'button');
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, fullWidth: _f, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -384,6 +385,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 });
 
 Button.displayName = 'Button';
+(Button as FillsRow).fillsRow = true;
 
 const styles = StyleSheet.create({
   base: {

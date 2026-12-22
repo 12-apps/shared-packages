@@ -15,9 +15,10 @@ import React from 'react';
 import { sxRem } from '../../../tokens/relative';
 import { useMeasuredWidth } from '../../utility/Overflow/overflow';
 import { heatMapToneColors } from './heat-map-colors';
-import { EM_DASH, useHeatMapLayout } from './heat-map-layout';
-import { heatMapGrid, heatMapTone, isAboveTone, type HeatMapFit } from './heat-map-model';
-import { HEAT_MAP_METRICS as M } from './HeatMap.metrics';
+import { useHeatMapLayout } from './heat-map-layout';
+import { EM_DASH, labelColumnWidth } from './heat-map-layout.base';
+import { heatMapGrid, type HeatMapFit } from './heat-map-model';
+import { heatMapCellTestId, isUnmeasured, readHeatMapCell } from './heat-map-reading';
 import {
   denseLabelSx,
   headerCellSx,
@@ -28,13 +29,7 @@ import {
   unmeasuredRingSx,
   valueCellSx,
 } from './HeatMap.styles';
-import type { HeatMapAxisItem, HeatMapCell, HeatMapLabels, HeatMapProps, HeatMapScale } from './HeatMap.types';
-
-/** The row-label column's width at a step. */
-function columnWidth({ transposed, dense }: HeatMapFit): number {
-  if (dense) return M.denseLabelColumn;
-  return transposed ? M.labelColumnTransposed : M.labelColumn;
-}
+import type { HeatMapAxisItem, HeatMapCell, HeatMapLabels, HeatMapProps } from './HeatMap.types';
 
 /**
  * A column's label. At the dense step only every Nth is drawn; the others are
@@ -71,67 +66,25 @@ function HeaderRow({
 interface ValueCellProps {
   fit: HeatMapFit;
   cell: HeatMapCell | undefined;
-  scale: HeatMapScale;
-  labels: HeatMapLabels;
-  formatValue: (value: number) => string;
-  formatValueDense: ((value: number) => string) | undefined;
+  figures: Pick<HeatMapProps, 'scale' | 'labels' | 'formatValue' | 'formatValueDense'>;
   testId: string;
 }
 
-/**
- * The words a no-figure cell reads: `empty`'s, or — for a cell whose measure
- * was never taken — `unmeasured`'s, and nothing at all rather than `empty`'s
- * when the host gave none (they would say "no sale" of an hour that sold).
- */
-function emptyReason(cell: HeatMapCell, labels: HeatMapLabels): string | undefined {
-  return cell.reason === 'unmeasured' ? labels.unmeasured : labels.empty;
-}
-
-/** Whether a cell is drawn as unmeasured: no figure, for that reason. */
-function isUnmeasured(cell: HeatMapCell): boolean {
-  return cell.value === null && cell.reason === 'unmeasured';
-}
-
-/**
- * The words a cell reads after its figure, visually hidden: the attention
- * side's, or a no-figure cell's reason.
- */
-function hiddenWords(tone: ReturnType<typeof heatMapTone>, cell: HeatMapCell, labels: HeatMapLabels): string | undefined {
-  if (isAboveTone(tone)) return labels.above;
-  return tone === 'empty' ? emptyReason(cell, labels) : undefined;
-}
-
-/** The figure drawn at the dense step: the host's shorter one, else the full text. */
-function denseText(
-  fit: HeatMapFit,
-  cell: HeatMapCell,
-  text: string,
-  formatValueDense: ((value: number) => string) | undefined,
-): string {
-  return fit.dense && cell.value !== null && formatValueDense ? formatValueDense(cell.value) : text;
-}
-
 /** One figure cell: blank, "—", or the figure on its side's tint. */
-function ValueCell({ fit, cell, scale, labels, formatValue, formatValueDense, testId }: ValueCellProps): React.JSX.Element {
+function ValueCell({ fit, cell, figures, testId }: ValueCellProps): React.JSX.Element {
   const theme = useTheme();
   const cellSx = valueCellSx(fit, fit.transposed);
   if (!cell) {
     return <Box component="td" sx={cellSx} data-testid={testId} data-tone="blank" />;
   }
-  const tone = heatMapTone(cell.value, scale);
-  const above = isAboveTone(tone);
-  const text = cell.value === null ? (labels.emptyValue ?? EM_DASH) : formatValue(cell.value);
-  const shortText = denseText(fit, cell, text, formatValueDense);
-  const words = hiddenWords(tone, cell, labels);
-  const unmeasured = isUnmeasured(cell);
+  const { tone, above, drawn, shortened, words, name, unmeasured } = readHeatMapCell(cell, fit, figures);
   // A shorter figure is the cell's only text; its full name (the host's
   // figure and the words) is the cell's `aria-label`, so no script reads the
   // figure twice and a screen reader still hears "902% acima da meta".
-  const shortened = shortText !== text;
   return (
     <Box
       component="td"
-      aria-label={shortened ? [text, words].filter(Boolean).join(' ') : undefined}
+      aria-label={shortened ? name : undefined}
       sx={{
         ...cellSx,
         ...heatMapToneColors(tone, theme),
@@ -142,7 +95,7 @@ function ValueCell({ fit, cell, scale, labels, formatValue, formatValueDense, te
       data-tone={tone}
       {...(unmeasured ? { 'data-reason': 'unmeasured' } : {})}
     >
-      {shortText}
+      {drawn}
       {words && !shortened ? (
         <Box component="span" sx={SR_ONLY_SX}>
           {` ${words}`}
@@ -230,9 +183,11 @@ export function HeatMap({
     if (ref.current) setFirstWidth(ref.current.getBoundingClientRect().width);
   }, [ref]);
   const { fit, labelEvery } = useHeatMapLayout(
-    { ref, containerPx: width || firstWidth, transpose, formatValue, formatValueDense },
-    { rows, columns, cells, labels },
+    ref,
+    width || firstWidth,
+    { rows, columns, cells, labels, formatValue, formatValueDense, transpose },
   );
+  const figures = { scale, labels, formatValue, formatValueDense };
   const { transposed, compact, dense } = fit;
   const grid = heatMapGrid(rows, columns, cells, transposed);
   return (
@@ -251,7 +206,7 @@ export function HeatMap({
           </Box>
         ) : null}
         <colgroup>
-          <Box component="col" sx={{ width: sxRem(columnWidth(fit)) }} />
+          <Box component="col" sx={{ width: sxRem(labelColumnWidth(fit)) }} />
         </colgroup>
         <thead>
           <HeaderRow fit={fit} columns={grid.columns} labelEvery={labelEvery} />
@@ -267,13 +222,8 @@ export function HeatMap({
                   key={column.key}
                   fit={fit}
                   cell={grid.cellAt(row.key, column.key)}
-                  scale={scale}
-                  labels={labels}
-                  formatValue={formatValue}
-                  formatValueDense={formatValueDense}
-                  // Named in the DATA's orientation, so a script finds the same
-                  // cell whichever way the grid is drawn.
-                  testId={`${dataTestId}-cell-${transposed ? column.key : row.key}-${transposed ? row.key : column.key}`}
+                  figures={figures}
+                  testId={heatMapCellTestId(dataTestId, transposed, row.key, column.key)}
                 />
               ))}
             </tr>

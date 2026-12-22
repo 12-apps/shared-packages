@@ -73,6 +73,20 @@ export interface ButtonBaseProps {
   disabled?: boolean;
 
   /**
+   * Fills the room across its container. Web: MUI's `fullWidth` (`width:
+   * 100%`). Native: stretched in a column. In a row it fills only as a direct
+   * child of a `Box` or `Stack` laid out as a row, where it grows from its
+   * label's width into the room nothing else holds, and two such buttons share
+   * that room. An `inline` button keeps its label's width in a row: it is not
+   * filled. So does a button where a sibling asks for the room
+   * (`flex` or `grow`) or is one the row cannot read (any component but `Box`,
+   * `Stack`, `Text`, `Button` and React Native's `View`, `Text`, `Image`,
+   * `Pressable` and `TextInput`, or a generator, `Set` or context), where it has
+   * a `width` of its own, and in a row drawn by anything else (a bare `View`).
+   */
+  fullWidth?: boolean;
+
+  /**
    * A press leaves the keyboard focus where it was. On the web the button
    * cancels its `mousedown`'s default — the step that moves focus onto it —
    * so the field the person (or a card reader typing into it) was writing in
@@ -105,6 +119,19 @@ export interface ButtonBaseProps {
    * shorter. It never lowers the size's own height.
    */
   minTapHeight?: number;
+
+  /**
+   * A text action that sits inside a line of text ("Loja 123 · Copiar
+   * endereço"): on the web it takes the sentence's own type (`font: inherit`),
+   * no padding and no minimum width, on the text's baseline. On a phone or a
+   * touch screen (a viewport under `md`, or a coarse pointer) it takes its own
+   * line instead, as wide as its label and 40px tall, so a fingertip reaches
+   * it (docs RESPONSIVE §4.2); a separator before it leaves on the same rule
+   * (`Box` `below` `{ phoneOrTouch: true, hidden: true }`). Native is always a
+   * touch screen: its own 40px line, as wide as its label. Pair it with
+   * `variant="text"` and, for a link's look, `underline`.
+   */
+  inline?: boolean;
 
   children?: React.ReactNode;
 

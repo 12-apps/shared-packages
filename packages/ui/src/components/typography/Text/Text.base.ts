@@ -7,8 +7,12 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  * `overline` is a section's title over a group of fields: the caption's size,
  * set in capitals and tracked out ({@link OVERLINE_LETTER_SPACING_EM}), semibold
  * by default and never faded, since a title is read before what it names.
+ *
+ * `figure` is the one number a tile exists for (a count, a total): 28px, bold,
+ * on a tight line, at its default size and weight; an explicit `size`,
+ * `weight` or `lineHeight` wins.
  */
-export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'code';
+export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'figure' | 'code';
 /** `extrabold` (800) and `black` (900) are for a number read from across a room: a TV's count, a kitchen screen's title. */
 export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'extrabold' | 'black';
 
