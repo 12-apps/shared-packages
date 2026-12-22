@@ -9,6 +9,7 @@
  */
 import type { JSX } from 'react';
 
+import { Box } from '@12-apps/ui/layout/Box';
 import { Heading } from '@12-apps/ui/typography/Heading';
 
 import { TenantConfigError } from '../validate';
@@ -47,9 +48,9 @@ export function createWebTenantNetwork(config: TenantNetworkWebConfig): TenantNe
   function NetworkScreen(): JSX.Element | null {
     if (!config.isEnabled()) return null;
     return (
-      <section data-testid="tenant-network">
+      <Box component="section" dataTestId="tenant-network">
         <Heading level="h1">{copy.heading}</Heading>
-      </section>
+      </Box>
     );
   }
   return { NetworkScreen };
