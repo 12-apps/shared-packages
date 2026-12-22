@@ -7,6 +7,7 @@ import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, type OutboundAction } from "
 import { statusTable, type StatusRowStep } from "./status-store";
 import type { StatusStep } from "./adapter";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS } from "./retry-wait";
 
 /**
  * The outbound sweep: nothing owed to a marketplace is lost.
@@ -48,7 +49,7 @@ import type { EngineContext } from "./ports";
  */
 
 /** Longer than the outbound job's three attempts with their backoff. */
-export const OUTBOUND_STALE_MS = 10 * 60_000;
+export const OUTBOUND_STALE_MS = SWEPT_JOBS.outbound.sweepAgeMs;
 
 /** Past this, a marketplace has settled the order without us. */
 export const OUTBOUND_GIVE_UP_MS = 24 * 60 * 60_000;
