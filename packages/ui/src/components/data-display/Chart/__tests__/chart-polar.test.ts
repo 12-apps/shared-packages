@@ -172,15 +172,19 @@ describe('a press on a pie', () => {
 });
 
 describe('a radar beside what recharts painted', () => {
+  // There the web writes its last value over the name to the right; here that value is left out.
+  const OVER_A_NAME: Record<string, string> = { 'radar: a null': '4', 'radar: 320 long': '60' };
+
   // The web's circle is 3 px there; a row with no name puts its value on another spoke, and two rows of one name share theirs.
-  it.each(of('radar', ['radar: low', 'radar: null name', 'radar: a name twice', 'radar: no rows']))('%s', (_, painted) => {
+  it.each(of('radar', ['radar: low', 'radar: null name', 'radar: a name twice', 'radar: no rows']))('%s', (name, painted) => {
     const layout = radarOf(painted);
+    const ticks = painted.ticks.filter(([, text]) => text !== OVER_A_NAME[name]);
     expectClose(numbers(layout.rings), painted.rings.flat(), 'rings');
     expectClose(numbers(layout.spokes), painted.spokes.flat(), 'spokes');
     expect(layout.names.map(({ text, side }) => [side, text])).toEqual(painted.names.map(([, , side, text]) => [side, text]));
     expectClose(layout.names.flatMap(({ x, y }) => [x, y]), painted.names.flatMap(([x, middle]) => [x, middle]), 'names', 0.8);
-    expect(layout.ticks.map(({ text }) => text)).toEqual(painted.ticks.map(([, text]) => text));
-    expectClose(layout.ticks.map(({ x }) => x), painted.ticks.map(([x]) => x), 'ticks');
+    expect(layout.ticks.map(({ text }) => text)).toEqual(ticks.map(([, text]) => text));
+    expectClose(layout.ticks.map(({ x }) => x), ticks.map(([x]) => x), 'ticks');
     // recharts closes a shape by drawing its first point again.
     expectClose(layout.shapes.flatMap(({ d }) => [...numbers(d), ...numbers(d).slice(0, 2)]), painted.shapes.flat(), 'shapes');
   });
@@ -224,6 +228,15 @@ describe('a radar inside its box', () => {
     expect(at(400)).toEqual(['0', '2500', '5000', '7500', '10000']);
     expect(at(220)).toEqual(['0', '5000', '10000']);
     expect(at(150)).toEqual(['0', '10000']);
+  });
+
+  it.each([
+    [30, ['0', '2500', '5000', '7500', '10000']],
+    [60, ['0', '2500', '5000', '7500']],
+  ])('values %i px long: leaves out the one that would run over a name', (length, texts) => {
+    const layout = radarOf({ ...named('radar'), height: 320 }, { measure: (text) => (Number.isNaN(Number(text)) ? 50 : length) });
+    expect(layout.ticks.map(({ text }) => text)).toEqual(texts);
+    expect(layout.ticks.map((tick) => tick.length)).toEqual(texts.map(() => length));
   });
 });
 

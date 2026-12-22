@@ -230,10 +230,17 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
 
     it('names its spokes, and turns the values of its axis in the axis’ format', async () => {
       await draw({ type: 'radar', series: series(), axisValueFormatter: (value) => `${value / 1000} mil` });
-      expect(plot().textContent).toBe('JanFevMarAbr0 mil2.5 mil5 mil7.5 mil10 mil');
+      expect(plot().textContent).toBe('JanFevMarAbr0 mil2.5 mil5 mil7.5 mil');
       expect(getComputedStyle(label('5 mil')).transform).toBe('rotate(90deg)');
       expect(px(label('Fev').style.left)).toBeGreaterThan(MIDDLE);
       expect(px(label('Abr').style.left) + px(label('Abr').style.width)).toBeLessThan(MIDDLE);
+    });
+
+    it('gives each value its own length, all hung from the axis', async () => {
+      await draw({ type: 'radar', axisValueFormatter: (value) => `${value} un` });
+      const [short, long] = [label('0 un').style, label('7500 un').style];
+      expect(px(long.width)).toBeGreaterThan(px(short.width));
+      expect(px(long.top) - px(long.width) / 2).toBeCloseTo(px(short.top) - px(short.width) / 2, 3);
     });
 
     it('takes whole steps, and decimals only when told to', async () => {

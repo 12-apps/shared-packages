@@ -163,14 +163,20 @@ export interface RadarName extends ChartPoint {
   side: Side;
 }
 
+export interface RadarTick {
+  x: number;
+  text: string;
+  length: number;
+}
+
 export interface RadarLayout extends Circle {
   /** Each row's angle, in degrees; `null` for a row with no name, which is not drawn. */
   angles: Array<number | null>;
   rings: string;
   spokes: string;
   names: RadarName[];
-  /** The value axis, drawn to the right of the centre. */
-  ticks: Array<{ x: number; text: string }>;
+  /** The value axis, drawn to the right of the centre: each text runs down from its place `x`, `length` px long. */
+  ticks: RadarTick[];
   shapes: Array<{ index: number; d: string; points: Array<ChartPoint | null> }>;
 }
 
@@ -214,6 +220,14 @@ function radarCircle(input: RadarInput, names: ReadonlyArray<string | null>, ang
   return { cx: width / 2, cy: Math.min(height / 2, floor - beyond - radius), radius };
 }
 
+/** Whether a value, running down from the axis, would be written over a name. */
+function touches(tick: RadarTick, axis: number, name: RadarName & { width: number }, em: number): boolean {
+  const left = { start: name.x, middle: name.x - name.width / 2, end: name.x - name.width }[name.side];
+  const middle = tick.x + RADAR.aboveEm * em;
+  const across = middle + em / 2 > left && middle - em / 2 < left + name.width;
+  return across && axis + tick.length > name.y - em / 2 && axis < name.y + em / 2;
+}
+
 /** Everything of a radar; `null` when there is no named value, or no room to draw one. */
 export function radarLayout(input: RadarInput): RadarLayout | null {
   const names = rowNames(input);
@@ -222,7 +236,10 @@ export function radarLayout(input: RadarInput): RadarLayout | null {
   const reached = values.flat().filter((value) => value !== null);
   const domain = valueDomain(reached, RADAR.valueTicks, input.allowDecimals);
   // Every text is measured even where nothing is drawn, so the count of measures does not depend on the room.
-  const ticks = (domain?.ticks ?? []).map((value) => ({ value, text: input.formatValue(value) }));
+  const ticks = (domain?.ticks ?? []).map((value) => {
+    const text = input.formatValue(value);
+    return { value, text, length: input.measure(text) };
+  });
   const circle = radarCircle(input, names, angles);
   if (!domain || !circle || angles.every((degrees) => degrees === null)) return null;
 
@@ -233,18 +250,23 @@ export function radarLayout(input: RadarInput): RadarLayout | null {
   const centre = place({ x: circle.cx, y: circle.cy });
   // The values are written across the axis, so a small circle has room for every second one, or for both ends.
   const every = [1, 2].find((step) => (step * circle.radius) / (ticks.length - 1) >= input.em) ?? ticks.length - 1;
+  const written = angles.flatMap((degrees, row) => {
+    if (degrees === null) return [];
+    const { x, y } = around(circle, circle.radius + RADAR.nameGap, degrees);
+    const text = names[row] ?? '';
+    return [{ row, x, y: y + nameDrop(degrees, input.em), text, side: sideOf(x - circle.cx), width: input.measure(text) }];
+  });
 
   return {
     ...circle,
     angles,
     rings: ticks.map(({ value }) => closed(drawn(spots(() => reach(value))))).join(''),
     spokes: drawn(spots(() => circle.radius)).map((end) => `M${centre}L${place(end)}`).join(''),
-    names: angles.flatMap((degrees, row) => {
-      if (degrees === null) return [];
-      const { x, y } = around(circle, circle.radius + RADAR.nameGap, degrees);
-      return [{ row, x, y: y + nameDrop(degrees, input.em), text: names[row] ?? '', side: sideOf(x - circle.cx) }];
-    }),
-    ticks: ticks.filter((_, index) => index % every === 0).map(({ value, text }) => ({ x: circle.cx + reach(value), text })),
+    names: written,
+    ticks: ticks
+      .filter((_, index) => index % every === 0)
+      .map(({ value, text, length }) => ({ x: circle.cx + reach(value), text, length }))
+      .filter((tick) => !written.some((name) => touches(tick, circle.cy, name, input.em))),
     shapes: values.map((series, index) => {
       // A row with no value stands at zero, as on the web: a shape has no gaps.
       const points = spots((row) => reach(series[row] ?? 0));

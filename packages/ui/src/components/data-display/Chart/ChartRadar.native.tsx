@@ -23,14 +23,14 @@ interface RadarLayersProps extends ChartPlotProps {
 }
 
 /** The value axis' numbers, each turned a quarter and running down from its place on the axis. */
-function RadarTicks({ layout: { ticks, cy, radius }, text: { em, line, style } }: Pick<RadarLayersProps, 'layout' | 'text'>): React.JSX.Element {
+function RadarTicks({ layout: { ticks, cy }, text: { em, line, style } }: Pick<RadarLayersProps, 'layout' | 'text'>): React.JSX.Element {
   return (
     <>
-      {ticks.map(({ x, text }) => (
+      {ticks.map(({ x, text, length }) => (
         <Text
           key={x}
           numberOfLines={1}
-          style={[styles.label, style, { left: x + RADAR.aboveEm * em - radius / 2, top: cy + radius / 2 - line / 2, width: radius }, styles.turned]}
+          style={[styles.label, style, { left: x + RADAR.aboveEm * em - length / 2, top: cy + length / 2 - line / 2, width: length }, styles.turned]}
         >
           {text}
         </Text>
