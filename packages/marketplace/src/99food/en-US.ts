@@ -25,8 +25,8 @@ export const NINETY_NINE_FOOD_ADAPTER_COPY_EN_US = {
   },
   refusalWithoutReason: "Refuse without giving a reason",
   refundReasonLabels: {
-    430001: "Agreed with the customer: a new delivery",
-    430002: "Agreed with the customer: another item instead",
+    430001: "Agreed: a new delivery",
+    430002: "Agreed: another item instead",
     430003: "The courier already has the order",
     430004: "The courier made a delivery mistake",
     430005: "The customer is mistaken",

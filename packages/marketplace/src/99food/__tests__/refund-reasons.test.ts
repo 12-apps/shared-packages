@@ -26,10 +26,15 @@ describe("the reasons of a refund request", () => {
     for (const reason of request?.rejectReasons ?? []) expect(reason.description.trim()).not.toBe("");
   });
 
+  // A host's closed field holds about 289 px at 390 wide: 36 characters of its 16 px font.
+  it.each(packs)("the %s labels are short enough to be read whole in a field once picked", (_name, copy) => {
+    expect(Object.values(copy.refundReasonLabels).filter((label) => label.length > 36)).toEqual([]);
+  });
+
   it("a host reads the code and the words, never 99Food's own text beside them", async () => {
     const { h, orderId } = await refundRequested();
     const [first] = (await refundOf(h, orderId)).rejectReasons;
-    expect(first).toEqual({ code: "430001", description: "Combinado com o cliente: nova entrega" });
+    expect(first).toEqual({ code: "430001", description: "Combinado: nova entrega" });
   });
 
   it("a known id that comes with another text is shown as sent, and goes back so", async () => {

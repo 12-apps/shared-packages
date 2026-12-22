@@ -29,8 +29,8 @@ export const NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR = {
   },
   refusalWithoutReason: "Recusar sem informar o motivo",
   refundReasonLabels: {
-    430001: "Combinado com o cliente: nova entrega",
-    430002: "Combinado com o cliente: troca por outro item",
+    430001: "Combinado: nova entrega",
+    430002: "Combinado: troca por outro item",
     430003: "O pedido já está com o motoboy",
     430004: "Erro do motoboy na entrega",
     430005: "O cliente se enganou",
