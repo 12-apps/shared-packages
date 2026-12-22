@@ -9,6 +9,7 @@
 import type { ComponentType, ReactNode } from 'react';
 
 import type { MarketplaceWebCopy } from './copy';
+import type { MarketplaceOrderCopy } from './order-copy';
 
 /** One marketplace the screens list: its provider id (`IFOOD`) and the name a person reads (`iFood`). */
 export interface MarketplaceWebProvider {
@@ -71,6 +72,34 @@ export interface MarketplaceFrameProps {
   children: ReactNode;
 }
 
+/** The test id of each part of the order block, so a host's own tests keep the ids they already read. */
+export interface MarketplaceOrderTestIds {
+  /** The alert: the marketplace never took the acceptance. */
+  notice: string;
+  /** The button that opens the marketplace, in the notice and in the step. */
+  open: string;
+  /** The cancel dialog's reason field. */
+  reason: string;
+  /** The box around the fact rows. */
+  facts: string;
+  note: string;
+  cutlery: string;
+  locator: string;
+  handoverCode: string;
+  pickupCode: string;
+}
+
+/** What the order block needs of the host beyond `useCopy`. */
+export interface MarketplaceOrderConfig {
+  /**
+   * The order's words for a plain function, which has no component to hold a
+   * hook: the bar's labels, a list row's stage, the payment line. Read on every
+   * call. A host with one language returns its pack's `order`.
+   */
+  readCopy: () => MarketplaceOrderCopy;
+  testIds: MarketplaceOrderTestIds;
+}
+
 export interface MarketplaceWebConfig {
   /** The marketplaces, one row each, in this order. */
   providers: readonly MarketplaceWebProvider[];
@@ -90,4 +119,6 @@ export interface MarketplaceWebConfig {
    * reaches its error tracking instead of ending in the toast.
    */
   reportError: (error: unknown) => void;
+  /** The order screen's half: `web.order`. */
+  order: MarketplaceOrderConfig;
 }
