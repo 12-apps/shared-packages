@@ -1,4 +1,5 @@
 import type { CancellationReason, MarketplaceAdapter } from "../core/adapter";
+import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import {
   openDeliveryConfirm,
   openDeliveryFetchOrder,
@@ -7,19 +8,21 @@ import {
 } from "../open-delivery/orders";
 import { OPEN_DELIVERY_ITEM_UNAVAILABLE } from "../open-delivery/reasons";
 import { NINETY_NINE_FOOD_REASON_CODES, type NinetyNineFoodAdapterCopy } from "./copy";
-import { NINETY_NINE_FOOD_PROVIDER, normalizeOpenDeliveryEvent, normalizeOpenDeliveryOrder, verifyOpenDeliverySignature } from "./normalize";
+import { NINETY_NINE_FOOD_PROVIDER, normalizeOpenDeliveryOrder } from "./normalize";
 import { ninetyNineFoodDialect } from "./outbound";
 import { openDeliveryAvailability } from "./pause";
+import { NINETY_NINE_FOOD_SIGNATURE_HEADER, normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "./webhook";
 
 /**
  * `@12-apps/marketplace/99food` — 99Food, as one adapter on the engine.
  *
  * 99Food's API is its own Open Platform, not Open Delivery (FUT-6196). This
  * adapter is moving onto it: `./client.ts` and `./token.ts` are its call and
- * its per-store token (FUT-7704). The webhook, the order calls, the status
- * steps and the pause are still Open Delivery v1.7.1 (`../open-delivery/`,
- * shared with Keeta), and have never been seen to work against 99Food;
- * FUT-7706 to FUT-7709 replace them.
+ * its per-store token (FUT-7704), and `./webhook.ts` its deliveries
+ * (FUT-7706). The order read, the order calls, the status steps and the pause
+ * are still Open Delivery v1.7.1 (`../open-delivery/`, shared with Keeta), and
+ * have never been seen to work against 99Food; FUT-7707 to FUT-7709 replace
+ * them.
  *
  * The engine reaches it only through the {@link MarketplaceAdapter} port, and
  * registering it is the whole cost:
@@ -37,8 +40,9 @@ import { openDeliveryAvailability } from "./pause";
  * });
  * ```
  *
- * Its webhook is the engine's one route, `POST
- * /webhooks/marketplace/:tenantSlug/NINETY_NINE_FOOD`.
+ * Its webhook is the engine's: the app's one address, `POST
+ * /webhooks/marketplace/NINETY_NINE_FOOD` (the store is `app_shop_id`), and a
+ * store's own, `POST /webhooks/marketplace/:tenantSlug/NINETY_NINE_FOOD`.
  */
 
 export { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
@@ -97,10 +101,17 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
       cancellationAnswerWindowMs: NINETY_NINE_FOOD_CANCELLATION_ANSWER_WINDOW_MS,
       // Open Delivery's readyForPickup, dispatch and delivered / pickedUp (`../open-delivery/orders.ts`).
       statusSteps: ["READY", "DISPATCHED", "HANDED_OVER"],
+      // 99Food resends a delivery until it reads this.
+      webhookAnswerStatus: 200,
+      webhookAnswerBody: { errno: 0, errmsg: "ok" },
+      // `orderConfirm`: the store accepted in 99Food's own app.
+      marketplaceConfirms: true,
     },
-    normalize: normalizeOpenDeliveryEvent,
-    readSignature: (header) => header("x-app-signature"),
-    verifySignature: verifyOpenDeliverySignature,
+    // Its ids are 64-bit integers.
+    parseDelivery: parseJsonSafeIntegers,
+    normalize: normalizeNinetyNineFoodEvent,
+    readSignature: (header) => header(NINETY_NINE_FOOD_SIGNATURE_HEADER),
+    verifySignature: verifyNinetyNineFoodSignature,
     cancellationReasons: () => reasons,
     fetchOrder: (ctx, order) => openDeliveryFetchOrder(ctx, dialect, order, fetchOptions),
     confirm: (ctx, order, input) => openDeliveryConfirm(ctx, dialect, order, input),
@@ -118,7 +129,8 @@ export {
   type NinetyNineFoodAdapterCopy,
   type NinetyNineFoodReasonCode,
 } from "./copy";
-export { normalizeOpenDeliveryEvent, normalizeOpenDeliveryOrder, verifyOpenDeliverySignature } from "./normalize";
+export { normalizeOpenDeliveryOrder } from "./normalize";
+export { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "./webhook";
 export {
   NINETY_NINE_FOOD_API_URL,
   ninetyNineFoodCall,
