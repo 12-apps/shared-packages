@@ -260,9 +260,22 @@ export interface RbacDbClient {
  * The full seam: delegates plus interactive transactions. Prisma's own
  * `$transaction(fn)` satisfies this structurally — its transaction client
  * carries the same delegates.
+ *
+ * `options` is passed only when a write asks for something other than the
+ * database's default, which today is a host's own `roleGrantCheck`. A binding
+ * written by hand must forward it: one that takes `fn` alone still type-checks
+ * and runs that check at the default level.
  */
 export interface RbacDb extends RbacDbClient {
-  $transaction<T>(fn: (tx: RbacDbClient) => Promise<T>): Promise<T>;
+  $transaction<T>(
+    fn: (tx: RbacDbClient) => Promise<T>,
+    options?: RbacTransactionOptions,
+  ): Promise<T>;
+}
+
+/** The slice of Prisma's interactive-transaction options the package names. */
+export interface RbacTransactionOptions {
+  isolationLevel?: 'ReadCommitted' | 'RepeatableRead' | 'Serializable';
 }
 
 /** Deferred so hosts with an async client bootstrap can pass it directly. */

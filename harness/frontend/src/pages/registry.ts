@@ -6,6 +6,7 @@ import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
 import { McpAiConnectPage } from './mcp-ai-connect';
+import { MediaPlayerPage } from './media-player';
 import { AUTH_PAGES, AUTH_SETTINGS_PAGE } from './auth-pages';
 import { EmailPreviewsPage } from './email-previews';
 import { EntitlementsPlanPage } from './entitlements-plan';
@@ -170,6 +171,15 @@ export const PAGES: readonly HarnessPage[] = [
   },
   // @12-apps/ui's QR camera (FUT-6993), from the web build; the native harness
   // renders the same component from the native build, over expo-camera.
+  // @12-apps/media-player: a looping muted video over a blurred poster, with
+  // failure signals, in a slot the host sizes. A leaf library: no server surface.
+  {
+    slug: 'media-player',
+    title: 'Media player',
+    pkg: '@12-apps/media-player',
+    group: 'storefront',
+    Component: MediaPlayerPage,
+  },
   {
     slug: 'ui-qr-camera',
     title: 'QR camera',
