@@ -7,23 +7,23 @@ import { AccessibilityInfo } from 'react-native';
  * `prefers-reduced-motion`, as React Native answers it: a promise for the
  * setting now and an event for each later change. Until the promise settles the
  * answer is `true`: something drawn in the first frame stands still rather than
- * moving for a person who asked it not to. A change that comes before that first
- * answer is the newer of the two, so it stays. A platform that refuses to answer
+ * moving for a person who asked it not to. A platform that refuses to answer
  * leaves `true`, until a change says otherwise.
  */
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = React.useState(true);
 
   React.useEffect(() => {
-    let waiting = true;
+    // The first answer is older than any change heard before it, so a change ends the wait for it.
+    let awaited = true;
     void AccessibilityInfo.isReduceMotionEnabled().then(
       (enabled) => {
-        if (waiting) setReduced(enabled);
+        if (awaited) setReduced(enabled);
       },
       () => undefined,
     );
     const follow = (enabled: boolean): void => {
-      waiting = false;
+      awaited = false;
       setReduced(enabled);
     };
     // `undefined` under react-native-web where the browser has no `matchMedia`.
@@ -31,7 +31,7 @@ export function useReducedMotion(): boolean {
       | { remove: () => void }
       | undefined;
     return () => {
-      waiting = false;
+      awaited = false;
       subscription?.remove();
     };
   }, []);
