@@ -58,7 +58,7 @@ The lint rule in `eslint.config.js` and the esbuild plugin in
 | native Storybook | `pnpm storybook:native` / `pnpm test:native:ci` | the shared `*.stories.tsx` and `*.test.stories.tsx` rendered through react-native-web, `play` functions included |
 | real Metro | `harness/native` | the PUBLISHED tarball bundled by Expo for web and android, driven by Playwright |
 | type checks | `pnpm check-types` | three programs: the web (`tsconfig.json`, DOM lib), the native renderer (`tsconfig.native.json`, **no** DOM lib — a native file that touches `document` is a type error) and the native tests (`tsconfig.native.test.json`, DOM lib again, because they query a jsdom) |
-| ledger | `pnpm native:check` | every native entry is sorted, listed in `entries.json` and backed by a native file that ships no web renderer; the generated icon paths match the installed icons |
+| ledger | `pnpm native:check` | every public native file has its entry; every native entry is sorted, listed in `entries.json` and backed by a native file that ships no web renderer; the generated icon paths match the installed icons |
 
 react-native-web is a faithful renderer for structure, roles, test ids and
 style resolution; it is not a device. Yoga layout on a real platform, gestures

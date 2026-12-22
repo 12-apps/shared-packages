@@ -19,12 +19,18 @@ const SCRIPTS = `${process.cwd()}/scripts`;
 
 const BUTTON = 'src/form/Button/index.native.ts';
 const BOX = 'src/layout/Box/index.native.ts';
+/** The web sources of the fixture's subpaths; `layout/Grid` is not ported. */
+const WEB = {
+  'form/Button': 'src/form/Button/index.ts',
+  'layout/Box': 'src/layout/Box/index.ts',
+  'layout/Grid': 'src/layout/Grid/index.ts',
+};
 
 /** A package with two ported subpaths that breaks no rule. */
 function fixture(files: Record<string, string> = {}) {
   const root = mkdtempSync(join(tmpdir(), 'native-parity-'));
   const all: Record<string, string> = {
-    'entries.json': JSON.stringify({ 'form/Button': 'x', 'layout/Box': 'x', 'layout/Grid': 'x' }),
+    'entries.json': JSON.stringify(WEB),
     'entries.native.json': JSON.stringify({ 'form/Button': BUTTON, 'layout/Box': BOX }),
     [BUTTON]: "export { Button } from './Button.native';\nexport { SIZE } from './Button.metrics';\n",
     'src/form/Button/Button.stories.tsx':
@@ -136,6 +142,54 @@ describe('native-parity: the rules --check keeps', () => {
 
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('"form/Button" comes after "layout/Box". Run "pnpm exports:sync"');
+  });
+});
+
+describe('native-parity: every public native file has its line', () => {
+  // One row per shape an entry takes: the public subpath, its web source and
+  // the native file that answers for it.
+  it.each([
+    ['form/Menu', 'src/form/Menu/index.ts', 'src/form/Menu/index.native.ts'],
+    ['form/Select/menu', 'src/form/Select/menu.ts', 'src/form/Select/menu.native.ts'],
+    ['tokens', 'src/tokens/scales.ts', 'src/tokens/index.native.ts'],
+    ['index', 'src/index.ts', 'src/index.native.ts'],
+    ['charts', 'src/charts/index.ts', 'src/charts/index.native.ts'],
+  ])('fails when %s has no line, before and after exports:sync, and passes with it', (subpath, web, native) => {
+    const listed = { 'form/Button': BUTTON, 'layout/Box': BOX };
+    const root = fixture({
+      'entries.json': JSON.stringify({ ...WEB, [subpath]: web }),
+      'package.json': '{}',
+      'src/icons/glyphs/Close.ts': '',
+      [native]: '',
+    });
+    const message =
+      `${subpath}: ${native} exists but entries.native.json has no line for it. ` +
+      `Add "${subpath}": "${native}" there and run "pnpm exports:sync".`;
+
+    const dropped = check(root);
+    expect(dropped.status).toBe(1);
+    expect(dropped.stderr).toContain(message);
+
+    expect(run(root, 'sync-exports.mjs').status).toBe(0);
+    expect(check(root).stderr).toContain(message);
+
+    writeFileSync(join(root, 'entries.native.json'), JSON.stringify({ ...listed, [subpath]: native }));
+    expect(run(root, 'sync-exports.mjs').status).toBe(0);
+    expect(check(root)).toMatchObject({ status: 0, stderr: '' });
+  });
+
+  it('passes with a native helper that is no public subpath', () => {
+    const root = fixture({
+      // A `.native` twin of a private module, and a private folder's barrel.
+      'src/layout/Box/Box.native.tsx': '',
+      'src/layout/Box/use-box.native.ts': '',
+      'src/layout/Box/parts/index.native.ts': '',
+      // Beside a public source that is not the folder's subpath.
+      'src/mui/index.native.ts': '',
+      'entries.json': JSON.stringify({ ...WEB, 'mui/Box': 'src/mui/Box.ts' }),
+    });
+
+    expect(check(root)).toMatchObject({ status: 0, stderr: '' });
   });
 });
 

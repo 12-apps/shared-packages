@@ -4,7 +4,9 @@
 // `--check` fails CI on a broken rule, and the list is read from the sources
 // each time, so it cannot drift.
 //
-// The rules, per subpath in `entries.native.json`:
+// The rules:
+//   - a public subpath whose native file exists has a line in
+//     `entries.native.json`, or the port would not ship;
 //   - the subpath is also in `entries.json`, and the native entry file exists;
 //   - no `index.native.ts` re-exports values from a module that has a `.native`
 //     twin (a barrel that re-exports the web file would ship MUI to Metro);
@@ -42,6 +44,21 @@ if (misplaced > 0) {
   problems.push(
     `entries.native.json is not sorted: "${keys[misplaced]}" comes after "${keys[misplaced - 1]}". Run "pnpm exports:sync" and commit the result.`,
   );
+}
+
+// Read from `entries.json`, so a helper `.native` file is not asked for. The
+// native file sits beside the web one under the same name; a folder's own
+// subpath may also answer from its `index.native.ts` (`tokens` has `scales.ts`).
+for (const [subpath, source] of Object.entries(entries)) {
+  if (subpath in nativeEntries) continue;
+  const candidates = [source.replace(/\.tsx?$/, '.native.ts')];
+  if (dirname(source) === `src/${subpath}`) candidates.push(`src/${subpath}/index.native.ts`);
+  const native = candidates.find((file) => existsSync(join(PACKAGE_ROOT, file)));
+  if (native) {
+    problems.push(
+      `${subpath}: ${native} exists but entries.native.json has no line for it. Add "${subpath}": "${native}" there and run "pnpm exports:sync".`,
+    );
+  }
 }
 
 /** Story exports in a file, and how many carry the `native-skip` tag. */
