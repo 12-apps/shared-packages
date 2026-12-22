@@ -9,7 +9,7 @@ import {
 } from "../core/types";
 import { readMoney } from "./order-money";
 import { readPayments } from "./order-payment";
-import { centsAt, codeAt, disclosed, listAt, momentAt } from "./order-read";
+import { centsAt, codeAt, disclosed, hiddenAt, listAt, momentAt } from "./order-read";
 
 /**
  * The 99Food adapter's order reader (FUT-7707): the `data` of an `orderNew`
@@ -84,17 +84,20 @@ function readLine(item: unknown): NormalizedOrderLine[] {
   ];
 }
 
-/** The buyer. A last name 99Food hides leaves the first one alone; `uid` is 0 when hidden. */
+/**
+ * The buyer. A last name 99Food hides leaves the first name alone, and no name
+ * when that is missing too: `name` could hold the hidden one. `uid` is 0 when hidden.
+ */
 function readBuyer(address: unknown): NormalizedBuyer {
-  const externalId = firstString(address, [["uid"]]);
-  const lastNameHidden = pick(address, "last_name") !== undefined && disclosed(address, "last_name") === null;
-  const phone = firstString(address, [["phone"]]);
+  const externalId = disclosed(address, "uid");
+  const fullName = hiddenAt(address, "last_name") ? null : disclosed(address, "name");
+  const phone = disclosed(address, "phone");
   const document = firstTaxId(address, [["cpf"]]);
   return {
     externalId: externalId === "0" ? null : externalId,
-    name: (lastNameHidden ? null : disclosed(address, "name")) ?? disclosed(address, "first_name"),
+    name: fullName ?? disclosed(address, "first_name"),
     // `317***5359` reaches nobody.
-    phone: phone === null || phone.includes("*") ? firstString(address, [["virtual_phone_number"]]) : phone,
+    phone: phone === null || phone.includes("*") ? disclosed(address, "virtual_phone_number") : phone,
     ...(document === null ? {} : { document }),
   };
 }
@@ -127,6 +130,26 @@ function readHandover(order: unknown): Handover {
   return { orderType: mode === 0 ? "DELIVERY" : null, deliveredBy: null };
 }
 
+type Codes = Pick<NormalizedMarketplaceOrder, "locator" | "handoverCode">;
+
+/**
+ * The codes of a delivery's hand-over. The locator is what the store's own
+ * courier types at the door, so an order nobody of the store's carries has
+ * none. `handover_code` is for 99Food's courier, and the docs say not to show it.
+ */
+function readCodes(order: unknown, { orderType, deliveredBy }: Handover): Codes {
+  if (orderType === "TAKEOUT") return { locator: null, handoverCode: null };
+  if (deliveredBy !== "MARKETPLACE") return { locator: disclosed(pick(order, "receive_address"), "locator"), handoverCode: null };
+  const code = disclosed(order, "handover_code");
+  return { locator: null, handoverCode: code === null ? null : { code, display: false } };
+}
+
+/** `need_cutlery`: only a stated yes or no is an answer. */
+function readCutlery(order: unknown): boolean | null {
+  const stated = pick(order, "need_cutlery");
+  return typeof stated === "boolean" ? stated : null;
+}
+
 /** The order in `data`. Null when it names no order id or has no item: there is nothing to ingest. */
 export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineFoodOrderOptions): NormalizedMarketplaceOrder | null {
   const order = pick(data, "order_info");
@@ -154,6 +177,8 @@ export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineF
     deliveryDueAt: momentAt(order, "expected_arrived_eta"),
     placedAt: momentAt(order, "create_time") ?? new Date(),
     ...handover,
+    ...readCodes(order, handover),
+    needCutlery: readCutlery(order),
     deliveryAddress: takeout ? null : readAddress(address, options.missingStreetNumber),
     ...(payments === undefined ? {} : { payments }),
   };

@@ -52,6 +52,9 @@ describe("each example of the docs, whole", () => {
       placedAt: new Date("2023-08-07T02:49:46.000Z"),
       orderType: "DELIVERY",
       deliveredBy: "MERCHANT",
+      needCutlery: null,
+      locator: "00000003",
+      handoverCode: null,
       deliveryAddress: {
         street: "Rua do Exemplo",
         number: "100",
@@ -417,6 +420,9 @@ describe("a body that is not what the docs say", () => {
       placedAt: expect.any(Date),
       orderType: null,
       deliveredBy: null,
+      needCutlery: null,
+      locator: null,
+      handoverCode: null,
       deliveryAddress: null,
     });
   });

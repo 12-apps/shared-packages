@@ -431,7 +431,10 @@ order has been seen yet: the tests read the examples of 99Food's docs.
 | `payments` | `pay_channel`, never `pay_type`. Cash (153) and the card machine (154, 262-264) are paid at the door on a store delivery or a pickup. How much is pending: "What is collected at the door", below. **A delivery by 99Food is always already paid**, with no change, whatever the channel, a missing one included. On any other order **an unknown channel reads as not paid**. An unknown one is always reported to the adapter's optional `logger` |
 | `orderType`, `deliveredBy` | `fulfillment_mode` 1 or `delivery_type` 0: `TAKEOUT`; `delivery_type` 1: `MARKETPLACE`; 2: `MERCHANT` |
 | `deliveryAddress` | its parts, never `poi_display_name`; null on a pickup or with no street |
-| `buyer` | what 99Food hides ("privacy protection") reads as null; a masked phone gives way to `virtual_phone_number` |
+| `buyer` | what 99Food hides reads as null: a value holding "privacy protection", in any case and spacing. A hidden `last_name` leaves `first_name` alone, and no name when that is missing too. A masked phone gives way to `virtual_phone_number` |
+| `needCutlery` | `need_cutlery`, true or false; null when unstated |
+| `locator` | `receive_address.locator`, for the store's own courier; null when not sent (99Food sends it only to the apps on its list), on a pickup and on a delivery by 99Food |
+| `handoverCode` | `handover_code` of a delivery by 99Food, always with `display: false`: 99Food asks that no screen shows it; null on any other order |
 
 **What is collected at the door.** On every channel paid at the door, an unknown
 one included, the pending amount is `customer_need_paying_money` when it is
@@ -443,7 +446,7 @@ crosses the delivery kinds, the channels and both amounts.
 
 What the store is paid (`logistics_cost`, `shop_paid_money`, `real_price`)
 is not on the order. Not carried, for want of a field: the order's own
-`remark`, `locator`, and the handover codes.
+`remark`, and the customer's codes (`pickup_code`, `takeaway_code`).
 
 The fetch settles an order 99Food does not know (`errno` 12004), one already
 cancelled, one with no items and one with another id as refused. An `orderNew`

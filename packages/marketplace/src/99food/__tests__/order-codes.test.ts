@@ -1,0 +1,131 @@
+import { describe, expect, it } from "vitest";
+
+import type { NormalizedMarketplaceOrder } from "../../core/types";
+import { ninetyNineFoodFetchOrder } from "../fetch-order";
+import { normalizeNinetyNineFoodOrder } from "../normalize";
+import { normalizeNinetyNineFoodEvent } from "../webhook";
+import { NOW, openPlatform, store, tokenAnswer } from "./open-platform";
+import { ORDER_ID, orderAnswer, pickup, platformDelivery, storeDelivery } from "./order-bodies";
+
+/**
+ * FUT-7728: the cutlery, the locator, the hand-over code and the hidden name.
+ * The bodies are the docs' examples (`./order-bodies`): no real one was recorded.
+ */
+
+const OPTIONS = { missingStreetNumber: "s/n" };
+
+function must(data: unknown): NormalizedMarketplaceOrder {
+  const order = normalizeNinetyNineFoodOrder(data, OPTIONS);
+  if (!order) throw new Error("no order");
+  return order;
+}
+
+const addressOf = (example: typeof storeDelivery) => (example().order_info as Record<string, unknown>).receive_address as Record<string, unknown>;
+
+/** An example with `fields` over its `receive_address`. */
+function withAddress(example: typeof storeDelivery, fields: Record<string, unknown>) {
+  return example({ receive_address: { ...addressOf(example), ...fields } });
+}
+
+describe("cutlery", () => {
+  it.each([true, false])("[guard] a stated %s is handed over as it is", (need_cutlery) => {
+    for (const example of [storeDelivery, platformDelivery, pickup]) expect(must(example({ need_cutlery })).needCutlery).toBe(need_cutlery);
+  });
+
+  it.each([undefined, null, "", "true", 0, 1])("[guard] %j is not an answer: null, never a no", (need_cutlery) => {
+    expect(must(storeDelivery({ need_cutlery })).needCutlery).toBeNull();
+  });
+});
+
+describe("the locator", () => {
+  it("[guard] is the store's courier's, its leading zeros kept", () => {
+    expect(must(storeDelivery()).locator).toBe("00000003");
+    expect(must(storeDelivery({ delivery_type: undefined })).locator).toBe("00000003");
+  });
+
+  it.each([undefined, null, "", "  ", "privacy protection"])("[guard] %j is no locator", (locator) => {
+    expect(must(withAddress(storeDelivery, { locator })).locator).toBeNull();
+  });
+
+  it("[guard] an order the store's courier does not carry has none, even when 99Food sends one", () => {
+    expect(must(withAddress(platformDelivery, { locator: "00000003" })).locator).toBeNull();
+    expect(must(withAddress(pickup, { locator: "00000003" })).locator).toBeNull();
+  });
+});
+
+describe("the hand-over code", () => {
+  it("[guard] of a 99Food delivery is flagged not for display, and is no code for the store to check", () => {
+    const order = must(platformDelivery({ handover_code: "0002" }));
+    expect(order.handoverCode).toEqual({ code: "0002", display: false });
+    expect(order.pickupCode).toBeUndefined();
+  });
+
+  it("[guard] is null when 99Food sends none, and on an order 99Food does not carry", () => {
+    expect(must(platformDelivery()).handoverCode).toBeNull();
+    expect(must(platformDelivery({ handover_code: "" })).handoverCode).toBeNull();
+    // The store delivery's example does carry a `handover_code`.
+    expect(must(storeDelivery()).handoverCode).toBeNull();
+    expect(must(pickup({ handover_code: "0002" })).handoverCode).toBeNull();
+  });
+});
+
+describe("the hidden name", () => {
+  const MARKS = ["privacy protection", "Privacy Protection", "PRIVACY  PROTECTION", " privacy\tprotection ", "privacy\u00a0protection", "PrivacyProtection"];
+
+  it.each(MARKS)("[guard] a last name marked %j leaves the first name alone", (last_name) => {
+    for (const name of ["Ana Teste", `Ana ${last_name}`, last_name]) {
+      expect(must(withAddress(storeDelivery, { last_name, name })).buyer.name).toBe("Ana");
+    }
+  });
+
+  it.each(MARKS)("[guard] with no first name either, marked %j, there is no name, and never the full one", (mark) => {
+    for (const first_name of [undefined, "", mark]) {
+      expect(must(withAddress(storeDelivery, { last_name: mark, first_name })).buyer.name).toBeNull();
+    }
+  });
+
+  it("[guard] a last name that is blank or missing is not a hidden one: the full name stays", () => {
+    for (const last_name of [undefined, "", "  "]) {
+      expect(must(withAddress(storeDelivery, { last_name, first_name: "", name: "Ana Teste" })).buyer.name).toBe("Ana Teste");
+    }
+  });
+
+  it.each(MARKS)("[guard] the mark %j is in no field of the order, whichever field carries it", (mark) => {
+    const address = addressOf(storeDelivery);
+    for (const text of [mark, `Rua ${mark}`]) {
+      const masked = Object.fromEntries(Object.keys(address).map((key) => [key, text]));
+      for (const example of [storeDelivery, platformDelivery, pickup]) {
+        const written = JSON.stringify(must(example({ receive_address: masked, handover_code: text })));
+        expect(written).not.toMatch(/privacy|protection/iu);
+      }
+      // One hidden part at a time, on an address that is otherwise whole.
+      for (const key of Object.keys(address)) {
+        expect(JSON.stringify(must(withAddress(storeDelivery, { [key]: text })))).not.toMatch(/privacy|protection/iu);
+      }
+    }
+  });
+});
+
+describe("the subsidy split", () => {
+  // Listed item types, and one in no page of the docs.
+  it.each([1, 2, 10, 11, 77, undefined])("[guard] is read from the amounts, whatever promo_type is: %s", (promo_type) => {
+    const discountsOf = (shop_subside_price: number) =>
+      must(storeDelivery({ price: { order_price: 5000, items_discount: 1000 }, promotions: [{ promo_type, promo_discount: 1000, shop_subside_price }] })).discounts;
+    expect(discountsOf(400)).toEqual([{ cents: 400, sponsor: "MERCHANT" }, { cents: 600, sponsor: "MARKETPLACE" }]);
+    expect(discountsOf(1000)).toEqual([{ cents: 1000, sponsor: "MERCHANT" }]);
+    expect(discountsOf(0)).toEqual([{ cents: 1000, sponsor: "MARKETPLACE" }]);
+  });
+});
+
+describe("both ways in", () => {
+  it.each([
+    ["a store delivery", storeDelivery({ need_cutlery: true }), { needCutlery: true, locator: "00000003", handoverCode: null }],
+    ["a 99Food delivery", platformDelivery({ need_cutlery: false, handover_code: "0002" }), { needCutlery: false, locator: null, handoverCode: { code: "0002", display: false } }],
+  ])("[guard] the webhook and the order detail hand over the same: %s", async (_name, data, expected) => {
+    const event = normalizeNinetyNineFoodEvent({ type: "orderNew", app_shop_id: "shop-1", data }, OPTIONS);
+    expect(event?.order).toMatchObject(expected);
+    const platform = openPlatform({ get: [tokenAnswer("t1", NOW + 3_600_000)], other: [orderAnswer(data)] });
+    const fetched = await ninetyNineFoodFetchOrder(store(platform.http).at(0), { externalOrderId: ORDER_ID }, OPTIONS);
+    expect(fetched).toMatchObject({ kind: "order", order: expected });
+  });
+});

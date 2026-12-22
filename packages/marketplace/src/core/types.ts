@@ -235,6 +235,19 @@ export interface NormalizedMarketplaceOrder {
    * the bag itself).
    */
   pickupCode?: string | null;
+  /** OPTIONAL (FUT-7728). Whether the buyer asked for cutlery. Null or absent is "did not say", never a no. */
+  needCutlery?: boolean | null;
+  /**
+   * OPTIONAL (FUT-7728). This delivery's code on the marketplace's hand-over
+   * page, typed by the store's own courier. Null or absent: none, show nothing.
+   */
+  locator?: string | null;
+  /**
+   * OPTIONAL (FUT-7728). The code the marketplace's own courier collects the
+   * order by, where the store is not asked to check it (that one is
+   * `pickupCode`). `display: false`: no screen, receipt or log shows it.
+   */
+  handoverCode?: { code: string; display: boolean } | null;
   /**
    * OPTIONAL (FUT-5803). How the buyer pays: each method, what is prepaid and
    * what is still to collect, and the change a cash buyer asks for. Absent:

@@ -879,6 +879,26 @@ host), the mapping is:
    `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
    `NormalizedOrderFee`.
 
+### 13.5 Cutlery, the locator and the hand-over code (FUT-7728)
+
+Three optional fields on the order `order.create` already receives. No table
+and no migration: the engine keeps none of them outside the raw event, so a
+host that shows one keeps it on its own order.
+
+| field | meaning | 99Food | other adapters |
+|---|---|---|---|
+| `needCutlery?: boolean \| null` | whether the buyer asked for cutlery | `need_cutlery` | absent |
+| `locator?: string \| null` | the code of this delivery on the marketplace's hand-over page, for the store's own courier | `receive_address.locator`, never on a pickup or a delivery by 99Food | absent |
+| `handoverCode?: { code, display } \| null` | the code the marketplace's courier collects the order by, where the marketplace does not ask the store to check it (that one is `pickupCode`, §10) | `handover_code` of a delivery by 99Food, `display: false` | absent |
+
+- Null and absent mean the same: the marketplace did not say. Show nothing; a
+  null `needCutlery` is not "no cutlery".
+- **`display: false`: no screen, receipt or log shows the code.**
+- `buyer.name` never holds 99Food's mark for hidden data. It is the first name
+  alone when the last is hidden, and null when the first is missing too. The
+  raw event in `marketplace_inbox_events.payload` stays as 99Food sent it: never
+  show a buyer from there.
+
 ## 14. iFood Logistics: the store's own motoboy reported to iFood (FUT-5988)
 
 When the store's own motoboy carries an iFood order (`deliveredBy: MERCHANT`),
