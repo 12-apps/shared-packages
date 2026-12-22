@@ -1,3 +1,4 @@
+import { Dialog } from '@12-apps/ui/feedback/Dialog';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
 import { Select } from '@12-apps/ui/form/Select';
@@ -16,9 +17,16 @@ const GREEK = [
 
 const MANY = Array.from({ length: 40 }, (_, index) => ({ value: `n${index + 1}`, label: `Opção ${index + 1}` }));
 
+interface FieldProps {
+  id: string;
+  options?: typeof GREEK;
+  /** The option chosen before the list is ever opened. */
+  chosen?: string;
+}
+
 /** A `Select` that says what was picked, so a spec reads the pick and not only the closing. */
-function Field({ id, options = GREEK }: { id: string; options?: typeof GREEK }): React.JSX.Element {
-  const [value, setValue] = React.useState<string | number>('');
+function Field({ id, options = GREEK, chosen = '' }: FieldProps): React.JSX.Element {
+  const [value, setValue] = React.useState<string | number>(chosen);
   return (
     <Stack gap={0.5}>
       <Select
@@ -50,8 +58,29 @@ function DialogCase(): React.JSX.Element {
         closeLabel="Fechar"
         dataTestId="list-dialog"
       >
-        <Field id="in-dialog" />
+        <Stack gap={1}>
+          <Field id="in-dialog" />
+          <Field id="usable-few" chosen="beta" />
+          <Field id="usable-many" options={MANY} chosen="n30" />
+        </Stack>
       </UsableModal>
+    </>
+  );
+}
+
+function PlainDialogCase(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)} testID="plain-dialog-open">
+        Abrir diálogo
+      </Button>
+      <Dialog open={open} onClose={() => setOpen(false)} title="Nova entrega" closeLabel="Fechar" testID="plain-dialog">
+        <Stack gap={1}>
+          <Field id="plain-few" chosen="beta" />
+          <Field id="plain-many" options={MANY} chosen="n30" />
+        </Stack>
+      </Dialog>
     </>
   );
 }
@@ -85,6 +114,7 @@ export function SelectListSections(): React.JSX.Element {
         <Field id="edge" />
       </View>
       <DialogCase />
+      <PlainDialogCase />
       <Field id="many" options={MANY} />
       <Field id="bottom" />
     </Stack>

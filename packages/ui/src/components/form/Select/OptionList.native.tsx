@@ -31,11 +31,6 @@ interface OptionListProps {
 
 const isChosen = (item: SelectItem, value: SelectValue): boolean => String(item.value) === String(value);
 
-/** The keyboard's focus only: a device's screen reader enters a `Modal` by itself. */
-function takeFocus(node: View | null): void {
-  node?.focus();
-}
-
 /** The option the focus goes to when the list opens, as in MUI's menu: the chosen one, or the first that can be. */
 function firstFocus(items: SelectItem[], value: SelectValue): number {
   const chosen = items.findIndex((item) => !item.disabled && isChosen(item, value));
@@ -67,6 +62,7 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
   const window = useWindowDimensions();
   const field = useAnchorRect(true, triggerRef);
   const [first] = React.useState(() => firstFocus(items, value));
+  const firstRef = React.useRef<View>(null);
   useNoKeyboard();
   const room = window.width - 2 * POPOVER_EDGE_GAP;
   const width = field === null ? undefined : Math.min(field.width, room);
@@ -82,6 +78,7 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
       maxWidth={window.width}
       onClose={props.onClose}
       aria-label={props.label}
+      initialFocusRef={firstRef}
       testID={props.testID}
     >
       <View
@@ -94,7 +91,7 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
             return (
               <Pressable
                 key={`${item.placeholder ? 'placeholder' : 'option'}-${item.value}`}
-                ref={index === first ? takeFocus : undefined}
+                ref={index === first ? firstRef : undefined}
                 role="option"
                 aria-selected={selected}
                 aria-disabled={item.disabled}

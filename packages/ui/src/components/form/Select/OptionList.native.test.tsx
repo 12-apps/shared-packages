@@ -7,6 +7,7 @@ import { Select } from './Select.native';
 import type { SelectProps } from './Select.types.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
+import { Dialog } from '../../feedback/Dialog/Dialog.native';
 
 /** WHERE THE NATIVE `Select`'S OPEN LIST IS, AND WHO HOLDS THE FOCUS: a `Modal` over the page, beside the field. */
 const WINDOW = { width: 390, height: 800 };
@@ -171,6 +172,16 @@ describe('the open list (native): closing it', () => {
 describe('the open list (native): the focus when it opens', () => {
   it('goes to the chosen option', async () => {
     await open({ defaultValue: 'b' });
+    await waitFor(() => expect(screen.getByTestId('s-option-b')).toHaveFocus());
+  });
+
+  it("goes to the chosen option inside a dialog, whose own focus trap was the page's until then", async () => {
+    render(
+      <Dialog open title="Nova entrega" onClose={vi.fn()}>
+        <Select dataTestId="s" options={OPTIONS} defaultValue="b" />
+      </Dialog>,
+    );
+    fireEvent.click(trigger());
     await waitFor(() => expect(screen.getByTestId('s-option-b')).toHaveFocus());
   });
 

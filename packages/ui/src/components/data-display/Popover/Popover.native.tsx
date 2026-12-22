@@ -64,6 +64,7 @@ function ModalPopover(props: PartProps): React.JSX.Element {
       open={open}
       onClose={onClose ?? noop}
       label={props['aria-label'] ?? ''}
+      initialFocusRef={props.initialFocusRef}
       dataTestId={resolveTestId(props, POPOVER_TEST_ID)}
     >
       {/* Not a `Pressable`: that always has a `tabindex`, and react-native-web's focus trap focuses even a -1. */}

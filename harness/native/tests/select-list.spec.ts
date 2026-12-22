@@ -122,6 +122,30 @@ test.describe("a Select's open list is above the page", () => {
     }
   });
 
+  for (const [dialog, ids] of [
+    ['list-dialog', ['usable-few', 'usable-many']],
+    ['plain-dialog', ['plain-few', 'plain-many']],
+  ] as const) {
+    test(`in ${dialog} the list opens on the chosen option, and Enter keeps it`, async ({ page }) => {
+      await openPage(page, 390, 844);
+      await page.getByTestId(`${dialog}-open`).click();
+      for (const id of ids) {
+        const chosen = id.endsWith('few') ? 'beta' : 'n30';
+        const option = page.getByTestId(`${id}-option-${chosen}`);
+        for (const way of ['Enter', 'Space', 'ArrowDown', 'click'] as const) {
+          const field = page.getByTestId(`${id}-select`);
+          await (way === 'click' ? field.click() : field.press(way));
+          await expectFocusOn(page, `${id}-option-${chosen}`);
+          await expect(option).toBeInViewport({ ratio: 1 });
+          await page.keyboard.press('Enter');
+          await expect(page.getByRole('listbox')).toHaveCount(0);
+          await expect(page.getByTestId(`${id}-value`), way).toHaveText(`Escolhido: ${chosen}`);
+          await expectFocusOn(page, `${id}-select`);
+        }
+      }
+    });
+  }
+
   test('the list goes with the field when the window changes size', async ({ page }) => {
     await openPage(page, 1280, 800);
     await openList(page, 'last');

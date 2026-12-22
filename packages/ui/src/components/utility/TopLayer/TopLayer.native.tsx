@@ -35,7 +35,7 @@ const noop = (): void => undefined;
  * the panels under it, which the platform draws above them. Escape (react-native-web)
  * and Android's Back close it through `onRequestClose`, and VoiceOver's
  * two-finger scrub, the only such way out on iOS, through `onAccessibilityEscape`;
- * the focus lands on `initialFocusRef` when it opens. No paper, no veil, no chrome: the caller's
+ * the focus lands on `initialFocusRef` once it is shown. No paper, no veil, no chrome: the caller's
  * children fill it, as a column.
  */
 export function TopLayer({
@@ -47,14 +47,25 @@ export function TopLayer({
   closeOnEscape = true,
   dataTestId,
 }: TopLayerProps): React.JSX.Element {
+  // Once the `Modal` is shown, not when it mounts. In react-native-web the focus
+  // trap of the `Modal` under this one still stands then, and pulls the focus
+  // back. `onShow` hands the trap over in the same render as this count, and a
+  // child's effects run before its parent's, so the last word is this one's.
+  const [timesShown, countShown] = React.useReducer((count: number) => count + 1, 0);
   React.useEffect(() => {
-    if (open) initialFocusRef?.current?.focus();
-  }, [open, initialFocusRef]);
+    if (timesShown > 0) initialFocusRef?.current?.focus();
+  }, [timesShown, initialFocusRef]);
 
   return (
     // The `Modal` is the dialog (react-native-web draws it as `role="dialog"`),
     // so it carries the name.
-    <Modal visible={open} transparent onRequestClose={closeOnEscape ? onClose : noop} aria-label={label}>
+    <Modal
+      visible={open}
+      transparent
+      onShow={countShown}
+      onRequestClose={closeOnEscape ? onClose : noop}
+      aria-label={label}
+    >
       <View
         testID={dataTestId}
         style={styles.layer}
