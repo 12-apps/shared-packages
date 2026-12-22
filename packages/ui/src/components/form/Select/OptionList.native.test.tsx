@@ -65,6 +65,24 @@ describe('the open list (native): its place', () => {
     expect(screen.getByRole('listbox')).toHaveStyle({ width: `${WINDOW.width - 2 * POPOVER_EDGE_GAP}px` });
   });
 
+  it('is as wide as a field wider than the widest popover, paper and all', async () => {
+    const wide = { width: 1280, height: 800 };
+    putField(16, 100, 1248);
+    const { laid } = await open();
+    laid.grow({ width: 1248, height: 200 });
+    laid.resizeWindow(wide);
+    await laid.settle();
+    expect(drawnAt(paper())).toMatchObject({ left: 16, right: 1264 });
+    expect(screen.getByRole('listbox')).toHaveStyle({ width: '1248px' });
+  });
+
+  it("stops a long list 96px short of the window's height", async () => {
+    const { laid } = await open();
+    expect(screen.getByRole('listbox')).toHaveStyle({ maxHeight: '704px' });
+    laid.resizeWindow({ width: 1280, height: 500 });
+    expect(screen.getByRole('listbox')).toHaveStyle({ maxHeight: '404px' });
+  });
+
   it('follows the field when the window changes size', async () => {
     const { laid } = await open();
     putField(40, 60, 500);
@@ -159,6 +177,11 @@ describe('the open list (native): the focus when it opens', () => {
   it('goes to the first option that can be chosen when none is, past the placeholder and a disabled one', async () => {
     await open({ placeholder: 'Escolha', options: [{ value: 'z', label: 'Zeta', disabled: true }, ...OPTIONS] });
     await waitFor(() => expect(screen.getByTestId('s-option-a')).toHaveFocus());
+  });
+
+  it('names the layer after a field that only has an aria-label', async () => {
+    await open({ 'aria-label': 'Ordem' });
+    expect(screen.getByRole('dialog', { name: 'Ordem' })).toContainElement(screen.getByRole('listbox'));
   });
 
   it('names the layer after the field', async () => {

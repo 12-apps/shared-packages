@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Text } from 'react-native';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -65,7 +65,7 @@ describe("the screen reader's way out (native)", () => {
     render(
       <Select dataTestId="s" options={[{ value: 'a', label: 'Alfa' }]} onClose={onClose} onChange={onChange} />,
     );
-    act(() => screen.getByTestId('s-select').click());
+    fireEvent.click(screen.getByTestId('s-select'));
     expect(screen.getByRole('listbox')).toBeTruthy();
     act(() => scrubOf('s-select-list')?.());
     expect(screen.queryAllByRole('listbox')).toHaveLength(0);
