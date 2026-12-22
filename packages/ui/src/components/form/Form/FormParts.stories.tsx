@@ -145,9 +145,9 @@ export const SideBySide: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const [pair, first, last] = ['pair', 'first', 'last'].map((id) => canvas.getByTestId(id).getBoundingClientRect());
-    await expect(first.right).toBeLessThanOrEqual(last.left);
-    await expect(last.right).toBeLessThanOrEqual(pair.right + 1);
+    const boxOf = (id: string): DOMRect => canvas.getByTestId(id).getBoundingClientRect();
+    await expect(boxOf('first').right).toBeLessThanOrEqual(boxOf('last').left);
+    await expect(boxOf('last').right).toBeLessThanOrEqual(boxOf('pair').right + 1);
   },
 };
 
