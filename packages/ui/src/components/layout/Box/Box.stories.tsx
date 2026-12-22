@@ -3,6 +3,7 @@ import React from 'react';
 
 import { Box } from './Box';
 import { Text } from '../../typography/Text/Text';
+import { Stack } from '../Stack/Stack';
 
 const meta: Meta<typeof Box> = {
   title: 'Layout/Box',
@@ -96,6 +97,33 @@ export const Radii: Story = {
       {(['sm', 'md', 'lg', 'xl', 'full'] as const).map((radius) => (
         <Box key={radius} bg="primary" radius={radius} width={56} height={56} dataTestId={`radius-${radius}`} />
       ))}
+    </Box>
+  ),
+};
+
+/** Corners a px number cannot say: a multiple of the theme radius, a percentage, and one that follows the type scale. */
+export const Corners: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="end">
+      {(['0.75x', '1.5x', '3x', '50%', 'rem(12)'] as const).map((radius) => (
+        <Box key={radius} bg="primary" radius={radius} width={48} height={40} dataTestId={`corner-${radius}`} />
+      ))}
+    </Box>
+  ),
+};
+
+/** `component`: the box as another element, with that element's own attributes. */
+export const Elements: Story = {
+  render: () => (
+    <Box component="section" gap={1}>
+      <Box component="h2" m={0}>
+        <Text weight="bold">Resumo do pedido</Text>
+      </Box>
+      <Stack component="ul" m={0} p={0} gap={1}>
+        <Box component="li" direction="row" bg="paper" bordered radius="1.5x" p={1}>
+          <Text>Item</Text>
+        </Box>
+      </Stack>
     </Box>
   ),
 };
