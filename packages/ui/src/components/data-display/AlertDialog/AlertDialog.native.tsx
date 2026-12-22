@@ -19,6 +19,7 @@ import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { CloseButton } from '../../../platform/close-button.native';
 import { focusOn } from '../../../platform/focus.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
@@ -272,6 +273,7 @@ export function AlertDialog({
 }
 
 AlertDialog.displayName = 'AlertDialog';
+(AlertDialog as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   icon: { flexShrink: 0, justifyContent: 'center' },

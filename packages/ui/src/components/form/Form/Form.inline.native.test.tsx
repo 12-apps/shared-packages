@@ -43,6 +43,7 @@ const WEB: Record<string, Row[]> = {
   AccordionDetails: line,
   AccordionSummary: line,
   Alert: line,
+  AlertDialog: nothingInPlace,
   AppFrame: line,
   'AppFrame.Column': line,
   'AppFrame.Main': line,
