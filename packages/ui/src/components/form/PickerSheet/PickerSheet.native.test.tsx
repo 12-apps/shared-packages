@@ -61,6 +61,10 @@ const items: PickerSheetProps['items'] = [
   { id: 'acai', label: 'Açaí', indent: 2 },
 ];
 
+/** `Categoria a`, `Categoria b`…: rows of one height. */
+const categories = (count: number): PickerSheetProps['items'] =>
+  [...'abcdef'].slice(0, count).map((id) => ({ id, label: `Categoria ${id}` }));
+
 const light = createUiTheme({ mode: 'light' });
 const dark = createUiTheme({ mode: 'dark' });
 
@@ -237,24 +241,30 @@ describe('PickerSheet on React Native: the search', () => {
     expect(onPick).toHaveBeenCalledExactlyOnceWith('drinks');
   });
 
-  /** What the list shows of its rows: resized by a test, before any layout event says so. */
-  let listHeight = 100;
-  const list = (): HTMLElement => screen.getByTestId('p-list');
   const heightOf = (row: string | null): number => (row === 'p-item-tall' ? 98 : 48);
   const topOf = (row: string | null): number => {
     const drawn = rows();
     return drawn.slice(0, Math.max(0, drawn.indexOf(row))).reduce((sum, above) => sum + heightOf(above) + 2, 0);
   };
-  const report = (testID: string, layout: object): void =>
-    (last('testID', testID).onLayout as ((e: unknown) => void) | undefined)?.({ nativeEvent: { layout } });
+  /** Hands an element the event its platform would, when it listens for it. */
+  const send = (testID: string, event: 'onLayout' | 'onScroll', nativeEvent: object): void =>
+    (last('testID', testID)[event] as ((e: unknown) => void) | undefined)?.({ nativeEvent });
+  const reportList = (height: number): void => send('p-list', 'onLayout', { layout: { x: 0, y: 0, width: 300, height } });
   /**
    * Rows 48 high (98 for the one named `tall`), 2 apart, placed by their order NOW, in a list 100 high
-   * that holds its own scroll. Each row and the list report their first layout; as in a browser, a row
-   * that only moves reports none.
+   * that holds its own scroll: a new list starts at its top. Each row and the list report their first
+   * layout; as in a browser, a row that only moves reports none.
    */
-  const layRows = (): void => {
+  const layRows = () => {
     vi.useFakeTimers();
-    listHeight = 100;
+    const view = { listHeight: 100, scrolls: new WeakMap<Element, number>() };
+    const scrolled = (): number => view.scrolls.get(screen.getByTestId('p-list')) ?? 0;
+    /** The list moves, and no event has said so yet. */
+    const moveQuietly = (y: number): void => void view.scrolls.set(screen.getByTestId('p-list'), y);
+    const move = (y: number): void => {
+      moveQuietly(y);
+      send('p-list', 'onScroll', { contentOffset: { y } });
+    };
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function top(this: HTMLElement) {
       return topOf(this.getAttribute('data-testid'));
     });
@@ -265,23 +275,21 @@ describe('PickerSheet on React Native: the search', () => {
       const id = this.getAttribute('data-testid');
       // The list starts 500 down the window; whatever is inside it moves with its scroll.
       return id === 'p-list'
-        ? new DOMRect(0, 500, 300, listHeight)
-        : new DOMRect(0, 500 - list().scrollTop + topOf(id), 300, heightOf(id));
+        ? new DOMRect(0, 500, 300, view.listHeight)
+        : new DOMRect(0, 500 - scrolled() + topOf(id), 300, heightOf(id));
     });
-    scrollTo.mockImplementation(({ y }: { y: number }) => scrolled(y));
-    rows().forEach((row) => report(String(row), { x: 0, y: topOf(row), width: 300, height: heightOf(row) }));
-    report('p-list', { x: 0, y: 0, width: 300, height: listHeight });
+    scrollTo.mockImplementation(({ y }: { y: number }) => move(y));
+    rows().forEach((row) => {
+      send(String(row), 'onLayout', { layout: { x: 0, y: topOf(row), width: 300, height: heightOf(row) } });
+    });
+    reportList(view.listHeight);
+    const resizeQuietly = (height: number): void => void Object.assign(view, { listHeight: height });
+    return { scrolled, move, moveQuietly, resizeQuietly };
   };
   const arrow = (key: 'ArrowUp' | 'ArrowDown'): void => {
     fireEvent.keyDown(field(), { key });
     act(() => void vi.runAllTimers());
   };
-  const scrolled = (y: number): void => {
-    list().scrollTop = y;
-    const { onScroll } = last('testID', 'p-list');
-    (onScroll as ((e: unknown) => void) | undefined)?.({ nativeEvent: { contentOffset: { y } } });
-  };
-  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: `Categoria ${id}` }));
 
   it('scrolls the list no more than the cursor needs', () => {
     show();
@@ -295,9 +303,8 @@ describe('PickerSheet on React Native: the search', () => {
   });
 
   it('follows the cursor to where a filter moved the rows, up and across the top', () => {
-    const kept = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, label: `Categoria ${id}` }));
     // The query drops the tall first row, so every kept one moves up and none changes size.
-    show({ items: [{ id: 'tall', label: 'Refeições' }, ...kept] });
+    show({ items: [{ id: 'tall', label: 'Refeições' }, ...categories(5)] });
     layRows();
     search('categoria');
     act(() => void vi.runAllTimers());
@@ -317,43 +324,43 @@ describe('PickerSheet on React Native: the search', () => {
   });
 
   it('finds the cursor in the new list after a search that matched nothing', () => {
-    show({ items: six });
-    layRows();
+    show({ items: categories(6) });
+    const list = layRows();
     arrow('ArrowUp');
     search('zzz');
     expect(screen.queryAllByTestId('p-list')).toHaveLength(0);
     search('');
-    report('p-list', { x: 0, y: 0, width: 300, height: listHeight });
-    expect(list().scrollTop).toBe(0);
+    reportList(100);
+    expect(list.scrolled()).toBe(0);
     arrow('ArrowUp');
     expect(scrollTo).toHaveBeenCalledTimes(2);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 198, animated: false });
   });
 
   it('leaves a list alone that fewer items have already pulled back to the cursor', () => {
-    const { rerender } = show({ items: six });
-    layRows();
+    const { rerender } = show({ items: categories(6) });
+    const list = layRows();
     arrow('ArrowDown');
-    scrolled(198);
-    rerender(element({ items: six.slice(0, 3) }));
+    list.move(198);
+    rerender(element({ items: categories(3) }));
     // 148 of rows in a list of 100: the platform stops at 48, and has not said so yet.
-    list().scrollTop = 48;
+    list.moveQuietly(48);
     arrow('ArrowDown');
     expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-b').id);
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('measures a list that has just given way to the keyboard', () => {
-    show({ items: six });
-    layRows();
+    show({ items: categories(6) });
+    const list = layRows();
     arrow('ArrowDown');
-    listHeight = 60;
+    list.resizeQuietly(60);
     arrow('ArrowDown');
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 38, animated: false });
   });
 
   it('drops the scroll of a row the cursor has left before it was measured', () => {
-    show({ items: six });
+    show({ items: categories(6) });
     layRows();
     fireEvent.keyDown(field(), { key: 'ArrowUp' });
     arrow('ArrowDown');

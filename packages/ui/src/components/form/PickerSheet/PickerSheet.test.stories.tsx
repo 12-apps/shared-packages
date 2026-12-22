@@ -151,7 +151,7 @@ export const CursorStaysInView: Story = {
     await userEvent.type(search(), '1');
     await waitFor(() => expect(rows()).toHaveLength(12));
     const upwards = [...rows()].reverse().map(String);
-    for (const testId of [...upwards, upwards[0]]) await arrowUpTo(testId);
+    for (const testId of [...upwards, ...upwards.slice(0, 1)]) await arrowUpTo(testId);
     // A search that matches nothing takes the list away; the next one starts at its top.
     await userEvent.type(search(), 'z');
     await waitFor(() => expect(page.queryAllByRole('listbox')).toHaveLength(0));
