@@ -325,6 +325,19 @@ describe('MultiSelectDropdown (native) menu', () => {
     }
   });
 
+  it('cancels the click the browser sends after a touch outside, so nothing under the menu is pressed', async () => {
+    render(<Held />);
+    openMenu();
+    const backdrop = screen.getByTestId('roles-backdrop');
+    const finger = { identifier: 1, target: backdrop, clientX: 5, clientY: 5, pageX: 5, pageY: 5 };
+    fireEvent.touchStart(backdrop, { touches: [finger], changedTouches: [finger] });
+    // `false` is a cancelled `touchend`: the browser then sends no mouse events and no click.
+    expect(fireEvent.touchEnd(backdrop, { touches: [], changedTouches: [finger] })).toBe(false);
+    await closed();
+    // react-native-web ignores the mouse after a touch until a `mouseup`, which jsdom will not send by itself.
+    fireEvent.mouseUp(document.body);
+  });
+
   it('closes on a press outside and on Back, saying so, and not on a press inside', async () => {
     const onOpenChange = vi.fn();
     render(<Held onOpenChange={onOpenChange} />);

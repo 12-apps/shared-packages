@@ -256,7 +256,11 @@ function Backdrop({ testID, onPress }: { testID: string | undefined; onPress: ()
       aria-hidden
       testID={testID}
       onStartShouldSetResponder={() => true}
-      onResponderRelease={onPress}
+      onResponderRelease={(event) => {
+        // On react-native-web a click follows the touch, and would press whatever the closed menu had covered.
+        event.preventDefault();
+        onPress();
+      }}
       style={StyleSheet.absoluteFill}
     />
   );
