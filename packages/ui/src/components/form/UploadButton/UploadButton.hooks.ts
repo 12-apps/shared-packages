@@ -1,8 +1,9 @@
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useId, useMemo, useState } from 'react';
 import type React from 'react';
 
 import type { UploadButtonProps, UploadButtonState } from './UploadButton.types';
 import { EN_US_UPLOAD_BUTTON_COPY } from '../../../en-US.form';
+import { useFilePicker } from '../FilePicker';
 
 /** The props {@link useUploadButton} reads — the component's own props. */
 type UploadButtonHookProps = UploadButtonProps;
@@ -228,7 +229,7 @@ interface UploadButtonKit {
   drag: DragHandlers;
   derived: DerivedUploadState;
   openPicker: () => void;
-  handleInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  handleFiles: (files: globalThis.File[]) => void;
 }
 
 /**
@@ -251,7 +252,7 @@ export function useUploadButton(props: UploadButtonHookProps): UploadButtonKit {
     copy,
   } = props;
 
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { inputRef, open: openPicker } = useFilePicker();
   const inputId = `upload-button-${useId()}`;
   // The two errors the control raises itself: the host's pack, else English.
   const fileTooLarge = copy.fileTooLarge ?? EN_US_UPLOAD_BUTTON_COPY.fileTooLarge;
@@ -276,18 +277,7 @@ export function useUploadButton(props: UploadButtonHookProps): UploadButtonKit {
     helperText,
   });
 
-  const openPicker = useCallback(() => inputRef.current?.click(), []);
-  const handleInputChange = useCallback(
-    (event: React.ChangeEvent<HTMLInputElement>) => {
-      handleFiles(Array.from(event.target.files ?? []));
-      // Let the same file be picked twice in a row — without this the input
-      // holds the old value and re-selecting it fires no change event.
-      event.target.value = '';
-    },
-    [handleFiles],
-  );
-
-  return { inputRef, inputId, state, drag, derived, openPicker, handleInputChange };
+  return { inputRef, inputId, state, drag, derived, openPicker, handleFiles };
 }
 
 /** The values the render derives from props + internal state. */

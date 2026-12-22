@@ -139,10 +139,16 @@ function ToolbarHarness({ withSelection }: { withSelection: boolean }): React.JS
 }
 
 export const Default: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   render: () => <ToolbarHarness withSelection={false} />,
 };
 
 export const WithSelection: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   render: () => <ToolbarHarness withSelection />,
 };
 
@@ -162,6 +168,9 @@ export const WithSelection: Story = {
  * line, and the document must not scroll sideways.
  */
 export const NarrowSelectionOverflow: Story = {
+  // Renders the web-only ContentToolbar, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   parameters: { layout: 'fullscreen' },
   globals: { viewport: { value: 'xxs', isRotated: false } },
   render: () => (

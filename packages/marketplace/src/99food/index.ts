@@ -1,9 +1,10 @@
 import type { CancellationReason, MarketplaceAdapter } from "../core/adapter";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import type { MarketplaceLogger } from "../core/ports";
+import { ninetyNineFoodAskForRequests, ninetyNineFoodDisputes } from "./cancel-requests";
 import { NINETY_NINE_FOOD_ITEM_UNAVAILABLE, NINETY_NINE_FOOD_REASON_CODES, type NinetyNineFoodAdapterCopy } from "./copy";
 import { ninetyNineFoodFetchOrder } from "./fetch-order";
-import { NINETY_NINE_FOOD_PROVIDER, type NinetyNineFoodOrderOptions } from "./normalize";
+import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
 import {
   ninetyNineFoodCancel,
   ninetyNineFoodConfirm,
@@ -13,7 +14,12 @@ import {
   ninetyNineFoodStatusSupported,
 } from "./orders";
 import { openDeliveryAvailability } from "./pause";
-import { NINETY_NINE_FOOD_SIGNATURE_HEADER, normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "./webhook";
+import {
+  NINETY_NINE_FOOD_SIGNATURE_HEADER,
+  normalizeNinetyNineFoodEvent,
+  verifyNinetyNineFoodSignature,
+  type NinetyNineFoodEventOptions,
+} from "./webhook";
 
 /**
  * `@12-apps/marketplace/99food` — 99Food, as one adapter on the engine.
@@ -21,8 +27,10 @@ import { NINETY_NINE_FOOD_SIGNATURE_HEADER, normalizeNinetyNineFoodEvent, verify
  * 99Food's API is its own Open Platform, not Open Delivery (FUT-6196). This
  * adapter is moving onto it: `./client.ts` and `./token.ts` are its call and
  * its per-store token (FUT-7704), `./webhook.ts` its deliveries (FUT-7706),
- * `./normalize.ts` and `./fetch-order.ts` its orders (FUT-7707), and
- * `./orders.ts` what the store answers (FUT-7708). The pause alone is still
+ * `./normalize.ts` and `./fetch-order.ts` its orders (FUT-7707),
+ * `./orders.ts` what the store answers (FUT-7708), `./cancel-requests.ts`
+ * the customers' requests to cancel (FUT-7710) and `./refund-requests.ts`
+ * those for a refund (FUT-7711). The pause alone is still
  * Open Delivery v1.7.1 (`../open-delivery/`, shared with Keeta), and has never
  * been seen to work against 99Food; FUT-7709 replaces it.
  *
@@ -59,7 +67,7 @@ export const NINETY_NINE_FOOD_CANCELLATION_ANSWER_WINDOW_MS = 5 * 60_000;
 export const NINETY_NINE_FOOD_PORTAL_URL = "https://merchant.99app.com/pt-BR/manager";
 
 export interface NinetyNineFoodAdapterConfig {
-  /** The words the adapter needs: reason labels and the missing-number text. Required. */
+  /** The words the adapter needs: reason labels, the missing-number text and the refusals of a customer's request. Required. */
   copy: NinetyNineFoodAdapterCopy;
   /**
    * OPTIONAL, off by default. Offer the store pause (FUT-4851) through Open
@@ -84,8 +92,11 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
     // The call takes no items.
     needsItems: false,
   }));
-  const orderOptions: NinetyNineFoodOrderOptions = {
+  const orderOptions: NinetyNineFoodEventOptions = {
     missingStreetNumber: config.copy.missingStreetNumber,
+    refusalReasonLabels: config.copy.refusalReasonLabels,
+    refusalWithoutReason: config.copy.refusalWithoutReason,
+    refundReasonLabels: config.copy.refundReasonLabels,
     onUnknownPayChannel: (payChannel) => config.logger?.warn(`99Food pay_channel ${payChannel} is not a known one: the order reads as not paid, unless 99Food delivers it`),
   };
   return {
@@ -108,6 +119,8 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
       webhookAnswerBody: { errno: 0, errmsg: "ok" },
       // `orderConfirm`: the store accepted in 99Food's own app.
       marketplaceConfirms: true,
+      // `orderCancelApply` and `orderRefundApply`: the customer asks to cancel, or for a refund.
+      disputes: true,
     },
     // Its ids are 64-bit integers.
     parseDelivery: parseJsonSafeIntegers,
@@ -122,6 +135,8 @@ export function createNinetyNineFoodAdapter(config: NinetyNineFoodAdapterConfig)
     statusSupported: ninetyNineFoodStatusSupported,
     statusPrerequisite: ninetyNineFoodStatusPrerequisite,
     informStatus: ninetyNineFoodInformStatus,
+    disputes: ninetyNineFoodDisputes,
+    afterLink: ninetyNineFoodAskForRequests,
     appLink: () => NINETY_NINE_FOOD_PORTAL_URL,
     ...(config.pauseByStoreSwitch ? { availability: openDeliveryAvailability() } : {}),
   };
@@ -131,10 +146,12 @@ export {
   NINETY_NINE_FOOD_REASON_CODES,
   type NinetyNineFoodAdapterCopy,
   type NinetyNineFoodReasonCode,
+  type NinetyNineFoodRefundReason,
+  type NinetyNineFoodRefusalReason,
 } from "./copy";
 export { ninetyNineFoodFetchOrder } from "./fetch-order";
 export { normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
-export { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature } from "./webhook";
+export { normalizeNinetyNineFoodEvent, verifyNinetyNineFoodSignature, type NinetyNineFoodEventOptions } from "./webhook";
 export {
   NINETY_NINE_FOOD_API_URL,
   ninetyNineFoodCall,

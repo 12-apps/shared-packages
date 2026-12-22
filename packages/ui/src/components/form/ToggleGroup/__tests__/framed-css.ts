@@ -1,0 +1,27 @@
+/**
+ * The declarations the page's style rules give an element in a state jsdom does
+ * not compute (`:hover`, a pseudo-element): the rules whose selector matches it
+ * once that state is taken out, cascaded by specificity then order.
+ */
+export function ruleStyle(element: Element, state: '' | ':hover' | '::before' | '::after' = ''): Record<string, string> {
+  const found: { weight: number; style: CSSStyleDeclaration }[] = [];
+  for (const sheet of Array.from(document.styleSheets)) {
+    for (const rule of Array.from(sheet.cssRules)) {
+      if (!(rule instanceof CSSStyleRule)) continue;
+      for (const selector of rule.selectorText.split(',')) {
+        const isPseudo = selector.includes('::');
+        if (state.startsWith('::') ? !selector.includes(state) : isPseudo) continue;
+        const bare = state === ':hover' ? selector.replace(/::(before|after)/g, '').replace(/:hover/g, '') : selector.replace(/::(before|after)/g, '');
+        if (!bare.trim() || !element.matches(bare)) continue;
+        found.push({ weight: (selector.match(/\.[\w-]+|\[[^\]]*\]|(?<!:):[\w-]+/g) ?? []).length, style: rule.style });
+      }
+    }
+  }
+  const result: Record<string, string> = {};
+  for (const { style } of found.sort((a, b) => a.weight - b.weight)) {
+    for (const property of Array.from(style)) result[property] = style.getPropertyValue(property);
+    if (style.getPropertyValue('background')) result.background = style.getPropertyValue('background');
+    if (style.getPropertyValue('flex')) result.flex = style.getPropertyValue('flex');
+  }
+  return result;
+}

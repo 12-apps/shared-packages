@@ -106,8 +106,7 @@ describe('the side-panel sheet look (native)', () => {
       width: '100%',
       maxWidth: undefined,
       maxHeight: '100%',
-      borderTopLeftRadius: 16,
-      borderTopRightRadius: 16,
+      borderRadius: 16,
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
     });

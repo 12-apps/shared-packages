@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
- * TopLayer, Popover and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * Drawer, TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -104,6 +104,162 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
+  test('Drawer stands on the bottom edge and closes from its button, its backdrop and Escape', async ({ page }) => {
+    for (const { width, paper } of [
+      { width: 320, paper: { x: 0, width: 320 } },
+      { width: 1280, paper: { x: 400, width: 480 } },
+    ]) {
+      await openOverlays(page, width);
+      const sheet = page.getByTestId('gaveta-paper');
+      const closers = [
+        async () => {
+          await page.getByRole('button', { name: 'Fechar gaveta' }).click();
+        },
+        async () => {
+          await page.getByTestId('gaveta-backdrop').click({ position: { x: 10, y: 10 } });
+        },
+        async () => {
+          await page.keyboard.press('Escape');
+        },
+      ];
+      for (const close of closers) {
+        await page.getByTestId('drawer-open').click();
+        // The dialog role, not the paper: react-native-web hears Escape only once the modal is active.
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await expect(page.getByRole('group', { name: 'Mesa 12' })).toBeVisible();
+        const box = await sheet.boundingBox();
+        expect(box).toMatchObject(paper);
+        expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(900);
+        await close();
+        await expect(sheet).toHaveCount(0);
+      }
+    }
+  });
+
+  test('Drawer scrolls its content alone, and its 600px limit never passes a shorter window', async ({ page }) => {
+    for (const height of [480, 900]) {
+      await openOverlays(page, 390);
+      await page.setViewportSize({ width: 390, height });
+      await page.getByTestId('drawer-open').click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      const paper = await page.getByTestId('gaveta-paper').boundingBox();
+      expect(paper?.height).toBe(Math.min(600, height));
+      expect((paper?.y ?? -1) + (paper?.height ?? 0)).toBe(height);
+
+      const header = page.getByTestId('gaveta-header');
+      const foot = page.getByTestId('gaveta-foot');
+      const before = [await header.boundingBox(), await foot.boundingBox()];
+      expect(before[0]?.y).toBe(paper?.y);
+      expect((before[1]?.y ?? 0) + (before[1]?.height ?? 0)).toBe(height);
+      await page.getByText('40. Escolha o que fazer com a mesa.').scrollIntoViewIfNeeded();
+      await expect(page.getByText('40. Escolha o que fazer com a mesa.')).toBeInViewport();
+      expect([await header.boundingBox(), await foot.boundingBox()]).toEqual(before);
+    }
+  });
+
+  /**
+   * What a device lets the drawer show: its scroller's range is the frame of the
+   * column inside, not what overflows it, so the foot has to end within that.
+   */
+  const drawerReach = (page: Page) =>
+    page.getByTestId('gaveta-paper').evaluate((paper) => {
+      const scrolls = Array.from(paper.querySelectorAll('*')).filter(
+        (node) => getComputedStyle(node).overflowY === 'auto' && node.scrollHeight > node.clientHeight + 1,
+      );
+      const column = paper.firstElementChild?.firstElementChild?.getBoundingClientRect();
+      const foot = paper.querySelector('[data-testid="gaveta-foot"]')?.getBoundingClientRect();
+      return {
+        scrollers: scrolls.map((node) => node.getAttribute('data-testid') ?? 'drawer'),
+        footInRange: (foot?.bottom ?? Infinity) <= (column?.bottom ?? 0) + 1,
+      };
+    });
+
+  for (const { shape, open } of [
+    { shape: 'a plain View', open: 'drawer-open-plain' },
+    { shape: 'a flex: 1 View', open: 'drawer-open-flex' },
+  ]) {
+    test(`Drawer scrolls to the foot of slots behind ${shape}, with one scroller`, async ({ page }) => {
+      for (const height of [480, 900]) {
+        await openOverlays(page, 390);
+        await page.setViewportSize({ width: 390, height });
+        await page.getByTestId(open).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        const paper = await page.getByTestId('gaveta-paper').boundingBox();
+        expect(paper?.height).toBe(Math.min(600, height));
+        expect(await drawerReach(page)).toEqual({ scrollers: ['drawer'], footInRange: true });
+
+        const foot = page.getByTestId('gaveta-foot');
+        await expect(foot).not.toBeInViewport();
+        await page.mouse.move(195, height - 100);
+        await page.mouse.wheel(0, 5000);
+        await expect(foot).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
+
+  test('Drawer reaches its foot when the window leaves the content no room, and pins it again', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('drawer-open').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const foot = page.getByTestId('gaveta-foot');
+    const pinned = { scrollers: ['gaveta-content'], footInRange: true };
+    await expect.poll(() => drawerReach(page)).toEqual(pinned);
+    await expect(foot).toBeInViewport({ ratio: 1 });
+
+    // The content keeps scrolling, and the drawer scrolls by what the window is missing.
+    await page.setViewportSize({ width: 390, height: 150 });
+    await expect
+      .poll(() => drawerReach(page))
+      .toEqual({ scrollers: ['drawer', 'gaveta-content'], footInRange: true });
+    await expect(async () => {
+      await page.mouse.move(195, 120);
+      await page.mouse.wheel(0, 5000);
+      await expect(foot).toBeInViewport({ ratio: 1, timeout: 200 });
+    }).toPass();
+
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect.poll(() => drawerReach(page)).toEqual(pinned);
+    await expect(foot).toBeInViewport({ ratio: 1 });
+  });
+
+  for (const { shape, open, scroller } of [
+    { shape: 'slots directly inside', open: 'drawer-open', scroller: 'gaveta-content' },
+    { shape: 'slots behind a View', open: 'drawer-open-plain', scroller: 'gaveta-paper' },
+  ]) {
+    test(`Drawer keeps the field in use, and the place read, as the room shrinks and grows: ${shape}`, async ({ page }) => {
+      await openOverlays(page, 390);
+      await page.getByTestId(open).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+
+      const field = page.getByTestId('gaveta-field');
+      await field.click();
+      await page.keyboard.type('sem');
+      for (const height of [430, 180, 150, 220, 900]) {
+        await page.setViewportSize({ width: 390, height });
+        await expect(field).toBeInViewport({ ratio: 1 });
+      }
+      await page.keyboard.type(' gelo');
+      await expect(field).toHaveValue('sem gelo');
+
+      // No field in use: the place scrolled to by hand is the one to keep.
+      await field.blur();
+      const line = page.getByText('9. Escolha o que fazer com a mesa.', { exact: true });
+      const at = (): Promise<number | undefined> => line.boundingBox().then((box) => box?.y);
+      await page.getByTestId(scroller).hover();
+      await page.mouse.wheel(0, -9999);
+      await expect(page.getByText('1. Escolha o que fazer com a mesa.', { exact: true })).toBeInViewport({ ratio: 1 });
+      const top = (await at()) ?? 0;
+      await page.mouse.wheel(0, 190);
+      const read = top - 190;
+      await expect.poll(at).toBe(read);
+      await expect(line).toBeInViewport();
+      await page.setViewportSize({ width: 390, height: 150 });
+      await expect.poll(() => page.getByTestId('gaveta-paper').boundingBox().then((box) => box?.height)).toBe(150);
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect.poll(at).toBe(read);
+    });
+  }
+
   test('TopLayer covers the open panel, takes the focus, and Escape closes the layer alone', async ({ page }) => {
     await openOverlays(page, 1280);
     await page.getByTestId('top-layer-open-panel').click();
@@ -197,5 +353,29 @@ test.describe('the overlays of the native build', () => {
     expect((paper?.y ?? 0) + (paper?.height ?? 0)).toBeGreaterThan(at.y);
     await page.mouse.click(at.x, at.y);
     await expect(page.getByTestId('popover-under')).toHaveText('Toques: 1');
+  });
+
+  test('MultiSelectDropdown stays open while boxes are ticked, names the pick, clears it and closes', async ({ page }) => {
+    await openOverlays(page, 320);
+    await page.getByTestId('roles').click();
+    const paper = page.getByTestId('roles-paper');
+    await page.getByRole('checkbox', { name: 'Caixa (5)' }).click();
+    await expect(page.getByRole('checkbox', { name: 'Caixa (5)' })).toBeChecked();
+    await expect(paper).toBeVisible();
+    await expect(page.getByTestId('roles')).toContainText('Caixa');
+    const box = await paper.boundingBox();
+    expect(box?.x).toBeGreaterThanOrEqual(0);
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+
+    await page.getByTestId('roles-clear').click();
+    await expect(paper).toHaveCount(0);
+    await expect(page.getByTestId('roles')).toContainText('Todos');
+
+    // No search field: the focus lands on the first option, and a press outside hands it back.
+    await page.getByTestId('roles').click();
+    await expect(page.locator('[role=checkbox][aria-label="Gerente (2)"]:focus')).toHaveCount(1);
+    await page.mouse.click(315, 890);
+    await expect(paper).toHaveCount(0);
+    await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
   });
 });

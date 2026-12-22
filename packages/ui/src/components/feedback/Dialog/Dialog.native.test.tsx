@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Keyboard, Pressable, Text as RNText, type EmitterSubscription, type KeyboardEvent } from 'react-native';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Dialog } from './Dialog.native';
@@ -19,6 +19,7 @@ import {
   dialogSubtitleStyle,
   dialogTitleStyle,
 } from './DialogParts.native';
+import { pressWithMouse, tap } from '../../../__tests__/press.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { UiShadow } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
@@ -101,6 +102,38 @@ describe('Dialog (native)', () => {
     expect(screen.getByTestId('d-close')).toHaveAttribute('aria-label', 'Fechar');
   });
 
+  it('draws the close glyph in the secondary ink', () => {
+    render(<Dialog open title="T" onClose={vi.fn()} dataTestId="d">corpo</Dialog>);
+    expect(screen.getByTestId('d-close').querySelector('path')).toHaveAttribute('fill', theme.palette.text.secondary);
+  });
+
+  it('keeps its own dismissal on a backdrop press when the caller passes Modal an onDismiss', () => {
+    const onClose = vi.fn();
+    const onDismiss = vi.fn();
+    render(<Dialog open onClose={onClose} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    pressWithMouse(screen.getByTestId('d-backdrop'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('stays put under persistent, and tells a caller\'s onDismiss nothing', () => {
+    const onClose = vi.fn();
+    const onDismiss = vi.fn();
+    render(<Dialog open persistent onClose={onClose} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    pressWithMouse(screen.getByTestId('d-backdrop'));
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('tells the caller\'s onDismiss once the dialog is gone, as Modal does', async () => {
+    const onDismiss = vi.fn();
+    const { rerender } = render(<Dialog open onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    expect(onDismiss).not.toHaveBeenCalled();
+    rerender(<Dialog open={false} onDismiss={onDismiss} dataTestId="d">corpo</Dialog>);
+    await waitFor(() => expect(onDismiss).toHaveBeenCalledTimes(1));
+  });
+
   it('falls back to "close" for the close button name, as it always read', () => {
     render(
       <Dialog open title="T" onClose={vi.fn()} dataTestId="d">
@@ -158,7 +191,7 @@ describe('Dialog (native)', () => {
         <DialogContent>x</DialogContent>
       </Dialog>,
     );
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     rerender(
@@ -166,7 +199,7 @@ describe('Dialog (native)', () => {
         <DialogContent>x</DialogContent>
       </Dialog>,
     );
-    fireEvent.click(screen.getByTestId('d-backdrop'));
+    pressWithMouse(screen.getByTestId('d-backdrop'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -178,20 +211,6 @@ describe('Dialog (native)', () => {
     expect(shadows(paper)).toEqual(DIALOG_PAPER_SHADOW);
     expect(look({ size: 'xs' }).paper.maxWidth).toBe(400);
     expect(look({ size: 'xl' }).paper.maxWidth).toBe(1200);
-  });
-
-  it('bottom-aligns the sheet while keeping the default size, corners and inset', () => {
-    const sheet = look({ variant: 'bottom-sheet', size: 'xs', borderRadius: 'xl' });
-    expect(sheet.overlay).toEqual({ ...look().overlay, justifyContent: 'flex-end' });
-    expect(sheet.paper).toEqual(look({ size: 'xs', borderRadius: 'xl' }).paper);
-    expect(sheet.paper.height).toBeUndefined();
-    expect(dialogKeyboardLift(theme, 'bottom-sheet', 240)).toEqual({ paddingBottom: 256 });
-    expect(dialogKeyboardLift(theme, 'bottom-sheet', 0)).toBeNull();
-    render(<Dialog open variant="bottom-sheet" size="xs" borderRadius="xl" dataTestId="sheet"><DialogContent>Body</DialogContent></Dialog>);
-    const paper = screen.getByTestId('sheet');
-    expect(paper.parentElement?.style.justifyContent).toBe('flex-end');
-    expect(paper.style.maxWidth).toBe('400px');
-    expect(paper.style.borderTopLeftRadius).toBe('24px');
   });
 
   it('cuts every named radius to the web lengths', () => {
@@ -504,5 +523,38 @@ describe('Dialog (native) under the soft keyboard (FUT-3021)', () => {
     expect(dialogKeyboardLift(theme, 'glass', KEYBOARD)).toEqual({ paddingBottom: 16 + KEYBOARD });
     expect(dialogKeyboardLift(theme, 'fullscreen', KEYBOARD)).toEqual({ paddingBottom: KEYBOARD });
     expect(dialogKeyboardLift(theme, 'drawer', KEYBOARD)).toEqual({ paddingBottom: KEYBOARD });
+  });
+});
+
+describe('Dialog (native) kept mounted inside a Pressable', () => {
+  it.each([
+    ['the mouse', pressWithMouse],
+    ['a touch', tap],
+  ])('closes from a press outside by %s, and the parent is not pressed', async (_, press) => {
+    const card = vi.fn();
+    const closed = vi.fn();
+    function Card(): React.JSX.Element {
+      const [open, setOpen] = React.useState(true);
+      return (
+        <Pressable onPress={card} testID="card">
+          <Dialog
+            open={open}
+            onClose={() => {
+              closed();
+              setOpen(false);
+            }}
+            dataTestId="d"
+          >
+            <RNText>Aviso</RNText>
+          </Dialog>
+        </Pressable>
+      );
+    }
+    render(<Card />);
+    press(screen.getByTestId('d-backdrop'));
+    expect(closed).toHaveBeenCalledTimes(1);
+    expect(card).not.toHaveBeenCalled();
+    pressWithMouse(screen.getByTestId('card'));
+    expect(card).toHaveBeenCalledTimes(1);
   });
 });

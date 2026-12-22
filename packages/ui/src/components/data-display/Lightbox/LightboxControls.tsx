@@ -12,6 +12,7 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { navButtonSx, OVERLAY_Z_INDEX, overlayButtonSx } from './Lightbox.constants';
+import { EDGE } from './Lightbox.metrics';
 import { useLightboxCopy } from './lightbox-copy-context';
 import { sxRem } from '../../../tokens/relative';
 
@@ -25,7 +26,7 @@ export const LightboxCloseButton: FC<{ testId: TestId; onClose: () => void }> = 
   return (
   <IconButton
     onClick={onClose}
-    sx={{ ...overlayButtonSx, position: 'absolute', top: sxRem(16), right: sxRem(16), zIndex: OVERLAY_Z_INDEX }}
+    sx={{ ...overlayButtonSx, position: 'absolute', top: sxRem(EDGE), right: sxRem(EDGE), zIndex: OVERLAY_Z_INDEX }}
     aria-label={copy.close}
     data-testid={testId('close')}
   >
@@ -38,7 +39,7 @@ const arrowSx = (side: 'left' | 'right') =>
   ({
     ...navButtonSx,
     position: 'absolute',
-    [side]: sxRem(16),
+    [side]: sxRem(EDGE),
     top: '50%',
     transform: 'translateY(-50%)',
     zIndex: OVERLAY_Z_INDEX,
@@ -103,8 +104,8 @@ export const LightboxZoomControls: FC<LightboxZoomControlsProps> = ({
   <Box
     sx={{
       position: 'absolute',
-      top: sxRem(16),
-      left: sxRem(16),
+      top: sxRem(EDGE),
+      left: sxRem(EDGE),
       display: 'flex',
       flexDirection: 'column',
       gap: 1,
@@ -153,7 +154,7 @@ export const LightboxAutoplayButton: FC<LightboxAutoplayButtonProps> = ({
     sx={{
       ...overlayButtonSx,
       position: 'absolute',
-      top: sxRem(16),
+      top: sxRem(EDGE),
       left: '50%',
       transform: 'translateX(-50%)',
       zIndex: OVERLAY_Z_INDEX,

@@ -7,17 +7,30 @@ import * as React from 'react';
 
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { OverlayFocusSection } from './FocusSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import {
+  DashboardSection,
+  DrawerSection,
+  MultiSelectSection,
+  PopoverSection,
+  StackedModalSection,
+  TopLayerSection,
+  UsableModalSection,
+} from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
-import { HeatMapSection, StatCardSection } from './FigureSections';
+import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { TimelineSection } from './TimelineSections';
+import { TimingDiagramSection } from './TimingSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
-import { ToastSection } from './ToastSections';
+import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -163,6 +176,7 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <ElementBoxesSection />
       <PortableEntriesSection />
       <TableFilterSection />
       <HeadingSection />
@@ -176,6 +190,7 @@ export function Gallery(): React.JSX.Element {
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
       <ToastSection />
+      <SonnerSection />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />
@@ -186,11 +201,15 @@ export function Gallery(): React.JSX.Element {
       <SkeletonSection />
       <LazyImageSection />
       <HeatMapSection />
+      <DrawingSection />
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
+      <TimingDiagramSection />
+      <TimelineSection />
       <InputSection />
       <SelectSection />
+      <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />
     </Stack>
@@ -202,10 +221,14 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
+      <PopoverSection />
+      <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <DrawerSection />
       <TopLayerSection />
-      <PopoverSection />
+      <MultiSelectSection />
     </>
   );
 }
