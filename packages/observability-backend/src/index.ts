@@ -90,14 +90,26 @@ function scrubField(key: string, item: unknown, depth: number): unknown {
  * `sdkProcessingMetadata` is passed through by reference: the SDK reads it
  * after this hook and deletes it before sending. It holds live scopes and the
  * client, so walking it costs time on each event and could run a getter that
- * throws, which would drop the event. `request.cookies` is dropped: it is the
- * cookie header again, parsed, with every value in clear.
+ * throws. `request.cookies` is dropped: it is the cookie header again, parsed,
+ * with every value in clear.
+ *
+ * A part that cannot be read is left out, so nothing throws from here. On a
+ * throw the SDK drops the event and reports the failure in one of its own,
+ * which skips this step and carries the scope's extras, tags and user in clear.
  */
 function scrubEvent<T extends Sentry.Event>(event: T): T {
   const { sdkProcessingMetadata, ...sent } = event;
-  const scrubbed = scrub(sent) as T;
+  const scrubbed = Object.fromEntries(Object.entries(sent).flatMap(scrubPart)) as unknown as T;
   delete scrubbed.request?.cookies;
   return sdkProcessingMetadata ? { ...scrubbed, sdkProcessingMetadata } : scrubbed;
+}
+
+function scrubPart([key, part]: [string, unknown]): [string, unknown][] {
+  try {
+    return [[key, scrubField(key, part, 0)]];
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -109,14 +121,23 @@ function scrubEvent<T extends Sentry.Event>(event: T): T {
  * Only the strings directly in `data`, where the SDK puts a call's URL and
  * query. The rest may be a live object (a `console` breadcrumb holds what was
  * logged): walking it inside the host's own call could run a getter that throws.
+ *
+ * The SDK calls this inside the host's `addBreadcrumb` with nothing to catch a
+ * throw, so data that cannot be read is replaced, never passed on as it came.
  */
 function scrubBreadcrumb(breadcrumb: Sentry.Breadcrumb): Sentry.Breadcrumb {
   if (!breadcrumb.data) return breadcrumb;
-  const data = Object.entries(breadcrumb.data as Record<string, unknown>).map(([key, item]) => [
-    key,
-    typeof item === 'string' ? scrubField(key, item, 0) : item,
-  ]);
-  return { ...breadcrumb, data: Object.fromEntries(data) as Record<string, unknown> };
+  return { ...breadcrumb, data: scrubBreadcrumbData(breadcrumb.data as Record<string, unknown>) };
+}
+
+function scrubBreadcrumbData(data: Record<string, unknown>): Record<string, unknown> {
+  try {
+    return Object.fromEntries(
+      Object.entries(data).map(([key, item]) => [key, typeof item === 'string' ? scrubField(key, item, 0) : item]),
+    );
+  } catch {
+    return { unreadable: true };
+  }
 }
 
 /** Whether reporting is configured for this process. */

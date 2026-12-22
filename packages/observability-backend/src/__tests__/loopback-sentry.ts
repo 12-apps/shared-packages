@@ -3,6 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { Worker } from 'node:worker_threads';
 
+import * as Sentry from '@sentry/node';
 import { expect, vi } from 'vitest';
 
 import { flushReporter, sentryTransport } from '../index';
@@ -19,8 +20,9 @@ interface SentryEvent {
   release?: string;
   message?: string;
   exception?: { values?: { value?: string }[] };
+  extra?: Record<string, unknown>;
   request?: { headers?: Record<string, string>; cookies?: unknown };
-  breadcrumbs?: { data?: Record<string, unknown> }[];
+  breadcrumbs?: { category?: string; message?: string; data?: Record<string, unknown> }[];
   contexts?: { trace?: { data?: Record<string, unknown> } };
   spans?: { data?: Record<string, unknown> }[];
 }
@@ -157,5 +159,31 @@ export function expectRequestWithoutCredentials(event: SentryEvent): void {
     referer: expect.stringMatching(/^http:\/\/127\.0\.0\.1\/start\?page=2&token=\[redacted/) as string,
     'x-forwarded-uri': expect.stringMatching(/^\/panel\?page=2&token=\[redacted/) as string,
     'user-agent': 'loopback-browser/1',
+  });
+}
+
+/** An object that no code can read whole: a property beside its secret throws. */
+export function unreadable(): Record<string, unknown> {
+  return {
+    note: 'made-up-note',
+    get state(): string {
+      throw new Error('not ready');
+    },
+  };
+}
+
+/** A proxy whose every read throws. */
+export function revokedProxy(): Record<string, unknown> {
+  const { proxy, revoke } = Proxy.revocable<Record<string, unknown>>({ note: 'made-up-note' }, {});
+  revoke();
+  return proxy;
+}
+
+/** Run with values on the scope that every event carries and that may never leave in clear. */
+export async function withPrivateScope(run: () => Promise<void> | void): Promise<void> {
+  await Sentry.withIsolationScope(async (scope) => {
+    scope.setExtra('cpf', 'made-up-extra');
+    scope.setUser({ id: 'user-1', email: 'made-up-email' });
+    await run();
   });
 }

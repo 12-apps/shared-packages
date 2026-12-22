@@ -99,6 +99,11 @@ throws, the SDK reports that in an event of its own, which skips `beforeSend`. W
 or a personal identifier, in the path too. It is bundled into `dist`, so it adds
 no runtime dependency.
 
+**Data that cannot be read does not leave, and does not throw.** A breadcrumb whose
+`data` has a getter that throws keeps its other fields and gets
+`{ unreadable: true }` as its data. A part of an event that cannot be read is left
+out, and the rest of the event arrives.
+
 A URL written into a log **message** is text, not one of those fields, and is
 sent as it is: do not log one that holds a credential.
 

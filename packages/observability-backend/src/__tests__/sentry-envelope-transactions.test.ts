@@ -13,6 +13,8 @@ import {
   SECRET_QUERY,
   SIGNED_IN_HEADERS,
   startLoopback,
+  unreadable,
+  withPrivateScope,
 } from './loopback-sentry';
 
 /**
@@ -99,6 +101,19 @@ describe('a transaction with an outgoing call, with traces at 1', () => {
     expect(event.exception?.values?.[0]?.value).toBe('the processor broke');
     expectOneRedacted(attributeOf(event.breadcrumbs ?? [], 'http.query'));
     expect(secretsIn(raw)).toEqual([]);
+  });
+
+  it('delivers the transaction without the part it cannot read, and nothing in clear', async () => {
+    await withPrivateScope(() => {
+      Sentry.getIsolationScope().addEventProcessor((event) => ({ ...event, request: { method: 'GET', data: unreadable() } }));
+      Sentry.startSpan({ name: 'sync orders' }, () => undefined);
+    });
+
+    const { event, raw } = await loopback.delivered('transaction');
+
+    expect(event).not.toHaveProperty('request');
+    expect(event.extra).toEqual({ cpf: '[redacted]' });
+    expect(raw).not.toContain('made-up');
   });
 
   it('sends no cookie and no credential header of the request being served', async () => {

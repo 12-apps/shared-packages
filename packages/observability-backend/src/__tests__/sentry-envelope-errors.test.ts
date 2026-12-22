@@ -9,10 +9,13 @@ import {
   CLIENTS,
   expectOneRedacted,
   expectRequestWithoutCredentials,
+  revokedProxy,
   secretsIn,
   SECRET_QUERY,
   SIGNED_IN_HEADERS,
   startLoopback,
+  unreadable,
+  withPrivateScope,
 } from './loopback-sentry';
 
 /**
@@ -132,6 +135,36 @@ describe('an error event after an outgoing call, with traces at 0', () => {
     };
 
     expect(() => Sentry.addBreadcrumb({ category: 'console', data: { arguments: [logged] } })).not.toThrow();
+  });
+
+  it.each([
+    ['a getter that throws', unreadable],
+    ['a revoked proxy', revokedProxy],
+  ])('keeps a breadcrumb whose data is %s, without the data and without a throw in the host', async (_case, data) => {
+    expect(() => Sentry.addBreadcrumb({ category: 'host', message: 'before the call', data: data() })).not.toThrow();
+    await loopback.warn('the provider refused the call');
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expect(event.message).toBe('the provider refused the call');
+    expect(event.breadcrumbs).toEqual([
+      expect.objectContaining({ category: 'host', message: 'before the call', data: { unreadable: true } }),
+    ]);
+    expect(raw).not.toContain('made-up');
+  });
+
+  it('delivers the event without the part it cannot read, and nothing in clear', async () => {
+    await withPrivateScope(async () => {
+      Sentry.getIsolationScope().addEventProcessor((event) => ({ ...event, request: { method: 'GET', data: unreadable() } }));
+      await loopback.warn('the provider refused the call');
+    });
+
+    const { event, raw } = await loopback.delivered('event');
+
+    expect(event.message).toBe('the provider refused the call');
+    expect(event).not.toHaveProperty('request');
+    expect(event.extra).toEqual({ cpf: '[redacted]' });
+    expect(raw).not.toContain('made-up');
   });
 
   it('sends no cookie and no credential header of the request being served', async () => {
