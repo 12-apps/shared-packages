@@ -581,6 +581,10 @@
       "default": "./dist/form/RichTextEditor.js"
     },
     "./form/SearchPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/SearchPalette/index.native.d.ts",
+        "default": "./dist/native/form/SearchPalette.js"
+      },
       "types": "./dist/types/components/form/SearchPalette/index.d.ts",
       "default": "./dist/form/SearchPalette.js"
     },
