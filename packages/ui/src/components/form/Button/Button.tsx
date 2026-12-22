@@ -244,12 +244,12 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
 }
 
 /**
- * A button with no fill and no colour the caller chose: its ink was picked for the page, so a bar
- * filled with a colour writes it in the bar's own (`Menubar`). A `className` may colour it: kept.
+ * A button with no fill, whose ink was picked for the page: a ground of another colour writes it
+ * in its own (`quietButtonsOn`). A `className` or an `sx` may colour it: kept.
  */
-function writesPageInk({ variant = 'solid', color, className, sx }: ButtonProps): boolean {
+function writesPageInk({ variant = 'solid', className, sx }: ButtonProps): boolean {
   const ownInk = sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx);
-  return variant !== 'solid' && variant !== 'gradient' && color === undefined && className === undefined && !ownInk;
+  return variant !== 'solid' && variant !== 'gradient' && className === undefined && !ownInk;
 }
 
 /**

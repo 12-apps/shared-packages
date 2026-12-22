@@ -77,6 +77,11 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
     }
   });
 
+  it.each(['primary', 'danger', 'neutral'] as const)('a stated %s is an ink of the page too', (color) => {
+    show(themeOf(mode, '#0E9F6E', 7), <Button variant="outline" color={color} dataTestId="b">Sair</Button>, { color: 'warning' });
+    expect(fromBar(screen.getByTestId('b'))).toMatchObject({ color: 'inherit', 'background-color': 'transparent' });
+  });
+
   it('a MenubarGroup in the bar writes in its ink too', () => {
     const theme = themeOf(mode);
     show(theme, <MenubarGroup label="Mais" items={[]} />);
@@ -87,7 +92,6 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
 describe('what keeps its own ink', () => {
   const theme = themeOf('light');
   it.each([
-    ['a stated colour', <Button key="b" variant="outline" color="danger" dataTestId="b">Sair</Button>],
     ['a stated `sx` colour', <Button key="b" variant="text" sx={{ color: 'rgb(1, 2, 3)' }} dataTestId="b">Sair</Button>],
     ['a filled button', <Button key="b" dataTestId="b">Sair</Button>],
     ['a disabled button', <Button key="b" variant="outline" disabled dataTestId="b">Sair</Button>],

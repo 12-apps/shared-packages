@@ -1,0 +1,90 @@
+/**
+ * A Button with no fill reads on a bubble of the other mode than the page (FUT-8028).
+ *
+ * Its ink is held for the page, so on a light page that declares 7 it is darker, and on
+ * the dark bubble it read 2.17 where it read 3.34 before. jsdom keeps the last rule and not
+ * the strongest, so these read the declarations the bubble's own rule gives the element.
+ */
+import { ThemeProvider } from '@mui/material/styles/index.js';
+import { render, screen } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+import { createTheme } from '../../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { createUiTheme } from '../../../../tokens/theme';
+import { Button, type ButtonProps } from '../../../form/Button';
+import { Card } from '../../../layout/Card';
+import { Tooltip } from '../../Tooltip';
+import { InteractiveTooltip } from '../InteractiveTooltip';
+
+const themeOf = (mode: 'light' | 'dark') =>
+  createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text: 7 } })));
+
+const BUBBLES = { Tooltip, InteractiveTooltip } as const;
+type Bubble = keyof typeof BUBBLES;
+
+const show = (name: Bubble, mode: 'light' | 'dark', variant: 'default' | 'dark' | 'light' | 'glass', node: React.ReactNode) =>
+  render(
+    <ThemeProvider theme={themeOf(mode)}>
+      {name === 'Tooltip' ? (
+        <Tooltip open variant={variant} title={node}><span>i</span></Tooltip>
+      ) : (
+        <InteractiveTooltip open variant={variant} hoverContent={node} pinnedContent={node}><span>i</span></InteractiveTooltip>
+      )}
+    </ThemeProvider>,
+  );
+
+/** What the bubble's rule for its quiet Buttons declares on `element`; empty where none reaches it. */
+const fromBubble = (element: Element): Record<string, string> => {
+  const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules] as CSSStyleRule[]);
+  const reached = rules.filter(({ selectorText = '' }) => selectorText.includes('.MuiTooltip-tooltip .MuiPaper-root') && element.matches(selectorText));
+  return Object.fromEntries(reached.flatMap(({ style }) => Array.from(style).map((name) => [name, style.getPropertyValue(name)])));
+};
+
+const names = Object.keys(BUBBLES) as Bubble[];
+const other = names.flatMap((name) => [
+  { name, mode: 'light', bubble: 'default' } as const,
+  { name, mode: 'light', bubble: 'dark' } as const,
+  { name, mode: 'dark', bubble: 'light' } as const,
+]);
+const same = names.flatMap((name) => [
+  { name, mode: 'dark', bubble: 'default' } as const,
+  { name, mode: 'dark', bubble: 'dark' } as const,
+  { name, mode: 'light', bubble: 'light' } as const,
+  { name, mode: 'light', bubble: 'glass' } as const,
+  { name, mode: 'dark', bubble: 'glass' } as const,
+]);
+const QUIET: ButtonProps[] = [
+  ...(['outline', 'ghost', 'text', 'glass'] as const).map((variant) => ({ variant })),
+  { variant: 'outline', color: 'danger' },
+  { variant: 'outline', color: 'neutral' },
+];
+
+describe('a quiet Button in a bubble of the other mode, at a declared 7', () => {
+  it.each(other)('$name $bubble on a $mode page: it writes in the ink of the bubble', ({ name, mode, bubble }) => {
+    for (const props of QUIET) {
+      const { unmount } = show(name, mode, bubble, <Button {...props} dataTestId="b">Desfazer</Button>);
+      const element = screen.getByTestId('b');
+      const { color, backgroundColor } = getComputedStyle(element.closest('.MuiTooltip-tooltip') as HTMLElement);
+      expect(exactSeen(color, backgroundColor)).toBeGreaterThanOrEqual(7);
+      expect(fromBubble(element)).toMatchObject({ color: 'inherit', 'background-color': 'transparent' });
+      unmount();
+    }
+  });
+
+  it.each(same)('$name $bubble on a $mode page: the ink of the page reads there, and stays', ({ name, mode, bubble }) => {
+    show(name, mode, bubble, <Button variant="outline" dataTestId="b">Desfazer</Button>);
+    expect(fromBubble(screen.getByTestId('b'))).toEqual({});
+  });
+
+  it.each([
+    ['a filled one', <Button key="b" dataTestId="b">Desfazer</Button>],
+    ['a disabled one', <Button key="b" variant="outline" disabled dataTestId="b">Desfazer</Button>],
+    ['one with its own `sx` colour', <Button key="b" variant="text" sx={{ color: 'rgb(1, 2, 3)' }} dataTestId="b">Desfazer</Button>],
+    ['one on a paper in the bubble', <Card key="b"><Button variant="outline" dataTestId="b">Desfazer</Button></Card>],
+  ])('%s keeps its own look', (_name, node) => {
+    show('Tooltip', 'light', 'default', node);
+    expect(fromBubble(screen.getByTestId('b'))).toEqual({});
+  });
+});

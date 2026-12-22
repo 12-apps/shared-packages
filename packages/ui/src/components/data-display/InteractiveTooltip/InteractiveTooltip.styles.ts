@@ -3,6 +3,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { quietButtonsInBubble } from '../../form/Button/Button.on-ground';
 
 const pulseAnimation = keyframes`
   0% {
@@ -36,12 +37,14 @@ export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
       return {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
+        ...quietButtonsInBubble(theme, neutralTones(theme).inverseSurface, absoluteInk(theme).white),
         boxShadow: `${rems(theme, 0, 4, 12)} ${shadowInk(theme, 0.3)}`,
       };
     case 'dark':
       return {
         backgroundColor: absoluteInk(theme).black,
         color: absoluteInk(theme).white,
+        ...quietButtonsInBubble(theme, absoluteInk(theme).black, absoluteInk(theme).white),
         boxShadow: `${rems(theme, 0, 6, 16)} ${shadowInk(theme, 0.5)}`,
         border: `1px solid ${sheen(theme, 0.1)}`,
       };
@@ -49,6 +52,7 @@ export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
       return {
         backgroundColor: absoluteInk(theme).white,
         color: neutralTones(theme).inverseSurface,
+        ...quietButtonsInBubble(theme, absoluteInk(theme).white, neutralTones(theme).inverseSurface),
         border: `1px solid ${alpha(neutralTones(theme).subtle, 0.4)}`,
         boxShadow: `${rems(theme, 0, 4, 16)} ${shadowInk(theme, 0.15)}`,
       };
