@@ -32,6 +32,16 @@ interface LineShare {
   basis?: number | string;
 }
 
+const isAsked = (share: unknown): boolean => share !== undefined;
+
+/** A child's `style` without its share of a line, or nothing when it names none. */
+function styleWithoutShare(style: StyleProp<ViewStyle>): ViewStyle | undefined {
+  // A `Pressable`'s style may be a function, which only it can read.
+  if (typeof style === 'function') return undefined;
+  const { flex, flexGrow, flexShrink: _shrink, flexBasis, ...rest } = StyleSheet.flatten(style) ?? {};
+  return [flex, flexGrow, flexBasis].some(isAsked) ? rest : undefined;
+}
+
 /**
  * One child of an inline form. The web's inline form is a block, where a share
  * of a line (`flex: 1`) means nothing; here the children are flex items, and
@@ -42,20 +52,15 @@ interface LineShare {
 function inlineItem(child: React.ReactNode, key: string): React.ReactNode {
   if (!React.isValidElement<LineShare>(child)) return child;
   const { style, flex, grow, basis } = child.props;
-  if (flex !== undefined || grow !== undefined || basis !== undefined) {
+  if ([flex, grow, basis].some(isAsked)) {
     return (
       <View key={key} style={styles.fullWidth}>
         {child}
       </View>
     );
   }
-  // A `Pressable`'s style may be a function, which only it can read.
-  const own = typeof style === 'function' ? undefined : StyleSheet.flatten(style);
-  if (own?.flex === undefined && own?.flexGrow === undefined && own?.flexBasis === undefined) {
-    return <React.Fragment key={key}>{child}</React.Fragment>;
-  }
-  const { flex: _flex, flexGrow: _grow, flexShrink: _shrink, flexBasis: _basis, ...rest } = own;
-  return <React.Fragment key={key}>{React.cloneElement(child, { style: rest })}</React.Fragment>;
+  const own = styleWithoutShare(style);
+  return <React.Fragment key={key}>{own ? React.cloneElement(child, { style: own }) : child}</React.Fragment>;
 }
 
 /**
