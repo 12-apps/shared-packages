@@ -24,11 +24,6 @@ export type ButtonProps = ButtonBaseProps &
     onFocus?: (event: NativeSyntheticEvent<TargetedEvent>) => void;
     onBlur?: (event: NativeSyntheticEvent<TargetedEvent>) => void;
     /**
-     * Across its container's full width, as MUI's `fullWidth` on the web: the button stretches
-     * instead of hugging its label (`alignSelf: 'stretch'`), so a stacked pair can span a phone.
-     */
-    fullWidth?: boolean;
-    /**
      * Turns the button into the bar of something it waits for, as on the web:
      * it fills behind `progress.label`, says it is busy and disabled, and a
      * press does nothing. It wins over `loading`, and both over `disabled`.
