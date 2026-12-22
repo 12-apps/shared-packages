@@ -623,16 +623,30 @@ The `drawer` and `bottom-sheet` variants are unchanged; `side-panel` is new.
 ## Bottom-anchored confirmation surface
 
 `variant="bottom-sheet"` uses the default dialog paper at the bottom of the
-viewport. Its height follows the content, its width remains capped by `size`,
-and its margins and all four corners continue to use the theme. This is an
-inset modal surface, not a draggable sheet; no swipe-to-dismiss is implied.
-It retains the existing native Modal inset behavior; this variant does not add
-a separate safe-area provider or change platform system-bar settings.
+viewport. Its height follows the content. It is a modal surface, not a draggable
+sheet; no swipe-to-dismiss is implied.
+
+| width | the paper |
+|---|---|
+| below 600px (the theme's `sm`) | flush with the side and bottom edges, full width at any `size`, top corners rounded by `borderRadius`, bottom corners square, the bottom safe area padded inside it |
+| from 600px | an inset card: width capped by `size`, the themed margin and all four corners |
+
+Below 600px on the web, the paper's margins (a shorthand such as `m: 1`
+included), `width`, `maxWidth` and bottom corners win over a caller's plain paper
+`sx`; its `maxHeight`, top corners and padding stay the caller's (a caller's
+bottom padding, in any form, replaces the safe-area padding). A caller's
+`borderRadius` rounds the top only: the bottom corners stay square. With
+`scroll="body"` the sheet stands on the foot the same way, 16px short of the top,
+and one taller than the window scrolls with the page. Native reads
+`useWindowDimensions()`, takes the inset from the host's `SafeAreaProvider` (0
+without one) and lets the caller's `style` win: its `borderRadius` shorthand
+rounds the top and leaves the bottom corners square, and only a named bottom
+corner (`borderBottomLeftRadius`, `borderBottomRightRadius`) rounds them.
 
 It shares the existing modal lifecycle, focus handling, backdrop/Escape or
 native Back dismissal, `persistent`, title, content and action slots. Native
-keyboard overlap lifts the bottom edge by the same amount as other inset
-dialogs, keeping the body scrollable and action slot visible. Put vertically
+keyboard overlap lifts the bottom edge by the overlap (plus the dialog margin on
+the inset card), keeping the body scrollable and action slot visible. Put vertically
 stacked full-width actions in shared layout components inside `DialogContent`
 or `DialogActions`; the variant does not reorder or resize caller actions.
 

@@ -24,6 +24,8 @@ export interface PulseRingProps {
   color: string;
   /** The surface's own corner radius, which the ring follows. */
   radius: number | string;
+  /** The surface's bottom corners are square. */
+  squareFoot?: boolean;
   /** How far out of the edge the ring grows, in px. */
   spread: number;
   durationMs: number;
@@ -34,9 +36,12 @@ export interface PulseRingProps {
   testID: string;
 }
 
+const SQUARE_FOOT = { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 } as const;
+
 export function PulseRing({
   color,
   radius,
+  squareFoot,
   spread,
   durationMs,
   fadeAt,
@@ -75,6 +80,7 @@ export function PulseRing({
         borderWidth: grow,
         borderColor: color,
         borderRadius: radius,
+        ...(squareFoot ? SQUARE_FOOT : null),
         opacity: progress.interpolate({ inputRange: [0, fadeAt, 1], outputRange: [opacity, 0, 0] }),
       }}
     />
