@@ -4,11 +4,13 @@ import {
   mintVideoKeys,
   parseVideoKeyInScope,
   posterKeyOf,
+  stagingKeyOf,
   type MintedVideoKeys,
   type VideoKey,
 } from './keys';
 import {
   uploadAcceptedSchema,
+  uploadFromUrlSchema,
   videoKeySchema,
   videoStateSchema,
   videoStatusReadSchema,
@@ -48,6 +50,7 @@ function buildSchemas(prefix: string) {
     videoKey: videoKeySchema(prefix),
     state: videoStateSchema,
     uploadAccepted: uploadAcceptedSchema(prefix),
+    uploadFromUrl: uploadFromUrlSchema,
     statusRead: videoStatusReadSchema(prefix),
   };
 }
@@ -69,6 +72,8 @@ export interface VideoUploadCore {
   parseKey(key: string, scope: string): VideoKey | null;
   /** The poster's key for a video key, or `null`. */
   posterKeyOf(videoKey: string): string | null;
+  /** Where a video's original waits for its conversion, or `null`. The server's own. */
+  stagingKeyOf(videoKey: string): string | null;
   /** The wire schemas, bound to this prefix. */
   readonly schemas: ReturnType<typeof buildSchemas>;
 }
@@ -102,6 +107,7 @@ export function createVideoUploadCore(config: VideoUploadCoreConfig): VideoUploa
     mintKeys: (scope) => mintVideoKeys({ prefix, scope }),
     parseKey: (key, scope) => parseVideoKeyInScope(key, prefix, scope),
     posterKeyOf: (videoKey) => posterKeyOf(videoKey, prefix),
+    stagingKeyOf: (videoKey) => stagingKeyOf(videoKey, prefix),
     schemas: buildSchemas(prefix),
   };
 }

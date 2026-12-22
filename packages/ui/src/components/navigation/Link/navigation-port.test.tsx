@@ -98,3 +98,19 @@ describe('the port with no provider', () => {
     expect(() => renderHook(() => useNavigationType())).toThrow(/useNavigationType needs a <NavigationProvider/);
   });
 });
+
+describe("the location's state", () => {
+  it('reads the state a push carried through react-router, and the one Back returns to', () => {
+    const { result } = renderHook(useRead, { wrapper: routerWrapper });
+    act(() => result.current.navigate('/loja/a/mesa/8', { state: { fromLink: true } }));
+    expect(result.current.location.state).toEqual({ fromLink: true });
+
+    act(() => result.current.navigate(-1));
+    expect(result.current.location.state).toBeNull();
+  });
+
+  it('reads undefined from a binding whose location has none', () => {
+    const { result } = renderHook(useRead, { wrapper: bareWrapper({ pathname: '/x', search: '', hash: '' }) });
+    expect(result.current.location.state).toBeUndefined();
+  });
+});

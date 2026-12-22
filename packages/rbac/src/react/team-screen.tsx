@@ -20,16 +20,10 @@ import {
   teamSyncState,
   type TeamRow,
 } from './team-grid-config';
+import { InviteDialog, type InviteRoleOptions, type TeamInviteOptions } from './team-invite-dialog';
 import { RoleEditDialog } from './team-role-dialog';
 import type { TeamExtraColumn } from './team-grid-config';
-import {
-  HeaderControls,
-  InviteDialog,
-  TeamBanners,
-  TeamBody,
-  type InviteRoleOptions,
-  type RefusalAction,
-} from './team-screen-parts';
+import { HeaderControls, TeamBanners, TeamBody, type RefusalAction } from './team-screen-parts';
 import {
   useCancelInviteConfirm,
   useRemoveConfirm,
@@ -80,9 +74,12 @@ export interface TeamScreenProps {
    * decides what access somebody gets when the inviter does not touch the
    * picker — and inferring that from the catalog's array order would move it
    * silently the day a template is reordered. Falls back to the first system
-   * role only so a host that has not answered still renders a valid form.
+   * role only so a host that has not answered still renders a valid form; `null`
+   * is an answer too: nothing ticked, and the inviter must choose.
    */
-  defaultInviteRole?: string;
+  defaultInviteRole?: string | null;
+  /** A second way in, and how the role picker is drawn. See {@link TeamInviteOptions}. */
+  inviteOptions?: TeamInviteOptions;
   copy: RbacWebCopy;
   /** The crumbs above the title. The host owns its own information hierarchy. */
   breadcrumb?: readonly { label: string; href?: string }[];
@@ -179,7 +176,7 @@ function useRosterControls(
     inviteRoles: {
       system: props.systemRoles,
       custom: customRoles,
-      ...(props.defaultInviteRole ? { opening: props.defaultInviteRole } : {}),
+      opening: props.defaultInviteRole,
     },
     editor,
     removeConfirm,
@@ -189,10 +186,7 @@ function useRosterControls(
 }
 
 /** What the screen renders INSTEAD of the roster, or null when it is ready. */
-function rosterGate(
-  data: ReturnType<typeof useTeamData>,
-  copy: RbacWebCopy,
-): JSX.Element | null {
+function rosterGate(data: ReturnType<typeof useTeamData>, copy: RbacWebCopy): JSX.Element | null {
   if (data.loading) return <LoadingState dataTestId="team-loading" />;
   if (data.error !== null) {
     return (
@@ -266,6 +260,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             copy={copy}
             labels={labels}
             roles={inviteRoles}
+            options={props.inviteOptions}
             refusalAction={props.refusalAction}
           />
         )}
@@ -303,4 +298,3 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
     </DataViewsCopyProvider>
   );
 }
-

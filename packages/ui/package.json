@@ -337,6 +337,10 @@
       "default": "./dist/data-display/Tooltip.js"
     },
     "./data-display/AsyncStateContainer": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/AsyncStateContainer/index.native.d.ts",
+        "default": "./dist/native/data-display/AsyncStateContainer.js"
+      },
       "types": "./dist/types/components/data-display/AsyncStateContainer/index.d.ts",
       "default": "./dist/data-display/AsyncStateContainer.js"
     },
@@ -609,6 +613,10 @@
       "default": "./dist/form/UploadButton.js"
     },
     "./layout/Accordion": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Accordion/index.native.d.ts",
+        "default": "./dist/native/layout/Accordion.js"
+      },
       "types": "./dist/types/components/layout/Accordion/index.d.ts",
       "default": "./dist/layout/Accordion.js"
     },
@@ -629,6 +637,10 @@
       "default": "./dist/layout/Card.js"
     },
     "./layout/CardGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/CardGrid/index.native.d.ts",
+        "default": "./dist/native/layout/CardGrid.js"
+      },
       "types": "./dist/types/components/layout/CardGrid/index.d.ts",
       "default": "./dist/layout/CardGrid.js"
     },
@@ -749,6 +761,10 @@
       "default": "./dist/navigation/AppHeader.js"
     },
     "./navigation/Breadcrumbs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Breadcrumbs/index.native.d.ts",
+        "default": "./dist/native/navigation/Breadcrumbs.js"
+      },
       "types": "./dist/types/components/navigation/Breadcrumbs/index.d.ts",
       "default": "./dist/navigation/Breadcrumbs.js"
     },

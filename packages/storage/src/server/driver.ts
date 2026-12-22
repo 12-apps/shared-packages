@@ -2,7 +2,7 @@
  * The DRIVER port: the only thing the rest of the package knows about where
  * bytes live.
  *
- * Three operations, and a fourth that is deliberately optional:
+ * Three operations, and two that are deliberately optional:
  *
  *   - `put`    — store bytes at a key, world-readable, FROM THE SERVER. The only
  *                way anything is ever written; there is no address a driver can
@@ -21,6 +21,12 @@
  *                to `publicUrl` instead. That used to be an environment flag
  *                read inside the route, which is the same fact stated somewhere
  *                it could disagree with the driver actually in use.
+ *   - `download` — OPTIONAL: an object's bytes back to the SERVER, from any
+ *                driver, for work that runs on them later (a video conversion).
+ *                It says nothing to the serve route, which is why it is not
+ *                `read`: a bucket driver that grew a `read` would start
+ *                streaming every image through the app server. Both shipped
+ *                drivers implement it ({@link DownloadableStorageDriver}).
  *
  * A second vendor is a second factory satisfying this interface plus a config
  * entry naming it — no host code, and nothing in the upload path changes.
@@ -40,4 +46,9 @@ export interface StorageDriver {
   publicUrl(key: string): string;
   /** Present only on drivers whose objects the app server can serve itself. */
   read?(key: string): Promise<StoredObject | null>;
+  /** The object's bytes for server-side work; `null` when it is not there. */
+  download?(key: string): Promise<StoredObject | null>;
 }
+
+/** A driver whose objects the server can read back: what a consumer of `download` asks for. */
+export type DownloadableStorageDriver = StorageDriver & Required<Pick<StorageDriver, 'download'>>;

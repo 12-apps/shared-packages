@@ -57,6 +57,7 @@ import { realtimeHost } from './realtime-host';
 import { provisionResearch, researchHost } from './research-host';
 import { provisionShift, shiftHost } from './shift-host';
 import { createStorageHost } from './storage-host';
+import { videoUploadHost } from './video-upload-host';
 
 /**
  * The half that touches the DATABASE: every package's own migrations, the
@@ -197,6 +198,8 @@ export async function provisionHosts(pg: PGlite): Promise<Hosts> {
     health: wireHealth(pg),
     // @12-apps/postal-code (FUT-7333): the lookup by code and the search by street, over a recorded fetch.
     postalCode: wirePostalCode(),
+    // @12-apps/video-upload (FUT-7762): no table, the rows are a port; its fake encoder needs no ffmpeg.
+    videoUpload: videoUploadHost(),
   };
 }
 
@@ -227,6 +230,7 @@ export interface Hosts {
   impersonation: ReturnType<typeof impersonationHost>;
   appShell: ReturnType<typeof appShellHost>;
   storage: Awaited<ReturnType<typeof createStorageHost>>;
+  videoUpload: ReturnType<typeof videoUploadHost>;
   payments: ReturnType<typeof paymentsHost>;
   chat: ReturnType<typeof chatHost>;
   marketplace: ReturnType<typeof marketplaceHost>;

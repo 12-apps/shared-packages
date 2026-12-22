@@ -154,6 +154,7 @@ describe("the connection hands its merchant id to every call", () => {
       environment: "PRODUCTION",
       credentials: APP,
       merchantId: "5764607523034234880",
+      connectionRefused: expect.any(Function) as unknown,
     });
   });
 
@@ -163,6 +164,7 @@ describe("the connection hands its merchant id to every call", () => {
       environment: "PRODUCTION",
       credentials: LINKED_APP,
       merchantId: "5764607523034234880",
+      connectionRefused: expect.any(Function) as unknown,
     });
   });
 
@@ -175,7 +177,7 @@ describe("the connection hands its merchant id to every call", () => {
   it("[T6] hands no key at all when the connection names none", async () => {
     for (const id of [null, ""]) {
       const connection = await connectionWith(id);
-      expect(connection).toEqual({ environment: "PRODUCTION", credentials: APP });
+      expect(connection).toEqual({ environment: "PRODUCTION", credentials: APP, connectionRefused: expect.any(Function) as unknown });
       expect(connection && "merchantId" in connection).toBe(false);
     }
   });

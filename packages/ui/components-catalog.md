@@ -709,6 +709,7 @@ Components for structuring and organizing page layouts.
 **Features**: Single/multiple expand, icons, animations
 **Location**: `src/components/layout/Accordion`
 **Docs**: `src/components/layout/Accordion/Accordion.md`
+**Native**: yes — `@12-apps/ui/layout/Accordion` resolves to `Accordion.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### Card
 **Purpose**: Container for grouped content
@@ -716,6 +717,14 @@ Components for structuring and organizing page layouts.
 **Features**: Header, footer, actions, elevation, variants; `accent` (primary, warning, info, success, error: a divider border with a 4px coloured left edge, no shadow), `accentSide` (`start` default, `all`: a 2px ring in the tone), `dashed` (the 1px border dashed in `text.secondary`; with `accentSide="all"` the ring dashed), `surface` (`paper` or `transparent`), `as` (`section`, `li`…), `aria-labelledby`
 **Location**: `src/components/layout/Card`
 **Docs**: `src/components/layout/Card/Card.md`
+
+### CardGrid
+**Purpose**: Responsive columns of cards, by the grid's own width (web AND React Native)
+**Use Cases**: Product menus, card lists, a swipeable rail of highlights
+**Features**: `cardWidth`, `variant` (`fixed` default: constant width and even gutters; `fluid`: cards grow to fill the row; `scroll`: one snapping row showing two cards and a peek of the next, up to `maxCardWidth`)
+**Location**: `src/components/layout/CardGrid`
+**Docs**: `src/components/layout/CardGrid/CardGrid.md`
+**Native**: yes — `@12-apps/ui/layout/CardGrid` resolves to `CardGrid.native.tsx` under Metro.
 
 ### Collapsible
 **Purpose**: Content that can be collapsed/expanded
@@ -903,6 +912,7 @@ Components for site and app navigation.
 **Purpose**: Display navigation path
 **Use Cases**: Hierarchical navigation, page location indicator
 **Features**: Separator customization, max items, truncation
+**Native**: yes
 **Location**: `src/components/navigation/Breadcrumbs`
 **Docs**: `src/components/navigation/Breadcrumbs/Breadcrumbs.md`
 
@@ -931,7 +941,7 @@ Components for site and app navigation.
 ### Link
 **Purpose**: Move between screens, and read where the screen is, without importing the host's router
 **Use Cases**: A link or a button that opens another screen; reading the path, query or route params; navigating after an action; an outside address opened in the machine's browser (`external`) — in any screen that must also run on a device
-**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation` (with the entry's `key`, `"default"` when the binding gives none), `useParams`, `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
+**Features**: `Link` (`appearance="text"` inline, `"button"` the house Button, with its `weight` and `minTapHeight`; a real anchor with the bound `href` on the web, modified clicks left to the browser; `external` opens through the binding's optional `openExternal`, else a new tab or the OS; a `to` that `isOpenable` refuses renders inert), `useNavigate`, `useLocation` (with the entry's `key`, `"default"` when the binding gives none, and the host `state` it was moved to with, `undefined` when the binding keeps none), `useParams`, `useHref`, `useNavigationType` (`'PUSH'`, `'REPLACE'` or `'POP'`, from the binding's optional hook, else `'POP'`), `useSearchParams` (the query as `URLSearchParams`, set by a record, a string, pairs or a function of the current params; built from the bound hooks), `matchPath` (a pure matcher with react-router's semantics: `:params`, optional params, `/*`, `end`, `caseSensitive`; `{ params, pathname }` or `null`); the host binds its router once with `NavigationProvider` (react-router's own hooks fit unchanged)
 **Native**: yes
 **Location**: `src/components/navigation/Link`
 **Docs**: `src/components/navigation/Link/Link.md`
@@ -1015,7 +1025,7 @@ Components for text formatting and display.
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
-**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
+**Features**: Size variants or a size in px for a screen read from afar (`size={88}`, rem on the web, dp on native) with `lineHeight` as a ratio, weights up to `extrabold` (800) and `black` (900), `truncate` (one line ending in an ellipsis, both renderers), `balance` (no lone word on the last line: `text-wrap: balance` on a block of its own on the web, `as="span"` included; a no-op on native), `lines={n}` (at most n lines, the last ending in an ellipsis: a line clamp on the web, `numberOfLines` on native), `ink="light"`/`"dark"` (a role's fixed step in both modes), `ink="inverse"`/`"inverseDefault"` (the page's surface or ground colour, for text on a `Box bg="inverse"`: named rather than an `onTint` that guessed its ground, since a Text cannot see its box), `ink="onFill"` (a role's `contrastText`, for text on a `Box bg="primary"` or any role fill: dark on a light brand colour), `variant="overline"` (a section title: caption size, capitals, 0.04em tracking, semibold, unfaded), weight, color, truncation, `align` (`start`/`center`/`end`, both renderers), `noWrap`, `tabularNums` and `tracking` (letter spacing in em), both renderers; `wrapAnywhere` (a word wider than its box breaks at any character: `overflow-wrap: anywhere` on the web, which also stops a long unbroken name widening its flex row; native already breaks it)
 **Location**: `src/components/typography/Text`
 **Docs**: `src/components/typography/Text/Text.md`
 
@@ -1039,6 +1049,13 @@ General-purpose utility components.
 **Features**: `UiTheme.breakpoints` (MUI's `xs 0`, `sm 600`, `md 900`, `lg 1200`, `xl 1536`, overridable through `createUiTheme({ breakpoints })` or the host's MUI theme); MUI's `down` (strictly narrower) and `up` semantics; web `matchMedia`, native `useWindowDimensions`
 **Location**: `src/provider/use-breakpoint.ts` (import path `@12-apps/ui/provider`); the table in `src/tokens/breakpoints.ts` (`@12-apps/ui/tokens`)
 **Native**: yes.
+
+### useCoarsePointer
+**Purpose**: Ask whether the primary pointer is coarse (a finger), on both renderers (web AND React Native)
+**Use Cases**: A tap floor a width cannot decide, a touch screen as wide as a desktop — e.g. `useBreakpointDown('md') || useCoarsePointer()`
+**Features**: web `matchMedia('(pointer: coarse)')` with a change listener, `false` on a server render and where `matchMedia` is missing; native always `true`
+**Location**: `src/provider/use-coarse-pointer.ts` (import path `@12-apps/ui/provider`)
+**Native**: yes. Gaps in `src/provider/NATIVE-NOTES.md`.
 
 ### ThemeScope
 **Purpose**: Draw one subtree with another theme, on both renderers (web AND React Native)

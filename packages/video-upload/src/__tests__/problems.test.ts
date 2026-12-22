@@ -8,7 +8,6 @@ import {
   VIDEO_UPLOAD_PROBLEM_STATUS,
   VideoUploadProblemError,
   isVideoUploadProblem,
-  megabytesOf,
 } from '../problems';
 import { PT_BR_VIDEO_UPLOAD_MESSAGES } from '../pt-BR';
 
@@ -49,10 +48,5 @@ describe('the copy packs', () => {
     expect(en.too_large).toContain('50 MB');
     expect(en.too_long).toContain('60 seconds');
     expect(en.too_many_videos).toContain('10 videos');
-  });
-
-  it('rounds a size to one decimal', () => {
-    expect(megabytesOf(50 * 1024 * 1024)).toBe(50);
-    expect(megabytesOf(1_000_000)).toBe(1);
   });
 });
