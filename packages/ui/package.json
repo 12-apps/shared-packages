@@ -702,6 +702,10 @@
       "default": "./dist/layout/Container.js"
     },
     "./layout/ContentToolbar": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/ContentToolbar/index.native.d.ts",
+        "default": "./dist/native/layout/ContentToolbar.js"
+      },
       "types": "./dist/types/components/layout/ContentToolbar/index.d.ts",
       "default": "./dist/layout/ContentToolbar.js"
     },
