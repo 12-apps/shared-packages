@@ -6,8 +6,9 @@ refusal taxonomy with its pt-BR and en-US copy, and the zod wire schemas.
 
 The server half (`./server`) adds the upload, source-URL and status routes, the
 body of the conversion job and the reclaim. The conversion itself is a port
-(`transcoder`), and so are the rows, the queue and the object store. The ffmpeg
-transcoder and the React half come in later releases.
+(`transcoder`), and so are the rows, the queue and the object store.
+`createFfmpegTranscoder` is that port over the host's own ffmpeg. The React half
+comes in a later release.
 
 To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 
@@ -16,7 +17,7 @@ To wire it into a host, read [ADOPTING.md](./ADOPTING.md).
 | subpath | what it holds |
 |---|---|
 | `@12-apps/video-upload` | the core: isomorphic, no I/O |
-| `@12-apps/video-upload/server` | `createApiVideoUpload(config)` and the ports it takes |
+| `@12-apps/video-upload/server` | `createApiVideoUpload(config)`, the ports it takes, and `createFfmpegTranscoder(config)` |
 | `@12-apps/video-upload/hono` | `videoUploadRouter(config)`, the routes as a Hono router (`hono` is an optional peer) |
 | `@12-apps/video-upload/server/testing` | `createFakeTranscoder`, `FAKE_CONVERSION` and `createMemoryVideoRecords`, for a host's tests |
 | `@12-apps/video-upload/manifest` | `videoUploadManifest`, the wiring manifest |
@@ -96,6 +97,85 @@ Every field is required; ADOPTING.md shows each.
 It returns `core`, `routes`, `processVideo(videoKey)` and `reclaim`.
 `videoUploadRouter` takes the same config plus `resolveActor`,
 `unauthenticatedMessage` and an optional `resolveLocale`, and adds `router`.
+
+## `createFfmpegTranscoder(config)`
+
+The `transcoder` that ships, over the host's own ffmpeg. The package installs no
+binary: the build needs `libx264` and `libwebp`, and decoders for what people
+send (HEVC, H.264, VP8, VP9).
+
+| field | what it is |
+|---|---|
+| `ffmpegPath`, `ffprobePath` | the two binaries, as paths or as names on the `PATH` |
+| `timeoutMs` | how long one video may take, all steps together, before it is killed |
+
+A field that cannot be used throws `VideoUploadConfigError`, and so does a host that
+cannot limit the memory of a process (below).
+
+What comes out:
+
+| | |
+|---|---|
+| video | H.264 High, `yuv420p`, in an MP4 that starts playing before it has all arrived (`+faststart`); at most 60 frames and 6 Mbit a second |
+| size | fits a 16:9 box `outputMaxHeight` high: for `1080`, at most 1080 high **and** 1920 wide. The shape is kept and a smaller video is never enlarged. A landscape 4K clip becomes 1920x1080, an upright phone clip 608x1080 |
+| rotation | applied to the pixels, so no player has to honour a flag |
+| sound | none. These videos play on a TV that is always muted, so sound would only add bytes |
+| metadata | none: title, chapters and the place a phone records are dropped |
+| poster | WebP, the frame at 1 s, or the first one of a shorter video; the same size as the video |
+
+- **Length.** A file that states a length over `maxSeconds` is refused as
+  `too_long` before anything is converted. One that states none (a browser's
+  recording), or states less than it holds, is converted for at most two seconds
+  past the limit and the result is measured, so nothing longer gets through.
+- **An upload is not trusted.** ffmpeg opens it only as the container its bytes
+  showed, and may read local files only through that container: a streaming
+  manifest or a playlist is a `conversion_failed`, and nothing it names is opened. A
+  shell sets the memory limit and becomes ffmpeg; paths and arguments reach it as data,
+  never as shell text.
+- **Nothing is left behind.** The work happens in a folder of its own under the
+  system's temporary directory, removed on success, refusal, failure and timeout. A
+  timeout kills ffmpeg and anything it started. Only a worker that is itself killed
+  leaves its folder, and possibly a running ffmpeg.
+- **Failures** answer `conversion_failed`; `detail` carries the end of what ffmpeg
+  printed (4 KB at most), for the log.
+- **What it takes.** Pictures in H.264, HEVC, VP8, VP9 or AV1, up to 9,000,000
+  pixels: 4K in 4:2:0, as phones record, upright or not. On ffmpeg 8 an upright 4K clip
+  in 4:4:4 10-bit is refused. An 8K clip, ProRes, Motion JPEG, the older MPEG-4 Part 2
+  or a file of more than 16 streams is a `conversion_failed`, and `detail` says why. So
+  is an MP4 whose header states a picture of 0x0, which no recorder we know of writes.
+  Sound, a cover picture and a phone's data tracks can be in any format: they are not
+  read. Of several pictures, only the first is converted, and only its format counts.
+- **Memory.** A file of a few MB can take gigabytes, and no option of ffmpeg bounds
+  its total. So ffprobe and ffmpeg each run under a limit the kernel holds: **1500 MiB**
+  of address space (`ulimit -v`), which their real memory cannot pass. One conversion
+  runs them one after the other, never together, so give the worker **1.5 GiB for each
+  conversion it runs at once**. Add its own needs: Node holds the original and the
+  result, and the working files count too where the temporary directory is in memory.
+
+  A process that ran out of memory is a `conversion_failed` when ffmpeg says so, also
+  when it wrote part of the video and ended well. It does not always say so: on 8.0.1 a
+  file built for it, which changes size half-way, can still pass with part of the video.
+  The most real memory ffmpeg took, on 6.1.1 and 8.0.1:
+
+  | clip | peak |
+  |---|---|
+  | 1080p, 60 frames a second | 0.4 GB |
+  | 4K H.264, 8-bit, 60 frames a second | 0.45 GB |
+  | 4K HEVC, 10-bit, 60 frames a second | 0.6 GB |
+  | the heaviest 4K file we made that still converts | 1.0 GB |
+
+  4K clips from the table need up to 1070 MiB of address space, on a simulated 128
+  cores as on 4: the threads are fixed, two to decode and four to encode.
+- **Linux only.** Windows has no such limit and macOS does not hold a process to it.
+  There, or where `/bin/sh` is missing or refuses `ulimit -v`, `createFfmpegTranscoder`
+  throws `VideoUploadConfigError` at once: it neither runs without the limit nor fails
+  each video later. To develop on such a machine, use `createFakeTranscoder` from
+  `/server/testing`, or run the worker in a Linux container.
+- **ffmpeg 4.4 or later**, the first with `-fpsmax`. Run with 6.1.1 and 8.0.1; the
+  options were looked up in the source of 4.4 and 5.1, which were not run. An older one
+  fails every conversion.
+- **Not handled.** HDR is not tone-mapped, so an HDR clip can look washed out. A
+  file cut short may convert to the part that is there.
 
 ## Formats
 

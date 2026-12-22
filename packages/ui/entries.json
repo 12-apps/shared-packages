@@ -130,6 +130,7 @@
   "layout/ScrollArea": "src/components/layout/ScrollArea/index.ts",
   "layout/Separator": "src/components/layout/Separator/index.ts",
   "layout/SettingCard": "src/components/layout/SettingCard/index.ts",
+  "layout/TargetCard": "src/components/layout/TargetCard/index.ts",
   "layout/SettingsLayout": "src/components/layout/SettingsLayout/index.ts",
   "layout/Sidebar": "src/components/layout/Sidebar/index.ts",
   "layout/Skeleton": "src/components/layout/Skeleton/index.ts",
@@ -177,5 +178,6 @@
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.ts",
-  "media/QrCamera": "src/components/media/QrCamera/index.ts"
+  "media/QrCamera": "src/components/media/QrCamera/index.ts",
+  "media/VideoEmbed": "src/components/media/VideoEmbed/index.ts"
 }

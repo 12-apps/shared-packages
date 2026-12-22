@@ -23,6 +23,7 @@ import {
 } from "./catalogue-store";
 import { resolveLinkTargets } from "./menu-links";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The catalogue job (`marketplace.catalogue`): one publish or withdraw of one
@@ -67,7 +68,7 @@ export type CatalogueOutcome =
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
 export class CatalogueRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "CatalogueRetryError";
   }
@@ -355,7 +356,8 @@ async function settle(
   const landed = landedOf(partialOf(result), run, ctx.ports.clock.now());
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     if (Object.keys(landed).length > 0) await table.updateMany({ where: stillAsked(row, action), data: landed });
-    throw new CatalogueRetryError(`${action} of ${row.productId} on ${row.provider}: ${detail}`);
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.catalogue, askedAt: row.requestedAt }, attempt);
+    throw new CatalogueRetryError(`${action} of ${row.productId} on ${row.provider}: ${detail}`, wait);
   }
   if (result.kind === "retry" && run.waited) return waitedOut(ctx, row, action, detail);
   return fail(ctx, table, row, action, failureOf(result), detail, landed);

@@ -10,6 +10,9 @@ import {
   CODE_FONT_SIZE,
   CODE_PADDING,
   CODE_RADIUS_FACTOR,
+  FIGURE_DEFAULT_WEIGHT,
+  FIGURE_FONT_SIZE,
+  FIGURE_LINE_HEIGHT,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   NATIVE_TEXT_ALIGN,
@@ -21,6 +24,7 @@ import {
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
 import type { TextAlign, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { RowReadable } from '../../layout/Box/row-fill.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -84,6 +88,10 @@ export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   return style;
 }
 
+/** A variant's own weight, until the caller asks for another. */
+const weightOver = (weight: TextStyleArgs['weight'], atDefault: number): TextStyle['fontWeight'] =>
+  weightOf(weight === 'normal' ? atDefault : TEXT_WEIGHTS[weight]);
+
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const step = textStepOf(a.size);
   const base: TextStyle = {
@@ -100,7 +108,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
     case 'heading':
       return {
         ...base,
-        fontWeight: weightOf(a.weight === 'normal' ? HEADING_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        fontWeight: weightOver(a.weight, HEADING_DEFAULT_WEIGHT),
         letterSpacing: HEADING_LETTER_SPACING_EM * step.fontSize,
       };
     case 'caption': {
@@ -119,9 +127,18 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         ...base,
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        fontWeight: weightOf(a.weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        fontWeight: weightOver(a.weight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: OVERLINE_LETTER_SPACING_EM * fontSize,
+      };
+    }
+    case 'figure': {
+      const fontSize = sizeOverride(a.size, FIGURE_FONT_SIZE);
+      return {
+        ...base,
+        fontSize,
+        lineHeight: fontSize * FIGURE_LINE_HEIGHT,
+        fontWeight: weightOver(a.weight, FIGURE_DEFAULT_WEIGHT),
       };
     }
     case 'code': {
@@ -212,3 +229,4 @@ export const Text = React.forwardRef<RNText, TextProps>(
 );
 
 Text.displayName = 'Text';
+(Text as RowReadable).rowReadable = true;

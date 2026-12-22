@@ -25,7 +25,7 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * `selected` and `hover` are the theme's own `action.selected` and
  * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'selected' | 'hover' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, or the body ink (`text`), for {@link BoxTint}. */
@@ -97,14 +97,8 @@ export interface BoxRing {
   offset?: number;
 }
 
-/**
- * What a box changes while its CONTAINER is narrower than `width` (design
- * px): the space it is given, never the viewport's. `container` names the
- * ancestor box (its `container` prop) to measure; unset, the nearest one.
- */
-export interface BoxBelow {
-  width: number;
-  container?: string;
+/** What a `below` entry changes while it holds. */
+export interface BoxBelowChanges {
   /** Let a flex row's children wrap onto more lines. */
   wrap?: boolean;
   /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
@@ -115,6 +109,32 @@ export interface BoxBelow {
   /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
   rows?: readonly BoxTrack[];
 }
+
+/**
+ * What a box changes while its CONTAINER is narrower than `width` (design
+ * px): the space it is given, never the viewport's. `container` names the
+ * ancestor box (its `container` prop) to measure; unset, the nearest one.
+ */
+export interface BoxBelowWidth extends BoxBelowChanges {
+  width: number;
+  container?: string;
+  phoneOrTouch?: never;
+}
+
+/**
+ * What a box changes on a phone or a touch screen: a viewport under the
+ * theme's `md` (900) or a coarse pointer, whatever the box's own width. For
+ * the separator that belongs to an inline action (" · Copiar…") and leaves
+ * once that action takes its own tap-sized line (`Button` `inline`, the same
+ * rule). Native is always a phone or a touch screen, so it always holds there.
+ */
+export interface BoxBelowPhoneOrTouch extends BoxBelowChanges {
+  phoneOrTouch: true;
+  width?: never;
+  container?: never;
+}
+
+export type BoxBelow = BoxBelowWidth | BoxBelowPhoneOrTouch;
 
 export interface BoxSpacingProps {
   p?: number;
@@ -173,12 +193,23 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /**
    * Scroll vertically when the content overflows the box, and only then — the
    * web's `overflowY: auto`; a `ScrollView` inside the box on native.
+   *
+   * `'end'` also KEEPS THE END IN VIEW: the box is scrolled to the bottom when
+   * it is first laid out and again whenever it or its content changes size
+   * (the keyboard shrinks it, an alert is added), without animation, even if
+   * the person had scrolled up. On native it also sets
+   * `keyboardShouldPersistTaps="handled"`, so a tap on a control presses it
+   * while the keyboard is open; `scroll={true}` leaves that at React Native's
+   * default.
    */
-  scroll?: boolean;
+  scroll?: boolean | 'end';
   /**
    * A surface (`raised`/`sunken` included), `transparent`, a palette slot's
-   * main colour, or `inverse`: the body ink as a solid ground (a dark band by
-   * day, a light one by night), whose text takes `Text`'s `ink="inverse"`.
+   * main colour, or one of two ink grounds (a dark band by day, a light one by
+   * night), whose text takes `Text`'s `ink="inverse"`: `inverse` is the body
+   * ink as the theme writes it, which may be translucent, for a band on the
+   * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
+   * with no alpha, for a layer that floats over other content (a toast).
    */
   bg?: BoxBackground;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
@@ -269,6 +300,13 @@ export interface BoxBaseProps extends BoxSpacingProps {
   left?: BoxOffset;
   zIndex?: BoxLayer;
   /**
+   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it
+   * orders the box above lower elevations and draws the platform's shadow
+   * under a painted box. Unset (the default), nothing is written, so a
+   * `zIndex` box draws as it always has. Ignored on the web and on iOS.
+   */
+  androidElevation?: number;
+  /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled
    * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
    * nothing inside pressable or focusable, and announced as disabled. The web's
@@ -296,7 +334,7 @@ export const BOX_BASE_KEYS = [
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
   'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /**

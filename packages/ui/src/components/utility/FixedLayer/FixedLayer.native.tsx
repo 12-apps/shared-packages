@@ -48,8 +48,7 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
 }
 
 /**
- * The native layer: no `position: fixed` and no portal (the native `Portal`
- * is FUT-7278's). It is drawn `absolute` at the edge of the view it is written
+ * The native layer: no `position: fixed` and no portal. It is drawn `absolute` at the edge of the view it is written
  * in, at `zIndex.appBar`, so written in the screen's ROOT view — beside the
  * `ScrollView`, never inside it — it holds the screen's edge while the content
  * scrolls under it. It takes no room: `onHeightChange` reports its height

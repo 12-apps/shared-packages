@@ -42,3 +42,12 @@ export const RowMenu: Story = {
     await waitFor(() => expect(document.querySelector('[role="menu"]')).toBeNull());
   },
 };
+
+/** `tapSize`: the ⋮ as a 40px square with no padding, the web's same prop. */
+export const RowMenuTapSize: Story = {
+  args: { menuLabel: 'More actions', items, dataTestId: 'native-kebab-square', tapSize: 40 },
+  play: async ({ canvasElement }) => {
+    const trigger = await within(canvasElement).findByRole('button', { name: 'More actions' });
+    await expect(trigger).toHaveStyle({ width: '40px', height: '40px' });
+  },
+};
