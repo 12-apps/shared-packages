@@ -1,7 +1,7 @@
 - Drawn here: `line`, `bar`, `area` and `composed`. `pie`, `radar` and `scatter`, `SpecChart`'s `pie` and `donut`, and the tooltip are FUT-7890's: the native types leave them out (`showTooltip`, `innerRadius` and `centerLabel` with them) and `parseChartSpec` refuses such a spec by name. A `type` the types do not know, from untyped data, draws the card with an empty plot, as on the web.
 - `ChartContainer`, `ChartTooltip`, `ChartTooltipContent`, `ChartLegend` and `ChartLegendContent` are recharts' own parts with this library's look; there is no recharts here, so they are left out.
 - `className`, `onFocus` and `onBlur` are not in the native props, nor are `showGrid`, `percentage` and `showValues`, which the web `Chart` accepts and never reads.
-- The places are the web's: one module (`chart-cartesian`) holds recharts' scale, ticks, bands and curves, checked against coordinates measured in the web chart. Text widths differ: a device knows a text's width only after drawing it, so the first frame uses a generous estimate and the value axis can settle a few px in the next one.
+- The places are the web's: one module (`chart-cartesian`) holds recharts' scale, ticks, bands and curves, checked against coordinates measured in the web chart. A phone knows a text's width only after drawing it, so the plot is transparent until its labels and its legend are measured once, and no axis is seen to move. In a unit test `onLayout` never fires by itself: fire it before asserting that something in the plot is visible.
 - The two axis names stand clear of the tick labels: the value axis' in a strip of its own, the category axis' on a line of its own, which takes that line from the plot. On the web they are drawn over the labels.
 - A row with no category is not drawn. On the web its value lands on the next category.
 - A box too small for its axes and its legend shows the legend alone. The web draws its axes inside out there.
@@ -14,4 +14,3 @@
 - Tick, axis, grid and legend colours are the web's values, contrast included; a common contrast rule is FUT-8028's.
 - `formatChartValue`'s `compact` relies on the engine's `Intl` `notation: 'compact'`. Hermes hands it to the system's own ICU; it is not proven on a device here.
 - The reader's font scale takes `rem`'s place: labels, margins, bar limits and the chart's height grow with it.
-- The plot is transparent until the phone has measured its labels and its legend once, so no axis is seen to move. In a unit test `onLayout` never fires by itself: fire it before asserting that something in the plot is visible.
