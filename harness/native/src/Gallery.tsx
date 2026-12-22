@@ -8,6 +8,7 @@ import * as React from 'react';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { ElementBoxesSection } from './ElementBoxesSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -166,6 +167,7 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <ElementBoxesSection />
       <PortableEntriesSection />
       <TableFilterSection />
       <HeadingSection />
