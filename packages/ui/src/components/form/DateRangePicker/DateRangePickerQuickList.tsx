@@ -17,6 +17,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import React, { useId } from 'react';
 
 import type { ResolvedQuickRange } from './DateRangePicker.types';
+import { QUICK } from './DateRangePicker.metrics';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const optionSx = (active: boolean, overMax: boolean): SxProps<Theme> => ({
@@ -29,11 +30,11 @@ const optionSx = (active: boolean, overMax: boolean): SxProps<Theme> => ({
   flex: { xs: '0 0 auto', md: '0 1 auto' },
   textAlign: 'left',
   font: 'inherit',
-  fontSize: sxRem(14),
+  fontSize: sxRem(QUICK.text.size),
   fontWeight: active ? 600 : 400,
-  lineHeight: 1.4,
-  px: 1.5,
-  py: 0.75,
+  lineHeight: QUICK.text.lineHeight,
+  px: QUICK.padding.x,
+  py: QUICK.padding.y,
   whiteSpace: { xs: 'nowrap', md: 'normal' },
   border: '1px solid',
   // Narrow, an entry has to look tappable on its own, with no column and no
@@ -47,17 +48,17 @@ const optionSx = (active: boolean, overMax: boolean): SxProps<Theme> => ({
   backgroundColor: active ? 'action.selected' : 'transparent',
   '&:hover': { backgroundColor: overMax ? 'transparent' : 'action.hover' },
   '&:focus-visible': {
-    outline: (theme: Theme) => `${rem(theme, 2)} solid`,
+    outline: (theme: Theme) => `${rem(theme, QUICK.ring.width)} solid`,
     outlineColor: 'primary.main',
-    outlineOffset: sxRem(1),
+    outlineOffset: sxRem(QUICK.ring.offset),
   },
 });
 
 const REASON_SX: SxProps<Theme> = {
   display: 'block',
-  fontSize: sxRem(11),
-  lineHeight: 1.3,
-  mt: 0.25,
+  fontSize: sxRem(QUICK.reason.size),
+  lineHeight: QUICK.reason.lineHeight,
+  mt: QUICK.reason.gap,
   color: 'text.disabled',
 };
 
@@ -102,17 +103,17 @@ export function DateRangeQuickList({
         flexWrap: { xs: 'nowrap', md: 'wrap' },
         overflowX: { xs: 'auto', md: 'visible' },
         // Room for the focus ring, which an `overflow` container would clip.
-        px: { xs: 0.25, md: 0 },
-        py: { xs: 0.25, md: 0 },
+        px: { xs: QUICK.rowInset, md: 0 },
+        py: { xs: QUICK.rowInset, md: 0 },
         // The scrollbar is chrome on a phone and noise on a trackpad; the pills
         // themselves are the affordance, and the last one sits half-cut at the
         // edge to say the row continues.
         scrollbarWidth: 'none',
         '&::-webkit-scrollbar': { display: 'none' },
         alignContent: 'flex-start',
-        gap: 0.5,
-        minWidth: (theme: Theme) => ({ md: rem(theme, 168) }),
-        maxWidth: (theme: Theme) => ({ md: rem(theme, 200) }),
+        gap: QUICK.gap,
+        minWidth: (theme: Theme) => ({ md: rem(theme, QUICK.column.min) }),
+        maxWidth: (theme: Theme) => ({ md: rem(theme, QUICK.column.max) }),
       }}
     >
       {options.map((option) => {
