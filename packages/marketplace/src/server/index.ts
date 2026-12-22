@@ -43,6 +43,7 @@ export {
   MARKETPLACE_SWEEP_QUEUE,
   type MarketplaceJobDeps,
 } from "./jobs";
+export { MARKETPLACE_AFTER_LINK_ATTEMPTS } from "./jobs-after-link";
 export { MARKETPLACE_OPENING_HOURS_ATTEMPTS } from "./jobs-opening-hours";
 export {
   MARKETPLACE_MCP_TOOLS,

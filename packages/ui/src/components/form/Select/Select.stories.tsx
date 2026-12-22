@@ -351,6 +351,21 @@ export const Responsive: Story = {
   ),
 };
 
+/** Open it: each option wraps whole inside the field's width; without `wrapOptions` the menu grows past the field. */
+export const WrappedOptions: Story = {
+  args: {
+    options: [
+      { value: 'system', label: 'The system is down in the store, and the order cannot be prepared at the promised time' },
+      { value: 'missing', label: 'Item not available' },
+      { value: 'code', label: 'A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6Q7R8S9T0' },
+    ],
+    label: 'Reason',
+    defaultValue: 'missing',
+    wrapOptions: true,
+  },
+  decorators: [(StoryView) => <div style={{ width: '240px' }}><StoryView /></div>],
+};
+
 export const Playground: Story = {
   args: {
     options: countryOptions,
