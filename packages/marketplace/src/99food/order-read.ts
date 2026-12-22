@@ -6,7 +6,7 @@ import { asString, pick } from "../core/payload-read";
 const MASKED = "privacyprotection";
 
 /** Whether 99Food's mark is anywhere in the text, in any case and spacing. */
-const isMasked = (text: string): boolean => text.toLowerCase().replace(/\s+/gu, "").includes(MASKED);
+export const isMasked = (text: string): boolean => text.toLowerCase().replace(/\s+/gu, "").includes(MASKED);
 
 /** Whether 99Food marks this value hidden. A blank one only says nothing. */
 export function hiddenAt(source: unknown, key: string): boolean {

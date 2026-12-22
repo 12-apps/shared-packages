@@ -237,6 +237,8 @@ export interface NormalizedMarketplaceOrder {
   pickupCode?: string | null;
   /** OPTIONAL (FUT-7728). Whether the buyer asked for cutlery. Null or absent is "did not say", never a no. */
   needCutlery?: boolean | null;
+  /** OPTIONAL (FUT-7728). The buyer's note on the whole order, for the kitchen; a line's own is `lines[].note`. Null or absent: none. */
+  note?: string | null;
   /**
    * OPTIONAL (FUT-7728). This delivery's code on the marketplace's hand-over
    * page, typed by the store's own courier. Null or absent: none, show nothing.

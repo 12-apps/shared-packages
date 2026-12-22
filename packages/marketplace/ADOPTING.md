@@ -879,14 +879,15 @@ host), the mapping is:
    `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
    `NormalizedOrderFee`.
 
-### 13.5 Cutlery, the locator and the hand-over code (FUT-7728)
+### 13.5 The order note, cutlery, the locator and the hand-over code (FUT-7728)
 
-Three optional fields on the order `order.create` already receives. No table
+Four optional fields on the order `order.create` already receives. No table
 and no migration: the engine keeps none of them outside the raw event, so a
 host that shows one keeps it on its own order.
 
 | field | meaning | 99Food | other adapters |
 |---|---|---|---|
+| `note?: string \| null` | the buyer's note on the whole order, for the kitchen; a line's own stays in `lines[].note` | the order's `remark` | absent |
 | `needCutlery?: boolean \| null` | whether the buyer asked for cutlery | `need_cutlery` | absent |
 | `locator?: string \| null` | the code of this delivery on the marketplace's hand-over page, for the store's own courier | `receive_address.locator`, never on a pickup or a delivery by 99Food | absent |
 | `handoverCode?: { code, display } \| null` | the code the marketplace's courier collects the order by, where the marketplace does not ask the store to check it (that one is `pickupCode`, §10) | `handover_code` of a delivery by 99Food, `display: false` | absent |

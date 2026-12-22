@@ -53,6 +53,7 @@ describe("each example of the docs, whole", () => {
       orderType: "DELIVERY",
       deliveredBy: "MERCHANT",
       needCutlery: null,
+      note: null,
       locator: "00000003",
       handoverCode: null,
       deliveryAddress: {
@@ -421,6 +422,7 @@ describe("a body that is not what the docs say", () => {
       orderType: null,
       deliveredBy: null,
       needCutlery: null,
+      note: null,
       locator: null,
       handoverCode: null,
       deliveryAddress: null,

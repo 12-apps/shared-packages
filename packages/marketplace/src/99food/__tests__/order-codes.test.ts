@@ -8,7 +8,7 @@ import { NOW, openPlatform, store, tokenAnswer } from "./open-platform";
 import { ORDER_ID, orderAnswer, pickup, platformDelivery, storeDelivery } from "./order-bodies";
 
 /**
- * FUT-7728: the cutlery, the locator, the hand-over code and the hidden name.
+ * FUT-7728: the order's note, the cutlery, the locator, the hand-over code and the hidden name.
  * The bodies are the docs' examples (`./order-bodies`): no real one was recorded.
  */
 
@@ -34,6 +34,29 @@ describe("cutlery", () => {
 
   it.each([undefined, null, "", "true", 0, 1])("[guard] %j is not an answer: null, never a no", (need_cutlery) => {
     expect(must(storeDelivery({ need_cutlery })).needCutlery).toBeNull();
+  });
+});
+
+describe("the note on the whole order", () => {
+  it.each([
+    [" sem cebola, pão à parte ", "sem cebola, pão à parte"],
+    [["sem cebola", " ", "bem passado"], "sem cebola · bem passado"],
+  ])("[guard] %j is the order's note, and no line's", (remark, note) => {
+    for (const example of [storeDelivery, platformDelivery, pickup]) {
+      const order = must(example({ remark }));
+      expect(order.note).toBe(note);
+      expect(order.lines).toEqual(must(example()).lines);
+    }
+  });
+
+  it.each([undefined, null, "", "  ", [], ["", " "], [null, {}], {}, "Privacy  Protection"])("[guard] %j is no note", (remark) => {
+    expect(must(storeDelivery({ remark })).note).toBeNull();
+  });
+
+  it("[guard] a line's note stays on its line", () => {
+    const order = must(storeDelivery({ remark: "", order_items: [{ app_item_id: "A", name: "A", amount: 1, sku_price: 100, remark: "fatiado" }] }));
+    expect(order.note).toBeNull();
+    expect(order.lines[0]?.note).toBe("fatiado");
   });
 });
 
