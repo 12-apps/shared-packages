@@ -226,8 +226,9 @@ function useYouTubeGuard(
 
 /**
  * The YouTube player over its poster. The frame is hidden until the first frame
- * plays (and again whenever the video stops showing frames), so YouTube's own
- * spinner, title bar and end screen are never on screen: the poster is. The
+ * plays and has had time to lose its title bar (and again whenever the video
+ * stops showing frames, and before each loop wrap), so YouTube's own spinner,
+ * title bar and end screen are never on screen: the poster is. The
  * frame takes no clicks and no focus, and it is `aria-hidden` unless the host
  * gave an `alt`.
  */

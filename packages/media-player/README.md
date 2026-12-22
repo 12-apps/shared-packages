@@ -128,19 +128,27 @@ const videoId = parseYouTubeUrl(pastedUrl); // the id, or null
 
 The slot uses the YouTube IFrame Player API on the privacy-enhanced host. The
 player is muted, has no controls, no keyboard, no fullscreen button, no
-annotations, no captions (the captions module is unloaded), no related videos
+annotations, no captions (the captions module is unloaded at every start, because the player loads it back on each pass), no related videos
 from other channels, plays inline on a phone, takes no clicks and no focus, and
-loops through a one-video playlist so the end screen never shows (on the end the
-slot also seeks to 0 and plays again). Same `contain-on-blur` and `cover` fits as
+loops through a one-video playlist so the end screen never shows (if the player
+does send an ended state, the slot also seeks to 0 and plays again). Same `contain-on-blur` and `cover` fits as
 the other kinds, with the poster as the blurred fill.
 
-- **The poster stays until the picture is clean.** After each first start YouTube
-  draws its own title bar, channel, "more videos" and share buttons for 3 to 4 s
-  even with `controls: 0` (measured on a real video). The poster covers the player
-  for 4.5 s after the first start, so the viewer never sees them. After the video has
-  ended once, its restart is shown at once: on a clip shorter than 4.5 s YouTube may
-  still be drawing its title bar then. This also means a YouTube slot shows its poster for the
-  first 5 or so seconds: pass a good one, or accept the thumbnail.
+- **The poster stays until the picture is clean, after every start and every pass.**
+  YouTube draws its own title bar, channel, "more videos" and a pause button for
+  3 to 4 s after every start and every restart, even with `controls: 0` (measured
+  on real videos). The poster covers the player for 4.5 s after each of them, so
+  the viewer never sees them. The real player loops with no `ended` state (it sends
+  unstarted, buffering, the playhead back to 0, then playing), and its wrap shows a
+  black frame with a spinner first: so the poster goes up in the last second of each
+  pass, before the wrap, and the video comes back 4.5 s after the restart. A YouTube
+  slot therefore shows its poster for the first 5 or so seconds and for about 5.5 s
+  of every pass (measured on a 19 s video: the picture is visible about 14 s of
+  every 20 s): pass a good poster, or accept the thumbnail. A video that is not
+  longer than about 5.5 s would never be shown (the poster is always up, no failure
+  is reported): for a short loop, use an uploaded file with `kind="video"`, which has
+  no title bar. A video longer than the slide is cut by the host's rotation before
+  it reaches a restart, so it shows one clean stretch and no wrap.
 - **The frame is 16:9.** It is sized from the slot's measured box (no
   `aspect-ratio` on Chrome 90): `contain` fits it whole, `cover` fills the slot
   and crops. A video that is not 16:9 gets YouTube's own black bars inside the frame.
