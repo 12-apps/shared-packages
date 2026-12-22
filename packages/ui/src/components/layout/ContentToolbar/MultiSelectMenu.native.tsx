@@ -1,5 +1,6 @@
 import * as React from 'react';
 import {
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,7 +15,7 @@ import type { MultiSelectExtraOption, MultiSelectOption } from './MultiSelectDro
 import { menuInks } from './MultiSelectDropdown.look.native';
 import { MULTI_SELECT } from './MultiSelectDropdown.metrics';
 import { Icon } from '../../../icons/Icon.native';
-import { webKeyDown } from '../../../platform/aria';
+import { webClick, webKeyDown } from '../../../platform/aria';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { useAnchorRect, useAnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -249,21 +250,17 @@ function useMenuPlace(anchorRef: React.RefObject<View | null>, open: boolean, ma
  * What a press outside lands on. A bare `View` and not a `Pressable`: a
  * `Pressable` always carries a `tabindex` on react-native-web, and the `Modal`
  * gives the focus to the first thing that will take it, hidden or not.
+ *
+ * In a browser it answers the click. That comes after a touch's release, so the
+ * backdrop is still there to take it and nothing under the menu is pressed; and
+ * react-native-web's responder ignores the mouse after a cancelled touch.
  */
 function Backdrop({ testID, onPress }: { testID: string | undefined; onPress: () => void }): React.JSX.Element {
-  return (
-    <View
-      aria-hidden
-      testID={testID}
-      onStartShouldSetResponder={() => true}
-      onResponderRelease={(event) => {
-        // On react-native-web a click follows the touch, and would press whatever the closed menu had covered.
-        event.preventDefault();
-        onPress();
-      }}
-      style={StyleSheet.absoluteFill}
-    />
-  );
+  const press =
+    Platform.OS === 'web'
+      ? webClick(onPress)
+      : { onStartShouldSetResponder: () => true, onResponderRelease: onPress };
+  return <View aria-hidden testID={testID} {...press} style={StyleSheet.absoluteFill} />;
 }
 
 /**

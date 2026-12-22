@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, type EmitterSubscription } from 'react-native';
+import { Keyboard, Platform, type EmitterSubscription } from 'react-native';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { MultiSelectDropdown } from './index.native';
@@ -120,10 +120,19 @@ const option = (name: string): HTMLElement => screen.getByRole('checkbox', { nam
 const openMenu = (): void => {
   fireEvent.click(trigger());
 };
-/** A press on the backdrop: it answers to the touch itself, not to a click. */
+/** A whole mouse press on the backdrop, as a browser sends one. */
 const pressOutside = (): void => {
-  fireEvent.mouseDown(screen.getByTestId('roles-backdrop'));
-  fireEvent.mouseUp(screen.getByTestId('roles-backdrop'));
+  const backdrop = screen.getByTestId('roles-backdrop');
+  fireEvent.mouseDown(backdrop);
+  fireEvent.mouseUp(backdrop);
+  fireEvent.click(backdrop);
+};
+/** A finger down and up on the backdrop, without the mouse events and the click a browser sends after it. */
+const touchOutside = (): void => {
+  const backdrop = screen.getByTestId('roles-backdrop');
+  const finger = { identifier: 1, target: backdrop, clientX: 5, clientY: 5, pageX: 5, pageY: 5 };
+  fireEvent.touchStart(backdrop, { touches: [finger], changedTouches: [finger] });
+  fireEvent.touchEnd(backdrop, { touches: [], changedTouches: [finger] });
 };
 const closed = (): Promise<void> => waitFor(() => expect(screen.queryByTestId('roles-paper')).toBeNull());
 const search = (): HTMLInputElement => screen.getByTestId('roles-search') as HTMLInputElement;
@@ -326,17 +335,41 @@ describe('MultiSelectDropdown (native) menu', () => {
     }
   });
 
-  it('cancels the click the browser sends after a touch outside, so nothing under the menu is pressed', async () => {
+  it('closes on the click that follows a touch outside, not before, so nothing under the menu gets it', async () => {
     render(<Held />);
     openMenu();
-    const backdrop = screen.getByTestId('roles-backdrop');
-    const finger = { identifier: 1, target: backdrop, clientX: 5, clientY: 5, pageX: 5, pageY: 5 };
-    fireEvent.touchStart(backdrop, { touches: [finger], changedTouches: [finger] });
-    // `false` is a cancelled `touchend`: the browser then sends no mouse events and no click.
-    expect(fireEvent.touchEnd(backdrop, { touches: [], changedTouches: [finger] })).toBe(false);
+    touchOutside();
+    // Still covering the screen: the click the browser sends next lands here.
+    expect(screen.getByTestId('roles-backdrop')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('roles-backdrop'));
     await closed();
-    // react-native-web ignores the mouse after a touch until a `mouseup`, which jsdom will not send by itself.
-    fireEvent.mouseUp(document.body);
+  });
+
+  it('closes on the first mouse press after a touch dismissal', async () => {
+    render(<Held />);
+    openMenu();
+    touchOutside();
+    // The browser's click after the touch, if the backdrop is still there to take it.
+    fireEvent.click(screen.queryByTestId('roles-backdrop') ?? document.body);
+    await closed();
+    openMenu();
+    pressOutside();
+    await closed();
+  });
+
+  it('answers the touch itself on a device, which sends no click', async () => {
+    const web = Platform.OS;
+    Platform.OS = 'ios';
+    try {
+      render(<Held />);
+      openMenu();
+      touchOutside();
+      await closed();
+    } finally {
+      Platform.OS = web;
+      // react-native-web ignores the mouse after a touch until a `mouseup`, which jsdom will not send by itself.
+      fireEvent.mouseUp(document.body);
+    }
   });
 
   it('closes on a press outside and on Back, saying so, and not on a press inside', async () => {
