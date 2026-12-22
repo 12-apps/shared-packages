@@ -11,6 +11,7 @@ import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, ty
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
@@ -344,5 +345,8 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
 BoxElementView.displayName = 'Box';
 (BoxElementView as RowReadable).rowReadable = true;
+// A `<div>` on the web, unless a screen shared with it asks there for an inline box.
+(BoxElementView as InlineLevel).inlineLevel = ({ display, component }) =>
+  display === undefined ? component === 'span' : /^inline/.test(String(display));
 
 export const Box = BoxElementView as BoxComponent;

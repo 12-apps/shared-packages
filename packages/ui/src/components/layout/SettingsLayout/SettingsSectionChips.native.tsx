@@ -7,6 +7,7 @@ import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { useCentredChip } from './useCentredChip.native';
 import { useLinkPress } from './useLinkPress.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
@@ -99,3 +100,4 @@ export function SettingsSectionChips({
 }
 
 SettingsSectionChips.displayName = 'SettingsSectionChips';
+(SettingsSectionChips as InlineLevel).inlineLevel = false;

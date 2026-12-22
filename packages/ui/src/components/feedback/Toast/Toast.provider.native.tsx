@@ -3,6 +3,7 @@ import * as React from 'react';
 import type { PromiseToastOptions, ToastBaseProps, ToastContextType, ToastItem } from './Toast.base';
 import { toastLifetime, toToastItem, trackPromiseWithToasts } from './Toast.core';
 import { useToastClocks } from '../toast-host/toast-clocks';
+import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 
 export const ToastContext = React.createContext<ToastContextType | null>(null);
 
@@ -36,6 +37,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }): Reac
 
   return <ToastContext.Provider value={value}>{children}</ToastContext.Provider>;
 }
+
+(ToastProvider as InlineLevel).inlineLevel = seenThrough;
 
 export function useToast(): ToastContextType {
   const context = React.useContext(ToastContext);
