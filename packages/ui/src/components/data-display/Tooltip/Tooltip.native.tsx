@@ -156,6 +156,18 @@ function withLongPress(
 }
 
 /**
+ * The role and checked state: what the child element is given, else what its
+ * component rules, else a button.
+ */
+function offRole(child: React.ReactElement<ChildProps>): PressableProps {
+  const { role, accessibilityRole } = child.props;
+  const ruled = readsWhenOffAs(child);
+  const state = ruled?.['aria-checked'] === undefined ? {} : { 'aria-checked': ruled['aria-checked'] };
+  if (accessibilityRole !== undefined) return { ...state, accessibilityRole, role };
+  return { ...state, role: role ?? ruled?.role ?? 'button' };
+}
+
+/**
  * What the wrapper of a control that is off is read as. iOS and Android read the
  * wrapper in place of what is inside it, so it carries the control's role (a
  * button unless it declares or rules another) and checked state, its name, that
@@ -166,16 +178,29 @@ function withLongPress(
 function asOffControl(child: React.ReactElement<ChildProps>): PressableProps {
   if (!takesNoPress(child)) return {};
   if (Platform.OS === 'web') return { tabIndex: null as unknown as undefined };
-  const { role, accessibilityRole, loading, ...named } = child.props;
-  const own = readsWhenOffAs(child);
+  const { loading, ...named } = child.props;
   return {
-    ...(accessibilityRole === undefined ? { role: role ?? own?.role ?? 'button' } : { accessibilityRole, role }),
-    ...(own?.['aria-checked'] !== undefined && { 'aria-checked': own['aria-checked'] }),
+    ...offRole(child),
     // `aria-disabled`, not `disabled`: the wrapper still takes the tap that opens the bubble.
     'aria-disabled': true,
     ...(loading === true && { 'aria-busy': true }),
     'aria-label': named['aria-label'] ?? named.accessibilityLabel,
   };
+}
+
+/**
+ * The child as the wrapper draws it: told the hint when the wrapper is no stop,
+ * given the long press when it takes its own, else as it came.
+ */
+function shownChild(
+  child: React.ReactElement<ChildProps>,
+  { active, takesPress, noStop }: { active: boolean; takesPress: boolean; noStop: boolean },
+  bubble: ReturnType<typeof useBubble>,
+  hint: string | undefined,
+  testID: string | undefined,
+): React.ReactElement<ChildProps> {
+  if (noStop) return withHint(child, hint);
+  return active && !takesPress ? withLongPress(child, bubble, hint, testID) : child;
 }
 
 /**
@@ -206,9 +231,6 @@ interface TriggerProps {
 function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
   const takesPress = active && !isPressable(child);
   const noStop = takesPress && operatesItself(child);
-  let shown = child;
-  if (noStop) shown = withHint(child, hint);
-  else if (active && !takesPress) shown = withLongPress(child, bubble, hint, testID);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
@@ -222,7 +244,7 @@ function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNod
   useUnmarkedOnWeb(node, !takesPress);
   return (
     <Pressable ref={onNode} {...wrapper}>
-      {shown}
+      {shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}
       {takesPress && Platform.OS === 'web' && takesNoPress(child) && <Cover testID={coverTestID} />}
     </Pressable>
   );

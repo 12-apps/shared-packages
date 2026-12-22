@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Platform, Pressable, TextInput } from 'react-native';
+import { Platform, TextInput } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tooltip } from './index.native';
@@ -117,7 +117,7 @@ const isNoStopOnDevice = (): void => {
 };
 const isNoStopOnWeb = (): void => {
   const node = screen.getByTestId('tip-trigger');
-  expect(node.getAttribute('tabindex')).toBeNull();
+  expect(node.hasAttribute('tabindex')).toBe(false);
   // eslint-disable-next-line test-flakiness/no-element-removal-check -- never set: a document query for absence.
   expect(node.getAttribute('aria-disabled')).toBeNull();
   act(() => {
@@ -154,7 +154,7 @@ describe('Tooltip over a child that operates itself (native)', () => {
 
   it.each(SHOWN)('keeps the wrapper of %s a tab stop on react-native-web', (_name, child) => {
     wrapped(child);
-    expect(screen.getByTestId('tip-trigger').getAttribute('tabindex')).toBe('0');
+    expect(screen.getByTestId('tip-trigger').matches('[tabindex="0"]')).toBe(true);
   });
 
   const hinted = (): number =>
