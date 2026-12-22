@@ -50,6 +50,7 @@ export function ActionButton({ rank, buttonRef, type = 'button', ...rest }: Acti
       type={type}
       variant={VARIANT[rank]}
       color="primary"
+      size="sm"
       minTapHeight={TAP_HEIGHT}
       labelAlign={rank === 'tertiary' ? 'start' : 'center'}
       {...rest}
