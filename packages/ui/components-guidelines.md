@@ -225,15 +225,28 @@ createTheme({ contrast: { text: 7 } }); // MUI's own: the Button reads it, the p
 | `nonText` | `3` (WCAG 1.4.11) | the Button's boundary against its ground |
 
 - **What is computed.** `primary`, `secondary` and any semantic role a host
-  states. A pair that passes is returned byte for byte. One that fails takes the
-  other ink when that one is clearly better, else its `main` moves in lightness
-  until the ink reaches the ratio. The default light primary `#6366F1` is painted
-  `rgb(95, 97, 231)` under white (4.47:1 before). The default light secondary
-  `#8B5CF6` keeps its fill and takes the dark ink (white was 4.23:1).
+  states. A pair that passes is returned byte for byte. For one that fails, in
+  this order: today's ink stays and `main` takes the smallest step that reaches
+  the ratio, as long as `main` still reads on the theme's own
+  `background.default` (it is text and border there too); else the other ink, on
+  the same terms; else the better ink at the best step. In light white stays
+  and the fill darkens a little: `#6366F1` is painted `rgb(95, 97, 231)` (4.47:1
+  before) and `#8B5CF6` is painted `rgb(133, 88, 236)` (4.23:1 before). In dark
+  the ink turns dark and the fill stays.
+- **`hover`, the fill under `contrastText` when hovered or pressed.** Every role
+  has it. It is `dark` wherever the ink reads on `dark`, else a computed shade
+  that holds `contrast.text` and still shows a change from `main`. Paint
+  `themeHoverFill(theme, role)` (web) or `role.hover` (native) under
+  `contrastText`, never `dark`: `dark` is for text and borders. A `hover` a host
+  states is kept. MUI's own solids get it from `hoverFillOverrides()`, which
+  `muiThemeOptionsFrom` and `createAppTheme` already add; a plain
+  `createTheme()` adds it to `components` itself.
 - **What is kept.** A role stated with its own `contrastText`
   (`primary: { main, contrastText }`) is painted as typed, and so are the
   package's stock semantic colours.
-- **`contrast: { text: 3 }`** gives the colours as typed, with MUI's ink. A value
+- **`contrast: { text: 3 }`** gives back the PALETTE as it was before the option
+  (the colours as typed, with MUI's ink); the components follow the 3 as they
+  follow any other value, so a Button's label is then held at 3 and not at 4.5. A value
   that is not a number from 1 to 21 falls back to the default of its key.
 - **In a component**, read `theme.contrast` (`useUiTheme()`) or
   `themeContrast(theme)` (web, `@12-apps/ui/tokens`), never a literal `4.5`. To

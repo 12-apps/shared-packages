@@ -121,6 +121,12 @@ describe('Badge (native)', () => {
     expect(glass.style.textTransform).toBe('uppercase');
   });
 
+  it('writes a gradient badge in the ink of its role, dark on a dark theme\'s lighter fill', () => {
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(badgeTextStyle(dark, 'gradient', 'md', 'primary')).toMatchObject({ color: dark.palette.primary.contrastText });
+    expect(dark.palette.primary.contrastText).toBe('rgba(0, 0, 0, 0.87)');
+  });
+
   it('paints neutral from the greys and danger from the error slot', () => {
     expect(badgePalette(theme, 'neutral').main).toBe(theme.palette.grey[600]);
     expect(badgePalette(theme, 'danger')).toBe(theme.palette.danger);

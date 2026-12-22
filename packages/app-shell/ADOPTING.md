@@ -353,14 +353,29 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
 - **The theme declares its contrast, and the fills are computed from it.**
   `contrast: { text, large, nonText }` defaults to WCAG AA (4.5 / 3 / 3). Your
   `tokens` and any semantic you state are held at `contrast.text` against the ink
-  on them: a colour that passes is painted exactly as typed, one that fails takes
-  the better ink or a slightly different lightness. `contrast: { text: 3 }` paints
-  your tokens as typed. The Button reads the same values for its label and its
-  boundary, and `createUiTheme({ contrast })` gives the native half the same pair.
+  on them: a colour that passes is painted exactly as typed. One that fails keeps
+  its ink and moves in lightness, as long as it still reads on your page; on a dark
+  page that is not possible, so the ink turns dark and the colour stays.
+  `createUiTheme({ contrast })` gives the native half the same pair.
+- **`contrast: { text: 3 }` gives back the PALETTE MUI derives from your tokens,
+  and the components follow the 3 you declared.** `main`, `light`, `dark` and
+  `contrastText` are the ones this package built before the option existed (`3` is
+  MUI's own floor). The components read the same value: a Button that used to hold
+  its label at 4.5 whatever the theme said now holds it at 3.
+- **A role also carries `hover`: the fill under its ink when hovered or pressed.**
+  It is `dark` wherever `contrastText` reads on `dark` at `contrast.text`, and a
+  computed shade where it does not. `dark` itself is unchanged, for text and
+  borders. State your own (`{ main, contrastText, hover }` in `semantics`) and it is
+  kept. MUI's own contained Button, Fab, Chip and PaginationItem hover on it too:
+  this factory adds the overrides. A theme you build with a plain `createTheme()`
+  adds them itself: `components: hoverFillOverrides()`, from `@12-apps/ui/tokens`.
+  Paint `palette.primary.hover ?? palette.primary.dark` under `contrastText`, never
+  `dark` alone.
 - **`brandRole` corrects a tenant's OVERRIDE against the page too.** A tenant's
   bright lime comes back as a deeper lime, because one tone has to serve both text
   and background; `palette.primary.light` keeps their exact hex for decoration.
-  Your own tokens are not measured against the page, only against their own ink.
+  Your own tokens are not corrected for the page: it only decides whether their
+  fill or their ink moves when the pair misses `contrast.text`.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its

@@ -84,8 +84,9 @@ test('a tenant colour nobody can read comes back legible, hue intact', async ({ 
   expect(g).toBeGreaterThan(r);
   expect(g).toBeGreaterThan(b);
 
-  // A seed that only set `primary` leaves the platform secondary alone.
-  await expect(page.getByTestId('palette-secondary')).toHaveText('#8B5CF6');
+  // A seed that only set `primary` leaves the platform secondary alone: `#8B5CF6`
+  // held at the theme's `contrast.text` under its white ink.
+  await expect(page.getByTestId('palette-secondary')).toHaveText('rgb(133, 88, 236)');
   // And the four meanings are anchored, never derived from the tenant.
   await expect(page.getByTestId('palette-error')).toHaveText('#d32f2f');
 });

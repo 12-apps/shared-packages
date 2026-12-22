@@ -4,7 +4,8 @@
  * A colour is a parameter of the theme and so is the contrast it is read at:
  * the host states both, and the fills and inks are computed from the pair. The
  * defaults are WCAG 2.1 AA. `text: 3` is what MUI's own `contrastThreshold`
- * asks for, and what this package painted before the option existed.
+ * asks for: it gives back the PALETTE this package built before the option
+ * existed, and the components follow the 3.
  */
 export interface UiContrast {
   /** Normal-size text on the fill or ground under it (WCAG 1.4.3). */

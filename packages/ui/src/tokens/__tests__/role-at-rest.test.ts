@@ -60,6 +60,13 @@ describe('the page is the theme\'s own background', () => {
     expect(inkOn()).toBe(WHITE);
     expect(inkOn('#121212')).toBe(DARK_INK);
   });
+
+  it.each(['success', 'warning', 'info', 'danger'] as const)('a stated %s reads the same ground', (key) => {
+    const inkOn = (ground: string): string =>
+      createUiTheme({ palette: { [key]: seed, background: { default: ground } } }).palette[key].contrastText;
+    expect(inkOn('#fff')).toBe(WHITE);
+    expect(inkOn('#121212')).toBe(DARK_INK);
+  });
 });
 
 it('the default dark brand is the seed, untouched', () => {
