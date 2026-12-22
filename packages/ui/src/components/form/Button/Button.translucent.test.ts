@@ -1,7 +1,7 @@
 /**
  * A TRANSLUCENT SEED IS READ AS IT IS PAINTED (FUT-8028).
  *
- * The theme paints it opaque, as it shows on the paper, so the label reads the
+ * The fill is painted opaque, as it shows on the paper, so the label reads the
  * same on the page and on a card filled with the brand. `MAIN` is what this seed's label read before the theme computed its roles,
  * when the button walked the fill itself: no state may read lower.
  */
@@ -39,6 +39,11 @@ describe.each(['light', 'dark'] as const)('a Button on a translucent primary, %s
     const painted = [backgroundColor ?? background, (hover as Rule).backgroundColor].join(' ').match(/#[0-9a-f]{3,8}|rgba?\([^)]*\)/gi) ?? [];
     expect(painted).toHaveLength(2);
     for (const fill of paintedOver(painted, card)) expect(exactSeen(String(color), fill)).toBeGreaterThanOrEqual(7);
+  });
+
+  it.each(['outline', 'glass'])('%s: a label with no fill under it reads on a gradient Card no lower than it did', (variant) => {
+    const [card] = paintedOver([SEED], [theme.palette.background.paper]);
+    expect(exactSeen(String(rule(variant).color), card!)).toBeGreaterThanOrEqual(mode === 'light' ? 3.05 : 3.2);
   });
 
   it('gradient: the label holds 4.5 at both stops', () => {

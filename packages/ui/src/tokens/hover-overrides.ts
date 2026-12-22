@@ -6,7 +6,6 @@ import { themeHoverFill } from './contrast';
 interface PaintProps {
   color?: string;
   variant?: string;
-  selected?: boolean;
 }
 
 /** The palette role `color` names, when it is one (`default`, `inherit` and `standard` are not). */
@@ -42,47 +41,30 @@ const capital = (color: string | undefined): string => (color ? color.charAt(0).
 const OVERRIDES: Components<Theme> = {
   MuiButton: {
     variants: variants(
-      variant(
-        ({ variant: look }) => look === 'contained',
-        () => (fill) => ({ '@media (hover: hover)': { '&:hover': { '--variant-containedBg': fill } } }),
-      ),
+      variant(({ variant: look }) => look === 'contained', () => (fill) => ({ '@media (hover: hover)': { '&:hover': { '--variant-containedBg': fill } } })),
     ),
   },
   MuiFab: {
-    variants: variants(
-      variant(
-        () => true,
-        () => (fill) => ({ '@media (hover: hover)': { '&:hover': { backgroundColor: fill } } }),
-      ),
-    ),
+    variants: variants(variant(() => true, () => (fill) => ({ '@media (hover: hover)': { '&:hover': { backgroundColor: fill } } }))),
   },
   MuiChip: {
     variants: variants(
-      variant(
-        ({ variant: look }) => look !== 'outlined',
-        () => (fill) => ({
-          '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': {
-            backgroundColor: fill,
-          },
-        }),
-      ),
+      variant(({ variant: look }) => look !== 'outlined', () => (fill) => ({
+        '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': { backgroundColor: fill },
+      })),
       // An avatar rests on `dark` under `contrastText` in every look of the chip, but MUI states
       // that pair for these two roles only: any other avatar keeps MUI's grey ink, so it gets no fill.
-      variant(
-        ({ color }) => color === 'primary' || color === 'secondary',
-        (color) => (fill) => ({ [`& .MuiChip-avatarColor${capital(color)}`]: { backgroundColor: fill } }),
-      ),
+      variant(({ color }) => color === 'primary' || color === 'secondary', (color) => (fill) => ({
+        [`& .MuiChip-avatarColor${capital(color)}`]: { backgroundColor: fill },
+      })),
     ),
   },
   MuiPaginationItem: {
     variants: variants(
-      variant(
-        ({ variant: look }) => look !== 'outlined',
-        () => (fill) => ({
-          '@media (hover: hover)': { '&.Mui-selected:hover': { backgroundColor: fill } },
-          '&.Mui-selected.Mui-focusVisible': { backgroundColor: fill },
-        }),
-      ),
+      variant(({ variant: look }) => look !== 'outlined', () => (fill) => ({
+        '@media (hover: hover)': { '&.Mui-selected:hover': { backgroundColor: fill } },
+        '&.Mui-selected.Mui-focusVisible': { backgroundColor: fill },
+      })),
     ),
   },
 };

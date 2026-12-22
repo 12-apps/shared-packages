@@ -7,6 +7,7 @@ import { themeContrast } from '../../../tokens/contrast';
 import { fillUnderInk, holdContrast } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
 import { filledPair } from '../../../tokens/hover-fill';
+import { opaqueRole } from '../../../tokens/palette-role';
 import { accentFor, rem } from '../../../tokens/scales';
 import { oppositeAbsolute } from '../Button/Button.ripple';
 
@@ -47,7 +48,7 @@ const seeThroughInk = (theme: Theme, paper: number): string => {
  * filled with the role's `hover`, which holds the ink. A menu is a portal, or its own paper.
  */
 const onFill = (theme: Theme, color: Color) => {
-  const { main, light, ...role } = accentFor(theme, color);
+  const { main, light, ...role } = opaqueRole(theme, accentFor(theme, color));
   const { ink, hover } = filledPair({ main, ...role }, themeContrast(theme).text);
   const buttons: CSSObject = {
     color: 'inherit',

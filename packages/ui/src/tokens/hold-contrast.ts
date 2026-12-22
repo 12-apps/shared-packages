@@ -185,7 +185,7 @@ export function solidAtRest(
  *
  * A TRANSLUCENT fill never moves, so only its ink is chosen: the one that reads
  * better where the fill is painted over the page and the `paper`, in full black where
- * the softer dark ink misses `min`. `paletteRole` then paints it opaque.
+ * the softer dark ink misses `min`. `opaqueRole` then paints it opaque.
  */
 export function roleAtRest(
   fill: string,

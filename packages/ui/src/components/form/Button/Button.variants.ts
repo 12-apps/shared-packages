@@ -12,9 +12,10 @@ import {
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
-import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { declaredPair, solidHover } from '../../../tokens/hover-fill';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
+import { opaqueRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
 import { inkOver } from '../../../tokens/theme';
@@ -38,9 +39,9 @@ const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
   danger: (theme) => [theme.palette.error.light, theme.palette.error.dark],
 };
 
-const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [string, string] =>
-  GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark];
-
+/** Each stop as it shows on the paper, as {@link opaqueRole} paints a solid. */
+const gradientStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
+  (GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark]).map((stop) => inkOn(stop, paper(theme)));
 
 /**
  * The label colour for `gradient`, which used to be `#fff` outright (FUT-1924).
@@ -58,7 +59,7 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): [str
  * the worse of them.
  */
 const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  inkOver(paintedOver(gradientStops(theme, color, palette), pageGrounds(theme)), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
+  inkOver(gradientStops(theme, color, palette), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
 
 /**
  * The stops a gradient paints, each held at AA under its label (FUT-4894):
@@ -135,7 +136,8 @@ const VARIANT_STYLES: Record<
   string,
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
-  solid: (theme, palette) => {
+  solid: (theme, typed) => {
+    const palette = opaqueRole(theme, typed);
     const absolutes = absoluteInk(theme);
     const min = themeContrast(theme).text;
     const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absolutes.white, absolutes, inkPair(theme), min);

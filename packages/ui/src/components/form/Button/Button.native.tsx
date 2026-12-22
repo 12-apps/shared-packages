@@ -41,8 +41,9 @@ import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
-import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { solidHover } from '../../../tokens/hover-fill';
+import { opaqueRole } from '../../../tokens/palette-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -76,9 +77,10 @@ const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string
   holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, palette.main, BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
 
 /** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
-function gradientPaint([from, to]: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
+function gradientPaint(stops: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
   const min = theme.contrast.text;
-  const ink = inkOver(paintedOver([from, to], pageGrounds(theme)), palette.contrastText || ABSOLUTE_INK.white);
+  const [from, to] = stops.map((stop) => inkOn(stop, theme.palette.background.paper)) as [string, string];
+  const ink = inkOver([from, to], palette.contrastText || ABSOLUTE_INK.white);
   return {
     container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTE_INK, min) },
     pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTE_INK, min) },
@@ -167,7 +169,7 @@ export function paintFor(
     case 'gradient':
       return gradientPaint(gradientStops(theme, color, palette), palette, theme);
     default:
-      return solidPaint(palette, theme.contrast.text);
+      return solidPaint(opaqueRole(theme, palette), theme.contrast.text);
   }
 }
 

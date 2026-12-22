@@ -19,6 +19,7 @@ import {
 } from './Badge.metrics';
 import { alpha } from '../../../tokens/color';
 import { filledPair } from '../../../tokens/hover-fill';
+import { opaqueRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -37,7 +38,7 @@ function variantPaint(
   accent: UiPaletteColor,
 ): BadgePaint {
   const filled = (role: UiPaletteColor): BadgePaint => ({
-    box: { backgroundColor: role.main },
+    box: { backgroundColor: opaqueRole(theme, role).main },
     ink: filledPair({ ...role, contrastText: role.contrastText || '#fff' }, theme.contrast.text).ink,
     fontWeight: BADGE_FONT_WEIGHT,
     uppercase: false,

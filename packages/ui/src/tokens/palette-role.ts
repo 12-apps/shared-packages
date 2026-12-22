@@ -1,6 +1,6 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST } from './contrast.core';
-import { holdsAt, inkOn, isTranslucent, paintedOver, roleAtRest } from './hold-contrast';
+import { fillUnderInk, inkOn, isTranslucent, roleAtRest } from './hold-contrast';
 import { hoverFill, hoverUnderInk } from './hover-fill';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText } from './ink-over';
@@ -43,38 +43,40 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
  * default light primary read 4.47:1. A pair that already makes `min` is
  * returned byte for byte; else the fill moves before the ink does, for as long as
  * it reads on `page`, the theme's own ground ({@link roleAtRest}). A seed that states its `contrastText` has decided
- * the pair itself and is kept as given. A see-through seed is painted opaque
- * ({@link opaqueUnderInk}). `light`
+ * the pair itself and is kept as given. A see-through seed is kept as typed, for it is
+ * text, a border and a tint too; under an ink it is painted by {@link opaqueRole}. `light`
  * and `dark` derive from the SEED, not from the held fill, so a text or a border
  * built on them stays; `hover` is the shade a hovered fill paints under the ink.
  */
 export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text, page?: string, paper = page): UiPaletteColor {
   const role = augmentColor(seed);
   if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min);
-  const typed = roleAtRest(role.main, role.contrastText, ABSOLUTE_INK, min, { page, paper });
-  const shown = opaqueUnderInk({ ...role, main: typed.fill }, typed.ink, min, paper);
-  // The ink was chosen for the pixels `shown` has, so this moves only one that misses `min` there.
-  const { ink, fill } = roleAtRest(shown.main, typed.ink, ABSOLUTE_INK, min, { page, paper });
-  const moved = fill !== role.main || ink !== role.contrastText;
+  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTE_INK, min, { page, paper });
+  const seeThrough = isTranslucent(fill);
+  const moved = seeThrough || fill !== role.main || ink !== role.contrastText;
   const declared = { main: role.main, contrastText: role.contrastText };
-  const held = { ...role, ...shown, main: fill, contrastText: ink, ...(moved ? { declared } : {}) };
+  const held = { ...role, main: fill, contrastText: ink, ...(moved ? { declared } : {}) };
   // A fill that did not move keeps its `dark`; one that did may have landed on it.
-  if (fill === role.main) return withHover(held, min);
-  return { ...held, hover: role.hover ?? hoverUnderInk(fill, held.dark, ink, min) };
+  if (fill === role.main && !seeThrough) return withHover(held, min);
+  const { main, dark } = paper ? opaqueRole({ palette: { background: { paper } }, contrast: { text: min } }, held) : held;
+  return { ...held, hover: role.hover ?? hoverUnderInk(main, dark, ink, min) };
 }
 
 /**
- * A SEE-THROUGH ROLE, PAINTED OPAQUE. An ink reads on what shows through its fill, and
- * the theme knows only its page and paper: on a gradient Card a label at 7.94 read 5.00.
- * So each shade becomes the colour it shows on the `paper`: the same pixels there, and
- * nothing behind it matters. One whose ink reads over white and over black alike holds on
- * any ground and stays as typed, as does an opaque one, or any with no paper to lay it on.
+ * A SEE-THROUGH ROLE AS A FILL UNDER AN INK. An ink reads on what shows through its fill,
+ * and the theme knows only its page and paper: on a gradient Card a label at 7.94 read 5.00.
+ * So a component that writes on the role paints each shade as the colour it shows on the
+ * `paper`: the same pixels there, and nothing behind it matters. `main` is stepped where no
+ * ink reads on it at the ratio, unless the host stated the ink.
  */
-function opaqueUnderInk(role: UiPaletteColor, ink: string, min: number, paper?: string): Pick<UiPaletteColor, 'main' | 'light' | 'dark'> {
-  const { main, light, dark } = role;
-  const anywhere = paintedOver([main, dark], [ABSOLUTE_INK.white, ABSOLUTE_INK.black]).every((fill) => holdsAt(fill, ink, min));
-  if (!isTranslucent(main) || paper === undefined || anywhere) return { main, light, dark };
-  return { main: inkOn(main, paper), light: inkOn(light, paper), dark: inkOn(dark, paper) };
+export function opaqueRole<T extends Omit<UiPaletteColor, 'light'> & { light?: string }>(
+  theme: { palette: { background: { paper: string } }; contrast?: { text?: number } },
+  role: T,
+): T {
+  if (!isTranslucent(role.main)) return role;
+  const shown = (shade?: string) => shade && inkOn(shade, theme.palette.background.paper);
+  const main = inkOn(role.main, theme.palette.background.paper);
+  return { ...role, main: role.declared ? fillUnderInk(main, role.contrastText, ABSOLUTE_INK, theme.contrast?.text) : main, dark: shown(role.dark), light: shown(role.light), hover: shown(role.hover) };
 }
 
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */

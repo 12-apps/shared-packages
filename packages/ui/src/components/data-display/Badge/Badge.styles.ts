@@ -30,6 +30,7 @@ import type { BadgeSize, BadgeVariant } from './Badge.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { filledPair } from '../../../tokens/hover-fill';
 import { sheen } from '../../../tokens/ink';
+import { opaqueRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
 
@@ -215,7 +216,8 @@ export const badgeStyles = ({
   shimmer,
   bounce,
   hasIcon }: BadgeStyleArgs): CSSObject => {
-  const colorPalette = getColorFromTheme(theme, customColor);
+  const typed = getColorFromTheme(theme, customColor);
+  const colorPalette = /^(default|count|gradient)$/.test(customVariant ?? '') ? opaqueRole(theme, typed) : typed;
   const sizeStyles = getSizeStyles(theme, customSize);
 
   return {

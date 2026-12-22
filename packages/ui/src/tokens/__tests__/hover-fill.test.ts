@@ -11,6 +11,7 @@ import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { themeHoverFill } from '../contrast';
 import { paintedOver } from '../hold-contrast';
 import { filledPair, hoverFill, hoverUnderInk, solidHover } from '../hover-fill';
+import { opaqueRole } from '../palette-role';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
 import { channelShift, exactSeen } from './measure';
 
@@ -73,12 +74,14 @@ describe.each(MODES)('the default %s theme', (mode) => {
 });
 
 /** A see-through fill reads lower on a ground the theme does not know: 8.09 on main, 5.00 on a card of the brand. */
-describe('a see-through seed is painted opaque', () => {
+describe('a see-through seed is painted opaque under an ink', () => {
   const SEE_THROUGH = ['rgba(21, 101, 192, 0.6)', 'rgba(99, 102, 241, 0.5)', '#6366F180', 'rgba(200, 60, 60, 0.8)', 'hsla(158, 84%, 34%, 0.6)'];
   const cases = MODES.flatMap((mode) => RATIOS.flatMap((text) => SEE_THROUGH.map((seed) => ({ mode, text, seed }))));
 
   it.each(cases)('$mode, $seed at $text: holds at rest and hovered on whatever is behind it', ({ mode, text, seed }) => {
-    const { primary, background } = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } }).palette;
+    const theme = createUiTheme({ mode, contrast: { text }, palette: { primary: seed } });
+    const { background } = theme.palette;
+    const primary = opaqueRole(theme, theme.palette.primary);
     for (const behind of [background.default, background.paper, '#fff', '#000', '#8B5CF6']) {
       for (const fill of paintedOver([primary.main, primary.hover!], [behind])) {
         expect(exactSeen(primary.contrastText, fill)).toBeGreaterThanOrEqual(text);
@@ -87,17 +90,18 @@ describe('a see-through seed is painted opaque', () => {
     expect(primary.hover).not.toBe(primary.main);
   });
 
-  it('is the colour it shows on the paper, every shade, and remembers what was typed', () => {
+  it('is the colour it shows on the paper, every shade; as text, a border or a tint it stays as typed', () => {
     const seed = 'rgba(21, 101, 192, 0.6)';
-    const { primary, background } = createUiTheme({ palette: { primary: seed } }).palette;
+    const theme = createUiTheme({ palette: { primary: seed } });
+    const { primary, background } = theme.palette;
     const { main, light, dark } = augmentColor(seed);
-    expect([primary.main, primary.light, primary.dark]).toEqual(paintedOver([main, light, dark], [background.paper]));
+    expect(primary).toMatchObject({ main, light, dark });
+    const painted = opaqueRole(theme, primary);
+    expect([painted.main, painted.light, painted.dark]).toEqual(paintedOver([main, light, dark], [background.paper]));
     expect(primary.declared).toEqual({ main: seed, contrastText: '#fff' });
   });
 
-  it('stays as typed where its ink reads over white and over black, or where the ink is stated', () => {
-    const dense = 'rgba(10, 20, 60, 0.97)';
-    expect(paletteRole(dense, 7, '#FAFAFA', '#fff')).toMatchObject({ main: dense, contrastText: '#fff' });
+  it('is kept as given in the palette where the ink is stated', () => {
     const stated = { main: 'rgba(21, 101, 192, 0.6)', contrastText: '#fff' };
     expect(paletteRole(stated, 7, '#FAFAFA', '#fff')).toMatchObject(stated);
   });
