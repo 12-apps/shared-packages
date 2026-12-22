@@ -24,8 +24,18 @@ export type VideoUploadProblem =
   | 'too_many_videos'
   /** The conversion could not decode or encode the file. */
   | 'conversion_failed'
-  /** The uploaded file could not be read back from storage for the conversion. */
-  | 'source_unreachable';
+  /** The uploaded file could not be stored, or read back from storage, for the conversion. */
+  | 'source_unreachable'
+  /** A source URL that is not a complete https address with no user or password in it. */
+  | 'source_not_https'
+  /** A source URL whose host is, or resolves to, a private address. */
+  | 'source_not_public'
+  /** A source URL that redirects to an address refused for either reason above. */
+  | 'source_redirect_refused'
+  /** The source URL did not deliver the whole file within the host's `sourceTimeoutMs`. */
+  | 'source_timeout'
+  /** The source URL did not answer with a file: no such host, an error status, endless redirects. */
+  | 'source_unavailable';
 
 /** The problems a video that was ACCEPTED can still end in, once processed. */
 export type VideoFailureReason = Extract<
@@ -41,6 +51,11 @@ export const VIDEO_UPLOAD_PROBLEMS: readonly VideoUploadProblem[] = [
   'too_many_videos',
   'conversion_failed',
   'source_unreachable',
+  'source_not_https',
+  'source_not_public',
+  'source_redirect_refused',
+  'source_timeout',
+  'source_unavailable',
 ];
 
 /** Every failure reason, as a list. */
@@ -59,6 +74,11 @@ export const VIDEO_UPLOAD_PROBLEM_STATUS: Readonly<Record<VideoUploadProblem, nu
   conversion_failed: 422,
   // Ours, not the caller's: the object store did not answer.
   source_unreachable: 502,
+  source_not_https: 422,
+  source_not_public: 422,
+  source_redirect_refused: 422,
+  source_timeout: 504,
+  source_unavailable: 502,
 };
 
 /** The sentence each problem is stated in. */
@@ -93,9 +113,4 @@ export class VideoUploadProblemError extends Error {
 /** Is `error` one of this package's refusals? */
 export function isVideoUploadProblem(error: unknown): error is VideoUploadProblemError {
   return error instanceof VideoUploadProblemError;
-}
-
-/** `50` for 50 MiB, `1.5` for 1.5 MiB: the number a size sentence prints. */
-export function megabytesOf(bytes: number): number {
-  return Math.round((bytes / 1024 / 1024) * 10) / 10;
 }

@@ -14,6 +14,9 @@ import {
   CODE_FONT_SIZE,
   CODE_PADDING,
   CODE_RADIUS_FACTOR,
+  FIGURE_DEFAULT_WEIGHT,
+  FIGURE_FONT_SIZE,
+  FIGURE_LINE_HEIGHT,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   OVERLINE_DEFAULT_WEIGHT,
@@ -105,15 +108,17 @@ const sizeOverride = (
 ): string | undefined =>
   (customSize ?? 'md') === 'md' ? rem(theme, atDefault) : fontSizeFor(theme, customSize);
 
-const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSSObject => {
-  const weight = a.customWeight ?? 'normal';
+/** A variant's own weight, until the caller asks for another. */
+const weightOver = (weight: string | undefined, atDefault: number): number | undefined =>
+  (weight ?? 'normal') === 'normal' ? atDefault : WEIGHT_MAP[weight ?? 'normal'];
 
+const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSSObject => {
   switch (a.customVariant) {
     case 'heading':
       return {
         ...base,
         fontFamily: theme.typography.h4.fontFamily,
-        fontWeight: weight === 'normal' ? HEADING_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        fontWeight: weightOver(a.customWeight, HEADING_DEFAULT_WEIGHT),
         letterSpacing: `${HEADING_LETTER_SPACING_EM}em`,
       };
     case 'caption':
@@ -127,9 +132,17 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
       return {
         ...base,
         fontSize: sizeOverride(theme, a.customSize, OVERLINE_FONT_SIZE),
-        fontWeight: weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        fontWeight: weightOver(a.customWeight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: `${OVERLINE_LETTER_SPACING_EM}em`,
+      };
+    case 'figure':
+      return {
+        ...base,
+        fontFamily: theme.typography.body1.fontFamily,
+        fontSize: sizeOverride(theme, a.customSize, FIGURE_FONT_SIZE),
+        lineHeight: a.customLineHeight ?? FIGURE_LINE_HEIGHT,
+        fontWeight: weightOver(a.customWeight, FIGURE_DEFAULT_WEIGHT),
       };
     case 'code':
       return {
@@ -187,6 +200,14 @@ const lineStyles = ({ customTabularNums, customTracking, customTruncate, customL
   };
 };
 
+/**
+ * `balance`: a browser balances only a block container. Skipped on a one-line
+ * text, because the `text-wrap` shorthand resets the wrap mode that
+ * `white-space: nowrap` set and would let the line wrap again.
+ */
+const balanceStyles = (a: { customBalance?: boolean; noWrap?: boolean; customTruncate?: boolean }): CSSObject =>
+  a.customBalance && !a.noWrap && !a.customTruncate ? { display: 'block', textWrap: 'balance' } : {};
+
 const StyledText = styled(Typography, {
   shouldForwardProp: (prop) =>
     ![
@@ -207,6 +228,7 @@ const StyledText = styled(Typography, {
       'customLineHeight',
       'customTruncate',
       'customLines',
+      'customBalance',
     ].includes(prop as string),
 })<{
   customVariant?: string;
@@ -226,13 +248,19 @@ const StyledText = styled(Typography, {
   customTracking?: number;
   customTruncate?: boolean;
   customLines?: number;
+  customBalance?: boolean;
 }>((args) => {
   const { theme, customAlign } = args;
   // CSS's own `start` and `end`; unset declares nothing, so the line inherits.
   // Alignment is a property of a line box, which the default `<span>` does not
   // own, so an aligned Text is a block of its own — as the native Text is.
   const aligned = customAlign ? { display: 'block', textAlign: customAlign } : {};
-  return { ...textVariantStyles(theme, args, baseTextStyles(theme, args)), ...aligned, ...lineStyles(args) };
+  return {
+    ...textVariantStyles(theme, args, baseTextStyles(theme, args)),
+    ...aligned,
+    ...balanceStyles(args),
+    ...lineStyles(args),
+  };
 });
 
 export const Text = React.forwardRef<HTMLElement, TextProps>(
@@ -256,6 +284,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       lineHeight,
       truncate,
       lines,
+      balance,
       children,
       ...others
     },
@@ -286,6 +315,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customLineHeight={lineHeight}
         customTruncate={truncate}
         customLines={lines}
+        customBalance={balance}
         {...(as && { as })}
         {...props}
       >

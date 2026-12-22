@@ -1,8 +1,11 @@
+/// <reference types="vite/client" />
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
+import LockOpenOutlined from './glyphs/LockOpenOutlined';
 import { Icon } from './Icon.native';
+import type { IconGlyph } from './Icon.types';
 import { ICON_NAMES, ICON_PATHS } from './paths.generated';
 import { UiProvider } from '../provider/UiProvider.native';
 
@@ -109,5 +112,34 @@ describe('Icon (native)', () => {
   it('ships every glyph the list names', () => {
     expect(ICON_NAMES.length).toBeGreaterThan(30);
     for (const name of ICON_NAMES) expect(ICON_PATHS[name].length).toBeGreaterThan(0);
+  });
+});
+
+/** The same modules the web test holds to `@mui/icons-material`, shape by shape. */
+const GLYPHS = Object.values(import.meta.glob<IconGlyph>('./glyphs/*.ts', { eager: true, import: 'default' }));
+
+describe('Icon glyph={…} (native)', () => {
+  it('reads the glyph modules', () => {
+    expect(GLYPHS).toHaveLength(320);
+  });
+
+  it.each(GLYPHS.map((glyph) => [glyph.name, glyph] as const))('draws %s with the paths the web draws', (name, glyph) => {
+    render(<Icon glyph={glyph} />);
+    const paths = screen.getByTestId(`icon-${name}`).querySelectorAll('path');
+    expect(Array.from(paths, (element) => element.getAttribute('d'))).toEqual(glyph.paths);
+  });
+
+  it('is the same element as the by-name spelling: size, colour, label and test id', () => {
+    const { container: byGlyph } = render(<Icon glyph={{ name: 'Close', paths: ICON_PATHS.Close }} size="lg" color="danger" label="Fechar" />);
+    const { container: byName } = render(<Icon name="Close" size="lg" color="danger" label="Fechar" />);
+    expect(byGlyph.innerHTML).toBe(byName.innerHTML);
+  });
+
+  it('sizes, fills and names an imported glyph', () => {
+    render(<Icon glyph={LockOpenOutlined} size="xs" color="danger" label="Aberto" />);
+    const svg = screen.getByTestId('icon-LockOpenOutlined');
+    expect(svg.getAttribute('width')).toBe('16');
+    expect(svg.getAttribute('fill')).toBe('#d32f2f');
+    expect(svg).toHaveAttribute('aria-label', 'Aberto');
   });
 });

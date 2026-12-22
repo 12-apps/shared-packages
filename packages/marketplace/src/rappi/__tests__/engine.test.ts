@@ -48,11 +48,7 @@ function harness(options: { http?: ReturnType<typeof scriptedHttp> } = {}) {
     cancellationHooks: true,
     adapters: [
       createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US }),
-      createNinetyNineFoodAdapter({
-        copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US,
-        apiBaseUrl: { SANDBOX: "https://od.example.test", PRODUCTION: "https://od.example.test" },
-        portalUrl: "https://od-portal.example.test",
-      }),
+      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
       createRappiAdapter({
         copy: RAPPI_ADAPTER_COPY_EN_US,
         apiBaseUrl: API_BASE,

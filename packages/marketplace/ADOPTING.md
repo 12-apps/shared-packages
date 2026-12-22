@@ -79,7 +79,7 @@ export const engine = createMarketplaceEngine({
 | `publish({ clientId, provider, productId, priceCents? })` | The switch turned ON, a new marketplace price, or "try again" after FAILED. `priceCents` absent keeps the stored price, `null` goes back to the store's, a positive integer sets this marketplace's (never the store's own). Answers `queued` with the row (PUBLISHING), or `refused` with `UNSUPPORTED`, `NOT_CONNECTED` (no live connection with credentials and a merchant id), `UNKNOWN_PRODUCT` or `INVALID_PRICE`. Gate it with `marketplace:manage`. |
 | `withdraw({ clientId, provider, productId })` | The switch turned OFF (and the undo of an ON). `queued` (WITHDRAWING), or `unchanged` when the product was never switched on, or is WITHDRAWN at once because its connection was archived or removed since. |
 | `catalogueState({ clientId, productIds, providers? })` | The product page's read: one row per marketplace the product was ever switched on for, in one query. Draw PUBLISHED as "in the catalogue" (with your sentence for a `warningCode`, IMAGE_TOO_LARGE or IMAGE_REFUSED: it went out without its photo), PUBLISHING / WITHDRAWING as "sending…" (switch disabled), FAILED with your own sentence for its `failureCode` (REFUSED, UNAVAILABLE, TIMEOUT, NOT_CONNECTED, CREDENTIALS, PRODUCT_GONE, UNSUPPORTED, INTERNAL), the marketplace's own words from `failureReason` beside a REFUSED, and a retry (`publish` or `withdraw` again, per `failedAction`). The engine writes no sentence a person reads. No row is OFF. |
-| `catalogueDocument({ clientId, provider, options: { menuName, currency } })` | PULL marketplaces only (99Food): the menu part of the document the marketplace reads. Serve it from the route the marketplace pulls (Open Delivery's `GET /v1/merchant`), merged into the rest of that document, which is the host's (`id`, `status`, `lastUpdate`, `TTL`, `basicInfo`, `services`). The menu's name and the currency are the host's words. |
+| `catalogueDocument({ clientId, provider, options: { menuName, currency } })` | PULL marketplaces only (Keeta): the menu part of the document the marketplace reads. Serve it from the route the marketplace pulls (Open Delivery's `GET /v1/merchant`), merged into the rest of that document, which is the host's (`id`, `status`, `lastUpdate`, `TTL`, `basicInfo`, `services`). The menu's name and the currency are the host's words. |
 | `informStatus({ clientId, orderId, step, at, delayMs? })` | An order reached `READY`, `DISPATCHED` or `HANDED_OVER` (FUT-4653). One enqueue, no statement, never throws: call it after the move's commit, from the one place every writer of that step passes, gated on the order being a marketplace's. `at` is the move's own timestamp (it makes the job's dedupe key, so a re-dispatch after an undo is a new job); `delayMs` is the board's undo window for a dispatch. Your `enqueue` port must pass `options.delayMs` on. The job decides everything else (see the README). |
 | `validatePickupCode({ clientId, orderId, code, at })` | After the host's own hand-over of a marketplace-courier bag committed, with the code the store checked locally (FUT-5665). One enqueue, never throws. Section 10. |
 | `courierTracking({ clientId, orderId })` | From a job, at most once per 30 s per order (iFood's rate): where the marketplace's courier is (`pickupEtaAt`, the "arrives at" time). Calls the marketplace at once; never on a tap or a screen load. Section 10. |
@@ -116,11 +116,17 @@ host.adoptServer({
 The route copy (`MarketplaceServerCopy`) and each adapter's copy
 (`IfoodAdapterCopy`, `NinetyNineFoodAdapterCopy`, `RappiAdapterCopy`) are
 required config; pt-BR and en-US packs ship beside each. The 99Food adapter
-also requires its `apiBaseUrl` per environment and its `portalUrl`, which
-99Food gives a partner at onboarding. The Rappi adapter requires its
-`apiBaseUrl` and `tokenUrl` per environment (on Rappi's country domains), its
-`portalUrl` and its `amountUnit` (how Rappi states money for the host's
-country); see the README's Rappi section for what is still ESTIMATED.
+needs nothing else: its API host and its portal are built in. Bind its optional
+`logger` (`{ warn }`) to hear of a payment channel it does not know, whose order
+reads as not paid unless 99Food delivers it (FUT-7707). A host that registered the adapter only when their
+URLs were set must keep another gate: 99Food's order calls do not work yet
+(README, "99Food"). A 99Food
+connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
+and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
+adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
+country domains), its `portalUrl` and its `amountUnit` (how Rappi states money
+for the host's country); see the README's Rappi section for what is still
+ESTIMATED.
 
 ## 4. What the origin host changes when it adopts this package
 
@@ -195,9 +201,9 @@ country); see the README's Rappi section for what is still ESTIMATED.
     - let the `http` port send `PATCH`;
     - run the `marketplace.catalogue` job (it arrives with the jobs capability);
     - gate `publish`/`withdraw` with `marketplace:manage`, and show a marketplace whose
-      `catalogueMode` is null as not publishable (Rappi, today);
-    - for 99Food, serve `catalogueDocument` inside Open Delivery's `GET /v1/merchant`
-      (the route 99Food pulls) and register that route with 99Food at onboarding.
+      `catalogueMode` is null as not publishable (Rappi and 99Food, today);
+    - for a pull marketplace (Keeta), serve `catalogueDocument` inside Open Delivery's
+      `GET /v1/merchant` (the route it pulls) and register that route with it at onboarding.
 
 ## 5. The database
 
@@ -226,7 +232,10 @@ so the mapping dies with the category, and may delete its rows with a NULL
 `host_category_id` (keyed by name before it) so they are found again. An item in no
 category (`hostCategoryId: null`) stays keyed by name through a PARTIAL unique index
 (`marketplace_catalogue_categories_unkeyed_name_key`, `WHERE host_category_id IS NULL`),
-SQL-only like the other partial indexes. A host that states no id is unchanged.
+SQL-only like the other partial indexes. A host that states no id keeps the name key,
+once it has applied this migration and regenerated its Prisma client: the engine writes
+`hostCategoryId` on every row, and a client without the column refuses it ("Unknown
+argument `hostCategoryId`").
 
 The migrations are replay-safe. `20261112120000_marketplace_cancellation_failure`
 (1.1) adds `marketplace_acceptances.cancellation_failure_reason` (REFUSED or
@@ -771,14 +780,14 @@ stay pinned).
 
 | field | meaning | iFood source | other adapters |
 |---|---|---|---|
-| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). An option whose stated price does not divide by its count arrives as two rows of the same name (the floor, then one unit carrying the remainder), so the counts still sum to the stated count. Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | absent: Open Delivery (99Food, Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
-| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | equals `unitPriceCents × quantity` (no options) |
+| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). An option whose stated price does not divide by its count arrives as two rows of the same name (the floor, then one unit carrying the remainder), so the counts still sum to the stated count. Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | 99Food: `sub_item_list[]` (FUT-7707). Absent: Open Delivery (Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
+| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | 99Food: the same sum. Others: equals `unitPriceCents × quantity` (no options) |
 | `ResolvedOrderLine.options?` | the same options, handed to `order.create` with the resolved lines | — | absent |
-| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber` |
+| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber`; 99Food's `receive_address.cpf` |
 | `NormalizedBuyer.phoneLocalizer?` | the extension that reaches the buyer through the marketplace's masked number | `customer.phone.localizer` | absent |
 | `MarketplaceOrderType` gains `DINE_IN` and `INDOOR` | eaten at the store; ordered from inside it (a table) | `orderType` | unchanged (Open Delivery's `INDOOR` still reads null) |
-| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | absent |
-| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | absent |
+| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | 99Food: `pay_channel`, `change_for`. Others: absent |
+| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | 99Food: `price.others_fees`. Others: absent |
 
 Every new field is optional, and an unstated one is ABSENT (not null): a
 payload that states none of these parts normalizes deep-equal to what `main`
@@ -792,7 +801,7 @@ normalized orders sees each of these:
   and `phoneLocalizer` (`customer.phone.localizer`);
 - an iFood `orderType` of `DINE_IN` or `INDOOR` reads as that value, where
   `main` read null;
-- an Open Delivery buyer (99Food, Keeta) gains `document` when the order
+- an Open Delivery buyer (Keeta) gains `document` when the order
   states `customer.documentNumber`.
 
 ### 13.2 The cases

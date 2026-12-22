@@ -3,12 +3,13 @@
  * (FUT-4063). A tint is flattened onto the card's ground, and the ink is the
  * first candidate that reads at 4.5:1 on it — the role's own dark shade in a
  * light theme, its light shade in a dark one, then the palette's contrast text
- * — so a host palette or night mode never leaves a figure unreadable.
+ * — so a host palette or night mode never leaves a figure unreadable. Both
+ * renderers call it: it reads only what their two themes share.
  */
-import type { Theme } from '@mui/material/styles/index.js';
-
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
-import type { HeatMapTone } from './HeatMap.types';
+import { contrastText } from '../../../tokens/ink-over';
+import type { RendererTheme } from '../../../tokens/renderer-theme';
+import type { HeatMapTone } from './HeatMap.base';
 
 /** The text contrast the figures are held to (WCAG AA, body size). */
 const READABLE_CONTRAST = 4.5;
@@ -28,7 +29,7 @@ function flatten(color: string, ground: string): string {
  * `color` washed over the theme's card ground at `amount` (times its own
  * alpha), as one opaque colour — what the reader actually sees.
  */
-export function tintOver(theme: Theme, color: string, amount: number): string {
+export function tintOver(theme: RendererTheme, color: string, amount: number): string {
   const ground = flatten(theme.palette.background.paper, theme.palette.background.default);
   return blend(ground, color, amount * opacityOf(color));
 }
@@ -39,13 +40,14 @@ export function tintOver(theme: Theme, color: string, amount: number): string {
  * always the last candidate, so there is always an answer.
  */
 export function readableInk(
-  theme: Theme,
+  theme: RendererTheme,
   background: string,
   candidates: readonly string[],
   /** The contrast to reach: 4.5:1 for body text, 3:1 for LARGE text (a KPI figure). */
   minimum = READABLE_CONTRAST,
 ): string {
-  const inks = [...candidates, theme.palette.getContrastText(background)];
+  const last = theme.palette.getContrastText?.(background) ?? contrastText(background);
+  const inks = [...candidates, last];
   const scored = inks.map((ink) => ({ ink, ratio: getContrastRatio(flatten(ink, background), background) }));
   const passing = scored.find((entry) => entry.ratio >= minimum);
   if (passing) return passing.ink;
@@ -53,7 +55,7 @@ export function readableInk(
 }
 
 /** A role's ink candidate for the theme's mode: its dark shade on light, its light shade on dark. */
-export function roleInk(theme: Theme, role: 'warning' | 'info'): string {
+export function roleInk(theme: RendererTheme, role: 'warning' | 'info'): string {
   const palette = theme.palette[role];
   return theme.palette.mode === 'dark' ? palette.light : palette.dark;
 }
@@ -70,7 +72,7 @@ const TINTS: Record<Exclude<HeatMapTone, 'empty'>, { role: 'warning' | 'info'; a
  * is `info`, never `primary` (a red brand would paint good cells as faults);
  * no figure is the disabled surface with the secondary ink.
  */
-export function heatMapToneColors(tone: HeatMapTone, theme: Theme): { backgroundColor: string; color: string } {
+export function heatMapToneColors(tone: HeatMapTone, theme: RendererTheme): { backgroundColor: string; color: string } {
   if (tone === 'empty') {
     const backgroundColor = tintOver(theme, theme.palette.action.disabledBackground, 1);
     return { backgroundColor, color: readableInk(theme, backgroundColor, [theme.palette.text.secondary]) };

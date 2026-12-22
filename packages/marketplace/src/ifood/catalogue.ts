@@ -189,7 +189,7 @@ async function putItem(
   if (ok(put)) return { response: put, categoryId: category.id };
   const stale = await categoryWentStale(ctx, put, item.categoryName, category.id);
   if (stale === null) return { response: put, categoryId: category.id };
-  await ctx.forgetCategory(item.categoryName, item.hostCategoryId);
+  await ctx.forgetCategory(item.categoryName, item.hostCategoryId, category.id);
   const again = await categoryId(ctx, item, stale.catalogId);
   // A find again that could not finish: a retry is worth taking; a refusal of
   // the category calls answers iFood's refusal of the item, in its own words.

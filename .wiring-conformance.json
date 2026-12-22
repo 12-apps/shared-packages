@@ -525,7 +525,7 @@
   },
   "@12-apps/marketplace :: areas": {
     "kind": "exempt",
-    "why": "suggests no nav rows: it ships no web surface to place"
+    "why": "suggests no nav rows: ./react ships one card a host renders inside its own marketplaces settings page, whose route the host owns"
   },
   "@12-apps/marketplace :: e2e": {
     "kind": "exempt",
@@ -542,10 +542,6 @@
   "@12-apps/marketplace :: notifications": {
     "kind": "exempt",
     "why": "raises no alerts as manifest data: who hears that an order arrived or a cancellation failed is host vocabulary, told through publishChanged and the host's own notifier"
-  },
-  "@12-apps/marketplace :: surface": {
-    "kind": "exempt",
-    "why": "ships no web surface: the acceptance queue, the refusal dialog and the settings screen are the host's, drawn over the routes and the integration read (reasons, capabilities, app link)"
   },
   "@12-apps/mcp :: areas": {
     "kind": "exempt",
@@ -927,6 +923,10 @@
     "kind": "exempt",
     "why": "contributes no package-owned permission ids — every gate in front of it rides the HOST's catalog, handed in as config (the entity-lifecycle position)"
   },
+  "@12-apps/media-player": {
+    "kind": "exempt",
+    "why": "a leaf presentational library: a source in, a muted looping picture and one failure signal out. It mounts nothing, owns no models, reads no env, calls no route and schedules no work (the host owns the slide timer), so there is no seam for a host to wire and a manifest here would be noise."
+  },
   "@12-apps/pdf": {
     "kind": "exempt",
     "why": "a leaf library: drawing calls in, PDF bytes out. It mounts nothing, owns no models, reads no env and schedules no work; the bundled font is read from its own files. There is no seam for a host to wire, so a manifest here would be noise."
@@ -1181,11 +1181,11 @@
   },
   "@12-apps/video-upload :: db": {
     "kind": "exempt",
-    "why": "owns no table: the core only mints and parses object keys; the host stores the video key and its status on its own row"
+    "why": "owns no table: the rows are the host's, behind the records port createApiVideoUpload takes, so there is no partial to compose"
   },
   "@12-apps/video-upload :: e2e": {
     "kind": "exempt",
-    "why": "no surface to drive in a browser in V1; format sniffing, limits and keys are covered by unit tests over tiny fixture headers"
+    "why": "no screen to drive in a browser yet (the web half comes in V4); the routes are covered by Hono route tests over in-memory ports"
   },
   "@12-apps/video-upload :: email": {
     "kind": "exempt",
@@ -1193,15 +1193,11 @@
   },
   "@12-apps/video-upload :: env": {
     "kind": "exempt",
-    "why": "reads no process variable: every limit (maxBytes, maxSeconds, outputMaxHeight, maxPerScope) and the key prefix are passed by the host to createVideoUploadCore"
-  },
-  "@12-apps/video-upload :: http": {
-    "kind": "exempt",
-    "why": "V1 ships no route; the upload and status-read endpoints arrive with the ./server subpath in V2, which then declares them in its manifest"
+    "why": "reads no process variable: every limit (maxBytes, maxSeconds, outputMaxHeight, maxPerScope) and the key prefix are passed by the host to createApiVideoUpload"
   },
   "@12-apps/video-upload :: jobs": {
     "kind": "exempt",
-    "why": "schedules nothing in V1; the conversion to MP4 1080p H.264 is the V3 transcoder, which declares its own worker when it lands"
+    "why": "owns no worker: the conversion runs on the host's own queue, handed in as the enqueue port, and the sweep is called from a job the host already schedules"
   },
   "@12-apps/video-upload :: mcp": {
     "kind": "exempt",
@@ -1209,11 +1205,7 @@
   },
   "@12-apps/video-upload :: notifications": {
     "kind": "exempt",
-    "why": "pushes no realtime event in V1; the processing-to-ready change is read through the status schema the host serves"
-  },
-  "@12-apps/video-upload :: observability": {
-    "kind": "exempt",
-    "why": "pure functions with no I/O to trace or log; the host logs the refusal problem code it answers"
+    "why": "pushes no realtime event: the host learns of a settled video through its own onSettled callback and decides what to tell a screen"
   },
   "@12-apps/video-upload :: permissions": {
     "kind": "exempt",
@@ -1221,6 +1213,6 @@
   },
   "@12-apps/video-upload :: surface": {
     "kind": "exempt",
-    "why": "mounts nothing: the root and ./manifest entries export functions, constants and zod schemas only"
+    "why": "mounts no screen: ./server and ./hono are routes, and the root exports functions, constants and zod schemas only"
   }
 }

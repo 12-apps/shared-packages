@@ -205,6 +205,10 @@
       "default": "./dist/data-display/DayRuler.js"
     },
     "./data-display/HeatMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/HeatMap/index.native.d.ts",
+        "default": "./dist/native/data-display/HeatMap.js"
+      },
       "types": "./dist/types/components/data-display/HeatMap/index.d.ts",
       "default": "./dist/data-display/HeatMap.js"
     },
@@ -253,6 +257,10 @@
       "default": "./dist/data-display/SectionOnboarding.js"
     },
     "./data-display/StatCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StatCard/index.native.d.ts",
+        "default": "./dist/native/data-display/StatCard.js"
+      },
       "types": "./dist/types/components/data-display/StatCard/index.d.ts",
       "default": "./dist/data-display/StatCard.js"
     },
@@ -337,6 +345,10 @@
       "default": "./dist/data-display/Tooltip.js"
     },
     "./data-display/AsyncStateContainer": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/AsyncStateContainer/index.native.d.ts",
+        "default": "./dist/native/data-display/AsyncStateContainer.js"
+      },
       "types": "./dist/types/components/data-display/AsyncStateContainer/index.d.ts",
       "default": "./dist/data-display/AsyncStateContainer.js"
     },
@@ -505,6 +517,10 @@
       "default": "./dist/form/Input.js"
     },
     "./form/Input/outlined": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Input/outlined/index.native.d.ts",
+        "default": "./dist/native/form/Input/outlined.js"
+      },
       "types": "./dist/types/components/form/Input/outlined/index.d.ts",
       "default": "./dist/form/Input/outlined.js"
     },
@@ -525,6 +541,10 @@
       "default": "./dist/form/Menubar.js"
     },
     "./form/MenuSelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Select/menu.native.d.ts",
+        "default": "./dist/native/form/MenuSelect.js"
+      },
       "types": "./dist/types/components/form/Select/menu.d.ts",
       "default": "./dist/form/MenuSelect.js"
     },
@@ -561,6 +581,10 @@
       "default": "./dist/form/RichTextEditor.js"
     },
     "./form/SearchPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/SearchPalette/index.native.d.ts",
+        "default": "./dist/native/form/SearchPalette.js"
+      },
       "types": "./dist/types/components/form/SearchPalette/index.d.ts",
       "default": "./dist/form/SearchPalette.js"
     },
@@ -605,6 +629,10 @@
       "default": "./dist/form/UploadButton.js"
     },
     "./layout/Accordion": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Accordion/index.native.d.ts",
+        "default": "./dist/native/layout/Accordion.js"
+      },
       "types": "./dist/types/components/layout/Accordion/index.d.ts",
       "default": "./dist/layout/Accordion.js"
     },
@@ -625,6 +653,10 @@
       "default": "./dist/layout/Card.js"
     },
     "./layout/CardGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/CardGrid/index.native.d.ts",
+        "default": "./dist/native/layout/CardGrid.js"
+      },
       "types": "./dist/types/components/layout/CardGrid/index.d.ts",
       "default": "./dist/layout/CardGrid.js"
     },
@@ -688,6 +720,14 @@
       "types": "./dist/types/components/layout/SettingCard/index.d.ts",
       "default": "./dist/layout/SettingCard.js"
     },
+    "./layout/TargetCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/TargetCard/index.native.d.ts",
+        "default": "./dist/native/layout/TargetCard.js"
+      },
+      "types": "./dist/types/components/layout/TargetCard/index.d.ts",
+      "default": "./dist/layout/TargetCard.js"
+    },
     "./layout/SettingsLayout": {
       "types": "./dist/types/components/layout/SettingsLayout/index.d.ts",
       "default": "./dist/layout/SettingsLayout.js"
@@ -745,6 +785,10 @@
       "default": "./dist/navigation/AppHeader.js"
     },
     "./navigation/Breadcrumbs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Breadcrumbs/index.native.d.ts",
+        "default": "./dist/native/navigation/Breadcrumbs.js"
+      },
       "types": "./dist/types/components/navigation/Breadcrumbs/index.d.ts",
       "default": "./dist/navigation/Breadcrumbs.js"
     },
@@ -777,6 +821,10 @@
       "default": "./dist/navigation/SectionNav.js"
     },
     "./navigation/Tabs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Tabs/index.native.d.ts",
+        "default": "./dist/native/navigation/Tabs.js"
+      },
       "types": "./dist/types/components/navigation/Tabs/index.d.ts",
       "default": "./dist/navigation/Tabs.js"
     },
@@ -975,6 +1023,10 @@
       },
       "types": "./dist/types/components/media/QrCamera/index.d.ts",
       "default": "./dist/media/QrCamera.js"
+    },
+    "./icons/glyphs/*": {
+      "types": "./dist/types/icons/glyphs/*.d.ts",
+      "default": "./dist/_internal/icons/glyphs/*.js"
     }
   },
   "typesVersions": {
@@ -1040,8 +1092,9 @@
     "test:native:ci": "pnpm storybook:native:build && (concurrently -k -s first -n 'serve,test' -c 'bgBlue.bold,bgGreen.bold' 'pnpm storybook:native:serve' 'pnpm storybook:native:test')",
     "icons:generate": "node scripts/generate-icon-paths.mjs",
     "icons:check": "node scripts/generate-icon-paths.mjs --check",
+    "icons:bundle": "node scripts/check-icon-bundles.mjs",
     "native:ledger": "node scripts/native-parity.mjs",
-    "native:check": "node scripts/native-parity.mjs --check && pnpm icons:check"
+    "native:check": "node scripts/native-parity.mjs --check && pnpm icons:check && pnpm icons:bundle"
   },
   "peerDependencies": {
     "react": "^18.0.0 || ^19.0.0",

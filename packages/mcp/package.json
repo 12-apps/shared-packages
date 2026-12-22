@@ -59,6 +59,7 @@
   "dependencies": {
     "@12-apps/onboarding": "workspace:*",
     "@12-apps/rbac": "workspace:*",
+    "@12-apps/shared-helpers": "workspace:*",
     "@12-apps/ui": "workspace:*",
     "@mui/icons-material": "^6.5.0",
     "jose": "^6.1.3",
