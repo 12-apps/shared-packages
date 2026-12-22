@@ -79,18 +79,30 @@ interface Picked {
   point: ChartPoint;
 }
 
-/** The row's tooltip: opened by a press, closed by the same row again or by a place with no value. */
-function usePicked(rows: ReadonlyArray<RowWords | null>, wanted: boolean) {
+/**
+ * The row's tooltip: opened by a press, closed by the same row again or by a
+ * place with no value. It is forgotten as soon as its row has no value or no
+ * place in the drawing, so it never opens by itself when the row is back.
+ */
+function usePicked(rows: ReadonlyArray<RowWords | null>, target: ChartTarget | null, wanted: boolean) {
   const [picked, setPicked] = React.useState<Picked | null>(null);
-  const words = picked && wanted ? (rows[picked.row] ?? null) : null;
+  const open = picked && target && wanted ? openRow(picked, rows, target) : null;
+  if (picked && !open) setPicked(null);
   return {
-    shown: picked && words ? { ...picked, words } : null,
+    open,
     pick: (row: number | null, point: ChartPoint): void => {
       const said = row !== null && Boolean(rows[row]);
       setPicked((old) => (!said || old?.row === row ? null : { row, point }));
     },
     close: () => setPicked(null),
   };
+}
+
+/** The picked row on the drawing it was pressed on; `null` when it has no value, or no place there. */
+function openRow({ row, point }: Picked, rows: ReadonlyArray<RowWords | null>, target: ChartTarget) {
+  const words = rows[row] ?? null;
+  const anchor = target.anchorOf(row, point);
+  return words && anchor ? { marks: { target, row }, words, anchor, frame: target.frame } : null;
 }
 
 /** What marks the pressed row over the plot: its line, then its points. */
@@ -121,12 +133,6 @@ function RowBand({ target, row, width, height, testID }: React.ComponentProps<ty
   );
 }
 
-/** The shown row on the drawing it was pressed on; `null` when none is shown, or when it has no place there. */
-function openRow(shown: (Picked & { words: RowWords }) | null, target: ChartTarget | null) {
-  const anchor = shown && target ? target.anchorOf(shown.row, shown.point) : null;
-  return shown && target && anchor ? { marks: { target, row: shown.row }, words: shown.words, anchor, frame: target.frame } : null;
-}
-
 function LegendUnder({ room, margin, entries, testID }: Pick<ChartFrameProps, 'room' | 'margin' | 'entries' | 'testID'>): React.JSX.Element | null {
   if (!room.shown) return null;
   return (
@@ -155,11 +161,10 @@ interface ChartFrameProps extends ChartPlotProps {
 /** What every type shares around its drawing: the name, the legend, the press and the tooltip. */
 export function ChartFrame({ chart, width, height, testID, plot, target, rows, heads, colorOf, entries, text, room, margin }: ChartFrameProps): React.JSX.Element {
   const tooltip = chart.showTooltip !== false;
-  const { shown, pick, close } = usePicked(rows, tooltip);
   const settled = useLastSettled({ plot, target }, text.settled() && room.known);
   const { plot: drawing, target: live } = settled.drawing;
+  const { open, pick, close } = usePicked(rows, live, tooltip);
 
-  const open = openRow(shown, live);
   const box = { width, height };
 
   const onPoint = (point: ChartPoint): void => {

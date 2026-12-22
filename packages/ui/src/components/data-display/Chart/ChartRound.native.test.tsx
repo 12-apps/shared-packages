@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -86,6 +86,14 @@ function press(x: number, y: number): void {
   fireEvent.mouseUp(target, at);
   fireEvent.click(target, at);
 }
+
+/** What a chart is once its legend and every text it asked the width of have been drawn, each character `per` wide. */
+async function drawTexts(per = 8): Promise<void> {
+  for (const text of [...(plot().nextElementSibling?.children ?? [])]) await layOut(text, (text.textContent ?? '').length * per, 24);
+  const legend = screen.queryByTestId('c-legend')?.parentElement;
+  if (legend) await layOut(legend, 300, 30);
+}
+const seen = (): boolean => getComputedStyle(plot()).opacity !== '0';
 
 const tooltip = (): HTMLElement | null => screen.queryByTestId('c-tooltip');
 /** Its left and top, in the chart's box. */
@@ -175,13 +183,55 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     });
 
     it('writes a long centre smaller, never under half of its size', async () => {
-      const size = (value: string): number => px(screen.getByText(value).style.fontSize);
+      const size = (value: string): number => px(within(screen.getByTestId('c-centre')).getByText(value).style.fontSize);
       const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: '12' } });
       expect(size('12')).toBe(24);
       rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: 'R$ 12.345' } }));
       expect(size('R$ 12.345')).toBeLessThan(24);
       rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: 'R$ 12.345.678.901.234,00' } }));
       expect(size('R$ 12.345.678.901.234,00')).toBe(12);
+    });
+
+    /** Each line of the centre, with its size in px. */
+    const centre = (): Array<[string | null, number]> =>
+      [...(screen.queryByTestId('c-centre')?.children ?? [])].map((line) => [line.textContent, Number(px((line as HTMLElement).style.fontSize).toFixed(2))]);
+    const total = (value: string) => ({ label: 'Total', value });
+
+    it.each([
+      ['a value a little wider than the hole', total('R$ 8.160'), 1, [['Total', 14], ['R$ 8.160', 23.18]]],
+      ['a short value', total('12'), 1, [['Total', 14], ['12', 24]]],
+      ['a value too long at any size', total('R$ 12.345.678.901.234,00'), 1, [['Total', 14], ['R$ 12.345.678.901.234,00', 12]]],
+      ['one line', 'Fechamento', 1, [['Fechamento', 16]]],
+      ['a larger text of the reader’s', total('R$ 8.160'), 2, [['Total', 14], ['R$ 8.160', 23.18]]],
+    ] as const)('is first seen with its centre at its measured size, and a press leaves it there: %s', async (_, centerLabel, fontScale, lines) => {
+      readAt(fontScale);
+      await draw({ type: 'pie', innerRadius: 60, centerLabel }, [326 * fontScale, 400 * fontScale]);
+      expect(seen()).toBe(false);
+      await drawTexts(8 * fontScale);
+      await waitFor(() => expect(seen()).toBe(true));
+      expect(centre()).toEqual(lines);
+      press((MIDDLE - 80) * fontScale, PIE_Y * fontScale);
+      expect(tooltip()).not.toBeNull();
+      expect(centre()).toEqual(lines);
+    });
+
+    it('never shows a centre at a size that then changes, when the host adds it, changes it or turns the values on', async () => {
+      const ring = { type: 'pie', innerRadius: 60 } as const;
+      const { rerender } = await draw(ring);
+      await drawTexts();
+      rerender(chartOf({ ...ring, centerLabel: total('R$ 8.160') }));
+      expect(centre()).toEqual([]);
+      await drawTexts();
+      expect(centre()).toEqual([['Total', 14], ['R$ 8.160', 23.18]]);
+      rerender(chartOf({ ...ring, centerLabel: total('R$ 12.345') }));
+      expect(centre()).toEqual([['Total', 14], ['R$ 8.160', 23.18]]);
+      await drawTexts();
+      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.61]]);
+      rerender(chartOf({ ...ring, centerLabel: total('R$ 12.345'), showValues: true }));
+      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.61]]);
+      await drawTexts();
+      expect(plot().textContent).toContain('121');
+      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.61]]);
     });
 
     it('draws no slice for a zero, a negative or an empty value, and still reads the numbers', async () => {
@@ -203,10 +253,11 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     });
 
     it('writes its centre in the middle of its lines, in the title’s own ink', async () => {
-      const ink = (): string => screen.getByText('Hoje').style.color;
+      const words = (): HTMLElement => within(screen.getByTestId('c-centre')).getByText('Hoje');
+      const ink = (): string => words().style.color;
       const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: 'Hoje' });
       const plain = ink();
-      expect(getComputedStyle(screen.getByText('Hoje')).textAlign).toBe('center');
+      expect(getComputedStyle(words()).textAlign).toBe('center');
       rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: 'Hoje', variant: 'neon' }));
       expect(ink()).not.toBe(plain);
     });
@@ -433,11 +484,82 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(getComputedStyle(name as Element).flexShrink).toBe('1');
     });
 
-    it('goes with its row when the data no longer has it', async () => {
+    const TYPES = [['line'], ['bar'], ['area'], ['composed'], ['pie'], ['radar'], ['scatter']] as const;
+    type Type = (typeof TYPES)[number][0];
+    /** The data a type is drawn with here, every value of it changed. */
+    const rowsOf = (type: Type, change: (value: unknown) => number | null): ChartProps['data'] =>
+      (type === 'pie' ? shares() : months()).map(({ name, ...values }) => ({ name, ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, change(value)])) }));
+    /** Presses a row that has a value: the second of a pie, the first of a radar and a scatter, the last of the others. */
+    function open(type: Type): void {
+      if (type === 'pie') press(MIDDLE - 50, PIE_Y);
+      else if (type === 'radar') press(MIDDLE, 150);
+      else if (type === 'scatter') {
+        const [x = 0, y = 0] = (/M([\d.]+),([\d.]+)/.exec(attributes('[fill="#111111"]', 'd')[0] ?? '') ?? []).slice(1).map(Number);
+        press(x, y);
+      } else press(300, 100);
+      expect(tooltip()).not.toBeNull();
+    }
+
+    it.each(TYPES)('of a %s goes with its row when the data no longer has it, and stays closed when the row is back', async (type) => {
+      const { rerender } = await draw({ type });
+      await drawTexts();
+      const nameless = (type === 'pie' ? rowsOf(type, () => 0) : months().map((row) => ({ ...row, name: null })));
+      const gone: Array<Partial<ChartProps>> = [{ data: [] }, { data: rowsOf(type, () => null) }, { data: nameless }, { showTooltip: false }];
+      for (const without of gone) {
+        open(type);
+        rerender(chartOf({ type, ...without }));
+        await drawTexts();
+        expect(tooltip()).toBeNull();
+        rerender(chartOf({ type }));
+        await drawTexts();
+        expect(tooltip()).toBeNull();
+      }
+    });
+
+    it('stays closed when a shorter set of rows is followed by a longer one', async () => {
       const { rerender } = await draw({ type: 'line', series: named });
       press(300, 100);
       expect(tooltip()?.textContent).toContain('Abr');
       rerender(chartOf({ type: 'line', series: named, data: months().slice(0, 1) }));
+      expect(tooltip()).toBeNull();
+      rerender(chartOf({ type: 'line', series: named, data: [...months(), { name: 'Mai', sales: 1, cost: 1 }] }));
+      expect(tooltip()).toBeNull();
+    });
+
+    it('stays closed when the box is too low for a drawing for a moment, and after loading', async () => {
+      const { rerender } = await draw({ type: 'pie' });
+      await drawTexts();
+      open('pie');
+      rerender(chartOf({ type: 'pie', height: 36 }));
+      expect(tooltip()).toBeNull();
+      rerender(chartOf({ type: 'pie' }));
+      expect(screen.queryAllByTestId('c-press')).toHaveLength(1);
+      expect(tooltip()).toBeNull();
+      open('pie');
+      rerender(chartOf({ type: 'pie', loading: true }));
+      rerender(chartOf({ type: 'pie' }));
+      await layOut(screen.getByTestId('c-container'), 326, 400);
+      expect(tooltip()).toBeNull();
+    });
+
+    it.each(TYPES)('of a %s stays with its row, and says its new value', async (type) => {
+      const { rerender } = await draw({ type });
+      await drawTexts();
+      open(type);
+      rerender(chartOf({ type, data: rowsOf(type, () => 777) }));
+      expect(tooltip()?.textContent).toContain('777');
+      await drawTexts();
+      expect(tooltip()?.textContent).toContain('777');
+    });
+
+    it('stays with its row when a line chart becomes a bar chart', async () => {
+      const { rerender } = await draw({ type: 'line', series: named });
+      press(300, 100);
+      const said = tooltip()?.textContent;
+      rerender(chartOf({ type: 'bar', series: named }));
+      expect(tooltip()?.textContent).toBe(said);
+      rerender(chartOf({ type: 'pie', series: named, data: months() }));
+      await drawTexts();
       expect(tooltip()).toBeNull();
     });
 

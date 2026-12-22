@@ -102,7 +102,8 @@ test.describe('the round charts of the native build', () => {
         for (const [chart, drawings] of Object.entries(seen)) {
           const plot = document.querySelector(`[data-testid="${chart}-plot"]`);
           if (!plot || getComputedStyle(plot).opacity === '0') continue;
-          const drawing = Array.from(plot.querySelectorAll('path'), (mark) => mark.getAttribute('d')).join(' ');
+          const centre = Array.from(plot.querySelectorAll(`[data-testid="${chart}-centre"] > *`), (line) => getComputedStyle(line).fontSize);
+          const drawing = [...Array.from(plot.querySelectorAll('path'), (mark) => mark.getAttribute('d')), ...centre].join(' ');
           if (!drawings.includes(drawing)) drawings.push(drawing);
         }
       }).observe(document, { subtree: true, childList: true, attributes: true });
@@ -152,6 +153,10 @@ test.describe('the round charts of the native build', () => {
       return { needed: words.getBoundingClientRect().width, has: el.getBoundingClientRect().width };
     });
     expect(said.needed).toBeLessThanOrEqual(said.has + 0.5);
+    const sizes = (): Promise<string[]> =>
+      page.getByTestId('chart-donut-centre').locator('> *').evaluateAll((lines) => lines.map((line) => getComputedStyle(line).fontSize));
+    const before = await sizes();
+    expect(before).toHaveLength(2);
     const centre = await boxOf(total);
     expect(centre.x).toBeGreaterThan(ring.left);
     expect(centre.x + centre.width).toBeLessThan(ring.right);
@@ -160,6 +165,7 @@ test.describe('the round charts of the native build', () => {
     await pressAt(page, 'chart-donut', (ring.left + ring.right) / 2 - box.x, ring.top - box.y + 6);
     const tooltip = page.getByTestId('chart-donut-tooltip');
     await expect(tooltip).toContainText('Cartão de crédito parcelado');
+    expect(await sizes()).toEqual(before);
     const card = await boxOf(page.getByTestId('chart-donut'));
     const shown = await boxOf(tooltip);
     expect(shown.x).toBeGreaterThanOrEqual(card.x);
