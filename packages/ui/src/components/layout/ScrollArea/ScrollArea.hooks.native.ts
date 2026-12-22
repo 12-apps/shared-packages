@@ -63,17 +63,43 @@ interface ScrollInput {
   threshold: number | undefined;
   disabled: boolean;
   onScroll: ScrollAreaProps['onScroll'];
+  /** What the scroller shows. Another view starts at the top. */
+  view: string;
+  scroller: React.RefObject<ScrollView | null>;
+}
+
+/**
+ * Sends the scroller to its start when it is given another view. The scroller
+ * itself is kept, so a keyboard that is on it stays on it.
+ */
+function useStartOfView(view: string, scroller: ScrollInput['scroller'], forget: () => void): void {
+  const shown = React.useRef(view);
+  React.useLayoutEffect(() => {
+    if (shown.current === view) return;
+    shown.current = view;
+    forget();
+    scroller.current?.scrollTo({ x: 0, y: 0, animated: false });
+  });
 }
 
 /**
  * The position of a two-way area lives in two scrollers, one inside the other.
  * The caller gets one event for both, like the web's, whichever of them moved.
  */
-export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled, onScroll }: ScrollInput) {
+export function useScrollPosition({ threshold = SCROLL_AREA.threshold, disabled, onScroll, view, scroller }: ScrollInput) {
   const [past, setPast] = React.useState(false);
+  const [pastIn, setPastIn] = React.useState(view);
   const offset = React.useRef({ x: 0, y: 0 });
   const content = React.useRef<Extent>({ width: 0, height: 0 });
   const viewport = React.useRef<Extent>({ width: 0, height: 0 });
+  // At once, and not when the scroller tells it moved: one already at its start says nothing.
+  if (pastIn !== view) {
+    setPastIn(view);
+    setPast(false);
+  }
+  useStartOfView(view, scroller, () => {
+    offset.current = { x: 0, y: 0 };
+  });
 
   const follow = (event: ScrollEvent): void => {
     setPast(event.nativeEvent.contentOffset.y > threshold);

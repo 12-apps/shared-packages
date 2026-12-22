@@ -142,6 +142,55 @@ describe('ScrollArea (native) region', () => {
   });
 });
 
+const FULL: Partial<ScrollAreaProps> = {};
+const EMPTIED: Partial<ScrollAreaProps> = { children: null, emptyContent: 'Nada aqui' };
+const SIDEWAYS: Partial<ScrollAreaProps> = { orientation: 'horizontal' };
+const TWO_WAY: Partial<ScrollAreaProps> = { orientation: 'both' };
+
+const focus = (node: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(node));
+
+describe('ScrollArea (native) keyboard focus', () => {
+  const changes: Array<[string, Partial<ScrollAreaProps>, Partial<ScrollAreaProps>]> = [
+    ['items arrive', EMPTIED, FULL],
+    ['it is emptied', FULL, EMPTIED],
+    ['vertical turns horizontal', FULL, SIDEWAYS],
+    ['horizontal turns vertical', SIDEWAYS, FULL],
+    ['vertical turns two-way', FULL, TWO_WAY],
+    ['two-way turns vertical', TWO_WAY, FULL],
+    ['horizontal turns two-way', SIDEWAYS, TWO_WAY],
+    ['two-way turns horizontal', TWO_WAY, SIDEWAYS],
+  ];
+
+  it.each(changes)('stays on the area when %s', async (_name, before, after) => {
+    const { rerender } = render(<Area {...before} />);
+    focus(viewport());
+    rerender(<Area {...after} />);
+    await waitFor(() => expect(viewport()).toHaveFocus());
+  });
+
+  it.each(changes)('is left where it is when %s', async (_name, before, after) => {
+    const page = (props: Partial<ScrollAreaProps>) => (<><TextInput testID="fora" /><Area {...props} /></>);
+    const { rerender } = render(page(before));
+    focus(screen.getByTestId('fora'));
+    rerender(page(after));
+    await waitFor(() => expect(screen.getByTestId('fora')).toHaveFocus());
+  });
+
+  it.each([
+    ['vertical turns horizontal', FULL, SIDEWAYS],
+    ['horizontal turns vertical', SIDEWAYS, FULL],
+  ])('stays in a field, with what was typed, when %s', async (_name, before, after) => {
+    const { rerender } = render(<Area {...before}><TextInput testID="campo" /></Area>);
+    const field = screen.getByTestId<HTMLInputElement>('campo');
+    focus(field);
+    fireEvent.change(field, { target: { value: 'Rua das Flores' } });
+    rerender(<Area {...after}><TextInput testID="campo" /></Area>);
+    expect(screen.getByTestId('campo')).toBe(field);
+    expect(field).toHaveValue('Rua das Flores');
+    await waitFor(() => expect(field).toHaveFocus());
+  });
+});
+
 describe('ScrollArea (native) size', () => {
   it('fills its parent and shrinks beside other things unless told a size', () => {
     render(<Area />);
@@ -194,14 +243,14 @@ describe('ScrollArea (native) direction', () => {
     const onScroll = vi.fn();
     const scrollRef = React.createRef<ScrollView>();
     render(<Area orientation="horizontal" contentPadding={1} onScroll={onScroll} scrollRef={scrollRef}>texto</Area>);
-    expect(contentOf(viewport())).toHaveStyle({ paddingLeft: '8px', alignItems: 'flex-start' });
+    expect(contentOf(viewport())).toHaveStyle({ paddingLeft: '8px', flexDirection: 'column' });
     expect(screen.getByText('texto')).not.toHaveStyle({ maxWidth: '0px' });
     scroll(viewport(), { left: 40 });
     expect(onScroll).toHaveBeenCalledTimes(1);
     expect(scrollRef.current).not.toBeNull();
     layOut(viewport(), 200, 100);
     expect(scrollers.get('scroll-area-viewport')).toMatchObject({ horizontal: true, nestedScrollEnabled: true });
-    expect(contentOf(contentOf(viewport()))).toHaveStyle({ minWidth: '184px' });
+    expect(contentOf(viewport())).toHaveStyle({ minWidth: '200px' });
     expect(screen.getByText('texto')).toHaveStyle({ maxWidth: '184px' });
   });
 
@@ -349,7 +398,7 @@ describe('ScrollArea (native) back to the top', () => {
     return view;
   };
 
-  // No scroll event follows these: the new scroller starts at the top and says nothing.
+  // Nothing here waits for a scroll event: the button goes with the change itself.
   it.each<[string, Changes, Changes]>([
     ['a two-way area is emptied', { orientation: 'both' }, { orientation: 'both', children: null, emptyContent: 'Nada aqui' }],
     ['a two-way area turns vertical', { orientation: 'both' }, { orientation: 'vertical' }],
@@ -357,14 +406,18 @@ describe('ScrollArea (native) back to the top', () => {
     ['a vertical area turns horizontal', {}, { orientation: 'horizontal' }],
     ['a vertical area is emptied', {}, { children: null, emptyContent: 'Nada aqui' }],
     ['a vertical area is emptied with nothing to stand in', {}, { children: null }],
-  ])('goes, with a scroller at the top, when %s', async (_name, before, after) => {
+  ])('goes, and the area is back at its start, when %s', async (_name, before, after) => {
     const { rerender } = await scrolledDown(before);
-    const old = viewport();
-    rerender(<Area {...withButton} {...after} />);
-    expect(topButton()).toBeNull();
-    expect(viewport()).not.toBe(old);
-    rerender(<Area {...withButton} {...before} />);
-    expect(topButton()).toBeNull();
+    const kept = viewport();
+    expect(scrollTo).not.toHaveBeenCalled();
+    for (const [times, props] of [after, before].entries()) {
+      rerender(<Area {...withButton} {...props} />);
+      expect(topButton()).toBeNull();
+      expect(viewport()).toBe(kept);
+      expect(scrollTo).toHaveBeenCalledTimes(times + 1);
+      expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, left: 0, behavior: 'auto' });
+      expect(scrollTo.mock.contexts[times]).toBe(kept);
+    }
   });
 
   it.each(['vertical', 'both'] as const)('stays when new content keeps the scroller, %s', async (orientation) => {
@@ -372,6 +425,17 @@ describe('ScrollArea (native) back to the top', () => {
     const old = viewport();
     rerender(<Area {...withButton} orientation={orientation} contentPadding={1} variant="glass"><View testID="outra" /></Area>);
     expect(viewport()).toBe(old);
+    expect(topButton()).not.toBeNull();
+  });
+
+  it('stays, with the scroller and its place, while the area is busy and after', async () => {
+    const { rerender } = await scrolledDown({});
+    const old = viewport();
+    for (const loading of [true, false]) {
+      rerender(<Area {...withButton} loading={loading} />);
+      expect(viewport()).toBe(old);
+    }
+    expect(scrollTo).not.toHaveBeenCalled();
     expect(topButton()).not.toBeNull();
   });
 

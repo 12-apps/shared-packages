@@ -69,61 +69,53 @@ function useOwnFocusRing(): { ring: ViewStyle | null; handlers: Pick<ScrollViewP
   };
 }
 
-/** The content of a sideways scroller: at least as wide as the area, bare text no wider. */
-function WideContent({ width, onLayout, children }: {
-  width: number;
-  onLayout?: (event: LayoutChangeEvent) => void;
-  children: (textWidth: number | undefined) => React.ReactNode;
-}): React.JSX.Element {
-  return (
-    <View style={{ minWidth: width }} onLayout={onLayout}>
-      {children(width > 0 ? width : undefined)}
-    </View>
-  );
-}
-
-interface TwoWayScrollerProps extends Pick<ScrollAreaViewportProps, 'setScroller' | 'position' | 'noteHeight' | 'padding' | 'testId'> {
-  /** What the outer scroller carries: the region's name, state, ring and size. */
-  region: ScrollViewProps;
-  /** What both scrollers do alike. */
+interface SidewaysScrollerProps extends Pick<ScrollAreaViewportProps, 'position' | 'noteHeight' | 'padding' | 'testId'> {
+  /** What it does like the vertical scroller around it. */
   behaviour: ScrollViewProps;
-  /** The content, which says how tall it is. */
-  children: (onLayout: (event: LayoutChangeEvent) => void) => React.ReactNode;
+  /** The area's width without its padding: the content is at least this wide. */
+  inside: number;
+  children: React.ReactNode;
 }
 
-/** A sideways scroller inside a vertical one: React Native's scrolls one way only. */
-function TwoWayScroller({
-  region, behaviour, setScroller, position, noteHeight, padding, testId, children,
-}: TwoWayScrollerProps): React.JSX.Element {
+/** The sideways scroller of a two-way area, inside the vertical one: React Native's scrolls one way only. */
+function SidewaysScroller({
+  behaviour, position, noteHeight, padding, inside, testId, children,
+}: SidewaysScrollerProps): React.JSX.Element {
   return (
     <ScrollView
-      {...region}
-      ref={setScroller}
-      automaticallyAdjustKeyboardInsets
-      onScroll={position.onAxisScroll('y')}
-      onContentSizeChange={(_width, height) => {
-        position.content.current = { ...position.content.current, height };
+      {...behaviour}
+      horizontal
+      onScroll={position.onAxisScroll('x')}
+      onContentSizeChange={(width) => {
+        position.content.current = { ...position.content.current, width };
       }}
-      // The sideways scroller fills a taller area, so a swipe under short content moves it too.
-      contentContainerStyle={{ flexGrow: 1 }}
+      contentContainerStyle={{ padding, alignItems: 'flex-start' }}
+      testID={`${testId}-sideways`}
     >
-      <ScrollView
-        {...behaviour}
-        horizontal
-        onScroll={position.onAxisScroll('x')}
-        onContentSizeChange={(width) => {
-          position.content.current = { ...position.content.current, width };
-        }}
-        contentContainerStyle={{ padding, alignItems: 'flex-start' }}
-        testID={`${testId}-sideways`}
-      >
-        {children(({ nativeEvent }) => noteHeight('content', nativeEvent.layout.height + 2 * padding))}
-      </ScrollView>
+      <View style={{ minWidth: inside }} onLayout={({ nativeEvent }) => noteHeight('content', nativeEvent.layout.height + 2 * padding)}>
+        {children}
+      </View>
     </ScrollView>
   );
 }
 
-/** The view that scrolls: one scroller, or for `both` a sideways one inside the vertical one. */
+/** How the content lies in the scroller that carries the region. */
+function contentBox({ orientation, padding, empty, viewportWidth }: Pick<ScrollAreaViewportProps, 'orientation' | 'padding' | 'empty'> & {
+  viewportWidth: number;
+}): ViewStyle {
+  // The sideways scroller fills a taller area, so a swipe under short content moves it too.
+  if (orientation === 'both') return { flexGrow: 1 };
+  // A column, as in a vertical area, at least as wide as the area.
+  if (orientation === 'horizontal') return { padding, minWidth: viewportWidth, flexDirection: 'column' };
+  if (!empty) return { padding };
+  return { padding, flexGrow: 1, minHeight: SCROLL_AREA.emptyMinHeight + 2 * padding, alignItems: 'center', justifyContent: 'center' };
+}
+
+/**
+ * The view that scrolls. It is the same one for every direction, so it keeps the
+ * keyboard's focus, and its content what was typed, when the direction changes;
+ * `both` puts the content in a sideways scroller of its own.
+ */
 export function ScrollAreaViewport({
   regionLabel, orientation, disabled, loading, alwaysShowScrollbar, padding, empty, testId,
   setScroller, position, noteHeight, onResize, children,
@@ -160,41 +152,29 @@ export function ScrollAreaViewport({
       ring,
     ],
   };
-  const wide = (onLayout?: (event: LayoutChangeEvent) => void) => (
-    <WideContent width={inside} onLayout={onLayout}>
-      {(maxWidth) => renderTextChildren(children, { ...text, maxWidth })}
-    </WideContent>
-  );
-
-  if (orientation === 'horizontal') {
-    return (
-      <ScrollView {...region} ref={setScroller} horizontal onScroll={position.onScroll} contentContainerStyle={{ padding, alignItems: 'flex-start' }}>
-        {wide()}
-      </ScrollView>
-    );
-  }
-
-  if (orientation === 'both') {
-    return (
-      <TwoWayScroller region={region} behaviour={behaviour} setScroller={setScroller} position={position} noteHeight={noteHeight} padding={padding} testId={testId}>
-        {wide}
-      </TwoWayScroller>
-    );
-  }
+  const both = orientation === 'both';
+  const sideways = orientation === 'horizontal';
+  // Bare text beside a sideways scroll wraps at the area's width.
+  const maxWidth = orientation !== 'vertical' && inside > 0 ? inside : undefined;
+  const content = renderTextChildren(children, { ...text, maxWidth });
 
   return (
     <ScrollView
       {...region}
       ref={setScroller}
-      automaticallyAdjustKeyboardInsets
-      onScroll={position.onScroll}
-      onContentSizeChange={(_width, height) => noteHeight('content', height)}
-      contentContainerStyle={[
-        { padding },
-        empty && { flexGrow: 1, minHeight: SCROLL_AREA.emptyMinHeight + 2 * padding, alignItems: 'center', justifyContent: 'center' },
-      ]}
+      {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
+      onScroll={both ? position.onAxisScroll('y') : position.onScroll}
+      onContentSizeChange={(_width, height) => {
+        position.content.current = { ...position.content.current, height };
+        if (!both) noteHeight('content', height);
+      }}
+      contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
     >
-      {renderTextChildren(children, text)}
+      {both ? (
+        <SidewaysScroller behaviour={behaviour} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+          {content}
+        </SidewaysScroller>
+      ) : content}
     </ScrollView>
   );
 }

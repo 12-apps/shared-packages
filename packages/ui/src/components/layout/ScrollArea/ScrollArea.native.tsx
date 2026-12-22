@@ -28,13 +28,13 @@ function areaBox({ width = '100%', height = '100%', maxWidth, maxHeight }: Pick<
 
 /**
  * What the area holds. The empty state reads from its middle, so it scrolls down only.
- * `scroller` names the scroller that holds it: another direction, or content
- * that came or went, is another scroller, which starts at the top.
+ * `view` names what is being shown: another direction, or content that came or
+ * went, is another view, and a view starts at the top.
  */
 function contentOf({ children, emptyContent, orientation = 'vertical' }: Pick<ScrollAreaProps, 'children' | 'emptyContent' | 'orientation'>) {
   const empty = !children && Boolean(emptyContent);
   const axis = empty ? ('vertical' as const) : orientation;
-  return { empty, shown: empty ? emptyContent : children, axis, scroller: `${axis}-${children ? 'filled' : 'bare'}` };
+  return { empty, shown: empty ? emptyContent : children, axis, view: `${axis}-${children ? 'filled' : 'bare'}` };
 }
 
 function LoadingIndicator(): React.JSX.Element {
@@ -75,21 +75,18 @@ function BackToTop({
 interface ScrollingPartProps
   extends Omit<ScrollAreaViewportProps, 'position'>,
     Pick<ScrollAreaProps, 'scrollToTopButton' | 'scrollToTopLabel' | 'scrollToTopThreshold' | 'smoothScroll' | 'variant' | 'onScroll'> {
+  view: string;
   scroller: React.RefObject<ScrollView | null>;
   /** How far the button sits from the area's end. */
   buttonBottom: number;
 }
 
-/**
- * A scroller with all that is known of its position. The area keys it by
- * scroller, so none of it outlives the scroller: a new one starts at the top
- * and sends no event to say so.
- */
+/** The scroller, and what is drawn over it: the busy mark and the way back to the top. */
 function ScrollingPart({
-  scrollToTopButton, scrollToTopLabel, scrollToTopThreshold, smoothScroll, variant, onScroll, scroller, buttonBottom, ...viewport
+  scrollToTopButton, scrollToTopLabel, scrollToTopThreshold, smoothScroll, variant, onScroll, view, scroller, buttonBottom, ...viewport
 }: ScrollingPartProps): React.JSX.Element {
   const { disabled, loading, testId } = viewport;
-  const position = useScrollPosition({ threshold: scrollToTopThreshold, disabled, onScroll });
+  const position = useScrollPosition({ threshold: scrollToTopThreshold, disabled, onScroll, view, scroller });
   return (
     <>
       <ScrollAreaViewport {...viewport} position={position} />
@@ -140,7 +137,7 @@ export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
       style={[box, style, keyboard.room > 0 && { paddingBottom: keyboard.room }]}
     >
       <ScrollingPart
-        key={content.scroller}
+        view={content.view}
         regionLabel={regionLabel}
         orientation={content.axis}
         disabled={disabled}
