@@ -54,7 +54,8 @@ export interface IconBaseProps extends IconSharedProps {
 export interface IconGlyphBaseProps extends IconSharedProps {
   /**
    * A glyph from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being its
-   * `@mui/icons-material` name. Only the imported glyphs reach the bundle.
+   * `@mui/icons-material` name (`ForkKnife` is its `Restaurant`). Only the
+   * imported glyphs reach the bundle.
    */
   glyph: IconGlyph;
   name?: undefined;

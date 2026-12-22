@@ -30,6 +30,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { checkedAliases } from './icon-aliases.mjs';
+
 const PACKAGE_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GLYPHS = join(PACKAGE_ROOT, 'src/icons/glyphs.json');
 const IMPORTABLE = join(PACKAGE_ROOT, 'src/icons/importable-glyphs.json');
@@ -42,12 +44,11 @@ const require = createRequire(join(PACKAGE_ROOT, 'package.json'));
 /** @type {string[]} */
 const names = JSON.parse(readFileSync(GLYPHS, 'utf8'));
 
-/**
- * Shipped name -> the @mui/icons-material module it is read from, for a glyph
- * whose MUI name the vocabulary-portability gate refuses in shipped source
- * (`restaurant` is a domain noun). Every other glyph ships under its MUI name.
- */
-const ALIASES = { ForkKnife: 'Restaurant' };
+/** @type {string[]} */
+const importable = JSON.parse(readFileSync(IMPORTABLE, 'utf8'));
+
+/** Shipped name -> MUI name, where the two differ. */
+const aliases = checkedAliases([...names, ...importable], dirname(require.resolve('@mui/icons-material/Close')));
 
 /**
  * The icon module is CJS that calls `createSvgIcon(<path d="…"/>, 'Name')`.
@@ -105,7 +106,7 @@ function assertReadable(name, source, file) {
 }
 
 function pathsFor(name) {
-  const file = require.resolve(`@mui/icons-material/${ALIASES[name] ?? name}`);
+  const file = require.resolve(`@mui/icons-material/${aliases[name] ?? name}`);
   const source = readFileSync(file, 'utf8');
   assertReadable(name, source, file);
   const paths = [...source.matchAll(SHAPE)].map(([, kind, props]) =>
@@ -158,20 +159,9 @@ const glyph: IconGlyph = {
 export default glyph;
 `;
 
-/** @type {string[]} */
-const importable = JSON.parse(readFileSync(IMPORTABLE, 'utf8'));
 const repeated = importable.filter((name, index) => names.includes(name) || importable.indexOf(name) !== index);
 if (repeated.length > 0) {
   throw new Error(`generate-icon-paths: listed twice across glyphs.json and importable-glyphs.json: ${repeated.join(', ')}`);
-}
-
-for (const [shipped, muiName] of Object.entries(ALIASES)) {
-  if ([...names, ...importable].includes(muiName)) {
-    throw new Error(`generate-icon-paths: ${muiName} ships as ${shipped}: list that name instead`);
-  }
-  if (existsSync(join(dirname(require.resolve(`@mui/icons-material/${muiName}`)), `${shipped}.js`))) {
-    throw new Error(`generate-icon-paths: @mui/icons-material has its own ${shipped} now: rename the alias of ${muiName}`);
-  }
 }
 
 /** Every generated file: its path -> what it must hold. */
