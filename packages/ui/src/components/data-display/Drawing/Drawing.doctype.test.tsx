@@ -97,6 +97,38 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     expect(parsed.getElementsByTagName('text')[0]?.textContent).toBe('a  b');
   });
 
+  it.each([
+    ['a double-quoted value', '<!ENTITY a "p<!-- Tom &amp; Ana -->q">'],
+    ['a single-quoted value', "<!ENTITY a 'p<!-- Tom &amp; Ana -->q'>"],
+  ])('writes out %s whose comment holds an &', (_case, subset) => {
+    expect(bodyOf(declaring(subset, '<text>&a;</text>'))).toBe('<text>p<!-- Tom &amp; Ana -->q</text>');
+  });
+
+  it('writes out a single-quoted value that holds a comment', () => {
+    expect(bodyOf(declaring("<!ENTITY a 'x<!-- c -->y'>", '<text>&a;</text>'))).toBe('<text>x<!-- c -->y</text>');
+  });
+
+  it.each([
+    ['holds an &', '<!ENTITY a "x &amp; y">'],
+    ['holds markup', '<!ENTITY a "<g/>">'],
+    ['is too long', `<!ENTITY a "${'x'.repeat(1025)}">`],
+    ['is external', '<!ENTITY a SYSTEM "a.ent">'],
+    ['is public', '<!ENTITY a PUBLIC "-//x" "a.ent">'],
+  ])('keeps a name taken when its first declaration %s', (_case, first) => {
+    expect(bodyOf(declaring(`${first}<!ENTITY a "2">`, '<text>&a;</text>'))).toBe('<text>&a;</text>');
+  });
+
+  it('does not take a name for a parameter entity', () => {
+    expect(bodyOf(declaring('<!ENTITY % a "x &amp; y"><!ENTITY a "2">', '<text>&a;</text>'))).toBe('<text>2</text>');
+  });
+
+  it('reads an open comment to the end once', () => {
+    const from = performance.now();
+    svgDocument(declaring('<!--'.repeat(50_000), '<text/>'));
+    // About 1ms; over 5s when every opener is read to the end again.
+    expect(performance.now() - from).toBeLessThan(2000);
+  });
+
   it('leaves a billion laughs as written', () => {
     const laughs = [
       '<!ENTITY l0 "ha">',

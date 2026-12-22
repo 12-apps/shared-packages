@@ -249,6 +249,10 @@ const RULES: Record<string, Rule> = {
   verticalAlign: dropped,
   pointerEvents: dropped,
   matrix: dropped,
+  // React's own props: a `ref` of text throws, and the other two are not attributes.
+  ref: dropped,
+  key: dropped,
+  dangerouslySetInnerHTML: dropped,
 };
 
 /** `on…` is a script to a browser's image and a handler to the device. */
@@ -275,8 +279,42 @@ function check(attributes: Record<string, unknown>, tag: string): void {
   }
 }
 
+/** CSS's marker, which the device reads as part of the value. */
+const IMPORTANT = /\s*!\s*important\s*$/i;
+
+function unmarked(style: unknown): void {
+  if (typeof style !== 'object' || style === null) return;
+  const declarations = style as Record<string, unknown>;
+  for (const [name, value] of Object.entries(declarations)) {
+    if (typeof value === 'string') declarations[name] = value.replace(IMPORTANT, '');
+  }
+}
+
+/** The names a `style` writes as CSS does (`font-size`, never `fontSize`), as the parser keys them. */
+function cssNames(style: string): string[] {
+  return style
+    .split(';')
+    .map((declaration) => declaration.split(':')[0]?.trim() ?? '')
+    .filter((name) => name === name.toLowerCase())
+    .map((name) => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase()));
+}
+
+/**
+ * A browser draws what an element's `style` declares over its attribute and a
+ * device the other way round, so an attribute its `style` still declares goes.
+ */
+function styleWins({ props, styles }: XmlAST): void {
+  const style = props.style as Record<string, unknown> | undefined;
+  if (style === undefined || styles === undefined) return;
+  for (const name of cssNames(styles)) {
+    if (Object.hasOwn(style, name) && style[name] !== '') delete (props as Record<string, unknown>)[name];
+  }
+}
+
 function walk(node: XmlAST): void {
+  unmarked(node.props.style);
   check(node.props, node.tag);
+  styleWins(node);
   for (const child of node.children) {
     if (typeof child !== 'string') walk(child);
   }
