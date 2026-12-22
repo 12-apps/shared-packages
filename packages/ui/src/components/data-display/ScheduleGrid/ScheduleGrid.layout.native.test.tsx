@@ -51,6 +51,11 @@ describe('ScheduleGrid (native) layout', () => {
       expect(dayWidth()).toBe('136px');
       await layOut(at(''), { width: 0 });
       expect(dayWidth()).toBe('136px');
+      cleanup();
+      windowOf(1280);
+      draw();
+      await layOut(at(''), { width: 0 });
+      expect(nameWidth()).toBe('200px');
     });
 
     it('fits by the reader’s font scale and the theme’s density, and grows its boxes with them', async () => {
