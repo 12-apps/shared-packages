@@ -18,6 +18,9 @@ import { BoxInput } from '@12-apps/ui/layout/BoxInput';
 | `value`, `onChange`, `accept`, `inputMode`, `min`… | the `<input>`'s | an inline handler reads its event's type |
 | `ref` | `HTMLInputElement` | |
 
+The browser fixes a control's own ink and ground, black on white: a dark page
+declares `color-scheme: dark`, or passes the colours in `sx`.
+
 It holds no children. Name it with `aria-label` or a `<label>`. A labelled text
 field is `Input`; a slider, a checkbox and a radio group have their own
 components. Native: see [NATIVE-NOTES.md](./NATIVE-NOTES.md).

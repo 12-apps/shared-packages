@@ -51,11 +51,11 @@ const written = (el: Element): string[] =>
 /** In a real browser: each element box and MUI's `Box` as that element have the same tag, attributes, written CSS and every computed style. */
 export const EveryElementIsTheMuiBox: Story = {
   render: () => (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, width: 600 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8, width: 'min(600px, calc(100vw - 32px))' }}>
       {PAIRS.flatMap(([name, own, mui]) =>
         [{}, { sx: SX }].flatMap((look, index) => [
-          <div key={`${name}-${index}-own`} data-side="own">{own(look)}</div>,
-          <div key={`${name}-${index}-mui`} data-side="mui">{mui(look)}</div>,
+          <div key={`${name}-${index}-own`} data-side="own" style={{ overflow: 'hidden' }}>{own(look)}</div>,
+          <div key={`${name}-${index}-mui`} data-side="mui" style={{ overflow: 'hidden' }}>{mui(look)}</div>,
         ]),
       )}
     </div>

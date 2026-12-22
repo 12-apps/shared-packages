@@ -10,6 +10,8 @@ const meta: Meta<typeof BoxInput> = {
   component: BoxInput,
   parameters: { layout: 'centered' },
   tags: ['autodocs'],
+  // The browser draws its own controls for a light page unless the page says otherwise, as a dark host does.
+  decorators: [(Story, { globals }) => <div style={{ colorScheme: globals.theme === 'dark' ? 'dark' : 'light' }}><Story /></div>],
 };
 
 export default meta;

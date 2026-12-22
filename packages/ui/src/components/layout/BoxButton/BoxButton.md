@@ -19,5 +19,8 @@ import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 | `onClick`, `disabled`, `aria-*`, `title`, `onKeyDown`… | the `<button>`'s | an inline handler reads its event's type |
 | `ref` | `HTMLButtonElement` | |
 
+A bare one is the browser's grey button: on a dark page declare
+`color-scheme: dark`, or set its `bg`.
+
 A button with a look of its own is `Button`; a list row that is one button,
 with its chrome reset, is `RowButton`. Native: see [NATIVE-NOTES.md](./NATIVE-NOTES.md).
