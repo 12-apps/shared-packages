@@ -216,6 +216,13 @@ describe('Textarea (native): its paint', () => {
     expect(boxStyle(theme, 'neutral', 'md', { ...rest, focused: true }).borderColor).toBe(theme.palette.grey[700]);
   });
 
+  it('lets no browser ring cover the focused border, which a width of 0 alone would', () => {
+    expect(boxStyle(theme, 'primary', 'md', { ...rest, focused: true })).toMatchObject({
+      outlineStyle: 'solid',
+      outlineWidth: 0,
+    });
+  });
+
   it('paints disabled over error, and error over focus', () => {
     const paint = (state: Partial<typeof rest>) => boxStyle(theme, 'primary', 'md', { ...rest, ...state });
     expect(paint({ focused: true, error: true })).toMatchObject({

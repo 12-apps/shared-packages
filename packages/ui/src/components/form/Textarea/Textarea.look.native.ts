@@ -102,6 +102,10 @@ export function boxStyle(
     ...(state.focused
       ? { boxShadow: `0 0 0 ${TEXTAREA_FOCUS_RING.width}px ${alpha(edge, TEXTAREA_FOCUS_RING.alpha)}` }
       : {}),
+    // The border marks the focus. A browser's own ring is `outline-style: auto`,
+    // which ignores a width of 0: naming a style is what turns it off.
+    outlineStyle: 'solid',
+    outlineWidth: 0,
     paddingVertical: vertical - thickened,
     paddingHorizontal: horizontal - thickened,
     color: state.disabled ? theme.palette.text.disabled : theme.palette.text.primary,
