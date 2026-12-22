@@ -167,11 +167,12 @@ export function useFocusState(
 /**
  * The field's own ref, handed on to the caller's, and the label's press: the web
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
+ * `inputRef` is a second handle on the same field, for a caller that also takes `ref`.
  */
 export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
-  inputRef: React.Ref<RNTextInput> | undefined,
   inactive: boolean,
+  inputRef?: React.Ref<RNTextInput>,
 ): { field: React.RefObject<RNTextInput | null>; pressLabel: (() => void) | undefined } {
   const field = React.useRef<RNTextInput>(null);
   React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
@@ -198,7 +199,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = disabled || loading;
-  const { field, pressLabel } = useLabelledField(ref, inputRef, inactive);
+  const { field, pressLabel } = useLabelledField(ref, inactive, inputRef);
   const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
