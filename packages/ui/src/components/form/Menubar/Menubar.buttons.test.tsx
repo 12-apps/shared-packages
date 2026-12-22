@@ -68,7 +68,7 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
       const theme = themeOf(mode, '#0E9F6E', text);
       for (const gradient of [false, true]) {
         const styles = barStyles(theme, { ...FLAGS, color, gradient, variant: gradient ? 'gradient' : 'default' });
-        const [selector, rule] = Object.entries(styles).find(([key]) => key.includes('data-page-ink')) ?? [];
+        const [selector, rule] = Object.entries(styles).find(([key]) => key.includes('.MuiButton-root[data-page-ink]')) ?? [];
         expect(selector).toContain('.Mui-disabled');
         const { backgroundColor } = (rule as Record<string, { backgroundColor: string }>)['&:hover, &:active, &.active']!;
         const best = Math.max(exactSeen('#fff', backgroundColor), exactSeen('#000', backgroundColor));
@@ -84,7 +84,7 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
         const { unmount } = show(theme, <Button variant="outline" color="danger" dataTestId="b">Sair</Button>, { color, variant, gradient: true });
         const { color: own, 'background-color': rest } = fromBar(screen.getByTestId('b'));
         const styles = barStyles(theme, { ...FLAGS, color, variant, gradient: true });
-        const rule = styles[Object.keys(styles).find((key) => key.includes('data-page-ink'))!] as Record<string, { backgroundColor: string }>;
+        const rule = styles[Object.keys(styles).find((key) => key.includes('.MuiButton-root[data-page-ink]'))!] as Record<string, { backgroundColor: string }>;
         const grounds = [...(String(styles.background ?? styles.backgroundColor).match(/#\w+|rgba?\([^)]*\)/g) ?? []), rule['&:hover, &:active, &.active']!.backgroundColor];
         expect(rest).toBe('transparent');
         const reads = (ink: string) => Math.min(...grounds.map((ground) => exactSeen(ink, ground)));

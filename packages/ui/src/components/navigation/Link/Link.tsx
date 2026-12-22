@@ -140,6 +140,7 @@ export function Link({
       underline="hover"
       color={disabled ? 'text.disabled' : 'primary'}
       aria-disabled={disabled || undefined}
+      data-on-ground={disabled ? undefined : 'primary'}
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}

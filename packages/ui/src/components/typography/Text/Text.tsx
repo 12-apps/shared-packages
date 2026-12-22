@@ -302,12 +302,15 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     const testId = resolveTestId(others);
     const props = withoutTestIdProps(others);
     // Body ink nobody chose: a filled Button or Badge around it writes in its own ink instead (`ON_FILL_TEXT`).
-    const pageInk = color === 'neutral' && ink === undefined && !('className' in props) && !('sx' in props);
+    // A colour of the page is named too: a bar or a bubble of another colour picks a shade that reads there (`wordsOn`).
+    const own = ink === undefined && !('className' in props) && !('sx' in props);
+    const pageInk = own && color === 'neutral';
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
         data-page-ink={pageInk ? '' : undefined}
+        data-on-ground={own && !pageInk ? color.replace('secondary', '') : undefined}
         customVariant={variant}
         customColor={color}
         customInk={ink}

@@ -6,7 +6,7 @@ import React from "react";
 import type { TooltipProps } from "./Tooltip.types";
 import { absoluteInk, neutralTones } from "../../../tokens/ink";
 import { rem, rems, sxRem } from "../../../tokens/relative";
-import { quietButtonsInBubble } from "../../form/Button/Button.on-ground";
+import { pageInksInBubble } from "../../form/Button/Button.on-ground";
 
 // Define pulse animation
 const pulseAnimation = keyframes`
@@ -42,7 +42,7 @@ const variantStyles = (theme: Theme, variant?: string): CSSObject => {
       return {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
-        ...quietButtonsInBubble(theme, neutralTones(theme).inverseSurface, absoluteInk(theme).white),
+        ...pageInksInBubble(theme, neutralTones(theme).inverseSurface, absoluteInk(theme).white),
       };
     case "light": {
       // White in dark mode too, where the page's ink is white as well.
@@ -50,7 +50,7 @@ const variantStyles = (theme: Theme, variant?: string): CSSObject => {
       return {
         backgroundColor: absoluteInk(theme).white,
         color: ink,
-        ...quietButtonsInBubble(theme, absoluteInk(theme).white, ink),
+        ...pageInksInBubble(theme, absoluteInk(theme).white, ink),
         border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
         boxShadow: theme.shadows[4],
       };
