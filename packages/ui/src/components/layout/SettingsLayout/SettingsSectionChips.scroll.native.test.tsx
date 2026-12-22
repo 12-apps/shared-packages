@@ -42,20 +42,20 @@ const FURTHEST = CONTENT_WIDTH - STRIP_WIDTH;
 
 const scroll = vi.fn();
 const node = (): HTMLElement => screen.getByTestId('s-chips');
-/** The chips as last laid out, and the content's own width, which their rounded widths need not add up to. */
-const chips = new Map<string, number>();
-let content = 0;
+/** The widths last laid out: the chips, and the content, which the chips' rounded widths need not add up to. */
+const laidOut = new Map<string, number>();
 const contentIs = (width: number): void => {
-  content = width;
+  laidOut.set('content', width);
   act(() => recorded.get('s-chips')!.onContentSizeChange(width, 44));
 };
 /** Lays out the strip, or a chip and then, once there is one, the content that grew or shrank with it. */
 const layout = (id: string, width: number): void => {
   act(() => recorded.get(id)!.onLayout({ nativeEvent: { layout: { width } } }));
   if (id === 's-chips') return;
-  const before = chips.get(id) ?? -6;
-  chips.set(id, width);
-  if (content > 0) contentIs(content + width - before);
+  const before = laidOut.get(id) ?? -6;
+  laidOut.set(id, width);
+  const content = laidOut.get('content');
+  if (content !== undefined) contentIs(content + width - before);
 };
 
 /** Where the browser has the strip, and its sizes, before it reports them. */
@@ -127,8 +127,7 @@ const removed = vi.fn();
 beforeEach(() => {
   vi.useFakeTimers();
   recorded.clear();
-  chips.clear();
-  content = 0;
+  laidOut.clear();
   scroll.mockClear();
   removed.mockClear();
   Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scroll });
