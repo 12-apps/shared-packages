@@ -19,8 +19,8 @@
 import type { JSX, MouseEvent, ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/mui/Box';
-import { alpha, keyframes, type Theme } from '@12-apps/ui/mui/styles';
-import { surfaces } from '@12-apps/ui/tokens';
+import { alpha, darken, keyframes, type Theme } from '@12-apps/ui/mui/styles';
+import { absoluteInk, holdContrast, surfaces, themeContrast } from '@12-apps/ui/tokens';
 
 import { pulseOf, type AttentionEntry, type AttentionPulse, type AttentionSeverity } from '../core';
 
@@ -44,9 +44,14 @@ export function inkOnWhite(theme: Theme, severity: AttentionSeverity): string {
   return theme.palette.mode === 'dark' ? `color-mix(in srgb, ${fill} 65%, black)` : fill;
 }
 
-/** The ink on that fill. */
+/** The ink on that fill. The spent fill is deeper than `warning`, so a dark ink chosen for `warning` may not read on it. */
 export function severityInk(theme: Theme, severity: AttentionSeverity): string {
-  return severity === 'calm' ? theme.palette.success.contrastText : theme.palette.warning.contrastText;
+  if (severity === 'calm') return theme.palette.success.contrastText;
+  const { main, contrastText } = theme.palette.warning;
+  if (severity === 'late') return contrastText;
+  const fill = darken(main, 0.22);
+  const held = holdContrast(contrastText, [fill], themeContrast(theme).text, absoluteInk(theme));
+  return held === contrastText ? contrastText : theme.palette.getContrastText(fill);
 }
 
 const ringOut = keyframes`
