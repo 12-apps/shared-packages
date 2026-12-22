@@ -9,6 +9,7 @@ import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { Button } from '../../form/Button/Button.native';
 import { Text } from '../../typography/Text/Text.native';
+import { Portal, PortalHost } from '../../utility/Portal/index.native';
 
 const WINDOW = { width: 320, height: 500 };
 const ROOT = { width: 200, height: 240 };
@@ -117,5 +118,18 @@ describe('DropdownMenu (native), when its trigger goes away while it is open', (
   it('opens at the corner of the window when it never had a trigger to measure', async () => {
     render(draw(<Spinner />));
     expect(drawnAt(await screen.findByRole('menu'))).toMatchObject({ left: 8, top: 8 });
+  });
+});
+
+describe('DropdownMenu (native), written in a Portal', () => {
+  it('opens under its trigger, over the layer of the host, and closes on an item', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(40, 100, 40, 40));
+    render(<PortalHost><Portal><DropdownMenu items={items} trigger={<Button aria-label="More">⋮</Button>} /></Portal></PortalHost>);
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    const menu = await screen.findByRole('menu');
+    expect(drawnAt(menu)).toMatchObject({ left: 40, top: 140 });
+    expect(screen.getByTestId('portal-host-layer').contains(menu)).toBe(false);
+    go('Rename');
+    await waitFor(() => expect(screen.queryAllByRole('menu')).toHaveLength(0));
   });
 });

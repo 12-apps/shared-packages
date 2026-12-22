@@ -13,6 +13,7 @@ import type { MeasurableNode } from '../../../platform/use-anchored-panel.native
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
+import { Portal, PortalHost } from '../../utility/Portal/index.native';
 
 const scrollView = vi.fn<(props: Record<string, unknown>) => void>();
 
@@ -220,5 +221,37 @@ describe('Popover (native), when its anchor goes away', () => {
     rerender(draw(nonModal, false, lost));
     rerender(draw(nonModal, true, lost));
     await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 16, top: 16 }));
+  });
+});
+
+describe('Popover (native), with a Portal', () => {
+  const layer = (): HTMLElement => screen.getByTestId('portal-host-layer');
+  const paper = (): HTMLElement => screen.getByTestId('popover-content-paper');
+
+  it('draws a notice written in a Portal in the layer of the host, by its anchor, wherever the host is', async () => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 30, 0, 0));
+    const draw = (anchorEl: MeasurableNode) => (
+      <PortalHost><Portal><Popover nonModal open anchorEl={anchorEl} anchorOrigin={UNDER}><Text>Aviso</Text></Popover></Portal></PortalHost>
+    );
+    const { rerender } = render(draw(anchorAt(60, 200)));
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 60, top: 220 }));
+    expect(layer().contains(paper())).toBe(true);
+    expect(paper().parentElement!.style.top).toBe('-30px');
+    rerender(draw(anchorAt(60, 250)));
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 60, top: 270 }));
+  });
+
+  it('opens a modal popover from a Portal by its anchor, above the layer of the host', async () => {
+    render(<PortalHost><Portal><Popover open anchorEl={anchorAt(60, 200)} anchorOrigin={UNDER}><Text>Dica</Text></Popover></Portal></PortalHost>);
+    await waitFor(() => expect(drawnAt(paper())).toMatchObject({ left: 60, top: 220 }));
+    expect(screen.getByRole('dialog').contains(paper())).toBe(true);
+    expect(layer().contains(paper())).toBe(false);
+  });
+
+  it('draws a Portal with a host of its own inside a modal popover', async () => {
+    render(
+      <Popover open anchorEl={anchorAt(60, 200)}><PortalHost><Portal><Text>Dentro</Text></Portal></PortalHost></Popover>,
+    );
+    expect((await screen.findByRole('dialog')).contains(screen.getByText('Dentro'))).toBe(true);
   });
 });

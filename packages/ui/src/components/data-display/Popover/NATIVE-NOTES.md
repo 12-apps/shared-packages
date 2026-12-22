@@ -4,4 +4,4 @@
 - `glow`, `pulse` and `arrow` are absent. `default`, `glass` and `arrow` draw the same solid paper, which is what the web paints for the three.
 - The modal popover opens in a transparent `Modal`: a tap outside and the Android Back button call `onClose`. The focus is not moved in or given back on a device, where the screen reader keeps its own cursor.
 - It needs React Native's New Architecture: a paper held by its right or bottom edge is placed with a percentage `translate`, which the old architecture does not resolve. React Native 0.79 to 0.81 can still run the old one (`newArchEnabled=false`), and there the paper lands in the wrong place or fails to draw.
-- `nonModal` has no portal to go to: it draws inside the view it is written in, over what comes before it. Write it at the end of the screen's root view; a parent with `overflow: 'hidden'` clips it.
+- `nonModal` does not go through `Portal` by itself: it draws inside the view it is written in, over what comes before it, and a parent with `overflow: 'hidden'` clips it. Write it at the end of the screen's root view, or inside a `Portal` to draw it over the whole app.
