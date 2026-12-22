@@ -47,6 +47,37 @@ function Fill({ percent, color, testID }: { percent: number; color: string; test
 }
 
 /**
+ * What gives the bar its width: the words, and the spinner beside them when no
+ * fraction is known. Apart from the bar because an option of a `ChoiceRow` draws
+ * it again, with no `idFor`, in the hidden copy its one-line width is read from.
+ */
+export function ProgressLabel({
+  progress,
+  label,
+  idFor,
+}: {
+  progress: ButtonProgress;
+  label: TextStyle;
+  idFor?: (suffix: string) => string;
+}): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <View testID={idFor?.('progress-label')} style={[styles.label, { gap: theme.spacing(1) }]}>
+      {progress.fraction === null ? (
+        <View aria-hidden>
+          <ActivityIndicator
+            size={Platform.OS === 'ios' ? 'small' : BUTTON_SPINNER_SIZE}
+            color={label.color}
+            testID={idFor?.('progress-spinner')}
+          />
+        </View>
+      ) : null}
+      <RNText style={[label, styles.words]}>{progress.label}</RNText>
+    </View>
+  );
+}
+
+/**
  * The button as the bar of what it waits for, as the web's
  * `ButtonProgressContent`: the fill behind the label, or a spinner beside it
  * when no fraction is known. The fill is clipped by a view of its own, since an
@@ -76,18 +107,7 @@ export function ProgressContent({
           <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text).fill} testID={idFor('progress-fill')} />
         </View>
       )}
-      <View testID={idFor('progress-label')} style={[styles.label, { gap: theme.spacing(1) }]}>
-        {fraction === null ? (
-          <View aria-hidden>
-            <ActivityIndicator
-              size={Platform.OS === 'ios' ? 'small' : BUTTON_SPINNER_SIZE}
-              color={label.color}
-              testID={idFor('progress-spinner')}
-            />
-          </View>
-        ) : null}
-        <RNText style={[label, styles.words]}>{progress.label}</RNText>
-      </View>
+      <ProgressLabel progress={progress} label={label} idFor={idFor} />
     </>
   );
 }

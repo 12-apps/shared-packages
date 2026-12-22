@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {
   Platform,
-  Pressable,
   StyleSheet,
   View,
   type GestureResponderEvent,
@@ -30,14 +29,15 @@ import {
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces, fillUnderInk, holdContrast, solidAtRest } from './Button.hover';
-import { hiddenWhile, Label, loadingName, Spinner } from './Button.native.loading';
-import { ProgressContent } from './Button.native.progress';
+import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
+import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
 import { useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
@@ -246,13 +246,30 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
   return visible || os === 'android' ? 'visible' : 'hidden';
 }
 
+/** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
+function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined): TextStyle {
+  const { size, weight, labelAlign, underline } = props;
+  const { fontSize } = BUTTON_SIZES[size];
+  return {
+    fontFamily: theme.typography.fontFamily,
+    fontSize,
+    lineHeight: fontSize * BUTTON_LINE_HEIGHT,
+    fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
+    textAlign: labelAlign === 'start' ? 'left' : 'center',
+    // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
+    ...(underline ? { textDecorationLine: 'underline' as const } : null),
+    ...paint,
+    ...waiting,
+  };
+}
+
 /**
  * Everything the button paints, decided once per render from the resolved
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, underline, weight, minTapHeight, inline, fullWidth, style } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -262,7 +279,6 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
-  const metrics = BUTTON_SIZES[size];
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
@@ -273,17 +289,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
     inactive,
     palette,
     radius,
-    label: {
-      fontFamily: theme.typography.fontFamily,
-      fontSize: metrics.fontSize,
-      lineHeight: metrics.fontSize * BUTTON_LINE_HEIGHT,
-      fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-      textAlign: 'center',
-      // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
-      ...(underline ? { textDecorationLine: 'underline' as const } : null),
-      ...paint.label,
-      ...waiting?.label,
-    },
+    label: labelStyle(theme, props, paint.label, waiting?.label),
     pressedInk: paint.pressedInk,
     container: (state) => [
       styles.base,
@@ -295,6 +301,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       state.pressed && !inactive ? paint.pressed : null,
       glowing,
       fullWidth ? styles.fullWidth : null,
+      labelAlign === 'start' ? styles.start : null,
       style,
     ],
   };
@@ -330,7 +337,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
   const idFor = (suffix: string) => childTestId(others, suffix, 'button');
   const rest = withoutTestIdProps(others);
   // `buttonLook` consumed these; they are not Pressable props.
-  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, style: _st, ...pressable } =
+  const { variant: _v, color: _c, size: _s, glow: _g, active: _a, disabled: _d, underline: _u, weight: _w, minTapHeight: _m, inline: _i, fullWidth: _f, labelAlign: _l, style: _st, ...pressable } =
     rest;
 
   const handlePress = (event: GestureResponderEvent): void => {
@@ -338,14 +345,25 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     onPress?.(event);
   };
 
-  const iconNode = icon ? (
-    <View style={[styles.icon, hiddenWhile(loading)]} testID={idFor('icon')}>
-      {filled && !look.inactive ? <OnFill ink={look.label.color as string}>{icon}</OnFill> : icon}
-    </View>
-  ) : null;
+  const contentIn = (label: TextStyle) =>
+    progress ? (
+      <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
+    ) : (
+      <ButtonContent
+        icon={icon && filled && !look.inactive ? <OnFill ink={look.label.color as string}>{icon}</OnFill> : icon}
+        iconPosition={iconPosition}
+        loading={loading}
+        label={label}
+        onFill={filled && activity !== 'disabled'}
+        testID={testId}
+      >
+        {children}
+      </ButtonContent>
+    );
 
   return (
-    <Pressable
+    <OptionPressable
+      copy={progress ? <ProgressLabel progress={progress} label={look.label} /> : contentIn(look.label)}
       ref={ref}
       role="button"
       aria-disabled={look.inactive}
@@ -360,21 +378,11 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       {({ pressed }) => (
         <>
           {pulse && !look.inactive ? <Pulse color={look.palette.main} radius={look.radius} testID={idFor('pulse')} /> : null}
-          {progress ? (
-            <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
-          ) : (
-            <>
-              {iconPosition === 'left' ? iconNode : null}
-              <Label loading={loading} onFill={filled && activity !== 'disabled'} label={pressed && look.pressedInk ? { ...look.label, color: look.pressedInk } : look.label} testID={idFor('busy-label')}>
-                {children}
-              </Label>
-              {iconPosition === 'right' ? iconNode : null}
-              {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
-            </>
-          )}
+          {contentIn(pressed && look.pressedInk ? { ...look.label, color: look.pressedInk } : look.label)}
+          {loading ? <Spinner color={look.label.color as string} testID={idFor('loading')} label={loadingLabel} /> : null}
         </>
       )}
-    </Pressable>
+    </OptionPressable>
   );
 });
 
@@ -390,5 +398,5 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   fullWidth: { alignSelf: 'stretch' },
-  icon: { alignItems: 'center', justifyContent: 'center' },
+  start: { justifyContent: 'flex-start' },
 });

@@ -285,6 +285,9 @@ export const buttonUnderlineStyles: CSSObject = {
   '&:hover, &:focus-visible, &:active': { textDecoration: 'underline' },
 };
 
+/** `labelAlign="start"`: the icon and the label from the start of the button, every line of the label too. */
+export const buttonLabelStartStyles: CSSObject = { justifyContent: 'flex-start', textAlign: 'start' };
+
 /**
  * `weight` and `minTapHeight` over the size's own styles: the theme's bold for
  * the label, and a height floor that is the larger of the size's field height

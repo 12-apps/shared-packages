@@ -138,6 +138,7 @@
   "layout/Spacer": "src/components/layout/Spacer/index.ts",
   "layout/Stack": "src/components/layout/Stack/index.ts",
   "layout/Columns": "src/components/layout/Columns/index.ts",
+  "layout/ChoiceRow": "src/components/layout/ChoiceRow/index.ts",
   "layout/TableFilter": "src/components/layout/TableFilter/index.ts",
   "layout/WidthQuery": "src/components/layout/WidthQuery/index.ts",
   "navigation/AppHeader": "src/components/navigation/AppHeader/index.ts",
