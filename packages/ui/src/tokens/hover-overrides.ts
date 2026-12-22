@@ -1,6 +1,7 @@
 import type { Components, CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
-import { themeHoverFill } from './contrast';
+import { themeContrast, themeHoverFill } from './contrast';
+import { opaqueRole } from './palette-role';
 
 /** What MUI hands a theme variant's `props` matcher: the component's own props, read loosely. */
 interface PaintProps {
@@ -22,16 +23,29 @@ const onHoverFill = (theme: Theme, color: string | undefined, paint: (fill: stri
   return fill === role.dark ? {} : paint(fill);
 };
 
+/** `paint(fill)` for a see-through role at rest, as {@link opaqueRole} shows it; nothing for a solid one. */
+const onRestFill = (theme: Theme, color: string | undefined, paint: (fill: string) => CSSObject): CSSObject => {
+  const role = roleOf(theme, color);
+  if (!role) return {};
+  const { main } = opaqueRole({ palette: theme.palette, contrast: { text: themeContrast(theme).text } }, role);
+  return main === role.main ? {} : paint(main);
+};
+
 type VariantStyle = (args: { theme: Theme; ownerState?: PaintProps } & PaintProps) => CSSObject;
 
 /** MUI types `props` per component; the matcher reads only {@link PaintProps}, which all four share. */
-const variant = (matches: (props: PaintProps) => boolean, paint: (color: string | undefined) => (fill: string) => CSSObject) => {
+const variant = (matches: (props: PaintProps) => boolean, paint: (color: string | undefined) => (fill: string) => CSSObject, on = onHoverFill) => {
   const style: VariantStyle = ({ theme, ownerState, ...props }) => {
     const color = ownerState?.color ?? props.color;
-    return onHoverFill(theme, color, paint(color));
+    return on(theme, color, paint(color));
   };
   return { props: matches, style };
 };
+
+const atRest = (matches: (props: PaintProps) => boolean, css: (fill: string) => CSSObject) => variant(matches, () => css, onRestFill);
+const filled = (fill: string): CSSObject => ({ backgroundColor: fill });
+/** On a touch screen MUI writes the rest fill again, under `:hover`. */
+const filledOnTouch = (fill: string): CSSObject => ({ ...filled(fill), '@media (hover: none)': { '&:hover': filled(fill) } });
 
 /** MUI types a component's variants per component; the entries of this file share one shape. */
 const variants = (...entries: Array<ReturnType<typeof variant>>) => entries as never;
@@ -41,14 +55,19 @@ const capital = (color: string | undefined): string => (color ? color.charAt(0).
 const OVERRIDES: Components<Theme> = {
   MuiButton: {
     variants: variants(
+      atRest(({ variant: look }) => look === 'contained', (fill) => ({ '--variant-containedBg': fill })),
       variant(({ variant: look }) => look === 'contained', () => (fill) => ({ '@media (hover: hover)': { '&:hover': { '--variant-containedBg': fill } } })),
     ),
   },
   MuiFab: {
-    variants: variants(variant(() => true, () => (fill) => ({ '@media (hover: hover)': { '&:hover': { backgroundColor: fill } } }))),
+    variants: variants(
+      atRest(() => true, filledOnTouch),
+      variant(() => true, () => (fill) => ({ '@media (hover: hover)': { '&:hover': filled(fill) } })),
+    ),
   },
   MuiChip: {
     variants: variants(
+      atRest(({ variant: look }) => look !== 'outlined', filled),
       variant(({ variant: look }) => look !== 'outlined', () => (fill) => ({
         '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': { backgroundColor: fill },
       })),
@@ -61,6 +80,7 @@ const OVERRIDES: Components<Theme> = {
   },
   MuiPaginationItem: {
     variants: variants(
+      atRest(({ variant: look }) => look !== 'outlined', (fill) => ({ '&.Mui-selected': filledOnTouch(fill) })),
       variant(({ variant: look }) => look !== 'outlined', () => (fill) => ({
         '@media (hover: hover)': { '&.Mui-selected:hover': { backgroundColor: fill } },
         '&.Mui-selected.Mui-focusVisible': { backgroundColor: fill },
@@ -75,6 +95,8 @@ const OVERRIDES: Components<Theme> = {
  * `contrastText` by themselves, so a host's plain `<Button variant="contained">`
  * would lose the ratio the theme declares the moment it is hovered. Theme
  * `variants`, so they sit beside a host's `styleOverrides` instead of replacing
- * them, and they emit nothing for a role whose `dark` holds.
+ * them, and they emit nothing for a role whose `dark` holds. A see-through role rests on the
+ * solid colour it shows on paper, the one its ink was chosen on: on a glass dialog the ground
+ * showed through and the label read 4.80, then 4.37.
  */
 export const hoverFillOverrides = (): Components<Theme> => OVERRIDES;
