@@ -9,5 +9,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The triggers have no hover tint, and the outlined and pill triggers show no pressed tint.
 - The pill's clear cross is a button beside the trigger, the left end of the chip, 40 wide for a finger, not an element inside it.
 - Beside a long label the inline value keeps 80 px, and a long value shortens before the label does.
+- A trigger stays one line: a value or a pill label longer than its room ends in an ellipsis. Menu rows wrap.
 - While the keyboard is up the menu moves above it and its list scrolls; the web has no soft keyboard to make room for.
 - `data-testid` names the trigger, `-clear`, `-search`, `-no-results`, and on native also `-paper` and `-backdrop`.
