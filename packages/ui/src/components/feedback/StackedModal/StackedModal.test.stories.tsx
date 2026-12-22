@@ -5,7 +5,7 @@ import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
+import { expect, fireEvent, fn,userEvent, waitFor, within } from 'storybook/test';
 
 import { must } from '../../../test-utils/must';
 
@@ -717,6 +717,108 @@ export const NestedPanelsGiveFocusBack: Story = {
       const below = await panel('One');
       await focusOn(firstControlOf(below));
     });
+  },
+};
+
+const LongPanel = (props: { hideHeader?: boolean; hideClose?: boolean }) => (
+  <TestWrapper>
+    <StackedModal
+      {...props}
+      open
+      onClose={fn()}
+      navigationTitle="Long"
+      backLabel="Back"
+      modalId="long-modal"
+      dataTestId="long-modal"
+    >
+      <StackedModalContent>
+        {Array.from({ length: 60 }, (_, line) => (
+          <Typography key={line} sx={{ py: 1 }}>{`Line ${line + 1} of the text`}</Typography>
+        ))}
+        <Button>Agree</Button>
+        {Array.from({ length: 60 }, (_, line) => (
+          <Typography key={line} sx={{ py: 1 }}>{`Line ${line + 1} of the small print`}</Typography>
+        ))}
+        <Button>Refuse</Button>
+      </StackedModalContent>
+    </StackedModal>
+  </TestWrapper>
+);
+
+const opensAtItsStart: Story['play'] = async () => {
+  const screen = within(document.body);
+  const agree = await screen.findByRole('button', { name: 'Agree' });
+  await waitFor(() => expect(agree).toHaveFocus(), { timeout: 3000 });
+  await afterTheSlide();
+  const content = screen.getByTestId('long-modal-content');
+  /* eslint-disable test-flakiness/no-viewport-dependent -- where the panel scrolled is what this asserts, on content sized far past any viewport */
+  await expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+  await expect(content.scrollTop).toBe(0);
+  await userEvent.tab();
+  const refuse = screen.getByRole('button', { name: 'Refuse' });
+  await waitFor(() => expect(refuse).toHaveFocus());
+  await waitFor(() => expect(content.scrollTop).toBeGreaterThan(0));
+  /* eslint-enable test-flakiness/no-viewport-dependent */
+};
+
+export const LongPanelWithoutHeaderOpensAtItsStart: Story = {
+  render: () => <LongPanel hideHeader />,
+  play: opensAtItsStart,
+};
+
+export const LongPanelWithoutCloseOpensAtItsStart: Story = {
+  render: () => <LongPanel hideClose />,
+  play: opensAtItsStart,
+};
+
+const OpenedByKeyboard = () => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <TestWrapper>
+      <Button onClick={() => setOpen(true)}>Open panel</Button>
+      <StackedModal
+        open={open}
+        onClose={() => setOpen(false)}
+        navigationTitle="Held key"
+        backLabel="Back"
+        modalId="held-key-modal"
+      >
+        <StackedModalContent>
+          <input aria-label="Note" />
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
+/** An auto-repeat as the browser would act on it: it presses unless prevented. */
+const repeatKey = async (target: HTMLElement, key: string) => {
+  const goesThrough = await fireEvent.keyDown(target, { key, repeat: true });
+  if (goesThrough && target instanceof HTMLButtonElement) target.click();
+  return goesThrough;
+};
+
+export const HeldOpeningKeyDoesNotPressClose: Story = {
+  render: () => <OpenedByKeyboard />,
+  play: async () => {
+    const screen = within(document.body);
+    screen.getByRole('button', { name: 'Open panel' }).focus(); // eslint-disable-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- the key press needs its opener focused; focus() is synchronous
+    await userEvent.keyboard('{Enter>}');
+    const dialog = await screen.findByRole('dialog');
+    const close = must(within(dialog).getByTestId('CloseIcon').closest('button'));
+    await waitFor(() => expect(close).toHaveFocus(), { timeout: 3000 });
+
+    await expect(await repeatKey(close, 'Enter')).toBe(false);
+    await expect(await repeatKey(close, ' ')).toBe(false);
+    await afterTheSlide();
+    await expect(screen.getByRole('dialog')).toBe(dialog);
+
+    // A text field keeps its repeats.
+    await expect(await repeatKey(within(dialog).getByRole('textbox', { name: 'Note' }), ' ')).toBe(true);
+
+    // Released, the next press is a deliberate one.
+    await userEvent.keyboard('{/Enter}{Enter}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument(), { timeout: 3000 });
   },
 };
 

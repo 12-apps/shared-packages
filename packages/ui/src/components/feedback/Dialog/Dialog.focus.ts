@@ -58,8 +58,10 @@ const FOCUSABLE_SELECTOR = [
  * already sitting ON `target` (as `FocusTrap` leaves it on the drawer's
  * paper, which is its own trap root) is not a caller's choice, so it does
  * not block a first-tabbable descendant from taking over.
+ *
+ * `options` goes to `focus()`: `preventScroll` keeps a long dialog at its start.
  */
-export function focusFirstTabbable(target: HTMLElement): void {
+export function focusFirstTabbable(target: HTMLElement, options?: FocusOptions): void {
   const active = target.ownerDocument.activeElement;
   if (active !== target && target.contains(active)) return;
 
@@ -67,12 +69,15 @@ export function focusFirstTabbable(target: HTMLElement): void {
     (element) => element.tabIndex >= 0,
   );
   if (tabbable) {
-    tabbable.focus();
+    tabbable.focus(options);
     return;
   }
   if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
-  target.focus();
+  target.focus(options);
 }
+
+const dialogOf = (node: HTMLElement): HTMLElement =>
+  node.getAttribute('role') === 'dialog' ? node : (node.querySelector<HTMLElement>('[role="dialog"]') ?? node);
 
 /**
  * `node` is what the transition hands back: `.MuiDialog-container` for
@@ -83,8 +88,10 @@ export function focusFirstTabbable(target: HTMLElement): void {
  * one, else `node` itself.
  */
 export function focusDialogOnEntered(node: HTMLElement): void {
-  const dialog = node.getAttribute('role') === 'dialog'
-    ? node
-    : (node.querySelector<HTMLElement>('[role="dialog"]') ?? node);
-  focusFirstTabbable(dialog);
+  focusFirstTabbable(dialogOf(node));
+}
+
+/** The same move, leaving the dialog's scroll where it is. */
+export function focusDialogInPlace(node: HTMLElement): void {
+  focusFirstTabbable(dialogOf(node), { preventScroll: true });
 }
