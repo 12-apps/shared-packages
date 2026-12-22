@@ -1,20 +1,21 @@
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { BLACK, WHITE } from '../../../tokens/shadow';
+import { worstRatio } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
-import {
-  BOUNDARY_MIN_CONTRAST,
-  holdContrast,
-  inkOn,
-  LABEL_MIN_CONTRAST,
-} from '../../form/Button/Button.hover';
+import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
 
-const ABSOLUTES = { white: WHITE, black: BLACK };
-
-/** `ink` as a label on every one of `grounds`. */
-const label = (ink: string, grounds: readonly string[]): string =>
-  holdContrast(ink, grounds, LABEL_MIN_CONTRAST, ABSOLUTES);
+/**
+ * `ink` as a label on every one of `grounds`, at the ratio the theme declares.
+ * One that misses it is stepped from its colour as seen: black at 60% has no
+ * darker step of its own.
+ */
+const label = (theme: UiTheme, ink: string, grounds: readonly string[]): string => {
+  const min = theme.contrast.text;
+  if (worstRatio(ink, grounds, min) >= min) return ink;
+  return holdContrast(inkOn(ink, grounds[0] ?? ink), grounds, min, ABSOLUTE_INK);
+};
 
 /** `ground` as a pressed neutral ghost button paints it: the inline trigger and the clear action. */
 const ghostPressed = (theme: UiTheme, ground: string): string =>
@@ -25,9 +26,9 @@ export function triggerInks(theme: UiTheme): { text: string; muted: string; fiel
   const { text, background } = theme.palette;
   const grounds = [background.paper, background.default];
   return {
-    text: label(text.primary, [...grounds, ...grounds.map((ground) => ghostPressed(theme, ground))]),
-    muted: label(text.secondary, grounds),
-    fieldMuted: label(text.secondary, [background.paper]),
+    text: label(theme, text.primary, [...grounds, ...grounds.map((ground) => ghostPressed(theme, ground))]),
+    muted: label(theme, text.secondary, grounds),
+    fieldMuted: label(theme, text.secondary, [background.paper]),
   };
 }
 
@@ -40,8 +41,8 @@ export function pillLook(theme: UiTheme, active: boolean): { ground: string; edg
   return {
     ground: active ? action.selected : background.paper,
     edge: active ? primary.main : resolveFieldEdge(divider, background.paper),
-    text: label(text.primary, grounds),
-    cross: holdContrast(primary.main, grounds, BOUNDARY_MIN_CONTRAST, ABSOLUTES),
+    text: label(theme, text.primary, grounds),
+    cross: holdContrast(primary.main, grounds, theme.contrast.nonText, ABSOLUTE_INK),
   };
 }
 
@@ -53,9 +54,9 @@ export function menuInks(
   const { text, action } = theme.palette;
   const pressed = inkOn(action.hover, surface);
   return {
-    text: label(text.primary, [surface, pressed]),
-    muted: label(text.secondary, [surface, pressed]),
-    clear: label(text.secondary, [surface, ghostPressed(theme, surface)]),
+    text: label(theme, text.primary, [surface, pressed]),
+    muted: label(theme, text.secondary, [surface, pressed]),
+    clear: label(theme, text.secondary, [surface, ghostPressed(theme, surface)]),
     pressed,
   };
 }

@@ -705,6 +705,25 @@ describe('MultiSelectDropdown (native) inks', () => {
     expect(ratio(menu.clear, card)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it.each(['light', 'dark'] as const)('holds every label at the ratio the theme declares in %s', (mode) => {
+    const theme = createUiTheme({ mode, contrast: { text: 7 }, palette: { primary: '#0E9F6E' } });
+    const { paper: card, default: page } = theme.palette.background;
+    const { text: min, nonText } = theme.contrast;
+    expect(min).toBe(7);
+    const triggers = triggerInks(theme);
+    const menu = menuInks(theme, card);
+    const pill = pillLook(theme, true);
+    const read: Array<[string, string]> = [
+      ...[card, page].flatMap((ground): Array<[string, string]> => [[triggers.text, ground], [triggers.muted, ground]]),
+      [triggers.fieldMuted, card],
+      ...[card, menu.pressed].flatMap((ground): Array<[string, string]> => [[menu.text, ground], [menu.muted, ground]]),
+      [menu.clear, card],
+      ...[card, page].map((ground): [string, string] => [pill.text, inkOn(pill.ground, ground)]),
+    ];
+    for (const [ink, ground] of read) expect(ratio(ink, ground)).toBeGreaterThanOrEqual(min);
+    for (const ground of [card, page]) expect(ratio(pill.cross, inkOn(pill.ground, ground))).toBeGreaterThanOrEqual(nonText);
+  });
+
   /** A theme whose own secondary ink and divider fail everywhere, so a skipped hold shows. */
   const faint = () => {
     const base = createUiTheme();
