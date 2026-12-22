@@ -766,7 +766,8 @@ export const HeightFollowsTheText: Story = {
     await step('Ten lines grow the box, and the capped one stops and scrolls', async () => {
       await userEvent.click(canvas.getByRole('button', { name: 'Preencher' }));
       await waitFor(() => expect(heightOf(free)).toBeGreaterThan(empty.free * 2));
-      expect(free.scrollHeight).toBeLessThanOrEqual(free.clientHeight);
+      // The web box eases into its new height, so its last pixels come later.
+      await waitFor(() => expect(free.scrollHeight).toBeLessThanOrEqual(free.clientHeight));
       expect(heightOf(capped)).toBeGreaterThan(empty.capped);
       expect(heightOf(capped)).toBeLessThan(heightOf(free));
       expect(capped.scrollHeight).toBeGreaterThan(capped.clientHeight);
@@ -775,7 +776,7 @@ export const HeightFollowsTheText: Story = {
     await step('Clearing brings both back to their floor', async () => {
       await userEvent.click(canvas.getByRole('button', { name: 'Limpar' }));
       await waitFor(() => expect(heightOf(free)).toBe(empty.free));
-      expect(heightOf(capped)).toBe(empty.capped);
+      await waitFor(() => expect(heightOf(capped)).toBe(empty.capped));
     });
   },
 };
