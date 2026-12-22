@@ -188,5 +188,79 @@ describe('Popover nonModal', () => {
       const root = screen.getByTestId('popover-content');
       await waitFor(() => expect(root.style.transform).toBe(`translate(${left}px, ${top}px)`));
     });
+
+    const atPoint = (top: number, left: number, props: Partial<PopoverProps> = {}) => (
+      <Popover nonModal open anchorReference="anchorPosition" anchorPosition={{ top, left }} {...props}>Aviso</Popover>
+    );
+    const landsAt = (left: number, top: number) =>
+      waitFor(() => expect(screen.getByTestId('popover-content').style.transform).toBe(`translate(${left}px, ${top}px)`));
+
+    it('opens at a position and moves to the next one', async () => {
+      const { rerender } = render(atPoint(200, 60));
+      await landsAt(60, 200);
+      rerender(atPoint(320, 24));
+      await landsAt(24, 320);
+      rerender(atPoint(200, 300));
+      await landsAt(104, 200);
+    });
+
+    it.each([
+      ['at the right edge', 318, 200, 104, 200],
+      ['at the bottom edge', 60, 566, 60, 502],
+      ['past the right and the bottom', 5000, 5000, 104, 502],
+      ['past the left and the top', -400, -400, 16, 16],
+    ])('stays in the window from a position %s, as the modal popover does', async (_name, x, y, left, top) => {
+      render(atPoint(y, x));
+      await landsAt(left, top);
+      vi.stubGlobal('innerWidth', 320);
+      vi.stubGlobal('innerHeight', 568);
+      render(
+        <Popover
+          open
+          anchorReference="anchorPosition"
+          anchorPosition={{ top: y, left: x }}
+          PaperProps={{ 'data-testid': 'modal-paper' } as never}
+        >
+          Aviso
+        </Popover>,
+      );
+      await waitFor(() => expect(screen.getByTestId('modal-paper')).toHaveStyle({ left: `${left}px`, top: `${top}px` }));
+      vi.unstubAllGlobals();
+    });
+
+    it('reads the position over the anchor and its origin, and keeps the origin and the gap of the paper', async () => {
+      render(
+        atPoint(200, 60, {
+          anchorEl: anchor(),
+          anchorOrigin: { vertical: 200, horizontal: 40 },
+          transformOrigin: { vertical: 'bottom', horizontal: 'left' },
+          paperStyle: { marginTop: 8 },
+        }),
+      );
+      await landsAt(60, 158);
+    });
+
+    it('reads the position only when the reference asks for it, and the anchor when there is no position', async () => {
+      const anchorEl = { nodeType: 1 as const, getBoundingClientRect: () => new DOMRect(30, 100, 40, 20) } as PopoverProps['anchorEl'];
+      const { rerender } = render(atPoint(200, 60, { anchorEl, anchorReference: undefined }));
+      await landsAt(30, 100);
+      rerender(atPoint(200, 60, { anchorEl }));
+      await landsAt(60, 200);
+      rerender(atPoint(200, 60, { anchorEl, anchorPosition: undefined }));
+      await landsAt(30, 100);
+    });
+
+    it('keeps its popper when the same position comes in a new object', async () => {
+      const removed = vi.spyOn(window, 'removeEventListener');
+      const rebuilt = () => removed.mock.calls.filter(([type]) => type === 'resize').length;
+      const { rerender } = render(atPoint(200, 60));
+      await landsAt(60, 200);
+      rerender(atPoint(200, 60));
+      expect(rebuilt()).toBe(0);
+      rerender(atPoint(320, 24));
+      await landsAt(24, 320);
+      expect(rebuilt()).toBe(1);
+      removed.mockRestore();
+    });
   });
 });

@@ -42,6 +42,28 @@ function dataAttributes(props: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(props).filter(([key]) => key.startsWith('data-')));
 }
 
+/**
+ * What the popper is held to: the caller's anchor or, with `anchorReference`
+ * at `anchorPosition`, an empty box at that point of the window. By value:
+ * `Popper` builds its popper again whenever the anchor is a new object. Only an
+ * element holds the paper to its side (`tether`): at a point past the edge of the
+ * window the paper stays inside, as the modal popover does.
+ */
+function useNoticeAnchor(props: Pick<PopoverProps, 'anchorEl' | 'anchorReference' | 'anchorPosition' | 'anchorOrigin'>) {
+  const { anchorEl, anchorReference, anchorPosition, anchorOrigin = TOP_LEFT } = props;
+  const { top, left } = (anchorReference === 'anchorPosition' && anchorPosition) || {};
+  const point = React.useMemo(
+    () =>
+      top === undefined || left === undefined
+        ? undefined
+        : { getBoundingClientRect: () => new DOMRect(left, top, 0, 0) },
+    [top, left],
+  );
+  return point
+    ? { anchor: point, origin: TOP_LEFT, tether: false }
+    : { anchor: anchorEl as PopperProps['anchorEl'], origin: anchorOrigin, tether: true };
+}
+
 interface NoticeProps extends Omit<PopoverProps, 'PaperProps' | 'children' | 'ref'> {
   /** The painted paper with the content in it. */
   children: React.ReactElement;
@@ -55,12 +77,13 @@ interface NoticeProps extends Omit<PopoverProps, 'PaperProps' | 'children' | 're
  * side it already chose.
  */
 export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(function PopoverNotice(props, ref) {
-  const { open, anchorEl, keepMounted, container, disablePortal, sx, className, style, id, children, testId } = props;
-  const { anchorOrigin = TOP_LEFT, transformOrigin = TOP_LEFT, paperStyle } = props;
+  const { open, keepMounted, container, disablePortal, sx, className, style, id, children, testId } = props;
+  const { transformOrigin = TOP_LEFT, paperStyle } = props;
+  const { anchor, origin, tether } = useNoticeAnchor(props);
   const theme = useTheme();
   const marginTop = paperStyle?.marginTop === undefined ? 0 : remPx(theme, paperStyle.marginTop);
   const edgeGap = remPx(theme, POPOVER_EDGE_GAP);
-  const { vertical: anchorY, horizontal: anchorX } = anchorOrigin;
+  const { vertical: anchorY, horizontal: anchorX } = origin;
   const { vertical: paperY, horizontal: paperX } = transformOrigin;
   // By value: `Popper` builds its popper again whenever this array is a new one.
   const modifiers = React.useMemo<PopperProps['modifiers']>(
@@ -76,9 +99,9 @@ export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(funct
         },
       },
       { name: 'flip', enabled: false },
-      { name: 'preventOverflow', options: { padding: edgeGap, altAxis: true } },
+      { name: 'preventOverflow', options: { padding: edgeGap, altAxis: true, tether } },
     ],
-    [anchorY, anchorX, paperY, paperX, marginTop, edgeGap],
+    [anchorY, anchorX, paperY, paperX, marginTop, edgeGap, tether],
   );
   return (
     <Popper
@@ -90,7 +113,7 @@ export const PopoverNotice = React.forwardRef<HTMLDivElement, NoticeProps>(funct
       style={{ ...style, pointerEvents: 'none' }}
       sx={[{ zIndex: 'tooltip' }, ...(Array.isArray(sx) ? sx : [sx ?? {}])]}
       open={open}
-      anchorEl={anchorEl as PopperProps['anchorEl']}
+      anchorEl={anchor}
       placement="bottom"
       modifiers={modifiers}
       keepMounted={keepMounted ?? false}

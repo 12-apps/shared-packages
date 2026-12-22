@@ -54,6 +54,8 @@ A flexible popover component built on top of Material-UI's Popover, providing en
 - **Description:** A notice over a page that keeps working: no backdrop, no focus trap, clicks pass through it, and
   assistive technology does not see it, so say the same thing in a live region. `onClose` is never called: the caller
   closes it. It stays inside the window and never flips. With `keepMounted` the content stays mounted while closed.
+  It opens at `anchorEl`, or at `anchorPosition` with `anchorReference="anchorPosition"`. `anchorReference="none"` is not
+  supported with `nonModal`.
 
 ### Inherited Props
 
