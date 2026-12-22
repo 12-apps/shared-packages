@@ -436,21 +436,32 @@ describe('editor canvas — deselecting leaves the panel in its empty state', ()
     fireEvent.click(screen.getByTestId('report-block-bloco-2-remove'));
     // The dialog's own confirm, not the block's 🗑 — the latter is named
     // "Remover bloco", so an exact name tells the two apart.
-    fireEvent.click(await screen.findByRole('button', { name: 'Remover' }));
+    const confirm = await screen.findByRole('button', { name: 'Remover' });
 
-    await waitFor(() => {
+    // Fake timers from here, for the reasons the CANCELLED case above gives:
+    // the confirmation belongs to the CANVAS, so it survives the removal and
+    // keeps the page `aria-hidden` until MUI's exit ends (hence `hidden`).
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(confirm);
+
+      // "And the panel does not select a neighbouring block on my behalf",
+      // read at once: the block is gone and no timer has run yet.
+      expect(screen.getByTestId('report-block-sem-selecao-remove-confirm')).toBeTruthy();
+      expect(screen.queryAllByTestId('report-block-bloco-2-remove')).toEqual([]);
+      expect(selectedTitles({ hidden: true })).toEqual([]);
       expect(emptyPrompts().length).toBe(1);
-    });
-    // "And the panel does not select a neighbouring block on my behalf."
-    //
-    // Waited for, because the confirmation now belongs to the CANVAS rather
-    // than to the block it removes (GAP 6 — the panel's *Remover* opens the
-    // same dialog). It therefore survives the removal and closes on MUI's exit
-    // transition, during which the canvas behind it is still `aria-hidden` and
-    // has no queryable roles at all.
-    await waitFor(() => {
+
+      // Then the SETTLED canvas, so a neighbour selected late fails too.
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.queryAllByTestId('report-block-sem-selecao-remove-confirm')).toEqual([]);
       expect(selectedTitles()).toEqual([]);
-    });
+      expect(emptyPrompts().length).toBe(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
