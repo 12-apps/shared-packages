@@ -4,6 +4,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - The thumbs sit on the rail and the marks on its middle, and the value bubble is filled with the accent and its words take the ink that reads on it. On the web a thumb hangs below the rail, a range's second thumb a further line down, the marks above it, and a bubble without `gradient` is white on nothing. The native half draws what the web's style means; fixing the web is a web change.
 - `showValue` on a slider with no `value` reads the slider's own value in the header, where the web's header stays at `min` while the thumb moves.
+- A header label that is one unbroken word of about 28 letters can still push a long value past the edge of a 320px screen in a browser, where a word does not break.
 - `orientation="vertical"` draws a slider as tall as `style.height`, with its rail along the whole of it; the web's own rail height leaves it a dot.
 - `gradient` paints the first stop of its 135° fill flat on the track, the thumb, the marks and the bubble, and the thumb keeps no ring: React Native core has no gradient fill.
 - `glow` is a static shadow on the track, the thumb and the marks, and `glass` keeps the web's washes and borders without its 20px and 10px backdrop blurs: React Native has no backdrop filter.

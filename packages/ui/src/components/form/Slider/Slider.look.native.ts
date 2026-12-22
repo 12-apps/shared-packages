@@ -310,6 +310,9 @@ export function bubbleTextStyle(look: SliderLook): TextStyle {
   };
 }
 
+/** Large enough that the value beside the label loses no whole pixel to the shared shrink. */
+const LABEL_SHRINKS_FIRST = 1_000_000;
+
 /**
  * MUI's `body2`: the label in the primary ink at 500, the value in the secondary
  * at 400. `beside` is a value that shares its row with a label.
@@ -323,7 +326,10 @@ export function headerTextStyle(theme: UiTheme, part: 'label' | 'value', beside 
     lineHeight: 14 * 1.43,
     fontWeight: label ? '500' : '400',
     // A long label wraps beside the value instead of pushing it off the row. The
-    // value keeps to one line until it needs three fifths of the row, then wraps too.
-    ...(label ? { flexShrink: 1 } : { flexShrink: 0, maxWidth: beside ? '60%' : '100%', textAlign: 'right' }),
+    // value keeps to one line until it needs three fifths of the row, then wraps too,
+    // and gives up more only when a long word of the label can shrink no further.
+    ...(label
+      ? { flexShrink: LABEL_SHRINKS_FIRST }
+      : { flexShrink: 1, maxWidth: beside ? '60%' : '100%', textAlign: 'right' }),
   };
 }

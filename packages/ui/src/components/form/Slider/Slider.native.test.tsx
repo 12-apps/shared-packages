@@ -502,7 +502,14 @@ describe('Slider (native) long words', () => {
   it('gives a long value at most three fifths of its row, and lets it wrap', () => {
     renderSlider({ label: 'Faixa de faturamento mensal', showValue: true, value: [1, 8] });
     expect(screen.getByTestId('s-value-label')).toHaveStyle({ maxWidth: '60%', textAlign: 'right' });
-    expect(screen.getByTestId('s-label')).toHaveStyle({ flexShrink: '1' });
+  });
+
+  it('shrinks the label before the value, and the value once a long word can shrink no further', () => {
+    renderSlider({ label: 'Responsabilidade financeira', showValue: true, value: [1, 8] });
+    const shrink = (id: string) => Number(getComputedStyle(screen.getByTestId(id)).flexShrink);
+    expect(shrink('s-value-label')).toBeGreaterThan(0);
+    // A smaller ratio takes a pixel from the value, which then wraps with room to spare.
+    expect(shrink('s-label') / shrink('s-value-label')).toBeGreaterThanOrEqual(1_000_000);
   });
 
   it('makes room under the slider for the words of a mark that wrap', () => {
