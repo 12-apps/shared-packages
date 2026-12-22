@@ -89,8 +89,8 @@ Its height is measured after each render and on every resize of the layer.
 
 ## React Native
 
-It has the same import path and props. There is no `position: fixed` and no native
-`Portal` yet (FUT-7278), so the layer is drawn `position: absolute` at the edge
+It has the same import path and props. There is no `position: fixed`, and it does not
+go through the native `Portal`, so the layer is drawn `position: absolute` at the edge
 of the view it is written in. Write it in the screen's root view, beside the
 `ScrollView`, never inside it. `onHeightChange` comes from `onLayout`; pad the
 `ScrollView`'s `contentContainerStyle` with it. `fixedLayerRoom` is a web CSS
