@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, type EmitterSubscription, type KeyboardEvent } from 'react-native';
+import { Keyboard, StyleSheet, type EmitterSubscription, type KeyboardEvent, type ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -28,16 +28,10 @@ function setWindowWidth(width: number): void {
   });
 }
 
+const LOOK: DialogLookArgs = { variant: 'bottom-sheet', size: 'xs', borderRadius: 'lg', glass: false, glow: false, pulse: false };
+
 function look(over: Partial<DialogLookArgs> = {}): ReturnType<typeof dialogLook> {
-  return dialogLook(theme, {
-    variant: 'bottom-sheet',
-    size: 'xs',
-    borderRadius: 'lg',
-    glass: false,
-    glow: false,
-    pulse: false,
-    ...over,
-  });
+  return dialogLook(theme, { ...LOOK, ...over });
 }
 
 function sheet(props: Partial<React.ComponentProps<typeof Dialog>> = {}): React.JSX.Element {
@@ -107,6 +101,102 @@ describe('Dialog variant="bottom-sheet" (native) on a phone', () => {
       </SafeAreaInsetsContext.Provider>,
     );
     expect(paper()).toHaveStyle({ maxHeight: '50%', borderTopLeftRadius: '4px', paddingBottom: '8px' });
+  });
+
+  it.each<[string, React.ComponentProps<typeof Dialog>['style']]>([
+    ['an object', { borderRadius: 24 }],
+    ['an array', [{ borderRadius: 24 }, { padding: 12 }]],
+    ['a StyleSheet entry', StyleSheet.create({ paper: { borderRadius: 24 } }).paper],
+  ])('lets the caller\'s borderRadius shorthand round the top, as %s', (_form, style) => {
+    setWindowWidth(390);
+    render(sheet({ style }));
+    expect(paper()).toHaveStyle({
+      borderTopLeftRadius: '24px',
+      borderTopRightRadius: '24px',
+      borderBottomLeftRadius: '0px',
+      borderBottomRightRadius: '0px',
+    });
+  });
+
+  it.each([
+    [undefined, '16px'],
+    [{ borderRadius: 24 }, '24px'],
+  ])('rounds the side-panel sheet\'s top, and only its top, under the style %o', (style, top) => {
+    setWindowWidth(390);
+    render(sheet({ variant: 'side-panel', style }));
+    expect(paper()).toHaveStyle({
+      borderTopLeftRadius: top,
+      borderTopRightRadius: top,
+      borderBottomLeftRadius: '0px',
+      borderBottomRightRadius: '0px',
+    });
+  });
+
+  it.each<[string, ViewStyle]>([
+    ['padding', { padding: 12 }],
+    ['paddingVertical', { paddingVertical: 12 }],
+    ['paddingBottom', { paddingBottom: 12 }],
+    ['paddingBlock', { paddingBlock: 12 }],
+    ['paddingBlockEnd', { paddingBlockEnd: 12 }],
+  ])('adds no safe area under a caller\'s %s', (_key, style) => {
+    setWindowWidth(390);
+    render(<SafeAreaInsetsContext.Provider value={insets}>{sheet({ style: [style] })}</SafeAreaInsetsContext.Provider>);
+    expect(paper().style.paddingBottom).not.toBe('34px');
+    expect(dialogLook(theme, { ...LOOK, phone: true }).paper).not.toHaveProperty('paddingBottom');
+  });
+
+  it('counts a caller\'s 0 as bottom padding, and an undefined or top padding as none', () => {
+    setWindowWidth(390);
+    const padded = (style: ViewStyle): string => {
+      const view = render(<SafeAreaInsetsContext.Provider value={insets}>{sheet({ style })}</SafeAreaInsetsContext.Provider>);
+      const foot = paper().style.paddingBottom;
+      view.unmount();
+      return foot;
+    };
+    expect(padded({ paddingBottom: 0 })).toBe('0px');
+    expect(padded({ paddingBottom: undefined })).toBe('34px');
+    expect(padded({ paddingTop: 12, paddingHorizontal: 12 })).toBe('34px');
+  });
+
+  it('follows the caller\'s borderRadius="xl": 24 on the top below 600, on all four from 600', () => {
+    setWindowWidth(390);
+    const { unmount } = render(sheet({ borderRadius: 'xl' }));
+    expect(paper()).toHaveStyle({
+      borderTopLeftRadius: '24px',
+      borderTopRightRadius: '24px',
+      borderBottomLeftRadius: '0px',
+      borderBottomRightRadius: '0px',
+    });
+    unmount();
+
+    setWindowWidth(DIALOG_PHONE_BELOW_PX);
+    render(sheet({ borderRadius: 'xl' }));
+    expect(paper()).toHaveStyle({
+      borderTopLeftRadius: '24px',
+      borderTopRightRadius: '24px',
+      borderBottomLeftRadius: '24px',
+      borderBottomRightRadius: '24px',
+    });
+  });
+
+  it.each([
+    ['bottom-sheet', '0px'],
+    ['side-panel', '0px'],
+    ['default', '16px'],
+  ] as const)('draws the pulse ring of %s with a %s foot', (variant, foot) => {
+    setWindowWidth(390);
+    render(sheet({ variant, pulse: true }));
+    expect(screen.getByTestId('sheet-pulse')).toHaveStyle({
+      borderTopLeftRadius: '16px',
+      borderBottomLeftRadius: foot,
+      borderBottomRightRadius: foot,
+    });
+  });
+
+  it('centres a flush sheet the caller narrows', () => {
+    setWindowWidth(390);
+    render(sheet({ style: { maxWidth: 300 } }));
+    expect(overlay()).toHaveStyle({ alignItems: 'center' });
   });
 
   it('keeps the glass surface when flush', () => {

@@ -150,18 +150,32 @@ const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom, 0px)';
  * An emotion media rule is written after the caller's plain `sx` and so beats
  * it. That is why this never names `maxHeight` or a top corner, which callers
  * set, and why the safe-area padding sits in `:where()`, which any caller
- * padding outranks.
+ * padding outranks. The top margin is named so that a caller's margin
+ * shorthand cannot lift the sheet off the foot.
+ *
+ * Under `scroll="body"` the paper is an inline box in a scrolling page, and
+ * MUI narrows it with a two-class rule; `verticalAlign` is what stands it on
+ * the foot there, and the gap above is a length, as `auto` is 0 on an inline box.
  */
 function phoneFlushStyles(theme: Theme) {
   return {
     [theme.breakpoints.down('sm')]: {
       ...EDGE_WIDTH,
+      marginTop: 'auto',
       marginLeft: 0,
       marginRight: 0,
       marginBottom: 0,
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
       '*:where(&)': { paddingBottom: SAFE_AREA_BOTTOM },
+      '&.MuiDialog-paperScrollBody': {
+        ...EDGE_WIDTH,
+        marginTop: theme.spacing(DIALOG_MARGIN_UNITS),
+        marginLeft: 0,
+        marginRight: 0,
+        marginBottom: 0,
+        verticalAlign: 'bottom',
+      },
     },
   };
 }

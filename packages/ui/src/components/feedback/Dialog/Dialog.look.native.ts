@@ -1,4 +1,4 @@
-import type { ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import type { DialogBorderRadius, DialogShape, DialogSize } from './Dialog.base';
 import {
@@ -58,7 +58,10 @@ export interface DialogLookArgs {
   pulse: boolean;
   /** The window is below `sm`, where `bottom-sheet` is flush (FUT-4807). */
   phone?: boolean;
-  /** The bottom safe area a flush `bottom-sheet` pads inside its paper, in dp. */
+  /**
+   * The bottom safe area a flush `bottom-sheet` pads inside its paper, in dp.
+   * Undefined names no padding at all, which leaves the caller's own.
+   */
   safeBottom?: number;
 }
 
@@ -68,6 +71,8 @@ export interface DialogLook {
   paper: ViewStyle;
   /** The paper's corner radius, for the pulse ring to follow. */
   radius: number;
+  /** The paper's bottom corners are square, and so are the ring's. */
+  squareFoot: boolean;
 }
 
 /** The centred paper of `default` and `glass`, before the variant paints over it. */
@@ -82,17 +87,31 @@ function centredOverlay(theme: UiTheme): ViewStyle {
   };
 }
 
-/** Edge to edge at the foot of the screen, rounded at the top only. */
-function flushPaper(radius: number): ViewStyle {
-  return {
-    borderTopLeftRadius: radius,
-    borderTopRightRadius: radius,
-    borderBottomLeftRadius: 0,
-    borderBottomRightRadius: 0,
-    width: '100%',
-    maxWidth: undefined,
-    maxHeight: '100%',
-  };
+/**
+ * Edge to edge at the foot of the screen, rounded at the top only. No top
+ * corner is named: a named one would beat a caller's `borderRadius` shorthand,
+ * so the top takes the base `borderRadius`.
+ */
+const FLUSH_PAPER: ViewStyle = {
+  borderBottomLeftRadius: 0,
+  borderBottomRightRadius: 0,
+  width: '100%',
+  maxWidth: undefined,
+  maxHeight: '100%',
+};
+
+/** Every style key that pads a view's bottom edge. */
+const BOTTOM_PADDING_KEYS = ['padding', 'paddingVertical', 'paddingBottom', 'paddingBlock', 'paddingBlockEnd'] as const;
+
+/** Whether the caller's style pads the bottom itself, so no safe area is added, as on the web. */
+export function padsBottom(style: StyleProp<ViewStyle>): boolean {
+  const flat: ViewStyle = StyleSheet.flatten(style) ?? {};
+  return BOTTOM_PADDING_KEYS.some((key) => flat[key] !== undefined);
+}
+
+/** Whether this shape stands on the screen's foot with square bottom corners. */
+function hasSquareFoot(variant: DialogShape, phone: boolean): boolean {
+  return variant === 'sheet' || isFlushBottomSheet(variant, phone);
 }
 
 function isFlushBottomSheet(variant: DialogShape, phone: boolean): boolean {
@@ -133,11 +152,11 @@ function variantPaper(theme: UiTheme, a: DialogLookArgs, radius: number): ViewSt
       };
     case 'sheet':
       // The overlay keeps the gap above.
-      return flushPaper(radius);
+      return FLUSH_PAPER;
     default: {
       const glass = a.glass ? { ...glassSurface(theme), borderRadius: radius } : {};
       return isFlushBottomSheet(a.variant, a.phone ?? false)
-        ? { ...glass, ...flushPaper(radius), paddingBottom: a.safeBottom ?? 0 }
+        ? { ...glass, ...FLUSH_PAPER, ...(a.safeBottom === undefined ? null : { paddingBottom: a.safeBottom }) }
         : glass;
     }
   }
@@ -208,6 +227,7 @@ export function dialogLook(theme: UiTheme, a: DialogLookArgs): DialogLook {
 
   return {
     radius,
+    squareFoot: hasSquareFoot(a.variant, a.phone ?? false),
     overlay: overlayFor(theme, a.variant, a.phone ?? false),
     paper: {
       ...base,

@@ -3,7 +3,13 @@ import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } f
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
-import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from './Dialog.look.native';
+import {
+  dialogBackdrop,
+  dialogKeyboardLift,
+  dialogLook,
+  dialogSheetGrip,
+  padsBottom,
+} from './Dialog.look.native';
 import {
   DIALOG_BODY_PADDING_UNITS,
   DIALOG_PHONE_BELOW_PX,
@@ -111,7 +117,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // that off the paper's room itself (FUT-3021).
   const keyboard = useKeyboardOverlap();
   // The keyboard's overlap already covers the home indicator: never both.
-  const safeBottom = Math.max(0, (insets?.bottom ?? 0) - keyboard.overlap);
+  const safeBottom = padsBottom(style) ? undefined : Math.max(0, (insets?.bottom ?? 0) - keyboard.overlap);
   const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
 
   return (
@@ -138,6 +144,7 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
             <PulseRing
               color={theme.palette.primary.main}
               radius={look.radius}
+              squareFoot={look.squareFoot}
               spread={DIALOG_PULSE.spread}
               durationMs={DIALOG_PULSE.durationMs}
               fadeAt={DIALOG_PULSE.fadeAt}
