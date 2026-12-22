@@ -751,7 +751,7 @@ Components for structuring and organizing page layouts.
 ### BoxLink
 **Purpose**: The layout `Box` as an `<a>`, with nothing reset and no look added, on the host's router or to a plain address (web AND React Native)
 **Use Cases**: A card, a row or a chip that is a link, in place of `<Box component={Link}>` or `<Box component="a">`, and the `component` of a `Button` that moves. A link that looks like one is `Link`
-**Features**: Every `Box` prop; `to` (a string or `pathname`/`search`/`hash`) through the bound router with `replace` and `state`, or `href`, never both; an anchor's own typed attributes, events and ref; `sx` on the web; native is a `Pressable` with the link role
+**Features**: Every `Box` prop; `to` (a string or `pathname`/`search`/`hash`) through the bound router with `replace` and `state`, or `href`, never both; `underline` (`none`, `hover`, `always`; left out, the platform's own); an anchor's own typed attributes, events and ref; `sx` on the web; native is a `Pressable` with the link role
 **Native**: yes
 **Location**: `src/components/layout/BoxLink`
 **Docs**: `src/components/layout/BoxLink/BoxLink.md`

@@ -217,6 +217,19 @@ describe('BoxLink (native), the pressable', () => {
     expect(getComputedStyle(screen.getByText('Help')).color).toBe(getComputedStyle(screen.getByTestId('ink')).color);
   });
 
+  it('underlines its bare text for `always` alone, as a device has no hover', () => {
+    render(
+      <>
+        <BoxLink href="/a">Left out</BoxLink>
+        <BoxLink href="/a" underline="none">None</BoxLink>
+        <BoxLink href="/a" underline="hover">Hover</BoxLink>
+        <BoxLink href="/a" underline="always">Always</BoxLink>
+      </>,
+    );
+    const line = (text: string): string => screen.getByText(text).style.textDecoration;
+    expect(['Left out', 'None', 'Hover', 'Always'].map(line)).toEqual(['none', 'none', 'none', 'underline']);
+  });
+
   it('types the shapes a shared screen writes', () => {
     const nodes = [
       <BoxLink
@@ -229,6 +242,8 @@ describe('BoxLink (native), the pressable', () => {
         }}
       />,
       <BoxLink href="/x" target="_blank" rel="noopener" onPress={(event) => event.preventDefault()} />,
+      // @ts-expect-error a value `underline` does not have
+      <BoxLink href="/x" underline={true} />,
       // @ts-expect-error `to` or `href`, never both
       <BoxLink to="/x" href="/x" />,
       // @ts-expect-error one of the two is needed
@@ -242,7 +257,7 @@ describe('BoxLink (native), the pressable', () => {
       // @ts-expect-error a pressable lays out no grid
       <BoxLink to="/x" columns={2} />,
     ];
-    expect(nodes).toHaveLength(8);
+    expect(nodes).toHaveLength(9);
     expectTypeOf<BoxLinkProps>().toExtend<React.ComponentProps<typeof BoxLink>>();
   });
 });

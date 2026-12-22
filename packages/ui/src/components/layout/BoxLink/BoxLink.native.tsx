@@ -23,7 +23,7 @@ function anchorProps(href: string | undefined, target: string | undefined, rel: 
 }
 
 /** The pressable both kinds of link draw. */
-function PressableLink({ children, style: own, target, rel, address, go, linkRef, ...props }: PressableLinkProps): React.JSX.Element {
+function PressableLink({ children, style: own, target, rel, underline, address, go, linkRef, ...props }: PressableLinkProps): React.JSX.Element {
   const { style, rest, common, inert } = useFixedElement(props);
   const { onClick, onPress, ...others } = rest;
   const { text } = useUiTheme().palette;
@@ -43,7 +43,7 @@ function PressableLink({ children, style: own, target, rel, address, go, linkRef
       onPress={address === undefined ? undefined : press}
       style={[style, own]}
     >
-      {renderTextChildren(children, { color: text.primary })}
+      {renderTextChildren(children, { color: text.primary, textDecorationLine: underline === 'always' ? 'underline' : 'none' })}
     </Pressable>
   );
 }
@@ -68,7 +68,7 @@ function openAddress(href: string | undefined, event: GestureResponderEvent): vo
 
 /**
  * The native `BoxLink`: a `Pressable` with the link role, laid out with
- * `Box`'s resolver and with no look of its own but a readable ink. A press
+ * `Box`'s resolver and with no look of its own but a readable ink and the `underline` asked for. A press
  * goes to `to` through the bound navigator, or hands `href` to the OS.
  */
 export const BoxLink: React.ForwardRefExoticComponent<BoxLinkProps & React.RefAttributes<View>> = React.forwardRef(

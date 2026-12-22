@@ -248,8 +248,35 @@ describe('BoxLink (web), the anchor', () => {
     }
   });
 
+  it('draws the underline asked for as the sx the screens wrote, under the caller\'s own sx', () => {
+    const hover = { textDecoration: 'none', '&:hover': { textDecoration: 'underline' } };
+    const said = { none: { textDecoration: 'none' }, hover, always: { textDecoration: 'underline' } } as const;
+    const rules = (node: React.ReactElement): string => {
+      const { unmount } = inRouter(node);
+      const name = Array.from(link().classList).find((each) => /^css-/.test(each));
+      const css = Array.from(document.styleSheets, (sheet) => Array.from(sheet.cssRules, (rule) => rule.cssText))
+        .flat()
+        .filter((rule) => name !== undefined && rule.includes(name))
+        .map((rule) => rule.replaceAll(name ?? '', 'x'));
+      unmount();
+      return css.join('\n');
+    };
+    for (const underline of ['none', 'hover', 'always'] as const) {
+      for (const address of [{ to: '/x/config' }, { href: '/x' }]) {
+        expect(drawn(<BoxLink {...address} underline={underline}>Go</BoxLink>)).toEqual(drawn(<BoxLink {...address} sx={said[underline]}>Go</BoxLink>));
+        expect(rules(<BoxLink {...address} underline={underline}>Go</BoxLink>)).toBe(rules(<BoxLink {...address} sx={said[underline]}>Go</BoxLink>));
+      }
+    }
+    expect(rules(<BoxLink href="/x" underline="hover">Go</BoxLink>)).toMatch(/:hover[^}]*underline/);
+    inRouter(<BoxLink to="/x/config" underline="always" sx={[{ p: 1 }, { textDecoration: 'none' }]}>Go</BoxLink>);
+    expect(getComputedStyle(link()).textDecoration).toBe('none');
+    expect(link()).not.toHaveAttribute('underline');
+  });
+
   it("is a Button's component, as react-router's Link is", () => {
     expect(drawn(<Button component={BoxLink} to="/x/config">Go</Button>)).toEqual(drawn(<Button component={RouterLink} to="/x/config">Go</Button>));
+    // `Button`'s own `underline` is the one it takes.
+    expect(drawn(<Button component={BoxLink} to="/x/config" underline>Go</Button>)).toEqual(drawn(<Button component={RouterLink} to="/x/config" underline>Go</Button>));
     // `Button` types an `href` of its own, so its props cannot refuse the pair: `to` wins.
     const { unmount } = inRouter(<Button component={BoxLink} to="/x/config" href="/other">Go</Button>);
     expect(link()).toHaveAttribute('href', '/loja/x/config');
@@ -275,6 +302,8 @@ describe('BoxLink (web), the anchor', () => {
       <BoxLink href="/x" download onClick={(event) => event.currentTarget.href} />,
       <Button component={BoxLink} to={{ search: 'a=1' }} state={{ a: 1 }}>x</Button>,
       <Button component={BoxLink} href="/x" target="_blank">x</Button>,
+      // @ts-expect-error a value `underline` does not have
+      <BoxLink href="/x" underline={true} />,
       // @ts-expect-error `to` or `href`, never both
       <BoxLink to="/x" href="/x" />,
       // @ts-expect-error one of the two is needed
@@ -288,7 +317,7 @@ describe('BoxLink (web), the anchor', () => {
       // @ts-expect-error a part a target does not have
       <BoxLink to={{ path: '/x' }} />,
     ];
-    expect(nodes).toHaveLength(10);
+    expect(nodes).toHaveLength(11);
     const slot: React.ComponentType<BoxLinkProps> = BoxLink;
     expect(slot).toBe(BoxLink);
   });

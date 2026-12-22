@@ -42,3 +42,26 @@ export const KeyboardAndName: Story = {
     await waitFor(() => expect(last).toHaveTextContent('replaced with /config'));
   },
 };
+
+/** With no pointer over them only `always` draws a line, in a real browser's own sheet. */
+export const UnderlineAtRest: Story = {
+  render: () => (
+    <>
+      <BoxLink href="#help" underline="none">
+        None
+      </BoxLink>
+      <BoxLink href="#help" underline="hover">
+        Hover
+      </BoxLink>
+      <BoxLink href="#help" underline="always">
+        Always
+      </BoxLink>
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('link', { name: 'Always' });
+    const line = (text: string): string => getComputedStyle(canvas.getByText(text)).textDecorationLine;
+    await expect(['None', 'Hover', 'Always'].map(line)).toEqual(['none', 'none', 'underline']);
+  },
+};

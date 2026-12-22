@@ -41,3 +41,39 @@ export const DrawnByTheBoxProps: Story = {
     </RecordingRouter>
   ),
 };
+
+/** `underline` says when the line shows. Left out, the platform's own. */
+export const Underlined: Story = {
+  render: () => (
+    <Box gap={1}>
+      <BoxLink href="#help">Left out</BoxLink>
+      <BoxLink href="#help" underline="none">
+        None
+      </BoxLink>
+      <BoxLink href="#help" underline="hover">
+        Under a pointer
+      </BoxLink>
+      <BoxLink href="#help" underline="always">
+        Always
+      </BoxLink>
+    </Box>
+  ),
+};
+
+/** The web's `color` gives the anchor and its line an ink that holds in both modes: a named one, or the text's around it. */
+export const UnderlinedInAnInk: Story = {
+  tags: ['native-skip'],
+  render: () => (
+    <Box gap={1}>
+      <BoxLink href="#help" underline="always" color="text.primary">
+        Always, in the text ink
+      </BoxLink>
+      <BoxLink href="#help" underline="hover" color="primary.main">
+        Under a pointer, in the brand
+      </BoxLink>
+      <Text color="secondary" as="div">
+        Ask in <BoxLink href="#help" underline="always" color="inherit">the help page</BoxLink>.
+      </Text>
+    </Box>
+  ),
+};

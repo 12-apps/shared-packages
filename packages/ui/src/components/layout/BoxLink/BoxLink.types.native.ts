@@ -1,6 +1,6 @@
 import type { GestureResponderEvent, PressableProps, StyleProp, ViewStyle } from 'react-native';
 
-import type { BoxLinkAddress, BoxLinkRoute } from './BoxLink.base';
+import type { BoxLinkAddress, BoxLinkLook, BoxLinkRoute } from './BoxLink.base';
 import type { BoxBaseProps } from '../Box/Box.base';
 import type { WithCorner } from '../Box/Box.types.native';
 import type { BoxOnlyProps } from '../fixed-element.native';
@@ -8,7 +8,8 @@ import type { BoxOnlyProps } from '../fixed-element.native';
 /** The neutral `Box` props and a `Pressable`'s own. */
 interface PressableLinkProps
   extends Omit<WithCorner<BoxBaseProps>, BoxOnlyProps>,
-    Omit<PressableProps, keyof BoxBaseProps | 'children' | 'style' | 'disabled' | 'onPress'> {
+    Omit<PressableProps, keyof BoxBaseProps | 'children' | 'style' | 'disabled' | 'onPress'>,
+    BoxLinkLook {
   /** Read under react-native-web alone: a device has no tabs. */
   target?: string;
   /** Read under react-native-web alone. */

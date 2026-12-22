@@ -1,4 +1,5 @@
-- It is a `Pressable` with the link role and no look, pressed or not. Bare text in it is drawn as text in the theme's ink (`text.primary`), light and dark, neither blue nor underlined.
+- It is a `Pressable` with the link role and no look, pressed or not. Bare text in it is drawn as text in the theme's ink (`text.primary`), light and dark, not blue. `underline="always"` underlines it; `none`, `hover` (a device has no hover) and no `underline` at all draw no line, as `Link` does.
+- `underline` reaches bare text alone: an element inside draws itself, so a `Text` there takes its own `underline`. The web has no such limit.
 - `to` moves through the bound navigator, with `replace` and `state`; a link to the current address replaces the entry, as on the web.
 - `href` is handed to the OS (`Linking`), with no provider. An address the OS refuses, a path among them, does nothing.
 - `target` and `rel` are read under react-native-web alone, where it is a real anchor and a modified click stays the browser's; a device has no tabs.

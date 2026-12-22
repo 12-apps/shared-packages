@@ -1,7 +1,7 @@
-import type { BoxLinkAddress, BoxLinkRoute } from './BoxLink.base';
+import type { BoxLinkAddress, BoxLinkLook, BoxLinkRoute } from './BoxLink.base';
 import type { FixedElementProps } from '../fixed-element.types';
 
-type AnchorProps = Omit<FixedElementProps<'a'>, keyof BoxLinkRoute>;
+interface AnchorProps extends Omit<FixedElementProps<'a'>, keyof BoxLinkRoute | keyof BoxLinkLook>, BoxLinkLook {}
 
 /** A web `BoxLink` to a screen of the host. */
 export interface BoxLinkRouteProps extends AnchorProps, BoxLinkRoute {}

@@ -21,6 +21,7 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
 | `replace` | `boolean` | with `to`. Left out, only a link to the current address replaces the entry |
 | `state` | `unknown` | with `to` |
 | `href` | `string \| undefined` | a plain anchor. `to` or `href`, never both |
+| `underline` | `'none' \| 'hover' \| 'always'` | the line under its text. Left out, the browser's own, which underlines |
 | `target`, `rel`, `title`, `className`, `style`, `aria-*`, `onClick`… | the `<a>`'s | an inline handler reads its event's type |
 | `ref` | `HTMLAnchorElement` | |
 
@@ -35,10 +36,14 @@ import { BoxLink } from '@12-apps/ui/layout/BoxLink';
   is given, so never build one from data you do not trust.
 - It is the `component` of a `Button` too:
   `<Button component={BoxLink} to="/orders">Orders</Button>`. `Button` has an `href` of its own, so there the type does
-  not refuse the pair, and `to` wins.
+  not refuse the pair, and `to` wins. Its `underline` is its own too, a boolean.
 - A bare one is the browser's blue underlined text, on a dark page too. A `Text`
-  inside writes its own ink, but the underline stays the browser's blue: only
-  `sx` (`color`, `textDecoration`) changes that, as on the MUI Box.
+  inside writes its own ink, but the underline stays the browser's blue.
+  `underline="none"` drops the line, `"hover"` draws it under a pointer alone,
+  and the web's `color` (`"inherit"`, `"text.primary"`…) gives the anchor and its
+  line an ink. An `sx` still wins over both.
+- `underline="none"` on a link inside a sentence leaves only its colour to tell
+  it apart. Keep it for a card, a row or a chip.
 
 A link with the house look is `Link`. Native: see
 [NATIVE-NOTES.md](./NATIVE-NOTES.md).
