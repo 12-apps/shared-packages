@@ -16,13 +16,20 @@ import { Dialog } from '../../feedback/Dialog/Dialog.native';
 /** Through the prototype: the flakiness lint flags `.focus()` (as `Tabs`' tests do). */
 const focusOn = (element: HTMLElement) => HTMLElement.prototype.focus.call(element);
 
+/** Recorded because react-native-web has no keyboard for `keyboardShouldPersistTaps` to act on (as `Popover`'s tests do). */
+const scrollView = vi.fn<(props: object) => void>();
+
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   // VoiceOver's escape goes up the views to the first that answers, as a DOM event does. No browser event is
   // like it, and react-native-web drops the prop, so it is driven here through one nothing else listens for.
   const View = ({ onAccessibilityEscape, ...props }: React.ComponentProps<typeof actual.View>) =>
     React.createElement(actual.View, { ...props, onContextMenu: onAccessibilityEscape } as object);
-  return { ...actual, View, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
+  const ScrollView = React.forwardRef<unknown, object>(function ScrollView(props, ref) {
+    scrollView(props);
+    return React.createElement(actual.ScrollView as React.ElementType, { ...props, ref });
+  });
+  return { ...actual, ScrollView, View, Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } } };
 });
 
 type Box = [x: number, y: number, width: number, height: number];
@@ -171,6 +178,11 @@ describe('rows', () => {
     await waitFor(() => expect(field).toHaveFocus());
   });
 
+  it('picks on the first tap while the keyboard is up', () => {
+    draw(<Subject />);
+    expect(scrollView).toHaveBeenLastCalledWith(expect.objectContaining({ keyboardShouldPersistTaps: 'handled' }));
+  });
+
   it('says a disabled option is one and never picks it', () => {
     draw(<Subject rows={[row(0, { disabled: true }), row(1, { selected: true })]} />);
     const [disabled, chosen] = screen.getAllByRole('option');
@@ -226,6 +238,22 @@ describe('ways out', () => {
     act(() => void expect(back()).toBe(true));
     expect(screen.queryAllByTestId('paper')).toHaveLength(0);
     expect(back()).toBe(false);
+  });
+
+  it("is what the dialog's own Back closes first", () => {
+    const closeDialog = vi.fn();
+    render(
+      <UiProvider>
+        <Dialog open onClose={closeDialog} title="Editar"><Subject /></Dialog>
+      </UiProvider>,
+    );
+    // Android gives Back to the `Modal`, not to the field: react-native-web's `Modal` asks to close on this key.
+    const askToClose = () => fireEvent.keyUp(document, { key: 'Escape' });
+    askToClose();
+    expect(screen.queryAllByTestId('paper')).toHaveLength(0);
+    expect(closeDialog).not.toHaveBeenCalled();
+    askToClose();
+    expect(closeDialog).toHaveBeenCalledOnce();
   });
 
   it('is what one Escape closes in a dialog, and the dialog is what the next one closes', () => {
