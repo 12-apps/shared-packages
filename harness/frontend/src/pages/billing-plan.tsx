@@ -11,6 +11,7 @@ import type {
   WebBillingConfig,
 } from '@12-apps/billing/react';
 import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
 
 import { webWiringHost } from '../wiring-web';
 
@@ -117,7 +118,7 @@ const { PlanScreen } = surface as WebBilling;
 export function BillingPlanPage(): JSX.Element {
   const [account, setAccount] = useState(ACCOUNT);
   return (
-    <div data-testid="page-billing-plan" style={{ maxWidth: 720 }}>
+    <Box data-testid="page-billing-plan">
       <PlanScreen
         view={{ status: 'ready', account, options: OPTIONS }}
         slots={{
@@ -135,6 +136,6 @@ export function BillingPlanPage(): JSX.Element {
         }}
         onRetry={async () => undefined}
       />
-    </div>
+    </Box>
   );
 }
