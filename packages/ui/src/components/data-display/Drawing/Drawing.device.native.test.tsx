@@ -117,6 +117,7 @@ describe('what reaches the device', () => {
 
   it('reads a line break written as a reference as the space it is', () => {
     expect(handed('<path d="M0 0&#10;&#x9;L1 1"/>')).toStrictEqual({ d: 'M0 0  L1 1' });
+    expect(handed('<polygon points="0,0&#10;1,1"/>')).toStrictEqual({ points: '0 0 1 1' });
   });
 
   it('keeps a number as a font name, which the library splits as text', () => {

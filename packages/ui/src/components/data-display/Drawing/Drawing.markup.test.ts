@@ -29,3 +29,12 @@ describe('svgDocument at its edges', () => {
     expect(svgDocument(text)).toBeNull();
   });
 });
+
+describe('the viewBox an absolute size implies', () => {
+  it.each([
+    ['24PX', '4Pt', '0 0 24 5.333333333333333'],
+    ['101.6q', '2pc', '0 0 96 32'],
+  ])('reads %s by %s', (width, height, viewBox) => {
+    expect(svgDocument(`<svg width="${width}" height="${height}"></svg>`)).toContain(` viewBox="${viewBox}"`);
+  });
+});

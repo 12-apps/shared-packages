@@ -79,7 +79,6 @@ describe('Drawing (native)', () => {
   });
 
   it('survives tags that do not match, and draws the next text', () => {
-    // `SvgXml` logs the parse failure through a `console.error` it bound on import.
     const { rerender } = render(<Drawing svg="<svg><g></rect></svg>" width={32} height={32} />);
     expect(screen.getByTestId('drawing').querySelectorAll('svg')).toHaveLength(0);
     rerender(<Drawing svg={SQUARE} width={32} height={32} />);
