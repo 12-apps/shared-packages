@@ -60,6 +60,7 @@ const WEB: Record<string, Row[]> = {
   BoxForm: line,
   BoxImage: shares,
   BoxInput: shares,
+  BreakAfter: [[{ text: 'a.b', after: '.' }, 'shares']],
   Breadcrumbs: line,
   Button: sharesUnlessFull,
   Card: line,

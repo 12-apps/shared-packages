@@ -1193,6 +1193,14 @@
       "types": "./dist/types/components/form/NativeSelect/index.d.ts",
       "default": "./dist/form/NativeSelect.js"
     },
+    "./typography/BreakAfter": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/BreakAfter/index.native.d.ts",
+        "default": "./dist/native/typography/BreakAfter.js"
+      },
+      "types": "./dist/types/components/typography/BreakAfter/index.d.ts",
+      "default": "./dist/typography/BreakAfter.js"
+    },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",
       "default": "./dist/_internal/icons/glyphs/*.js"

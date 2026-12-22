@@ -1126,6 +1126,14 @@ Components for text formatting and display.
 **Docs**: `src/components/typography/Paragraph/Paragraph.md`
 **Native**: yes — `@12-apps/ui/typography/Paragraph` resolves to `Paragraph.native.tsx` under Metro, on the same metrics.
 
+### BreakAfter
+**Purpose**: A text that may break after a mark (web AND React Native)
+**Use Cases**: An id, a path or an operation name in a narrow column (`webhook.charge.refunded`), inside a `Text`
+**Features**: `text` and `after` (`.`, `/`, `::`); draws no element of its own and adds no character, so what is copied is the text itself. Native wraps the text its own way
+**Native**: yes
+**Location**: `src/components/typography/BreakAfter`
+**Docs**: `src/components/typography/BreakAfter/BreakAfter.md`
+
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
