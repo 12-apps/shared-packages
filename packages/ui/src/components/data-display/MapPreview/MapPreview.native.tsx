@@ -157,31 +157,24 @@ function useFullscreen() {
   return { open, opener, closer, giveBack, toggle: () => setOpen((was) => !was), close: () => setOpen(false) };
 }
 
-/**
- * The native map preview: the web's stand-in map, drawn with views and
- * react-native-svg. One finger drags the marker, two pan the ground.
- */
-export function MapPreview({ style, ...given }: MapPreviewProps): React.JSX.Element {
-  const settings = resolveMapPreviewProps(given);
-  const copy = resolveMapCopy(settings.copy);
+/** The card the map lies on: its edge, its paper and its height, a number or a share of the parent's. */
+function MapCard({
+  glass,
+  height,
+  style,
+  children,
+}: Pick<MapPreviewProps, 'style'> & {
+  glass: boolean;
+  height: ReturnType<typeof mapHeight>;
+  children: React.ReactNode;
+}): React.JSX.Element {
   const theme = useUiTheme();
   const { background, divider } = theme.palette;
-  const reduced = useReducedMotion();
-  const window = useWindowDimensions();
-  const insets = React.useContext(SafeAreaInsetsContext);
-  const parts = useMapPreview(settings);
-  const fullscreen = useFullscreen();
-
-  const moving = settings.animated && !reduced;
-  const height = mapHeight(settings.height, window.height);
   const inDp = typeof height === 'number';
-  const glass = settings.variant === 'glass';
   const paper: Ground = [
     { color: background.paper, opacity: glass ? 0.7 : 0.9 },
     { color: background.paper, opacity: glass ? 0.7 : 0.8 },
   ];
-  const shared = { settings, copy, parts, moving, onToggleFullscreen: fullscreen.toggle };
-
   return (
     <View
       style={[
@@ -197,35 +190,70 @@ export function MapPreview({ style, ...given }: MapPreviewProps): React.JSX.Elem
     >
       <View style={[styles.clip, { borderRadius: theme.radius.md * 2 - 1 }, inDp ? { height } : styles.fill]}>
         <GroundFill ground={paper} style={StyleSheet.absoluteFill} />
-        {fullscreen.open ? null : (
+        {children}
+      </View>
+    </View>
+  );
+}
+
+type MapWindowProps = Omit<MapBodyProps, 'height' | 'fullscreen' | 'insets'> & {
+  open: boolean;
+  onClose: () => void;
+  onDismiss: () => void;
+};
+
+/** The map over the whole window, its pieces clear of the bars of the device. */
+function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React.JSX.Element {
+  const { palette } = useUiTheme();
+  const window = useWindowDimensions();
+  const insets = React.useContext(SafeAreaInsetsContext);
+  const { top = 0, bottom = 0 } = insets ?? {};
+  return (
+    <Modal
+      visible={open}
+      aria-label={body.copy.fullscreen}
+      onRequestClose={onClose}
+      onDismiss={onDismiss}
+      supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}
+      statusBarTranslucent={insets !== null}
+      navigationBarTranslucent={insets !== null}
+    >
+      <View testID="map-fullscreen" style={[styles.fill, { backgroundColor: palette.background.paper }]}>
+        <MapBody {...body} fullscreen height={window.height - top - bottom} insets={insets ?? undefined} />
+      </View>
+    </Modal>
+  );
+}
+
+/**
+ * The native map preview: the web's stand-in map, drawn with views and
+ * react-native-svg. One finger drags the marker, two pan the ground.
+ */
+export function MapPreview({ style, ...given }: MapPreviewProps): React.JSX.Element {
+  const settings = resolveMapPreviewProps(given);
+  const copy = resolveMapCopy(settings.copy);
+  const reduced = useReducedMotion();
+  const window = useWindowDimensions();
+  const parts = useMapPreview(settings);
+  const { open, opener, closer, giveBack, toggle, close } = useFullscreen();
+
+  const height = mapHeight(settings.height, window.height);
+  const shared = { settings, copy, parts, moving: settings.animated && !reduced, onToggleFullscreen: toggle };
+
+  return (
+    <>
+      <MapCard glass={settings.variant === 'glass'} height={height} style={style}>
+        {open ? null : (
           <MapBody
             {...shared}
             fullscreen={false}
-            fullscreenRef={fullscreen.opener}
-            height={inDp ? height : undefined}
+            fullscreenRef={opener}
+            height={typeof height === 'number' ? height : undefined}
           />
         )}
-      </View>
-      <Modal
-        visible={fullscreen.open}
-        aria-label={copy.fullscreen}
-        onRequestClose={fullscreen.close}
-        onDismiss={fullscreen.giveBack}
-        supportedOrientations={['portrait', 'portrait-upside-down', 'landscape', 'landscape-left', 'landscape-right']}
-        statusBarTranslucent={insets !== null}
-        navigationBarTranslucent={insets !== null}
-      >
-        <View testID="map-fullscreen" style={[styles.fill, { backgroundColor: background.paper }]}>
-          <MapBody
-            {...shared}
-            fullscreen
-            fullscreenRef={fullscreen.closer}
-            height={window.height - (insets?.top ?? 0) - (insets?.bottom ?? 0)}
-            insets={insets ?? undefined}
-          />
-        </View>
-      </Modal>
-    </View>
+      </MapCard>
+      <MapWindow {...shared} open={open} fullscreenRef={closer} onClose={close} onDismiss={giveBack} />
+    </>
   );
 }
 
