@@ -5,13 +5,14 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import { DashboardSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
@@ -185,6 +186,7 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
+      <ChartSection />
       <ShareBarSection />
       <InputSection />
       <SelectSection />
@@ -202,6 +204,7 @@ export function OverlaySections(): React.JSX.Element {
       <StackedModalSection />
       <UsableModalSection />
       <TopLayerSection />
+      <PopoverSection />
     </>
   );
 }
