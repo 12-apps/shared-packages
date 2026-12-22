@@ -83,7 +83,7 @@ export { DEFAULT_SURFACES } from '../core/brand-palette';
  *
  * Only OVERRIDES are corrected against the page. Every role, the platform's own
  * tokens included, is then held against its INK by `@12-apps/ui`'s `paletteRole`
- * at the theme's `contrast.text` (FUT-8028): the fill and `contrastText` the
+ * at the theme's `contrast.text`: the fill and `contrastText` the
  * native renderer computes from the same seed. A pair that already makes it is
  * returned byte for byte.
  */
