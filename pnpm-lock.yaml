@@ -1407,6 +1407,9 @@ importers:
       '@12-apps/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@12-apps/integration-log':
+        specifier: workspace:*
+        version: link:../integration-log
       '@12-apps/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
