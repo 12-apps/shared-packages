@@ -18,8 +18,8 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /**
- * WHERE RAISED TOASTS ARE DRAWN. Internal: `feedback/Toast` draws its container
- * in it and `feedback/Sonner` will; it is in no entry file.
+ * WHERE RAISED TOASTS ARE DRAWN. Internal: `feedback/Toast` and
+ * `feedback/Sonner` draw their toasts in it; it is in no entry file.
  *
  * It is drawn where it is written, so a container goes in the screen's ROOT
  * view, beside the `ScrollView`. Never a React Native `Modal`: a modal takes
@@ -45,7 +45,8 @@ function alignment(position: ToastPosition, compact: boolean): ViewStyle['alignI
 }
 
 /**
- * The stack at its edge, clear of the notch on every side. At the bottom the
+ * The stack at its edge, clear of the notch on every side and never taller than
+ * the room between them, so what scrolls in it scrolls. At the bottom the
  * keyboard's overlap already contains the home indicator's inset, so the stack
  * clears the larger of the two and never both.
  */
@@ -55,15 +56,12 @@ function stackStyle(position: ToastPosition, compact: boolean, insets: Insets, o
     alignItems: alignment(position, compact),
     paddingLeft: room(insets?.left),
     paddingRight: room(insets?.right),
+    paddingTop: room(insets?.top),
+    paddingBottom: room(Math.max(insets?.bottom ?? 0, overlap)),
   };
   return position.startsWith('bottom')
-    ? {
-        ...sides,
-        bottom: 0,
-        flexDirection: 'column-reverse',
-        paddingBottom: room(Math.max(insets?.bottom ?? 0, overlap)),
-      }
-    : { ...sides, top: 0, flexDirection: 'column', paddingTop: room(insets?.top) };
+    ? { ...sides, bottom: 0, flexDirection: 'column-reverse' }
+    : { ...sides, top: 0, flexDirection: 'column' };
 }
 
 const EnterContext = React.createContext<{ from: 'left' | 'right'; still: boolean }>({
@@ -132,6 +130,6 @@ export function ToastHostItem({ testID, children }: { testID?: string; children:
 
 const styles = StyleSheet.create({
   layer: TOAST_LAYER,
-  stack: { position: 'absolute', left: 0, right: 0, pointerEvents: 'box-none' },
+  stack: { position: 'absolute', left: 0, right: 0, maxHeight: '100%', pointerEvents: 'box-none' },
   item: { maxWidth: '100%', pointerEvents: 'auto' },
 });

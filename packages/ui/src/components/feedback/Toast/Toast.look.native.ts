@@ -2,7 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import type { ToastVariant } from './Toast.base';
 import { toastSeverity } from './Toast.core';
-import { TOAST, TOAST_ALERT, TOAST_BUTTON, TOAST_CLOSE, TOAST_GLASS } from './Toast.metrics';
+import { TOAST, TOAST_ALERT, TOAST_BUTTON, TOAST_GLASS } from './Toast.metrics';
 import type { IconName } from '../../../icons/Icon.types';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
@@ -93,12 +93,4 @@ export const actionLabelStyle = (theme: UiTheme, ink: string): TextStyle => ({
   letterSpacing: TOAST_BUTTON.fontSize * TOAST_BUTTON.letterSpacingEm,
   textAlign: 'center',
   color: ink,
-});
-
-/** MUI's small `IconButton`. */
-export const closeButtonStyle = (theme: UiTheme, ink: string, pressed: boolean): ViewStyle => ({
-  flexShrink: 0,
-  padding: TOAST_CLOSE.padding,
-  borderRadius: theme.radius.full,
-  backgroundColor: pressed ? alpha(ink, TOAST_CLOSE.washAlpha) : 'transparent',
 });
