@@ -837,9 +837,9 @@ webHost.adoptWeb({
 });
 ```
 
-- **Routes.** `GET /network/tree` (permission `network:read`) answers
+- **Routes.** `GET /network/tree` (permission `tenant:network:read`) answers
   `{ data: { places: [] } }`. `POST /network/places/bulk` (permission
-  `network:places:manage`) takes `{ rows: [], validateOnly?: boolean }`, the one
+  `tenant:network:places:manage`) takes `{ rows: [], validateOnly?: boolean }`, the one
   bulk write (no single-item route), and answers
   `{ data: { validateOnly, results: [] } }`; a body without a `rows` array, or a
   `validateOnly` that is not a boolean, is a 422 with

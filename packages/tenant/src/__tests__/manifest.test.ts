@@ -21,8 +21,8 @@ describe('the manifest', () => {
       db: { partial: 'prisma/tenant.prisma', migrations: 'prisma/migrations' },
       permissions: {
         source: '@12-apps/tenant',
-        ids: ['network:read', 'network:places:manage'],
-        permissions: { 'network:read': { kind: 'class' }, 'network:places:manage': { kind: 'class' } },
+        ids: ['tenant:network:read', 'tenant:network:places:manage'],
+        permissions: { 'tenant:network:read': { kind: 'class' }, 'tenant:network:places:manage': { kind: 'class' } },
       },
       observability: { namespace: 'tenant' },
       server: ['http'],
