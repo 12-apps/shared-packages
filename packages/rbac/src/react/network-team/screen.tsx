@@ -131,6 +131,18 @@ function screenHeader(props: {
   );
 }
 
+/** The tabs there are: Pessoas when the person may see it, Papéis when the host gives one (R-Q13). */
+function tabItems(
+  copy: NetworkTeamCopy,
+  people: ReactNode | null,
+  rolesTab: NetworkTeamRolesTab | undefined,
+): { id: TabId; label: string; content: ReactNode }[] {
+  const items: { id: TabId; label: string; content: ReactNode }[] = [];
+  if (people !== null) items.push({ id: 'people', label: copy.tabs.people, content: people });
+  if (rolesTab) items.push({ id: 'roles', label: copy.tabs.roles, content: rolesTab.content });
+  return items;
+}
+
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   const { copy, rolesTab } = props;
   const { data, reload } = useNetworkTeam(props.port);
@@ -176,10 +188,7 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
     />
   );
 
-  const items = [
-    ...(props.showPeople ? [{ id: 'people', label: copy.tabs.people, content: people }] : []),
-    ...(rolesTab ? [{ id: 'roles', label: copy.tabs.roles, content: rolesTab.content }] : []),
-  ];
+  const items = tabItems(copy, props.showPeople ? people : null, rolesTab);
   const inviting = tab === 'people' && data.status === 'ready' && canInvite(data.snapshot);
 
   return (

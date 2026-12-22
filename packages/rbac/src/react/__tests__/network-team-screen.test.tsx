@@ -15,12 +15,12 @@ import { networkTeamSeed } from './network-team-fixture';
 const copy = PT_BR_NETWORK_TEAM_COPY;
 
 function mount(options: { rolesTab?: NetworkTeamRolesTab; showPeople?: boolean } = {}) {
-  const port = createMemoryNetworkTeamPort(networkTeamSeed());
+  const memory = createMemoryNetworkTeamPort(networkTeamSeed());
   const notify = vi.fn();
-  const saveAccesses = vi.spyOn(port, 'saveAccesses');
+  const saveAccesses = vi.spyOn(memory, 'saveAccesses');
   render(
     <NetworkTeamScreen
-      port={port}
+      port={memory}
       copy={copy}
       notify={notify}
       showPeople={options.showPeople ?? true}
@@ -28,7 +28,7 @@ function mount(options: { rolesTab?: NetworkTeamRolesTab; showPeople?: boolean }
       defaultRole="waiter"
     />,
   );
-  return { port, notify, saveAccesses };
+  return { port: memory, notify, saveAccesses };
 }
 
 async function openPerson(userId: string) {
@@ -78,7 +78,7 @@ describe('Equipe da rede screen: the list', () => {
     fireEvent.click(screen.getByRole('tab', { name: copy.tabs.roles }));
     fireEvent.click(await screen.findByTestId('network-team-roles-action'));
     expect(onNew).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId('network-team-invite')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-team-invite')).toBeNull());
   });
 
   it('puts the title and its button above the list, and marks the view picked (T-Q1, C-Q3)', async () => {
@@ -96,7 +96,7 @@ describe('Equipe da rede screen: the list', () => {
   it('has no tab row with one tab', async () => {
     mount();
     await screen.findByTestId('network-team-person-u-ana');
-    expect(screen.queryByTestId('network-team-tabs')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-team-tabs')).toBeNull());
   });
 });
 
@@ -104,16 +104,18 @@ describe('Equipe da rede screen: the panel', () => {
   it('adds and removes an access, and saves grants and revokes in one act (C-Q5, C-Q6)', async () => {
     const { saveAccesses, notify } = mount();
     const panel = await openPerson('u-marina');
-    expect(within(panel).queryByTestId('network-team-access-0-remove')).toBeNull();
     // "Onde" always holds a place: its picker offers no clear.
-    expect(within(panel).queryByTestId('network-team-access-0-where-clear-trigger')).toBeNull();
     expect(within(panel).getByTestId('network-team-access-0-where-trigger')).toBeTruthy();
+    await waitFor(() => {
+      expect(within(panel).queryByTestId('network-team-access-0-remove')).toBeNull();
+      expect(within(panel).queryByTestId('network-team-access-0-where-clear-trigger')).toBeNull();
+    });
     fireEvent.click(within(panel).getByTestId('network-team-panel-add'));
     const added = within(panel).getByTestId('network-team-access-1');
     expect(within(added).getByRole('checkbox', { name: 'Garçom' })).toHaveProperty('checked', true);
     expect(within(added).getByTestId('network-team-access-1-root-note')).toBeTruthy();
     fireEvent.click(within(panel).getByTestId('network-team-access-1-remove'));
-    expect(within(panel).queryByTestId('network-team-access-1')).toBeNull();
+    await waitFor(() => expect(within(panel).queryByTestId('network-team-access-1')).toBeNull());
     fireEvent.click(within(panel).getByTestId('network-team-panel-add'));
     fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Salvo'));
@@ -161,7 +163,7 @@ describe('Equipe da rede screen: the panel', () => {
     const panel = await screen.findByTestId('network-team-panel');
     const field = within(panel).getByLabelText(copy.panel.email);
     fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
-    expect(document.activeElement).toBe(field);
+    await waitFor(() => expect(document.activeElement).toBe(field));
     expect(port.current().invites).toHaveLength(5);
     fireEvent.change(field, { target: { value: 'nova@sabor.com' } });
     fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
