@@ -47,10 +47,17 @@ const EDGE_OFFSET = `${MODAL_PLACEMENT.edgeOffsetPercent}%`;
 /**
  * Where the panel sits. Top and bottom are the same layout anchored to opposite
  * edges; centre is the only one that offsets on both axes.
+ *
+ * Top and bottom are centred by auto side margins, never a transform: they
+ * slide in, and MUI's `Slide` writes its own `transform` on the panel, which
+ * replaced a `translateX(-50%)` and left the panel starting at the centre line,
+ * running off the right edge.
  */
+const EDGE_CENTRED: CSSObject = { left: 0, right: 0, marginLeft: 'auto', marginRight: 'auto' };
+
 const PLACEMENTS: Record<string, CSSObject> = {
-  top: { top: EDGE_OFFSET, left: '50%', transform: 'translateX(-50%)', maxHeight: EDGE_MAX_HEIGHT },
-  bottom: { bottom: EDGE_OFFSET, left: '50%', transform: 'translateX(-50%)', maxHeight: EDGE_MAX_HEIGHT },
+  top: { top: EDGE_OFFSET, ...EDGE_CENTRED, maxHeight: EDGE_MAX_HEIGHT },
+  bottom: { bottom: EDGE_OFFSET, ...EDGE_CENTRED, maxHeight: EDGE_MAX_HEIGHT },
   center: {
     top: '50%',
     left: '50%',
