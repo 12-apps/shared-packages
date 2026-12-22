@@ -122,7 +122,9 @@ describe("the build emits one module per component", () => {
     // 182 → 183 adds `layout/ChoiceRow`, two choices side by side or stacked (FUT-7948).
     // 183 → 184 adds `data-display/Drawing`, an SVG document drawn from its
     // text (FUT-7070).
-    expect(Object.keys(entries).length - internal.length).toBe(184);
+    // 184 → 188 adds `layout/BoxButton`, `layout/BoxForm`, `layout/BoxInput` and
+    // `layout/BoxImage`, the layout Box as one element (FUT-7895).
+    expect(Object.keys(entries).length - internal.length).toBe(188);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

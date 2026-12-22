@@ -1,16 +1,13 @@
 import * as React from 'react';
-import { Platform, Pressable, ScrollView, Text, View, type LayoutChangeEvent, type PressableProps } from 'react-native';
+import { Pressable, ScrollView, Text, View, type LayoutChangeEvent, type PressableProps } from 'react-native';
 
 import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsNavItem } from './SettingsLayout.base';
 import { CHIP_TARGET, chipPillStyle, chipTextStyle, stripRowStyle, stripSpacing } from './SettingsLayout.look.native';
 import type { SettingsSectionChipsProps } from './SettingsLayout.types.native';
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { useCentredChip } from './useCentredChip.native';
+import { useLinkPress } from './useLinkPress.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { useLinkAddress } from '../../navigation/Link/Link.address';
-import { isRouterClick } from '../../navigation/Link/Link.helpers';
-import { isOpenable } from '../../navigation/Link/Link.safe';
-import { useMove } from '../../navigation/Link/useMove.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
 
 interface ChipProps {
@@ -54,23 +51,8 @@ function ChipBody({ item, active, testIdPrefix, onLayout, press }: ChipProps & {
   );
 }
 
-/** A chip with a target. An address a link may not open (`javascript:`) leaves it inert, as in `Link`. */
 function LinkChip({ to, ...chip }: ChipProps & { to: string }): React.JSX.Element {
-  const external = !isOpenable(to);
-  const { inert, href } = useLinkAddress(to, { external, disabled: false });
-  const move = useMove();
-  const press: PressableProps = {
-    role: 'link',
-    disabled: inert,
-    onPress: (event) => {
-      if (!isRouterClick(event)) return;
-      event.preventDefault();
-      move(to, external);
-    },
-    // react-native-web draws a pressable with an address as an anchor; a device has none to show.
-    ...(Platform.OS === 'web' && href !== undefined ? { href } : {}),
-  };
-  return <ChipBody {...chip} press={press} />;
+  return <ChipBody {...chip} press={useLinkPress(to)} />;
 }
 
 /**
