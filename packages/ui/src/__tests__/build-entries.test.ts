@@ -117,7 +117,8 @@ describe("the build emits one module per component", () => {
     // 178 → 179 adds `utility/FixedLayer`, the layer held to a screen edge (FUT-7331).
     // 179 → 180 adds `layout/TargetCard`, the card whose heading's button is the
     // whole card's target (FUT-7062).
-    expect(Object.keys(entries).length - internal.length).toBe(180);
+    // 180 → 181 adds `layout/ChoiceRow`, two choices side by side or stacked (FUT-7948).
+    expect(Object.keys(entries).length - internal.length).toBe(181);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {

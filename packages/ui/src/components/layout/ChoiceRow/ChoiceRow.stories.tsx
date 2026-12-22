@@ -113,13 +113,13 @@ export const RowButtons: Story = {
   args: { label: 'Onde entregar?' },
   render: (args) => (
     <ChoiceRow {...args}>
-      <RowButton bordered radius="lg" p={2} aria-label="Casa">
+      <RowButton bordered radius="lg" p={2} onClick={() => undefined} aria-label="Casa">
         <Stack gap={0}>
           <Text weight="semibold">Casa</Text>
           <Text size="sm" color="secondary">Rua das Flores, 12</Text>
         </Stack>
       </RowButton>
-      <RowButton bordered radius="lg" p={2} aria-label="Trabalho">
+      <RowButton bordered radius="lg" p={2} onClick={() => undefined} aria-label="Trabalho">
         <Stack gap={0}>
           <Text weight="semibold">Trabalho</Text>
           <Text size="sm" color="secondary">Avenida Central, 900</Text>
