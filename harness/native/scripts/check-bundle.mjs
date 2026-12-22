@@ -46,6 +46,9 @@ const MUST_CONTAIN = [
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
+  // `react-native-webview` registers its native view under this name: the
+  // native HtmlFrame reached Metro with the web view, not the web's iframe.
+  ['react-native-webview\'s native view (the native HtmlFrame)', 'RNCWebView'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],

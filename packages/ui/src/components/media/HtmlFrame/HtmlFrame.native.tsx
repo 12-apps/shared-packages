@@ -1,0 +1,48 @@
+import * as React from 'react';
+import { View } from 'react-native';
+import { WebView } from 'react-native-webview';
+
+import { HTML_FRAME_GROUND, HTML_FRAME_TEST_ID, HTML_FRAME_WIDTH } from './HtmlFrame.metrics';
+import type { HtmlFrameProps } from './HtmlFrame.types.native';
+import { resolveTestId } from '../../../platform/test-id';
+
+/** Where the web view puts a document it is handed as a string. */
+const OWN_DOCUMENT = 'about:blank';
+/**
+ * Every address, so each one is asked of {@link ownDocumentOnly}. The library
+ * hands an address its list does not name to the device instead
+ * (`Linking.openURL`), so a shorter list would open links outside the app.
+ */
+const ASK_FOR_ALL = ['*'];
+
+/** The document's own first load, and nothing after it: a link, a refresh or a frame inside it goes nowhere. */
+const ownDocumentOnly = ({ url, navigationType }: { url: string; navigationType: string }): boolean =>
+  url === OWN_DOCUMENT && navigationType !== 'click';
+
+/** A link that asks for a new window gets none. */
+const openNoWindow = (): void => undefined;
+
+/** The web's `HtmlFrame` on a device: the same document, in `react-native-webview`. */
+export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...ids }: HtmlFrameProps): React.JSX.Element {
+  // Held while the document is the same: a new object could load it again.
+  const source = React.useMemo(() => ({ html }), [html]);
+
+  return (
+    <View testID={resolveTestId(ids, HTML_FRAME_TEST_ID)} style={{ width, height, backgroundColor: HTML_FRAME_GROUND }}>
+      <WebView
+        source={source}
+        accessibilityLabel={title}
+        javaScriptEnabled={false}
+        originWhitelist={ASK_FOR_ALL}
+        onShouldStartLoadWithRequest={ownDocumentOnly}
+        onOpenWindow={openNoWindow}
+        // iOS makes a phone number in plain text a link unless told not to, and previews a link held down.
+        dataDetectorTypes="none"
+        allowsLinkPreview={false}
+        // Android: the document scrolls inside a screen that scrolls too.
+        nestedScrollEnabled
+        style={{ flex: 1, backgroundColor: HTML_FRAME_GROUND }}
+      />
+    </View>
+  );
+}

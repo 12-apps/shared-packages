@@ -918,6 +918,14 @@ Device capabilities a screen draws, with one implementation per platform.
 **Location**: `src/components/media/VideoEmbed`
 **Docs**: `src/components/media/VideoEmbed/VideoEmbed.md`
 
+### HtmlFrame
+**Purpose**: One whole HTML document, shown and nothing more (web AND React Native)
+**Use Cases**: Previewing the e-mail a template will send or a page about to be printed, instead of an `<iframe srcDoc>` in the screen. Not for a page at an address, nor a video (`VideoEmbed`)
+**Features**: `html`, `title` (the accessible name), `width` (default `100%`) and `height` in px or a percentage; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground and no border in both themes. Native: `react-native-webview` (optional peer)
+**Native**: yes
+**Location**: `src/components/media/HtmlFrame`
+**Docs**: `src/components/media/HtmlFrame/HtmlFrame.md`
+
 ---
 
 ## Navigation Components
@@ -1241,6 +1249,7 @@ const CustomCard = ({ children, ...props }) => (
 | File upload | UploadButton | Input (type="file") |
 | Scan a QR or a barcode with the camera | QrCamera | — |
 | Play a YouTube video on the page | VideoEmbed | — |
+| Preview an e-mail or another HTML document | HtmlFrame | — |
 | Photo upload in progress | UploadProgress (at the photo) + FormHold | Button `progress` (the action that waits) |
 | Async data states | AsyncStateContainer | LoadingState, ErrorState, EmptyState |
 | Settings screen | SettingCard, SettingToggle in a SettingGrid | SettingGroup (one subject, main switch) |

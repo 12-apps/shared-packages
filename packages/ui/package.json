@@ -1069,6 +1069,14 @@
       "types": "./dist/types/components/media/VideoEmbed/index.d.ts",
       "default": "./dist/media/VideoEmbed.js"
     },
+    "./media/HtmlFrame": {
+      "react-native": {
+        "types": "./dist/types-native/components/media/HtmlFrame/index.native.d.ts",
+        "default": "./dist/native/media/HtmlFrame.js"
+      },
+      "types": "./dist/types/components/media/HtmlFrame/index.d.ts",
+      "default": "./dist/media/HtmlFrame.js"
+    },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",
       "default": "./dist/_internal/icons/glyphs/*.js"
