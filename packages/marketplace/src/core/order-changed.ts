@@ -25,7 +25,7 @@ export function bodyIsOwed(ctx: EngineContext, event: NormalizedEvent): boolean 
 }
 
 /** What telling the host came to. `retry`: the host did not take it, and the row is still owed. */
-export type OrderChangeOutcome =
+type OrderChangeOutcome =
   | { kind: "changed"; orderId: string }
   | { kind: "skipped"; reason: string }
   | { kind: "retry"; reason: string };

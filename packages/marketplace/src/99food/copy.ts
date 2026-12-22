@@ -33,9 +33,7 @@ export type NinetyNineFoodReasonCode = (typeof NINETY_NINE_FOOD_REASON_CODES)[nu
 export const NINETY_NINE_FOOD_ITEM_UNAVAILABLE: NinetyNineFoodReasonCode = "1010";
 
 /** The reasons 99Food's docs list for refusing a customer's request to cancel, in 99Food's own text. */
-export const NINETY_NINE_FOOD_REFUSAL_REASONS = ["preparing", "prepared", "courier arrived", "courier taken"] as const;
-
-export type NinetyNineFoodRefusalReason = (typeof NINETY_NINE_FOOD_REFUSAL_REASONS)[number];
+export type NinetyNineFoodRefusalReason = "preparing" | "prepared" | "courier arrived" | "courier taken";
 
 export interface NinetyNineFoodAdapterCopy {
   /** One label per reason code. Sent as the request's `reason` text when the store wrote none. */
