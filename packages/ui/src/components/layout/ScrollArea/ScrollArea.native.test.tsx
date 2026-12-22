@@ -328,6 +328,51 @@ describe('ScrollArea (native) back to the top', () => {
     expect(topButton()).toBeNull();
   });
 
+  const scrolledDown = async (props: Partial<ScrollAreaProps>) => {
+    motion(true);
+    const view = render(<Area {...withButton} {...props} />);
+    await settle();
+    scroll(viewport(), { top: 500 });
+    expect(topButton()).not.toBeNull();
+    return view;
+  };
+
+  // No scroll event follows these: the new scroller starts at the top and says nothing.
+  it.each<[string, Partial<ScrollAreaProps>, Partial<ScrollAreaProps>]>([
+    ['a two-way area is emptied', { orientation: 'both' }, { orientation: 'both', children: null, emptyContent: 'Nada aqui' }],
+    ['a two-way area turns vertical', { orientation: 'both' }, { orientation: 'vertical' }],
+    ['a two-way area turns horizontal', { orientation: 'both' }, { orientation: 'horizontal' }],
+    ['a vertical area turns horizontal', {}, { orientation: 'horizontal' }],
+    ['a vertical area is emptied', {}, { children: null, emptyContent: 'Nada aqui' }],
+    ['a vertical area is emptied with nothing to stand in', {}, { children: null }],
+  ])('goes, with a scroller at the top, when %s', async (_name, before, after) => {
+    const { rerender } = await scrolledDown(before);
+    const old = viewport();
+    rerender(<Area {...withButton} {...after} />);
+    expect(topButton()).toBeNull();
+    expect(viewport()).not.toBe(old);
+    rerender(<Area {...withButton} {...before} />);
+    expect(topButton()).toBeNull();
+  });
+
+  it.each(['vertical', 'both'] as const)('stays when new content keeps the scroller, %s', async (orientation) => {
+    const { rerender } = await scrolledDown({ orientation });
+    const old = viewport();
+    rerender(<Area {...withButton} orientation={orientation} contentPadding={1} variant="glass"><View testID="outra" /></Area>);
+    expect(viewport()).toBe(old);
+    expect(topButton()).not.toBeNull();
+  });
+
+  it('forgets where the replaced scrollers of a two-way area were', async () => {
+    const seen: Array<{ x: number; y: number }> = [];
+    const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => seen.push(event.nativeEvent.contentOffset);
+    const { rerender } = await scrolledDown({ orientation: 'both', onScroll });
+    rerender(<Area {...withButton} orientation="both" onScroll={onScroll} emptyContent="Nada aqui">{null}</Area>);
+    rerender(<Area {...withButton} orientation="both" onScroll={onScroll} />);
+    scroll(sideways(), { left: 40 });
+    expect(seen).toEqual([{ x: 0, y: 500 }, { x: 40, y: 0 }]);
+  });
+
   it.each(['default', 'glass'] as const)('is a raised round button that answers a finger and a keyboard, %s', async (variant) => {
     const theme = createUiTheme({ mode: 'light' });
     const { main, dark } = theme.palette.primary;

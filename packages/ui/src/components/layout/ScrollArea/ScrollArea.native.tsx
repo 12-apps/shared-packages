@@ -4,7 +4,7 @@ import { ActivityIndicator, Platform, StyleSheet, View, type DimensionValue, typ
 import { bothLayouts, useKeyboardRoom, useScroller, useScrollPosition } from './ScrollArea.hooks.native';
 import { SCROLL_AREA, sharePercent } from './ScrollArea.metrics';
 import type { ScrollAreaProps, ScrollAreaSize } from './ScrollArea.types.native';
-import { ScrollAreaViewport } from './ScrollAreaViewport.native';
+import { ScrollAreaViewport, type ScrollAreaViewportProps } from './ScrollAreaViewport.native';
 import { ScrollToTopButton } from './ScrollToTopButton.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -26,10 +26,15 @@ function areaBox({ width = '100%', height = '100%', maxWidth, maxHeight }: Pick<
   return { fixed, box };
 }
 
-/** What the area holds. The empty state reads from its middle, so it scrolls down only. */
+/**
+ * What the area holds. The empty state reads from its middle, so it scrolls down only.
+ * `scroller` names the scroller that holds it: another direction, or content
+ * that came or went, is another scroller, which starts at the top.
+ */
 function contentOf({ children, emptyContent, orientation = 'vertical' }: Pick<ScrollAreaProps, 'children' | 'emptyContent' | 'orientation'>) {
   const empty = !children && Boolean(emptyContent);
-  return empty ? { empty, shown: emptyContent, axis: 'vertical' as const } : { empty, shown: children, axis: orientation };
+  const axis = empty ? ('vertical' as const) : orientation;
+  return { empty, shown: empty ? emptyContent : children, axis, scroller: `${axis}-${children ? 'filled' : 'bare'}` };
 }
 
 function LoadingIndicator(): React.JSX.Element {
@@ -67,6 +72,43 @@ function BackToTop({
   );
 }
 
+interface ScrollingPartProps
+  extends Omit<ScrollAreaViewportProps, 'position'>,
+    Pick<ScrollAreaProps, 'scrollToTopButton' | 'scrollToTopLabel' | 'scrollToTopThreshold' | 'smoothScroll' | 'variant' | 'onScroll'> {
+  scroller: React.RefObject<ScrollView | null>;
+  /** How far the button sits from the area's end. */
+  buttonBottom: number;
+}
+
+/**
+ * A scroller with all that is known of its position. The area keys it by
+ * scroller, so none of it outlives the scroller: a new one starts at the top
+ * and sends no event to say so.
+ */
+function ScrollingPart({
+  scrollToTopButton, scrollToTopLabel, scrollToTopThreshold, smoothScroll, variant, onScroll, scroller, buttonBottom, ...viewport
+}: ScrollingPartProps): React.JSX.Element {
+  const { disabled, loading, testId } = viewport;
+  const position = useScrollPosition({ threshold: scrollToTopThreshold, disabled, onScroll });
+  return (
+    <>
+      <ScrollAreaViewport {...viewport} position={position} />
+      {loading && <LoadingIndicator />}
+      <BackToTop
+        scrollToTopButton={scrollToTopButton}
+        scrollToTopLabel={scrollToTopLabel}
+        smoothScroll={smoothScroll}
+        variant={variant}
+        idle={disabled || loading}
+        visible={position.past}
+        bottom={buttonBottom}
+        testId={`${testId}-to-top`}
+        scroller={scroller}
+      />
+    </>
+  );
+}
+
 /**
  * The native `ScrollArea`: a named box whose content scrolls, down, sideways or
  * both ways.
@@ -85,9 +127,8 @@ export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
   const theme = useUiTheme();
   const { fixed, box } = areaBox({ width, height, maxWidth, maxHeight });
   const { scroller, setScroller } = useScroller(scrollRef);
-  const position = useScrollPosition({ threshold: scrollToTopThreshold, disabled, onScroll });
   const keyboard = useKeyboardRoom({ fixed, sideways: orientation === 'horizontal' });
-  const { empty, shown, axis } = contentOf({ children, emptyContent, orientation });
+  const content = contentOf({ children, emptyContent, orientation });
   const id = resolveTestId(rest, testId) ?? testId;
 
   return (
@@ -98,34 +139,30 @@ export function ScrollArea(props: ScrollAreaProps): React.JSX.Element {
       testID={id}
       style={[box, style, keyboard.room > 0 && { paddingBottom: keyboard.room }]}
     >
-      <ScrollAreaViewport
+      <ScrollingPart
+        key={content.scroller}
         regionLabel={regionLabel}
-        orientation={axis}
+        orientation={content.axis}
         disabled={disabled}
         loading={loading}
         alwaysShowScrollbar={alwaysShowScrollbar}
         padding={theme.spacing(contentPadding)}
-        empty={empty}
+        empty={content.empty}
         testId={id}
         setScroller={setScroller}
-        position={position}
         noteHeight={keyboard.noteHeight}
         onResize={onResize}
-      >
-        {shown}
-      </ScrollAreaViewport>
-      {loading && <LoadingIndicator />}
-      <BackToTop
+        onScroll={onScroll}
         scrollToTopButton={scrollToTopButton}
         scrollToTopLabel={scrollToTopLabel}
+        scrollToTopThreshold={scrollToTopThreshold}
         smoothScroll={smoothScroll}
         variant={variant}
-        idle={disabled || loading}
-        visible={position.past}
-        bottom={SCROLL_AREA.buttonInset + keyboard.overlap}
-        testId={`${id}-to-top`}
         scroller={scroller}
-      />
+        buttonBottom={SCROLL_AREA.buttonInset + keyboard.overlap}
+      >
+        {content.shown}
+      </ScrollingPart>
     </View>
   );
 }
