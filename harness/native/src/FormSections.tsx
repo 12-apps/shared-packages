@@ -1,4 +1,5 @@
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
+import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
 import { Input } from '@12-apps/ui/form/Input';
 import { Select } from '@12-apps/ui/form/Select';
 import { Switch } from '@12-apps/ui/form/Switch';
@@ -104,6 +105,28 @@ export function ToggleSection({ onCount }: { onCount: () => void }): React.JSX.E
       <Checkbox label="Indeterminado" indeterminate testID="checkbox-indeterminate" />
       <Checkbox label="Com erro" error helperText="Obrigatório" testID="checkbox-error" />
       <Checkbox label="Desabilitado" disabled testID="checkbox-disabled" />
+    </Section>
+  );
+}
+
+/** The label and the field come from two entries of the tarball: they meet only if both share one registry. */
+export function FormSection(): React.JSX.Element {
+  return (
+    <Section title="Form" testID="section-form">
+      <Form dataTestId="form" maxWidth="sm">
+        <FormField name="form-name" label="Nome" required error="Informe o nome" dataTestId="form-name-field">
+          <Input id="form-name" fullWidth error testID="form-name-input" />
+        </FormField>
+        <FormControl>
+          <FormLabel htmlFor="form-cep" dataTestId="form-cep-label">
+            CEP
+          </FormLabel>
+          <Input id="form-cep" fullWidth aria-describedby="form-cep-status" testID="form-cep-input" />
+          <FormMessage id="form-cep-status" dataTestId="form-cep-message">
+            São oito números
+          </FormMessage>
+        </FormControl>
+      </Form>
     </Section>
   );
 }

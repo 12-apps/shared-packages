@@ -38,10 +38,11 @@ async function openGallery(page: Page): Promise<void> {
 test.describe('the form components of the native build', () => {
   test('renders every form section', async ({ page }) => {
     await openGallery(page);
-    for (const section of ['section-input', 'section-select', 'section-toggles']) {
+    for (const section of ['section-input', 'section-form', 'section-select', 'section-toggles']) {
       await expect(page.getByTestId(section)).toBeVisible();
     }
     await page.getByTestId('section-input').screenshot({ path: 'test-results/form-input.png' });
+    await page.getByTestId('section-form').screenshot({ path: 'test-results/form-form.png' });
     await page.getByTestId('section-select').screenshot({ path: 'test-results/form-select.png' });
     await page.getByTestId('section-toggles').screenshot({ path: 'test-results/form-toggles.png' });
   });
@@ -56,6 +57,18 @@ test.describe('the form components of the native build', () => {
     await expect(helper).toBeVisible();
     await expect(helper).toHaveCSS('color', DANGER);
     await expect(page.getByTestId('input-disabled')).toBeDisabled();
+  });
+
+  test('a Form label names its Input and focuses it, across two entries of the tarball', async ({ page }) => {
+    await openGallery(page);
+    await page.getByTestId('form-name-field-label').click();
+    await expect(page.getByTestId('form-name-input')).toBeFocused();
+    await page.getByTestId('form-cep-label').click();
+    await expect(page.getByTestId('form-cep-input')).toBeFocused();
+    await expect(page.getByRole('textbox', { name: 'CEP' })).toHaveAttribute('aria-describedby', 'form-cep-status');
+    await expect(page.getByTestId('form-name-field-message')).toHaveCSS('color', DANGER);
+    // The label's 4 above the control, as the web's margin.
+    expect(await px(page.getByTestId('form-cep-label'), 'margin-bottom')).toBe(4);
   });
 
   test('Input insets its value by the same total the web pads it', async ({ page }) => {
