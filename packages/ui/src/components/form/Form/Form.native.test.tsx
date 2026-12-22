@@ -85,7 +85,8 @@ describe('Form (native)', () => {
     expect(column().children).toHaveLength(2);
     expect(root('i')).toHaveStyle({ minWidth: '150px', width: '100%' });
     for (const item of column().children) {
-      expect((item as HTMLElement).style).toMatchObject({ flexGrow: '', flexBasis: '' });
+      const { flexGrow, flexBasis } = (item as HTMLElement).style;
+      expect([flexGrow, flexBasis]).toEqual(['', '']);
     }
     rerender(<Form dataTestId="form">{fields}</Form>);
     expect(root('i').style.flexGrow).toBe('1');
@@ -93,7 +94,9 @@ describe('Form (native)', () => {
 
   it('gives a box of an inline form that asks for a share in its props a whole line', () => {
     render(<Form dataTestId="form" variant="inline"><Box flex={1} dataTestId="b" /><Box dataTestId="c" /></Form>);
-    expect(screen.getByTestId('b').parentElement).toHaveStyle({ width: '100%' });
+    const line = screen.getByTestId('b').parentElement;
+    expect(line).not.toBe(column());
+    expect(line).toHaveStyle({ width: '100%' });
     expect(screen.getByTestId('c').parentElement).toBe(column());
   });
 
