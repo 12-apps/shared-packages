@@ -129,16 +129,28 @@ describe('Equipe da rede screen: a viewer who manages Belo Horizonte only (R-Q5)
     const sibling = within(panel).getByTestId('network-team-access-1');
     expect(within(sibling).getByTestId('network-team-access-1-where-locked').textContent).toContain('Pinheiros');
     expect(within(sibling).getByRole('checkbox', { name: 'Garçom' })).toHaveProperty('disabled', true);
-    // One block the viewer may change: the last of them never comes off.
-    await waitFor(() => {
-      expect(within(panel).queryByTestId('network-team-access-0-remove')).toBeNull();
-      expect(within(panel).queryByTestId('network-team-access-1-remove')).toBeNull();
-    });
+    // Two accesses (C-Q5): the one the viewer manages can come off, the locked one cannot.
+    expect(within(panel).getByTestId('network-team-access-0-remove')).toBeTruthy();
+    await waitFor(() => expect(within(panel).queryByTestId('network-team-access-1-remove')).toBeNull());
     const own = within(panel).getByTestId('network-team-access-0');
     fireEvent.click(within(own).getByRole('checkbox', { name: 'Gerente' }));
     fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
     await waitFor(() => expect(notify).toHaveBeenCalledWith('Salvo'));
     expect(saveAccesses).toHaveBeenCalledWith('u-tomas', [{ placeId: 'savassi', grant: ['manager'], revoke: [] }]);
+  });
+
+  it('removes the access the viewer manages and saves only that revoke, the locked one untouched', async () => {
+    const { saveAccesses, notify } = mount({ seed: seed() });
+    const panel = await openPerson('u-tomas');
+    fireEvent.click(within(panel).getByTestId('network-team-access-0-remove'));
+    await waitFor(() => expect(within(panel).queryByTestId('network-team-access-1')).toBeNull());
+    expect(within(panel).getByTestId('network-team-access-0-where-locked').textContent).toContain('Pinheiros');
+    fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+    await waitFor(() => expect(notify).toHaveBeenCalledWith('Salvo'));
+    expect(saveAccesses).toHaveBeenCalledTimes(1);
+    expect(saveAccesses).toHaveBeenCalledWith('u-tomas', [
+      { placeId: 'savassi', grant: [], revoke: expect.arrayContaining(['waiter', 'sommelier']) },
+    ]);
   });
 });
 

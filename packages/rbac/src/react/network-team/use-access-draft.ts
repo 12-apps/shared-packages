@@ -55,8 +55,6 @@ export interface AccessDraft {
   blocks: readonly AccessBlock[];
   /** Per block, whether it is at a place the viewer does not manage (R-Q5): shown, never changed. */
   locked: readonly boolean[];
-  /** How many blocks the viewer may change; the last of them never comes off. */
-  editable: number;
   email: string;
   setEmail: (email: string) => void;
   emailRef: RefObject<HTMLInputElement | null>;
@@ -176,7 +174,6 @@ export function useAccessDraft(options: AccessDraftOptions): AccessDraft {
   return {
     blocks,
     locked,
-    editable: locked.filter((isLocked) => !isLocked).length,
     email,
     setEmail,
     emailRef,

@@ -118,7 +118,7 @@ export function AccessPanel(props: AccessPanelProps): JSX.Element {
               placeOptions={options}
               grantable={props.snapshot.viewer.grantableRoles}
               locked={draft.locked[index] ?? false}
-              canRemove={draft.editable > 1}
+              canRemove={draft.blocks.length > 1}
               onMove={(placeId) => draft.move(index, placeId)}
               onToggle={(role, checked) => draft.toggle(index, role, checked)}
               onRemove={() => draft.remove(index)}
