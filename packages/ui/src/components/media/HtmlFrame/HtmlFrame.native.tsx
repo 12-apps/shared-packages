@@ -4,6 +4,7 @@ import { WebView } from 'react-native-webview';
 
 import { HTML_FRAME_TEST_ID, HTML_FRAME_WIDTH } from './HtmlFrame.metrics';
 import type { HtmlFrameProps } from './HtmlFrame.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { DOCUMENT_PAPER } from '../../../tokens/ink.core';
 
@@ -50,3 +51,6 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
     </View>
   );
 }
+
+// The web's `<iframe>` is `display: block`, whatever its width.
+(HtmlFrame as InlineLevel).inlineLevel = false;

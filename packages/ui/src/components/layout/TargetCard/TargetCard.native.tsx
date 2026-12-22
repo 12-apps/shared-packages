@@ -9,6 +9,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The border while a finger is down: the web's hover border. */
 export function targetCardPressed(theme: UiTheme, down: boolean): ViewStyle | null {
@@ -49,3 +50,4 @@ export const TargetCard = React.forwardRef<View, TargetCardProps>((props, ref) =
 });
 
 TargetCard.displayName = 'TargetCard';
+(TargetCard as InlineLevel).inlineLevel = false;

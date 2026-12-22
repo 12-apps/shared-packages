@@ -21,6 +21,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 import { ToastHost, ToastHostItem } from '../toast-host/ToastHost.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export { ToastProvider, useToast } from './Toast.provider.native';
 
@@ -118,6 +119,7 @@ export function Toast({
 }
 
 Toast.displayName = 'Toast';
+(Toast as InlineLevel).inlineLevel = false;
 
 /**
  * The raised toasts, oldest first, at an edge of the screen. Write it once in
@@ -154,6 +156,8 @@ export function ToastContainer({
     </ToastHost>
   );
 }
+
+(ToastContainer as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   icon: {
