@@ -1,0 +1,68 @@
+import { Platform, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+
+import { applyBelow } from './Box/box-below';
+import { useContainerWidths } from './Box/box-container.native';
+import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
+import { BOX_INERT_OPACITY, type BoxBaseProps } from './Box/Box.base';
+import { resolveTestId } from '../../platform/test-id';
+import { useUiTheme } from '../../provider/use-ui-theme.native';
+
+/**
+ * The `Box` props a native control cannot honour: a `Pressable`, a
+ * `TextInput` and an `Image` lay out no grid of cells, hold no scroller and
+ * are no container. Put a `Box` around or inside it for those.
+ */
+export type BoxOnlyProps = 'columns' | 'rows' | 'autoRows' | 'container' | 'scroll';
+
+/** The `aria-*` React Native reads on a device; every other one is the browser's alone. */
+const DEVICE_ARIA = new Set([
+  'aria-label', 'aria-labelledby', 'aria-busy', 'aria-checked', 'aria-disabled', 'aria-expanded', 'aria-selected',
+  'aria-valuemax', 'aria-valuemin', 'aria-valuenow', 'aria-valuetext', 'aria-hidden', 'aria-modal', 'aria-live',
+]);
+
+const webOnly = (key: string): boolean => key.startsWith('data-') || (key.startsWith('aria-') && !DEVICE_ARIA.has(key));
+
+/**
+ * The caller's props without the attributes only a browser reads (`data-*`,
+ * `aria-haspopup`, `aria-pressed`…). TypeScript lets any hyphenated attribute
+ * through in JSX, so a shared screen's reach here untyped. react-native-web
+ * is a browser, so there they stay.
+ */
+export function deviceProps<P extends object>(props: P, os: typeof Platform.OS = Platform.OS): P {
+  if (os === 'web') return props;
+  return Object.fromEntries(Object.entries(props).filter(([key]) => !webOnly(key))) as P;
+}
+
+const styles = StyleSheet.create({
+  inert: { opacity: BOX_INERT_OPACITY, userSelect: 'none', pointerEvents: 'none' },
+  hidden: { display: 'none' },
+});
+
+/** What an `inert` element tells assistive technology, as an `inert` native `Box` does. */
+const INERT = {
+  'aria-disabled': true,
+  importantForAccessibility: 'no-hide-descendants',
+  accessibilityElementsHidden: true,
+} as const;
+
+/** The element's neutral props as a native element's own: its style, its test id and its states; `rest` is everything else. */
+export function useBoxElement<P extends BoxBaseProps>(props: P) {
+  const theme = useUiTheme();
+  const { props: own, hidden } = applyBelow(props, useContainerWidths());
+  const { layout, rest } = splitBoxProps(own);
+  const style: StyleProp<ViewStyle> = [
+    nativeBoxLayout(resolveBoxLayout(layout, theme)),
+    layout.inert ? styles.inert : null,
+    hidden ? styles.hidden : null,
+  ];
+  return {
+    style,
+    rest,
+    inert: layout.inert === true,
+    common: {
+      testID: resolveTestId(layout),
+      ...(layout.focusable ? { tabIndex: -1 as const } : {}),
+      ...(layout.inert ? INERT : {}),
+    },
+  };
+}

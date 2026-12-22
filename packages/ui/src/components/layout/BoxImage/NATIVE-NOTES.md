@@ -1,0 +1,4 @@
+- A device does not size a picture by its file: give it a `width` and a `height`, or it draws nothing.
+- It fills its box by stretching, as an `<img>` with no `object-fit` does; `resizeMode` changes that.
+- `alt` names it; `alt=""` hides it from a screen reader. With no `alt` nothing is announced.
+- `loading` is accepted and changes nothing. `srcSet` and `sx` are refused by the type.

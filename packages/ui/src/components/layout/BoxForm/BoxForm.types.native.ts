@@ -1,0 +1,14 @@
+import type { StyleProp, ViewProps, ViewStyle } from 'react-native';
+
+import type { BoxFormStackProps } from './BoxForm.base';
+import type { SubmitHandler } from './BoxForm.submit.native';
+import type { BoxBaseProps } from '../Box/Box.base';
+
+/** The native `BoxForm`: the neutral `Box` and `Stack` props and a `View`'s own. */
+export interface BoxFormProps extends BoxBaseProps, BoxFormStackProps, Omit<ViewProps, keyof BoxBaseProps | 'style'> {
+  /** Runs when a submitting `BoxButton` inside is pressed, with that press. `event.preventDefault()` is harmless here. */
+  onSubmit?: SubmitHandler;
+  /** The browser's own validation, which a device does not have: accepted for a shared screen, and changes nothing. */
+  noValidate?: boolean;
+  style?: StyleProp<ViewStyle>;
+}

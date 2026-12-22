@@ -1,0 +1,5 @@
+- It is a `TextInput`, for text only: the type refuses `color`, `range`, `radio`, `checkbox`, `file`, `date` and every other `type`, and `accept`, `min`, `max`, `step`, `name` and `sx`. Draw `Slider`, `RadioGroup` or `Checkbox` instead.
+- `type` picks the keyboard and hides a password; the caller's own `inputMode` wins.
+- The text and the placeholder take the theme's ink, as `Text` does: a device inherits no colour, and React Native's own is black in the dark too.
+- `onChange` reads as the web's (`event.target.value`); `onChangeText` works too.
+- `disabled` is a field that cannot be typed in, announced as disabled. Enter keeps the focus, as in a browser.

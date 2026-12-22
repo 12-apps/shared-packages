@@ -703,6 +703,38 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/Stack`
 **Native**: yes. `@12-apps/ui/mui/Stack` remains web-only.
 
+### BoxButton
+**Purpose**: The layout `Box` as a `<button>`, with nothing reset and no look added (web AND React Native)
+**Use Cases**: A press whose look is the caller's own: a day chip, a swatch, a card face — in place of a raw `<button>` or `<Box component="button">`. A button with a look is `Button`; a list row is `RowButton`
+**Features**: Every `Box` prop, a button's own typed attributes, events and ref (`type`, `disabled`, `aria-pressed`…); `sx` on the web; native is a `Pressable`, `aria-pressed` also said as `aria-selected`
+**Native**: yes
+**Location**: `src/components/layout/BoxButton`
+**Docs**: `src/components/layout/BoxButton/BoxButton.md`
+
+### BoxForm
+**Purpose**: The layout `Box` as a `<form>`, with nothing reset and no look added (web AND React Native)
+**Use Cases**: A screen's own form around its fields, in place of `<Box component="form">` or `<Stack component="form">`. Labelled fields with errors are `Form`
+**Features**: Every `Box` and `Stack` prop (a `gap` makes it a column, `divider`), a form's own typed attributes, events and ref (`onSubmit`, `noValidate`…); `sx` on the web; native runs `onSubmit` when a submitting `BoxButton` inside is pressed
+**Native**: yes
+**Location**: `src/components/layout/BoxForm`
+**Docs**: `src/components/layout/BoxForm/BoxForm.md`
+
+### BoxInput
+**Purpose**: The layout `Box` as an `<input>` of any `type`, with no label and no look added (web AND React Native for text)
+**Use Cases**: A file, colour or range input, or a text field drawn by the screen, in place of `<Box component="input">`. A labelled field is `Input`
+**Features**: Every `Box` prop, an input's own typed attributes, events and ref (`value`, `onChange`, `accept`, `inputMode`…); `sx` on the web; the native type takes text-like `type` values only
+**Native**: yes
+**Location**: `src/components/layout/BoxInput`
+**Docs**: `src/components/layout/BoxInput/BoxInput.md`
+
+### BoxImage
+**Purpose**: The layout `Box` as an `<img>`, with nothing reset and no look added (web AND React Native)
+**Use Cases**: A picture the screen sizes and frames itself, in place of `<Box component="img">`. A fitted, cropped or lazy one is `Image`
+**Features**: Every `Box` prop, an image's own typed attributes, events and ref (`src`, `alt`, `onError`…); `sx` on the web; native needs a `width` and a `height`
+**Native**: yes
+**Location**: `src/components/layout/BoxImage`
+**Docs**: `src/components/layout/BoxImage/BoxImage.md`
+
 ### Columns
 **Purpose**: Columns by the box's OWN width, one column below a threshold (web AND React Native)
 **Use Cases**: A two-pane card layout that stacks in a narrow pane or on a phone — the portable replacement for an `sx` `containerType` + `@container (min-width: …)` grid (it measures instead, so it never collapses in a shrink-to-fit parent)

@@ -1,0 +1,6 @@
+- It is a `Pressable` with no look, pressed or not. The browser's own button face (grey ground, border, padding) is the browser's, so a bare one is only its content here.
+- `sx`, `type="reset"`, `columns`, `rows`, `autoRows`, `container` and `scroll` are refused by the type: a device has no form reset, and a `Pressable` lays out no grid and scrolls nothing. Put a `Box` inside.
+- `onClick` gets the press event; `onPress` is accepted too, and both fire. There is no key event.
+- Inside a `BoxForm`, any `type` but `button` runs the form's `onSubmit` after the press, unless the press was stopped with `event.preventDefault()`.
+- `aria-pressed` is also written as `aria-selected`, the state React Native reads. Web-only `aria-*` and `data-*` attributes are dropped on a device.
+- `focusRing` is not drawn: a native control takes no `:focus-visible`.

@@ -1,0 +1,4 @@
+- A device has no form: it is a `Box`, and `onSubmit` runs when a `BoxButton` inside it that is not `type="button"` is pressed. It gets that press, so a shared `event.preventDefault()` is harmless.
+- Enter on the on-screen keyboard does not submit, and neither does a `Button type="submit"`: give the field an `onSubmitEditing` or the button an `onClick`.
+- `noValidate` is accepted and changes nothing: no field is validated for you. `sx` is refused by the type.
+- The box is never `accessible`, so each control in it stays its own element for a screen reader.
