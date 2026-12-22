@@ -1,6 +1,7 @@
 import { createVideoUploadCore } from '@12-apps/video-upload';
 import { createWebVideoUpload } from '@12-apps/video-upload/react';
 import type { VideoAsset } from '@12-apps/video-upload/react';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
@@ -20,6 +21,9 @@ import { useMemo, useState, type JSX } from 'react';
  * - `converting`, `ready`, `failed`: the asset a host saved, so the screen reopens on it,
  * - `reason=<failure reason>` and `cause=<cause>` for `failed`,
  * - `mode=dark` for the night palette, as a host's own theme switch would.
+ * Two controls stand for what a host does around the tile: "Descartar alterações" puts the
+ * opening video back with `reset`, and "Mesmo vídeo, outro produto" saves under a new id with the
+ * same video, so `subject` changes while `initialAsset` stays.
  * The sending, offline and refused states come from a pick, which the spec drives
  * against stubbed routes.
  */
@@ -44,7 +48,7 @@ const TILE_LABELS = {
   offline: 'Sem conexão',
 };
 
-function initialAsset(params: URLSearchParams): VideoAsset | null {
+function assetOf(params: URLSearchParams): VideoAsset | null {
   const state = params.get('state');
   const { videoKey } = core.mintKeys('store');
   if (state === 'converting') return { videoKey, status: 'processing' };
@@ -75,8 +79,14 @@ export function VideoUploadPage(): JSX.Element {
 }
 
 function VideoUploadScreen({ params }: { params: URLSearchParams }): JSX.Element {
-  const [saved, setSaved] = useState<VideoAsset | null>(() => initialAsset(params));
-  const upload = useVideoUpload({ subject: 'harness', asset: saved, onChange: setSaved });
+  const [opening] = useState<VideoAsset | null>(() => assetOf(params));
+  const [saved, setSaved] = useState<VideoAsset | null>(opening);
+  const [subject, setSubject] = useState('harness');
+  const upload = useVideoUpload({ subject, initialAsset: saved, onChange: setSaved });
+  const discard = (): void => {
+    setSaved(opening);
+    upload.reset(opening);
+  };
   return (
     <Box gap={2} p={2} bg="default" dataTestId="video-upload-page">
       <Text variant="heading" size="lg">Fotos e vídeo</Text>
@@ -85,7 +95,16 @@ function VideoUploadScreen({ params }: { params: URLSearchParams }): JSX.Element
         <VideoUploadTile upload={upload} labels={TILE_LABELS} dataTestId="vu-tile" />
       </Box>
       <VideoUploadActions upload={upload} />
+      <Box direction="row" gap={1}>
+        <Button variant="outline" size="sm" dataTestId="vu-discard" onClick={discard}>
+          Descartar alterações
+        </Button>
+        <Button variant="outline" size="sm" dataTestId="vu-new-subject" onClick={() => setSubject((now) => `${now}-saved`)}>
+          Mesmo vídeo, outro produto
+        </Button>
+      </Box>
       <Text size="sm" dataTestId="vu-phase">{`phase: ${upload.phase}`}</Text>
+      <Text size="sm" dataTestId="vu-subject">{`subject: ${subject}`}</Text>
       <Text size="sm" dataTestId="vu-saved">{`saved: ${saved ? `${saved.status ?? 'none'}` : 'none'}`}</Text>
     </Box>
   );

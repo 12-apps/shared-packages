@@ -354,3 +354,27 @@ test('the keyboard reaches the tile and the action, Enter opens the picker, and 
   await expect(page.getByTestId('vu-tile-press')).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/video-upload/light-focus-ring-390x844.png` });
 });
+
+test('the same converting video saved under another product is still followed to ready', async ({ page }) => {
+  let asked = 0;
+  await page.route('**/api/uploads/video/*/status', (route) => {
+    asked += 1;
+    return asked < 3 ? statusAnswer(route, { status: 'processing' }) : statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 });
+  });
+  await open(page, 'state=converting');
+  await expect(page.getByTestId('vu-tile-converting')).toBeVisible();
+  await page.getByTestId('vu-new-subject').click();
+  await expect(page.getByTestId('vu-subject')).toHaveText('subject: harness-saved');
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready', { timeout: 20_000 });
+  await expect(page.getByTestId('vu-saved')).toHaveText('saved: ready');
+});
+
+test('a removed video comes back only when the host resets it', async ({ page }) => {
+  await page.route('**/api/uploads/video/*/status', (route) => statusAnswer(route, { status: 'ready', durationSeconds: 20, width: 720, height: 1280 }));
+  await open(page, 'state=ready');
+  await page.getByRole('button', { name: 'Remover vídeo' }).click();
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: empty');
+  await page.getByTestId('vu-discard').click();
+  await expect(page.getByTestId('vu-phase')).toHaveText('phase: ready');
+  await expect(page.getByTestId('vu-saved')).toHaveText('saved: ready');
+});
