@@ -1,0 +1,46 @@
+# HtmlFrame
+
+One whole HTML document, shown and nothing more: the e-mail a template will
+send, a page about to be printed. Same props on the web and on React Native.
+
+```tsx
+import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
+
+<HtmlFrame html={email.html} title={`Preview: ${email.subject}`} height={640} />
+```
+
+| prop | type | notes |
+|---|---|---|
+| `html` | `string` | the whole document, `<!doctype html>` to `</html>` |
+| `title` | `string` | required: the frame's accessible name |
+| `width` | `number` `'50%'` | default `'100%'`; a number is design px, as `Box`'s `width` |
+| `height` | `number` `'50%'` | required; a longer document scrolls inside. A percentage needs a parent with a height of its own |
+| `testID` / `dataTestId` / `data-testid` | `string` | default `html-frame` |
+
+## What it guarantees
+
+- **The document is inert.** Its scripts never run, and it cannot reach the
+  screen around it. The web is an `<iframe>` with an empty `sandbox`; native is
+  a `react-native-webview` with scripts off.
+- **A link opens nothing outside the frame.** On native every link is refused:
+  `http`, `mailto:`, `tel:` and new-window ones. On the web a new-window link
+  opens nothing; a plain one may still load inside the frame. That includes a
+  link to a place in the same document (`<a href="#terms">`): its address is
+  taken from the page around the frame, so it replaces the document with that
+  page.
+- **White ground, no border, light and night.** Such a document is written for
+  white paper. Want an edge? Put it in a `Box bordered`. The exception is a
+  document that goes dark itself: one with its own dark colours, or, on the
+  web, one that declares `color-scheme: dark`, or `light dark` on a system set
+  to dark. The browser then draws its own dark ground, but a text colour the
+  document sets itself stays: dark text on that ground cannot be read. A
+  document that sets its text colour sets its ground too, or declares
+  `color-scheme: light`.
+
+## What to know
+
+- **Keyboard scroll, on the web.** A long document with no link in it does not
+  scroll by keyboard until it is clicked: Tab does not stop in it.
+
+It is not for a page at an address, for a video (`media/VideoEmbed`), or for
+text of your own screen. Native: see [NATIVE-NOTES.md](./NATIVE-NOTES.md).

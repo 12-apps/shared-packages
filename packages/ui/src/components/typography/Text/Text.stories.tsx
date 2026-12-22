@@ -69,6 +69,8 @@ const meta: Meta<typeof Text> = {
   },
 };
 
+const PAYLOAD = JSON.stringify({ event: 'order.paid', id: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0', items: [1, 2] }, null, 2);
+
 export default meta;
 type Story = StoryObj<typeof meta>;
 
@@ -573,6 +575,15 @@ export const InkSteps: Story = {
           <Text color="danger" ink={ink} weight="bold">danger · {ink}</Text>
         </LayoutBox>
       ))}
+    </LayoutBox>
+  ),
+};
+
+/** `preserveLines`: a payload with its own lines and indentation; the long line still wraps inside its box. */
+export const PreserveLines: Story = {
+  render: () => (
+    <LayoutBox width={280} p={2} bordered radius="md">
+      <Text family="mono" size="sm" preserveLines wrapAnywhere>{PAYLOAD}</Text>
     </LayoutBox>
   ),
 };
