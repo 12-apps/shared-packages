@@ -10,10 +10,11 @@ import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSec
 import { InputSection, SelectSection, ToggleSection } from './FormSections';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { MapPreviewSection } from './MapPreviewSection';
+import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
@@ -193,6 +194,7 @@ export function Gallery(): React.JSX.Element {
       <MapPreviewSection />
       <InputSection />
       <SelectSection />
+      <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <OverlaySections />
     </Stack>
@@ -208,6 +210,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <TopLayerSection />
       <PopoverSection />
+      <MultiSelectSection />
     </>
   );
 }

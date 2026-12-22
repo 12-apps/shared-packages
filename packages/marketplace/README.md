@@ -66,7 +66,7 @@ engine code (`src/__tests__/second-adapter.test.ts`).
 | `@12-apps/marketplace/server` | `createApiMarketplace` (route descriptors), `MARKETPLACE_JOBS`, `MARKETPLACE_MCP_TOOLS` (six: a read and a bulk write per entity), `MARKETPLACE_PERMISSIONS`, the strict Zod inputs |
 | `@12-apps/marketplace/server/pt-BR`, `/en-US` | the routes' copy packs |
 | `@12-apps/marketplace/hono` | `marketplaceRouter(config)` — the routes as one Hono router (`hono` is an optional peer) |
-| `@12-apps/marketplace/react` | `createWebMarketplace({ providers, useCopy, api, useNotify, Frame, reportError })` → `{ ConnectionsCard, useDisconnect, ProviderMark, providerName }`, and `MARKETPLACE_WEB_COPY` (both packs by locale): one row per configured provider, the ⋮ menu (Editar conexão or Reconectar, Desconectar), and Desconectar that archives at once and offers Desfazer. Built only from `@12-apps/ui`. `@12-apps/ui` (6.158.0 or later), `react` and `react-dom` are optional peers: a host that imports `./react` installs them, and a server-only host installs none of them |
+| `@12-apps/marketplace/react` | `createWebMarketplace({ providers, useCopy, api, useNotify, Frame, reportError, order })` → `{ ConnectionsCard, useDisconnect, ProviderMark, providerName, order }`, and `MARKETPLACE_WEB_COPY` (both packs by locale): one row per configured provider, the ⋮ menu (Editar conexão or Reconectar, Desconectar), and Desconectar that archives at once and offers Desfazer. `order` is what an order screen shows of a marketplace order: the notice, the fact rows (note, cutlery, locator, pickup code), the cancel states and reasons, and the payment line ([ADOPTING §24](./ADOPTING.md)). Built only from `@12-apps/ui`. `@12-apps/ui` (6.177.0 or later), `react` and `react-dom` are optional peers: a host that imports `./react` installs them, and a server-only host installs none of them |
 | `@12-apps/marketplace/react/pt-BR`, `/en-US` | the web half's copy packs, one locale each |
 | `@12-apps/marketplace/manifest`, `/manifest/server`, `/manifest/web` | the wiring manifests (`web`: `surface` is `createWebMarketplace`) |
 | `prisma/marketplace.prisma`, `prisma/migrations/*` | the partial (no host table named) and its replay-safe migration |
@@ -407,9 +407,9 @@ connection's `webhookSecret`. A connection without one refuses every delivery.
 | `orderConfirm` | the order was confirmed on 99Food: accepts one still waiting, and stamps `confirmedAt` |
 | `orderCancel` | cancels the order, and answers a pending request; one that outruns the order leaves a marker, and the order is never created |
 | `orderFinish` | the order is `CONCLUDED` |
-| any other (`orderReady`, `orderPartialCancel`, `orderCancelApply`, `orderRefundApply`, `deliveryStatus`, `shopStatus`, `shopBindStatus`…) | recorded, IGNORED |
-
-`orderPartialCancel` is only recorded: **the store still sees the whole order.**
+| `orderCancelApply` | the customer asks to cancel: a dispute of the order, open for 5 minutes ([below](#the-customers-cancel-requests)) |
+| `orderPartialCancel` | a part of the order was cancelled: the order is read again, and a host that binds `order.onOrderChanged` is handed what is left. With no hook it is recorded, IGNORED, and the store still sees the whole order |
+| any other (`orderReady`, `orderRefundApply`, `deliveryStatus`, `shopStatus`, `shopBindStatus`…) | recorded, IGNORED |
 
 ### The order read
 
@@ -443,12 +443,17 @@ rest of the total is prepaid, as a second method `OTHER`. Only cash has change,
 and only when something is pending. `src/99food/__tests__/amounts-table.test.ts`
 crosses the delivery kinds, the channels and both amounts.
 
+An item's quantity is `amount` less `submit_refund_amount`, and an item with none
+left is no line. `refundedCents` is `price.refund_price`, beside the total and
+never taken off it: whether 99Food's total already leaves the refund out is not in
+its docs.
+
 What the store is paid (`logistics_cost`, `shop_paid_money`, `real_price`)
 is not on the order. Not carried, for want of a field: the customer's codes
 (`pickup_code`, `takeaway_code`).
 
 The fetch settles an order 99Food does not know (`errno` 12004), one already
-cancelled, one with no items and one with another id as refused. An `orderNew`
+cancelled, one with no items or with all of them refunded, and one with another id as refused. An `orderNew`
 whose order is already cancelled is fetched, and so refused the same way. A lost
 answer, or an `errno` the client does not judge, is tried again.
 
@@ -498,6 +503,26 @@ reads one: `orderStates(…).cancellationReasons`, the check of a refusal
 and the one sent. An adapter without it keeps every reason. A list the
 marketplace itself answered for the order (iFood's) is never narrowed.
 
+### The customer's cancel requests
+
+`src/99food/cancel-requests.ts` (FUT-7710). The customer asks (`orderCancelApply`)
+and the store answers inside 5 minutes, through the engine's disputes
+([ADOPTING.md §15](./ADOPTING.md#15-buyer-disputes-ifoods-negotiation-platform-fut-6099)):
+
+- the 5 minutes count from the first delivery of the request here. No call leaves
+  at or after them, and the request then ends SETTLED, EXPIRED;
+- yes is `POST /v1/order/apply/cancel` with no reason; no takes one of the
+  reasons that came with the request, worded by the copy pack
+  (`refusalReasonLabels`; `refusalWithoutReason` when none came);
+- 99Food never says how a request ended
+  (`disputes.announcesSettlement: false`), so the accepted answer settles it.
+  Only `orderCancel` cancels the order;
+- 99Food sends requests only for a store that asked. Once a store is connected, the
+  `marketplace.after-link` job sends `POST /v1/shop/apply/set` with
+  `receive_cancel_apply: 1` and `receive_refund_apply: 0` (refund requests cannot be
+  answered here yet). At most six tries; the last failure is logged, the store
+  stays connected, and connecting it again asks again.
+
 The order fixtures are the docs' examples (`src/99food/__tests__/order-bodies.ts`),
 the events the Open Platform's (`src/99food/__tests__/fixtures.ts`).
 `src/99food/__tests__/engine.test.ts` drives the engine through the adapter
@@ -506,6 +531,9 @@ end to end: event, fetch, ingest, aceite, confirm, cancel, the answer.
 **ESTIMATED, to be checked live once 99Food grants partner access:**
 
 - the answers of the five order calls: the docs' examples, none recorded;
+- the customer's cancel request, its answer, `shop/apply/set` and a partial
+  cancellation: the docs' examples, none recorded;
+- whether `real_pay_price` already leaves `refund_price` out;
 - what the merchant portal shows after sign-in, and the pause's host for
   `/v4/opendelivery`;
 - how long a cancel may still be retried, 5 minutes (the docs name none);

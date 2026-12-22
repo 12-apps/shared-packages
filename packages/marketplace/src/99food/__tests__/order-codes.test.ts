@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { NormalizedMarketplaceOrder } from "../../core/types";
 import { ninetyNineFoodFetchOrder } from "../fetch-order";
 import { normalizeNinetyNineFoodOrder } from "../normalize";
+import { NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR } from "../pt-BR";
 import { normalizeNinetyNineFoodEvent } from "../webhook";
 import { NOW, openPlatform, store, tokenAnswer } from "./open-platform";
 import { ORDER_ID, orderAnswer, pickup, platformDelivery, storeDelivery } from "./order-bodies";
@@ -12,7 +13,7 @@ import { ORDER_ID, orderAnswer, pickup, platformDelivery, storeDelivery } from "
  * The bodies are the docs' examples (`./order-bodies`): no real one was recorded.
  */
 
-const OPTIONS = { missingStreetNumber: "s/n" };
+const OPTIONS = NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR;
 
 function must(data: unknown): NormalizedMarketplaceOrder {
   const order = normalizeNinetyNineFoodOrder(data, OPTIONS);

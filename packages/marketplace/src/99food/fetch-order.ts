@@ -1,6 +1,6 @@
 import type { AdapterCallContext, FetchOrderResult } from "../core/adapter";
 import { firstString, pick } from "../core/payload-read";
-import { normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
+import { everyItemRefunded, normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
 import { codeAt } from "./order-read";
 import { ninetyNineFoodStoreCall } from "./token";
 
@@ -32,12 +32,16 @@ export function cancellationOf(data: unknown): string | null {
 
 const refused = (message: string): FetchOrderResult => ({ kind: "refused", status: 200, message });
 
+/** A refusal of an order that is over: cancelled, or with every item refunded. */
+const nothingLeft = (message: string): FetchOrderResult => ({ kind: "refused", status: 200, message, nothingLeft: true });
+
 /** The order in an answer's `data`, or why it is not one to ingest. */
 function orderOf(data: unknown, externalOrderId: string, options: NinetyNineFoodOrderOptions): FetchOrderResult {
   const named = firstString(data, [["order_id"], ["order_info", "order_id"]]);
   if (named !== externalOrderId) return refused(`99Food answered order ${named ?? "with no id"} for ${externalOrderId}`);
   const cancelled = cancellationOf(data);
-  if (cancelled) return refused(cancelled);
+  if (cancelled) return nothingLeft(cancelled);
+  if (everyItemRefunded(data)) return nothingLeft("99Food refunded every item of the order");
   const order = normalizeNinetyNineFoodOrder(data, options);
   return order ? { kind: "order", order } : refused("99Food answered an order with no items");
 }
