@@ -30,8 +30,8 @@ export const SEQUENCE_METRICS = {
   /**
    * With "Ver todos", the chrome's width below which the header is narrow:
    * Back is its chevron alone and the step label takes its own line under
-   * the bar. A resolver without an overview never changes its header. A 360px
-   * phone's sheet leaves the chrome 280px, a 390px one 310px — where Back's
+   * the bar. A resolver without an overview never changes its header. A 320px
+   * phone's sheet leaves the chrome 272px, a 360px one 312px — where Back's
    * word, the label, "Ver todos (N)" and close all fit whole (about 294px).
    */
   narrowChrome: 300,

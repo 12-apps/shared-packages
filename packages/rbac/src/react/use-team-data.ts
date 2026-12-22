@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
+import { heldRoles } from './held-roles';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
 import { useLatestRead } from './use-latest-read';
 
@@ -89,7 +90,7 @@ export function composeTeamRows(
       customRoles,
       // Stated by the host, or derived as it always was. The empty base is
       // dropped rather than rendered as a nameless role.
-      roles: [...new Set((member.roles ?? [member.role, ...customRoles]).filter((n) => n !== ''))],
+      roles: heldRoles(member.role, customRoles, member.roles),
       status: toRowStatus(member.status),
       inviteId: null,
     };

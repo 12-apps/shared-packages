@@ -6,7 +6,7 @@ This document provides a comprehensive inventory of all available UI components 
 
 **Documentation Structure**: Each component includes detailed documentation in `{Location}/{ComponentName}.md` files. For example, the Alert component's documentation is at `packages/ui/src/components/data-display/Alert/Alert.md`.
 
-> **React Native**: a component marked **Native: yes** below renders on React Native from the SAME import path. The list, the rules and the ledger are in [NATIVE.md](./NATIVE.md).
+> **React Native**: a component marked **Native: yes** below renders on React Native from the SAME import path. The rules are in [NATIVE.md](./NATIVE.md), and `pnpm native:ledger` prints the list.
 
 ## Table of Contents
 
@@ -66,6 +66,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display multiple items in a slideshow format
 **Use Cases**: Image galleries, featured content, product showcases
 **Features**: Auto-play, navigation controls, indicators, responsive, touch swipe, Left/Right keys, "n of m" counter, start index, tap reports the item
+**Native**: yes
 **Location**: `src/components/data-display/Carousel`
 **Docs**: `src/components/data-display/Carousel/Carousel.md`
 
@@ -128,6 +129,14 @@ Components for displaying data, visualizations, and information to users.
 **Features**: Customizable illustration, title, description, action buttons, onCreate callback, onRefresh callback, help links
 **Location**: `src/components/data-display/EmptyState`
 **Docs**: `src/components/data-display/EmptyState/EmptyState.md`
+
+### Drawing
+**Purpose**: An SVG document drawn from its text, the same on the web and on a device
+**Use Cases**: Floor plans, label layouts, diagrams or signatures a host holds as an SVG string
+**Features**: `svg` text, `width`/`height` box (the `viewBox` scales), decorative by default, `label` names it; web `<img>` data URI (no script, no injected DOM); broken text leaves the box empty
+**Native**: yes
+**Location**: `src/components/data-display/Drawing`
+**Docs**: `src/components/data-display/Drawing/Drawing.md`
 
 ### QRCode
 **Purpose**: A QR code a phone scans, drawn the same on the web and on a device
@@ -198,6 +207,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: High-performance image loading with lazy loading and progressive enhancement
 **Use Cases**: Image galleries, content images, product photos, user avatars, hero images
 **Features**: Lazy loading with Intersection Observer, multiple loading states (skeleton/spinner/placeholder), error fallback with retry, placeholder images, fade-in animations, object-fit control, performance optimizations
+**Native**: yes
 **Location**: `src/components/data-display/LazyImage`
 **Docs**: `src/components/data-display/LazyImage/LazyImage.md`
 
@@ -205,6 +215,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display images in full-screen overlay
 **Use Cases**: Image galleries, photo viewers, media previews
 **Features**: Zoom, navigation, thumbnails, keyboard shortcuts
+**Native**: yes. No pinch zoom, and a video is named but not played; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/data-display/Lightbox`
 **Docs**: `src/components/data-display/Lightbox/Lightbox.md`
 
@@ -353,7 +364,7 @@ Components for providing feedback to users about system state and actions.
 ### Dialog
 **Purpose**: Display modal dialogs
 **Use Cases**: Confirmations, forms, detailed information, alerts
-**Features**: Backdrop, animations, customizable size, accessibility, inset bottom-sheet variant (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below)
+**Features**: Backdrop, animations, customizable size, accessibility, bottom-sheet variant, flush with the edges below 600px and an inset card from it (web/native), `side-panel` variant that picks its shape by width on web and native alike (ADR 0369: right panel 400px at `xs` from 900px, edge-to-edge bottom sheet with a grip below)
 **Location**: `src/components/feedback/Dialog`
 **Docs**: `src/components/feedback/Dialog/Dialog.md`
 
@@ -374,7 +385,7 @@ Components for providing feedback to users about system state and actions.
 ### SequenceResolver
 **Purpose**: Resolve a queue of problems one at a time, in one dialog whose body is replaced step by step
 **Use Cases**: A screen's "N problems to solve" (stock limits, purchases, restock, unexplained write-offs), a product's subproducts to restock — any data-sized list of decisions taken in order, where Back must undo the previous answer (not `StackedModal`: no layers; not `Stepper`: the queue is data-sized and shrinks)
-**Features**: Centred `Dialog` from 600px, inset `bottom-sheet` variant below (95% max height, scrolls inside, decorative handle, 44px+ targets); header with Back (awaits the host's `onBack` inverse over a resolved step), the host's step label and close; `Progress` bar; optional intro listing kinds with counts + "all in sequence"; host-rendered step with `primary` / `secondary` (skip by default) / one `tertiary`; end screen from the run's summary, or none (`done: null`: the queue's end calls `onClose(summary)`, for a host that closes straight to its toast); `resolve(promise)` keeps the step busy until the write returns, a rejection shows its message; a live queue that shrinks mid-run never runs past the end; focus to the title on every advance, Esc closes; "Ver todos (N)" inside the run (`overview`: the kinds with counts, a pick that jumps to the kind's first unanswered problem, continue back to the step left), `initialKey`, `api.jumpTo`, per-step `canGoBack`; all copy from the caller
+**Features**: Centred `Dialog` from 600px, flush `bottom-sheet` variant below (95% max height, scrolls inside, decorative handle, 44px+ targets); header with Back (awaits the host's `onBack` inverse over a resolved step), the host's step label and close; `Progress` bar; optional intro listing kinds with counts + "all in sequence"; host-rendered step with `primary` / `secondary` (skip by default) / one `tertiary`; end screen from the run's summary, or none (`done: null`: the queue's end calls `onClose(summary)`, for a host that closes straight to its toast); `resolve(promise)` keeps the step busy until the write returns, a rejection shows its message; a live queue that shrinks mid-run never runs past the end; focus to the title on every advance, Esc closes; "Ver todos (N)" inside the run (`overview`: the kinds with counts, a pick that jumps to the kind's first unanswered problem, continue back to the step left), `initialKey`, `api.jumpTo`, per-step `canGoBack`; all copy from the caller
 **Types**: `SequenceResolverProps`, `SequenceItem`, `SequenceStep`, `SequenceStepApi`, `SequenceIntro`, `SequenceOverview`, `SequenceOverviewCategory`, `SequenceDone`, `SequenceSummary`, `SequenceResolverLabels`
 **Location**: `src/components/feedback/SequenceResolver`
 **Docs**: `src/components/feedback/SequenceResolver/SequenceResolver.md`
@@ -447,7 +458,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -607,7 +618,7 @@ Components for user input and form interactions.
 ### Select
 **Purpose**: Dropdown selection
 **Use Cases**: Single/multiple choice, filters, settings
-**Features**: Menu up to five options; from six on, automatically a search box over a height-bounded list (`CreatableSelect`'s engine) with the same props and events — `searchable` overrides, `noOptionsText` is the host's no-match sentence; groups, custom rendering, validation
+**Features**: Menu up to five options; from six on, automatically a search box over a height-bounded list (`CreatableSelect`'s engine) with the same props and events — `searchable` overrides, `noOptionsText` is the host's no-match sentence; `wrapOptions` wraps a long option whole inside the field's width; groups, custom rendering, validation
 **Location**: `src/components/form/Select`
 **Docs**: `src/components/form/Select/Select.md`
 
@@ -636,13 +647,14 @@ Components for user input and form interactions.
 **Purpose**: Toggle button
 **Use Cases**: View switching, option toggling
 **Features**: Icon support, variants, states
+**Native**: yes
 **Location**: `src/components/form/Toggle`
 **Docs**: `src/components/form/Toggle/Toggle.md`
 
 ### ToggleGroup
 **Purpose**: Group of toggle buttons
 **Use Cases**: View switchers, format options, filters
-**Features**: Single/multiple selection, orientation; on the grouped look a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
+**Features**: Single/multiple selection, orientation; `look="framed"` (the parts in one hairline frame, equal, one line each); on the grouped and framed looks a `groupHeight`, `partMinHeight`, `partPaddingX`, `labelSize` and `labelWeight` (both renderers)
 **Location**: `src/components/form/ToggleGroup`
 **Docs**: `src/components/form/ToggleGroup/ToggleGroup.md`
 
@@ -718,6 +730,14 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/Columns`
 **Docs**: `src/components/layout/Columns/Columns.md`
 **Native**: yes — `@12-apps/ui/layout/Columns` resolves to `Columns.native.tsx` under Metro; the first frame is one column until it has measured itself.
+
+### ChoiceRow
+**Purpose**: The options of one question: two equal columns when both fit, stacked whole when they do not (web AND React Native)
+**Use Cases**: "Charge now / Charge later", yes or no, a payment method — any two to a few `Button`s or `RowButton`s that answer one question
+**Features**: two options measured against the row's OWN width (never the window's), three or more always stacked, one as wide as a column of two; `label` names the group; `maxWidth` caps two; `gap`; options fill their cell with no `fullWidth`; a label longer than the row wraps in its stacked button; measured again on a resize, a changed label and a late font
+**Location**: `src/components/layout/ChoiceRow`
+**Docs**: `src/components/layout/ChoiceRow/ChoiceRow.md`
+**Native**: yes — `@12-apps/ui/layout/ChoiceRow` resolves to `ChoiceRow.native.tsx` under Metro; a row of two is transparent until it has measured itself, the gaps are in `NATIVE-NOTES.md`.
 
 ### Accordion
 **Purpose**: Collapsible content sections
@@ -1016,6 +1036,7 @@ Components for site and app navigation.
 **Purpose**: Tab navigation for content sections
 **Use Cases**: Content organization, settings panels, multi-view interfaces
 **Features**: Horizontal/vertical, icons, badges, lazy loading
+**Native**: yes
 **Location**: `src/components/navigation/Tabs`
 **Docs**: `src/components/navigation/Tabs/Tabs.md`
 
@@ -1071,7 +1092,7 @@ General-purpose utility components.
 ### Icon
 **Purpose**: One glyph on both renderers (web AND React Native)
 **Use Cases**: Any glyph a ported component or a cross-platform screen draws
-**Features**: `name` from `src/icons/glyphs.json` (83 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name (319 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
+**Features**: `name` from `src/icons/glyphs.json` (84 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name (323 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
 **Location**: `src/icons` (import path `@12-apps/ui/icons`; one glyph: `@12-apps/ui/icons/glyphs/<Name>`)
 **Docs**: `src/icons/Icon.md`
 **Glyphs for devices**: `TvOutlined`, `ScaleOutlined`, `PrintOutlined`, `CreditScoreOutlined`, `LocalAtmOutlined`, `DeliveryDiningOutlined`, `LocalDiningOutlined`, `LockOutlined`
