@@ -228,25 +228,29 @@ const damageLines = (size: string, states: Record<string, { erased: number; touc
 
 /**
  * A click and then a key: the browser matches `:focus-visible`, but MUI adds no
- * `.Mui-focusVisible`, so this is a second way to the ring.
+ * `.Mui-focusVisible`, so this is a second way to the ring. The rest shot is
+ * taken after the click, once its ripple is gone, so the key is the one change
+ * between the shots: a shot from before the click differed in every letter on CI
+ * with no ring near them.
  */
 const clickThenKey = async (page: Page, size: string) => {
   const step = page.getByTestId(`label-${size}`).getByTestId('stepper-step-icon-0');
   const label = page.getByTestId(`label-${size}`).getByTestId('stepper-step-label-0');
-  await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
-  const rest = await label.screenshot();
   await step.click();
+  await page.mouse.move(0, 0);
+  await page.waitForSelector(`[data-testid="label-${size}"] .MuiTouchRipple-child`, { state: 'detached' });
+  const rest = await label.screenshot();
   await page.keyboard.press('Shift');
   // As one string: an object from the page is not deep-strict-equal to one from here.
   const ring = await step.evaluate(
     (node) => `${node.matches(':focus-visible')} ${node.classList.contains('Mui-focusVisible')}`,
   );
   assert.equal(ring, 'true false', `${size}: click then key took another way to the ring`);
-  const onStep = await labelDamage(page, rest, await label.screenshot());
-  await page.mouse.move(0, 0);
   const away = await labelDamage(page, rest, await label.screenshot());
-  return damageLines(size, { 'clicked, key, pointer on the step': onStep, 'clicked, key, pointer away': away });
+  await step.hover();
+  const onStep = await labelDamage(page, rest, await label.screenshot());
+  return damageLines(size, { 'clicked, key, pointer away': away, 'clicked, key, pointer on the step': onStep });
 };
 
 /**
