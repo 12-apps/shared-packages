@@ -73,10 +73,19 @@ describe('Slider values', () => {
     expect(keyTarget('ArrowDown', false, 50, rules())).toBe(49);
     expect(keyTarget('ArrowUp', true, 50, rules())).toBe(60);
     expect(keyTarget('PageDown', false, 50, rules())).toBe(40);
-    expect(keyTarget('PageUp', false, 50, rules({ step: 25 }))).toBe(75);
     expect(keyTarget('Home', false, 50, rules())).toBe(0);
     expect(keyTarget('End', false, 50, rules())).toBe(100);
     expect(keyTarget('Tab', false, 50, rules())).toBeNull();
+  });
+
+  it('moves a large key by shiftStep, as the web does, also when the step is longer', () => {
+    const coarse = rules({ max: 100000, step: 100 });
+    expect(placeThumb([7450, 7480], 1, keyTarget('PageDown', false, 7480, coarse) ?? 0, false).values).toEqual([7450, 7470]);
+    expect(keyTarget('PageUp', false, 7480, coarse)).toBe(7490);
+    expect(keyTarget('ArrowRight', true, 7480, coarse)).toBe(7490);
+    expect(keyTarget('ArrowRight', false, 7480, coarse)).toBe(7580);
+    expect(keyTarget('PageUp', false, 50, rules({ step: 25 }))).toBe(60);
+    expect(keyTarget('PageUp', false, 50, rules({ shiftStep: 0, stops: [50, 80] }))).toBe(50);
   });
 
   it('draws the marks the web would', () => {

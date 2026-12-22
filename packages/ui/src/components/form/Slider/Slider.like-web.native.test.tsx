@@ -86,8 +86,6 @@ const KEYS: Keys[] = [
   [1, [LEFT, LEFT, 'Home']],
   [1, [`PageDown+${LEFT}`, RIGHT]],
 ];
-/** Where a step is longer than `shiftStep`, a large key is one step here and `shiftStep` on the web. */
-const comparable = ([, step]: Start, [, keys]: Keys): boolean => step <= 10 || !/Page|Shift/.test(keys.join());
 /** The same for the adjust action, which has no large step and no way to the ends. */
 const ADJUSTS: Keys[] = [
   [0, [RIGHT, RIGHT, LEFT]],
@@ -185,8 +183,7 @@ describe('Slider (native) moves the end the web moves, and the focus with it', (
     // Every start at the two common answer times, and the first two at the others.
     it.each(Object.entries(ANSWERS))('%s', async (when, answer) => {
       const starts = when === 'at once' || when === 'after 100 ms' ? STARTS : STARTS.slice(0, 2);
-      const rows = (steps: Keys[]): Row[] =>
-        starts.flatMap((start) => steps.filter((keys) => comparable(start, keys)).map((keys) => ({ host, answer, start, keys })));
+      const rows = (steps: Keys[]): Row[] => starts.flatMap((start) => steps.map((keys) => ({ host, answer, start, keys })));
       expect(await differences(press, rows(KEYS))).toEqual([]);
       expect(await differences(adjust, rows(ADJUSTS))).toEqual([]);
     });

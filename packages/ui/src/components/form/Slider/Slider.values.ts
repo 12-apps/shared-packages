@@ -86,11 +86,11 @@ export function placeThumb(
 export const sameValues = (a: readonly number[], b: readonly number[]): boolean =>
   a.length === b.length && a.every((value, index) => value === b[index]);
 
-/** One step from `value`, or the next mark when the step is `null`. */
-export function stepFrom(value: number, direction: 1 | -1, rules: SliderRules, size = rules.step): number {
+/** `size` (one step) from `value`, or the next mark when the step is `null`. */
+export function stepFrom(value: number, direction: 1 | -1, rules: SliderRules, size = rules.step ?? 0): number {
   const { min, max, step, stops } = rules;
-  if (step && size) {
-    const moved = value + direction * Math.max(size, step);
+  if (step) {
+    const moved = value + direction * size;
     const decimals = Math.max(decimalsOf(step), decimalsOf(size), decimalsOf(value));
     return clamp(Number(moved.toFixed(decimals)), min, max);
   }
