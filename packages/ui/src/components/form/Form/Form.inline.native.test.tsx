@@ -1,0 +1,226 @@
+import * as React from 'react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+
+import { lineOf, type Line } from './Form.inline.native';
+import entries from '../../../../entries.native.json';
+
+vi.mock('expo-camera', () => ({ CameraView: () => null, useCameraPermissions: () => [null, vi.fn()] }));
+vi.mock('react-native-webview', () => ({ WebView: () => null }));
+
+/**
+ * What the web gives each component of the native library in an inline form,
+ * measured on its web file in a browser: whether it breaks the line. A new
+ * component fails here until it has a row, and its `inlineLevel`.
+ */
+const Button = ({ fullWidth }: { fullWidth?: boolean }): React.JSX.Element => <i data-full={fullWidth} />;
+Button.inlineLevel = ({ fullWidth }: Readonly<Record<string, unknown>>) => fullWidth !== true;
+const Box = (): React.JSX.Element => <i />;
+Box.inlineLevel = false;
+/** One of the caller's own, which says nothing. */
+const Mine = (): React.JSX.Element | null => null;
+
+type Row = [props: Record<string, unknown>, line: Line];
+const shares: Row[] = [[{}, 'shares']];
+const line: Row[] = [[{}, 'line'], [{ children: 'Mesa 4' }, 'line'], [{ children: <Button /> }, 'line']];
+const nothingInPlace: Row[] = [true, false].flatMap((open): Row[] => [
+  [{ open, children: <Box /> }, 'shares'],
+  [{ open, children: 'Mesa 4' }, 'shares'],
+]);
+const asItHolds: Row[] = [
+  [{ children: <Button /> }, 'shares'],
+  [{ children: <Button fullWidth /> }, 'line'],
+  [{ children: [<Button key="a" />, <Box key="b" />] }, 'line'],
+  [{ children: [<Button key="a" />, <Mine key="b" />] }, 'measured'],
+  [{ children: [<Mine key="a" />, <Box key="b" />] }, 'line'],
+];
+const sharesUnlessFull: Row[] = [[{ children: 'Ver' }, 'shares'], [{ fullWidth: true, children: 'Ver' }, 'line']];
+const fieldLike: Row[] = [[{}, 'line'], [{ fullWidth: true }, 'line'], [{ fullWidth: false }, 'shares']];
+
+const WEB: Record<string, Row[]> = {
+  Accordion: line,
+  AccordionActions: line,
+  AccordionDetails: line,
+  AccordionSummary: line,
+  Alert: line,
+  AppFrame: line,
+  'AppFrame.Column': line,
+  'AppFrame.Main': line,
+  'AppFrame.Row': line,
+  AspectRatio: line,
+  AsyncStateContainer: line,
+  Avatar: shares,
+  AvatarGroup: line,
+  Badge: [[{ children: <Box /> }, 'shares']],
+  Banner: line,
+  Box: [...line, [{ position: 'absolute' }, 'shares'], [{ position: 'fixed' }, 'shares'], [{ component: 'span' }, 'shares'], [{ display: 'inline-flex' }, 'shares'], [{ display: 'inline-flex', flex: 1 }, 'shares'], [{ component: 'span', display: 'flex' }, 'line']],
+  Breadcrumbs: line,
+  Button: sharesUnlessFull,
+  Card: line,
+  CardActions: line,
+  CardContent: line,
+  CardGrid: line,
+  CardHeader: line,
+  CardKebab: shares,
+  CardMedia: line,
+  Checkbox: [[{}, 'shares'], [{ label: '' }, 'shares'], [{ label: null }, 'shares'], [{ label: 'Pago' }, 'line']],
+  Chip: shares,
+  Columns: line,
+  ConfirmAction: [
+    [{ children: () => <Button /> }, 'shares'],
+    [{ children: () => <Button fullWidth /> }, 'line'],
+    [{ children: () => <Box /> }, 'line'],
+    [{ children: () => null }, 'shares'],
+  ],
+  ConfirmActionDialog: shares,
+  Container: line,
+  Dashboard: line,
+  'Dashboard.Action': asItHolds,
+  'Dashboard.Body': line,
+  'Dashboard.Header': line,
+  'Dashboard.Spacer': line,
+  Dialog: nothingInPlace,
+  DialogActions: line,
+  DialogContent: line,
+  DialogHeader: line,
+  DropdownMenu: [
+    [{}, 'shares'],
+    [{ trigger: <Button /> }, 'shares'],
+    [{ trigger: <Button fullWidth /> }, 'line'],
+    [{ trigger: 'Ver' }, 'line'],
+  ],
+  EmptyState: line,
+  ErrorState: line,
+  FactList: line,
+  FixedLayer: nothingInPlace,
+  FleetMap: line,
+  FleetRoster: line,
+  Form: line,
+  FormControl: [...line, [{ fullWidth: false }, 'line']],
+  FormField: line,
+  FormLabel: line,
+  FormMessage: line,
+  Heading: line,
+  HeatMap: line,
+  Icon: shares,
+  Image: line,
+  InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
+  Input: fieldLike,
+  InputOTP: line,
+  LazyImage: shares,
+  Link: [
+    [{ children: 'Ver' }, 'shares'],
+    [{ children: <Box /> }, 'line'],
+    [{ appearance: 'button', children: <Box /> }, 'shares'],
+  ],
+  List: line,
+  'List.Item': line,
+  LoadingState: line,
+  MenuSelect: fieldLike,
+  ModalStackProvider: asItHolds,
+  NavigationProvider: asItHolds,
+  NumberField: fieldLike,
+  Panel: line,
+  Paragraph: [...line, [{ as: 'span' }, 'shares']],
+  Portal: [...nothingInPlace, ...asItHolds.map(([props, is]): Row => [{ ...props, disablePortal: true }, is])],
+  PortalHost: asItHolds,
+  Progress: [[{}, 'line'], [{ variant: 'circular' }, 'shares']],
+  QRCode: line,
+  QrCamera: line,
+  RadioGroup: line,
+  RowButton: line,
+  Screen: line,
+  SearchPalette: line,
+  Select: fieldLike,
+  ShareBar: line,
+  Skeleton: line,
+  Spacer: line,
+  Stack: line,
+  StackedModal: nothingInPlace,
+  StackedModalActions: asItHolds,
+  StackedModalContent: line,
+  StackedModalProvider: asItHolds,
+  StatCard: line,
+  StatusMark: line,
+  Stepper: line,
+  StorageProvider: asItHolds,
+  Switch: line,
+  Tabs: line,
+  TargetCard: line,
+  Text: [
+    [{ children: 'Mesa 4' }, 'shares'],
+    [{ children: <Box /> }, 'shares'],
+    [{ as: 'strong' }, 'shares'],
+    [{ noWrap: true }, 'shares'],
+    [{ lines: 0 }, 'shares'],
+    [{ balance: true, noWrap: true }, 'shares'],
+    ...[{ as: 'p' }, { as: 'div' }, { as: 'h2' }, { as: 'li' }, { display: 'block' }, { align: 'center' }, { truncate: true }, { lines: 1 }, { lines: 2 }, { balance: true }].map(
+      (props): Row => [{ ...props, children: 'Mesa 4' }, 'line'],
+    ),
+  ],
+  ThemeScope: asItHolds,
+  Toast: line,
+  ToastContainer: shares,
+  ToastProvider: asItHolds,
+  // A full-width one is `width: '100%'` itself: it takes the line with no box round it.
+  Toggle: [[{ children: 'Ver' }, 'shares'], [{ children: <Button /> }, 'shares'], [{ fullWidth: true, children: 'Ver' }, 'shares']],
+  ToggleGroup: sharesUnlessFull,
+  TopLayer: nothingInPlace,
+  UiProvider: asItHolds,
+  UsableModal: nothingInPlace,
+  VideoEmbed: line,
+  VisuallyHidden: [[{ children: 'Mesa 4' }, 'shares'], [{ children: <Box /> }, 'shares']],
+  WidthQuery: line,
+};
+
+/** Exports that look like a component and are no child of a form, with why. */
+const NOT_A_CHILD: Record<string, string> = {
+  DashboardContext: 'a React context: its Provider is seen through, as every provider is',
+};
+
+type Exported = { entry: string; name: string; component: React.ElementType & { inlineLevel?: unknown } };
+
+const isComponent = (value: unknown): value is Exported['component'] =>
+  typeof value === 'function' || (typeof value === 'object' && value !== null && '$$typeof' in value);
+/** `Box`, `QRCode`, `List.Item`: never a hook, a CONSTANT, or a helper. */
+const isComponentName = (name: string): boolean => name === 'default' || /^[A-Z][A-Za-z]*[a-z]/.test(name);
+
+/** The components of one module, and the ones they carry (`List.Item`). */
+const componentsOf = (entry: string, module: object): Exported[] =>
+  Object.entries(module)
+    .filter(([name, value]) => isComponentName(name) && !(name in NOT_A_CHILD) && isComponent(value))
+    .flatMap(([exported, value]) => {
+      const name = exported === 'default' ? (entry.split('/').at(-1) as string) : exported;
+      const parts = Object.entries(value as object).filter(([part, held]) => isComponentName(part) && isComponent(held));
+      return [{ entry, name, component: value }, ...parts.map(([part, held]) => ({ entry, name: `${name}.${part}`, component: held }))];
+    });
+
+describe('the line each native component takes in an inline Form', () => {
+  const modules = import.meta.glob<object>('/src/**/*.native.ts');
+  const exported: Exported[] = [];
+
+  beforeAll(async () => {
+    for (const [entry, file] of Object.entries(entries)) {
+      const load = modules[`/${file}`];
+      if (!load) throw new Error(`${entry}: ${file} is not among the native modules this test can load`);
+      exported.push(...componentsOf(entry, await load()));
+    }
+  }, 60_000);
+
+  it('is said by every component the native entries export, none left to a guess', () => {
+    expect(exported.filter(({ component }) => component.inlineLevel === undefined).map(({ entry, name }) => `${entry} ${name}`)).toEqual([]);
+  });
+
+  it('is written here for every one of them, and for nothing else', () => {
+    expect([...new Set(exported.map(({ name }) => name))].sort()).toEqual(Object.keys(WEB).sort());
+  });
+
+  it.each(Object.entries(WEB))('is the one the web gives: %s', (name, rows) => {
+    const found = exported.filter((one) => one.name === name);
+    expect(found).not.toHaveLength(0);
+    for (const { component } of found) {
+      for (const [props, expected] of rows) {
+        expect([props, lineOf(React.createElement(component, props))]).toEqual([props, expected]);
+      }
+    }
+  });
+});

@@ -7,6 +7,7 @@ import { PALETTE_TEST_ID, usePaletteState } from './SearchPalette.state';
 import type { SearchPaletteProps } from './SearchPalette.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The native `SearchPalette`: the web's card, one search field over filter
@@ -33,5 +34,6 @@ export function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Elemen
 }
 
 SearchPalette.displayName = 'SearchPalette';
+(SearchPalette as InlineLevel).inlineLevel = false;
 
 export default SearchPalette;

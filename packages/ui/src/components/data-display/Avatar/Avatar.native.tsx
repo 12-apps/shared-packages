@@ -186,6 +186,7 @@ export const AvatarGroup: React.FC<AvatarGroupProps> = ({
 };
 
 AvatarGroup.displayName = 'AvatarGroup';
+(AvatarGroup as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   relative: { position: 'relative', alignSelf: 'flex-start' },

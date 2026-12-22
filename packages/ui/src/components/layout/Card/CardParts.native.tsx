@@ -28,6 +28,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * THE FOUR SLOTS A CARD IS BUILT OUT OF, ON REACT NATIVE.
@@ -128,6 +129,7 @@ export function CardHeader({
 }
 
 CardHeader.displayName = 'CardHeader';
+(CardHeader as InlineLevel).inlineLevel = false;
 
 export function CardContent({
   children,
@@ -150,6 +152,7 @@ export function CardContent({
 }
 
 CardContent.displayName = 'CardContent';
+(CardContent as InlineLevel).inlineLevel = false;
 
 const JUSTIFY: Record<CardActionsAlignment, NonNullable<ViewStyle['justifyContent']>> = {
   left: 'flex-start',
@@ -185,6 +188,7 @@ export function CardActions({
 }
 
 CardActions.displayName = 'CardActions';
+(CardActions as InlineLevel).inlineLevel = false;
 
 /**
  * `height` accepts the web's spellings: a number, a numeric string (`"200"`, as
@@ -226,6 +230,7 @@ export function CardMedia({
 }
 
 CardMedia.displayName = 'CardMedia';
+(CardMedia as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   header: {

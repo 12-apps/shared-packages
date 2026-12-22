@@ -1,5 +1,6 @@
 import { memoryStorage, type UiStorage } from './Storage.base';
-import { useBoundStorage } from './storage-context';
+import { StorageProvider as SharedProvider, useBoundStorage } from './storage-context';
+import { seenThrough } from '../../../platform/inline-level';
 
 /**
  * The native default: a map that lives as long as the process. React Native
@@ -17,6 +18,8 @@ export function useStorage(): UiStorage {
   return useBoundStorage(processStorage);
 }
 
-export { StorageProvider } from './storage-context';
+/** The shared `StorageProvider`, with what only the native build reads of it. */
+export const StorageProvider = Object.assign(SharedProvider, { inlineLevel: seenThrough });
+
 export type { StorageProviderProps } from './storage-context';
 export type { UiStorage } from './Storage.base';

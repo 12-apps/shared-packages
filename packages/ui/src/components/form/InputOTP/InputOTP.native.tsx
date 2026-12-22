@@ -30,6 +30,7 @@ import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const PALETTE_KEYS: readonly UiPaletteKey[] = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'];
 
@@ -214,6 +215,7 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
 });
 
 InputOTP.displayName = 'InputOTP';
+(InputOTP as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   row: {

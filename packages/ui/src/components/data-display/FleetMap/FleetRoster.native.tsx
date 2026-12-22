@@ -21,6 +21,7 @@ import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The roster — which on React Native is the WHOLE component, not half of it.
@@ -367,6 +368,8 @@ export function FleetRoster({
     </ScrollView>
   );
 }
+
+(FleetRoster as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   badge: { flexShrink: 0 },

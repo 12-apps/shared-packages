@@ -18,6 +18,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 // The shared stories import all four names from `./Dialog`, which resolves here
 // under Metro and in the native Storybook; the slots live in their own file to
@@ -154,3 +155,4 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
 }
 
 Dialog.displayName = 'Dialog';
+(Dialog as InlineLevel).inlineLevel = true;

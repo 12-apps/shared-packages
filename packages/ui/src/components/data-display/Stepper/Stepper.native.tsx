@@ -26,6 +26,7 @@ import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import type { UiTheme } from '../../../tokens/theme';
 import { resolveLabels } from '../../../utils/resolve-labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 type Orientation = 'horizontal' | 'vertical';
 
@@ -224,6 +225,8 @@ export function Stepper({
     </View>
   );
 }
+
+(Stepper as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   root: { alignItems: 'flex-start' },

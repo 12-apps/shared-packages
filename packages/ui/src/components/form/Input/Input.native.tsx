@@ -26,6 +26,7 @@ import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platfor
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The keyboard an HTML input `type` asks for.
@@ -282,6 +283,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 });
 
 Input.displayName = 'Input';
+(Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({
   root: {

@@ -7,6 +7,7 @@ import type { ListItemProps, ListProps } from './List.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Text } from '../../typography/Text/Text.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** Whether the list around a row draws bullets; each list says so for its own rows. */
 const BulletsContext = React.createContext(false);
@@ -32,6 +33,8 @@ function ListItem({ children, ...ids }: ListItemProps): React.JSX.Element {
   );
 }
 
+(ListItem as InlineLevel).inlineLevel = false;
+
 /** A plain list: a column of rows `gap` spacing units apart, announced as a list. */
 function ListRoot({ children, gap = 0, bullets = false, 'aria-label': ariaLabel, ...ids }: ListProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -46,6 +49,8 @@ function ListRoot({ children, gap = 0, bullets = false, 'aria-label': ariaLabel,
     </View>
   );
 }
+
+(ListRoot as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   bulleted: { flexDirection: 'row', alignItems: 'baseline' },

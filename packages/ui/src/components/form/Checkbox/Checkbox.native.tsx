@@ -229,7 +229,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 });
 
 Checkbox.displayName = 'Checkbox';
-(Checkbox as InlineLevel).inlineLevel = ({ label }) => label === undefined;
+(Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 
 const styles = StyleSheet.create({
   box: {

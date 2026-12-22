@@ -6,6 +6,7 @@ import type { ColumnsProps } from './Columns.types.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** A child's own key (`Children.toArray` gives every element one), else its place. */
 const cellKey = (child: React.ReactNode, index: number): React.Key =>
@@ -47,3 +48,4 @@ export const Columns = React.forwardRef<View, ColumnsProps>(
 );
 
 Columns.displayName = 'Columns';
+(Columns as InlineLevel).inlineLevel = false;

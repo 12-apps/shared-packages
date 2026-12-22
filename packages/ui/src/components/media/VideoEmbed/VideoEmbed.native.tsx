@@ -7,12 +7,15 @@ import { VIDEO_RATIO, VIDEO_TEST_ID } from './VideoEmbed.metrics';
 import { playerPage, sayScript } from './VideoEmbed.page.native';
 import type { VideoEmbedProps } from './VideoEmbed.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The web's `VideoEmbed` on a device: the same player, in `react-native-webview`. */
 export function VideoEmbed(props: VideoEmbedProps): React.JSX.Element {
   const address = playerUrl(props, PLAYER_ORIGIN);
   return <Attempt key={address} address={address} {...props} />;
 }
+
+(VideoEmbed as InlineLevel).inlineLevel = false;
 
 /** The page itself may load, and what its frames load; the page never goes anywhere else. */
 const staysOnPage = ({ url, isTopFrame }: { url: string; isTopFrame: boolean }): boolean =>

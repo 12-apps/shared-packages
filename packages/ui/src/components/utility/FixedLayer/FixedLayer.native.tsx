@@ -6,6 +6,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveBoxLayout } from '../../layout/Box/box-layout';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
@@ -87,6 +88,8 @@ export function FixedLayer({
     </View>
   );
 }
+
+(FixedLayer as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, right: 0, flexDirection: 'column' },

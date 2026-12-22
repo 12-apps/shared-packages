@@ -7,6 +7,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { cssLengthToPx } from '../../../tokens/css-units';
 import type { BoxDimension } from '../Box/Box.base';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const PERCENTAGE = /^-?\d+(\.\d+)?%$/;
 /** The lengths a 16px root can resolve. `vw`, `vh`, `ch`, `pt` and `calc()` cannot. */
@@ -66,3 +67,4 @@ export const Spacer = React.forwardRef<View, SpacerProps>(
 );
 
 Spacer.displayName = 'Spacer';
+(Spacer as InlineLevel).inlineLevel = false;

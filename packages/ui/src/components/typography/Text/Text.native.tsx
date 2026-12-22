@@ -231,4 +231,11 @@ export const Text = React.forwardRef<RNText, TextProps>(
 
 Text.displayName = 'Text';
 (Text as RowReadable).rowReadable = true;
-(Text as InlineLevel).inlineLevel = true;
+/** The tags the web's `as` draws as a block. The native `Text` has no `as`; a screen shared with the web may pass one. */
+const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
+
+// An inline `<span>` on the web, but for the props that make it a block there.
+(Text as InlineLevel).inlineLevel = ({ as, display, align, truncate, lines, balance, noWrap }) => {
+  const clamped = lineLimit(false, false, lines as number | undefined).numberOfLines !== undefined;
+  return !(BLOCK_TAG.test(String(as)) || display === 'block' || align || truncate || clamped || (balance && !noWrap));
+};

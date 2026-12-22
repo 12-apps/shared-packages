@@ -25,6 +25,7 @@ import { MUI_FONT_WEIGHT_MEDIUM, MUI_TYPE, muiTypeStyle } from '../../../tokens/
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const makeTestId =
   (dataTestId?: string) =>
@@ -192,6 +193,7 @@ export const ErrorState: React.FC<ErrorStateProps> = React.memo(function ErrorSt
 });
 
 ErrorState.displayName = 'ErrorState';
+(ErrorState as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   root: {

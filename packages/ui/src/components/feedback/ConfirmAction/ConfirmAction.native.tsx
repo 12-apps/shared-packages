@@ -20,4 +20,7 @@ export function ConfirmAction({ onConfirm, children, ...options }: ConfirmAction
 }
 
 ConfirmAction.displayName = 'ConfirmAction';
-(ConfirmAction as InlineLevel).inlineLevel = true;
+// Laid out as its trigger is; the dialog draws nothing in place.
+(ConfirmAction as InlineLevel).inlineLevel = ({ children }) => ({
+  holds: (children as ConfirmActionProps['children'])(() => undefined, { pending: false }),
+});

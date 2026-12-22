@@ -13,6 +13,7 @@ import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helper
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
 const FLUSH = { paddingLeft: 0, paddingRight: 0 } as const;
@@ -88,3 +89,4 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
 });
 
 NumberField.displayName = 'NumberField';
+(NumberField as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;

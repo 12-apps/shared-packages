@@ -2,6 +2,7 @@ import * as React from 'react';
 
 import type { ThemeScopeProps } from './ThemeScope.types.native';
 import { UiProvider } from './UiProvider.native';
+import { seenThrough, type InlineLevel } from '../platform/inline-level';
 
 /**
  * One subtree drawn with another theme. On native the theme is the
@@ -13,3 +14,4 @@ export function ThemeScope({ theme, children }: ThemeScopeProps): React.JSX.Elem
 }
 
 ThemeScope.displayName = 'ThemeScope';
+(ThemeScope as InlineLevel).inlineLevel = seenThrough;

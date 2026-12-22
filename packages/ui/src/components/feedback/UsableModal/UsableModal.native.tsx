@@ -14,6 +14,7 @@ import { hasFooter } from './has-footer';
 import { STACKED_MODAL_PHONE_BELOW_PX } from '../StackedModal/StackedModal.metrics';
 import { surfaceFor, useOpenedSurface } from './UsableModal.surface';
 import type { UsableModalProps, UsableModalSurfaceProps } from './UsableModal.types';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export { SURFACE_EXIT_MS } from './UsableModal.surface';
 
@@ -118,3 +119,5 @@ export function UsableModal({ layout = 'auto', ...props }: UsableModalProps): Re
   if (surface === null) return null;
   return surface === 'sheet' ? <UsableModalSheet {...props} /> : <UsableModalStacked {...props} />;
 }
+
+(UsableModal as InlineLevel).inlineLevel = true;

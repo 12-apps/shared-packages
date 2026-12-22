@@ -10,6 +10,7 @@ import { Avatar } from '../../data-display/Avatar/Avatar.native';
 import { Badge } from '../../data-display/Badge/Badge.native';
 import { Chip } from '../../data-display/Chip/Chip.native';
 import { Progress } from '../../data-display/Progress/Progress.native';
+import { ToastProvider } from '../../feedback/Toast/index.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Card } from '../../layout/Card/Card.native';
 import { RowButton } from '../../layout/RowButton/RowButton.native';
@@ -231,6 +232,21 @@ describe('Form (native)', () => {
     for (const item of items) expect(item).toHaveStyle({ width: '100%', position: 'static' });
   });
 
+  it('lays out each child of a provider of an inline form on its own, and a Suspense fallback too', () => {
+    const Waiting = (): React.JSX.Element => {
+      throw new Promise<void>(() => undefined);
+    };
+    render(
+      <Form dataTestId="form" variant="inline">
+        <Theme.Provider value="x"><Button>Ver</Button><Box /></Theme.Provider>
+        <ToastProvider><Button>Ver</Button><Box /></ToastProvider>
+        <React.Suspense fallback={<><Button>Ver</Button><Box /></>}><Waiting /></React.Suspense>
+      </Form>,
+    );
+    const whole = [...column().children].map((item) => getComputedStyle(item).width === '100%');
+    expect(whole).toEqual([false, true, false, true, false, true]);
+  });
+
   it('gives the whole line to the fields an inline form holds itself, never to one deeper', () => {
     const field = (id: string): React.JSX.Element => <FormField name={id} dataTestId={id}><Input id={id} /></FormField>;
     const Own = (): React.JSX.Element => field('own');
@@ -399,7 +415,7 @@ describe('FormControl and FormMessage (native)', () => {
 });
 
 /** jsdom lays nothing out: `onLayout`'s ResizeObserver and the height it reads are supplied here. */
-describe('the box round a field (native)', () => {
+describe('what the form measures (native)', () => {
   const layout: { notify?: ResizeObserverCallback } = {};
   const seen = new Set<Element>();
 
@@ -436,5 +452,32 @@ describe('the box round a field (native)', () => {
     vi.spyOn(content, 'offsetHeight', 'get').mockReturnValue(66.6);
     act(() => layout.notify?.([{ target: content } as unknown as ResizeObserverEntry], {} as ResizeObserver));
     await waitFor(() => expect(box).toHaveStyle({ minHeight: '66px' }));
+  });
+
+  /** jsdom reads no `margin-inline-end`, so the class react-native-web gives it is read. */
+  const takenBack = (line: HTMLElement): boolean => line.className.includes('marginInlineEnd');
+
+  /** What the web gives an empty child is no line: the margin takes back the width of the one it was given. */
+  it("gives a component of the caller's a line of an inline form only while it draws something", async () => {
+    const Late = ({ drawn: open }: { drawn: boolean }): React.JSX.Element | null => (open ? <Input id="late" /> : null);
+    const form = (open: boolean): React.JSX.Element => <Form dataTestId="form" variant="inline"><Late drawn={open} /></Form>;
+    const { rerender } = render(form(false));
+    const line = screen.getByTestId('form').firstElementChild?.firstElementChild as HTMLElement;
+    const tall = vi.spyOn(line, 'offsetHeight', 'get');
+    const measures = async (height: number, margin: boolean): Promise<void> => {
+      tall.mockReturnValue(height);
+      act(() => layout.notify?.([{ target: line } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+      await waitFor(() => expect(takenBack(line)).toBe(margin));
+      expect(line).toHaveStyle({ width: '100%', position: 'static', alignSelf: 'flex-start' });
+    };
+    expect(seen.has(line)).toBe(true);
+    // Whole on the first frame, so a field does not flicker.
+    expect(line).toHaveStyle({ width: '100%' });
+    expect(takenBack(line)).toBe(false);
+    await measures(0, true);
+    rerender(form(true));
+    await measures(40, false);
+    rerender(form(false));
+    await measures(0, true);
   });
 });

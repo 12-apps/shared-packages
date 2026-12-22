@@ -5,6 +5,7 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { QR_DARK, QR_DEFAULT_SIZE, QR_LIGHT, QR_TEST_ID, qrMatrix } from './QRCode.matrix';
 import type { QRCodeProps } from './QRCode.types.native';
 import { resolveTestId } from '../../../platform/test-id';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** A QR code on `react-native-svg`: the same matrix and path as the web's. */
 export function QRCode({ value, size = QR_DEFAULT_SIZE, level, quietZone, title, ...ids }: QRCodeProps): React.JSX.Element {
@@ -23,3 +24,5 @@ export function QRCode({ value, size = QR_DEFAULT_SIZE, level, quietZone, title,
     </View>
   );
 }
+
+(QRCode as InlineLevel).inlineLevel = false;

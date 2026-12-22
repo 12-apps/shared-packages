@@ -24,6 +24,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 interface Anchor {
   x: number;
@@ -352,3 +353,4 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
 }
 
 DropdownMenu.displayName = 'DropdownMenu';
+(DropdownMenu as InlineLevel).inlineLevel = ({ trigger }) => !trigger || (React.isValidElement(trigger) && { holds: trigger });

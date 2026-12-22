@@ -8,6 +8,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { inText } from '../../typography/Text/in-text.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 interface FooterProps {
   actions: readonly PanelAction[];
@@ -123,3 +124,4 @@ export const Panel = React.forwardRef<View, PanelProps>(function Panel(
 });
 
 Panel.displayName = 'Panel';
+(Panel as InlineLevel).inlineLevel = false;

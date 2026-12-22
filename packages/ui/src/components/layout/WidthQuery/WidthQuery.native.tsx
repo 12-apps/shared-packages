@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import type { WidthQueryProps } from './WidthQuery.types.native';
 import { useMeasure } from './useMeasure.native';
 import { resolveTestId } from '../../../platform/test-id';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The native `WidthQuery`: a `View` that reads its own width from `onLayout`
@@ -19,3 +20,5 @@ export const WidthQuery: React.FC<WidthQueryProps> = ({ children, ...testIdProps
     </View>
   );
 };
+
+(WidthQuery as InlineLevel).inlineLevel = false;

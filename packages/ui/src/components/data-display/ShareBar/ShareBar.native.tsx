@@ -12,6 +12,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { readableInk } from '../HeatMap/heat-map-colors';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
 
@@ -194,3 +195,5 @@ export function ShareBar({
     </View>
   );
 }
+
+(ShareBar as InlineLevel).inlineLevel = false;

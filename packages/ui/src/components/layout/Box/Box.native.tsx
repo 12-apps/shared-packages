@@ -294,6 +294,8 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 
 BoxElementView.displayName = 'Box';
 (BoxElementView as RowReadable).rowReadable = true;
-(BoxElementView as InlineLevel).inlineLevel = false;
+// A `<div>` on the web, unless a screen shared with it asks there for an inline box.
+(BoxElementView as InlineLevel).inlineLevel = ({ display, component }) =>
+  display === undefined ? component === 'span' : /^inline/.test(String(display));
 
 export const Box = BoxElementView as BoxComponent;

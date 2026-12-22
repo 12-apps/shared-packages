@@ -11,6 +11,7 @@ import { useRevealSelected, type RevealSelected } from './use-reveal-selected.na
 import { resolveTestId } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const styles = StyleSheet.create({
   // A horizontal `ScrollView` grows to fill a column; this one is as tall as its tabs.
@@ -252,3 +253,4 @@ export const Tabs = React.forwardRef<View, TabsProps>(function Tabs(props, ref) 
 });
 
 Tabs.displayName = 'Tabs';
+(Tabs as InlineLevel).inlineLevel = false;

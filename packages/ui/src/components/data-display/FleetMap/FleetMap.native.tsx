@@ -14,6 +14,7 @@ import { FleetRoster } from './FleetRoster.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The reload announcement, and nothing else.
@@ -170,6 +171,7 @@ export const FleetMap: React.FC<FleetMapProps> = React.memo(
 );
 
 FleetMap.displayName = 'FleetMap';
+(FleetMap as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   body: { flexShrink: 1, minWidth: 0 },

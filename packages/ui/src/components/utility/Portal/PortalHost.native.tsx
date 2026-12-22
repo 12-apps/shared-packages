@@ -5,6 +5,7 @@ import { createPortalStore, PortalContext, type PortalStore } from './portal-sto
 import type { PortalHostProps } from './Portal.types.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 
 /** The portals' content, over the app, each under the theme it was written in. */
 function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | null {
@@ -38,6 +39,8 @@ export function PortalHost({ children }: PortalHostProps): React.JSX.Element {
     </PortalContext.Provider>
   );
 }
+
+(PortalHost as InlineLevel).inlineLevel = byWhatItHolds;
 
 const styles = StyleSheet.create({
   // Not `flex: 1`: its zero basis gives the host no height in a parent with none of its own.

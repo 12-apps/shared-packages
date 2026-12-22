@@ -39,6 +39,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { FieldPulse } from '../field-pulse.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
 import { helperStyle, labelStyle, type FieldState } from '../Input/Input.look.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** MUI's halo on the outlined input, painted as a shadow. */
 function glowStyle(color: string): ViewStyle {
@@ -354,6 +355,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
 });
 
 Select.displayName = 'Select';
+(Select as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({
   root: {

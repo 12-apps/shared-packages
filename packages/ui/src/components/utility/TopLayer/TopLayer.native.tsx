@@ -2,6 +2,7 @@ import * as React from 'react';
 import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
 
@@ -60,6 +61,8 @@ export function TopLayer({
     </Modal>
   );
 }
+
+(TopLayer as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   layer: { flex: 1, flexDirection: 'column' },

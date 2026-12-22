@@ -2,8 +2,8 @@ export { Link } from './Link.native';
 export { isOpenable } from './Link.safe';
 export { matchPath } from './match-path';
 export type { PathMatch, PathPattern } from './match-path';
+export { NavigationProvider } from './NavigationProvider.native';
 export {
-  NavigationProvider,
   useHref,
   useLocation,
   useNavigate,
