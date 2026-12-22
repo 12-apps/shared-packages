@@ -73,7 +73,10 @@ export function SonnerSection(): React.JSX.Element {
           onClick={() =>
             toast.error('Sem conexão', {
               persistent: true,
-              action: { label: 'Abrir configurações de rede', onClick: () => undefined },
+              action: {
+                label: 'Abrir as configurações de rede do aparelho e tentar conectar de novo',
+                onClick: () => undefined,
+              },
               cancel: { label: 'Continuar sem conexão até a internet voltar e enviar depois', onClick: () => undefined },
             })
           }

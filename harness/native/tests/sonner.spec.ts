@@ -46,13 +46,22 @@ test('at 320 a long action or cancel label wraps inside its button, whole', asyn
     await expect(button).toBeInViewport({ ratio: 1 });
     const { wraps, cut, inside } = await button.evaluate((element) => {
       const label = element.firstElementChild!;
-      const words = document.createRange();
-      words.selectNodeContents(label);
-      const text = words.getBoundingClientRect();
+      const node = label.firstChild!;
+      // Word by word: the space at the end of a wrapped line hangs past the label, unseen, by as much as the font makes it wide.
+      const words = [...node.textContent!.matchAll(/\S+/g)].map((word) => {
+        const range = document.createRange();
+        range.setStart(node, word.index);
+        range.setEnd(node, word.index + word[0].length);
+        return range.getBoundingClientRect();
+      });
       const holds = (box: DOMRect) =>
-        text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom;
+        words.every(
+          (word) =>
+            word.left >= box.left && word.right <= box.right && word.top >= box.top && word.bottom <= box.bottom,
+        );
+      const height = words.at(-1)!.bottom - words[0]!.top;
       return {
-        wraps: text.height > 1.5 * parseFloat(getComputedStyle(label).lineHeight),
+        wraps: height > 1.5 * parseFloat(getComputedStyle(label).lineHeight),
         cut: !holds(label.getBoundingClientRect()),
         inside: holds(element.getBoundingClientRect()),
       };
