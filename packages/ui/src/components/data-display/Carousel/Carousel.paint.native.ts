@@ -5,31 +5,19 @@
  */
 import type { CarouselIndicatorsBaseProps } from './Carousel.base';
 import { ARROW_ALPHA, COUNTER_SCRIM_ALPHA, PILL, PILL_ON_PHOTO, THUMBNAIL } from './Carousel.metrics';
-import { alpha, blend, darken, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import { contrastText } from '../../../tokens/ink-over';
 import { BLACK, WHITE } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
+import { BOUNDARY_MIN_CONTRAST, holdContrast, LABEL_MIN_CONTRAST } from '../../form/Button/Button.hover';
 
 type AccentName = NonNullable<CarouselIndicatorsBaseProps['color']>;
 type IndicatorVariant = NonNullable<CarouselIndicatorsBaseProps['variant']>;
 
-const TEXT_CONTRAST = 4.5;
-const MARK_CONTRAST = 3;
-/** Between the middle greys, where black and white read equally well. */
-const LIGHT_GROUND = 0.18;
-const STEP = 0.05;
+/** The two ends a colour is stepped towards where it would not read. */
+const ABSOLUTES = { white: WHITE, black: BLACK };
 /** How far a pressed arrow's ground moves towards the ink. */
 const PRESS_WASH = 0.08;
-
-/** `ink` itself where it reads on every ground, else stepped away from them until it does. */
-function holdContrast(ink: string, grounds: readonly string[], minimum: number): string {
-  const step = getLuminance(grounds[0] ?? WHITE) > LIGHT_GROUND ? darken : lighten;
-  let held = ink;
-  for (let amount = STEP; amount <= 1 && grounds.some((ground) => getContrastRatio(held, ground) < minimum); amount += STEP) {
-    held = step(ink, amount);
-  }
-  return held;
-}
 
 /** What `ground` at `opacity` shows over the darkest and the lightest photo. */
 const overAnyPhoto = (ground: string, opacity: number): string[] => [BLACK, WHITE].map((photo) => blend(photo, ground, opacity));
@@ -73,7 +61,7 @@ export function markPaint(theme: UiTheme, { variant, color, onPhoto, isActive }:
 
   const ground = onPhoto ? background.paper : background.default;
   const grounds = onPhoto ? overAnyPhoto(ground, ARROW_ALPHA.surfaceGround) : [ground];
-  const accent = holdContrast(theme.palette[color].main, grounds, variant === 'numbers' ? TEXT_CONTRAST : MARK_CONTRAST);
+  const accent = holdContrast(theme.palette[color].main, grounds, variant === 'numbers' ? LABEL_MIN_CONTRAST : BOUNDARY_MIN_CONTRAST, ABSOLUTES);
   return isActive ? { fill: accent, edge: accent, ink: ground } : { fill: 'transparent', edge: accent, ink: accent };
 }
 
@@ -91,7 +79,7 @@ export function arrowPaint(theme: UiTheme, color: AccentName, surface: boolean):
   return {
     ground: alpha(background.paper, ARROW_ALPHA.surfaceGround),
     pressedGround,
-    ink: surface ? text.primary : holdContrast(theme.palette[color].main, grounds, MARK_CONTRAST),
+    ink: surface ? text.primary : holdContrast(theme.palette[color].main, grounds, BOUNDARY_MIN_CONTRAST, ABSOLUTES),
   };
 }
 
@@ -108,7 +96,7 @@ export function thumbnailPaint(theme: UiTheme): ThumbnailPaint {
   const { background, grey, primary } = theme.palette;
   return {
     ground: alpha(background.paper, THUMBNAIL.groundAlpha),
-    edge: holdContrast(primary.main, overAnyPhoto(background.paper, THUMBNAIL.groundAlpha), MARK_CONTRAST),
+    edge: holdContrast(primary.main, overAnyPhoto(background.paper, THUMBNAIL.groundAlpha), BOUNDARY_MIN_CONTRAST, ABSOLUTES),
     tile: grey[300],
     ink: contrastText(grey[300]),
   };
