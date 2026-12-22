@@ -24,6 +24,10 @@ const TOGGLE = { fontSize: 13, lineHeight: 22.75, tracking: 0.02857, minWidth: 6
 /** MUI's `fontSize="small"`. */
 const CHECK_SIZE = 20;
 
+/** How far past each edge of what is drawn a target reaches, to be tall enough. */
+const reachOf = (drawn: number): number => Math.max(0, (TOUCH - drawn) / 2);
+const toggleReach = (fontScale: number): number => reachOf(TOGGLE.lineHeight * fontScale + 2 * TOGGLE.paddingVertical);
+
 /** The ring is drawn on the inner box. `solid`: a browser paints its own `auto` outline whatever the width. */
 const NO_OUTLINE = { outlineStyle: 'solid', outlineWidth: 0 } as const;
 
@@ -60,8 +64,10 @@ export function RegionMapList({
   const listId = React.useId();
   const rows = listedRegions(regions, sort);
   // A row's target is taller than its chip: the rows close up by as much, and never overlap.
-  const slack = onToggle ? Math.max(0, (TOUCH - CHIP.height * fontScale) / 2) : 0;
+  const slack = onToggle ? reachOf(CHIP.height * fontScale) : 0;
   const gap = theme.spacing(1);
+  // The open list stands clear of what the button above it reaches down to.
+  const below = mode === 'collapsed' ? Math.max(gap, toggleReach(fontScale) + slack) : 0;
   return (
     <View style={{ marginTop: gap }}>
       {mode === 'collapsed' ? (
@@ -70,7 +76,7 @@ export function RegionMapList({
         </ListToggle>
       ) : null}
       {mode === 'shown' || open ? (
-        <View nativeID={listId} role="group" aria-label={copy.listLabel} testID={`${testId}-list`} style={{ marginTop: open ? gap : 0 }}>
+        <View nativeID={listId} role="group" aria-label={copy.listLabel} testID={`${testId}-list`} style={{ marginTop: below }}>
           {mode === 'shown' ? (
             <Text
               style={{ ...muiTypeStyle(theme, 'caption'), fontWeight: '700', color: theme.palette.text.secondary, marginBottom: theme.spacing(0.5) }}
@@ -107,7 +113,7 @@ function ListToggle({
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const ring = useFocusRing();
-  const missing = Math.max(0, (TOUCH - TOGGLE.lineHeight * fontScale - 2 * TOGGLE.paddingVertical) / 2);
+  const missing = toggleReach(fontScale);
   return (
     <Pressable
       role="button"

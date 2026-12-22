@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
+import * as ReactNative from 'react-native';
 import { Path } from 'react-native-svg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -251,6 +252,25 @@ describe('RegionMap (native): the list', () => {
     const row = screen.getByTestId(`map-row-${MINASCAIXA}`);
     expect(row).toHaveStyle({ paddingTop: '6px', paddingBottom: '6px' });
     expect(row.parentElement).toHaveStyle({ rowGap: '0px', marginTop: '-6px' });
+  });
+
+  it.each([
+    ['a press on a row', 1, () => undefined, 6.625 + 6],
+    ['larger text', 1.2, () => undefined, 4.35 + 2.8],
+    ['text so large that nothing is short of 44 dp', 2, () => undefined, 0],
+    ['no press on a row', 1, undefined, 6.625],
+  ])('keeps the open list clear of the button that closes it, with %s', (_, fontScale, onToggle, reach) => {
+    vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 390, height: 800, scale: 1, fontScale });
+    render(map({ onToggle }));
+    const toggle = screen.getByTestId('map-list-toggle');
+    fireEvent.click(toggle);
+    const list = screen.getByTestId('map-list');
+    const px = (node: Element, side: 'marginTop' | 'marginBottom' | 'paddingTop'): number => parseFloat(getComputedStyle(node)[side]);
+    expect(2 * px(toggle, 'paddingTop') + 8 + 22.75 * fontScale).toBeGreaterThanOrEqual(44);
+    // The button reaches down and the first row up: the space between the two holds both.
+    expect(-px(toggle, 'marginBottom') - px(list.firstElementChild!, 'marginTop')).toBeCloseTo(reach);
+    // The web's 8 where that is enough.
+    expect(px(list, 'marginTop')).toBeCloseTo(Math.max(8, reach));
   });
 
   it('shows where the keyboard is, on the button and on a row', async () => {
