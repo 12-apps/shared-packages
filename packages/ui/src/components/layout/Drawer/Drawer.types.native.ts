@@ -17,9 +17,10 @@ export interface DrawerProps extends DrawerBaseProps, TestIdProps {
   width?: DrawerLength;
   height?: DrawerLength;
   /**
-   * Whether the drawer scrolls what does not fit. A `DrawerContent` inside, at
-   * any depth, takes the scrolling over by itself; turn this off for another
-   * child that scrolls, such as a list. Default true.
+   * Whether the drawer scrolls what does not fit. A `DrawerContent` directly
+   * inside takes the scrolling over; behind a wrapper the drawer scrolls all of
+   * it, foot included. Turn this off when a child of the drawer fits itself to
+   * the paper and scrolls inside. Default true.
    */
   scroll?: boolean;
   /** The accessible name, on the paper. */

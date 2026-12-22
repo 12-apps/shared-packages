@@ -31,3 +31,6 @@ export const DRAWER_HEADER = {
 } as const;
 
 export const DRAWER_CONTENT_PADDING_UNITS = 2;
+
+/** Native only: the px a header and foot must leave the content to stay in view around it. */
+export const DRAWER_CONTENT_MIN_HEIGHT = 120;

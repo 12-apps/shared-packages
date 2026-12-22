@@ -258,19 +258,108 @@ describe('Drawer (native) scrolling', () => {
     expect(within(screen.getByTestId('drawer-content')).queryAllByText('Filtros')).toHaveLength(0);
   });
 
-  it('leaves one scroller when a wrapper holds the header, the content and the foot', () => {
+  const slots = (
+    <>
+      <DrawerHeader>Recusar pedido</DrawerHeader>
+      <DrawerContent>{LONG_TITLE.repeat(40)}</DrawerContent>
+      <RNText>Rodapé</RNText>
+    </>
+  );
+  const Slots = (): React.JSX.Element => slots;
+
+  it('lets the content scroll alone when the slots sit in a fragment, with no key clash', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     renderDrawer({
       children: (
-        <View>
-          <DrawerHeader>Recusar pedido</DrawerHeader>
-          <DrawerContent>{LONG_TITLE.repeat(40)}</DrawerContent>
-          <RNText>Rodapé</RNText>
-        </View>
+        <>
+          <RNText>Aviso</RNText>
+          {slots}
+        </>
       ),
     });
-    const content = screen.getByTestId('drawer-content');
-    expect(scrollers(paper())).toEqual([content]);
-    expect(within(content).queryAllByText(/Recusar pedido|Rodapé/)).toHaveLength(0);
+    expect(scrollers(paper())).toEqual([screen.getByTestId('drawer-content')]);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
+  it.each([
+    ['a plain View', <View key="w">{slots}</View>],
+    ['a flex: 1 View', <View key="w" style={{ flex: 1, minHeight: 0 }}>{slots}</View>],
+    ['a component of the caller', <Slots key="w" />],
+  ])('keeps the foot in the range of the outer scroller behind %s', (_name, children) => {
+    renderDrawer({ children });
+    const [outer] = scrollers(paper());
+    expect(outer).toBe(paper().firstElementChild);
+    expect(outer).toContainElement(screen.getByText('Rodapé'));
+    // Grows to fill the panel, and never shrinks below what it holds.
+    expect(outer?.firstElementChild).toHaveStyle({ flexGrow: '1', flexShrink: '0' });
+  });
+
+  it('scrolls everything together beside two DrawerContents, neither of which can own the scroll', () => {
+    renderDrawer({ children: [<DrawerContent key="a">um</DrawerContent>, <DrawerContent key="b">dois</DrawerContent>] });
+    expect(scrollers(paper())).toContain(paper().firstElementChild);
+  });
+
+  describe('when a drawer opens inside it', () => {
+    const outerColumn = (): Element | null | undefined => paper().firstElementChild?.firstElementChild;
+
+    it.each([true, false])('keeps its own scroll, the inner one having scroll={%s}', (scroll) => {
+      renderDrawer({
+        children: [
+          <RNText key="t">{LONG_TITLE.repeat(40)}</RNText>,
+          <Drawer key="n" open onClose={vi.fn()} scroll={scroll} dataTestId="inner">
+            <DrawerContent dataTestId="inner-content">corpo</DrawerContent>
+          </Drawer>,
+        ],
+      });
+      expect(screen.getByTestId('inner-content')).toBeInTheDocument();
+      expect(outerColumn()).toHaveStyle({ flexShrink: '0' });
+    });
+  });
+
+  describe('as the room changes', () => {
+    type Handlers = {
+      onLayout: (event: { nativeEvent: { layout: { height: number } } }) => void;
+      onContentSizeChange: (width: number, height: number) => void;
+    };
+    /** The handlers of the newest render: jsdom lays nothing out, so the test says the heights. */
+    const handlers = (testID: string | undefined): Handlers =>
+      vi
+        .mocked(ScrollView as unknown as ReturnType<typeof vi.fn>)
+        .mock.calls.filter(([props]) => props.testID === testID)
+        .at(-1)?.[0] as Handlers;
+    const lay = (testID: string | undefined, height: number): void =>
+      act(() => handlers(testID).onLayout({ nativeEvent: { layout: { height } } }));
+    const needs = (height: number): void => act(() => handlers('drawer-content').onContentSizeChange(320, height));
+    const held = (): boolean => scrollers(paper())[0] === screen.getByTestId('drawer-content');
+
+    it('scrolls all of it once the header and foot leave the content no room, and holds again with more', () => {
+      renderDrawer({ children: slots });
+      lay(undefined, 640);
+      needs(2000);
+      lay('drawer-content', 504);
+      expect(held()).toBe(true);
+
+      // The keyboard: the content hears of it before the drawer does.
+      lay('drawer-content', 14);
+      lay(undefined, 150);
+      expect(held()).toBe(false);
+      // Its full height, now that nothing squeezes it, is no reason to hold it again.
+      lay('drawer-content', 2000);
+      lay(undefined, 150);
+      expect(held()).toBe(false);
+
+      lay(undefined, 640);
+      expect(held()).toBe(true);
+    });
+
+    it('stays held around content shorter than the least room', () => {
+      renderDrawer({ children: slots });
+      lay(undefined, 176);
+      needs(40);
+      lay('drawer-content', 40);
+      expect(held()).toBe(true);
+    });
   });
 
   it('hands the scroll over and back as DrawerContent comes and goes, remounting nothing', () => {

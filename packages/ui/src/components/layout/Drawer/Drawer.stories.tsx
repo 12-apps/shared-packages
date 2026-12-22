@@ -726,9 +726,9 @@ export const WithField: Story = {
   render: () => <WithFieldComponent />,
 };
 
-/** The slots and a foot inside one wrapper, as a caller writes them that names its own dialog. */
-const WRAPPED_SLOTS = (
-  <UiStack grow={1} shrink={1} minHeight={0}>
+/** A header, long content and a foot, in the drawer directly: a fragment draws no wrapper. */
+const LONG_SLOTS = (
+  <>
     <DrawerHeader onClose={() => {}} closeLabel="Fechar">
       Recusar o pedido de lugar?
     </DrawerHeader>
@@ -742,14 +742,16 @@ const WRAPPED_SLOTS = (
     <UiStack p={2} dataTestId="drawer-foot">
       <UiButton fullWidth>Recusar</UiButton>
     </UiStack>
-  </UiStack>
+  </>
 );
 
-/** Only the content scrolls, and a 600px limit still fits a window shorter than that. */
+/** Behind a wrapper: the web scrolls the content alone, native scrolls the foot along with it. */
 export const WrappedSlots: Story = {
   render: () => (
     <Drawer open onClose={() => {}} anchor="bottom" height="auto" paperStyle={{ maxWidth: 480, maxHeight: 600 }}>
-      {WRAPPED_SLOTS}
+      <UiStack grow={1} shrink={1} minHeight={0}>
+        {LONG_SLOTS}
+      </UiStack>
     </Drawer>
   ),
 };
@@ -758,7 +760,7 @@ export const WrappedSlots: Story = {
 export const CappedPanel: Story = {
   render: () => (
     <Drawer open onClose={() => {}} anchor="right" width={720} paperStyle={{ maxWidth: 600 }}>
-      {WRAPPED_SLOTS}
+      {LONG_SLOTS}
     </Drawer>
   ),
 };

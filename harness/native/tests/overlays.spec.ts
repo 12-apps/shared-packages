@@ -157,6 +157,58 @@ test.describe('the overlays of the native build', () => {
     }
   });
 
+  /**
+   * What a device lets the drawer show: its scroller's range is the frame of the
+   * column inside, not what overflows it, so the foot has to end within that.
+   */
+  const drawerReach = (page: Page) =>
+    page.getByTestId('gaveta-paper').evaluate((paper) => {
+      const scrolls = Array.from(paper.querySelectorAll('*')).filter(
+        (node) => getComputedStyle(node).overflowY === 'auto' && node.scrollHeight > node.clientHeight + 1,
+      );
+      const column = paper.firstElementChild?.firstElementChild?.getBoundingClientRect();
+      const foot = paper.querySelector('[data-testid="gaveta-foot"]')?.getBoundingClientRect();
+      return {
+        scrollers: scrolls.map((node) => node.getAttribute('data-testid') ?? 'drawer'),
+        footInRange: (foot?.bottom ?? Infinity) <= (column?.bottom ?? 0) + 1,
+      };
+    });
+
+  for (const { shape, open } of [
+    { shape: 'a plain View', open: 'drawer-open-plain' },
+    { shape: 'a flex: 1 View', open: 'drawer-open-flex' },
+  ]) {
+    test(`Drawer scrolls to the foot of slots behind ${shape}, with one scroller`, async ({ page }) => {
+      for (const height of [480, 900]) {
+        await openOverlays(page, 390);
+        await page.setViewportSize({ width: 390, height });
+        await page.getByTestId(open).click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        const paper = await page.getByTestId('gaveta-paper').boundingBox();
+        expect(paper?.height).toBe(Math.min(600, height));
+        expect(await drawerReach(page)).toEqual({ scrollers: ['drawer'], footInRange: true });
+
+        const foot = page.getByTestId('gaveta-foot');
+        await expect(foot).not.toBeInViewport();
+        await page.mouse.move(195, height - 100);
+        await page.mouse.wheel(0, 5000);
+        await expect(foot).toBeInViewport({ ratio: 1 });
+      }
+    });
+  }
+
+  test('Drawer lets its foot scroll when the window leaves the content no room, and pins it again', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('drawer-open').click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    const pinned = { scrollers: ['gaveta-content'], footInRange: true };
+    await expect.poll(() => drawerReach(page)).toEqual(pinned);
+    await page.setViewportSize({ width: 390, height: 150 });
+    await expect.poll(() => drawerReach(page)).toEqual({ scrollers: ['drawer'], footInRange: true });
+    await page.setViewportSize({ width: 390, height: 900 });
+    await expect.poll(() => drawerReach(page)).toEqual(pinned);
+  });
+
   test('TopLayer covers the open panel, takes the focus, and Escape closes the layer alone', async ({ page }) => {
     await openOverlays(page, 1280);
     await page.getByTestId('top-layer-open-panel').click();

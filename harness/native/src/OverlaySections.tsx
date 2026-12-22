@@ -7,6 +7,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { TopLayer } from '@12-apps/ui/utility/TopLayer';
 import * as React from 'react';
+import { View } from 'react-native';
 
 import { Section } from './Section';
 
@@ -123,36 +124,55 @@ export function UsableModalSection(): React.JSX.Element {
   );
 }
 
+type Slots = 'direct' | 'plain' | 'flex';
+
+/** How a caller may stand the slots in a drawer: in it, or behind a wrapper that may not shrink. */
+const SLOTS: Record<Slots, { testID: string; label: string }> = {
+  direct: { testID: 'drawer-open', label: 'Abrir gaveta' },
+  plain: { testID: 'drawer-open-plain', label: 'Abrir gaveta com View' },
+  flex: { testID: 'drawer-open-flex', label: 'Abrir gaveta com flex: 1' },
+};
+
 /** A bottom sheet that hugs its content, shaped by `paperStyle`. */
 export function DrawerSection(): React.JSX.Element {
-  const [open, setOpen] = React.useState(false);
+  const [slots, setSlots] = React.useState<Slots | null>(null);
+  const close = (): void => setSlots(null);
+  const body = (
+    <>
+      <DrawerHeader onClose={close} closeLabel="Fechar gaveta" dataTestId="gaveta-header">
+        Mesa 12
+      </DrawerHeader>
+      <DrawerContent dataTestId="gaveta-content">
+        {Array.from({ length: 40 }, (_, index) => (
+          <Text key={index}>{`${index + 1}. Escolha o que fazer com a mesa.`}</Text>
+        ))}
+      </DrawerContent>
+      <Stack p={2} dataTestId="gaveta-foot">
+        <Button onClick={close}>Pronto</Button>
+      </Stack>
+    </>
+  );
   return (
     <Section title="Drawer" testID="section-drawer">
-      <Button onClick={() => setOpen(true)} testID="drawer-open">
-        Abrir gaveta
-      </Button>
+      {(Object.keys(SLOTS) as Slots[]).map((shape) => (
+        <Button key={shape} onClick={() => setSlots(shape)} testID={SLOTS[shape].testID}>
+          {SLOTS[shape].label}
+        </Button>
+      ))}
       <Drawer
-        open={open}
-        onClose={() => setOpen(false)}
+        open={slots !== null}
+        onClose={close}
         anchor="bottom"
         height="auto"
         paperStyle={{ borderTopLeftRadius: 16, borderTopRightRadius: 16, maxWidth: 480, maxHeight: 600 }}
         dataTestId="gaveta"
         aria-label="Mesa 12"
       >
-        <Stack grow={1} shrink={1} minHeight={0}>
-          <DrawerHeader onClose={() => setOpen(false)} closeLabel="Fechar gaveta" dataTestId="gaveta-header">
-            Mesa 12
-          </DrawerHeader>
-          <DrawerContent dataTestId="gaveta-content">
-            {Array.from({ length: 40 }, (_, index) => (
-              <Text key={index}>{`${index + 1}. Escolha o que fazer com a mesa.`}</Text>
-            ))}
-          </DrawerContent>
-          <Stack p={2} dataTestId="gaveta-foot">
-            <Button onClick={() => setOpen(false)}>Pronto</Button>
-          </Stack>
-        </Stack>
+        {slots === 'plain' || slots === 'flex' ? (
+          <View style={slots === 'flex' ? { flex: 1, minHeight: 0 } : null}>{body}</View>
+        ) : (
+          body
+        )}
       </Drawer>
     </Section>
   );
