@@ -366,6 +366,10 @@
       "default": "./dist/data-display/TimingDiagram.js"
     },
     "./data-display/Tooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Tooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/Tooltip.js"
+      },
       "types": "./dist/types/components/data-display/Tooltip/index.d.ts",
       "default": "./dist/data-display/Tooltip.js"
     },

@@ -13,13 +13,15 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Tooltip } from './Tooltip';
 import { SIZE_VALUES } from '../../../tokens/scales';
 
+// Web only (`native-skip`): MUI markup and MUI-only props (placement, glow, pulse, glass, hover).
+// The native build's stories are in Tooltip.native.stories.tsx.
 const meta: Meta<typeof Tooltip> = {
   title: 'Overlays/Tooltip',
   component: Tooltip,
   parameters: {
     layout: 'centered',
   },
-  tags: ['autodocs', 'component:Tooltip'],
+  tags: ['autodocs', 'component:Tooltip', 'native-skip'],
   argTypes: {
     variant: {
       control: { type: 'select' },
