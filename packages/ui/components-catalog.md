@@ -596,6 +596,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/RichTextEditor`
 **Docs**: `src/components/form/RichTextEditor/RichTextEditor.md`
 
+### SearchPalette
+**Purpose**: One search card: a field over filter chips, rich result rows and a "see all results" footer
+**Use Cases**: Global search, a command palette over the host's own data
+**Features**: Arrow keys, Enter and Escape, bold match, inline completion of the top result, image/avatar/icon leads, content before typing, loading and no-results states; it neither fetches nor filters
+**Native**: yes
+**Location**: `src/components/form/SearchPalette`
+**Docs**: `src/components/form/SearchPalette/SearchPalette.md`
+
 ### Select
 **Purpose**: Dropdown selection
 **Use Cases**: Single/multiple choice, filters, settings

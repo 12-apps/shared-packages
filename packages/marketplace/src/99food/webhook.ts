@@ -3,7 +3,8 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import { asString, firstString, pick } from "../core/payload-read";
 import type { NormalizedEvent } from "../core/types";
-import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
+import { cancellationOf } from "./fetch-order";
+import { NINETY_NINE_FOOD_PROVIDER, normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
 
 /**
  * The 99Food adapter's webhook half (FUT-7706): the Open Platform's one
@@ -32,9 +33,8 @@ export function verifyNinetyNineFoodSignature(
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** What the engine does for each type it acts on. Any other type is recorded and acts on nothing. */
+/** What the engine does for each type it acts on besides `orderNew`. Any other type is recorded and acts on nothing. */
 const ACTS_ON: ReadonlyMap<string, Partial<NormalizedEvent>> = new Map([
-  ["orderNew", { orderToFetch: true }],
   // Accepted in 99Food's own app, or the echo of our own confirm.
   ["orderConfirm", { marketplaceConfirmed: true }],
   ["orderCancel", { cancelled: true }],
@@ -72,11 +72,21 @@ function eventIdOf(payload: unknown, type: string, orderId: string | null, data:
 }
 
 /**
+ * The order an `orderNew` carries or, when it carries none this adapter can
+ * read, the mark that has it fetched. One that says it is already cancelled is
+ * fetched too: the fetch is what refuses it, with who cancelled.
+ */
+function newOrder(data: unknown, options: NinetyNineFoodOrderOptions): Partial<NormalizedEvent> {
+  const order = cancellationOf(data) === null ? normalizeNinetyNineFoodOrder(data, options) : null;
+  return order ? { order } : { orderToFetch: true };
+}
+
+/**
  * Normalize one delivery, parsed with `parseJsonSafeIntegers` (its ids are
  * 64-bit integers). Null only when it names no `type`. An event that names no
  * order is recorded and acts on nothing.
  */
-export function normalizeNinetyNineFoodEvent(payload: unknown): NormalizedEvent | null {
+export function normalizeNinetyNineFoodEvent(payload: unknown, options: NinetyNineFoodOrderOptions): NormalizedEvent | null {
   const eventType = asString(pick(payload, "type"));
   if (!eventType) return null;
   const data = dataOf(payload);
@@ -89,6 +99,6 @@ export function normalizeNinetyNineFoodEvent(payload: unknown): NormalizedEvent 
     externalOrderId,
     order: null,
     cancelled: false,
-    ...(externalOrderId ? ACTS_ON.get(eventType) : undefined),
+    ...(externalOrderId ? (eventType === "orderNew" ? newOrder(data, options) : ACTS_ON.get(eventType)) : undefined),
   };
 }
