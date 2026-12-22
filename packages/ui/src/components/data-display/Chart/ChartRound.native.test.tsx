@@ -488,7 +488,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     type Type = (typeof TYPES)[number][0];
     /** The data a type is drawn with here, every value of it changed. */
     const rowsOf = (type: Type, change: (value: unknown) => number | null): ChartProps['data'] =>
-      (type === 'pie' ? shares() : months()).map(({ name, ...values }) => ({ name, ...Object.fromEntries(Object.entries(values).map(([key, value]) => [key, change(value)])) }));
+      (type === 'pie' ? shares() : months()).map((row) => Object.fromEntries(Object.entries(row).map(([key, value]) => [key, key === 'name' ? value : change(value)])));
     /** Presses a row that has a value: the second of a pie, the first of a radar and a scatter, the last of the others. */
     function open(type: Type): void {
       if (type === 'pie') press(MIDDLE - 50, PIE_Y);
