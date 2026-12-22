@@ -1,4 +1,5 @@
 import { Popover } from '@12-apps/ui/data-display/Popover';
+import { Modal, ModalContent } from '@12-apps/ui/feedback/Modal';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
@@ -93,6 +94,41 @@ export function StackedModalSection(): React.JSX.Element {
           </StackedModalContent>
         </StackedModal>
       </ModalStackProvider>
+    </Section>
+  );
+}
+
+/** A plain modal from the bottom edge, and a persistent one only its button closes. */
+export function ModalSection(): React.JSX.Element {
+  const [open, setOpen] = React.useState(false);
+  const [persistentOpen, setPersistentOpen] = React.useState(false);
+  return (
+    <Section title="Modal" testID="section-modal">
+      <Button onClick={() => setOpen(true)} testID="modal-open">
+        Abrir aviso
+      </Button>
+      <Modal open={open} onClose={() => setOpen(false)} variant="bottom" size="sm" aria-label="Aviso" dataTestId="plain-modal">
+        <ModalContent>
+          <Text>O pedido foi enviado para a cozinha.</Text>
+        </ModalContent>
+      </Modal>
+      <Button onClick={() => setPersistentOpen(true)} testID="modal-persistent-open">
+        Abrir confirmação
+      </Button>
+      <Modal
+        open={persistentOpen}
+        onClose={() => setPersistentOpen(false)}
+        persistent
+        aria-label="Confirmação"
+        dataTestId="persistent-modal"
+      >
+        <ModalContent>
+          <Text>Confirme para continuar.</Text>
+          <Button onClick={() => setPersistentOpen(false)} testID="modal-persistent-close">
+            Confirmar
+          </Button>
+        </ModalContent>
+      </Modal>
     </Section>
   );
 }

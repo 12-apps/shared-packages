@@ -14,7 +14,7 @@ import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import { DashboardSection, ModalSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { TimelineSection } from './TimelineSections';
@@ -212,6 +212,7 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      <ModalSection />
       <StackedModalSection />
       <UsableModalSection />
       <TopLayerSection />
