@@ -41,6 +41,25 @@ async function unreachable(page: Page, id: string): Promise<string[]> {
   }, id);
 }
 
+/** The page with no `ScrollView`. Expo's own page never scrolls; this one does, as such an app's does. */
+async function openDocument(page: Page): Promise<void> {
+  await page.goto('/?view=select-list-document');
+  await page.addStyleTag({ content: 'html, body, #root { height: auto } body { overflow: visible }' });
+}
+
+async function boxOf(page: Page, id: string): Promise<{ x: number; y: number; width: number; height: number }> {
+  return (await page.getByTestId(id).boundingBox()) ?? { x: NaN, y: NaN, width: NaN, height: NaN };
+}
+
+/** The list hangs from the field's bottom left corner; retried, as it follows a scroll by a frame. */
+async function expectListOn(page: Page, id: string): Promise<void> {
+  await expect(async () => {
+    const [list, field] = [await page.getByRole('listbox').boundingBox(), await boxOf(page, `${id}-select`)];
+    expect(list?.y).toBeCloseTo(field.y + field.height, 0);
+    expect(list?.x).toBeCloseTo(field.x, 0);
+  }).toPass({ timeout: 5_000 });
+}
+
 /** Asks the document for a scroll: the wheel beside the open list, a finger on it, or the keyboard. */
 async function scrollBy(page: Page, way: 'wheel' | 'swipe' | 'PageDown'): Promise<void> {
   if (way === 'PageDown') return page.keyboard.press('PageDown');
@@ -194,27 +213,49 @@ test.describe("a Select's open list is above the page", () => {
   });
 
   for (const way of ['wheel', 'swipe', 'PageDown'] as const) {
-    test(`on a page whose document scrolls, a ${way} never parts the list from its field`, async ({ browser }) => {
+    test(`on a page whose document scrolls, a ${way} takes the list along with its field`, async ({ browser }) => {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true });
       const page = await context.newPage();
-      await page.goto('/?view=select-list-document');
-      // Expo's own page never scrolls; this one does, as an app without a `ScrollView` does.
-      await page.addStyleTag({ content: 'html, body, #root { height: auto } body { overflow: visible }' });
-      const top = async (): Promise<number> => (await page.getByTestId('last-select').boundingBox())?.y ?? NaN;
-      const before = await top();
+      await openDocument(page);
+      const before = (await boxOf(page, 'last-select')).y;
       await openList(page, 'last');
+      await expectListOn(page, 'last');
       await scrollBy(page, way);
-      // The list hangs from the field, and the page under it has not moved.
-      const list = await page.getByRole('listbox').boundingBox();
-      const field = await page.getByTestId('last-select').boundingBox();
-      expect(list?.y).toBeCloseTo((field?.y ?? 0) + (field?.height ?? 0), 0);
+      // The page took the scroll, a PageDown's far enough to carry the field off the window.
+      await expect.poll(async () => (await boxOf(page, 'last-select')).y).toBeLessThan(way === 'PageDown' ? -100 : before - 100);
+      await expectListOn(page, 'last');
       await page.keyboard.press('Escape');
       await expect(page.getByRole('listbox')).toHaveCount(0);
-      // Closed, the page scrolls again, and from where it was: a scroll it had taken would add up.
-      await page.mouse.move(195, 700);
-      await page.mouse.wheel(0, 90);
-      await expect.poll(top).toBeCloseTo(before - 90, 0);
       await context.close();
     });
   }
+
+  test('with a scrollbar that takes room, a dialog under the list neither moves nor resizes', async ({
+    playwright,
+    launchOptions,
+    baseURL,
+  }) => {
+    // Playwright hides every scrollbar; Windows, Linux and some Macs do not.
+    const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+    const page = await browser.newPage({ baseURL, viewport: { width: 900, height: 700 } });
+    await openDocument(page);
+    expect(await page.locator('html').evaluate((html) => html.clientWidth)).toBeLessThan(900);
+    await page.getByTestId('list-dialog-open').click();
+    await expect(page.getByTestId('list-dialog')).toBeVisible();
+    const [dialog, field] = [await boxOf(page, 'list-dialog'), await boxOf(page, 'in-dialog-select')];
+    await openList(page, 'in-dialog');
+    await expectListOn(page, 'in-dialog');
+    expect(await boxOf(page, 'list-dialog')).toEqual(dialog);
+    // The page behind scrolls, the dialog's field does not, and the list stays on it.
+    const behind = (await boxOf(page, 'last-select')).y;
+    await page.mouse.move(20, 600);
+    await page.mouse.wheel(0, 150);
+    await expect.poll(async () => (await boxOf(page, 'last-select')).y).toBeCloseTo(behind - 150, 0);
+    await expectListOn(page, 'in-dialog');
+    expect(await boxOf(page, 'in-dialog-select')).toEqual(field);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    expect(await boxOf(page, 'list-dialog')).toEqual(dialog);
+    await browser.close();
+  });
 });

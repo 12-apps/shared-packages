@@ -127,6 +127,7 @@ export function SelectListDocument(): React.JSX.Element {
     <View testID="gallery-select-document" style={{ padding: 16, height: 2400 }}>
       <View style={{ height: 240 }} />
       <Field id="last" />
+      <DialogCase />
     </View>
   );
 }

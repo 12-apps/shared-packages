@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { PixelRatio, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
+import { PixelRatio, Platform, useWindowDimensions, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 
 import { placeByAnchor, type AnchorOrigin, type AnchorRect, type BoxSize, type Hold } from './anchor-placement';
 
@@ -27,6 +27,46 @@ function sameRect(a: AnchorRect, b: AnchorRect): boolean {
   return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
+/** The part of a browser this file uses; React Native's own types have none of it. */
+interface Browser {
+  scrollX: number;
+  scrollY: number;
+  addEventListener: (type: 'scroll', listener: () => void, options: { passive: boolean }) => void;
+  removeEventListener: (type: 'scroll', listener: () => void) => void;
+}
+
+/** The window whose document can scroll under a panel; a device has none. */
+const browser = (): Browser | null => (Platform.OS === 'web' ? (globalThis as unknown as Browser) : null);
+
+/** An anchor's box, and how it came to be there. */
+interface Measured {
+  rect: AnchorRect;
+  /** How far the document was scrolled when the box was read. */
+  scroll: Point;
+  /** How far the document's scroll has moved the anchor since it last moved for another reason. */
+  carried: Point;
+}
+
+const STILL: Point = { x: 0, y: 0 };
+
+/** The next measure after `now`: a move that comes with a scroll of the document adds to what it carried. */
+function measuredAfter(now: Measured | null, rect: AnchorRect, scroll: Point): Measured {
+  if (now === null) return { rect, scroll, carried: STILL };
+  const scrolled = now.scroll.x !== scroll.x || now.scroll.y !== scroll.y;
+  if (sameRect(now.rect, rect)) return scrolled ? { ...now, scroll } : now;
+  if (!scrolled) return { rect, scroll, carried: STILL };
+  return {
+    rect,
+    scroll,
+    carried: { x: now.carried.x + rect.x - now.rect.x, y: now.carried.y + rect.y - now.rect.y },
+  };
+}
+
 /**
  * `useAnchorRect`, told which answers are no place: one of those is taken only
  * while there is no other since `active` began.
@@ -35,23 +75,31 @@ function useMeasuredRect(
   active: boolean,
   source: AnchorSource,
   isNoPlace: (rect: AnchorRect) => boolean,
-): AnchorRect | null {
-  const [rect, setRect] = React.useState<AnchorRect | null>(null);
+): Measured | null {
+  const [measured, setMeasured] = React.useState<Measured | null>(null);
   React.useEffect(() => {
-    if (!active) return setRect(null);
+    if (!active) return setMeasured(null);
     const node = nodeOf(source);
-    if (node?.measureInWindow === undefined) return setRect((now) => now ?? CORNER);
+    if (node?.measureInWindow === undefined) {
+      return setMeasured((now) => now ?? { rect: CORNER, scroll: STILL, carried: STILL });
+    }
     let current = true;
-    node.measureInWindow((x, y, width, height) => {
-      if (!current) return;
-      const next = { x, y, width, height };
-      setRect((now) => (now !== null && (sameRect(now, next) || isNoPlace(next)) ? now : next));
-    });
+    const page = browser();
+    const measure = (): void =>
+      node.measureInWindow?.((x, y, width, height) => {
+        if (!current) return;
+        const next = { x, y, width, height };
+        const scroll = page === null ? STILL : { x: page.scrollX, y: page.scrollY };
+        setMeasured((now) => (now !== null && isNoPlace(next) ? now : measuredAfter(now, next, scroll)));
+      });
+    measure();
+    page?.addEventListener('scroll', measure, { passive: true });
     return () => {
       current = false;
+      page?.removeEventListener('scroll', measure);
     };
   });
-  return rect;
+  return measured;
 }
 
 const everyBoxIsAPlace = (): boolean => false;
@@ -60,14 +108,15 @@ const everyBoxIsAPlace = (): boolean => false;
  * The anchor's box in the window while `active`, `null` until it is measured,
  * and forgotten when `active` ends, so a panel never opens at the place it last
  * had. It is read again after every render of the caller, as MUI's `Popover`
- * does: the render that opened a banner over the anchor moves the panel too. A
- * caller that takes the window's size renders when that changes. An anchor that
- * cannot be measured any more keeps the last box it had; one that never could
- * be is the window's corner, so a panel opens there rather than never. An empty
- * box is a place like any other here, for a caller that measures a point.
+ * does: the render that opened a banner over the anchor moves the panel too. In
+ * a browser it is also read when the document scrolls. A caller that takes the
+ * window's size renders when that changes. An anchor that cannot be measured any
+ * more keeps the last box it had; one that never could be is the window's
+ * corner, so a panel opens there rather than never. An empty box is a place like
+ * any other here, for a caller that measures a point.
  */
 export function useAnchorRect(active: boolean, source: AnchorSource): AnchorRect | null {
-  return useMeasuredRect(active, source, everyBoxIsAPlace);
+  return useMeasuredRect(active, source, everyBoxIsAPlace)?.rect ?? null;
 }
 
 export interface AnchoredPanelOptions {
@@ -111,12 +160,16 @@ const OUT_OF_SIGHT: { x: Hold; y: Hold } = { x: { at: OFF_WINDOW, byEnd: false }
  * grows or shrinks stays on its anchor with no measure in between. Only a panel
  * the window's edge pushed off its anchor waits for the next `onLayout`. Only the
  * New Architecture resolves that percentage. An anchor that is unmounted or
- * hidden while the panel is open leaves the panel where it is.
+ * hidden while the panel is open leaves the panel where it is. When the
+ * document scrolls, the panel goes with its anchor as a part of the page would,
+ * off the window too: its place is worked out where the anchor stood before the
+ * scroll, and moved as far as the anchor was.
  */
 export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
   const { open, anchor, anchorOrigin, transformOrigin, edgeGap, offsetY, flip, eager } = options;
   const { width, height } = useWindowDimensions();
-  const rect = useMeasuredRect(open, anchor, isNoBox);
+  const measured = useMeasuredRect(open, anchor, isNoBox);
+  const { rect, carried } = measured ?? { rect: CORNER, carried: STILL };
   const [panel, setPanel] = React.useState<BoxSize | null>(null);
 
   const onLayout = React.useCallback((event: LayoutChangeEvent): void => {
@@ -130,10 +183,10 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
 
   const size = panel ?? (eager === true ? NO_SIZE : null);
   const at =
-    rect === null || size === null
+    measured === null || size === null
       ? OUT_OF_SIGHT
       : placeByAnchor({
-          anchor: rect,
+          anchor: { ...rect, x: rect.x - carried.x, y: rect.y - carried.y },
           panel: size,
           window: { width, height },
           anchorOrigin,
@@ -143,14 +196,14 @@ export function useAnchoredPanel(options: AnchoredPanelOptions): AnchoredPanel {
           flip,
         });
   return {
-    measured: rect !== null,
+    measured: measured !== null,
     style: {
       position: 'absolute',
       left: 0,
       top: 0,
       transform: [
-        { translateX: snapped(at.x.at) },
-        { translateY: snapped(at.y.at) },
+        { translateX: snapped(at.x.at + carried.x) },
+        { translateY: snapped(at.y.at + carried.y) },
         ...(at.x.byEnd ? [{ translateX: '-100%' as const }] : []),
         ...(at.y.byEnd ? [{ translateY: '-100%' as const }] : []),
       ],
