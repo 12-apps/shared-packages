@@ -128,6 +128,21 @@ export const LongList: Story = {
   },
 };
 
+/** An arrow key leaves the cursor on `testId`, whole inside the list. */
+async function arrowUpTo(testId: string): Promise<void> {
+  await userEvent.keyboard('{ArrowUp}');
+  const row = page.getByTestId(testId);
+  await waitFor(() => expect(search()).toHaveAttribute('aria-activedescendant', row.id));
+  await waitFor(() => {
+    const list = page.getByRole('listbox').getBoundingClientRect();
+    const { top, bottom } = row.getBoundingClientRect();
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
+    expect(top).toBeGreaterThanOrEqual(list.top - 1);
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
+    expect(bottom).toBeLessThanOrEqual(list.bottom + 1);
+  });
+}
+
 /** A search moves the rows it keeps: the cursor stays inside the list on its way up and round again. */
 export const CursorStaysInView: Story = {
   args: { items: LONG_ITEMS },
@@ -135,20 +150,14 @@ export const CursorStaysInView: Story = {
     await waitFor(() => expect(page.getByRole('dialog', { name: 'Categoria' })).toBeVisible());
     await userEvent.type(search(), '1');
     await waitFor(() => expect(rows()).toHaveLength(12));
-    const upwards = [...rows()].reverse();
-    for (const testId of [...upwards, upwards[0]]) {
-      await userEvent.keyboard('{ArrowUp}');
-      const row = page.getByTestId(String(testId));
-      await waitFor(() => expect(search()).toHaveAttribute('aria-activedescendant', row.id));
-      await waitFor(() => {
-        const list = page.getByRole('listbox').getBoundingClientRect();
-        const { top, bottom } = row.getBoundingClientRect();
-        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
-        expect(top).toBeGreaterThanOrEqual(list.top - 1);
-        // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is staying inside whatever list there is
-        expect(bottom).toBeLessThanOrEqual(list.bottom + 1);
-      });
-    }
+    const upwards = [...rows()].reverse().map(String);
+    for (const testId of [...upwards, upwards[0]]) await arrowUpTo(testId);
+    // A search that matches nothing takes the list away; the next one starts at its top.
+    await userEvent.type(search(), 'z');
+    await waitFor(() => expect(page.queryAllByRole('listbox')).toHaveLength(0));
+    await userEvent.clear(search());
+    await waitFor(() => expect(rows()).toHaveLength(25));
+    await arrowUpTo('picker-item-row-24');
   },
 };
 

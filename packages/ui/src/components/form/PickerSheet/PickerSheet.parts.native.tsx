@@ -178,7 +178,7 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
   const { state, listId, rowId, createLabel, createMeta, emptyText, dataTestId } = props;
   const { view, activeIndex, cursorShown, choose } = state;
   const theme = useUiTheme();
-  const { listProps, contentRef, activeRowRef } = useCursorScroll(activeIndex);
+  const { listRef, contentRef, activeRowRef } = useCursorScroll(activeIndex);
   if (view.rowCount === 0) {
     const text = emptyText?.(view.query);
     return text ? <EmptyText text={text} dataTestId={dataTestId} /> : null;
@@ -194,13 +194,13 @@ export function PickerSheetList(props: ListProps): React.JSX.Element | null {
   });
   return (
     <ScrollView
+      ref={listRef}
       id={listId}
       {...webRole('listbox')}
       // The first tap picks: without this it only puts the keyboard away.
       keyboardShouldPersistTaps="handled"
       testID={`${dataTestId}-list`}
       style={listStyle(theme)}
-      {...listProps}
     >
       <View ref={contentRef} style={listContentStyle(theme)}>
         {view.items.map((item, index) => (

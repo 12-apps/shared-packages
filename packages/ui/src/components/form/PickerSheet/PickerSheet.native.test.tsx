@@ -33,8 +33,9 @@ vi.mock('react-native', async (importOriginal) => {
     View: record(actual.View, 'View'),
     ScrollView: React.forwardRef<unknown, Props>(function RecordedScroll(props, ref) {
       recorded.push({ ...props, kind: 'ScrollView' });
-      React.useImperativeHandle(ref, () => ({ scrollTo }));
-      return React.createElement(actual.ScrollView, props);
+      const inner = React.useRef<unknown>(null);
+      React.useImperativeHandle(ref, () => ({ scrollTo, getNativeScrollRef: () => inner.current }));
+      return React.createElement(actual.ScrollView as React.ElementType, { ...props, ref: inner });
     }),
   };
 });
@@ -236,32 +237,51 @@ describe('PickerSheet on React Native: the search', () => {
     expect(onPick).toHaveBeenCalledExactlyOnceWith('drinks');
   });
 
+  /** What the list shows of its rows: resized by a test, before any layout event says so. */
+  let listHeight = 100;
+  const list = (): HTMLElement => screen.getByTestId('p-list');
+  const heightOf = (row: string | null): number => (row === 'p-item-tall' ? 98 : 48);
+  const topOf = (row: string | null): number => {
+    const drawn = rows();
+    return drawn.slice(0, Math.max(0, drawn.indexOf(row))).reduce((sum, above) => sum + heightOf(above) + 2, 0);
+  };
+  const report = (testID: string, layout: object): void =>
+    (last('testID', testID).onLayout as ((e: unknown) => void) | undefined)?.({ nativeEvent: { layout } });
   /**
-   * Rows 48 high (98 for the one named `tall`), 2 apart, placed by their order NOW, in a list 100 high.
-   * As in a browser, a row that only moves reports no new layout.
+   * Rows 48 high (98 for the one named `tall`), 2 apart, placed by their order NOW, in a list 100 high
+   * that holds its own scroll. Each row and the list report their first layout; as in a browser, a row
+   * that only moves reports none.
    */
   const layRows = (): void => {
     vi.useFakeTimers();
-    const heightOf = (row: string | null): number => (row === 'p-item-tall' ? 98 : 48);
-    const topOf = (row: string | null): number => {
-      const drawn = rows();
-      return drawn.slice(0, Math.max(0, drawn.indexOf(row))).reduce((sum, above) => sum + heightOf(above) + 2, 0);
-    };
+    listHeight = 100;
     vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function top(this: HTMLElement) {
       return topOf(this.getAttribute('data-testid'));
     });
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function height(this: HTMLElement) {
       return heightOf(this.getAttribute('data-testid'));
     });
-    const layout = { x: 0, y: 0, width: 300, height: 100 };
-    (last('testID', 'p-list').onLayout as (e: unknown) => void)({ nativeEvent: { layout } });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rect(this: HTMLElement) {
+      const id = this.getAttribute('data-testid');
+      // The list starts 500 down the window; whatever is inside it moves with its scroll.
+      return id === 'p-list'
+        ? new DOMRect(0, 500, 300, listHeight)
+        : new DOMRect(0, 500 - list().scrollTop + topOf(id), 300, heightOf(id));
+    });
+    scrollTo.mockImplementation(({ y }: { y: number }) => scrolled(y));
+    rows().forEach((row) => report(String(row), { x: 0, y: topOf(row), width: 300, height: heightOf(row) }));
+    report('p-list', { x: 0, y: 0, width: 300, height: listHeight });
   };
   const arrow = (key: 'ArrowUp' | 'ArrowDown'): void => {
     fireEvent.keyDown(field(), { key });
     act(() => void vi.runAllTimers());
   };
-  const scrolled = (y: number): void =>
-    (last('testID', 'p-list').onScroll as (e: unknown) => void)({ nativeEvent: { contentOffset: { y } } });
+  const scrolled = (y: number): void => {
+    list().scrollTop = y;
+    const { onScroll } = last('testID', 'p-list');
+    (onScroll as ((e: unknown) => void) | undefined)?.({ nativeEvent: { contentOffset: { y } } });
+  };
+  const six = ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => ({ id, label: `Categoria ${id}` }));
 
   it('scrolls the list no more than the cursor needs', () => {
     show();
@@ -270,7 +290,6 @@ describe('PickerSheet on React Native: the search', () => {
     expect(scrollTo).not.toHaveBeenCalled();
     arrow('ArrowUp');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 98, animated: false });
-    scrolled(98);
     arrow('ArrowDown');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 0, animated: false });
   });
@@ -285,19 +304,61 @@ describe('PickerSheet on React Native: the search', () => {
     arrow('ArrowUp');
     expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-e').id);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
-    scrolled(148);
     arrow('ArrowUp');
     expect(scrollTo).toHaveBeenCalledTimes(1);
     arrow('ArrowUp');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 100, animated: false });
-    scrolled(100);
     arrow('ArrowUp');
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 50, animated: false });
-    scrolled(50);
     arrow('ArrowUp');
     arrow('ArrowUp');
     expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-e').id);
     expect(scrollTo).toHaveBeenLastCalledWith({ y: 148, animated: false });
+  });
+
+  it('finds the cursor in the new list after a search that matched nothing', () => {
+    show({ items: six });
+    layRows();
+    arrow('ArrowUp');
+    search('zzz');
+    expect(screen.queryAllByTestId('p-list')).toHaveLength(0);
+    search('');
+    report('p-list', { x: 0, y: 0, width: 300, height: listHeight });
+    expect(list().scrollTop).toBe(0);
+    arrow('ArrowUp');
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 198, animated: false });
+  });
+
+  it('leaves a list alone that fewer items have already pulled back to the cursor', () => {
+    const { rerender } = show({ items: six });
+    layRows();
+    arrow('ArrowDown');
+    scrolled(198);
+    rerender(element({ items: six.slice(0, 3) }));
+    // 148 of rows in a list of 100: the platform stops at 48, and has not said so yet.
+    list().scrollTop = 48;
+    arrow('ArrowDown');
+    expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-b').id);
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('measures a list that has just given way to the keyboard', () => {
+    show({ items: six });
+    layRows();
+    arrow('ArrowDown');
+    listHeight = 60;
+    arrow('ArrowDown');
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({ y: 38, animated: false });
+  });
+
+  it('drops the scroll of a row the cursor has left before it was measured', () => {
+    show({ items: six });
+    layRows();
+    fireEvent.keyDown(field(), { key: 'ArrowUp' });
+    arrow('ArrowDown');
+    expect(field()).toHaveAttribute('aria-activedescendant', screen.getByTestId('p-item-a').id);
+    expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('shows its focus with the accent, and no ring of the browser', () => {
