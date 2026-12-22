@@ -3,11 +3,15 @@
   "version": "1.0.0",
   "type": "module",
   "sideEffects": false,
-  "description": "Video uploads for any host. Isomorphic core: the format allowlist read from the bytes (MP4, MOV including HEVC, WebM, Matroska), the limits every host must state (size, duration, output height, videos per scope), the object-key grammar with its tenant scope, the processing lifecycle, the refusal taxonomy with pt-BR and en-US packs, and the wire schemas. The server, its Hono mount, the conversion and the React half arrive as their own subpaths. Adoption contract in ADOPTING.md.",
+  "description": "Video uploads for any host. Isomorphic core: the format allowlist read from the bytes (MP4, MOV including HEVC, WebM, Matroska), the limits every host must state (size, duration, output height, videos per scope), the object-key grammar with its tenant scope, the processing lifecycle, the refusal taxonomy with pt-BR and en-US packs, and the wire schemas. Host-mounted backend surface (./server: createApiVideoUpload, the upload, source-URL and status routes, the conversion job body, the reclaim; ./hono; ./server/testing). The ffmpeg conversion and the React half arrive as their own subpaths. Adoption contract in ADOPTING.md.",
   "exports": {
     ".": "./src/index.ts",
+    "./hono": "./src/hono/index.ts",
     "./manifest": "./src/manifest/index.ts",
-    "./package.json": "./package.json"
+    "./manifest/server": "./src/manifest/server.ts",
+    "./package.json": "./package.json",
+    "./server": "./src/server/index.ts",
+    "./server/testing": "./src/server/testing/index.ts"
   },
   "scripts": {
     "clean": "rm -rf node_modules coverage",
@@ -18,23 +22,31 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@12-apps/shared-helpers": "workspace:*",
+    "@12-apps/storage": "workspace:*",
     "zod": "^4.3.5"
   },
   "peerDependencies": {
-    "@12-apps/wiring": ">=1.9.0"
+    "@12-apps/wiring": ">=1.9.0",
+    "hono": ">=4.0.0"
   },
   "peerDependenciesMeta": {
     "@12-apps/wiring": {
+      "optional": true
+    },
+    "hono": {
       "optional": true
     }
   },
   "devDependencies": {
     "@12-apps/eslint-config": "workspace:*",
+    "@12-apps/i18n": "workspace:*",
     "@12-apps/typescript-config": "workspace:*",
     "@12-apps/wiring": "workspace:*",
     "@types/node": "^22.15.3",
     "eslint": "^9.39.1",
     "eslint-plugin-test-flakiness": "^1.4.0",
+    "hono": "^4.6.0",
     "typescript": "^5.9.2",
     "vitest": "^3.2.4"
   },

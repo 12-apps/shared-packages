@@ -1206,6 +1206,9 @@ importers:
       '@12-apps/rbac':
         specifier: workspace:*
         version: link:../rbac
+      '@12-apps/shared-helpers':
+        specifier: workspace:*
+        version: link:../shared-helpers
       '@12-apps/ui':
         specifier: workspace:*
         version: link:../ui
@@ -2763,6 +2766,12 @@ importers:
 
   packages/video-upload:
     dependencies:
+      '@12-apps/shared-helpers':
+        specifier: workspace:*
+        version: link:../shared-helpers
+      '@12-apps/storage':
+        specifier: workspace:*
+        version: link:../storage
       zod:
         specifier: ^4.3.5
         version: 4.4.3
@@ -2770,6 +2779,9 @@ importers:
       '@12-apps/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@12-apps/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@12-apps/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -2785,6 +2797,9 @@ importers:
       eslint-plugin-test-flakiness:
         specifier: ^1.4.0
         version: 1.8.0(eslint@9.39.5(jiti@2.7.0))
+      hono:
+        specifier: 4.13.23
+        version: 4.13.23
       typescript:
         specifier: ^5.9.2
         version: 5.9.2

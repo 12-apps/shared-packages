@@ -38,7 +38,7 @@ one.
 | Import | Contents |
 | --- | --- |
 | `@12-apps/storage` | Isomorphic core: format allowlist, upload ceiling, object-key grammar, rendition set, refusal taxonomy, URL builders, wire schemas. |
-| `@12-apps/storage/server` | `createApiStorage(config)`, the driver port, the local-disk driver, the image-pipeline port with both implementations, the reclaim. |
+| `@12-apps/storage/server` | `createApiStorage(config)`, the driver port (with `download`, an object's bytes back to the server, which both shipped drivers implement: `DownloadableStorageDriver`), `readBodyCapped`, the local-disk driver, the image-pipeline port with both implementations, the reclaim. |
 | `@12-apps/storage/hono` | `storageRouter({ …config, resolveActor })` — a one-call mount. `hono` is an OPTIONAL peer. |
 | `@12-apps/storage/s3` | `createS3Driver(config)` for every S3-compatible vendor. `@aws-sdk/client-s3` is an OPTIONAL peer, resolved only here. |
 | `@12-apps/storage/react` | `createWebStorage({ apiBase })` — the bound picker, the preview, the upload hook, the browser-side re-encode. |

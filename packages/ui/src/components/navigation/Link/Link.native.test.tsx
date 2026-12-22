@@ -4,7 +4,7 @@ import { Linking } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Link, linkTextStyle } from './Link.native';
-import type { NavigationBinding } from './Link.types.native';
+import type { NavigationBinding, NavigationLocation } from './Link.types.native';
 import { NavigationProvider, useLocation, useParams } from './navigation-context';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -34,7 +34,7 @@ describe('Link (native)', () => {
     const { navigate, wrapper } = fakeRouter();
     const onClick = vi.fn();
     render(
-      <Link to="/loja/a/produtos" replace onClick={onClick}>
+      <Link to="/loja/a/produtos" replace state={{ from: 'x' }} onClick={onClick}>
         Produtos
       </Link>,
       { wrapper },
@@ -44,7 +44,7 @@ describe('Link (native)', () => {
     expect(link).toHaveAttribute('href', '/base/loja/a/produtos');
     fireEvent.click(link);
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('/loja/a/produtos', { replace: true, state: undefined });
+    expect(navigate).toHaveBeenCalledWith('/loja/a/produtos', { replace: true, state: { from: 'x' } });
   });
 
   it('as a button, is the house button announced as a link', () => {
@@ -153,5 +153,25 @@ describe('Link (native) external', () => {
     expect(openExternal).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('out-ok'));
     expect(openExternal).toHaveBeenCalledExactlyOnceWith('//cdn.example/file');
+  });
+});
+
+describe('useLocation().state (native)', () => {
+  const read = (location: NavigationLocation) => {
+    const binding: NavigationBinding = {
+      useNavigate: () => () => undefined,
+      useLocation: () => location,
+      useParams: () => ({}),
+    };
+    const wrapper = ({ children }: { children?: React.ReactNode }) => (
+      <NavigationProvider binding={binding}>{children}</NavigationProvider>
+    );
+    return renderHook(useLocation, { wrapper }).result.current.state;
+  };
+
+  it("returns the bound location's state, and undefined from a binding that keeps none", () => {
+    const location = { pathname: '/a', search: '', hash: '' };
+    expect(read({ ...location, state: { fromLink: true } })).toEqual({ fromLink: true });
+    expect(read(location)).toBeUndefined();
   });
 });
