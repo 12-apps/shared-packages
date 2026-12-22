@@ -129,6 +129,15 @@ describe('the open list (native): the page under it, in a browser', () => {
     expect(pageHeld()).toBe(false);
   });
 
+  it('is never scrolled to the field when the focus goes back to it', async () => {
+    await open();
+    await waitFor(() => expect(trigger()).not.toHaveFocus());
+    const focus = vi.spyOn(trigger(), 'focus');
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(trigger()).toHaveFocus());
+    expect(focus.mock.calls[0]).toEqual([{ preventScroll: true }]);
+  });
+
   it('is left alone by a closed field and by another popover', () => {
     render(
       <>

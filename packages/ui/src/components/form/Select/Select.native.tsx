@@ -184,12 +184,11 @@ function useOpenList({ disabled, inputRef, onOpen, onClose }: OpenListProps): {
   // Only once the list is gone: while it is mounted, react-native-web's focus trap takes
   // back any focus that leaves it. The option that held the focus went with the list, so
   // the trigger has it first, as in MUI's menu, and a callback may still send it on.
-  // The page stays where it is: a resize may have left the trigger outside the window.
   React.useEffect(() => {
     if (open || closing.current === null) return;
     const callbacks = closing.current;
     closing.current = null;
-    focusOn(triggerRef.current, { preventScroll: true });
+    focusOn(triggerRef.current);
     callbacks();
   }, [open, triggerRef]);
 

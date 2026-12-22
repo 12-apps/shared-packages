@@ -23,9 +23,9 @@ export function moveKeyboardFocus(target: object | null | undefined, options?: F
  * react-native-web has no `sendAccessibilityEvent` (its DOM focus is the
  * screen reader's), so the event is sent only where it exists.
  */
-export function focusOn(target: FocusTarget | null | undefined, options?: FocusOptions): void {
+export function focusOn(target: FocusTarget | null | undefined): void {
   if (!target) return;
-  moveKeyboardFocus(target, options);
+  moveKeyboardFocus(target);
   const send: unknown = AccessibilityInfo.sendAccessibilityEvent;
   if (typeof send === 'function') AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
 }
