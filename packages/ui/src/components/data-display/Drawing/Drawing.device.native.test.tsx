@@ -1,8 +1,21 @@
+import { render } from '@testing-library/react';
+import * as React from 'react';
 import { parse } from 'react-native-svg';
 import type { XmlAST } from 'react-native-svg';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { deviceSafe } from './Drawing.device';
+import { Drawing } from './Drawing.native';
+
+/** The library's own parser, with what would be drawn kept instead of drawn. */
+const drawn = vi.hoisted((): XmlAST[] => []);
+vi.mock('react-native-svg', async (original) => ({
+  ...(await original<typeof import('react-native-svg')>()),
+  SvgAst: ({ ast }: { ast: XmlAST }) => {
+    drawn.push(ast);
+    return null;
+  },
+}));
 
 /** The attributes of the root's first child, after `change` has had the document. */
 function firstChild(element: string, change: (root: XmlAST) => XmlAST): Record<string, unknown> {
@@ -25,15 +38,29 @@ describe('what reaches the device', () => {
     ['a path that is one number', '<path d="5"/>', { d: '' }],
     ['a polygon', '<polygon points="0,0 1,1 x"/>', { points: '0 0 1 1' }],
     ['a polyline of one number', '<polyline points="5"/>', { points: '' }],
-    ['lengths', '<rect x="1 2" y="ten" width="2rem" height="auto" rx="auto" stroke-width="inherit"/>', {}],
+    ['lengths', '<rect x="1 2" y="ten" width="2vw" height="auto" rx="auto" stroke-width="inherit"/>', {}],
     ['a gradient', '<linearGradient x1="a" y2="1vw" id="g"/>', { id: 'g' }],
     ['dashes', '<line stroke-dasharray="4 x"/>', {}],
     ['negative dashes', '<line stroke-dasharray="4 -1"/>', {}],
-    ['font values', '<g font-size="large" letter-spacing="1ex" font-weight="heavy" font-style="slanted"/>', {}],
+    ['font values', '<g font-size="huge" letter-spacing="1ex" font-weight="heavy" font-style="slanted"/>', {}],
     ['text keywords', '<text text-anchor="centre" text-decoration="wavy" alignment-baseline="auto"/>', {}],
     ['a text shift', '<text baseline-shift="up" vertical-align="middle" textLength="-1"/>', {}],
     ['a text path', '<textPath method="bend" spacing="wide" side="top" mid-line="soft" startOffset="x"/>', {}],
-    ['a marker', '<marker orient="45deg" refX="center"/>', {}],
+    ['a marker', '<marker orient="up" markerUnits="1" refX="center"/>', {}],
+    ['a turn that is no number', '<text rotate="x"/>', {}],
+    ['a ligature keyword', '<text font-variant-ligatures="some"/>', {}],
+    ['a length adjustment', '<text lengthAdjust="stretch"/>', {}],
+    ['an edge mode', '<feGaussianBlur edgeMode="mirror"/>', {}],
+    [
+      'lengths ending in a non-breaking space',
+      '<rect width="5px\u00a0" stroke-width="1px\u00a0" font-size="12px\u00a0"/>',
+      {},
+    ],
+    ['points outside what a float holds', '<polygon points="0 0 1 1 1e99 2"/>', { points: '0 0 1 1' }],
+    ['what assistive technology reads', '<g accessible="true" testID="1" accessibility-label="2"/>', {}],
+    ['event handlers', '<g onClick="go()" on-press="1" onLayout="1"/>', {}],
+    ['view props on an offset', '<feOffset border-color="red" hit-slop="1" in1="2"/>', {}],
+    ['view props on a nested svg', '<svg border-color="red" hit-slop="1" min-x="2"/>', {}],
     ['filters', '<filter filterUnits="box" primitiveUnits="1"/>', {}],
     ['a blend', '<feBlend mode="overlay"/>', {}],
     ['a colour matrix', '<feColorMatrix type="tint"/>', {}],
@@ -41,6 +68,34 @@ describe('what reaches the device', () => {
     ['attributes with no safe value', '<g pointer-events="visiblePainted" matrix="1 0 0 1 0 0"/>', {}],
   ])('drops or cuts %s', (_case, element, expected) => {
     expect(handed(element)).toStrictEqual(expected);
+  });
+
+  it('hands on as text the names the device casts to text', () => {
+    expect(handed('<feBlend in="1" in2="2" result="3" href="4" xlink:href="5"/>')).toStrictEqual({
+      in: '1',
+      in2: '2',
+      result: '3',
+      href: '4',
+      xlinkHref: '5',
+    });
+  });
+
+  it.each([
+    ['orient="auto-start-reverse"', { orient: 'auto' }],
+    ['orient="45deg"', { orient: '45' }],
+    ['orient="0.5turn"', { orient: '180' }],
+    ['orient="100grad"', { orient: '90' }],
+    ['width="2rem"', { width: '32px' }],
+    ['width="8Q"', { width: '2mm' }],
+    ['width="24PX"', { width: '24px' }],
+    ['x="1rem"', { x: '16px' }],
+    ['stroke-dasharray="1rem 2PX"', { strokeDasharray: '16px 2px' }],
+    ['font-size="x-large"', { fontSize: '24' }],
+    ['font-size="smaller"', { fontSize: '0.83em' }],
+    ['font-style="oblique 10deg"', { fontStyle: 'oblique' }],
+    ['text-decoration="underline overline"', { textDecoration: 'underline' }],
+  ])('rewrites %s to what the device draws', (attribute, expected) => {
+    expect(handed(`<marker ${attribute}/>`)).toStrictEqual(expected);
   });
 
   it('checks a style as it does the attributes', () => {
@@ -53,6 +108,8 @@ describe('what reaches the device', () => {
     '<textPath method="align" spacing="exact" side="right" mid-line="sharp" startOffset="50%"/>',
     '<marker orient="auto" markerWidth="3"/>',
     '<stop type="anything" mode="x"/>',
+    '<feOffset x="0" y="0" width="5" height="5" result="a" in="b" dx="1" dy="2" id="c"/>',
+    '<svg viewBox="0 0 1 1" width="5" height="5" fill="red" opacity="0.5" transform="scale(2)" id="n"/>',
   ])('leaves %s as written', (element) => {
     const written = firstChild(element, (root) => root);
     expect(handed(element)).toStrictEqual(written);
@@ -64,5 +121,14 @@ describe('what reaches the device', () => {
 
   it('keeps a number as a font name, which the library splits as text', () => {
     expect(handed('<text font-family="123"/>')).toStrictEqual({ fontFamily: '123' });
+  });
+});
+
+describe('Drawing (native) on its way to the device', () => {
+  it('hands react-native-svg the document already checked', () => {
+    const svg = '<svg viewBox="0 0 9 9"><path d="M0 0L1 1x"/><rect width="ten" height="5"/></svg>';
+    render(<Drawing svg={svg} width={32} height={32} />);
+    expect(drawn.at(-1)?.children).toMatchObject([{ props: { d: 'M0 0L1 1' } }, { props: { height: 5 } }]);
+    expect(drawn.at(-1)?.children[1]).not.toHaveProperty('props.width');
   });
 });

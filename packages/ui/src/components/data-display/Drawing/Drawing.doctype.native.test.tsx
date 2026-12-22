@@ -11,4 +11,14 @@ describe('Drawing (native) with entities its DOCTYPE declares', () => {
     render(<Drawing svg={svg} width={32} height={32} />);
     expect(screen.getByTestId('drawing').querySelector('rect')).toHaveAttribute('fill', '#0af');
   });
+
+  it.each([
+    ['in a style', `"font-family:'Arial';font-size:12;"`, '<text style="&e;" y="20">Oi</text>', 'Oi'],
+    ['in text', `'say "hi"'`, '<text y="20">&e;</text>', 'say "hi"'],
+    ['in an attribute', `"'Arial'"`, '<text font-family="&e;" y="20">Oi</text>', 'Oi'],
+  ])('draws an entity that holds a quote %s', (_case, value, body, drawn) => {
+    const svg = `<!DOCTYPE svg [<!ENTITY e ${value}>]><svg viewBox="0 0 50 50">${body}</svg>`;
+    render(<Drawing svg={svg} width={32} height={32} />);
+    expect(screen.getByTestId('drawing').querySelector('text')?.textContent).toBe(drawn);
+  });
 });

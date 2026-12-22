@@ -29,11 +29,22 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     expect(parsed.getElementsByTagName('rect')).toHaveLength(1);
   });
 
-  it('writes an entity in text, its quotes unable to end an attribute', () => {
-    const subset = `<!ENTITY who 'say "hi"'>`;
-    expect(bodyOf(declaring(subset, '<text aria-label="&who;">&who;</text>'))).toBe(
-      '<text aria-label="say &quot;hi&quot;">say &quot;hi&quot;</text>',
+  it('writes an entity with a quote as it is, in quotes it cannot end', () => {
+    const subset = `<!ENTITY who 'say "hi"'><!ENTITY it "it's">`;
+    expect(bodyOf(declaring(subset, `<text aria-label="&who;" data-a='&it;'>&who; &it;</text>`))).toBe(
+      `<text aria-label='say "hi"' data-a="it's">say "hi" it's</text>`,
     );
+  });
+
+  it('escapes the quote only where the attribute already holds both', () => {
+    const subset = `<!ENTITY d '"'><!ENTITY s "'">`;
+    const body = `<text a="&d;&s;" b='&s;&d;' style="font-family: &d;a&d;; x: &s;"/>`;
+    expect(bodyOf(declaring(subset, body))).toBe(`<text a="&quot;'" b='&apos;"' style="font-family: 'a'; x: '"/>`);
+  });
+
+  it('keeps the first declaration of a name', () => {
+    const subset = '<!ENTITY e "first"><!ENTITY e "second">';
+    expect(bodyOf(declaring(subset, '<text>&e;</text>'))).toBe('<text>first</text>');
   });
 
   it.each([

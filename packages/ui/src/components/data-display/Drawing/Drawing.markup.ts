@@ -14,8 +14,13 @@ const OWN_COLOR = /(?<![-\w])color\s*[=:]/;
 
 /** `<!ENTITY name "text">` with plain text: one that names another entity or holds markup is left out. */
 const ENTITY = /<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<]{0,1024})"|'([^'&<]{0,1024})')\s*>/g;
-/** A reference, or a part XML takes literally, matched whole so nothing inside it is replaced. */
-const REFERENCE = /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|&([A-Za-z_:][\w.:-]*);/g;
+const REFERENCE = /&([A-Za-z_:][\w.:-]*);/g;
+/**
+ * A part XML takes literally, matched whole so nothing inside it is replaced;
+ * a start tag, its quoted values whole; or a reference in text.
+ */
+const TOKEN =
+  /<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->|<[A-Za-z_:](?:[^<>"']|"[^"<]*"|'[^'<]*')*>|&([A-Za-z_:][\w.:-]*);/g;
 /** The most text the declared entities may add to one document. */
 const ENTITY_BUDGET = 1_000_000;
 const ATTRIBUTE = /([^\s"'=<>/]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
@@ -38,22 +43,42 @@ function declaredEntities(doctype: string): Map<string, string> {
   const declarations = doctype.replace(/<!--[\s\S]*?-->/g, '');
   const found = new Map<string, string>();
   for (const [, name = '', quoted, single] of declarations.matchAll(ENTITY)) {
-    const text = quoted ?? single ?? '';
-    // A quote written as a reference cannot end the attribute it lands in.
-    if (!found.has(name)) found.set(name, text.replaceAll('"', '&quot;').replaceAll("'", '&apos;'));
+    if (!found.has(name)) found.set(name, quoted ?? single ?? '');
   }
   return found;
+}
+
+/**
+ * An attribute that took entity text, in quotes that text cannot end: a device
+ * does not decode `&quot;`, so that stays the last resort.
+ */
+function quote(name: string, value: string, own: string): string {
+  const other = own === '"' ? "'" : '"';
+  if (!value.includes(own)) return `${name}=${own}${value}${own}`;
+  if (!value.includes(other)) return `${name}=${other}${value}${other}`;
+  // CSS takes either quote around a string.
+  const escaped = name === 'style' ? other : own === '"' ? '&quot;' : '&apos;';
+  return `${name}=${own}${value.replaceAll(own, escaped)}${own}`;
 }
 
 /** Each reference to a declared entity replaced by its text, once: what it puts in is not read again. */
 function expand(text: string, entities: Map<string, string>): string {
   if (entities.size === 0) return text;
   let budget = ENTITY_BUDGET;
-  return text.replace(REFERENCE, (match, name: string | undefined) => {
-    const value = name === undefined ? undefined : entities.get(name);
+  const written = (match: string, name: string): string => {
+    const value = entities.get(name);
     if (value === undefined || value.length > budget) return match;
     budget -= value.length;
     return value;
+  };
+  return text.replace(TOKEN, (match, name: string | undefined) => {
+    if (name !== undefined) return written(match, name);
+    if (match.startsWith('<!')) return match;
+    return match.replace(ATTRIBUTE, (attribute, key: string, double?: string, single?: string) => {
+      const raw = double ?? single ?? '';
+      const value = raw.replace(REFERENCE, written);
+      return value === raw ? attribute : quote(key, value, double === undefined ? "'" : '"');
+    });
   });
 }
 

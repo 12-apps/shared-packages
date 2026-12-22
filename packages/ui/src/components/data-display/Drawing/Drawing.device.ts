@@ -14,18 +14,72 @@ type Value = XmlAST['props'][string] | number | boolean;
 type Rule = (value: Value, tag: string) => Value;
 
 const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
+/** The white space Java's `trim()` strips. `\s` also takes a non-breaking space, which throws there. */
+const SPACE = String.raw`[\t\n\f\r ]`;
 /** What `SVGLength` reads. */
-const LENGTH = new RegExp(String.raw`^\s*(?:normal|${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in)?)?\s*$`);
+const LENGTH = new RegExp(String.raw`^${SPACE}*(?:normal|${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in)?)?${SPACE}*$`);
 /** What `PropHelper.fromRelative` reads: the same, without `ex`. */
-const RELATIVE = new RegExp(String.raw`^\s*(?:normal|${NUMBER}(?:%|px|em|pt|pc|mm|cm|in)?)?\s*$`);
-const PLAIN_NUMBER = new RegExp(String.raw`^\s*${NUMBER}\s*$`);
+const RELATIVE = new RegExp(String.raw`^${SPACE}*(?:normal|${NUMBER}(?:%|px|em|pt|pc|mm|cm|in)?)?${SPACE}*$`);
+const PLAIN_NUMBER = new RegExp(String.raw`^${SPACE}*${NUMBER}${SPACE}*$`);
+/** A number and a unit CSS reads in any case, `rem` and `Q` included. */
+const UNIT = new RegExp(String.raw`(${NUMBER})(rem|px|em|ex|pt|pc|mm|cm|in|q)(?![A-Za-z])`, 'gi');
+const ANGLE = new RegExp(String.raw`^${SPACE}*(${NUMBER})(deg|grad|rad|turn)${SPACE}*$`, 'i');
+const DEGREES = new Map([
+  ['deg', 1],
+  ['grad', 0.9],
+  ['rad', 180 / Math.PI],
+  ['turn', 360],
+]);
+/** CSS's size keywords, as the lengths a browser gives them. */
+const FONT_SIZES = new Map([
+  ['xx-small', '9'],
+  ['x-small', '10'],
+  ['small', '13'],
+  ['medium', '16'],
+  ['large', '18'],
+  ['x-large', '24'],
+  ['xx-large', '32'],
+  ['xxx-large', '48'],
+  ['smaller', '0.83em'],
+  ['larger', '1.2em'],
+]);
 const TEXT_TAGS = new Set(['text', 'tspan', 'textPath']);
 /** A line break or a tab written as a reference, which the device does not decode. */
 const SPACE_REFERENCE = /&#(?:x0*[9ad]|0*(?:9|10|13));/gi;
+/**
+ * What these two may carry: `react-native-svg` hands every other attribute of
+ * them to the native view as written, and a view prop of the wrong type throws.
+ */
+const ONLY: Record<string, Set<string>> = {
+  svg: new Set(
+    (
+      'viewBox preserveAspectRatio width height style transform id opacity color backgroundColor display focusable ' +
+      'fill fillOpacity fillRule stroke strokeWidth strokeOpacity strokeDasharray strokeDashoffset strokeLinecap ' +
+      'strokeLinejoin strokeMiterlimit font fontSize fontFamily fontWeight fontStyle fontStretch fontVariant ' +
+      'fontVariantLigatures fontFeatureSettings fontVariationSettings letterSpacing wordSpacing kerning ' +
+      'textAnchor textDecoration'
+    ).split(' '),
+  ),
+  feOffset: new Set(['x', 'y', 'width', 'height', 'result', 'in', 'dx', 'dy', 'id']),
+};
+
+/** `10PX` as `10px`, `1rem` as 16px and `4q` as `1mm`: the device reads none of them as written. */
+const units = (value: string): string =>
+  value.replace(UNIT, (_, size: string, unit: string) => {
+    const name = unit.toLowerCase();
+    if (name === 'rem') return `${Number(size) * 16}px`;
+    return name === 'q' ? `${Number(size) / 4}mm` : `${size}${name}`;
+  });
+
+/** The items of a list, split as `react-native-svg` splits it. */
+const listed = (value: string): string[] => value.replaceAll(',', ' ').trim().split(/\s+/);
 
 const keepIf = (pattern: RegExp): Rule => {
-  return (value) =>
-    typeof value === 'number' || (typeof value === 'string' && pattern.test(value)) ? value : undefined;
+  return (value) => {
+    if (typeof value !== 'string') return typeof value === 'number' ? value : undefined;
+    const written = units(value);
+    return pattern.test(written) ? written : undefined;
+  };
 };
 
 const oneOf = (...names: string[]): Rule => {
@@ -42,8 +96,8 @@ const relative = keepIf(RELATIVE);
 /** A length, where a `<text>` takes one per glyph. */
 const perGlyph: Rule = (value, tag) => {
   if (!TEXT_TAGS.has(tag) || typeof value !== 'string') return length(value, tag);
-  const items = value.replaceAll(',', ' ').trim().split(/\s+/);
-  return items.every((item) => LENGTH.test(item)) ? value : undefined;
+  const written = units(value);
+  return listed(written).every((item) => LENGTH.test(item)) ? written : undefined;
 };
 
 /** `width` and `height`: a nested `<svg>` reads them without `ex`. */
@@ -51,11 +105,24 @@ const size: Rule = (value, tag) => (tag === 'svg' ? relative : length)(value, ta
 
 const dashes: Rule = (value) => {
   if (typeof value !== 'string' || value === 'none') return value;
-  const items = value.replaceAll(',', ' ').trim().split(/\s+/);
-  return items.every((item) => LENGTH.test(item) && !item.startsWith('-')) ? value : undefined;
+  const written = units(value);
+  return listed(written).every((item) => LENGTH.test(item) && !item.startsWith('-')) ? written : undefined;
 };
 
 const text: Rule = (value) => String(value);
+const textOnly: Rule = (value) => (typeof value === 'string' ? value : undefined);
+
+/** One line, the first named: the device draws no two at once. */
+const decoration: Rule = (value) =>
+  listed(String(value)).find((name) => ['none', 'underline', 'overline', 'line-through', 'blink'].includes(name));
+
+/** An angle as degrees. The device has no `auto-start-reverse`, so it takes `auto`. */
+const orientation: Rule = (value) => {
+  if (value === 'auto' || value === 'auto-start-reverse') return 'auto';
+  const [, size, unit = ''] = ANGLE.exec(String(value)) ?? [];
+  if (size !== undefined) return String(Number(size) * (DEGREES.get(unit.toLowerCase()) ?? 1));
+  return PLAIN_NUMBER.test(String(value)) ? value : undefined;
+};
 const dropped: Rule = () => undefined;
 
 const RULES: Record<string, Rule> = {
@@ -85,7 +152,7 @@ const RULES: Record<string, Rule> = {
   markerHeight: length,
   strokeWidth: length,
   strokeDasharray: dashes,
-  fontSize: relative,
+  fontSize: (value, tag) => relative(FONT_SIZES.get(String(value).trim()) ?? value, tag),
   letterSpacing: relative,
   wordSpacing: relative,
   kerning: relative,
@@ -103,13 +170,15 @@ const RULES: Record<string, Rule> = {
     PLAIN_NUMBER.test(String(value))
       ? value
       : undefined,
-  fontStyle: oneOf('normal', 'italic', 'oblique'),
+  // The device leans an `oblique` by its own angle.
+  fontStyle: (value, tag) =>
+    oneOf('normal', 'italic', 'oblique')(String(value).startsWith('oblique ') ? 'oblique' : value, tag),
   fontVariantLigatures: oneOf('normal', 'none'),
   fontFamily: text,
   fontFeatureSettings: text,
   fontVariationSettings: text,
   textAnchor: oneOf('start', 'middle', 'end'),
-  textDecoration: oneOf('none', 'underline', 'overline', 'line-through', 'blink'),
+  textDecoration: decoration,
   alignmentBaseline: oneOf(
     'baseline',
     'text-bottom',
@@ -133,10 +202,16 @@ const RULES: Record<string, Rule> = {
   side: only('textPath', oneOf('left', 'right')),
   midLine: only('textPath', oneOf('sharp', 'smooth')),
   lengthAdjust: oneOf('spacing', 'spacingAndGlyphs'),
-  orient: (value) => {
-    if (value === 'auto' || value === 'auto-start-reverse') return 'auto';
-    return PLAIN_NUMBER.test(String(value)) ? value : undefined;
-  },
+  orient: orientation,
+  markerUnits: oneOf('strokeWidth', 'userSpaceOnUse'),
+  // Names the device takes as text, which `parse` reads as numbers when they look like one.
+  result: text,
+  in: text,
+  in2: text,
+  href: text,
+  xlinkHref: text,
+  id: textOnly,
+  display: only('svg', oneOf('none')),
   mode: only('feBlend', oneOf('normal', 'multiply', 'screen', 'darken', 'lighten')),
   type: only('feColorMatrix', oneOf('matrix', 'saturate', 'hueRotate', 'luminanceToAlpha')),
   operator: only('feComposite', oneOf('over', 'in', 'out', 'atop', 'xor', 'arithmetic')),
@@ -144,6 +219,9 @@ const RULES: Record<string, Rule> = {
   filterUnits: oneOf('objectBoundingBox', 'userSpaceOnUse'),
   primitiveUnits: oneOf('objectBoundingBox', 'userSpaceOnUse'),
   // Not SVG attributes, or ones the device crashes on whatever they hold.
+  accessible: dropped,
+  accessibilityLabel: dropped,
+  testID: dropped,
   verticalAlign: dropped,
   pointerEvents: dropped,
   matrix: dropped,
@@ -152,8 +230,14 @@ const RULES: Record<string, Rule> = {
 /** Applies the rules to one set of attributes, or to a `style`'s declarations. */
 function check(attributes: Record<string, unknown>, tag: string): void {
   for (const [name, value] of Object.entries(attributes)) {
-    if (name === 'style' && typeof value === 'object' && value !== null) {
-      check(value as Record<string, unknown>, tag);
+    // `on…` is a script to a browser's image and a handler to the device.
+    if (name.startsWith('on') || (Object.hasOwn(ONLY, tag) && !ONLY[tag]?.has(name))) {
+      delete attributes[name];
+      continue;
+    }
+    if (name === 'style') {
+      if (typeof value === 'object' && value !== null) check(value as Record<string, unknown>, tag);
+      else delete attributes[name];
       continue;
     }
     if (!Object.hasOwn(RULES, name)) continue;
