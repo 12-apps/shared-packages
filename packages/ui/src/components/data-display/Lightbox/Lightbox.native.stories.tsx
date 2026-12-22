@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Lightbox } from './Lightbox.native';
@@ -24,7 +24,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const styles = StyleSheet.create({
-  page: { padding: 16, minHeight: 844, alignItems: 'flex-start' },
+  page: { padding: 16, alignItems: 'flex-start' },
 });
 
 // `charset=utf-8`, not `utf8`: react-native-web encodes a `;utf8,` address a second time and draws nothing.
@@ -58,12 +58,13 @@ const EVERYTHING: LightboxItem[] = [
  */
 function Page({ onClose, ...props }: Omit<LightboxProps, 'copy' | 'isOpen'>): React.JSX.Element {
   const theme = useUiTheme();
+  const { height } = useWindowDimensions();
   const [isOpen, setOpen] = React.useState(true);
   const [ready, setReady] = React.useState(false);
   React.useEffect(() => setReady(true), []);
   const state: object = { dataSet: { ready } };
   return (
-    <View testID="page" {...state} style={[styles.page, { backgroundColor: theme.palette.background.default }]}>
+    <View testID="page" {...state} style={[styles.page, { minHeight: height, backgroundColor: theme.palette.background.default }]}>
       <Button onPress={() => setOpen(true)}>Ver fotos</Button>
       <Lightbox
         {...props}
@@ -116,11 +117,10 @@ const staysInside = async (): Promise<void> => {
 
 const onClose = fn();
 
-/** The product gallery: swiped, zoomed, panned, closed and opened again. It ends on the longest caption. */
+/** The product gallery, on its longest caption. */
 export const ProductGallery: Story = {
   render: () => <Page items={DISHES} onClose={onClose} />,
   play: async () => {
-    onClose.mockClear();
     await opened();
     await photoCame('Moqueca na panela de barro');
     // It covers the screen, and the browser leaves both drags to it.
@@ -133,7 +133,17 @@ export const ProductGallery: Story = {
     const caption = boxOf('lightbox-caption');
     await expect(caption.left).toBeGreaterThanOrEqual(0);
     await expect(caption.right).toBeLessThanOrEqual(window.innerWidth);
+    await staysInside();
+  },
+};
 
+/** The product gallery: swiped, zoomed, panned, closed and opened again. */
+export const Gestures: Story = {
+  render: () => <Page items={DISHES} onClose={onClose} />,
+  play: async () => {
+    onClose.mockClear();
+    await opened();
+    await photoCame('Moqueca na panela de barro');
     drag(body.getByTestId('lightbox-image'), -120, 5);
     await photoCame('Salada da horta');
     await expect(body.getByTestId('lightbox-counter')).toHaveTextContent('2 / 3');
