@@ -8,7 +8,7 @@ import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
-import { splitStylePadding, yieldingContent, yieldToStylePadding } from './box-padding.native';
+import { drawnPadding, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
@@ -274,7 +274,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   // The content box, as the web's grid and container queries measure it (round 1 B1, B3).
   // A scroller's content holds the `style`'s padding and the props' together.
   const { around, padding } = splitStylePadding(style);
-  const insets = layout.scroll ? [yieldToStylePadding(base, padding), padding, around] : [base, style];
+  const insets = layout.scroll ? drawnPadding(base, padding, around) : [base, style];
   const width = contentWidth(measured.width, StyleSheet.flatten(insets) as HorizontalInsets);
   const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
@@ -323,7 +323,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { around, padding, atBorder } = splitStylePadding(style);
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, yieldingContent(content, padding), padding]}
+      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, ...yieldingContent(content, padding), padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>

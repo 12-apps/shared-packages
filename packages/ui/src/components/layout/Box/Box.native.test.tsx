@@ -549,10 +549,25 @@ describe('Box (native), scroll', () => {
     expect(box).toHaveStyle({ paddingTop: '10%', marginTop: '2px', backgroundColor: 'rgb(1, 2, 3)' });
   });
 
-  it('counts a numeric string as a string, which the p prop gives way to', () => {
-    // The types refuse a numeric string; the cast passes one in on purpose, as an untyped caller would.
-    const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' as `${number}%` }} dataTestId="s" />);
-    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '0px', paddingRight: '8px' });
+  // A browser discards a padding that is no CSS length ('auto', or a bare '16', which only a device reads, as 16),
+  // so such a value takes nothing from `p`: it stays on the box, as on main. The types refuse the last three.
+  it.each([
+    ['auto', '8px 8px 8px 8px'],
+    ['16', '8px 8px 8px 8px'],
+    ['0', '0px 0px 0px 0px'],
+    ['10%', '0px 0px 0px 0px'],
+    ['2em', '0px 0px 0px 0px'],
+    ['4px 8px', '0px 0px 0px 0px'],
+    ['calc(4px + 1%)', '0px 0px 0px 0px'],
+  ])('takes p away under a padding of \'%s\' only where a browser draws it', (value, sides) => {
+    const style = { padding: value as `${number}%` };
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides);
+  });
+
+  it('keeps p under a padding of \'auto\' beside pl and pr, and under \'auto\' on one side of numbers', () => {
+    expect(contentSides(<Box scroll pl={1} pr={2} style={{ padding: 'auto' }} dataTestId="s" />)).toBe('0px 16px 0px 8px');
+    cleanup();
+    expect(contentSides(<Box scroll p={1} style={{ paddingTop: 2, paddingLeft: 'auto' }} dataTestId="s" />)).toBe('2px 8px 8px 8px');
   });
 
   // The style's padding is on the box and p on the content, so p gives way there by a 0 on each of the style's sides.
@@ -568,6 +583,21 @@ describe('Box (native), scroll', () => {
     const { box, scroller } = draw(<Box scroll radius={24} style={{ padding: '10%' }} dataTestId="s" />);
     expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
     expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  // A class painted first would lose to a later one, whichever is the longhand: so both stay inline, `gap` first.
+  // jsdom expands no `gap`, so the computed pair cannot show which wins; the inline order does.
+  it.each([
+    ['columnGap', 1.25, { columnGap: 5 }, {}, '10px', 'column-gap 40px'],
+    ['rowGap', 1.5, { rowGap: 6 }, {}, '12px', 'row-gap 48px'],
+    ['columnGap in a grid', 1.75, { columnGap: 7 }, { columns: 3 }, '14px', 'column-gap 56px'],
+    ['rowGap in a grid', 2.25, { rowGap: 9 }, { columns: 3 }, '18px', 'row-gap 72px'],
+  ])('lets %s win over gap on a scroller', (_name, gap, longhand, grid, all, one) => {
+    render(<Box scroll {...longhand} {...grid} dataTestId="first" />);
+    const { scroller } = draw(<Box scroll gap={gap} {...longhand} {...grid} dataTestId="s" />);
+    const inline = (scroller.firstElementChild as HTMLElement).style.cssText;
+    const written = [...inline.matchAll(/(?<![a-z])(gap|row-gap|column-gap): ([^;]+)/gu)].map(([, name, value]) => `${name} ${value}`);
+    expect([written[0], written.filter((entry) => entry === one)]).toEqual([`gap ${all}`, [one]]);
   });
 
   it('keeps the heading role of its component on the box', () => {

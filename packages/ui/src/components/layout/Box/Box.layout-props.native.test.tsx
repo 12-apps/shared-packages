@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Pressable } from 'react-native';
+import { I18nManager, Platform, Pressable } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
@@ -177,7 +177,91 @@ describe('Box (native): grid and container', () => {
     await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
   });
 
-  it.each(['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd', 'paddingInlineStart', 'paddingInlineEnd'])('takes %s off the content width', (key) => {
+  /** The grid's cells are those of a still box whose left padding is `taken`: what the content draws across. */
+  const sizedInside = async (element: React.ReactElement, taken: number) => {
+    render(
+      <>
+        {element}
+        <Box columns={2} gap={2} style={{ paddingLeft: taken }} dataTestId="still">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
+      </>,
+    );
+    layOut(screen.getByTestId('under'), 200);
+    layOut(screen.getByTestId('still'), 200);
+    await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
+    await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
+  };
+  const under = (props: Partial<React.ComponentProps<typeof Box>>) => (
+    <Box columns={2} gap={2} {...props} dataTestId="under">{['a', 'b'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
+  );
+
+  // Without the right-to-left swap, the style's start and end take the side of `pl` or `pr` they land on.
+  it.each([
+    ['both inline keys', { paddingInlineStart: 40, paddingInlineEnd: 24 }, 64, 64],
+    ['start and end', { paddingStart: 23, paddingEnd: 41 }, 64, 64],
+    ['a start alone, beside the other p side', { paddingStart: 41 }, 57, 49],
+    ['an inline end alone', { paddingInlineEnd: 41 }, 49, 57],
+    ['a right and a start', { paddingLeft: null as unknown as number, paddingRight: 41, paddingStart: 57 }, 98, 49],
+    ['a percentage beside an inline end', { paddingTop: '10%', paddingInlineEnd: 41 }, 49, 57],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style'], number, number]>)('sizes a scrolling grid\'s cells beside pl and pr as its content is padded: %s', async (_name, style, ltr, rtl) => {
+    const manager = I18nManager as { isRTL?: boolean };
+    const before = manager.isRTL;
+    try {
+      for (const [isRTL, taken] of [[false, ltr], [true, rtl]] as const) {
+        manager.isRTL = isRTL;
+        await sizedInside(under({ scroll: true, pl: 1, pr: 2, style }), taken);
+        cleanup();
+      }
+    } finally {
+      manager.isRTL = before;
+    }
+  });
+
+  it.each([
+    // With the swap, left and right name the start and end too, so `pl` and `pr` turn with the text.
+    ['a start alone, with the swap', true, 'ios', { paddingStart: 41 }, 57, 57],
+    ['a left and an end, with the swap', true, 'ios', { paddingLeft: 41, paddingEnd: 5 }, 46, 46],
+    // A percentage is skipped, and the content's 0 under it still takes the side from `pl` or `pr`.
+    ['a percentage start', false, 'web', { paddingStart: '10%' }, 16, 8],
+    ['a left and a start on one side, on the web', false, 'web', { paddingLeft: 40, paddingStart: 24 }, 56, 64],
+    ['a left and a start on one side, on a device without the swap', false, 'ios', { paddingLeft: 40, paddingStart: 24 }, 40, 64],
+  ] satisfies Array<[string, boolean, string, React.ComponentProps<typeof Box>['style'], number, number]>)('sizes a scrolling grid\'s cells beside pl and pr: %s', async (_name, swap, os, style, ltr, rtl) => {
+    const manager = I18nManager as { isRTL?: boolean; doLeftAndRightSwapInRTL?: boolean };
+    const platform = Platform as { OS: string };
+    const before = { isRTL: manager.isRTL, swap: manager.doLeftAndRightSwapInRTL, os: platform.OS };
+    platform.OS = os;
+    manager.doLeftAndRightSwapInRTL = swap;
+    try {
+      for (const [isRTL, taken] of [[false, ltr], [true, rtl]] as const) {
+        manager.isRTL = isRTL;
+        await sizedInside(under({ scroll: true, pl: 1, pr: 2, style }), taken);
+        cleanup();
+      }
+    } finally {
+      platform.OS = before.os;
+      manager.isRTL = before.isRTL;
+      manager.doLeftAndRightSwapInRTL = before.swap;
+    }
+  });
+
+  // The style's inline key and its padding: react-native-web draws whichever was written last, a device the inline key.
+  it.each([
+    ['a box that does not scroll', 'web', { style: { paddingInlineStart: 0, padding: 40 } }, 80],
+    ['a scroller, on the web', 'web', { scroll: true, style: { paddingInlineStart: 0, padding: 40 } }, 80],
+    ['a scroller whose inline key is last, on the web', 'web', { scroll: true, style: { padding: 0, paddingInlineStart: 40 } }, 40],
+    ['a scroller, on a device', 'ios', { scroll: true, style: { paddingInlineStart: 0, padding: 40 } }, 40],
+    ['a scroller with paddingInline, on a device', 'ios', { scroll: true, style: { paddingInline: 8, padding: 40 } }, 16],
+  ] satisfies Array<[string, string, Partial<React.ComponentProps<typeof Box>>, number]>)('sizes the cells of an inline key beside padding in %s', async (_name, os, props, taken) => {
+    const platform = Platform as { OS: string };
+    const before = platform.OS;
+    platform.OS = os;
+    try {
+      await sizedInside(under(props), taken);
+    } finally {
+      platform.OS = before;
+    }
+  });
+
+  it.each(['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd'])('takes %s off the content width', (key) => {
     expect(contentWidth(200, { [key]: 10 })).toBe(190);
   });
 
