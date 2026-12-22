@@ -84,9 +84,12 @@ fails to draw, because only the New Architecture resolves a percentage
 
 Peer dependencies on native: `react-native` and `react-native-svg` (for
 `@12-apps/ui/icons`). Both are declared optional so a web consumer never
-installs them. `layout/Screen` additionally needs `react-native-safe-area-context`
-(5+), also optional for web-only consumers; it owns a provider if the navigator
-does not already supply one. See [Screen](./src/components/layout/Screen/Screen.md).
+installs them. `feedback/Dialog` (and `feedback/ConfirmAction`, built on it),
+`feedback/Toast`, `utility/FixedLayer` and `layout/Screen` additionally need
+`react-native-safe-area-context` (5+), also optional for web-only consumers.
+`Screen` owns a provider if the navigator does not already supply one; the others
+read the host's `SafeAreaProvider` and take 0 without one. See
+[Screen](./src/components/layout/Screen/Screen.md).
 `media/QrCamera` needs `expo-camera` (Expo SDK 57), optional too, and the host's
 camera permission (`NSCameraUsageDescription` on iOS through the `expo-camera`
 config plugin, `CAMERA` on Android). See [QrCamera](./src/components/media/QrCamera/QrCamera.md).
