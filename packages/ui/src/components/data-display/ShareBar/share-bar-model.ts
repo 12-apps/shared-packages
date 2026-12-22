@@ -3,7 +3,7 @@
  * browser: each part's share of the total, and WHOLE percents that add to
  * exactly 100 (largest remainder), so a list never reads 33% + 33% + 33%.
  */
-import type { ShareBarSegment } from './ShareBar.types';
+import type { ShareBarSegment } from './ShareBar.base';
 
 export interface ShareBarPart {
   key: string;
@@ -45,4 +45,10 @@ export function shareBarParts(segments: readonly ShareBarSegment[]): ShareBarPar
  */
 export function fitsInline(segmentPx: number, text: string, fontPx: number, paddingPx: number): boolean {
   return segmentPx >= text.length * fontPx * 0.7 + paddingPx * 2;
+}
+
+/** A part's width in a bar of `barPx`: its share of what the gaps between the drawn parts leave. */
+export function segmentWidth(barPx: number, parts: readonly ShareBarPart[], part: ShareBarPart, gapPx: number): number {
+  const drawn = parts.filter(({ share }) => share > 0).length;
+  return (barPx - Math.max(0, drawn - 1) * gapPx) * part.share;
 }
