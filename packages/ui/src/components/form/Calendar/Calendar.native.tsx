@@ -13,6 +13,7 @@ import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { focusOn } from '../../../platform/focus.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDown } from '../../../platform/web-keys';
@@ -191,6 +192,7 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
 });
 
 Calendar.displayName = 'Calendar';
+(Calendar as InlineLevel).inlineLevel = false;
 
 export default Calendar;
 

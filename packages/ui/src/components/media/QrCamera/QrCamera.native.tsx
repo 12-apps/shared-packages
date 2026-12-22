@@ -13,6 +13,7 @@ import {
 } from './QrCamera.base';
 import { AIM, aimSize, belowAimTop } from './QrCamera.metrics';
 import { useReportCamera } from './use-report-camera';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export type { CameraFault, QrCameraBaseProps, QrCameraPalette, ScanFormat } from './QrCamera.base';
 
@@ -317,6 +318,8 @@ export function QrCamera({
     </View>
   );
 }
+
+(QrCamera as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   pane: { flex: 1, position: 'relative', overflow: 'hidden', minHeight: 0 },

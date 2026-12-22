@@ -20,6 +20,7 @@ import { DEFAULT_QUICK_RANGES } from './DateRangePicker.quick';
 import type { DateRangePickerProps, DateRangePickerState } from './DateRangePicker.types.native';
 import { DateRangeFields } from './DateRangePickerFields.native';
 import { DateRangeQuickList } from './DateRangePickerQuickList.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { webData } from '../../../platform/web-data';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
@@ -233,5 +234,7 @@ export function DateRangePicker(props: DateRangePickerProps): React.JSX.Element 
   };
   return inPage ? <InPageLayout view={view} /> : <PopoverLayout view={view} />;
 }
+
+(DateRangePicker as InlineLevel).inlineLevel = ({ fieldsPlacement }) => fieldsPlacement !== 'beside';
 
 export default DateRangePicker;

@@ -28,6 +28,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * THE THREE SLOTS A DIALOG IS BUILT OUT OF, ON REACT NATIVE.
@@ -133,6 +134,7 @@ export function DialogHeader({
 }
 
 DialogHeader.displayName = 'DialogHeader';
+(DialogHeader as InlineLevel).inlineLevel = false;
 
 export function DialogContent({
   children,
@@ -174,6 +176,7 @@ export function DialogContent({
 }
 
 DialogContent.displayName = 'DialogContent';
+(DialogContent as InlineLevel).inlineLevel = false;
 
 const JUSTIFY: Record<DialogActionsAlignment, NonNullable<ViewStyle['justifyContent']>> = {
   left: 'flex-start',
@@ -211,6 +214,7 @@ export function DialogActions({
 }
 
 DialogActions.displayName = 'DialogActions';
+(DialogActions as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   header: {

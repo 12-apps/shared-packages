@@ -26,6 +26,7 @@ import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -278,3 +279,5 @@ const styles = StyleSheet.create({
   chrome: { pointerEvents: 'box-none' },
   ring: { borderWidth: 2, pointerEvents: 'none' },
 });
+
+(MapPreview as InlineLevel).inlineLevel = false;
