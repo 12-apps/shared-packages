@@ -49,6 +49,9 @@ async function expectNoClippedFigure(canvasElement: HTMLElement): Promise<void> 
 }
 
 export const FitsItsContainer: Story = {
+  // Reads the web table's own DOM (`td[data-tone]` and its overflow, a cell's hidden
+  // words): `HeatMap.native.test.tsx` holds the native grid to the same facts.
+  tags: ['native-skip'],
   name: '🧪 Twenty-four columns fit a narrow card with no sideways scroll and no clipped figure',
   render: (args) => (
     <Box sx={{ width: '37.5rem' }} data-testid="frame">
@@ -74,6 +77,9 @@ export const FitsItsContainer: Story = {
 };
 
 export const PhoneWidth: Story = {
+  // Reads the web table's own DOM (`td[data-tone]` and its overflow, a cell's hidden
+  // words): `HeatMap.native.test.tsx` holds the native grid to the same facts.
+  tags: ['native-skip'],
   name: '🧪 At a 320 phone, a week of hours with a 123% cell shows every figure whole',
   args: {
     rows: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map((label, index) => ({ key: `${index}`, label })),
@@ -101,6 +107,9 @@ export const PhoneWidth: Story = {
 };
 
 export const DenseStep: Story = {
+  // Reads the web table's own DOM (`td[data-tone]` and its overflow, a cell's hidden
+  // words): `HeatMap.native.test.tsx` holds the native grid to the same facts.
+  tags: ['native-skip'],
   name: '🧪 At 575px (a 1280 screen with the menu) 24 hours stay columns, drawn dense, with no clipped figure',
   args: {
     // "902" is the widest short figure; the full "902%" is the cell's accessible name.
@@ -128,6 +137,9 @@ export const DenseStep: Story = {
 };
 
 export const NoShortFigure: Story = {
+  // Reads the web table's own DOM (`td[data-tone]` and its overflow, a cell's hidden
+  // words): `HeatMap.native.test.tsx` holds the native grid to the same facts.
+  tags: ['native-skip'],
   name: '🧪 Without a shorter figure, 24 hours in 500px turn round rather than clip',
   render: (args) => (
     <Box sx={{ width: '31.25rem' }} data-testid="frame">

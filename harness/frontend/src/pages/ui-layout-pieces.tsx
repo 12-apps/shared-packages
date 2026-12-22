@@ -1,4 +1,6 @@
 import { Icon } from '@12-apps/ui/icons';
+import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
 import { List } from '@12-apps/ui/layout/List';
@@ -6,6 +8,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
+import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useMemo, useState } from 'react';
@@ -85,6 +88,35 @@ function Card({ title, testId }: { title: string; testId: string }) {
   );
 }
 
+/** A router that goes nowhere: the link here is measured, not followed. */
+const ROUTER: NavigationBinding = {
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
+};
+
+/** An action closing a sentence, a tile's number, and a text link a finger can press. */
+function SentencePieces() {
+  return (
+    <NavigationProvider binding={ROUTER}>
+      <List bullets gap={0.5} dataTestId="pieces-bullets">
+        <List.Item dataTestId="pieces-bullet-row">
+          <Text dataTestId="pieces-sentence">The printer is offline. </Text>
+          <Button variant="text" size="sm" underline inline dataTestId="pieces-inline">Reconnect it</Button>
+        </List.Item>
+        <List.Item>
+          <Text>Two screens wait for a name.</Text>
+        </List.Item>
+      </List>
+      <Text variant="figure" dataTestId="pieces-figure">12</Text>
+      <Stack direction="row" gap={3} dataTestId="pieces-links">
+        <Link to="/a" dataTestId="pieces-link">Plain link</Link>
+        <Link to="/b" minTapHeight={40} dataTestId="pieces-link-tall">Tall link</Link>
+      </Stack>
+    </NavigationProvider>
+  );
+}
+
 function Pieces() {
   return (
     <Box gap={3} p={2} bg="default" dataTestId="ui-layout-pieces-page">
@@ -93,6 +125,7 @@ function Pieces() {
       <Box maxWidth={240}>
         <Text balance dataTestId="pieces-balanced">A heading long enough to wrap over two even lines</Text>
       </Box>
+      <SentencePieces />
       <Columns columns={[3, 2]} from={760} gap={2} align="start" dataTestId="pieces-columns">
         <Card title="Install the device" testId="pieces-col-a" />
         <Card title="Waiting devices" testId="pieces-col-b" />
@@ -152,6 +185,7 @@ function Pieces() {
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} dataTestId={`pieces-glyph-${name}`} />
         ))}
+        <Icon glyph={LockOpenOutlined} size="lg" label="LockOpenOutlined" dataTestId="pieces-glyph-LockOpenOutlined" />
       </Stack>
     </Box>
   );

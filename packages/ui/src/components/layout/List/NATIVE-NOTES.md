@@ -6,3 +6,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A row that is a `Card as="li"` is a plain `View` on native, with no `listitem` role: wrap it in `List.Item` where a device must announce it as a row.
 - With `columns`, the rows line up by measuring: the first frame is one cell per line, then the columns, since the list and its `'auto'` cells know their widths only after their first `onLayout`; an `'auto'` cell that grows, shrinks, comes or goes moves its column one frame later. The web's subgrid does both before the paint.
 - With `columns`, a list whose `'auto'` columns leave the shares no width keeps one cell per line even from `from` up, where the web wraps the `'auto'` cells' text to fit.
+- `bullets` draws the disc as a `•` text in the row's indent, hidden from the screen reader, on the baseline of the row's first line. Only a `List.Item` draws one: a `Card as="li"` in a bulleted list has none.

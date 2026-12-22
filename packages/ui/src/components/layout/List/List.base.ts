@@ -4,9 +4,9 @@ import type * as React from 'react';
  * A PLAIN LIST, ON BOTH RENDERERS.
  *
  * Rows stacked in a column with a gap, and nothing drawn around them: no
- * bullets, no indent, no margin. The web draws the semantic `<ul>` and `<li>`;
- * native draws a `View` with `role="list"` and one with `role="listitem"` per
- * item. A row that is itself a card is a `<Card as="li">` straight inside the
+ * bullets (unless `bullets` asks for them), no indent, no margin. The web
+ * draws the semantic `<ul>` and `<li>`; native draws a `View` with
+ * `role="list"` and one with `role="listitem"` per item. A row that is itself a card is a `<Card as="li">` straight inside the
  * list, with no `List.Item` around it.
  *
  * This file imports no MUI and no react-native: it is in both declaration
@@ -40,8 +40,16 @@ export interface ListBaseProps {
    * Column tracks every row shares: each `List.Cell` sits in the column it
    * names, so an action starts at one edge in every row, whichever cells a
    * row has. Without it a row lays out its own children.
+   * With `bullets` too, `columns` wins: no disc and no indent.
    */
   columns?: ListColumns;
+  /**
+   * Draw a disc before each `List.Item`, the rows indented 20px to make room
+   * for it: a list of sentences. Without it nothing is drawn. On native a row
+   * that is a `Card as="li"` draws none. With `columns` it does nothing: a
+   * row in columns draws no disc and no indent.
+   */
+  bullets?: boolean;
   /** The list's accessible name, when the heading above it does not give one. */
   'aria-label'?: string;
   testID?: string;

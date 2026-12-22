@@ -66,7 +66,7 @@ function useCellWidths(): CellWidths {
  * each column. Until it is measured, below `from`, and where the `'auto'`
  * columns would leave the shares no room, a row's cells are one under another.
  */
-export function ColumnsList({ children, gap = 0, columns, 'aria-label': ariaLabel, ...ids }: ListProps & { columns: ListColumns }): React.JSX.Element {
+export function ColumnsList({ children, gap = 0, columns, 'aria-label': ariaLabel, ...ids }: Omit<ListProps, 'bullets'> & { columns: ListColumns }): React.JSX.Element {
   const theme = useUiTheme();
   const { width, onLayout } = useMeasure<View>();
   const { widths, report } = useCellWidths();

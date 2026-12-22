@@ -119,7 +119,7 @@ export interface RbacWebConfig<P extends string = string> {
     /** Show who holds a role, from the catalog. */
     roleMembers?: (roleName: string) => void;
   };
-  /** The way out of a refused team add, inside its refusal — {@link RefusalAction}. */
+  /** The way out of a refused team add or role save, inside its refusal — {@link RefusalAction}. */
   refusalAction?: RefusalAction;
   /** See {@link RoleMenuContext.renderVersionHistory}. */
   renderVersionHistory?: RoleMenuContext['renderVersionHistory'];

@@ -1,7 +1,7 @@
 # List
 
 A plain list, on both renderers: rows in a column with a gap, and nothing
-drawn around them (no bullets, no indent, no margin). The web draws the
+drawn around them (no bullets unless asked for, no indent, no margin). The web draws the
 semantic `<ul>` and `<li>`; native draws a `View` with `role="list"` and one
 with `role="listitem"` per row.
 
@@ -19,11 +19,25 @@ import { List } from '@12-apps/ui/layout/List';
 </List>
 ```
 
+## Bullets
+
+A list of sentences takes `bullets`: a disc before each `List.Item`, the rows
+indented 20px to make room for it.
+
+```tsx
+<List bullets gap={0.5}>
+  <List.Item><Text>The printer is offline.</Text></List.Item>
+</List>
+```
+
+Each list decides for its own rows: a plain list inside a bulleted one draws none.
+
 ## Props
 
 | prop | type | notes |
 |---|---|---|
 | `gap` | `number` | between rows, in spacing units (`1.5` is 12px). Default `0` |
+| `bullets` | `boolean` | a disc before each `List.Item` and a 20px indent. Default `false`; does nothing with `columns` |
 | `columns` | `ListColumns` | column tracks every row shares, below. Without it a row lays out its own children |
 | `aria-label` | `string` | the list's accessible name, when the heading above it gives none |
 | `testID` / `dataTestId` | `string` | default test id `list` |
@@ -35,7 +49,7 @@ import { List } from '@12-apps/ui/layout/List';
 | `py` | `number` | padding above and below the row, in spacing units |
 | `bordered` | `'top' \| 'bottom'` | a hairline in the theme's divider along that edge |
 
-With neither it draws nothing of its own.
+With neither it draws nothing but the list's bullet.
 
 ## Columns
 
@@ -73,7 +87,10 @@ each cell the column it sits in:
   fine, a `Box` between the row and its cells is not.
 - Crossing `from` restyles the cells and never remounts them. Adding or
   removing `columns` itself does remount the rows: use `from`.
-- A `List` inside a cell is a list of its own.
+- With `bullets` too, `columns` wins: the list draws no disc and no indent, on
+  both renderers.
+- A `List` inside a cell is a list of its own: with `bullets` it draws its
+  discs, and a list with columns inside a bulleted row draws none.
 
 `Columns` places the children of ONE box; it does not line up separate rows.
 

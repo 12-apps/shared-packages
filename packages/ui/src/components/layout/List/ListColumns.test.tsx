@@ -182,6 +182,57 @@ describe('List columns (web)', () => {
     );
     expect(style('inner').display).not.toBe('grid');
   });
+
+  it('draws no disc and no indent with `bullets` too', () => {
+    renderAt(
+      1000,
+      <List bullets columns={{ tracks: [1, 'auto'] }} dataTestId="both">
+        <List.Item dataTestId="row">
+          <List.Cell column={1}>Caixa</List.Cell>
+        </List.Item>
+      </List>,
+    );
+    expect(style('both').listStyle).toBe('none');
+    expect(style('both').paddingLeft).toBe('0px');
+    expect(style('row').gridTemplateColumns).toBe('subgrid');
+  });
+
+  it('draws the discs of a bulleted list inside a cell', () => {
+    renderAt(
+      1000,
+      <List columns={{ tracks: [1] }}>
+        <List.Item>
+          <List.Cell column={1}>
+            <List bullets dataTestId="notes">
+              <List.Item dataTestId="note">Caixa</List.Item>
+            </List>
+          </List.Cell>
+        </List.Item>
+      </List>,
+    );
+    expect(style('notes').listStyle).toBe('disc');
+    expect(style('notes').paddingLeft).toBe('20px');
+    // The marker is the browser's, which only a list item box has.
+    expect(style('note').display).toBe('list-item');
+  });
+
+  it('draws no disc of its own inside a bulleted row', () => {
+    renderAt(
+      1000,
+      <List bullets dataTestId="outer">
+        <List.Item>
+          <List columns={{ tracks: [1] }} dataTestId="inner">
+            <List.Item>
+              <List.Cell column={1}>Caixa</List.Cell>
+            </List.Item>
+          </List>
+        </List.Item>
+      </List>,
+    );
+    expect(style('outer').listStyle).toBe('disc');
+    expect(style('inner').listStyle).toBe('none');
+    expect(style('inner').paddingLeft).toBe('0px');
+  });
 });
 
 describe('List rows without columns (web)', () => {

@@ -36,7 +36,7 @@ function useAligned(from: number | undefined, list: React.RefObject<HTMLUListEle
  * row with nothing measured but the list itself (`useMeasure`, before the
  * first paint, as `Columns` does).
  */
-export function ColumnsList({ children, gap = 0, columns, 'aria-label': ariaLabel, ...ids }: ListProps & { columns: ListColumns }): React.JSX.Element {
+export function ColumnsList({ children, gap = 0, columns, 'aria-label': ariaLabel, ...ids }: Omit<ListProps, 'bullets'> & { columns: ListColumns }): React.JSX.Element {
   const theme = useUiTheme();
   const { ref, width } = useMeasure<HTMLUListElement>();
   const aligned = useAligned(columns.from, ref, width);

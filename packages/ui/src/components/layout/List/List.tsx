@@ -2,6 +2,7 @@ import MuiBox from '@mui/material/Box/index.js';
 import * as React from 'react';
 
 import { LIST_TEST_ID } from './List.base';
+import { LIST_BULLET_INDENT } from './List.metrics';
 import type { ListItemProps, ListProps } from './List.types';
 import { ColumnsItem, ColumnsList, ListCell, rowSx, RowsContext } from './ListColumns';
 import { resolveTestId } from '../../../platform/test-id';
@@ -26,10 +27,10 @@ function ListItem({ children, py, bordered, ...ids }: ListItemProps): React.JSX.
 }
 
 /**
- * A plain list: the `<ul>` with no bullets, indent or margin, its rows in a
- * column `gap` spacing units apart.
+ * A plain list: the `<ul>` with no margin, its rows in a column `gap` spacing
+ * units apart; no bullets and no indent unless `bullets` asks for them.
  */
-function PlainList({ children, gap = 0, 'aria-label': ariaLabel, ...ids }: Omit<ListProps, 'columns'>): React.JSX.Element {
+function PlainList({ children, gap = 0, bullets = false, 'aria-label': ariaLabel, ...ids }: Omit<ListProps, 'columns'>): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <MuiBox
@@ -39,7 +40,8 @@ function PlainList({ children, gap = 0, 'aria-label': ariaLabel, ...ids }: Omit<
       sx={{
         margin: 0,
         padding: 0,
-        listStyle: 'none',
+        ...(bullets ? { paddingLeft: `${theme.spacing(LIST_BULLET_INDENT)}px` } : {}),
+        listStyle: bullets ? 'disc' : 'none',
         display: 'flex',
         flexDirection: 'column',
         gap: `${theme.spacing(gap)}px`,
@@ -51,8 +53,9 @@ function PlainList({ children, gap = 0, 'aria-label': ariaLabel, ...ids }: Omit<
   );
 }
 
-function ListRoot({ columns, ...props }: ListProps): React.JSX.Element {
-  return columns === undefined ? <PlainList {...props} /> : <ColumnsList {...props} columns={columns} />;
+/** `columns` wins over `bullets`: a row in columns draws no disc and no indent. */
+function ListRoot({ columns, bullets, ...props }: ListProps): React.JSX.Element {
+  return columns === undefined ? <PlainList {...props} bullets={bullets} /> : <ColumnsList {...props} columns={columns} />;
 }
 
 export const List = Object.assign(ListRoot, { Item: ListItem, Cell: ListCell });

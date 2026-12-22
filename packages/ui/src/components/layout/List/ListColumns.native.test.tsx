@@ -244,6 +244,57 @@ describe('List columns (native)', () => {
     expect(style('inner').flexDirection).toBe('column');
   });
 
+  it('draws no disc and no indent with `bullets` too', () => {
+    render(
+      <List bullets columns={{ tracks: [1, 'auto'] }} dataTestId="both">
+        <List.Item dataTestId="row">
+          <List.Cell column={1} dataTestId="text">
+            Caixa
+          </List.Cell>
+        </List.Item>
+      </List>,
+    );
+    expect(screen.queryByText('•')).toBeNull();
+    layOut(screen.getByTestId('both'), 1000);
+    expect(screen.queryByText('•')).toBeNull();
+    expect(places('row')).toEqual(['text', null]);
+  });
+
+  it('draws the discs of a bulleted list inside a cell', () => {
+    render(
+      <List columns={{ tracks: [1] }} dataTestId="outer">
+        <List.Item>
+          <List.Cell column={1}>
+            <List bullets>
+              <List.Item dataTestId="note">Caixa</List.Item>
+              <List.Item>Balança</List.Item>
+            </List>
+          </List.Cell>
+        </List.Item>
+      </List>,
+    );
+    layOut(screen.getByTestId('outer'), 1000);
+    expect(screen.getAllByText('•')).toHaveLength(2);
+    expect(screen.getByTestId('note')).toHaveTextContent(/^•Caixa$/);
+  });
+
+  it('draws no disc of its own inside a bulleted row', () => {
+    render(
+      <List bullets>
+        <List.Item>
+          <List columns={{ tracks: [1] }} dataTestId="inner">
+            <List.Item>
+              <List.Cell column={1}>Caixa</List.Cell>
+            </List.Item>
+          </List>
+        </List.Item>
+      </List>,
+    );
+    // One disc, the outer row's.
+    expect(screen.getAllByText('•')).toHaveLength(1);
+    expect(screen.getByTestId('inner')).toHaveTextContent(/^Caixa$/);
+  });
+
   it('draws the padding and the hairline a row asks for, with and without columns', () => {
     const row = (
       <List.Item py={1.5} bordered="top" dataTestId="row">
