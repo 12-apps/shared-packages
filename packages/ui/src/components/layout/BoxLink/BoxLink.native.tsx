@@ -3,9 +3,11 @@ import { Linking, Platform, Pressable, type GestureResponderEvent, type View } f
 
 import type { BoxLinkProps, BoxLinkRouteProps } from './BoxLink.types.native';
 import { useRouteLink } from './useRouteLink';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { isRouterClick } from '../../navigation/Link/Link.helpers';
+import { isBoxFlex } from '../Box/box-layout';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 
@@ -81,3 +83,5 @@ export const BoxLink: React.ForwardRefExoticComponent<BoxLinkProps & React.RefAt
 
 BoxLink.displayName = 'BoxLink';
 (BoxLink as RowReadable).rowReadable = true;
+// An inline `<a>` on the web, whose line is its content's, until a flex prop makes it a flex container, a block.
+(BoxLink as InlineLevel).inlineLevel = (props) => !isBoxFlex(props) && byWhatItHolds(props);
