@@ -613,6 +613,10 @@
       "default": "./dist/form/UploadButton.js"
     },
     "./layout/Accordion": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Accordion/index.native.d.ts",
+        "default": "./dist/native/layout/Accordion.js"
+      },
       "types": "./dist/types/components/layout/Accordion/index.d.ts",
       "default": "./dist/layout/Accordion.js"
     },
@@ -633,6 +637,10 @@
       "default": "./dist/layout/Card.js"
     },
     "./layout/CardGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/CardGrid/index.native.d.ts",
+        "default": "./dist/native/layout/CardGrid.js"
+      },
       "types": "./dist/types/components/layout/CardGrid/index.d.ts",
       "default": "./dist/layout/CardGrid.js"
     },
