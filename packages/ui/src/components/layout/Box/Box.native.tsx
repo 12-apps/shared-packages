@@ -297,7 +297,7 @@ const LOGICAL_PADDING = ['paddingStart', 'paddingEnd', 'paddingInlineStart', 'pa
  */
 function yieldToStylePadding<L extends NativeBoxLayout>(layout: L, padding: ViewStyle): L {
   const keys = Object.keys(padding);
-  const result: Record<string, unknown> = { ...layout };
+  const result = { ...layout } as unknown as Record<string, unknown>;
   for (const side of keys.flatMap((key) => PADDING_SIDES[key] ?? [])) delete result[side];
   if (keys.some((key) => LOGICAL_PADDING.includes(key))) {
     const { paddingLeft, paddingRight, ...rest } = result;
@@ -307,7 +307,7 @@ function yieldToStylePadding<L extends NativeBoxLayout>(layout: L, padding: View
       ...(paddingRight === undefined ? {} : { paddingEnd: paddingRight }),
     } as unknown as L;
   }
-  return result as L;
+  return result as unknown as L;
 }
 
 /**
