@@ -1,4 +1,9 @@
 /**
+ * THE CONTRACT BOTH RENDERERS HONOUR (see `Button.base.ts`). No MUI and no
+ * react-native here: this file ships in both declaration outputs.
+ */
+
+/**
  * The shape of an upload's progress, stated STRUCTURALLY: it is what
  * `@12-apps/storage/react`'s `useUpload` returns as `progress`, but this
  * package imports nothing from storage — any source of the same three stages
@@ -36,7 +41,7 @@ export interface UploadProgressCopy {
   percent: (n: number) => string;
 }
 
-export interface UploadProgressProps {
+export interface UploadProgressBaseProps {
   /**
    * The upload's progress; `null` (idle, done or failed) draws nothing but keeps
    * the empty live region mounted, so the next upload's first stage is announced.

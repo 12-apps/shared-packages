@@ -7,13 +7,9 @@ import React from 'react';
 import { Progress } from '../../data-display/Progress';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { rem } from '../../../tokens/relative';
+import { part, percentOf, shownOf, UPLOAD_PROGRESS_METRICS } from './UploadProgress.core';
 import { useUploadTimeLeft } from './UploadProgress.hooks';
-import {
-  UPLOAD_STAGE_COUNT,
-  type UploadProgressCopy,
-  type UploadProgressProps,
-  type UploadProgressValue,
-} from './UploadProgress.types';
+import type { UploadProgressProps, UploadProgressValue } from './UploadProgress.types';
 
 /**
  * Where a photo is, while it goes up: the stage, a bar, and the time left.
@@ -32,23 +28,6 @@ import {
  * that first text is the upload starting. The bar is a `progressbar` named by
  * the stage, with `aria-valuenow`.
  */
-
-function stageWord(progress: UploadProgressValue, copy: UploadProgressCopy): string {
-  return copy[progress.stage];
-}
-
-function percentOf(fraction: number): number {
-  return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
-}
-
-/** The figure at the right of the stage word: the step while preparing, else the percentage. */
-function figureOf(progress: UploadProgressValue, copy: UploadProgressCopy): string | null {
-  if (progress.fraction === null) return null;
-  if (progress.stage === 'preparing') return copy.step(progress.step ?? 1, UPLOAD_STAGE_COUNT);
-  return copy.percent(percentOf(progress.fraction));
-}
-
-const part = (dataTestId: string, suffix: string): string => `${dataTestId}-${suffix}`;
 
 function Bar({
   progress,
@@ -74,8 +53,8 @@ function Spinner({ dataTestId }: { dataTestId: string }): React.ReactElement {
   const theme = useTheme();
   return (
     <CircularProgress
-      size={rem(theme, 16)}
-      thickness={5}
+      size={rem(theme, UPLOAD_PROGRESS_METRICS.spinnerSize)}
+      thickness={UPLOAD_PROGRESS_METRICS.spinnerThickness}
       disableShrink
       aria-hidden
       data-testid={part(dataTestId, 'spinner')}
@@ -83,11 +62,7 @@ function Spinner({ dataTestId }: { dataTestId: string }): React.ReactElement {
   );
 }
 
-const ROW_SX = { display: 'flex', alignItems: 'center', gap: 1, minWidth: 0 } as const;
-
-/** No estimate to draw: `saving`, or a stage whose fraction is unknown. */
-const isSpinning = (progress: UploadProgressValue): boolean =>
-  progress.stage === 'saving' || progress.fraction === null;
+const ROW_SX = { display: 'flex', alignItems: 'center', gap: UPLOAD_PROGRESS_METRICS.rowGapUnits, minWidth: 0 } as const;
 
 /** The live region: the stage word and nothing else, at ONE place in the tree from idle on. */
 function StageStatus({ word, hidden, dataTestId }: { word: string; hidden: boolean; dataTestId: string }): React.ReactElement {
@@ -113,37 +88,6 @@ function Caption({ children, testId }: { children: React.ReactNode; testId: stri
   );
 }
 
-interface Shown {
-  /** The progress the bar draws, or `null` when there is no bar. */
-  bar: UploadProgressValue | null;
-  /** The stage word is visually hidden (idle, or the compact size). */
-  hidden: boolean;
-  word: string;
-  spinning: boolean;
-  figure: string | null;
-  timeLine: string | null;
-}
-
-/** What one render shows; everything empty while idle. */
-function shownOf(
-  progress: UploadProgressValue | null,
-  copy: UploadProgressCopy,
-  time: ReturnType<typeof useUploadTimeLeft>,
-  compact: boolean,
-): Shown {
-  if (!progress) return { bar: null, hidden: true, word: '', spinning: false, figure: null, timeLine: null };
-  const spinning = isSpinning(progress);
-  const format = time?.kind === 'total' ? copy.totalSecondsLeft : copy.secondsLeft;
-  return {
-    bar: spinning ? null : progress,
-    hidden: compact,
-    word: stageWord(progress, copy),
-    spinning,
-    figure: compact || spinning ? null : figureOf(progress, copy),
-    timeLine: compact || !time ? null : format(time.seconds),
-  };
-}
-
 export function UploadProgress({
   progress,
   copy,
@@ -157,7 +101,7 @@ export function UploadProgress({
       data-testid={dataTestId}
       data-stage={progress?.stage ?? 'idle'}
       data-size={size}
-      sx={{ display: 'flex', flexDirection: 'column', gap: shown.hidden ? 0 : 0.5, minWidth: 0 }}
+      sx={{ display: 'flex', flexDirection: 'column', gap: shown.hidden ? 0 : UPLOAD_PROGRESS_METRICS.columnGapUnits, minWidth: 0 }}
     >
       <Box sx={ROW_SX}>
         {shown.spinning && <Spinner dataTestId={dataTestId} />}
