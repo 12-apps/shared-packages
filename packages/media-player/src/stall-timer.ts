@@ -18,7 +18,7 @@ function pageHidden(): boolean {
   return typeof document !== 'undefined' && document.visibilityState === 'hidden';
 }
 
-export interface StallTimer {
+interface StallTimer {
   /** Counts a full window from now (replacing a window already running). Does nothing while the page is hidden. */
   arm: () => void;
   /** Stops counting. */
