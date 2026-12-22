@@ -86,7 +86,8 @@ export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxi
   return (
     <View style={styles.layer}>
       {keyed(valueAxis ?? []).map((tick) => (
-        <Text key={tick.key} numberOfLines={1} style={[styles.label, style, { right: width - plot.x0 + reach, top: tick.textAt - line / 2 }]}>
+        // Placed from the left, as the lines are: a chart being resized is wider or narrower than its drawing for a frame.
+        <Text key={tick.key} numberOfLines={1} style={[styles.label, styles.end, style, { left: plot.x0 - reach - width, top: tick.textAt - line / 2, width }]}>
           {tick.text}
         </Text>
       ))}
@@ -112,4 +113,5 @@ export function AxisTexts({ layout, width, line, em, tickMargin, nameStrip, xAxi
 const styles = StyleSheet.create({
   layer: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   label: { position: 'absolute' },
+  end: { textAlign: 'right' },
 });

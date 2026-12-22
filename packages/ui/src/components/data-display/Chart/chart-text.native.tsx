@@ -6,6 +6,8 @@ import { estimateText } from '../HeatMap/heat-map-measure.base';
 export interface TextWidths {
   /** A text's drawn width, or an estimate on the generous side until it is known. */
   measure: (text: string) => number;
+  /** Whether every text asked for since this render began has been drawn. Ask it after measuring. */
+  settled: () => boolean;
   /** Draws every text asked for since this render began, unseen, to learn its width. Render it after measuring. */
   ruler: () => React.JSX.Element;
 }
@@ -16,19 +18,21 @@ export function useTextWidths(style: TextStyle, px: number): TextWidths {
   const asked = new Set<string>();
   const keyOf = (text: string): string => `${px}|${text}`;
   const learn = (text: string, width: number): void => {
-    if (width <= 0) return;
+    const asking = new Set([...asked].map(keyOf));
     // Only what is on the axes now is kept: a live chart's old labels go.
     setKnown((old) =>
       old[keyOf(text)] === width
         ? old
-        : { ...Object.fromEntries([...asked].map(keyOf).flatMap((key) => (old[key] ? [[key, old[key]]] : []))), [keyOf(text)]: width },
+        : { ...Object.fromEntries(Object.entries(old).filter(([key]) => asking.has(key))), [keyOf(text)]: width },
     );
   };
   return {
     measure: (text) => {
       if (text !== '') asked.add(text);
-      return known[keyOf(text)] ?? estimateText(text, px);
+      // A text drawn 0 wide (hidden, or only spaces) keeps its estimate, but is not waited for.
+      return known[keyOf(text)] || estimateText(text, px);
     },
+    settled: () => [...asked].every((text) => keyOf(text) in known),
     ruler: () => (
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.ruler}>
         {[...asked].map((text) => (
@@ -39,6 +43,19 @@ export function useTextWidths(style: TextStyle, px: number): TextWidths {
       </View>
     ),
   };
+}
+
+/**
+ * What was last drawn while the new texts' widths are on their way, so an axis
+ * never moves for one frame; with nothing drawn yet, the new drawing itself.
+ */
+export function useLastSettled<T>(drawing: T, settled: boolean): { drawing: T; shown: boolean } {
+  const last = React.useRef<{ drawing: T } | null>(null);
+  React.useLayoutEffect(() => {
+    if (settled) last.current = { drawing };
+  });
+  if (settled || !last.current) return { drawing, shown: settled };
+  return { drawing: last.current.drawing, shown: true };
 }
 
 const styles = StyleSheet.create({

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import Svg, { G, Path } from 'react-native-svg';
 
 import { barDesignPx, CARTESIAN, chartAnimationMs, chartMargin, presetOf, resolveSeries } from './Chart.metrics';
@@ -12,7 +12,7 @@ import { chartPalette, RECHARTS_INK, TICK_LINE, tickStyle } from './chart-look.n
 import { Grow, Still, Uncover, useDrawIn } from './chart-motion.native';
 import type { ChartPoint } from './chart-paths';
 import { chartReading, seriesName } from './chart-reading.base';
-import { useTextWidths } from './chart-text.native';
+import { useLastSettled, useTextWidths } from './chart-text.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /** What `Chart` hands the drawing of any type: its own props and the box it has. */
@@ -188,7 +188,7 @@ function useGeometry({ chart, width, height }: ChartPlotProps, series: ChartSeri
   const line = em * TICK_LINE;
   const tickMargin = tickMarginPx * fontScale;
   const style = tickStyle(theme, chart.variant, fontPx);
-  const { measure, ruler } = useTextWidths(style, em);
+  const { measure, settled, ruler } = useTextWidths(style, em);
   const margin = chartMargin(chart);
   const side = (px: number | undefined): number => (px || 0) * fontScale;
   const inset = {
@@ -224,7 +224,7 @@ function useGeometry({ chart, width, height }: ChartPlotProps, series: ChartSeri
   });
   const nameWidth = chart.yAxisLabel ? Math.ceil(measure(chart.yAxisLabel)) + CARTESIAN.axisLabelGap : 0;
   const texts = { width, line, em, tickMargin, style, nameStrip: { left: inset.left, width: nameWidth } };
-  return { layout, texts, ruler, margin: { left: inset.left, right: inset.right, bottom: side(margin.bottom) } };
+  return { layout, texts, settled: settled(), ruler, margin: { left: inset.left, right: inset.right, bottom: side(margin.bottom) } };
 }
 
 /** The chart's values as one image with a name; without a value to say, nothing at all. */
@@ -241,18 +241,43 @@ const readingOf = (chart: ChartPlotProps['chart'], series: ChartSeries[], xAxisK
     formatValue: chart.valueFormatter ?? String,
   });
 
+/** The height the legend takes under the plot: an estimate until it is drawn. */
+function useLegendRoom(legend: boolean): { px: number; known: boolean; onLayout: (event: LayoutChangeEvent) => void } {
+  const theme = useUiTheme();
+  const { fontScale } = useWindowDimensions();
+  const [drawn, setDrawn] = React.useState<number | null>(null);
+  return {
+    px: legend ? drawn || legendRowPx(theme.spacing, fontScale) : 0,
+    known: !legend || drawn !== null,
+    onLayout: (event) => setDrawn(event.nativeEvent.layout.height),
+  };
+}
+
+/** Everything inside the plot's box, back to front. */
+function PlotLayers({ texts, ...layers }: SeriesLayersProps & { texts: ReturnType<typeof useGeometry>['texts'] }): React.JSX.Element {
+  const { layout, chart, width, height } = layers;
+  return (
+    <>
+      {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} variant={chart.variant} width={width} height={height} />}
+      <SeriesLayers {...layers} />
+      <AxisLines layout={layout} width={width} height={height} />
+      <DotsLayer {...layers} />
+      <AxisTexts layout={layout} xAxisLabel={chart.xAxisLabel} yAxisLabel={chart.yAxisLabel} {...texts} />
+    </>
+  );
+}
+
 /** Lines, bars and areas over a category axis and a value axis. */
 export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
   const { chart, width, height, testID } = props;
   const theme = useUiTheme();
-  const { fontScale } = useWindowDimensions();
   const xAxisKey = chart.xAxisKey ?? 'name';
   const palette = chartPalette(theme, chart.variant, chart.colors);
   const series = resolveSeries(chart.data, chart.series, xAxisKey, palette);
   const kind = chart.type ?? 'line';
   const legend = chart.showLegend !== false && series.length > 0;
-  const [legendPx, setLegendPx] = React.useState(() => legendRowPx(theme.spacing, fontScale));
-  const { layout, texts, ruler, margin } = useGeometry(props, series, legend ? legendPx : 0);
+  const room = useLegendRoom(legend);
+  const { layout, texts, settled, ruler, margin } = useGeometry(props, series, room.px);
 
   // A box too small for its own axes has no plot: the web draws it inside out.
   const fits = plotFits(layout.plot);
@@ -264,32 +289,29 @@ export function ChartCartesian(props: ChartPlotProps): React.JSX.Element {
     return { name: seriesName(one), color: inkOf(mark).stroke, dashed: mark.kind !== 'bar' && Boolean(one.strokeDasharray) };
   });
 
+  const plot = fits ? <PlotLayers layout={layout} chart={chart} inkOf={inkOf} width={width} height={height} texts={texts} /> : null;
+  const press = chart.onClick && fits ? <PlotPress layout={layout} data={chart.data} onPick={chart.onClick} testID={`${testID}-press`} /> : null;
+  const { drawing, shown } = useLastSettled({ plot, press }, settled && room.known);
+
   return (
     <>
-      <View testID={`${testID}-plot`} style={styles.fill} {...imageProps(readingOf(chart, series, xAxisKey))}>
-        {fits ? (
-          <>
-            {chart.showCartesianGrid === false ? null : <ChartGrid layout={layout} variant={chart.variant} width={width} height={height} />}
-            <SeriesLayers layout={layout} chart={chart} inkOf={inkOf} width={width} height={height} />
-            <AxisLines layout={layout} width={width} height={height} />
-            <DotsLayer layout={layout} chart={chart} inkOf={inkOf} width={width} height={height} />
-            <AxisTexts layout={layout} xAxisLabel={chart.xAxisLabel} yAxisLabel={chart.yAxisLabel} {...texts} />
-          </>
-        ) : null}
+      <View testID={`${testID}-plot`} style={[styles.fill, shown ? null : styles.unseen]} {...imageProps(readingOf(chart, series, xAxisKey))}>
+        {drawing.plot}
       </View>
       {ruler()}
       {legend ? (
-        <View style={[styles.legend, margin]} onLayout={(event) => setLegendPx(event.nativeEvent.layout.height || legendPx)}>
+        <View style={[styles.legend, margin]} onLayout={room.onLayout}>
           <ChartLegendRow entries={entries} testID={`${testID}-legend`} />
         </View>
       ) : null}
-      {chart.onClick && fits ? <PlotPress layout={layout} data={chart.data} onPick={chart.onClick} testID={`${testID}-press`} /> : null}
+      {drawing.press}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   fill: StyleSheet.absoluteFill,
+  unseen: { opacity: 0 },
   legend: { position: 'absolute' },
   press: { position: 'absolute' },
 });

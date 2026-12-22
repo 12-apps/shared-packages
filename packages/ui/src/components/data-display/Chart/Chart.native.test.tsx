@@ -133,6 +133,53 @@ describe('Chart (native)', () => {
     });
   });
 
+  describe('its first frames', () => {
+    const texts = (): Element[] => [...(plot().nextElementSibling?.children ?? [])];
+    const shown = (): boolean => getComputedStyle(plot()).opacity !== '0';
+    const measureTexts = async (width: number): Promise<void> => {
+      for (const text of texts()) await layOut(text, width, 24);
+    };
+    const legendBox = (): Element => screen.getByTestId('c-legend').parentElement as Element;
+
+    it('stay unseen until every label and the legend have been drawn once', async () => {
+      await draw();
+      expect(shown()).toBe(false);
+      await measureTexts(40);
+      expect(shown()).toBe(false);
+      await layOut(legendBox(), 300, 30);
+      await waitFor(() => expect(shown()).toBe(true));
+    });
+
+    it('do not wait for a label that is drawn with no width', async () => {
+      await draw({ showLegend: false, axisValueFormatter: () => ' ' });
+      await measureTexts(0);
+      await waitFor(() => expect(shown()).toBe(true));
+    });
+
+    it('keep the last drawing while a new value’s label is measured, and read the new value at once', async () => {
+      const { rerender } = await draw({ showLegend: false });
+      await measureTexts(40);
+      await waitFor(() => expect(shown()).toBe(true));
+      const [before] = attributes('[stroke="#111111"]', 'd');
+      rerender(chartOf({ showLegend: false, data: rows().map((row) => ({ ...row, sales: 40000 })) }));
+      expect(attributes('[stroke="#111111"]', 'd')[0]).toBe(before);
+      expect(plot().getAttribute('aria-label')).toContain('40000');
+      await measureTexts(50);
+      await waitFor(() => expect(attributes('[stroke="#111111"]', 'd')[0]).not.toBe(before));
+      expect(shown()).toBe(true);
+    });
+
+    it('place a value’s label from the left, where a box still at its old width cannot move it', async () => {
+      await draw();
+      const { left, right, width } = label('10000');
+      expect(right).toBe('');
+      const drawn = screen.getAllByText('10000').find((text) => plot().contains(text)) as Element;
+      expect(getComputedStyle(drawn).textAlign).toBe('right');
+      // The label ends one tick mark (6 px) and its margin (14 px) before the axis.
+      expect(parseFloat(left) + parseFloat(width)).toBeCloseTo((plotEdges()[0] ?? NaN) - 20, 1);
+    });
+  });
+
   describe('its marks', () => {
     it('draws a line with a dot at each value and a gap at an empty one', async () => {
       await draw({ type: 'line' });
