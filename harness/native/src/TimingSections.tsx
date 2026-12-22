@@ -22,7 +22,7 @@ export function TimingDiagramSection(): React.JSX.Element {
   return (
     <Section title="TimingDiagram" testID="section-timing-diagram">
       {LAYOUTS.map((variant) => (
-        <TimingDiagram key={variant} copy={COPY} data={REQUEST} variant={variant} dataTestId={`timing-${variant}`} />
+        <TimingDiagram key={variant} copy={COPY} data={REQUEST} variant={variant} testID={`timing-${variant}`} />
       ))}
     </Section>
   );
