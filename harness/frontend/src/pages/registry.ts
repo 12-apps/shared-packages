@@ -22,15 +22,12 @@ import { OnboardingGuidedPage } from './onboarding-guided';
 import { PAYMENTS_ADMIN_PAGES, PAYMENTS_STOREFRONT_PAGES } from './payments-pages';
 import { PostalCodePage } from './postal-code';
 import { ProductResearchPage } from './product-research';
-import { PwaInstallPromptPage } from './pwa-install-prompt';
 import { PwaManifestPage } from './pwa-manifest';
 import { RbacAdminPage } from './rbac-admin';
 import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
-import { UiElementBoxesPage } from './ui-element-boxes';
-import { UiLayoutPiecesPage } from './ui-layout-pieces';
-import { UiQrCameraPage } from './ui-qr-camera';
+import { UI_PAGES, UI_QR_CAMERA_PAGE } from './ui-pages';
 import { WiringReportPage } from './wiring-report';
 
 /**
@@ -155,33 +152,7 @@ export const PAGES: readonly HarnessPage[] = [
     group: 'storefront',
     Component: PostalCodePage,
   },
-  {
-    slug: 'pwa-install-prompt',
-    title: 'Install prompt',
-    pkg: '@12-apps/ui',
-    group: 'storefront',
-    Component: PwaInstallPromptPage,
-  },
-  // @12-apps/ui's portable layout pieces (FUT-6991), from the web build; the
-  // native harness renders the same ones from the native build.
-  {
-    slug: 'ui-layout-pieces',
-    title: 'Layout pieces',
-    pkg: '@12-apps/ui',
-    group: 'storefront',
-    Component: UiLayoutPiecesPage,
-  },
-  // @12-apps/ui's button, form, input and image boxes (FUT-7895), from the web
-  // build; the native harness draws the same form from the native build.
-  {
-    slug: 'ui-element-boxes',
-    title: 'Element boxes',
-    pkg: '@12-apps/ui',
-    group: 'storefront',
-    Component: UiElementBoxesPage,
-  },
-  // @12-apps/ui's QR camera (FUT-6993), from the web build; the native harness
-  // renders the same component from the native build, over expo-camera.
+  ...UI_PAGES,
   // @12-apps/media-player: a looping muted video over a blurred poster, with
   // failure signals, in a slot the host sizes. A leaf library: no server surface.
   {
@@ -200,13 +171,7 @@ export const PAGES: readonly HarnessPage[] = [
     group: 'storefront',
     Component: VideoUploadPage,
   },
-  {
-    slug: 'ui-qr-camera',
-    title: 'QR camera',
-    pkg: '@12-apps/ui',
-    group: 'storefront',
-    Component: UiQrCameraPage,
-  },
+  UI_QR_CAMERA_PAGE,
   // @12-apps/pwa's REQUEST-TIME half (12-23): the per-host manifest endpoint and
   // the packaged worker, asked for from a real browser. The install prompt above
   // is @12-apps/ui's component; this is the package that makes the app installable
