@@ -1,7 +1,7 @@
 import { VIDEO_SNIFF_BYTES } from '../formats';
 import { VIDEO_UPLOAD_PROBLEMS } from '../problems';
 import type { WebFailureKind } from './copy';
-import { announce, isCurrent, type Ctl, type Turn } from './control';
+import { isCurrent, type Ctl, type Turn } from './control';
 import { failureOf, problemOf } from './failures';
 import { readHead } from './read-head';
 import { sendVideo, uploadUrl, type VideoSendOutcome } from './video-request';
@@ -23,7 +23,7 @@ function accepted(ctl: Ctl, turn: Turn, outcome: Extract<VideoSendOutcome, { kin
     const asset: VideoAsset = { videoKey: parsed.data.data.videoKey, status: 'processing' };
     ctl.setView({ stage: 'processing', fraction: null, asset, failure: null, again: null });
     ctl.rest.current = EMPTY;
-    announce(ctl, asset);
+    ctl.onChange.current?.(asset);
     return;
   }
   if (outcome.status === 401) return fail(ctl, turn, 'session_expired', 'send');

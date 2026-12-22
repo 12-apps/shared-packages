@@ -264,12 +264,14 @@ const { useVideoUpload, VideoUploadTile, VideoUploadActions } = createWebVideoUp
 
 - Pass the `core` of section 2: the browser then checks with the server's limits, allowlist and key prefix (`core.posterKeyOf` carries your prefix, so `mediaUrl` is all it needs).
 - Pass `subject`, the id of what holds the video (the product, the ad). It is required: another subject is a clean start, and nothing of one product reaches the next.
-- Save what `onChange` gives you and pass it back as `asset` when the screen opens: a conversion still running is followed again.
+- Save what `onChange` gives you and pass it back as `initialAsset` when the screen opens: a conversion still running is followed again. The hook reads `initialAsset` only then and when `subject` changes; a changed `initialAsset` alone does nothing.
 - Persist `cause` with the failed row (section 5). A host that does not store it loses only the more exact sentence.
 - Every word on the tile is yours (`labels`): the package writes the refusal and failure sentences and the four button words (remove, cancel, retry, close), in `pt-BR` and `en-US`.
 - Place `VideoUploadActions` **below** the row of tiles: remove, cancel, and the failure with its retry. The tile is 96 by 72, nothing but its marks sits on the picture, and the sentence does not fit it.
 - A screen that opens a menu from the tile passes `onAdd` and calls `upload.openPicker()` from the menu's item, inside the press.
-- One screen that edits several products: pass `subject: product.id`. Another subject aborts the send in flight, forgets the file and the failure, and shows the new asset (or none). Passing back the asset `onChange` just gave you, or `null` after a removal, is an echo and changes nothing; a key it never gave, with no send running, is yours and is shown.
+- One screen that edits several products: pass `subject: product.id`. Another subject aborts the send in flight, forgets the file and the failure, and shows the new `initialAsset` (or none), following it when it is converting.
+- A product with no id yet (a create form): pass one stable draft id for the open form (`subject: 'new'`, or an id made when the form opens). After the save, pass the new id with the converting video as `initialAsset`; the follow goes on. Changing `subject` while `phase` is `sending` cancels the send, so keep the draft id, or keep the save disabled, until the send is over.
+- When your screen changes the video itself under the same subject (a "discard changes" that puts the saved video back, a reload of the record), call `upload.reset(asset)`, or `upload.reset(null)` for none. It stops what is running, shows that asset and follows it when it is converting. It does not call `onChange`.
 - Close clears what the host holds when the video failed or no longer exists (`onChange(null)`); over a conversion it closes only the message (and the lost-answers sentence stays closed until an answer arrived in between). Handle `onChange(null)` as "no video".
 - Removing a video while it converts is allowed; the server's file is the reclaim's (section 8).
 

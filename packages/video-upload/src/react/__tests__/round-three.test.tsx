@@ -50,7 +50,7 @@ describe('a slow conversion is still converting', () => {
     const web = createWebVideoUpload({ apiBase: '/api', core, fetchImpl: net.fetchImpl, xhrFactory: () => new FakeXhr() as never });
     function Screen() {
       const [saved, setSaved] = useState<VideoAsset | null>({ videoKey: KEY_A, status: 'processing' });
-      const upload = web.useVideoUpload({ subject: 'p1', asset: saved, onChange: setSaved });
+      const upload = web.useVideoUpload({ subject: 'p1', initialAsset: saved, onChange: setSaved });
       return (
         <>
           <web.VideoUploadTile upload={upload} labels={labels} />

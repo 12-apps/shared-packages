@@ -2,7 +2,7 @@
 import { useEffect } from 'react';
 
 import type { WebFailureKind } from './copy';
-import { announce, isCurrent, turnOf, type Ctl, type Turn } from './control';
+import { isCurrent, turnOf, type Ctl, type Turn } from './control';
 import { failureOf, failureOfState } from './failures';
 import { POLL_GIVE_UP_MS, POLL_MAX_BAD_ANSWERS, POLL_MAX_LOST, pollDelay } from './poll';
 import { statusUrl } from './video-request';
@@ -111,7 +111,7 @@ function settleReady(f: Follow, durationSeconds: number): void {
   const ready: View = { ...EMPTY, stage: 'ready', asset };
   onKey(f, () => ready);
   f.ctl.rest.current = ready;
-  announce(f.ctl, asset);
+  f.ctl.onChange.current?.(asset);
 }
 
 function settleFailed(f: Follow, state: Extract<StatusData, { status: 'failed' }>): void {
@@ -128,7 +128,7 @@ function settleFailed(f: Follow, state: Extract<StatusData, { status: 'failed' }
     failure: failureOfState(state, f.ctl.binding.current.messages),
   };
   onKey(f, () => failed);
-  announce(f.ctl, asset);
+  f.ctl.onChange.current?.(asset);
 }
 
 function settle(f: Follow, state: StatusData): void {
@@ -214,12 +214,13 @@ function follow(ctl: Ctl, key: string): () => void {
   };
 }
 
-/** Follow the conversion on screen; a new key or a retry (`nonce`) restarts it. */
-export function useFollowStatus(ctl: Ctl, view: View, nonce: number): void {
+/** Follow the conversion on screen; a new key, or a new start of the view, restarts it. */
+export function useFollowStatus(ctl: Ctl, view: View): void {
   const key = view.stage === 'processing' ? (view.asset?.videoKey ?? null) : null;
+  const { start } = view;
   useEffect(() => {
     if (!key) return undefined;
     return follow(ctl, key);
-    // `nonce` only restarts the follow.
-  }, [ctl, key, nonce]);
+    // `start` only restarts the follow.
+  }, [ctl, key, start]);
 }

@@ -33,11 +33,11 @@ export interface UseVideoUploadOptions {
    */
   subject: string;
   /**
-   * The video the host holds, or none. Read when the screen opens, whenever the subject changes
-   * and whenever its key changes to one this hook did not hand to the host. The host passing
-   * back the asset it was just given, or `null` after a removal, changes nothing.
+   * The video the host holds, or none, when the screen opens and whenever `subject` changes.
+   * Read at those two moments only: a re-render, a refetch or the host passing back what
+   * `onChange` gave it changes nothing. To change the video under the same subject, call `reset`.
    */
-  asset?: VideoAsset | null;
+  initialAsset?: VideoAsset | null;
   /** The host's save: called with the asset when it is accepted, settles or fails, and with `null` when removed. */
   onChange?: (asset: VideoAsset | null) => void;
 }
@@ -62,6 +62,12 @@ export interface VideoUploadState {
   abort: () => void;
   /** Forget the video: stops everything, and a late answer never brings it back. The host is told. */
   remove: () => void;
+  /**
+   * The host changed the video under the same subject (it discarded edits, reloaded the record):
+   * show `asset`, or none, and follow it when it is converting. Everything running is stopped and
+   * forgotten, as for a new subject. The host is not told: it is where `asset` came from.
+   */
+  reset: (asset: VideoAsset | null) => void;
   /** Hide a failure and return to what was there before the pick. */
   dismissFailure: () => void;
   /** Open the file picker. Call it from a press: a browser refuses one opened later. */
@@ -107,14 +113,13 @@ function useLanding(actions: Pick<VideoUploadState, 'pick' | 'retry' | 'abort' |
 }
 
 export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVideoUploadOptions): VideoUploadState {
-  const [nonce, setNonce] = useState(0);
   const { inputRef, open } = useFilePicker();
   const { ctl, view } = useCtl(binding, options);
   useMounted(ctl);
   useHostSync(ctl, options);
-  const actions = useActions(ctl, setNonce);
+  const actions = useActions(ctl);
   const { landRef, landing } = useLanding(actions);
-  useFollowStatus(ctl, view, nonce);
+  useFollowStatus(ctl, view);
 
   const failure = view.failure ? { ...view.failure, retryable: view.failure.retryable && view.again !== null } : null;
   return {
@@ -125,6 +130,7 @@ export function useBoundVideoUpload(binding: VideoUploadBinding, options: UseVid
     failure,
     accept: ACCEPT,
     ...landing,
+    reset: actions.reset,
     openPicker: open,
     pickerRef: inputRef,
     landRef,

@@ -42,6 +42,7 @@ describe('createWebVideoUpload', () => {
       abort: vi.fn(),
       remove: vi.fn(),
       dismissFailure: vi.fn(),
+      reset: vi.fn(),
       openPicker: vi.fn(),
       pickerRef: { current: null },
       landRef: { current: null },

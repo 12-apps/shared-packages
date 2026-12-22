@@ -38,7 +38,7 @@ function screenOf(net: ReturnType<typeof fakeFetch>, initial: VideoAsset | null,
     const [saved, setSaved] = useState<VideoAsset | null>(initial);
     const upload = web.useVideoUpload({
       subject: 'p1',
-      asset: saved,
+      initialAsset: saved,
       onChange: (next) => {
         log.push(next);
         setSaved(next);
@@ -81,7 +81,7 @@ describe('round 1', () => {
       const first = vi.fn();
       const second = vi.fn();
       const h = renderHook(
-        (o: { subject: string; asset: VideoAsset; onChange: (x: VideoAsset | null) => void }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), o),
+        (o: { subject: string; asset: VideoAsset; onChange: (x: VideoAsset | null) => void }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: o.subject, initialAsset: o.asset, onChange: o.onChange }),
         { initialProps: { subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset, onChange: first } },
       );
       act(() => h.result.current.pick(mp4File()));
@@ -97,7 +97,7 @@ describe('round 1', () => {
 
     it('also when the host goes to no video at all', async () => {
       const net = fakeFetch();
-      const h = renderHook((o: { subject: string; asset: VideoAsset | null }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), o), {
+      const h = renderHook((o: { subject: string; asset: VideoAsset | null }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: o.subject, initialAsset: o.asset }), {
         initialProps: { subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset | null },
       });
       act(() => h.result.current.pick(mp4File()));
@@ -110,7 +110,7 @@ describe('round 1', () => {
     it('a re-render with the same key goes on sending, and the host is told', async () => {
       const net = fakeFetch();
       const onChange = vi.fn();
-      const h = renderHook((o: { subject: string; asset: VideoAsset }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { ...o, onChange }), {
+      const h = renderHook((o: { subject: string; asset: VideoAsset }) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: o.subject, initialAsset: o.asset, onChange }), {
         initialProps: { subject: 'p1', asset: { videoKey: KEY_A, status: 'ready' } as VideoAsset },
       });
       act(() => h.result.current.pick(mp4File()));
@@ -162,7 +162,7 @@ describe('round 1', () => {
 
     it('cancelling a replacement picked over a converting video returns to it, followed', async () => {
       const net = fakeFetch();
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', initialAsset: proc() }));
       await settle();
       act(() => h.result.current.pick(mp4File()));
       await settle();
@@ -208,7 +208,7 @@ describe('round 1', () => {
     it('fifteen visible minutes of "still converting" end with the slow-conversion sentence', async () => {
       const net = fakeFetch();
       for (let i = 0; i < 200; i += 1) net.answer(200, processing(KEY_A));
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', initialAsset: proc() }));
       await settle();
       await tick(14 * 60_000);
       expect(h.result.current.phase).toBe('converting');
@@ -222,7 +222,7 @@ describe('round 1', () => {
       const net = fakeFetch();
       net.drop();
       net.answer(200, ready(KEY_A));
-      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
+      const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', initialAsset: proc() }));
       await settle();
       expect(h.result.current.phase).toBe('converting');
       expect(h.result.current.failure).toBeNull();
@@ -257,7 +257,7 @@ describe('round 1', () => {
         const [saved, setSaved] = useState<VideoAsset | null>(proc());
         upload = useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), {
           subject: 'p1',
-          asset: saved,
+          initialAsset: saved,
           onChange: (next) => {
             log.push(next);
             setSaved(next);
@@ -364,7 +364,7 @@ describe('round 1', () => {
     it('`online` asks at once, without waiting for the back-off', async () => {
       const net = fakeFetch();
       net.drop();
-      renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset: proc() }));
+      renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', initialAsset: proc() }));
       await settle();
       expect(net.calls).toHaveLength(1);
       act(() => {

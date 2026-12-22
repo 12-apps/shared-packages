@@ -50,9 +50,18 @@ export interface View {
   failure: WebVideoFailure | null;
   /** What `retry()` does: send the file again, ask the status again, or nothing. */
   again: 'send' | 'poll' | null;
+  /**
+   * Which start of the view this is. The hook gives every view it sets whole the next number,
+   * and the follow of a conversion depends on it: a view that starts again (a new subject, a
+   * reset, a retry, a close, a cancel) is followed again, with no action having to say so.
+   */
+  start: number;
 }
 
-export const EMPTY: View = { stage: 'empty', fraction: null, asset: null, failure: null, again: null };
+/** A view before the hook has numbered it. */
+export type Fresh = Omit<View, 'start'>;
+
+export const EMPTY: View = { stage: 'empty', fraction: null, asset: null, failure: null, again: null, start: 0 };
 
 /** The extension a file of each container carries, as a picker hint (a file with no type still shows). */
 const EXTENSIONS: Readonly<Record<VideoContainer, string>> = {

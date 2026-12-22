@@ -31,7 +31,7 @@ interface Props {
   onChange?: (asset: VideoAsset | null) => void;
 }
 const mount = (net: ReturnType<typeof fakeFetch>, props: Props) =>
-  renderHook((p: Props) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), p), { initialProps: props });
+  renderHook((p: Props) => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: p.subject, initialAsset: p.asset, onChange: p.onChange }), { initialProps: props });
 
 const HELD: VideoAsset = { videoKey: KEY_A, status: 'ready' };
 const proc = (key = KEY_A): VideoAsset => ({ videoKey: key, status: 'processing' });
@@ -49,7 +49,7 @@ describe('round 2', () => {
     vi.useRealTimers();
   });
 
-  describe('R2-code-1: the host answering what the hook told it is not the host changing its mind', () => {
+  describe('R2-code-1: what the host passes back is never read as a change of mind', () => {
     it('a null that answers our removal, arriving during the next send, does not abort it', async () => {
       const onChange = vi.fn();
       const h = mount(fakeFetch(), { subject: 'p1', asset: HELD, onChange });
@@ -92,28 +92,37 @@ describe('round 2', () => {
       expect(h.result.current.phase).toBe('empty');
     });
 
-    it('a key the hook never saw, with no send running, is the host changing its mind: it is taken', async () => {
+    it('another asset passed under the same subject changes nothing: the host says so with reset', async () => {
+      const other: VideoAsset = { videoKey: KEY_B, status: 'ready', durationSeconds: 9 };
       const h = mount(fakeFetch(), { subject: 'p1', asset: HELD });
-      h.rerender({ subject: 'p1', asset: { videoKey: KEY_B, status: 'ready', durationSeconds: 9 } });
+      h.rerender({ subject: 'p1', asset: other });
+      expect([h.result.current.phase, h.result.current.asset?.videoKey]).toEqual(['ready', KEY_A]);
+      act(() => h.result.current.reset(other));
       expect([h.result.current.phase, h.result.current.asset?.videoKey]).toEqual(['ready', KEY_B]);
     });
 
-    it('a null for the video the host held and the tile shows, with no send running, clears the tile', async () => {
+    it('reset(null) clears the tile and never tells the host', async () => {
       const onChange = vi.fn();
       const h = mount(fakeFetch(), { subject: 'p1', asset: HELD, onChange });
       h.rerender({ subject: 'p1', asset: null, onChange });
+      expect(h.result.current.phase).toBe('ready');
+      act(() => h.result.current.reset(null));
       expect([h.result.current.phase, h.result.current.asset]).toEqual(['empty', null]);
       expect(onChange).not.toHaveBeenCalled();
     });
 
-    it('a key the hook never saw, while a send runs, leaves the send and is what a cancel returns to', async () => {
-      const h = mount(fakeFetch(), { subject: 'p1', asset: null });
+    it('reset during a send stops the send and shows the asset; a cancel then has nothing to return to', async () => {
+      const onChange = vi.fn();
+      const h = mount(fakeFetch(), { subject: 'p1', asset: null, onChange });
       act(() => h.result.current.pick(mp4File()));
       await settle();
-      h.rerender({ subject: 'p1', asset: { videoKey: KEY_B, status: 'ready', durationSeconds: 9 } });
-      expect([FakeXhr.last().aborted, h.result.current.phase]).toEqual([false, 'sending']);
+      const sent = FakeXhr.last();
+      act(() => h.result.current.reset({ videoKey: KEY_B, status: 'ready', durationSeconds: 9 }));
+      expect([sent.aborted, h.result.current.phase, h.result.current.asset?.videoKey]).toEqual([true, 'ready', KEY_B]);
+      act(() => sent.respond(202, processing(KEY_A)));
+      await settle();
       act(() => h.result.current.abort());
-      expect([h.result.current.phase, h.result.current.asset?.videoKey]).toEqual(['ready', KEY_B]);
+      expect([h.result.current.asset?.videoKey, onChange.mock.calls.length]).toEqual([KEY_B, 0]);
     });
   });
 
@@ -315,7 +324,7 @@ describe('R2-ui-1: Close on the lost-answers message holds', () => {
     const web = createWebVideoUpload({ apiBase: '/api', core, fetchImpl: net.fetchImpl, xhrFactory: () => new FakeXhr() as never });
     function Screen() {
       const [saved, setSaved] = useState<VideoAsset | null>(proc());
-      const upload = web.useVideoUpload({ subject: 'p1', asset: saved, onChange: setSaved });
+      const upload = web.useVideoUpload({ subject: 'p1', initialAsset: saved, onChange: setSaved });
       return <web.VideoUploadActions upload={upload} />;
     }
     return render(<Screen />);

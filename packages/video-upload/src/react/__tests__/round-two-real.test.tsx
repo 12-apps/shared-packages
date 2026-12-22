@@ -32,7 +32,7 @@ function host(net: ReturnType<typeof fakeFetch>, first: VideoAsset | null): Host
     out.setSubject = setSubject;
     out.up = useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), {
       subject: subject.id,
-      asset: subject.asset,
+      initialAsset: subject.asset,
       onChange: (next) => {
         out.log.push(`${subject.id}:${next ? next.status : null}`);
         setSubject((now) => ({ ...now, asset: next }));

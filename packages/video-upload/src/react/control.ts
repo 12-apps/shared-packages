@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { VideoSend } from './video-request';
-import { EMPTY, viewOf, type VideoAsset, type VideoUploadBinding, type View } from './view';
+import { EMPTY, viewOf, type Fresh, type VideoAsset, type VideoUploadBinding, type View } from './view';
 
 /**
  * The mutable parts of one hook instance, shared by the send, the actions and the status
@@ -17,16 +17,15 @@ export interface Ctl {
   run: { current: number };
   /** The id of what holds the video, as last committed with `onChange`: the two change together. */
   subject: { current: string };
-  /** The key of the host's asset as last applied: a re-render with the same key changes nothing. */
-  hostKey: { current: string | null };
-  /** The keys this hook handed to the host, or removed, under this subject: the host giving one back is an echo. */
-  seen: { current: Set<string> };
+  /** The last start number given to a view (see `View.start`). */
+  starts: { current: number };
   send: { current: VideoSend | null };
   file: { current: File | null };
   mounted: { current: boolean };
   binding: { current: VideoUploadBinding };
   onChange: { current: ((asset: VideoAsset | null) => void) | undefined };
-  setView: Dispatch<SetStateAction<View>>;
+  /** An updater keeps the view's start number; a view given whole is a new start and gets the next one. */
+  setView: (next: Fresh | ((view: View) => View)) => void;
 }
 
 /** Whose answer it is: the pick or the follow, under the subject it started with. */
@@ -48,27 +47,28 @@ export function halt(ctl: Ctl): void {
   ctl.send.current = null;
 }
 
-/** Tell the host, and remember the key: the host giving it back later is its answer, not a change of mind. */
-export function announce(ctl: Ctl, asset: VideoAsset): void {
-  ctl.seen.current.add(asset.videoKey);
-  ctl.onChange.current?.(asset);
-}
-
-/** Tell the host the video is gone, and remember its keys, so its late answers never bring it back. */
-export function announceRemoved(ctl: Ctl, assets: (VideoAsset | null)[]): void {
-  for (const asset of assets) if (asset) ctl.seen.current.add(asset.videoKey);
-  ctl.onChange.current?.(null);
+/**
+ * A clean start on `asset` (the host's video, or none): everything running is retired, the
+ * file and what a cancel returns to are forgotten, and the video is shown, and followed when
+ * it is converting. It never tells the host: the host is where `asset` came from.
+ */
+export function startOver(ctl: Ctl, asset: VideoAsset | null): void {
+  halt(ctl);
+  ctl.file.current = null;
+  const next = viewOf(asset, ctl.binding.current.messages);
+  ctl.rest.current = next.asset ? next : EMPTY;
+  ctl.setView(next);
 }
 
 export interface HostOptions {
   subject: string;
-  asset?: VideoAsset | null;
+  initialAsset?: VideoAsset | null;
   onChange?: (asset: VideoAsset | null) => void;
 }
 
 /** The view state and the refs around it. `setView` keeps `ctl.view` current at the moment it is called. */
 export function useCtl(binding: VideoUploadBinding, options: HostOptions): { ctl: Ctl; view: View } {
-  const [view, setState] = useState<View>(() => viewOf(options.asset, binding.messages));
+  const [view, setState] = useState<View>(() => viewOf(options.initialAsset, binding.messages));
   const made = useRef<Ctl | null>(null);
   if (!made.current) {
     const ctl: Ctl = {
@@ -76,15 +76,15 @@ export function useCtl(binding: VideoUploadBinding, options: HostOptions): { ctl
       rest: { current: view.asset ? view : EMPTY },
       run: { current: 0 },
       subject: { current: options.subject },
-      hostKey: { current: options.asset?.videoKey ?? null },
-      seen: { current: new Set() },
+      starts: { current: 0 },
       send: { current: null },
       file: { current: null },
       mounted: { current: false },
       binding: { current: binding },
       onChange: { current: options.onChange },
       setView: (next) => {
-        ctl.view.current = typeof next === 'function' ? next(ctl.view.current) : next;
+        ctl.starts.current += typeof next === 'function' ? 0 : 1;
+        ctl.view.current = typeof next === 'function' ? next(ctl.view.current) : { ...next, start: ctl.starts.current };
         setState(ctl.view.current);
       },
     };

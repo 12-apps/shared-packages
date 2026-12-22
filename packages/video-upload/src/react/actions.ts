@@ -1,8 +1,8 @@
-import { useCallback, type Dispatch, type SetStateAction } from 'react';
+import { useCallback } from 'react';
 
-import { announceRemoved, halt, turnOf, type Ctl } from './control';
+import { halt, startOver, turnOf, type Ctl } from './control';
 import { startSend } from './send';
-import { EMPTY, type View } from './view';
+import { EMPTY, type VideoAsset, type View } from './view';
 
 /** What a view returns to when a replacement is cancelled or closed: the video, with no message over it. */
 function restOf(current: View): View | null {
@@ -18,10 +18,11 @@ interface Actions {
   abort: () => void;
   remove: () => void;
   dismissFailure: () => void;
+  reset: (asset: VideoAsset | null) => void;
 }
 
 /** The five things a screen can do to the video. Each retires every answer still on its way. */
-export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>): Actions {
+export function useActions(ctl: Ctl): Actions {
   const pick = useCallback(
     (file: File): void => {
       const current = ctl.view.current;
@@ -40,9 +41,8 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
       pick(ctl.file.current);
     } else if (current.again === 'poll' && current.asset) {
       ctl.setView({ ...current, stage: 'processing', failure: null, again: null });
-      setNonce((n) => n + 1);
     }
-  }, [ctl, pick, setNonce]);
+  }, [ctl, pick]);
 
   /** Stops a send. With none running there is nothing to stop: the tile and the follow are left as they are. */
   const abort = useCallback((): void => {
@@ -56,10 +56,9 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
     const had = shown ?? ctl.rest.current.asset;
     halt(ctl);
     ctl.file.current = null;
-    const before = ctl.rest.current.asset;
     ctl.rest.current = EMPTY;
     ctl.setView(EMPTY);
-    if (had) announceRemoved(ctl, [shown, before]);
+    if (had) ctl.onChange.current?.(null);
   }, [ctl]);
 
   /**
@@ -75,17 +74,23 @@ export function useActions(ctl: Ctl, setNonce: Dispatch<SetStateAction<number>>)
       ctl.file.current = null;
       ctl.rest.current = EMPTY;
       ctl.setView(EMPTY);
-      announceRemoved(ctl, [asset]);
+      ctl.onChange.current?.(null);
     } else if (asset) {
-      ctl.setView({ ...current, stage: asset.status === 'ready' ? 'ready' : 'processing', failure: null, again: null });
-      // a follow that gave up (a failure, or a conversion that took long) is started again
-      if (current.stage === 'failed' || current.failure?.kind === 'conversion_slow') setNonce((n) => n + 1);
+      const stage = asset.status === 'ready' ? 'ready' : 'processing';
+      const gaveUp = current.stage === 'failed' || current.failure?.kind === 'conversion_slow';
+      // a follow that gave up (a failure, or a conversion that took long) starts again, as a new
+      // start of the view; one still running (a lost-answers message) only loses the message
+      if (gaveUp) ctl.setView({ ...current, stage, failure: null, again: null });
+      else ctl.setView((v) => ({ ...v, stage, failure: null, again: null }));
     } else {
       halt(ctl);
       ctl.file.current = null;
       ctl.setView(ctl.rest.current);
     }
-  }, [ctl, setNonce]);
+  }, [ctl]);
 
-  return { pick, retry, abort, remove, dismissFailure };
+  /** The host changed the video under the same subject: a clean start on it. The host is not told. */
+  const reset = useCallback((asset: VideoAsset | null): void => startOver(ctl, asset), [ctl]);
+
+  return { pick, retry, abort, remove, dismissFailure, reset };
 }

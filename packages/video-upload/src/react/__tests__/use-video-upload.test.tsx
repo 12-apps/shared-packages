@@ -178,7 +178,7 @@ describe('useVideoUpload', () => {
     expect(h.result.current.phase).toBe('failed');
     expect(h.result.current.failure?.message).toBe(messages.resolution_too_high);
 
-    const g = setup({ asset: { videoKey: KEY_B, status: 'failed', reason: 'conversion_failed', cause: 'from_the_future' } });
+    const g = setup({ initialAsset: { videoKey: KEY_B, status: 'failed', reason: 'conversion_failed', cause: 'from_the_future' } });
     expect(g.result.current.failure?.message).toBe(messages.conversion_failed);
     const n = setup({}, false, (net) => net.answer(200, failed(KEY_A, 'conversion_failed', 'from_the_future')));
     await pickAndAccept(n);
@@ -224,7 +224,7 @@ describe('useVideoUpload', () => {
   });
 
   it('picks up a conversion that is running when the screen reopens, and does not resend', async () => {
-    const h = setup({ asset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => net.answer(200, ready(KEY_A)));
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => net.answer(200, ready(KEY_A)));
     expect(h.result.current.phase).toBe('converting');
     await settle();
     expect(h.net.calls[0]?.url).toContain('/api/uploads/video/');
@@ -233,24 +233,26 @@ describe('useVideoUpload', () => {
   });
 
   it('shows a ready asset from the host with no request at all', () => {
-    const h = setup({ asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
     expect(h.result.current.phase).toBe('ready');
     expect(h.net.calls).toHaveLength(0);
   });
 
-  it('follows the host when it hands over another video', async () => {
+  it('reads initialAsset when it opens only: a re-render with another asset changes nothing', async () => {
     let asset: VideoAsset | null = { videoKey: KEY_A, status: 'ready', durationSeconds: 5 };
     const net = fakeFetch();
-    const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', asset }));
+    const h = renderHook(() => useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl }), { subject: 'p1', initialAsset: asset }));
     expect(h.result.current.asset?.videoKey).toBe(KEY_A);
     asset = null;
     h.rerender();
+    expect(h.result.current.phase).toBe('ready');
+    act(() => h.result.current.reset(null));
     expect(h.result.current.phase).toBe('empty');
   });
 
   it('does not ask while the tab is hidden, and asks as soon as it shows again', async () => {
     const hidden = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
-    const h = setup({ asset: { videoKey: KEY_A, status: 'processing' } });
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'processing' } });
     await tick(30_000);
     expect(h.net.calls).toHaveLength(0);
     hidden.mockReturnValue('visible');
@@ -263,7 +265,7 @@ describe('useVideoUpload', () => {
   });
 
   it('keeps following through a dropped request, still converting and saying nothing, and recovers by itself', async () => {
-    const h = setup({ asset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => {
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => {
       net.drop();
       net.answer(200, ready(KEY_A));
     });
@@ -275,7 +277,7 @@ describe('useVideoUpload', () => {
   });
 
   it('stops on a 401 mid-conversion with a retry, and a retry asks again', async () => {
-    const h = setup({ asset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => net.answer(401, { error: 'Unauthorized' }));
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => net.answer(401, { error: 'Unauthorized' }));
     await settle();
     expect(h.result.current.failure).toMatchObject({ kind: 'session_expired', retryable: true });
     await tick(30_000);
@@ -287,7 +289,7 @@ describe('useVideoUpload', () => {
   });
 
   it('gives up with the unavailable sentence after six answers it cannot read', async () => {
-    const h = setup({ asset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => {
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'processing' } }, false, (net) => {
       for (let i = 0; i < 6; i += 1) net.answer(500, 'x');
     });
     await settle();
@@ -349,14 +351,14 @@ describe('useVideoUpload', () => {
     const h = renderHook(() =>
       useBoundVideoUpload(binding({ fetchImpl: net.fetchImpl, mediaUrl: (key) => `https://m.test/${key}` }), {
         subject: 'p1',
-        asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 },
+        initialAsset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 },
       }),
     );
     expect(h.result.current.posterUrl).toBe(`https://m.test/${KEY_A.replace(/video\.mp4$/, 'poster.webp')}`);
   });
 
   it('gives no poster url without mediaUrl', () => {
-    const h = setup({ asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
     expect(h.result.current.posterUrl).toBeNull();
   });
 
@@ -364,7 +366,7 @@ describe('useVideoUpload', () => {
     const land = document.createElement('div');
     land.tabIndex = -1;
     document.body.append(land);
-    const h = setup({ asset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
+    const h = setup({ initialAsset: { videoKey: KEY_A, status: 'ready', durationSeconds: 20 } });
     h.result.current.landRef.current = land;
     act(() => h.result.current.remove());
     expect(h.result.current.phase).toBe('empty');
