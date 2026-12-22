@@ -75,12 +75,13 @@ first. An attempt is a mount, or a change of `src` or `kind`; nothing else (a ne
 | reason | when |
 |---|---|
 | `error` | an empty `src`, the element's `error` event (a broken or unreachable `src`; an `error` event with `video.error` null is a failed poster on Chromium 90, never a source failure), a `play()` rejected with `NotSupportedError` (the same fact, and the engine may deliver either first), or an image's load error |
-| `stall` | no `timeupdate` progress for `stallSeconds`, counted from the moment the source is attached (a stream that never starts stalls too). A loop wrap (`seeked`) counts as progress, so a one-frame clip or one shorter than the `timeupdate` cadence is not a stall. Time while the page is hidden is not counted |
+| `stall` | a video: no `timeupdate` progress for `stallSeconds`; an image: not loaded within `stallSeconds`. Counted from the moment the source is attached (a stream that never starts stalls too). A loop wrap (`seeked`) counts as progress, so a one-frame clip or one shorter than the `timeupdate` cadence is not a stall. Time while the page is hidden is not counted |
 | `play-rejected` | `play()` rejected for any reason but an `AbortError` or `NotSupportedError` (autoplay policy, for example) |
 
 Then the slot has already stopped and released the video, shows the **poster**, or
 nothing when there is none, and **never retries**: the host decides what comes next.
 
+- Server rendering: an image, poster or blurred copy that failed before the page hydrated (its `error` event is gone) is recognised when the slot mounts: the image reports `error` at once, the others are removed. An image with no pixels and no intrinsic size (an SVG without a size) counts as failed in that case.
 - A failed poster is never a source failure. It is dropped on its own (a broken `<img>` is removed) and the video plays on.
 - An image that has not loaded within `stallSeconds` is a `stall`, once, with the same range and hidden-page rules as a video.
 - Nothing broken is ever visible: a failed `<img>` (the image, its poster or the blurred copy) is hidden or removed, never the broken-image icon, the alt text or a grey frame. With no poster a failed slot is black.

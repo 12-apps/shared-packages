@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
-import { StrictMode } from 'react';
+import { StrictMode, useLayoutEffect } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -244,6 +246,26 @@ describe('MediaSlot attempts', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('an old timer due inside the commit of the new source reaches neither callback', () => {
+    const forA = vi.fn();
+    const forB = vi.fn();
+    // The host moves the clock in its own layout effect, so the old slide's stall timer is due
+    // between the commit and the passive effects: the moment a passive guard release would miss.
+    function Host({ src, due, onFail }: { src: string; due: boolean; onFail: () => void }): ReactElement {
+      useLayoutEffect(() => {
+        if (due) vi.advanceTimersByTime(1);
+      });
+      return <MediaSlot {...video({ src })} onFail={onFail} />;
+    }
+    const m = mount(video({ src: 'a.mp4' }));
+    m.unmount();
+    const { rerender } = render(<Host src="a.mp4" due={false} onFail={forA} />);
+    act(() => { vi.advanceTimersByTime(4999); });
+    rerender(<Host src="b.mp4" due onFail={forB} />);
+    expect(forA).not.toHaveBeenCalled();
+    expect(forB).not.toHaveBeenCalled();
+  });
+
   it('the old guard is released with the new render: its error does not fail the new slide', () => {
     const m = mount(video({ src: 'a.mp4' }));
     const old = m.element;
@@ -479,5 +501,111 @@ describe('MediaSlot image loading', () => {
     const m = mount(imageProps({ stallSeconds: 2 }), { strict: true });
     act(() => { vi.advanceTimersByTime(2000); });
     expect(m.onFail).toHaveBeenCalledTimes(1);
+  });
+});
+
+const attr = (root: ParentNode, selector: string, name: string): string | null => root.querySelector(selector)?.getAttribute(name) ?? null;
+const count = (root: ParentNode, selector: string): number => root.querySelectorAll(selector).length;
+
+/**
+ * A server-rendered page: the markup is on screen before React hydrates, so an image
+ * that failed in between has lost its `error` event. jsdom loads no images, so the
+ * element's state is stubbed the way a browser reports it: `complete` with no pixels.
+ */
+describe('MediaSlot hydrated from a server render', () => {
+  const imageState = (broken: (src: string) => boolean, loaded: (src: string) => boolean = () => false) => {
+    const address = (node: HTMLImageElement) => node.getAttribute('src') ?? '';
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockImplementation(function (this: HTMLImageElement) {
+      return broken(address(this)) || loaded(address(this));
+    });
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockImplementation(function (this: HTMLImageElement) {
+      return loaded(address(this)) ? 64 : 0;
+    });
+  };
+  const hydrate = (props: MediaSlotProps) => {
+    const onFail = vi.fn<(reason: MediaFailReason) => void>();
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(<MediaSlot {...props} onFail={onFail} />);
+    act(() => { hydrateRoot(container, <MediaSlot {...props} onFail={onFail} />); });
+    return { container, onFail };
+  };
+  const imageSlot = (extra: Partial<MediaSlotProps> = {}) =>
+    ({ kind: 'image', src: '/none.png', poster: '/nop.png', fit: 'contain-on-blur', stallSeconds: 4, ...extra }) as MediaSlotProps;
+
+  it('an image that failed before hydration reports error at once, once, with the signal on or off', () => {
+    imageState(() => true);
+    for (const stallSeconds of [4, 0]) {
+      const { onFail } = hydrate(imageSlot({ stallSeconds }));
+      act(() => { vi.advanceTimersByTime(20_000); });
+      expect(onFail.mock.calls).toEqual([['error']]);
+    }
+  });
+
+  it('a poster and a blurred copy that failed before hydration are removed', () => {
+    imageState(() => true);
+    const { container } = hydrate(imageSlot());
+    expect(count(container, '[data-testid="media-slot-poster"]')).toBe(0);
+    expect(count(container, '[data-media-blur]')).toBe(0);
+  });
+
+  it('a video\'s blurred copy that failed before hydration is removed, and the video plays on', () => {
+    imageState((src) => src === 'poster.jpg');
+    // React warns that the server markup lacks `muted` (the attribute is not server-rendered); jsdom has no play().
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
+    const { container, onFail } = hydrate(video());
+    expect(count(container, '[data-media-blur]')).toBe(0);
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('an image that loaded before hydration keeps working: no failure, no stall, nothing removed', () => {
+    imageState(() => false, () => true);
+    const { container, onFail } = hydrate(imageSlot());
+    act(() => { vi.advanceTimersByTime(60_000); });
+    expect(onFail).not.toHaveBeenCalled();
+    expect(count(container, '[data-media-blur]')).toBe(1);
+    expect(attr(container, '[data-testid="media-slot-image"]', 'style')).not.toContain('hidden');
+  });
+
+  it('an image still loading at hydration is not judged early', () => {
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(false);
+    const { container, onFail } = hydrate(imageSlot());
+    act(() => { vi.advanceTimersByTime(3999); });
+    expect(onFail).not.toHaveBeenCalled();
+    expect(count(container, '[data-media-blur]')).toBe(1);
+    act(() => { vi.advanceTimersByTime(1); });
+    expect(onFail.mock.calls).toEqual([['stall']]);
+  });
+
+  it('an image with no address is not read as a failed one (complete is true with no src)', () => {
+    imageState(() => true);
+    const { container, onFail } = hydrate(imageSlot({ src: '', poster: undefined, fit: 'cover' }));
+    expect(onFail.mock.calls).toEqual([['error']]);
+    expect(count(container, 'img')).toBe(1);
+  });
+});
+
+const posterImage = (poster: string) =>
+  ({ kind: 'image', src: 'x.png', poster, fit: 'contain-on-blur', stallSeconds: 5 }) as MediaSlotProps;
+
+describe('MediaSlot a new poster after a broken one', () => {
+  it('is drawn: the poster is keyed by its URL, as the blurred copy is', () => {
+    const m = mount(posterImage('bad.png'));
+    fireEvent.error(q(m.container, 'poster') as HTMLElement);
+    expect(q(m.container, 'poster')).toBeNull();
+    // eslint-disable-next-line test-flakiness/no-test-isolation -- false positive: `m` is local to this case, the rule misreads the re-render after a removal
+    m.rerenderWith(posterImage('good.png'));
+    expect(q(m.container, 'poster')?.getAttribute('src')).toBe('good.png');
+    expect(m.onFail).not.toHaveBeenCalled();
+  });
+
+  it('a new blurred copy after a broken one is drawn too (a video poster change)', () => {
+    const m = mount(video({ poster: 'bad.jpg' }));
+    fireEvent.error(m.container.querySelector('[data-media-blur] img') as HTMLElement);
+    expect(count(m.container, '[data-media-blur]')).toBe(0);
+    m.rerenderWith(video({ poster: 'good.jpg' }));
+    expect(attr(m.container, '[data-media-blur] img', 'src')).toBe('good.jpg');
+    expect(m.onFail).not.toHaveBeenCalled();
   });
 });

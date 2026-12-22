@@ -7,8 +7,9 @@
  * - `error`: the element reported a media error (a broken or unreachable
  *   `src`, an undecodable stream, a `play()` rejected with `NotSupportedError`),
  *   or an image failed to load.
- * - `stall`: no `timeupdate` progress for the host's N seconds, counted from the
- *   moment the source was attached (a stream that never starts stalls too).
+ * - `stall`: no sign of life for the host's N seconds, counted from the moment
+ *   the source was attached: no `timeupdate` progress for a video (a stream that
+ *   never starts stalls too), no load for an image.
  * - `play-rejected`: `play()` was refused (autoplay policy). An `AbortError` is never this: it is what an interrupted `play()`
  *   (a release, a new source) rejects with, and that is not a failure.
  */

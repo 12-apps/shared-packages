@@ -14,7 +14,7 @@ Adopting it is an import and a sized parent.
 1. **You own the clock.** The slot never ends a slide. Unmount it when the slide's
    time is up; that stops the video and releases the element.
 2. **Handle `onFail`.** It is the only signal that a slide is empty or stuck:
-   skip the slide, log the reason, show the next. It fires once per source.
+   skip the slide, log the reason, show the next. It fires once per attempt (a mount, or a change of `src` or `kind`).
 3. **Give the slot a size.** It fills its parent; a parent with no height shows
    nothing. Never size it with viewport or container units on an old TV box.
 4. **Always pass a poster.** It is a video's blur source, an image's loading picture and both's failure picture.

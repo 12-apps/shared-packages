@@ -23,7 +23,7 @@ interface MediaSlotBase {
    */
   stallSeconds: number;
   /**
-   * Called at most once per source, with the reason. The slot has already
+   * Called at most once per attempt (a mount, or a change of `src` or `kind`), with the reason. The slot has already
    * stopped and released the media when it is called, and it never retries.
    */
   onFail?: (reason: MediaFailReason) => void;
@@ -94,16 +94,42 @@ function useVideoGuard(
 }
 
 /**
+ * An image that already failed before this code could listen (a server-rendered
+ * page: the `error` event fired before React attached its handler) is complete
+ * with no pixels. An image still loading is not `complete`, and one with no
+ * address is skipped (it is `complete` too).
+ */
+function failedBeforeListening(image: HTMLImageElement): boolean {
+  const address = image.getAttribute('src');
+  return address !== null && address !== '' && image.complete && image.naturalWidth === 0;
+}
+
+/**
+ * Whether a decorative image (the poster, the blurred copy) is broken: on its
+ * own `error` event, or already at mount. A broken one is removed, never shown.
+ */
+function useBroken(ref: RefObject<HTMLImageElement | null>): { broken: boolean; markBroken: () => void } {
+  const [broken, setBroken] = useState(false);
+  useLayoutEffect(() => {
+    const image = ref.current;
+    if (image !== null && failedBeforeListening(image)) setBroken(true);
+  }, [ref]);
+  const markBroken = useCallback(() => setBroken(true), []);
+  return { broken, markBroken };
+}
+
+/**
  * The blurred copy. It is keyed by its source, so a new source never leaves the
  * old copy behind, and it removes itself when its own image fails: a broken
  * image must never be visible, here or in the slot.
  */
 function BlurFill({ src }: { src: string }): ReactElement | null {
-  const [broken, setBroken] = useState(false);
+  const ref = useRef<HTMLImageElement>(null);
+  const { broken, markBroken } = useBroken(ref);
   if (broken) return null;
   return (
     <div style={blurBoxStyle} aria-hidden="true" data-media-blur="">
-      <img src={src} alt="" style={blurImageStyle} draggable={false} onError={() => setBroken(true)} />
+      <img ref={ref} src={src} alt="" style={blurImageStyle} draggable={false} onError={markBroken} />
     </div>
   );
 }
@@ -170,6 +196,10 @@ function useImageLoad(
       return undefined;
     }
     const image = ref.current;
+    if (image !== null && failedBeforeListening(image)) {
+      fail('error');
+      return undefined;
+    }
     if (image !== null && image.complete && image.naturalWidth > 0) {
       setLoaded(true);
       return undefined;
@@ -185,6 +215,32 @@ function useImageLoad(
   return { loaded, markLoaded, graceOver };
 }
 
+interface PosterProps {
+  src: string;
+  objectFit: 'contain' | 'cover';
+  hidden: boolean;
+  dataTestId: string;
+}
+
+/** The image's poster, keyed by its URL by the caller so a new poster is drawn even after a broken one. */
+function PosterImage({ src, objectFit, hidden, dataTestId }: PosterProps): ReactElement | null {
+  const ref = useRef<HTMLImageElement>(null);
+  const { broken, markBroken } = useBroken(ref);
+  if (broken) return null;
+  return (
+    <img
+      ref={ref}
+      src={src}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      onError={markBroken}
+      style={mediaStyle(objectFit, hidden)}
+      data-testid={`${dataTestId}-poster`}
+    />
+  );
+}
+
 /**
  * An image, with its poster under it while it loads (after a short grace) and
  * after it failed. Nothing broken is ever visible: the image is hidden until it
@@ -193,22 +249,11 @@ function useImageLoad(
 function ImageView(props: MediaViewProps): ReactElement {
   const { src, poster, objectFit, alt, dataTestId, failed, fail, stallSeconds } = props;
   const imageRef = useRef<HTMLImageElement>(null);
-  const [posterBroken, setPosterBroken] = useState(false);
   const { loaded, markLoaded, graceOver } = useImageLoad(imageRef, src, stallSeconds, fail, failed);
   const posterShown = failed || (graceOver && !loaded);
   return (
     <>
-      {poster !== undefined && !posterBroken ? (
-        <img
-          src={poster}
-          alt=""
-          aria-hidden="true"
-          draggable={false}
-          onError={() => setPosterBroken(true)}
-          style={mediaStyle(objectFit, !posterShown)}
-          data-testid={`${dataTestId}-poster`}
-        />
-      ) : null}
+      {poster !== undefined ? <PosterImage key={poster} src={poster} objectFit={objectFit} hidden={!posterShown} dataTestId={dataTestId} /> : null}
       <img
         ref={imageRef}
         src={failed || src === '' ? undefined : src}
