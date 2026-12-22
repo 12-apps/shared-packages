@@ -5,7 +5,7 @@ import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { DialogSize } from './Dialog.base';
-import { dialogKeyboardLift, dialogLook, type DialogLookArgs } from './Dialog.look.native';
+import { dialogKeyboardLift, dialogLook, padsBottom, type DialogLookArgs } from './Dialog.look.native';
 import { DIALOG_MAX_WIDTH, DIALOG_PHONE_BELOW_PX } from './Dialog.metrics';
 import { Dialog } from './Dialog.native';
 import { DialogContent } from './DialogParts.native';
@@ -261,5 +261,19 @@ describe('Dialog variant="bottom-sheet" (native) under the soft keyboard', () =>
     });
     await waitFor(() => expect(box).toHaveStyle({ paddingBottom: `${KEYBOARD}px` }));
     expect(paper()).toHaveStyle({ paddingBottom: '0px' });
+  });
+});
+
+// react-native-web lets a later `padding` replace `paddingBottom`, so the DOM
+// cannot show what a device's layout does with these keys: ask the reader itself.
+describe('padsBottom, on a caller\'s style', () => {
+  const keys = ['padding', 'paddingVertical', 'paddingBottom', 'paddingBlock', 'paddingBlockEnd'] as const;
+
+  it.each(keys.flatMap((key) => [[key, 12], [key, 0]] as const))('counts %s: %i', (key, value) => {
+    expect(padsBottom({ [key]: value })).toBe(true);
+  });
+
+  it.each([undefined, { paddingBottom: undefined }, { paddingTop: 12 }])('counts no bottom padding in %o', (style) => {
+    expect(padsBottom(style)).toBe(false);
   });
 });
