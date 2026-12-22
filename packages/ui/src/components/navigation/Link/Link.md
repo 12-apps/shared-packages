@@ -82,6 +82,7 @@ the segment to the next param.
 | `external` | `to` is an address outside the app; see below |
 | `replace`, `state` | passed to `navigate` |
 | `appearance` | `text` (default), an inline link; `button`, the house `Button` (`variant`, `color`, `size`, `icon`, `iconPosition`, `weight`, `minTapHeight`) |
+| `minTapHeight` | the least height a finger can press, in design px (`40`). On a text link only the anchor's box grows, above and below the words; the text, its line and its neighbours stay put, so leave room where another control is near |
 | `disabled` | muted, no `href`, goes nowhere |
 | `onClick` | runs before the move; on the web, `preventDefault()` in it cancels the move |
 | `aria-label`, `dataTestId` | default test id `link` |
