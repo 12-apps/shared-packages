@@ -20,7 +20,11 @@ export interface FitRequest<Item> {
   keyOf: (item: Item) => string;
   /** The gap between two items, charged once per item kept. */
   gap: number;
-  /** Room the items have to share, with fixed furniture already subtracted. */
+  /**
+   * Room the items have to share, with fixed furniture already subtracted. A
+   * `useMeasuredWidth` width includes the measured view's horizontal padding on
+   * native: give that view none.
+   */
   available: number;
   /**
    * What the overflow trigger costs — charged ONLY when something overflows,
