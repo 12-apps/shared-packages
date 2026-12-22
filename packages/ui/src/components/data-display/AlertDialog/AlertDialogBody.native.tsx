@@ -79,9 +79,7 @@ export function AlertDialogBody({
       onLayout={onRoom}
     >
       {close}
-      <View style={styles.fixed} onLayout={onHeight('header')}>
-        {header}
-      </View>
+      <View onLayout={onHeight('header')}>{header}</View>
       <ScrollView
         {...inner.props}
         testID={contentTestID}
@@ -95,14 +93,11 @@ export function AlertDialogBody({
       >
         {children}
       </ScrollView>
-      <View style={styles.fixed} onLayout={onHeight('footer')}>
-        {footer}
-      </View>
+      <View onLayout={onHeight('footer')}>{footer}</View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   scroller: { flexGrow: 1, flexShrink: 1 },
-  fixed: { flexShrink: 0 },
 });

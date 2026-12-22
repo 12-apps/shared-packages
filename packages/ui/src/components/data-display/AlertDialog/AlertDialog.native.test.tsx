@@ -156,11 +156,13 @@ describe('AlertDialog (native) words', () => {
 
   it('draws the variant glyph, the one the caller gives, or none', () => {
     ask();
-    expect(part('icon').querySelector('svg')).not.toBeNull();
-    const info = part('icon').innerHTML;
+    const drawing = (): string | null | undefined => part('icon').querySelector('path')?.getAttribute('d');
+    const info = drawing();
+    expect(info).toBeTruthy();
     cleanup();
     ask({ variant: 'destructive' });
-    expect(part('icon').innerHTML).not.toBe(info);
+    expect(drawing()).toBeTruthy();
+    expect(drawing()).not.toBe(info);
     cleanup();
     ask({ icon: <RNText>foto</RNText> });
     expect(part('icon')).toHaveTextContent('foto');
@@ -272,6 +274,17 @@ describe('AlertDialog (native) for a screen reader', () => {
       expect(announce).not.toHaveBeenCalled();
     });
 
+    it('asks iOS for a spinner of a size it has, and gives the others the size of the web', () => {
+      const side = (): string => getComputedStyle(screen.getByTestId('alert-dialog-loading-spinner').firstElementChild as Element).width;
+      on('ios');
+      ask({ loading: true });
+      expect(side()).toBe('20px');
+      cleanup();
+      on('android');
+      ask({ loading: true });
+      expect(side()).toBe('16px');
+    });
+
     it('puts the screen reader on the button that opens focused, once, when the window is up', () => {
       on('android');
       ask({ initialFocus: 'cancel' });
@@ -342,6 +355,16 @@ describe('AlertDialog (native) focus', () => {
     expect(part('close-button')).toHaveFocus();
   });
 
+  it('opens on a button that is on again, after a time it was off', async () => {
+    const calls: Calls = [];
+    const { rerender } = render(question(calls, { loading: true }));
+    rerender(question(calls, { open: false }));
+    await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
+    rerender(question(calls));
+    expect(part('confirm-button')).toHaveFocus();
+    expect(paper()).not.toHaveAttribute('tabindex');
+  });
+
   it('opens on the button each time it opens', async () => {
     const calls: Calls = [];
     const { rerender } = render(question(calls));
@@ -365,6 +388,11 @@ describe('AlertDialog (native) focus', () => {
     act(() => screen.getByLabelText('Motivo').focus());
     rerender(question(calls, { children: field, loading: true }));
     expect(screen.getByLabelText('Motivo')).toHaveFocus();
+    rerender(question(calls));
+    act(() => part('confirm-button').focus());
+    act(() => part('close-button').focus());
+    rerender(question(calls, { loading: true }));
+    expect(part('close-button')).toHaveFocus();
   });
 
   it('leaves a field that focused itself the focus when the button is off', () => {
