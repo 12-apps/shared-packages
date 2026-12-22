@@ -95,8 +95,8 @@ export interface TeamScreenProps {
   inviteRequested?: boolean;
   onInviteRequestHandled?: () => void;
   /**
-   * The way out of a refused add, rendered inside the dialog's refusal
-   * (FUT-3137) — e.g. an upgrade button for a plan denial. See
+   * The way out of a refused add or role save, rendered inside that dialog's
+   * refusal (FUT-3137) — e.g. an upgrade button for a plan denial. See
    * {@link RefusalAction}.
    */
   refusalAction?: RefusalAction;
@@ -290,7 +290,9 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
           labels={labels}
           copy={copy.teamRoleDialog}
           busy={editor.busy}
-          error={null}
+          refusal={editor.refusal}
+          refusalTitle={copy.teamScreen.errorTitle}
+          refusalAction={props.refusalAction}
           onClose={editor.close}
           onSave={(roleNames) => void editor.save(roleNames)}
         />
