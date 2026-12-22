@@ -67,3 +67,11 @@ import { SearchPalette } from '@12-apps/ui/form/SearchPalette';
   `avatar` (with `fallback` initials), or `icon` (any node).
 - The footer appears only with a non-empty query and an `onSubmitAll` handler.
 - Colors come from theme tokens (no hardcoded hex), so it themes automatically.
+
+## React Native
+
+The same import renders on React Native, with the same props except
+`submitKeyLabel` (a key of a physical keyboard) and `className` (pass `style`).
+The soft keyboard's submit key does what Enter does. The palette is a panel: the
+host that opens it answers the hardware back button and keeps it above the
+keyboard. The differences are listed in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
