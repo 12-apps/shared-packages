@@ -213,7 +213,7 @@ describe('TenderSplit pinActions', () => {
 
   it('pins the confirm alone when the host handles no cancel, and still answers', () => {
     const onConfirm = renderSplit(undefined, true);
-    expect(screen.queryByTestId('tender-split-cancel')).toBeNull();
+    expect([...confirm().parentElement!.children]).toEqual([confirm()]);
     expect(declaredFor(confirm().parentElement!)).toContain('justify-content: flex-end');
     fireEvent.click(screen.getByTestId('tender-split-option-CASH'));
     fireEvent.click(confirm());
