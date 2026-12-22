@@ -77,13 +77,15 @@ Under the `react-native` condition the drawer stands on React Native's own
 paper, and the safe area is built in. `DrawerHeader` and `DrawerContent` also
 work outside a `Drawer`, in a panel docked beside a page.
 
-There is one scroller. With a `DrawerContent` directly in the drawer, or in a
-fragment, only the content scrolls and the header and foot around it stay in
-view, unless they leave it less than 120 px. In every other case, a wrapper
-around the slots included, the drawer scrolls all its children together. Pass
-the native-only `scroll={false}` when a child fits the paper and scrolls by
-itself, such as a list. What the web has and native does not
-is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+With a `DrawerContent` directly in the drawer, or in a fragment, the content
+scrolls and the header and foot around it stay in view. The content keeps at
+least 120 px: in a shorter room the drawer scrolls too, by what is missing, and
+the foot is reached there. In every other case, a wrapper around the slots
+included, the drawer scrolls all its children together. When the keyboard
+opens, both bring the focused field back into view. Pass the native-only
+`scroll={false}` when a child fits the paper and scrolls by itself, such as a
+list. What the web has and native does not is in
+[NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Sub-components
 

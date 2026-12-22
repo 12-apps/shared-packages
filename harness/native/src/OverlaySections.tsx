@@ -7,7 +7,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { TopLayer } from '@12-apps/ui/utility/TopLayer';
 import * as React from 'react';
-import { View } from 'react-native';
+import { TextInput, View } from 'react-native';
 
 import { Section } from './Section';
 
@@ -136,6 +136,7 @@ const SLOTS: Record<Slots, { testID: string; label: string }> = {
 /** A bottom sheet that hugs its content, shaped by `paperStyle`. */
 export function DrawerSection(): React.JSX.Element {
   const [slots, setSlots] = React.useState<Slots | null>(null);
+  const [note, setNote] = React.useState('');
   const close = (): void => setSlots(null);
   const body = (
     <>
@@ -146,6 +147,13 @@ export function DrawerSection(): React.JSX.Element {
         {Array.from({ length: 40 }, (_, index) => (
           <Text key={index}>{`${index + 1}. Escolha o que fazer com a mesa.`}</Text>
         ))}
+        <TextInput
+          testID="gaveta-field"
+          accessibilityLabel="Observação"
+          value={note}
+          onChangeText={setNote}
+          style={{ height: 40, borderWidth: 1 }}
+        />
       </DrawerContent>
       <Stack p={2} dataTestId="gaveta-foot">
         <Button onClick={close}>Pronto</Button>

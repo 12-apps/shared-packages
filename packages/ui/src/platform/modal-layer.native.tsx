@@ -9,6 +9,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
 
 /** The surface behind the paper: what it paints and the id it answers to. */
@@ -60,7 +61,13 @@ export function ModalLayer({
   const keyboard = useKeyboardOverlap();
   return (
     <Modal visible={open} transparent onRequestClose={onRequestDismiss} {...modalProps}>
-      <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
+      <View
+        testID={layerTestID}
+        style={[layerStyle, liftStyle(keyboard.overlap)]}
+        onLayout={keyboard.onLayout}
+        // A field in here is not in whatever renders this layer, a drawer say.
+        onFocus={claimFocus}
+      >
         {backdrop ? (
           <Pressable
             aria-hidden

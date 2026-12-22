@@ -197,17 +197,66 @@ test.describe('the overlays of the native build', () => {
     });
   }
 
-  test('Drawer lets its foot scroll when the window leaves the content no room, and pins it again', async ({ page }) => {
+  test('Drawer reaches its foot when the window leaves the content no room, and pins it again', async ({ page }) => {
     await openOverlays(page, 390);
     await page.getByTestId('drawer-open').click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    const foot = page.getByTestId('gaveta-foot');
     const pinned = { scrollers: ['gaveta-content'], footInRange: true };
     await expect.poll(() => drawerReach(page)).toEqual(pinned);
+    await expect(foot).toBeInViewport({ ratio: 1 });
+
+    // The content keeps scrolling, and the drawer scrolls by what the window is missing.
     await page.setViewportSize({ width: 390, height: 150 });
-    await expect.poll(() => drawerReach(page)).toEqual({ scrollers: ['drawer'], footInRange: true });
+    await expect
+      .poll(() => drawerReach(page))
+      .toEqual({ scrollers: ['drawer', 'gaveta-content'], footInRange: true });
+    await expect(async () => {
+      await page.mouse.move(195, 120);
+      await page.mouse.wheel(0, 5000);
+      await expect(foot).toBeInViewport({ ratio: 1, timeout: 200 });
+    }).toPass();
+
     await page.setViewportSize({ width: 390, height: 900 });
     await expect.poll(() => drawerReach(page)).toEqual(pinned);
+    await expect(foot).toBeInViewport({ ratio: 1 });
   });
+
+  for (const { shape, open, scroller } of [
+    { shape: 'slots directly inside', open: 'drawer-open', scroller: 'gaveta-content' },
+    { shape: 'slots behind a View', open: 'drawer-open-plain', scroller: 'gaveta-paper' },
+  ]) {
+    test(`Drawer keeps the field in use, and the place read, as the room shrinks and grows: ${shape}`, async ({ page }) => {
+      await openOverlays(page, 390);
+      await page.getByTestId(open).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+
+      const field = page.getByTestId('gaveta-field');
+      await field.focus();
+      await page.keyboard.type('sem');
+      for (const height of [430, 180, 150, 220, 900]) {
+        await page.setViewportSize({ width: 390, height });
+        await expect(field).toBeInViewport({ ratio: 1 });
+      }
+      await page.keyboard.type(' gelo');
+      await expect(field).toHaveValue('sem gelo');
+
+      // No field in use: the place scrolled to by hand is the one to keep.
+      await field.blur();
+      const line = page.getByText('9. Escolha o que fazer com a mesa.', { exact: true });
+      const at = (): Promise<number | undefined> => line.boundingBox().then((box) => box?.y);
+      await page.getByTestId(scroller).evaluate((node) => {
+        const own = getComputedStyle(node).overflowY === 'auto' ? node : node.firstElementChild;
+        if (own) own.scrollTop = 190;
+      });
+      const read = await at();
+      await expect(line).toBeInViewport();
+      await page.setViewportSize({ width: 390, height: 150 });
+      await expect.poll(() => page.getByTestId('gaveta-paper').boundingBox().then((box) => box?.height)).toBe(150);
+      await page.setViewportSize({ width: 390, height: 900 });
+      await expect.poll(at).toBe(read);
+    });
+  }
 
   test('TopLayer covers the open panel, takes the focus, and Escape closes the layer alone', async ({ page }) => {
     await openOverlays(page, 1280);

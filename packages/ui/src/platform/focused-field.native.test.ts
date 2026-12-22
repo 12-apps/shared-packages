@@ -1,0 +1,38 @@
+import { TextInput } from 'react-native';
+import { afterEach, describe, expect, it } from 'vitest';
+
+import { claimFocus, fieldOf, revealBy } from './focused-field.native';
+
+const box = { top: 64, height: 120 };
+
+describe('revealBy', () => {
+  it.each([
+    ['in view already', { top: 100, height: 40 }, 0],
+    ['flush with both edges', { top: 64, height: 120 }, 0],
+    ['under the foot, with air below it', { top: 200, height: 40 }, 64],
+    ['over the top, with air above it', { top: 20, height: 40 }, -52],
+    ['taller than the box, by its top', { top: 100, height: 300 }, 36],
+    ['taller than the box and at its top already', { top: 64, height: 300 }, 0],
+    ['nearly as tall as the box, never past its top', { top: 70, height: 118 }, 6],
+  ])('moves a field %s', (_name, field, by) => {
+    expect(revealBy(field, box)).toBe(by);
+  });
+});
+
+describe('fieldOf', () => {
+  const field = document.createElement('input');
+  const state = TextInput.State as unknown as { currentlyFocusedField: () => unknown };
+  const { currentlyFocusedField } = state;
+  afterEach(() => {
+    state.currentlyFocusedField = currentlyFocusedField;
+  });
+
+  it('is the focused field until the layer around it ends the event there', () => {
+    state.currentlyFocusedField = () => field;
+    const event = { nativeEvent: {} };
+    expect(fieldOf(event)).toBe(field);
+    claimFocus(event);
+    expect(fieldOf(event)).toBeNull();
+    expect(fieldOf({ nativeEvent: {} })).toBe(field);
+  });
+});

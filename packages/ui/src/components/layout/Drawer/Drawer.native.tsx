@@ -1,23 +1,19 @@
 import * as React from 'react';
 import {
-  ScrollView,
   StyleSheet,
   Text as RNText,
   View,
-  type LayoutChangeEvent,
-  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
 import { resolveDrawerAnchor } from './Drawer.base';
 import {
-  DRAWER_CONTENT_MIN_HEIGHT,
-  DRAWER_CONTENT_PADDING_UNITS,
   DRAWER_GLASS,
   DRAWER_HEADER,
   DRAWER_WIDTH,
 } from './Drawer.metrics';
-import type { DrawerContentProps, DrawerHeaderProps, DrawerProps } from './Drawer.types.native';
+import type { DrawerHeaderProps, DrawerProps } from './Drawer.types.native';
+import { DrawerBody, bodyText } from './DrawerBody.native';
 import { EdgePanel, type EdgePanelBackdrop } from './EdgePanel.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { CloseButton } from '../../../platform/close-button.native';
@@ -28,11 +24,6 @@ import { alpha } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
-
-const bodyText = (theme: UiTheme): TextStyle => ({
-  ...muiTypeStyle(theme, 'body1'),
-  color: theme.palette.text.primary,
-});
 
 function glassSurface(theme: UiTheme): ViewStyle {
   const { shadow } = DRAWER_GLASS;
@@ -48,94 +39,6 @@ function glassSurface(theme: UiTheme): ViewStyle {
 function backdropOf(backdrop: boolean, hideBackdrop: boolean): EdgePanelBackdrop {
   if (hideBackdrop) return 'none';
   return backdrop ? 'scrim' : 'clear';
-}
-
-interface ContentScrollerProps extends DrawerContentProps {
-  /** Told the height the content is given and the height it needs, as each changes. */
-  onRoom?: (room: { given?: number; needed?: number }) => void;
-}
-
-/** What `DrawerContent` draws. `onRoom` is the drawer's own, so it stays off the public props. */
-function ContentScroller({ children, padding = true, onRoom, ...others }: ContentScrollerProps): React.JSX.Element {
-  const theme = useUiTheme();
-  return (
-    <ScrollView
-      testID={resolveTestId(others, 'drawer-content')}
-      style={styles.scroller}
-      contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
-      // With nothing of its own to scroll, a drag here belongs to the drawer's scroller.
-      alwaysBounceVertical={false}
-      keyboardShouldPersistTaps="handled"
-      onLayout={onRoom && ((event) => onRoom({ given: event.nativeEvent.layout.height }))}
-      onContentSizeChange={onRoom && ((_width, needed) => onRoom({ needed }))}
-    >
-      {renderTextChildren(children, bodyText(theme))}
-    </ScrollView>
-  );
-}
-
-type ContentElement = React.ReactElement<DrawerContentProps>;
-
-const isContent = (child: React.ReactNode): child is ContentElement =>
-  React.isValidElement(child) && child.type === DrawerContent;
-
-/**
- * Whether the column may be held to the scroller's height, given how much of it
- * the content was left. A column whose content was squeezed out is released,
- * and tried again only once the scroller is taller than it was then: the
- * scroller's height does not depend on the answer, so the two never alternate.
- */
-function useRoomForContent(): {
-  hasRoom: boolean;
-  onScrollerLayout: (event: LayoutChangeEvent) => void;
-  onRoom: NonNullable<ContentScrollerProps['onRoom']>;
-} {
-  const [releasedAt, setReleasedAt] = React.useState<number | null>(null);
-  const height = React.useRef(Infinity);
-  const room = React.useRef({ given: Infinity, needed: 0 });
-  const onScrollerLayout = React.useCallback((event: LayoutChangeEvent) => {
-    const next = event.nativeEvent.layout.height;
-    height.current = next;
-    setReleasedAt((at) => (at === null || next > at + 1 ? null : Math.min(at, next)));
-  }, []);
-  const onRoom = React.useCallback((change: { given?: number; needed?: number }) => {
-    room.current = { ...room.current, ...change };
-    const { given, needed } = room.current;
-    if (given + 1 < Math.min(needed, DRAWER_CONTENT_MIN_HEIGHT)) setReleasedAt((at) => at ?? height.current);
-  }, []);
-  return { hasRoom: releasedAt === null, onScrollerLayout, onRoom };
-}
-
-/**
- * The paper's children, in the native stand-in for MUI's `overflow-y: auto`
- * paper: a `ScrollView`, since the native paper clips. It scrolls everything
- * inside it, so nothing a caller puts there is ever out of reach.
- *
- * One case scrolls less than everything: a single `DrawerContent` standing
- * directly in the drawer. The column is then held to the scroller's height, so
- * the content alone scrolls and the header and foot around it stay in view, as
- * long as they leave the content room. Behind a wrapper the drawer cannot know
- * that the wrapper would shrink, and a held one that does not shrink loses its
- * foot, so there the column is never held. It is the same `ScrollView`
- * throughout: no child is remounted.
- */
-function DrawerBody({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const { hasRoom, onScrollerLayout, onRoom } = useRoomForContent();
-  const slots = React.Children.toArray(children);
-  const held = hasRoom && slots.filter(isContent).length === 1;
-  return (
-    <ScrollView
-      style={styles.scroller}
-      contentContainerStyle={held ? styles.heldColumn : styles.column}
-      alwaysBounceVertical={false}
-      keyboardShouldPersistTaps="handled"
-      onLayout={onScrollerLayout}
-    >
-      {slots.map((slot) =>
-        isContent(slot) ? <ContentScroller key={slot.key} {...slot.props} onRoom={onRoom} /> : slot,
-      )}
-    </ScrollView>
-  );
 }
 
 export function Drawer({
@@ -226,18 +129,9 @@ export function DrawerHeader({
 
 DrawerHeader.displayName = 'DrawerHeader';
 
-export function DrawerContent(props: DrawerContentProps): React.JSX.Element {
-  return <ContentScroller {...props} />;
-}
-
-DrawerContent.displayName = 'DrawerContent';
+export { DrawerContent } from './DrawerBody.native';
 
 const styles = StyleSheet.create({
-  /** Fills a paper of a fixed height, and shrinks to scroll inside one that hugs its content. */
-  scroller: { flexGrow: 1, flexShrink: 1 },
-  /** At least the scroller's height, so a wrapper that grows still fills the panel. */
-  column: { flexGrow: 1 },
-  heldColumn: { flexGrow: 1, flexShrink: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
