@@ -30,6 +30,14 @@ const mount = async (props: Partial<LightboxProps> = {}) => {
   };
 };
 
+type Mounted = Awaited<ReturnType<typeof mount>>;
+
+const closeAndReopen = async ({ update }: Mounted): Promise<void> => {
+  update({ isOpen: false, items: photos(5) });
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  update({ isOpen: true, items: photos(5) });
+};
+
 const part = (suffix: string) => screen.getByTestId(`lightbox-${suffix}`);
 const missing = (suffix: string) => screen.queryAllByTestId(`lightbox-${suffix}`).length === 0;
 const press = (suffix: string) => fireEvent.click(part(suffix));
@@ -141,6 +149,47 @@ describe('Lightbox on React Native: paging', () => {
     expect(shown()).toBe('b');
     pan(150, 5);
     expect(shown()).toBe('a');
+  });
+
+  describe.each([
+    ['the photo turns', 'image', false, async ({ ref }: Mounted) => act(() => ref().goTo(1))],
+    ['the photo turns while zoomed in', 'image', true, async ({ ref }: Mounted) => act(() => ref().goTo(1))],
+    ['the photo fails', 'image', false, async () => act(() => (photoProps().onError as () => void)())],
+    ['the viewer closes', 'image', false, closeAndReopen],
+    ['the viewer closes while zoomed in', 'image', true, closeAndReopen],
+    ['the viewer closes, touched beside the photo,', 'content', false, closeAndReopen],
+  ])('when %s under a finger', (_name, touched, isZoomed, leave) => {
+    it.each([
+      ['sideways', [90, 0]],
+      ['down', [0, 90]],
+      ['nowhere yet', null],
+    ])('still pages both ways and closes with the next swipes, the finger having gone %s', async (_way, moved) => {
+      const view = await mount({ items: photos(5) });
+      if (isZoomed) press('zoom-in');
+      const gone = part(touched);
+      // Far from where the next swipes start, so one read from here would go another way.
+      touch(gone, 'touchstart', [20, 20], 100);
+      if (moved) touch(gone, 'touchmove', [20 + moved[0]!, 20 + moved[1]!], 200);
+      await leave(view);
+      expect(gone.isConnected).toBe(false);
+      // Counted, because an error thrown inside a listener reaches no `expect`.
+      const ends = vi.fn();
+      gone.addEventListener('touchend', ends);
+      touch(gone, 'touchend', [20, 20], 900);
+      expect(ends).toHaveBeenCalledOnce();
+
+      if (!missing('zoom-reset')) press('zoom-reset');
+      act(() => view.ref().goTo(2));
+      view.onClose.mockClear();
+      pan(-150, 0);
+      expect(shown()).toBe('d');
+      pan(150, 0);
+      expect(shown()).toBe('c');
+      expect(view.onClose).not.toHaveBeenCalled();
+      pan(0, 150);
+      expect(view.onClose).toHaveBeenCalledOnce();
+      expect(shown()).toBe('c');
+    });
   });
 
   it('ignores a short drag', async () => {
