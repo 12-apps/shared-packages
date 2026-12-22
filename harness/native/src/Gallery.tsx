@@ -7,16 +7,26 @@ import * as React from 'react';
 
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
-import { InputSection, SelectSection, ToggleSection } from './FormSections';
+import { OverlayFocusSection } from './FocusSections';
+import { InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
+import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import {
+  DashboardSection,
+  DrawerSection,
+  MultiSelectSection,
+  PopoverSection,
+  StackedModalSection,
+  TopLayerSection,
+  UsableModalSection,
+} from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { TimelineSection } from './TimelineSections';
@@ -200,9 +210,11 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
+      <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
       <InputSection />
+      <TextareaSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
@@ -216,10 +228,13 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
+      <PopoverSection />
+      <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <DrawerSection />
       <TopLayerSection />
-      <PopoverSection />
       <MultiSelectSection />
     </>
   );
