@@ -160,7 +160,8 @@ describe('ChoiceRow (native)', () => {
     await measured(400, 100, 300);
     expect(row()).toHaveStyle({ flexDirection: 'column' });
     rerender(pair(<i>Depois</i>));
-    await waitFor(() => expect(row()).toHaveStyle({ flexDirection: 'row', opacity: '1' }));
+    await waitFor(() => expect(row()).toHaveStyle({ flexDirection: 'row' }));
+    expect(drawn()).toBe(true);
   });
 
   it('copies an option with no test id, id, handler or focus, unseen by a reader', async () => {

@@ -233,13 +233,30 @@ export function overflowOf(visible: boolean, os: typeof Platform.OS = Platform.O
   return visible || os === 'android' ? 'visible' : 'hidden';
 }
 
+/** The label's type and ink: the variant's paint over it, and the waiting paint over both. */
+function labelStyle(theme: UiTheme, props: ResolvedProps, paint: TextStyle, waiting: TextStyle | undefined): TextStyle {
+  const { size, weight, labelAlign, underline } = props;
+  const { fontSize } = BUTTON_SIZES[size];
+  return {
+    fontFamily: theme.typography.fontFamily,
+    fontSize,
+    lineHeight: fontSize * BUTTON_LINE_HEIGHT,
+    fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
+    textAlign: labelAlign === 'start' ? 'left' : 'center',
+    // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
+    ...(underline ? { textDecorationLine: 'underline' as const } : null),
+    ...paint,
+    ...waiting,
+  };
+}
+
 /**
  * Everything the button paints, decided once per render from the resolved
  * props and the theme. Kept out of the component so the component reads as
  * structure — what renders where — and this reads as arithmetic.
  */
 function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivity): ButtonLook {
-  const { variant, color, size, icon, children, glow, pulse, active, underline, weight, minTapHeight, inline, fullWidth, labelAlign, style } = props;
+  const { variant, color, size, icon, children, glow, pulse, active, minTapHeight, inline, fullWidth, labelAlign, style } = props;
   const palette = buttonPalette(theme, color);
   // Loading keeps the icon (transparent), so it changes neither the shape nor the gap (FUT-3646).
   const iconOnly = icon != null && children == null;
@@ -249,7 +266,6 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;
-  const metrics = BUTTON_SIZES[size];
   const overflow = overflowOf(Boolean(pulse || glow));
   const sized = sizeStyle(theme, size, iconOnly, icon != null);
   // `minTapHeight` and `inline`: floors under the size's own height (Button.native.tap.ts).
@@ -260,17 +276,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
     inactive,
     palette,
     radius,
-    label: {
-      fontFamily: theme.typography.fontFamily,
-      fontSize: metrics.fontSize,
-      lineHeight: metrics.fontSize * BUTTON_LINE_HEIGHT,
-      fontWeight: String(weight === 'bold' ? theme.typography.weights.bold : BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-      textAlign: labelAlign === 'start' ? 'left' : 'center',
-      // `underline` (FUT-6094): the label's own line, in its own (or disabled) ink.
-      ...(underline ? { textDecorationLine: 'underline' as const } : null),
-      ...paint.label,
-      ...waiting?.label,
-    },
+    label: labelStyle(theme, props, paint.label, waiting?.label),
     container: (state) => [
       styles.base,
       { borderRadius: radius, overflow },

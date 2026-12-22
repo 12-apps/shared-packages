@@ -103,16 +103,6 @@ test('an option of several children is measured again as one of them comes and g
   }
 });
 
-test('a larger system font stacks a pair that no longer fits', async ({ page }) => {
-  await page.goto('/');
-  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('beside');
-  // react-native-web has no font scale, so the text of the whole row, copies included, is drawn at 3 times its size.
-  await page.addStyleTag({ content: '[data-testid="choice-changed"] [dir="auto"] { font-size: 48px !important; line-height: 60px !important; }' });
-  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('stacked');
-  expect(await labelOf(page, 'choice-changed-a', 'Again')).toEqual({ lines: 1, cut: false });
-  await page.getByTestId('choice-changed').screenshot({ path: `${SHOTS}/native-choice-row-large-font.png` });
-});
-
 /** What the option's hidden copy measures, and what the option itself is on one line, as the browser lays it out. */
 const naturalWidths = (page: Page, id: string) =>
   page.getByTestId(id).evaluate((option: HTMLElement) => {
@@ -123,6 +113,22 @@ const naturalWidths = (page: Page, id: string) =>
     option.style.cssText = held;
     return { copy: copy.getBoundingClientRect().width, own };
   });
+
+/** The most space, in px, a pair may leave unused in two columns and still stack: three widths each rounded by half a px, twice over. */
+const MOST_SPARED = 3;
+
+test('a larger system font stacks a pair that no longer fits', async ({ page }) => {
+  await page.goto('/');
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('beside');
+  // react-native-web has no font scale, so the text of the whole row, copies included, is drawn larger. 72px, so
+  // that the pair needs far more than the row in any font: at 48px it needs 337px in Inter and 319px, which fit, in Liberation Sans.
+  await page.addStyleTag({ content: '[data-testid="choice-changed"] [dir="auto"] { font-size: 72px !important; line-height: 90px !important; }' });
+  const { copy } = await naturalWidths(page, 'choice-changed-a');
+  expect(copy * 2).toBeGreaterThan((await rect(page, 'choice-changed')).width + MOST_SPARED);
+  await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('stacked');
+  expect(await labelOf(page, 'choice-changed-a', 'Again')).toEqual({ lines: 1, cut: false });
+  await page.getByTestId('choice-changed').screenshot({ path: `${SHOTS}/native-choice-row-large-font.png` });
+});
 
 for (const width of [320, 1280] as const) {
   test(`fullWidth options fill their columns, or their rows, at ${width}`, async ({ page }) => {
@@ -170,25 +176,20 @@ for (const width of [320, 1280] as const) {
   });
 }
 
-/**
- * The pair at one row width, once its layout events have landed: every
- * arrangement it showed over the next frames, the space it had to spare in two
- * columns, by the copies' real boxes, and whether a label lost any of its line.
- */
-const edgeAt = (page: Page, id: string, width: number, left: number, fontSize: number) =>
-  page.evaluate(async ({ id, width, left, fontSize }) => {
-    const find = (name: string) => document.querySelector<HTMLElement>(`[data-testid="${name}"]`) as HTMLElement;
-    const [room, row, ...options] = [`${id}-room`, id, `${id}-a`, `${id}-b`].map(find);
+/** Lays the pair out in a room of `width`, and waits until the row has answered for it: see `EdgeRoom`. */
+const resizeRoom = async (page: Page, id: string, width: number, left: number): Promise<void> => {
+  const told = await page.getByTestId(`${id}-room`).evaluate((room: HTMLElement, { width, left }) => {
     room.style.marginLeft = `${left}px`;
     room.style.width = `${width}px`;
-    row.querySelectorAll<HTMLElement>('[dir="auto"]').forEach((text) => text.style.setProperty('font-size', `${fontSize}px`));
-    const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 0)));
-    for (let i = 0; i < 4; i += 1) await frame();
-    const seen = new Set<string>();
-    for (let i = 0; i < 3; i += 1) {
-      seen.add(getComputedStyle(row).flexDirection);
-      await frame();
-    }
+    return String(room.offsetWidth);
+  }, { width, left });
+  await expect(page.getByTestId(`${id}-room-told`)).toHaveText(told);
+};
+
+/** The arrangement now, the space to spare in two columns, by the copies' real boxes, and whether a label lost any of its line. */
+const edgeOf = (page: Page, id: string) =>
+  page.getByTestId(id).evaluate((row: HTMLElement, id) => {
+    const options = [`${id}-a`, `${id}-b`].map((name) => row.querySelector<HTMLElement>(`[data-testid="${name}"]`) as HTMLElement);
     const copies = options.map((el) => el.nextElementSibling?.firstElementChild?.firstElementChild as HTMLElement);
     const widest = Math.max(...copies.map((el) => el.getBoundingClientRect().width));
     const cut = options.some((el) => {
@@ -197,11 +198,22 @@ const edgeAt = (page: Page, id: string, width: number, left: number, fontSize: n
       range.selectNodeContents(text);
       return range.getClientRects().length > 1 || range.getBoundingClientRect().width > text.getBoundingClientRect().width + 0.05;
     });
-    return { layouts: [...seen], spare: row.getBoundingClientRect().width - widest * 2 - parseFloat(getComputedStyle(row).rowGap), cut };
-  }, { id, width, left, fontSize });
+    const { flexDirection, rowGap } = getComputedStyle(row);
+    return { answer: flexDirection, spare: row.getBoundingClientRect().width - widest * 2 - parseFloat(rowGap), cut };
+  }, id);
 
-/** The most space, in px, a pair may leave unused in two columns and still stack: three widths each rounded by half a px, twice over. */
-const MOST_SPARED = 3;
+/** Every arrangement the row takes from now on, in order, starting with the one it has; read by calling what it returns. */
+const recordTurns = async (page: Page, id: string): Promise<() => Promise<string[]>> => {
+  const taken = await page.getByTestId(id).evaluateHandle((row: HTMLElement) => {
+    const turns = [getComputedStyle(row).flexDirection];
+    new MutationObserver(() => {
+      const now = getComputedStyle(row).flexDirection;
+      if (now !== turns.at(-1)) turns.push(now);
+    }).observe(row, { attributes: true });
+    return turns;
+  });
+  return () => taken.jsonValue();
+};
 
 for (const pair of ['choice-edge-buttons', 'choice-edge-cards']) {
   // Two font sizes, so the labels end on other parts of a px.
@@ -209,23 +221,33 @@ for (const pair of ['choice-edge-buttons', 'choice-edge-cards']) {
     test(`${pair} in ${fontSize}px: no label is cut at any width around the one where the pair stops fitting`, async ({ page }) => {
       await page.goto('/');
       await expect(page.getByTestId(pair)).toHaveCSS('opacity', '1');
+      await page.addStyleTag({ content: `[data-testid="${pair}"] [dir="auto"] { font-size: ${fontSize}px !important; }` });
       const wrong: string[] = [];
       // A row that starts on a px, and one that starts between two.
       for (const left of [0, 0.4]) {
-        const { spare } = await edgeAt(page, pair, 400, left, fontSize);
-        const up = Array.from({ length: 17 }, (_, i) => Math.floor(400 - spare) - 3 + i / 2);
+        await resizeRoom(page, pair, 400, left);
+        const { spare } = await edgeOf(page, pair);
+        const first = Math.floor(400 - spare) - 3;
+        const up = Array.from({ length: 17 }, (_, i) => first + i / 2);
+        // The copies' new widths have reached the row once it answers right on both sides of the edge.
+        await resizeRoom(page, pair, first + 8, left);
+        await expect(page.getByTestId(pair)).toHaveCSS('flex-direction', 'row');
+        await resizeRoom(page, pair, first, left);
+        await expect(page.getByTestId(pair)).toHaveCSS('flex-direction', 'column');
+        const turnsTaken = await recordTurns(page, pair);
         const answers = new Map<number, string>();
         // Up, then down: the same width gets the same answer, whatever the row was before.
         for (const width of [...up, ...up.toReversed()]) {
-          const { layouts, spare: over, cut } = await edgeAt(page, pair, width, left, fontSize);
-          const answer = layouts.join('/');
+          await resizeRoom(page, pair, width, left);
+          const { answer, spare: over, cut } = await edgeOf(page, pair);
           const before = answers.get(width) ?? answer;
           answers.set(width, answer);
-          if (layouts.length > 1 || before !== answer || (answer === 'row' && cut) || (answer === 'column' && over >= MOST_SPARED)) {
+          if (before !== answer || (answer === 'row' && cut) || (answer === 'column' && over >= MOST_SPARED)) {
             wrong.push(`${width}px from ${left}: ${before}, then ${answer}, ${over.toFixed(2)}px spare, cut: ${cut}`);
           }
         }
-        expect([...new Set(answers.values())].sort()).toEqual(['column', 'row']);
+        // One turn on the way up and one on the way down: no width made it swing.
+        expect(await turnsTaken()).toEqual(['column', 'row', 'column']);
       }
       expect(wrong).toEqual([]);
     });

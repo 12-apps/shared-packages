@@ -86,6 +86,7 @@ describe('ChoiceRow (web), measured', () => {
   beforeEach(() => {
     browser.room = 400;
     browser.widths = { A: 100, B: 196, wide: 197 };
+    browser.heldAt = '';
     supplyLayout();
   });
   afterEach(() => {
@@ -107,8 +108,7 @@ describe('ChoiceRow (web), measured', () => {
   });
 
   it('keeps its height while it measures, so a page scrolled to its end does not jump', () => {
-    browser.widths = { A: 100, B: 197 };
-    render(two());
+    render(two('A', 'wide'));
     expect(browser.heldAt).toBe('40px');
     expect(row().style.minHeight).toBe('');
   });
