@@ -79,6 +79,12 @@ describe('box-below (shared)', () => {
     expect(applyBelow({ columns: 2, below }, widths)).toEqual({ props: { columns: 1, wrap: true, below }, hidden: false });
     expect(applyBelow({ below: { width: 1600, hidden: true } }, widths).hidden).toBe(true);
   });
+
+  it('holds a phoneOrTouch entry on every native screen, measured or not', () => {
+    expect(belowApplies({ phoneOrTouch: true, hidden: true }, NO_CONTAINER)).toBe(true);
+    expect(belowApplies({ phoneOrTouch: true }, withContainer(NO_CONTAINER, 'board', 1920))).toBe(true);
+    expect(applyBelow({ below: { phoneOrTouch: true, hidden: true } }, NO_CONTAINER).hidden).toBe(true);
+  });
 });
 
 describe('containerIdent (web)', () => {
@@ -203,6 +209,11 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
     expect(allCss()).toMatch(
       /@container box-tv \(width < 37\.5rem\)\{\.[\w-]+\{grid-template-columns:minmax\(0, 1fr\);grid-template-rows:minmax\(0, 1\.55fr\) minmax\(0, 1fr\);\}\}/u,
     );
+  });
+
+  it('writes a phoneOrTouch entry as the md-down-or-coarse-pointer media query, not a container query', () => {
+    render(<Box below={{ phoneOrTouch: true, hidden: true }} dataTestId="separator" />);
+    expect(allCss()).toMatch(/@media \(max-width:899\.95px\), ?\(pointer: coarse\)\{\.[\w-]+\{display:none;\}\}/u);
   });
 
   it('paints the action grounds as the theme gives them', () => {

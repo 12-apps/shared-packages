@@ -157,6 +157,32 @@ reusable across repositories, exposing standardized surfaces. A host repo only
       `lockTenantOwnership` in the transaction that writes; or it runs the
       same rules itself.
 
+11. **A condition of your own on a grant goes in `roleGrantCheck`.** Checked
+    before the request reaches a descriptor, it lets two simultaneous grants
+    both pass. The field has two steps:
+    - `roleGrantCheck({ tenantId, userId, roleName })` runs once per grant,
+      BEFORE the transaction. Answer `undefined` when this grant has no
+      condition. Read here whatever needs a connection of your own: inside the
+      transaction, on a single-connection database such as PGlite, that read
+      waits on itself.
+    - The `{ isolationLevel?, beforeWrite(tx, member) }` it answers runs INSIDE
+      the transaction, once the member and the role were found and before the
+      link is written. Throw to refuse: nothing is written or audited, and your
+      error reaches your handler as thrown, with its own status. An unknown
+      member or role is still a 404.
+    - A check that COUNTS needs more than READ COMMITTED: ask for
+      `isolationLevel: 'Serializable'` (every other write that changes the
+      count must then be serializable too), or lock a row in `beforeWrite`.
+      Under `Serializable` the loser of a race fails with 40001 (Prisma's
+      P2034) and the package does not retry it. The callback only touches the
+      database, so your `$transaction` binding may run it again: the check
+      then counts the winner.
+    - Your `RbacDb.$transaction` binding must forward its second argument.
+      `(fn) => client.$transaction(...)` still type-checks and drops the
+      level in silence.
+    - The check covers this package's grant only. An invites port that grants
+      an existing account writes on its own, and checks on its own.
+
 ## The config, field by field
 
 | Field | Required | Default | Notes |
@@ -170,6 +196,7 @@ reusable across repositories, exposing standardized surfaces. A host repo only
 | `ownerRoles` | no | `catalog.governance.ownerRoles` | protected by the owner rules (disable, removal, revoke; see rule 10); set it only to NARROW that set |
 | `gatePermissions` | no | `roles:manage` / `team:read` / `team:manage` | the permission ids gating each surface |
 | `audit` | no | — | the fenced sink (see rule 6) |
+| `roleGrantCheck` | no | every grant governance allows is written | your own condition on a grant, decided in its transaction (see rule 11) |
 | `invites` | no | — | the optional port (see rule 5) |
 | `scopeParent` / `warmScope` | no | flat scopes | `org:` chains (see rule 9) |
 | `ownership` | no | none | entity-gate owner map for INSTANCE permissions |
@@ -429,7 +456,8 @@ enforce, and one assembly is the only arrangement in which they cannot drift.
   approvals) — that surface belongs to `@12-apps/entity-lifecycle` (12-17).
   The package does plain CRUD with soft-delete-aware reads (`archived_at` is
   respected everywhere it grants).
-- **Seat quotas and plan entitlements** — billing (host).
+- **Seat quotas and plan entitlements** — billing (host). One that a role
+  grant must respect plugs into `roleGrantCheck` (rule 11).
 - **Invite storage and the signup hook** — the optional invites port.
 - **The impersonation machinery** — 12-24; the ceiling seam here is its
   attachment point. A `permissionCeiling` is authoritative: an actor carrying

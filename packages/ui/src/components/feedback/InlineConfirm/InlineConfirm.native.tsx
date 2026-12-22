@@ -6,33 +6,17 @@
  * back through `returnFocusTo` on cancel. Drawn in the tree, never a portal.
  */
 import * as React from 'react';
-import { AccessibilityInfo, Platform, View, type ViewStyle } from 'react-native';
+import { Platform, View, type ViewStyle } from 'react-native';
 
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
-import type { InlineConfirmFocusTarget, InlineConfirmProps } from './InlineConfirm.types.native';
+import type { InlineConfirmProps } from './InlineConfirm.types.native';
 import type { WebKeyEvent } from '../../../platform/aria';
+import { focusOn } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
-
-/** A target that can also take the keyboard's focus (react-native-web, a hardware keyboard). */
-function hasFocus(target: object): target is { focus: () => void } {
-  return 'focus' in target && typeof target.focus === 'function';
-}
-
-/**
- * Moves the keyboard's focus where the host has one, and the screen reader's.
- * react-native-web has no `sendAccessibilityEvent` (its DOM focus is the
- * screen reader's), so the event is sent only where it exists.
- */
-function focusOn(target: InlineConfirmFocusTarget | null | undefined): void {
-  if (!target) return;
-  if (hasFocus(target)) target.focus();
-  const send: unknown = AccessibilityInfo.sendAccessibilityEvent;
-  if (typeof send === 'function') AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
-}
 
 /**
  * Run the act once: pending while its promise is out, the failure kept and
