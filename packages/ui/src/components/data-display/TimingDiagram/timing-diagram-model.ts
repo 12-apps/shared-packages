@@ -97,13 +97,34 @@ export function placePhases(phases: readonly Phase[], data: TimingData): PlacedP
   });
 }
 
+export interface PressReach {
+  before: number;
+  after: number;
+}
+
+/** Splits what a press area is `missing` between its two sides, as far as each has room for it. */
+export function pressReach(missing: number, room: PressReach): PressReach {
+  const wanted = Math.max(0, missing);
+  const after = Math.min(wanted - Math.min(wanted / 2, room.before), room.after);
+  return { before: Math.min(wanted - after, room.before), after };
+}
+
 /**
- * How far a press area reaches before and after a bar, to be `target` long. It
- * stays inside its `room`: Android drops a press outside the parent's box.
+ * How far one bar's press area reaches past it along the plot, to be `target`
+ * long. It takes free plot, and what a longer neighbour can spare and still be
+ * `target` long itself; from a neighbour as short as itself it takes nothing.
+ * A bar painted `least` long over a shorter place answers on all of its paint.
  */
-export function pressReach(bar: { start: number; size: number }, room: number, target: number): { before: number; after: number } {
-  const missing = Math.max(0, Math.min(target, room) - bar.size);
-  const before = Math.min(missing / 2, bar.start);
-  const after = Math.min(missing - before, Math.max(0, room - bar.start - bar.size));
-  return { before: missing - after, after };
+export function reachAlong(sizes: readonly number[], index: number, plot: { width: number; target: number; least: number }): PressReach {
+  const { width, target, least } = plot;
+  const size = sizes[index] ?? 0;
+  const start = sizes.slice(0, index).reduce((sum, length) => sum + length, 0);
+  const spare = (length: number): number => Math.max(0, length - target) / 2;
+  const next = sizes[index + 1];
+  const paint = Math.max(0, least - size);
+  const paintsBack = start > width / 2;
+  return pressReach(target - size, {
+    before: Math.max(spare(sizes[index - 1] ?? 0), paintsBack ? paint : 0),
+    after: Math.max(next === undefined ? width - start - size : spare(next), paintsBack ? 0 : paint),
+  });
 }

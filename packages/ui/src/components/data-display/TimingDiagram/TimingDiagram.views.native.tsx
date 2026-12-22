@@ -71,23 +71,25 @@ export function WaterfallView({ phases, data, animated, showLabels, showTooltips
   const top = (index: number): number => scale(index * M.waterfall.step);
   // The axis is under the last bar, never behind it.
   const axisTop = Math.max(scale(plotHeight), placed.length > 0 ? top(placed.length - 1) + barHeight : 0);
+  const boxHeight = Math.max(axisTop, scale(plotHeight + M.waterfall.axisRoom));
   const translateX = progress.interpolate({ inputRange: [0, 1], outputRange: [scale(slide.fromX), 0] });
   return (
     <View
       {...measureProps}
       {...webData({ variant: 'waterfall' })}
-      style={{ marginTop: theme.spacing(2), minHeight: scale(plotHeight + M.waterfall.axisRoom) }}
+      style={{ marginTop: theme.spacing(2), minHeight: boxHeight }}
     >
       {placed.map((phase, index) => {
         const color = phaseColor(phase.key);
         return (
           <Segment
             key={phase.key}
-            phase={phase}
+            phases={placed}
+            index={index}
             plotWidth={width}
             top={top(index)}
             barHeight={barHeight}
-            plotHeight={axisTop}
+            boxHeight={boxHeight}
             showLabels={showLabels}
             textStyle={barTextStyle(theme, M.waterfall.fontSize, '500', contrastText(color))}
             onExplain={showTooltips ? show : undefined}
@@ -152,11 +154,13 @@ export function StackedView({ phases, data, copy, animated, showLabels, showTool
         {placed.map((phase, index) => (
           <Segment
             key={phase.key}
-            phase={phase}
+            phases={placed}
+            index={index}
+            leastSize={M.leastBarWidth}
             plotWidth={width}
             top={room}
             barHeight={height}
-            plotHeight={height + 2 * room}
+            boxHeight={height + 2 * room}
             showLabels={showLabels}
             textStyle={barTextStyle(theme, M.stacked.fontSize, '600', WHITE)}
             onExplain={showTooltips ? show : undefined}

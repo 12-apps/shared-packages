@@ -13,7 +13,7 @@ import { TIMING_PHASES } from '../../../tokens/ink.core';
 /** What each bar's `Pressable` was last given: react-native-web drops the press area. */
 const pressables = vi.hoisted(() => new Map<string, Record<string, unknown>>());
 /** The reader's text size, which a browser does not have. */
-const reader = vi.hoisted(() => ({ fontScale: 1 }));
+const fontScaleOf = vi.hoisted(() => vi.fn(() => 1));
 
 vi.mock('react-native', async (importOriginal) => {
   const native = await importOriginal<typeof import('react-native')>();
@@ -22,8 +22,10 @@ vi.mock('react-native', async (importOriginal) => {
     if (props.testID) pressables.set(props.testID, props as Record<string, unknown>);
     return createElement(native.Pressable, { ...props, ref });
   });
-  return { ...native, Pressable, useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: reader.fontScale }) };
+  return { ...native, Pressable, useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: fontScaleOf() }) };
 });
+
+const readAt = (fontScale: number): void => void fontScaleOf.mockReturnValue(fontScale);
 
 const copy = PT_BR_TIMING_DIAGRAM_COPY;
 const data: TimingData = { dns: 30, connect: 80, ssl: 120, request: 20, response: 250, total: 500 };
@@ -51,7 +53,7 @@ const layOut = (node: HTMLElement | null, width: number): void => {
 
 beforeEach(() => {
   pressables.clear();
-  reader.fontScale = 1;
+  fontScaleOf.mockReturnValue(1);
   vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
 });
 
@@ -82,12 +84,12 @@ describe('TimingDiagram (native)', () => {
     expect(legend.getByTestId('timing-swatch-ssl')).toHaveStyle({ backgroundColor: TIMING_PHASES.tls });
     cleanup();
     draw({ showLabels: false });
-    expect(screen.queryByTestId('timing-legend')).toBeNull();
+    expect(screen.queryAllByTestId('timing-legend')).toHaveLength(0);
     expect(screen.queryAllByTestId('timing-label')).toHaveLength(0);
   });
 
   it('grows the bars with the reader text size, as rem does', () => {
-    reader.fontScale = 1.5;
+    readAt(1.5);
     draw();
     expect(segment('connect')).toHaveStyle({ height: '48px', top: '12px' });
     expect(screen.getByTestId('timing-swatch-dns')).toHaveStyle({ width: '18px', height: '18px' });
@@ -98,7 +100,7 @@ describe('TimingDiagram (native)', () => {
     const plot = screen.getByTestId('diagram').querySelector(`[data-variant="${variant}"]`) as HTMLElement;
     expect(plot).toContainElement(segment('dns'));
     expect(plot.querySelector('[data-animated="false"]')).not.toBeNull();
-    expect(plot.querySelector('[data-animated="true"]')).toBeNull();
+    expect(plot.querySelectorAll('[data-animated="true"]')).toHaveLength(0);
   });
 
   it('draws no plot for a variant it does not know', () => {
@@ -113,8 +115,8 @@ describe('which phases have a bar (native)', () => {
     draw({ variant, data: { dns: 0, request: 50, response: 150, total: 200 } });
     expect(segments()).toEqual(['timing-segment-request', 'timing-segment-response']);
     const legend = within(screen.getByTestId('timing-legend'));
-    expect(legend.queryByText(copy.dns)).toBeNull();
-    expect(legend.queryByText(copy.connect)).toBeNull();
+    expect(legend.queryAllByText(copy.dns)).toHaveLength(0);
+    expect(legend.queryAllByText(copy.connect)).toHaveLength(0);
   });
 
   it('shares 200 ms between 50 and 150 when the rest is 0 or absent, over its own axis', () => {
@@ -214,10 +216,10 @@ describe('waterfall (native)', () => {
     { fontScale: 1, plot: 249, why: 'just under 10 px' },
     { fontScale: 1.5, plot: 251, why: 'for a reader of larger text' },
   ])('leaves off a time that needs type too small to read, $why, and still gives it on a press', ({ fontScale, plot }) => {
-    reader.fontScale = fontScale;
+    readAt(fontScale);
     draw({ data: { response: 12_345, total: 111_105 } });
     layOut(segment('response').parentElement, plot);
-    expect(screen.queryByTestId('timing-label')).toBeNull();
+    expect(screen.queryAllByTestId('timing-label')).toHaveLength(0);
     fireEvent.click(screen.getByRole('button', { name: `${copy.response}: 12.35s` }));
     expect(screen.getByTestId('timing-tooltip')).toHaveTextContent('12.35s');
   });
@@ -232,13 +234,13 @@ describe('stacked (native)', () => {
   it('cuts one bar into the shares, under the total', () => {
     draw({ variant: 'stacked' });
     expect(['dns', 'connect', 'ssl', 'request', 'response'].map((key) => percent(segment(key).style.width))).toEqual([6, 16, 24, 4, 50]);
-    expect(screen.getByText(copy.total('500ms'))).toBeInTheDocument();
+    expect(screen.getByText('Total: 500ms')).toBeInTheDocument();
   });
 
   it('reads times past a second in seconds, in the bars and in the total', () => {
     draw({ variant: 'stacked', data: { dns: 150, connect: 400, ssl: 600, request: 80, response: 1200, total: 2430 } });
     expect(screen.getAllByTestId('timing-label').map((label) => label.textContent)).toEqual(['400ms', '600ms', '1.20s']);
-    expect(screen.getByText(copy.total('2.43s'))).toBeInTheDocument();
+    expect(screen.getByText('Total: 2.43s')).toBeInTheDocument();
     expect(percent(segment('ssl').style.width)).toBeCloseTo((600 / 2430) * 100, 6);
     expect(percent(segment('response').style.width)).toBeCloseTo((1200 / 2430) * 100, 6);
   });
@@ -275,7 +277,7 @@ describe('horizontal (native)', () => {
       expect(segment(key)).toContainElement(screen.getByTestId(`timing-bar-${key}`));
     });
     expect(screen.getAllByTestId('timing-label').map((label) => label.textContent)).toEqual(['30ms', '80ms', '120ms', '20ms', '250ms']);
-    expect(screen.getByText(copy.totalTime('500ms'))).toBeInTheDocument();
+    expect(screen.getByText('Tempo total: 500ms')).toBeInTheDocument();
   });
 
   it('washes the bars only when animated, and never for a person who asked for less motion', async () => {
@@ -294,7 +296,7 @@ describe('the explanation of a bar (native)', () => {
   it.each(['waterfall', 'stacked'] as const)('%s shows it on a press, swaps it on another, and takes it away by itself', (variant) => {
     vi.useFakeTimers();
     draw({ variant });
-    expect(screen.queryByTestId('timing-tooltip')).toBeNull();
+    expect(screen.queryAllByTestId('timing-tooltip')).toHaveLength(0);
     fireEvent.click(segment('dns'));
     expect(screen.getByTestId('timing-tooltip')).toHaveTextContent(`${copy.dns}: 30ms`);
     act(() => void vi.advanceTimersByTime(M.tip.staysMs - 1));
@@ -303,7 +305,7 @@ describe('the explanation of a bar (native)', () => {
     act(() => void vi.advanceTimersByTime(M.tip.staysMs - 1));
     expect(screen.getByTestId('timing-tooltip')).toBeInTheDocument();
     act(() => void vi.advanceTimersByTime(1));
-    expect(screen.queryByTestId('timing-tooltip')).toBeNull();
+    expect(screen.queryAllByTestId('timing-tooltip')).toHaveLength(0);
   });
 
   it('splits the free room round it by the middle of the bar', () => {
@@ -320,13 +322,65 @@ describe('the explanation of a bar (native)', () => {
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 
+  /** Where a press answers along the plot, from what the bar's `Pressable` was given. */
+  const pressed = (key: string, start: number, size: number): [number, number] => {
+    const slop = pressables.get(`timing-segment-${key}`)?.hitSlop as { left: number; right: number };
+    return [start - slop.left, start + size + slop.right].map((edge) => Math.round(edge * 10) / 10) as [number, number];
+  };
+
   it('takes a press 44 px wide and high round a thin bar, inside the plot', () => {
-    draw();
+    draw({ data: { dns: 30, response: 470, total: 500 } });
     layOut(segment('dns').parentElement, 300);
-    // 6% of 300 is 18: the first bar has no room before it, so all 26 go after.
+    // 18 px long, with no room before it: all 26 that are missing come out of the wide bar.
     expect(pressables.get('timing-segment-dns')?.hitSlop).toEqual({ top: 0, bottom: 12, left: 0, right: 26 });
-    expect(pressables.get('timing-segment-response')?.hitSlop).toEqual({ top: 12, bottom: 0, left: 0, right: 0 });
+    expect(pressables.get('timing-segment-response')?.hitSlop).toEqual({ top: 6, bottom: 6, left: 0, right: 0 });
     expect(segment('dns')).toHaveStyle({ zIndex: '1' });
+  });
+
+  it('centres the press area on a thin bar between two wide ones, and leaves each of them 44 px', () => {
+    draw({ data: { dns: 240, connect: 20, ssl: 240, total: 500 } });
+    layOut(segment('dns').parentElement, 300);
+    expect(pressed('connect', 144, 12)).toEqual([128, 172]);
+    cleanup();
+    draw({ data: { dns: 100, connect: 20, ssl: 380, total: 500 } });
+    layOut(segment('dns').parentElement, 300);
+    // The first bar is 60 long and may have a thin one on each side: it spares 8 to each.
+    expect(pressed('connect', 60, 12)).toEqual([52, 96]);
+  });
+
+  it.each(['waterfall', 'stacked'] as const)('%s never takes a press from the next of four small phases at 320', (variant) => {
+    draw({ variant, data: { dns: 10, connect: 10, ssl: 10, request: 10, response: 60, total: 100 } });
+    layOut(segment('dns').parentElement, 238);
+    expect(pressed('dns', 0, 23.8)).toEqual([0, 23.8]);
+    expect(pressed('connect', 23.8, 23.8)).toEqual([23.8, 47.6]);
+    expect(pressed('ssl', 47.6, 23.8)).toEqual([47.6, 71.4]);
+    // The last of them has the wide bar beside it, which can spare the rest.
+    expect(pressed('request', 71.4, 23.8)).toEqual([71.4, 115.4]);
+    for (const key of ['dns', 'connect', 'ssl', 'request']) {
+      fireEvent.click(segment(key));
+      expect(screen.getByTestId('timing-tooltip')).toHaveTextContent('10ms');
+      expect(screen.getByTestId('timing-tooltip')).toHaveTextContent(copy[key as 'dns']);
+    }
+  });
+
+  it('takes the free plot after the last bar, when the phases stop short of the total', () => {
+    draw({ data: { dns: 50, total: 500 } });
+    layOut(segment('dns').parentElement, 300);
+    expect(pressed('dns', 0, 30)).toEqual([0, 44]);
+  });
+
+  it('answers on the whole paint of a bar drawn wider than its place, on the side it is painted', () => {
+    draw({ data: { dns: 0.1, connect: 0.1, ssl: 9999.6, request: 0.1, response: 0.1, total: 10_000 } });
+    layOut(segment('dns').parentElement, 238);
+    expect(pressed('dns', 0, 0)).toEqual([0, 4]);
+    expect(pressed('response', 238, 0)).toEqual([234, 238]);
+  });
+
+  it('gives each 4 px bar of the stack its own press', () => {
+    draw({ variant: 'stacked', data: { dns: 0.1, connect: 0.1, response: 9999.8, total: 10_000 } });
+    layOut(segment('dns').parentElement, 238);
+    expect(pressed('dns', 0, 4)).toEqual([0, 4]);
+    expect(pressed('connect', 4, 4)).toEqual([4, 48]);
   });
 });
 

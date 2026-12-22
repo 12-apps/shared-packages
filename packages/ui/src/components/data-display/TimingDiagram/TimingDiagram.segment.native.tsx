@@ -1,7 +1,7 @@
 import * as React from 'react';
-import { Animated, Pressable, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, Text, useWindowDimensions, View, type Insets, type ViewStyle } from 'react-native';
 
-import { carriesLabel, fittingSize, pressReach, readTime, type Phase, type PhaseKey, type PlacedPhase } from './timing-diagram-model';
+import { carriesLabel, fittingSize, pressReach, reachAlong, readTime, type Phase, type PhaseKey, type PlacedPhase } from './timing-diagram-model';
 import { TIMING_DIAGRAM_METRICS as M } from './TimingDiagram.metrics';
 import { tipStyle, tipTextStyle, type BarTextStyle } from './TimingDiagram.styles.native';
 import { webData } from '../../../platform/web-data';
@@ -47,13 +47,17 @@ function BarTime({ value, room, style }: { value: number; room: number | null; s
 }
 
 export interface SegmentProps {
-  phase: PlacedPhase;
+  /** All the bars, and which of them this is: its neighbours bound its press area. */
+  phases: readonly PlacedPhase[];
+  index: number;
+  /** The least length a bar's own box has. */
+  leastSize?: number;
   /** The plot's drawn width, `null` until its first layout. Only the press area reads it. */
   plotWidth: number | null;
-  /** The bar's place down the plot, and the plot's height. */
+  /** The bar's place down its parent's box, and how high that box is: Android drops a press outside it. */
   top: number;
   barHeight: number;
-  plotHeight: number;
+  boxHeight: number;
   showLabels: boolean;
   textStyle: BarTextStyle;
   onExplain?: (key: PhaseKey) => void;
@@ -62,19 +66,26 @@ export interface SegmentProps {
   children?: React.ReactNode;
 }
 
+/** What a finger may miss a bar by and still press it. */
+function slopOf({ index, plotWidth, top, barHeight, boxHeight }: SegmentProps, sizes: readonly number[]): Insets {
+  const across = reachAlong(sizes, index, { width: plotWidth ?? M.touchTarget, target: M.touchTarget, least: M.leastBarWidth });
+  const down = pressReach(M.touchTarget - barHeight, { before: top, after: boxHeight - top - barHeight });
+  return { top: down.before, bottom: down.after, left: across.before, right: across.after };
+}
+
 /** One phase's bar. With an explanation to give it is a button, named by that explanation. */
-export function Segment(props: SegmentProps): React.JSX.Element {
-  const { phase, plotWidth, top, barHeight, plotHeight, showLabels, textStyle, onExplain, dataSet = {}, style, children } = props;
-  const width = plotWidth ?? M.touchTarget;
-  const size = (width * phase.share) / 100;
-  const across = pressReach({ start: (width * phase.start) / 100, size }, width, M.touchTarget);
-  const down = pressReach({ start: top, size: barHeight }, plotHeight, M.touchTarget);
+export function Segment(props: SegmentProps): React.JSX.Element | null {
+  const { phases, index, leastSize = 0, plotWidth, barHeight, showLabels, textStyle, onExplain, dataSet = {}, style, children } = props;
+  const sizes = phases.map(({ share }) => Math.max(leastSize, ((plotWidth ?? M.touchTarget) * share) / 100));
+  const phase = phases[index];
+  const size = sizes[index];
+  if (!phase || size === undefined) return null;
   const shared = {
     testID: `timing-segment-${phase.key}`,
     ...webData(dataSet),
     style: [
       { height: barHeight, alignItems: 'center', justifyContent: 'center' } as const,
-      // A narrow bar's press area lies over its neighbours', or it could not be hit at all.
+      // A narrow bar's press area lies over what its wide neighbour spares.
       size < M.touchTarget ? { zIndex: 1 } : null,
       style,
     ],
@@ -91,7 +102,7 @@ export function Segment(props: SegmentProps): React.JSX.Element {
       {...shared}
       role="button"
       aria-label={describePhase(phase)}
-      hitSlop={{ top: down.before, bottom: down.after, left: across.before, right: across.after }}
+      hitSlop={slopOf(props, sizes)}
       onPress={() => onExplain(phase.key)}
     >
       {content}

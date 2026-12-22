@@ -45,12 +45,12 @@ describe('useEntrance', () => {
   });
 
   it('starts nothing when the answer comes after the component is gone', async () => {
-    let answer: (reduced: boolean) => void = () => {};
-    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+    const answers: Array<(reduced: boolean) => void> = [];
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockReturnValue(new Promise((resolve) => void answers.push(resolve)));
     const { run } = watchTiming();
     const { unmount } = renderHook(() => useEntrance(true, { durationMs: 500 }));
     unmount();
-    await act(async () => answer(false));
+    await act(async () => answers.forEach((answer) => answer(false)));
     expect(run.start).not.toHaveBeenCalled();
   });
 });
