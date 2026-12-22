@@ -107,8 +107,20 @@ interface Room {
   line: number;
 }
 
+interface WantedRing {
+  outer: number;
+  inner: number;
+  /** The smallest hole the centre's words fit in; none for a pie with no centre. */
+  leastInner?: number;
+}
+
+interface PieRing extends Ring {
+  /** The rows whose value is left out for the centre's words to fit. */
+  leftOut: readonly number[];
+}
+
 /** The pie's circle: in the middle of what the legend leaves; `null` when nothing is left. */
-export function pieRing(spans: readonly Span[], labels: readonly number[] | null, wanted: { outer: number; inner: number }, room: Room): Ring | null {
+export function pieRing(spans: readonly Span[], labels: readonly number[] | null, wanted: WantedRing, room: Room): PieRing | null {
   const { margin, labelLine } = PIE;
   const half = { x: room.width / 2 - margin, y: (room.height - 2 * margin - room.legend) / 2 };
   const longest = Math.min(wanted.outer, half.x, half.y);
@@ -119,10 +131,18 @@ export function pieRing(spans: readonly Span[], labels: readonly number[] | null
     const beside = roomBeside(room.width / 2, labels[row] ?? 0, middle) - labelLine;
     // Too long for the smallest circle too: it is left out, so it makes no other text smaller.
     if (beside < longest / 2) return [];
-    return [beside, roomBeside(margin + half.y, room.line, middle - 90) - labelLine];
+    return [{ row, most: Math.min(beside, roomBeside(margin + half.y, room.line, middle - 90) - labelLine) }];
   });
-  const outer = fitted(longest, limits);
-  return { cx: room.width / 2, cy: margin + half.y, outer, inner: (Math.min(wanted.inner, wanted.outer) * outer) / wanted.outer };
+  const fit = (kept: typeof limits): number => fitted(longest, kept.map(({ most }) => most));
+  const inner = Math.min(wanted.inner, wanted.outer);
+  /** The smallest circle whose hole holds the centre. */
+  const least = inner > 0 ? ((wanted.leastInner ?? 0) * wanted.outer) / inner : 0;
+  // Values give way to the centre only where that makes room for it.
+  const crowded = fit(limits) < least && least <= longest;
+  const kept = crowded ? limits.filter(({ most }) => most >= least) : limits;
+  const outer = fit(kept);
+  const leftOut = limits.filter((limit) => !kept.includes(limit)).map(({ row }) => row);
+  return { cx: room.width / 2, cy: margin + half.y, outer, inner: (inner * outer) / wanted.outer, leftOut };
 }
 
 /** A press on a pie: the slice under it, and none in the hole or outside. */

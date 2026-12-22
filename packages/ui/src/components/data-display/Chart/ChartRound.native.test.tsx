@@ -87,12 +87,35 @@ function press(x: number, y: number): void {
   fireEvent.click(target, at);
 }
 
-/** What a chart is once its legend and every text it asked the width of have been drawn, each character `per` wide. */
-async function drawTexts(per = 8): Promise<void> {
-  for (const text of [...(plot().nextElementSibling?.children ?? [])]) await layOut(text, (text.textContent ?? '').length * per, 24);
-  const legend = screen.queryByTestId('c-legend')?.parentElement;
-  if (legend) await layOut(legend, 300, 30);
+/** The page's own computed weight is always `normal` in this DOM, so it is read where it is written. */
+const weightOf = (text: Element): number => Number((text as HTMLElement).style.fontWeight) || 400;
+
+/** A text's width as if it were written at 16 px; `size` is the one it has. */
+type WidthOf = (text: string, weight: number, size: number) => number;
+
+/** How wide a text is at the size and in the weight it is written in. */
+function widthAs(widthOf: WidthOf, text: Element): number {
+  const size = px((text as HTMLElement).style.fontSize);
+  return (widthOf(text.textContent ?? '', weightOf(text), size) * size) / 16;
 }
+
+/** Draws every text the chart asks the width of, until it asks for no other, and the legend. */
+async function drawTextsAs(widthOf: WidthOf, legendHeight = 30): Promise<void> {
+  const drawn = new Set<Element>();
+  const next = (): Element | undefined => [...(plot().nextElementSibling?.children ?? [])].find((text) => !drawn.has(text));
+  const drawAll = async (): Promise<void> => {
+    for (let text = next(); text; text = next()) {
+      drawn.add(text);
+      await layOut(text, widthAs(widthOf, text), 24);
+    }
+  };
+  await drawAll();
+  const legend = screen.queryByTestId('c-legend')?.parentElement;
+  if (legend) await layOut(legend, 300, legendHeight);
+  await drawAll();
+}
+/** The same with each character `per` wide, and a tenth wider in bold. */
+const drawTexts = (per = 8): Promise<void> => drawTextsAs((text, weight) => text.length * per * (weight >= 700 ? 1.1 : 1));
 const seen = (): boolean => getComputedStyle(plot()).opacity !== '0';
 
 const tooltip = (): HTMLElement | null => screen.queryByTestId('c-tooltip');
@@ -198,11 +221,11 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     const total = (value: string) => ({ label: 'Total', value });
 
     it.each([
-      ['a value a little wider than the hole', total('R$ 8.160'), 1, [['Total', 14], ['R$ 8.160', 23.18]]],
+      ['a value a little wider than the hole', total('R$ 8.160'), 1, [['Total', 14], ['R$ 8.160', 22.95]]],
       ['a short value', total('12'), 1, [['Total', 14], ['12', 24]]],
       ['a value too long at any size', total('R$ 12.345.678.901.234,00'), 1, [['Total', 14], ['R$ 12.345.678.901.234,00', 12]]],
       ['one line', 'Fechamento', 1, [['Fechamento', 16]]],
-      ['a larger text of the reader’s', total('R$ 8.160'), 2, [['Total', 14], ['R$ 8.160', 23.18]]],
+      ['a larger text of the reader’s', total('R$ 8.160'), 2, [['Total', 14], ['R$ 8.160', 23.07]]],
     ] as const)('is first seen with its centre at its measured size, and a press leaves it there: %s', async (_, centerLabel, fontScale, lines) => {
       readAt(fontScale);
       await draw({ type: 'pie', innerRadius: 60, centerLabel }, [326 * fontScale, 400 * fontScale]);
@@ -222,16 +245,168 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       rerender(chartOf({ ...ring, centerLabel: total('R$ 8.160') }));
       expect(centre()).toEqual([]);
       await drawTexts();
-      expect(centre()).toEqual([['Total', 14], ['R$ 8.160', 23.18]]);
+      expect(centre()).toEqual([['Total', 14], ['R$ 8.160', 22.95]]);
       rerender(chartOf({ ...ring, centerLabel: total('R$ 12.345') }));
-      expect(centre()).toEqual([['Total', 14], ['R$ 8.160', 23.18]]);
+      expect(centre()).toEqual([['Total', 14], ['R$ 8.160', 22.95]]);
       await drawTexts();
-      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.61]]);
+      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.4]]);
       rerender(chartOf({ ...ring, centerLabel: total('R$ 12.345'), showValues: true }));
-      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.61]]);
+      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.4]]);
       await drawTexts();
       expect(plot().textContent).toContain('121');
-      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.61]]);
+      expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.4]]);
+    });
+
+    /** Each line of the centre: the width its words take at the size they are drawn, and the width they have. */
+    const roomOfCentre = (widthOf: WidthOf): Array<{ needed: number; has: number }> =>
+      [...screen.getByTestId('c-centre').children].map((line) => ({
+        needed: widthAs(widthOf, line),
+        has: px(screen.getByTestId('c-centre').style.width),
+      }));
+
+    it.each([
+      ['a value', total('R$ 8.160')],
+      ['one line', 'Fechamento 12'],
+      ['a long label', { label: 'Total recebido', value: 12 }],
+    ] as const)('fits its centre in the hole where bold is much wider than the rest of the type: %s', async (_, centerLabel) => {
+      const wideBold = (text: string, weight: number): number => text.length * 8 * (weight > 400 ? 1.4 : 1);
+      await draw({ type: 'pie', innerRadius: 60, centerLabel });
+      await drawTextsAs(wideBold);
+      await waitFor(() => expect(seen()).toBe(true));
+      for (const { needed, has } of roomOfCentre(wideBold)) expect(needed).toBeLessThan(has);
+    });
+
+    it.each([1, 1.3])('fits its centre in the hole where each letter is drawn a whole number of px wide, at a font scale of %s', async (fontScale) => {
+      readAt(fontScale);
+      // Not one width to multiply by the size: 9 px at 16, and 11 at 19.
+      const whole: WidthOf = (text, _, size) => (text.length * Math.round(size * 0.58) * 16 * fontScale) / size;
+      for (const value of ['R$ 8.160', 'R$ 12.345', 'R$ 123.456', 'R$ 1.234.567']) {
+        cleanup();
+        await draw({ type: 'pie', innerRadius: 60, centerLabel: total(value) }, [326 * fontScale, 400 * fontScale]);
+        await drawTextsAs(whole);
+        await waitFor(() => expect(seen()).toBe(true));
+        for (const { needed, has } of roomOfCentre(whole)) expect(needed, value).toBeLessThan(has);
+      }
+    });
+
+    it('finds the centre’s size in few layout passes where a run of sizes has one width', async () => {
+      // 109 px from 19.5 to 20.5 px, as Liberation Sans draws it; the hole has room for a little less.
+      const flat: WidthOf = (text, _, size) => (text === 'R$ 1.656,40' && size > 19.5 && size < 20.5 ? (109 * 16) / size : text.length * 7.9);
+      await draw({ type: 'pie', innerRadius: 70, centerLabel: total('R$ 1.656,40') }, [256, 400]);
+      await drawTextsAs(flat, 64);
+      await waitFor(() => expect(seen()).toBe(true));
+      for (const { needed, has } of roomOfCentre(flat)) expect(needed).toBeLessThan(has);
+      const tried = [...(plot().nextElementSibling?.children ?? [])].filter((text) => text.textContent === 'R$ 1.656,40');
+      expect(tried.length).toBeLessThanOrEqual(4);
+    });
+
+    describe('with a centre its slices’ values leave no room for', () => {
+      /** Liberation Sans at 16 px, read in a browser: its figures are as wide in bold. */
+      const WIDTHS: Record<string, number> = { 'R$ 1250,50': 82.734, 'R$ 310,00': 73.844, 'R$ 95,90': 64.938, Total: 33.797, 'R$ 1.656,40': 87.188 };
+      const widthOf = (text: string): number => WIDTHS[text] ?? text.length * 8;
+      const payments = (): ChartProps['data'] => [
+        { name: 'Cartão', value: 1250.5 },
+        { name: 'Dinheiro', value: 310 },
+        { name: 'Vale', value: 95.9 },
+      ];
+      const reais = (value: number): string => `R$ ${value.toFixed(2).replace('.', ',')}`;
+      const donut = { type: 'pie', data: payments(), innerRadius: 70, showValues: true, valueFormatter: reais } as const;
+      const radius = (): number => Number(/A([\d.]+)/.exec(attributes('[fill-rule]', 'd')[0] ?? '')?.[1]);
+      /** The values written beside the circle. */
+      const written = (): string[] => [...plot().querySelectorAll('div')].filter((one) => one.children.length === 0 && !one.closest('[data-testid="c-centre"]')).map((one) => one.textContent ?? '').filter((text) => text !== '');
+      const drawDonut = async (props: Partial<ChartProps>): Promise<void> => {
+        cleanup();
+        await draw({ ...donut, ...props }, [256, 400]);
+        await drawTextsAs(widthOf, 64);
+        await waitFor(() => expect(seen()).toBe(true));
+      };
+
+      it('leaves out the value in the way, so the total is whole, and still says that value everywhere else', async () => {
+        await drawDonut({});
+        expect(written()).toEqual(['R$ 310,00']);
+        await drawDonut({ centerLabel: total('R$ 1.656,40') });
+        expect(written()).toEqual([]);
+        for (const { needed, has } of roomOfCentre(widthOf)) expect(needed).toBeLessThan(has);
+        expect(screen.getByTestId('c-legend').textContent).toContain('Dinheiro');
+        expect(screen.getByRole('img').getAttribute('aria-label')).toContain('Dinheiro R$ 310,00');
+        const target = screen.getByTestId('c-press');
+        // The middle of the second slice, 303° round.
+        const middle = (radius() * (1 + 70 / (400 / 3))) / 2;
+        press(128 + middle * Math.cos((303 * Math.PI) / 180), px(target.style.top) + px(target.style.height) / 2 - middle * Math.sin((303 * Math.PI) / 180));
+        expect(tooltip()?.textContent).toContain('DinheiroR$ 310,00');
+      });
+
+      it('is whole for a reader with larger text, where the circle has room for it', async () => {
+        readAt(1.3);
+        cleanup();
+        await draw({ ...donut, centerLabel: total('R$ 1.656,40') }, [256, 520]);
+        const larger = (text: string): number => widthOf(text) * 1.3;
+        await drawTextsAs(larger, 83);
+        await waitFor(() => expect(seen()).toBe(true));
+        for (const { needed, has } of roomOfCentre(larger)) expect(needed).toBeLessThan(has);
+      });
+
+      it('takes a value away for a total that grows only once the new total is measured', async () => {
+        cleanup();
+        const { rerender } = await draw({ ...donut, centerLabel: total('R$ 9') }, [256, 400]);
+        await drawTextsAs(widthOf, 64);
+        await waitFor(() => expect(seen()).toBe(true));
+        const before = plot().innerHTML;
+        expect(written()).toEqual(['R$ 310,00']);
+        rerender(chartOf({ ...donut, centerLabel: total('R$ 1.656,40') }));
+        expect(plot().innerHTML).toBe(before);
+        await drawTextsAs(widthOf, 64);
+        expect(written()).toEqual([]);
+        for (const { needed, has } of roomOfCentre(widthOf)) expect(needed).toBeLessThan(has);
+      });
+
+      it('leaves out the value where the total at its smallest is wider than half its full width', async () => {
+        // At 12 px each figure is rounded up: 67 px, where half the full width is 65.4.
+        const rounded: WidthOf = (text, _, size) => (text === 'R$ 1.656,40' && size === 12 ? (67 * 16) / 12 : widthOf(text));
+        cleanup();
+        await draw({ ...donut, innerRadius: 74, centerLabel: total('R$ 1.656,40') }, [256, 400]);
+        await drawTextsAs(rounded, 64);
+        await waitFor(() => expect(seen()).toBe(true));
+        expect(written()).toEqual([]);
+        for (const { needed, has } of roomOfCentre(rounded)) expect(needed).toBeLessThan(has);
+      });
+
+      it('leaves out no more values than the centre needs', async () => {
+        const valueFormatter = (value: number): string => (value === 95.9 ? '6%' : reais(value));
+        await drawDonut({ valueFormatter });
+        expect(written()).toEqual(['R$ 310,00', '6%']);
+        await drawDonut({ valueFormatter, centerLabel: total('R$ 1.656,40') });
+        expect(written()).toEqual(['6%']);
+      });
+
+      it('leaves out a value over and under the circle too, in a low box', async () => {
+        const low = async (centerLabel?: ChartProps['centerLabel']): Promise<void> => {
+          cleanup();
+          const data = [{ name: 'a', value: 1 }, { name: 'b', value: 1 }];
+          await draw({ type: 'pie', data, innerRadius: 40, height: 200, showValues: true, centerLabel }, [256, 200]);
+          await drawTextsAs(widthOf, 64);
+          await waitFor(() => expect(seen()).toBe(true));
+        };
+        await low();
+        expect(written()).toEqual(['1', '1']);
+        // At its smallest it fits the circle there is.
+        await low('Oi hoje');
+        expect(written()).toEqual(['1', '1']);
+        await low('R$ 656,00 hoje');
+        expect(written()).toEqual([]);
+        for (const { needed, has } of roomOfCentre(widthOf)) expect(needed).toBeLessThan(has);
+      });
+
+      it.each([
+        ['fits as it is', total('12')],
+        ['fits in no circle of this box', total('R$ 12.345.678.901.234,00')],
+        ['is empty', total('')],
+      ])('draws the same circle and values as with no centre, when the centre %s', async (_, centerLabel) => {
+        await drawDonut({});
+        const plain = [radius(), written()];
+        await drawDonut({ centerLabel });
+        expect([radius(), written()]).toEqual(plain);
+      });
     });
 
     it('draws no slice for a zero, a negative or an empty value, and still reads the numbers', async () => {

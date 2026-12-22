@@ -7,9 +7,18 @@ import { TICK_LINE, tickStyle } from './chart-look.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 
+interface Written {
+  weight?: TextStyle['fontWeight'];
+  /** Its size over the chart's own. */
+  scale?: number;
+}
+
 interface TextWidths {
-  /** A text's drawn width, or an estimate on the generous side until it is known. */
-  measure: (text: string) => number;
+  /**
+   * A text's drawn width as the axis labels are written, or as it is itself; an estimate on the generous side until it is known.
+   * Measure at the size it is drawn: letters rounded to whole px make a width that does not grow evenly with the size.
+   */
+  measure: (text: string, written?: Written) => number;
   /** Whether every text asked for since this render began has been drawn. Ask it after measuring. */
   settled: () => boolean;
   /** Draws every text asked for since this render began, unseen, to learn its width. Render it after measuring. */
@@ -23,36 +32,34 @@ export function useChartText({ size, variant }: Pick<ChartProps, 'size' | 'varia
   const { fontPx, tickMarginPx } = presetOf(size);
   const em = fontPx * fontScale;
   const style = tickStyle(theme, variant, fontPx);
-  return { theme, fontScale, fontPx, em, line: em * TICK_LINE, tickMargin: tickMarginPx * fontScale, style, ...useTextWidths(style, em) };
+  return { theme, fontScale, fontPx, em, line: em * TICK_LINE, tickMargin: tickMarginPx * fontScale, style, ...useTextWidths(style, { fontPx, em }) };
 }
 
 export type ChartText = ReturnType<typeof useChartText>;
 
-/** Text widths at one type size. A device can only measure a text by drawing it. */
-function useTextWidths(style: TextStyle, px: number): TextWidths {
+/** Text widths in one type. A device can only measure a text by drawing it. */
+function useTextWidths(style: TextStyle, { fontPx, em }: { fontPx: number; em: number }): TextWidths {
   const [known, setKnown] = React.useState<Record<string, number>>({});
-  const asked = new Set<string>();
-  const keyOf = (text: string): string => `${px}|${text}`;
-  const learn = (text: string, width: number): void => {
-    const asking = new Set([...asked].map(keyOf));
+  const asked = new Map<string, { text: string; as: TextStyle | null }>();
+  const learn = (key: string, width: number): void => {
     // Only what is on the axes now is kept: a live chart's old labels go.
     setKnown((old) =>
-      old[keyOf(text)] === width
-        ? old
-        : { ...Object.fromEntries(Object.entries(old).filter(([key]) => asking.has(key))), [keyOf(text)]: width },
+      old[key] === width ? old : { ...Object.fromEntries(Object.entries(old).filter(([one]) => asked.has(one))), [key]: width },
     );
   };
   return {
-    measure: (text) => {
-      if (text !== '') asked.add(text);
+    measure: (text, { weight, scale = 1 } = {}) => {
+      const px = em * scale;
+      const key = `${px}|${weight ?? ''}|${text}`;
+      if (text !== '') asked.set(key, { text, as: weight ? { fontWeight: weight, fontSize: fontPx * scale } : null });
       // A text drawn 0 wide (hidden, or only spaces) keeps its estimate, but is not waited for.
-      return known[keyOf(text)] || estimateText(text, px);
+      return known[key] || estimateText(text, px);
     },
-    settled: () => [...asked].every((text) => keyOf(text) in known),
+    settled: () => [...asked.keys()].every((key) => key in known),
     ruler: () => (
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.ruler}>
-        {[...asked].map((text) => (
-          <Text key={keyOf(text)} style={[style, styles.text]} onLayout={(event) => learn(text, event.nativeEvent.layout.width)}>
+        {[...asked].map(([key, { text, as }]) => (
+          <Text key={key} style={[style, styles.text, as]} onLayout={(event) => learn(key, event.nativeEvent.layout.width)}>
             {text}
           </Text>
         ))}
