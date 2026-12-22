@@ -43,6 +43,8 @@ const ACTS_ON: ReadonlyMap<string, Partial<NormalizedEvent>> = new Map([
   ["orderConfirm", { marketplaceConfirmed: true }],
   ["orderCancel", { cancelled: true }],
   ["orderFinish", { lifecycle: "CONCLUDED" }],
+  // Names the order and nothing else: what is left of it is read.
+  ["orderPartialCancel", { orderChanged: true }],
 ]);
 
 /** Types an order has at most one of: a resend is the same event, whatever its timestamp. */

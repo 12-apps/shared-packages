@@ -69,7 +69,7 @@ describe("ninetyNineFoodFetchOrder", () => {
     [981, "99Food's system"],
   ])("[guard] never ingests an order already cancelled (%i), and says by whom", async (status, who) => {
     const { result } = await fetched({ other: [orderAnswer(storeDelivery({ status }))] });
-    expect(result).toEqual({ kind: "refused", status: 200, message: `99Food order cancelled by ${who} (status ${status})` });
+    expect(result).toEqual({ kind: "refused", status: 200, message: `99Food order cancelled by ${who} (status ${status})`, nothingLeft: true });
   });
 
   it("refuses an order with no items", async () => {

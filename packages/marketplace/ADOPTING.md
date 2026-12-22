@@ -969,14 +969,14 @@ dispute module existed.
 | D10 | an unknown dispute (or one of another order than the `orderId` given) / past `expiresAt` / already answered | `NOT_FOUND` / `EXPIRED` / `ALREADY_ANSWERED`, refused locally, nothing claimed, nothing queued |
 | D11 | the job's answer | 2xx → ANSWERED; `422 DISPUTE_ALREADY_ANSWERED` → ANSWERED with `failure: ALREADY_ANSWERED` (another device or iFood's portal answered first); `404`, `400 INVALID_REASON` / `INVALID_AMOUNT`, any other final 4xx → back to OPEN with that code and the answer cleared, so a person answers again; 408/429/5xx/timeout retried (3 attempts from 10 s), the last → OPEN, UNREACHABLE; a row no longer SENDING → skipped, no call |
 | D12 | `disputes({ clientId, settledSince })` | one statement: every dispute OPEN, SENDING or ANSWERED, plus those settled since then (the board's shift); `disputes({ clientId, orderIds })` the orders' own ; a host that folds the read into one of its own statements maps each `marketplace_disputes` row with the exported `disputeView(row: DisputeRow)` |
-| D13 | a marketplace without disputes (99Food, Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
+| D13 | a marketplace without disputes (Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
 | D14 | an answer still SENDING | the `marketplace.outbound-sweep` re-queues it after 10 minutes (counted in `requeued`), and gives it back OPEN, UNREACHABLE after a day (counted in `givenUp`) |
 
 ### 15.2 Invariants
 
 - **No call to the marketplace in a request.** The webhook records and applies
   the event; `answerDispute` claims and queues. Only the
-  `marketplace.dispute-answer` job calls iFood, through the host's `http` port.
+  `marketplace.dispute-answer` job calls the marketplace, through the host's `http` port.
 - **One answer per dispute.** The claim is predicated on OPEN; the job sends
   only from SENDING; a failure gives the dispute back OPEN with its code.
 - **Only what the marketplace offers.** Reasons, alternatives, amounts and
@@ -1008,7 +1008,7 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
 | **Hook** | OPTIONAL `order.onDispute(clientId, orderId, { kind: "opened" \| "settled", disputeId })`, after the commit: refresh the board, tell a person. A throw is logged. `publishChanged` is called either way. |
 | **Read** | `engine.disputes({ clientId, settledSince })` for the board (the host's own shift start), `{ orderIds }` for an order. Draw `status` OPEN (with `expiresAt`'s countdown; past it, the host's "deadline gone" line and no answer), SENDING / ANSWERED (what was sent, `answer`, and "waiting on the marketplace"; `failure: ALREADY_ANSWERED` means another answer stood), SETTLED (`settlement.outcome`). A `failure` on an OPEN dispute is the last answer's refusal: say so beside the answer controls. |
 | **Answer** | `engine.answerDispute({ clientId, disputeId, orderId, answer })` (pass the order the person acted on: a dispute of another order is NOT_FOUND before anything is claimed) with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
-| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood only). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
+| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood and, since FUT-7710, 99Food: §24). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
 
 ## 16. iFood Logistics: the job that reports the store's courier (FUT-6166)
 
@@ -1386,7 +1386,7 @@ own date; otherwise the job keeps its own backoff.
 | `marketplace.outbound`, status and courier steps | the step's claim | 10 min |
 | `marketplace.catalogue`, `marketplace.availability` | the request | 10 min |
 | `marketplace.dispute-answer` | the store's answer | 10 min |
-| the pickup code, `marketplace.acknowledge`, `marketplace.cancellation-reasons`, `marketplace.opening-hours` | not counted: the wait is passed on as it is | none |
+| the pickup code, `marketplace.after-link`, `marketplace.acknowledge`, `marketplace.cancellation-reasons`, `marketplace.opening-hours` | not counted: the wait is passed on as it is | none |
 
 **In an adapter of yours.** Answer `{ kind: "retry", reason, retryAfterMs }`
 when the marketplace states the time. Leave `retryAfterMs` out when it does
@@ -1410,3 +1410,51 @@ The adapter now confirms, cancels and informs through 99Food's own calls (README
 A cancel still owed with an old code when the bump lands fails UNREACHABLE: the
 code is no longer 99Food's. The adapters gained one optional function, `reasonApplies(code,
 deliveredBy)`; an adapter of your own without it behaves as before.
+
+## 24. 99Food's cancel requests, and an order changed in part (FUT-7710)
+
+No migration. Three things arrive, and iFood, Rappi and Keeta behave as before.
+
+**The customer's cancel requests are disputes.** `capabilities.disputes` is now true
+for 99Food, so everything in §15 applies to it. What differs from iFood:
+
+| | 99Food |
+|---|---|
+| The answers | ACCEPT, or REJECT with one of the four `rejectReasons`. No alternatives, so no Propor |
+| The time | 5 minutes from the request's arrival (`expiresAt`). An answer after it is `EXPIRED`, and one still queued is not sent |
+| The end | 99Food does not announce it. The engine settles the dispute: on the answer 99Food took, or EXPIRED by the every-minute `marketplace.expire-acceptances` pass. `order.onDispute` hears `settled` as ever |
+| The order | still moved by nothing but `orderCancel` |
+
+A host that writes iFood's name in a sentence about a dispute must take it from the
+dispute's own provider. An adapter of your own whose marketplace does not announce
+the end states `disputes.announcesSettlement: false`.
+
+**One new job: `marketplace.after-link`.** What a marketplace has to be told once a
+store is connected (`{ clientId, provider }`, 6 tries, exponential backoff from
+1 minute). It arrives with `MARKETPLACE_JOBS` (bind `{ engine }`): register it with
+the other blueprints, and allow it through any job allow-list in front of the queue.
+**Without it 99Food never sends a cancel request.**
+
+- It is queued when a store is linked, when its credentials are saved, when its
+  connection is switched on or unarchived, or when it names another store at the
+  marketplace. Only for an adapter with `afterLink`: 99Food's.
+- The last failure is logged as an error and the store stays connected; nothing is
+  shown to the store. Connecting it again asks again.
+- **A store connected before the bump is not asked for.** Save its credentials
+  again, or switch it off and on.
+
+**One new optional hook: `order.onOrderChanged(clientId, orderId, order)`.** The
+marketplace cancelled a part of an order. `order` is the whole order as it is now,
+never a difference, with what the customer got back in `refundedCents`.
+
+- Compare it with what you hold: **it may be called twice with the same order**. A
+  throw is retried, with the order read again.
+- `refundedCents` stands beside `totalCents` and is not taken off it. 99Food's docs
+  do not say whether its total already leaves the refund out: check the first real
+  one before subtracting.
+- It never means a cancelled order. With nothing left, or for an order that already
+  ended here, it is not called: `onRefused` comes with the marketplace's own
+  cancellation.
+- Not bound: the event is recorded, 99Food is not asked, and the store still sees
+  the whole order.
+- An adapter of your own flags its event `orderChanged` and has `fetchOrder`.

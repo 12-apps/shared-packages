@@ -6,7 +6,7 @@ import type { NormalizedMarketplaceOrder } from "../../core/types";
 import { NOW, TENANT, type Harness } from "../../__tests__/harness";
 import { createMemoryDb } from "../../__tests__/memory-db";
 import { selectedColumnsOnly } from "../../__tests__/selected-columns";
-import { DETAIL_PATH, MINUTE, delivered, detailOf, drain, foodAdapter, later, requestsPlatform, timedOut, withOrder, type Platform } from "./cancel-requests";
+import { DETAIL_PATH, MINUTE, delivered, detailOf, drain, foodAdapter, later, requestsPlatform, sweeps, timedOut, withOrder, type Platform } from "./cancel-requests";
 import { answer } from "./open-platform";
 import { arrive, connect } from "./order-calls";
 
@@ -214,5 +214,51 @@ describe("[P] a part of the order was cancelled", () => {
     const { h, http } = await withOrder(requestsPlatform({ detail: [detailOf(AFTER)] }));
     expect(await partial(h)).toMatchObject({ kind: "ignored" });
     expect(http.count(DETAIL_PATH)).toBe(0);
+  });
+});
+
+describe("beside the contract's rows", () => {
+  it.each([
+    ["nothing is left", NOTHING_LEFT],
+    ["99Food already calls it cancelled", { ...AFTER, status: 901 }],
+  ])("when %s the event ends settled, so the sweeps do not read it again", async (_name, after) => {
+    const { h, http } = await placed(requestsPlatform({ detail: [detailOf(after)] }));
+    await partial(h);
+    expect(inboxOf(h, "orderPartialCancel")).toMatchObject([{ status: "IGNORED" }]);
+    later(h, 60 * MINUTE);
+    const since = h.queued.length;
+    await sweeps(h);
+    await drain(h, since);
+
+    expect(http.count(DETAIL_PATH)).toBe(1);
+  });
+
+  it("an event whose three tries failed is read again after the reconciliation, and the host is told", async () => {
+    const { h, told } = await placed(requestsPlatform({ detail: [timedOut(), timedOut(), timedOut(), detailOf(AFTER)] }));
+    await partial(h);
+    expect(told).toEqual([]);
+    later(h, 60 * MINUTE);
+    const since = h.queued.length;
+    for (const owed of await h.engine.retryable()) await h.engine.reprocess(owed);
+    await drain(h, since);
+
+    expect(told).toHaveLength(1);
+    expect(inboxOf(h, "orderPartialCancel")).toMatchObject([{ status: "PROCESSED" }]);
+  });
+
+  it("an order that already ended here is not told of a change", async () => {
+    const { h, told } = await placed(requestsPlatform({ detail: [detailOf(AFTER)] }));
+    await delivered(h, "orderCancel");
+    await partial(h);
+
+    expect(told).toEqual([]);
+    expect(inboxOf(h, "orderPartialCancel")).toMatchObject([{ status: "IGNORED" }]);
+  });
+
+  it("with no order_price, the total is the order's as placed: the refund is stated, never taken off", async () => {
+    const { h, told } = await placed(requestsPlatform({ detail: [detailOf({ ...AFTER, price: { refund_price: 1500 }, promotions: [] })] }));
+    await partial(h);
+
+    expect(told[0]?.order).toMatchObject({ totalCents: 3500, refundedCents: 1500 });
   });
 });

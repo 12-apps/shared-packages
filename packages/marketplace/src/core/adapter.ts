@@ -257,7 +257,7 @@ export type OutboundResult =
  */
 export type FetchOrderResult =
   | { kind: "order"; order: NormalizedMarketplaceOrder }
-  | Exclude<OutboundResult, { kind: "accepted" }>;
+  | (Exclude<OutboundResult, { kind: "accepted" }> & { nothingLeft?: true }); // On a refusal: the order is cancelled, or every item is.
 
 /** What a cancellation request carries. */
 export interface CancellationRequestInput {
