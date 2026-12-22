@@ -73,6 +73,7 @@ describe('Drawing (web) with entities its DOCTYPE declares', () => {
     ['an external one', '<!ENTITY e SYSTEM "file:///etc/hosts">'],
     ['a parameter one', '<!ENTITY % e "x">'],
     ['a commented out one', '<!-- <!ENTITY e "x"> -->'],
+    ['one a comment would join from two halves', '<!EN<!-- x -->TITY e "b">'],
     ['a text over the length kept', `<!ENTITY e "${'x'.repeat(1025)}">`],
   ])('does not expand %s', (_case, subset) => {
     expect(bodyOf(declaring(subset, '<text>&e;</text>'))).toBe('<text>&e;</text>');

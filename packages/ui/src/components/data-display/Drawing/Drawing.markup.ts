@@ -12,8 +12,13 @@ const ROOT_TAG = /^<svg(?=[\s/>])(?:[^<>"']|"[^"]*"|'[^']*')*>/;
 /** `color="…"` or `style="color: …"`, and not `stop-color` or `flood-color`. */
 const OWN_COLOR = /(?<![-\w])color\s*[=:]/;
 
-/** `<!ENTITY name "text">` with plain text: one that names another entity or holds markup is left out. */
-const ENTITY = /<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<]{0,1024})"|'([^'&<]{0,1024})')\s*>/g;
+/**
+ * A comment, taken whole so nothing in it is read, or `<!ENTITY name "text">`
+ * with plain text: one that names another entity or holds markup is left out.
+ * A comment left open runs to the end, so each character is read once.
+ */
+const ENTITY =
+  /<!--[\s\S]*?(?:-->|$)|<!ENTITY\s+([A-Za-z_:][\w.:-]*)\s+(?:"([^"&<]{0,1024})"|'([^'&<]{0,1024})')\s*>/g;
 const REFERENCE = /&([A-Za-z_:][\w.:-]*);/g;
 /**
  * A part XML takes literally, matched whole so nothing inside it is replaced;
@@ -40,10 +45,9 @@ const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[
 
 /** The entities a DOCTYPE's internal subset declares with plain text. */
 function declaredEntities(doctype: string): Map<string, string> {
-  const declarations = doctype.replace(/<!--[\s\S]*?-->/g, '');
   const found = new Map<string, string>();
-  for (const [, name = '', quoted, single] of declarations.matchAll(ENTITY)) {
-    if (!found.has(name)) found.set(name, quoted ?? single ?? '');
+  for (const [, name, quoted, single] of doctype.matchAll(ENTITY)) {
+    if (name !== undefined && !found.has(name)) found.set(name, quoted ?? single ?? '');
   }
   return found;
 }
