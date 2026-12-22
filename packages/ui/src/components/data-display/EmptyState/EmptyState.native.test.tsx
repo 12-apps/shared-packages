@@ -190,9 +190,9 @@ describe('EmptyState (native)', () => {
         <EmptyState title="T" helpLink={{ label: 'h', href: '#' }} primaryAction={action('p')} />
       </UiProvider>,
     );
-    // The theme holds the seed's pair at AA (dark ink, the fill one 4% step lighter): FUT-4894, FUT-8028.
-    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(10, 141, 128)');
-    expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(10, 141, 128)' });
+    // The theme holds the seed's pair at AA (white stays, the fill one 4% step darker): FUT-4894, FUT-8028.
+    expect(screen.getByTestId('empty-state-help-link').style.color).toBe('rgb(0, 131, 118)');
+    expect(screen.getByTestId('empty-state-primary-action')).toHaveStyle({ backgroundColor: 'rgb(0, 131, 118)' });
   });
 
   it('passes View props and a style through to the region', () => {
