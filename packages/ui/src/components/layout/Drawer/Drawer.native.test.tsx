@@ -8,6 +8,11 @@ import { DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerProps } from './Drawer.types.native';
 import { edgePanelLength } from './EdgePanel.native';
 import { Drawer, DrawerContent, DrawerHeader } from './index.native';
+import { Dialog } from '../../feedback/Dialog/index.native';
+import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
+import { UsableModal } from '../../feedback/UsableModal/index.native';
+import { DropdownMenu } from '../../navigation/DropdownMenu/index.native';
+import { TopLayer } from '../../utility/TopLayer/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -476,6 +481,54 @@ describe('Drawer (native) scrolling', () => {
         await act(async () => rooms.forEach(({ onLayout }) => onLayout({ nativeEvent: { layout: { height } } })));
       }
       expect(innerContent.scrollTo).toHaveBeenCalled();
+      expect(content.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it.each<[string, (open: boolean, field: React.ReactElement) => React.ReactElement]>([
+      ['Dialog', (open, field) => <Dialog open={open} onClose={vi.fn()}>{field}</Dialog>],
+      ['TopLayer', (open, field) => <TopLayer open={open} onClose={vi.fn()} label="Camada">{field}</TopLayer>],
+      [
+        'StackedModal',
+        (open, field) => (
+          <StackedModal open={open} onClose={vi.fn()} navigationTitle="Painel" backLabel="Voltar" closeLabel="Fechar" modalId="m">
+            {field}
+          </StackedModal>
+        ),
+      ],
+      [
+        'UsableModal',
+        (open, field) => (
+          <UsableModal open={open} onClose={vi.fn()} title="Modal" backLabel="Voltar" closeLabel="Fechar">
+            {field}
+          </UsableModal>
+        ),
+      ],
+      [
+        'DropdownMenu',
+        (open, field) => <DropdownMenu open={open} items={[{ id: 'f', label: '', component: field }]} trigger="Menu" />,
+      ],
+    ])('stays where it is for a field in a %s opened over it', async (_name, overlay) => {
+      const drawer = (open: boolean): React.ReactElement => (
+        <ModalStackProvider>
+          <Drawer open onClose={vi.fn()} dataTestId="d">
+            <DrawerContent>{overlay(open, <TextInput aria-label={FIELD} />)}</DrawerContent>
+          </Drawer>
+        </ModalStackProvider>
+      );
+      const { rerender } = render(drawer(false));
+      await lay(undefined, { height: 640 });
+      await needs('drawer-content', 2000);
+      const room = handlers(undefined);
+      rerender(drawer(true));
+      const field = stand(await screen.findByLabelText(FIELD), 500, 40);
+      const content = stand(screen.getByTestId('drawer-content'), 0, 120);
+      stand(screen.getByTestId('d-paper').firstElementChild as Element, 0, 120);
+      // An overlay takes the focus to itself as it opens; only then does the field keep it.
+      await waitFor(() => {
+        focus(field);
+        expect(document.activeElement).toBe(field);
+      });
+      await act(async () => room.onLayout({ nativeEvent: { layout: { height: 120 } } }));
       expect(content.scrollTo).not.toHaveBeenCalled();
     });
 

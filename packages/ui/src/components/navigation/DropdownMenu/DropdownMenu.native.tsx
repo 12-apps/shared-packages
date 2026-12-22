@@ -20,6 +20,7 @@ import {
   MENU_MAX_HEIGHT,
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -326,6 +327,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
           role="menu"
           testID={testID}
           onLayout={onPaperLayout}
+          onFocus={claimFocus}
           style={[
             paperStyle(theme, variant),
             placed,

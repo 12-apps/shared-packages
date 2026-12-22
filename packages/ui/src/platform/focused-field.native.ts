@@ -43,7 +43,8 @@ const claimed = new WeakSet<object>();
 
 /**
  * Ends a focus event at the layer the field is in: React carries it on, out of
- * the `Modal`, into whatever renders that, where the field is not.
+ * the `Modal`, into whatever renders that, where the field is not. Every
+ * native overlay with a `Modal` of its own puts it on the view inside.
  */
 export function claimFocus({ nativeEvent }: { nativeEvent: object }): void {
   claimed.add(nativeEvent);
