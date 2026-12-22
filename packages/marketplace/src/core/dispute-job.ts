@@ -49,7 +49,8 @@ async function giveBack(
   code: DisputeFailureCode,
 ): Promise<DisputeAnswerOutcome> {
   await table.updateMany({
-    where: { id: row.id, status: "SENDING" },
+    // `answeredAt` too: an answer given after this row was read is another answer.
+    where: { id: row.id, status: "SENDING", answeredAt: row.answeredAt },
     data: {
       status: "OPEN",
       answerFailure: code,

@@ -106,6 +106,52 @@ describe("a marketplace that never says how a dispute ended", () => {
     expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "EXPIRED" } });
   });
 
+  it.each<[string, DisputeAnswerResult]>([
+    ["taken", { kind: "accepted" }],
+    ["refused", { kind: "refused", status: 400, message: "no", code: "REFUSED" }],
+  ])("a late reply to an answer already given back, %s, leaves the newer answer waiting", async (_reply, late) => {
+    const replies: ((result: DisputeAnswerResult) => void)[] = [];
+    const { h, deadline, calls } = await disputed(() => new Promise<DisputeAnswerResult>((resolve) => void replies.push(resolve)));
+    at(h, deadline - 60 * SECOND);
+    await agree(h);
+    const slow = h.engine.runDisputeAnswer(PAYLOAD, FIRST);
+    await vi.waitFor(() => expect(calls.count).toBe(1));
+    const last = h.engine.runDisputeAnswer(PAYLOAD, { attempt: 3, maxAttempts: 3 });
+    await vi.waitFor(() => expect(calls.count).toBe(2));
+    replies[1]!({ kind: "retry", reason: "no answer" });
+    expect(await last).toEqual({ kind: "failed", code: "UNREACHABLE" });
+
+    at(h, deadline - 30 * SECOND);
+    await agree(h);
+    replies[0]!(late);
+    await slow;
+
+    expect(await state(h)).toMatchObject({ status: "SENDING", answer: { kind: "ACCEPT" } });
+    expect(heard(h)).toEqual(["opened"]);
+  });
+
+  it("closes at the sweep an answer whose job died, a minute past the deadline and not before", async () => {
+    const { h, deadline } = await disputed(accepted);
+    at(h, deadline - SECOND);
+    await agree(h);
+    at(h, deadline + 59 * SECOND);
+    await h.engine.expireLapsed();
+    expect(await state(h)).toMatchObject({ status: "SENDING" });
+    at(h, deadline + 61 * SECOND);
+    await h.engine.expireLapsed();
+
+    expect(await state(h)).toMatchObject({ status: "SETTLED", settlement: { outcome: "EXPIRED" } });
+  });
+
+  it("is closed at the deadline though the orders' pass of the same sweep failed", async () => {
+    const { h, deadline } = await disputed(accepted);
+    at(h, deadline + SECOND);
+    vi.spyOn(h.memory.db.marketplaceAcceptance, "findMany").mockRejectedValueOnce(new Error("connection reset by peer"));
+    await expect(h.engine.expireLapsed()).rejects.toThrow("connection reset by peer");
+
+    expect(heard(h)).toEqual(["opened", "settled"]);
+  });
+
   it("carries the marketplace's wait only while it ends before the deadline", async () => {
     const { h, deadline } = await disputed(async () => ({ kind: "retry", reason: "later", retryAfterMs: 90 * SECOND }));
     at(h, deadline - 100 * SECOND);
@@ -116,7 +162,27 @@ describe("a marketplace that never says how a dispute ended", () => {
   });
 });
 
+/** iFood as it is, with an open dispute, and beside it a marketplace that never says how one ended. */
+async function besideSilent(): Promise<{ h: Harness; deadline: number }> {
+  const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
+  const h = createHarness({ disputeHook: true, adapters: [ifood, { ...silent(accepted), provider: "SILENT" }] });
+  await h.connect();
+  await deliverIfood(h, ifoodPlaced("ext-1"));
+  await deliverIfood(h, ifoodDispute("ext-1"));
+  const [view] = await h.engine.disputes({ clientId: TENANT });
+  return { h, deadline: view!.expiresAt!.getTime() };
+}
+
 describe("a marketplace that says how a dispute ended", () => {
+  it("keeps its dispute past the deadline, beside one that never says", async () => {
+    const { h, deadline } = await besideSilent();
+    at(h, deadline + 3_600 * SECOND);
+    await h.engine.expireLapsed();
+
+    expect(await state(h)).toMatchObject({ status: "OPEN" });
+    expect(heard(h)).toEqual(["opened"]);
+  });
+
   it("costs the minute's sweep no read of the disputes", async () => {
     const memory = createMemoryDb();
     const reads = vi.spyOn(memory.db.marketplaceDispute!, "findMany");

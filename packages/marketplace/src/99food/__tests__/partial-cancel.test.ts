@@ -255,6 +255,18 @@ describe("beside the contract's rows", () => {
     expect(inboxOf(h, "orderPartialCancel")).toMatchObject([{ status: "IGNORED" }]);
   });
 
+  it("an order another store holds is told to neither", async () => {
+    const { h, http, told, created } = await changing(requestsPlatform({ detail: [detailOf(AFTER)] }));
+    await connect(h, "tenant-2", "shop-2");
+    await arrive(h, "store", "tenant-2", "shop-2");
+    await partial(h);
+
+    expect(http.count(DETAIL_PATH)).toBe(1);
+    expect(created).toHaveLength(1);
+    expect(told).toEqual([]);
+    expect(inboxOf(h, "orderPartialCancel")).toMatchObject([{ status: "IGNORED" }]);
+  });
+
   it("with no order_price, the total is the order's as placed: the refund is stated, never taken off", async () => {
     const { h, told } = await placed(requestsPlatform({ detail: [detailOf({ ...AFTER, price: { refund_price: 1500 }, promotions: [] })] }));
     await partial(h);
