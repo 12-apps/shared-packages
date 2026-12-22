@@ -56,6 +56,10 @@ export interface DialogLookArgs {
   glass: boolean;
   glow: boolean;
   pulse: boolean;
+  /** The window is below `sm`, where `bottom-sheet` is flush (FUT-4807). */
+  phone?: boolean;
+  /** The bottom safe area a flush `bottom-sheet` pads inside its paper, in dp. */
+  safeBottom?: number;
 }
 
 export interface DialogLook {
@@ -76,6 +80,23 @@ function centredOverlay(theme: UiTheme): ViewStyle {
     // overlay is the same gap and leaves the paper free to be `100%` wide.
     padding: theme.spacing(DIALOG_MARGIN_UNITS),
   };
+}
+
+/** Edge to edge at the foot of the screen, rounded at the top only. */
+function flushPaper(radius: number): ViewStyle {
+  return {
+    borderTopLeftRadius: radius,
+    borderTopRightRadius: radius,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+    width: '100%',
+    maxWidth: undefined,
+    maxHeight: '100%',
+  };
+}
+
+function isFlushBottomSheet(variant: DialogShape, phone: boolean): boolean {
+  return variant === 'bottom-sheet' && phone;
 }
 
 function variantPaper(theme: UiTheme, a: DialogLookArgs, radius: number): ViewStyle {
@@ -111,27 +132,27 @@ function variantPaper(theme: UiTheme, a: DialogLookArgs, radius: number): ViewSt
         maxHeight: undefined,
       };
     case 'sheet':
-      // Edge to edge, rounded at the top only; the overlay keeps the gap above.
-      return {
-        borderTopLeftRadius: radius,
-        borderTopRightRadius: radius,
-        borderBottomLeftRadius: 0,
-        borderBottomRightRadius: 0,
-        width: '100%',
-        maxWidth: undefined,
-        maxHeight: '100%',
-      };
-    default:
-      return a.glass ? { ...glassSurface(theme), borderRadius: radius } : {};
+      // The overlay keeps the gap above.
+      return flushPaper(radius);
+    default: {
+      const glass = a.glass ? { ...glassSurface(theme), borderRadius: radius } : {};
+      return isFlushBottomSheet(a.variant, a.phone ?? false)
+        ? { ...glass, ...flushPaper(radius), paddingBottom: a.safeBottom ?? 0 }
+        : glass;
+    }
   }
 }
 
 /** `fullscreen` and `drawer` fill the screen, so neither is inset or centred. */
-function overlayFor(theme: UiTheme, variant: DialogShape): ViewStyle {
+function overlayFor(theme: UiTheme, variant: DialogShape, phone: boolean): ViewStyle {
   if (variant === 'fullscreen') return { flex: 1 };
   if (variant === 'drawer') return { flex: 1, alignItems: 'flex-end' };
   // `side-panel` below 900px: at the bottom, edge to edge, a gap above it.
   if (variant === 'sheet') return { flex: 1, justifyContent: 'flex-end', paddingTop: theme.spacing(DIALOG_SHEET.topGapUnits) };
+  // Flush on a phone: only the gap above stays.
+  if (isFlushBottomSheet(variant, phone)) {
+    return { flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingTop: theme.spacing(DIALOG_MARGIN_UNITS) };
+  }
   if (variant === 'bottom-sheet') return { ...centredOverlay(theme), justifyContent: 'flex-end' };
   return centredOverlay(theme);
 }
@@ -147,9 +168,15 @@ function overlayFor(theme: UiTheme, variant: DialogShape): ViewStyle {
  * is left, and a body taller than that scrolls inside `DialogContent` with the
  * actions still on screen.
  */
-export function dialogKeyboardLift(theme: UiTheme, variant: DialogShape, overlap: number): ViewStyle | null {
+export function dialogKeyboardLift(
+  theme: UiTheme,
+  variant: DialogShape,
+  overlap: number,
+  phone = false,
+): ViewStyle | null {
   if (overlap <= 0) return null;
-  const flush = variant === 'fullscreen' || variant === 'drawer' || variant === 'sheet';
+  const flush =
+    variant === 'fullscreen' || variant === 'drawer' || variant === 'sheet' || isFlushBottomSheet(variant, phone);
   const margin = flush ? 0 : theme.spacing(DIALOG_MARGIN_UNITS);
   return { paddingBottom: margin + overlap };
 }
@@ -181,7 +208,7 @@ export function dialogLook(theme: UiTheme, a: DialogLookArgs): DialogLook {
 
   return {
     radius,
-    overlay: overlayFor(theme, a.variant),
+    overlay: overlayFor(theme, a.variant, a.phone ?? false),
     paper: {
       ...base,
       ...(a.glow

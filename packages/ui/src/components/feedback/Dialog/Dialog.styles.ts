@@ -138,6 +138,34 @@ function defaultVariantStyles(theme: Theme, opts: VariantStyleOptions) {
  */
 const NO_FOCUS_OUTLINE = { outline: 0 } as const;
 
+/** What a sheet flush with the screen's foot is, whichever variant draws it. */
+const EDGE_WIDTH = { width: '100%', maxWidth: '100%' } as const;
+/** Clears the home indicator; 0 where there is none. */
+const SAFE_AREA_BOTTOM = 'env(safe-area-inset-bottom, 0px)';
+
+/**
+ * `bottom-sheet` below the theme's `sm` (FUT-4807): the default paper goes flush
+ * with the side and bottom edges, at any `size`, with square bottom corners.
+ *
+ * An emotion media rule is written after the caller's plain `sx` and so beats
+ * it. That is why this never names `maxHeight` or a top corner, which callers
+ * set, and why the safe-area padding sits in `:where()`, which any caller
+ * padding outranks.
+ */
+function phoneFlushStyles(theme: Theme) {
+  return {
+    [theme.breakpoints.down('sm')]: {
+      ...EDGE_WIDTH,
+      marginLeft: 0,
+      marginRight: 0,
+      marginBottom: 0,
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
+      '*:where(&)': { paddingBottom: SAFE_AREA_BOTTOM },
+    },
+  };
+}
+
 /**
  * `side-panel` below 900px: the bottom Drawer's paper, edge to edge. Only its
  * top corners round; it grows to `DIALOG_SHEET.topGapUnits` short of the top
@@ -149,10 +177,9 @@ function sheetStylesOf(theme: Theme, opts: VariantStyleOptions, decorations: obj
   return {
     borderRadius: `${radius} ${radius} 0 0`,
     margin: 0,
-    width: '100%',
-    maxWidth: '100%',
+    ...EDGE_WIDTH,
     maxHeight: `calc(100% - ${theme.spacing(DIALOG_SHEET.topGapUnits)})`,
-    paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+    paddingBottom: SAFE_AREA_BOTTOM,
     ...decorations,
     ...NO_FOCUS_OUTLINE,
   };
@@ -225,8 +252,9 @@ export function variantStylesOf(theme: Theme, opts: VariantStyleOptions): SxProp
       return {
         ...baseStylesOf(theme, opts),
         // An auto cross-axis margin consumes the space above the paper while
-        // preserving the same themed bottom/side inset and modal focus path.
-        ...(opts.variant === 'bottom-sheet' ? { marginTop: 'auto' } : {}),
+        // preserving the themed bottom/side inset (from `sm` up) and the modal
+        // focus path.
+        ...(opts.variant === 'bottom-sheet' ? { marginTop: 'auto', ...phoneFlushStyles(theme) } : {}),
         ...decorations,
         ...defaultVariantStyles(theme, opts),
         ...NO_FOCUS_OUTLINE,

@@ -1,9 +1,15 @@
 import * as React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 
 import { dialogShapeOf, hasSpacingSlot, withDialogDefaults } from './Dialog.helpers';
 import { dialogBackdrop, dialogKeyboardLift, dialogLook, dialogSheetGrip } from './Dialog.look.native';
-import { DIALOG_BODY_PADDING_UNITS, DIALOG_PULSE, DIALOG_SIDE_PANEL_FROM_PX } from './Dialog.metrics';
+import {
+  DIALOG_BODY_PADDING_UNITS,
+  DIALOG_PHONE_BELOW_PX,
+  DIALOG_PULSE,
+  DIALOG_SIDE_PANEL_FROM_PX,
+} from './Dialog.metrics';
 import type { DialogProps } from './Dialog.types.native';
 import {
   DialogActions,
@@ -89,7 +95,9 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // its media query: the panel from 900px, the edge-to-edge sheet below it.
   const { width } = useWindowDimensions();
   const shape = dialogShapeOf(variant, width >= DIALOG_SIDE_PANEL_FROM_PX);
-  const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse });
+  const phone = width < DIALOG_PHONE_BELOW_PX;
+  // Null with no provider above, which is no inset.
+  const insets = React.useContext(SafeAreaInsetsContext);
   const testID = resolveTestId(others, 'dialog');
   const { style, ...modalProps } = withoutTestIdProps(others);
 
@@ -102,11 +110,14 @@ export function Dialog(rawProps: DialogProps): React.JSX.Element {
   // paper: the overlay measures how much of it the keyboard covers and takes
   // that off the paper's room itself (FUT-3021).
   const keyboard = useKeyboardOverlap();
+  // The keyboard's overlap already covers the home indicator: never both.
+  const safeBottom = Math.max(0, (insets?.bottom ?? 0) - keyboard.overlap);
+  const look = dialogLook(theme, { variant: shape, size, borderRadius, glass, glow, pulse, phone, safeBottom });
 
   return (
     <Modal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
       <View
-        style={[look.overlay, dialogKeyboardLift(theme, shape, keyboard.overlap)]}
+        style={[look.overlay, dialogKeyboardLift(theme, shape, keyboard.overlap, phone)]}
         onLayout={keyboard.onLayout}
       >
         <Pressable
