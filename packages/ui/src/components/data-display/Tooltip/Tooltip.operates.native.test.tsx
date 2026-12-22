@@ -173,16 +173,27 @@ describe('Tooltip over a child that operates itself (native)', () => {
 /** An off control is read as its wrapper on a device, so the wrapper says what the control would. */
 describe('Tooltip over a Checkbox or a Switch that is off (native)', () => {
   it.each<[string, React.ReactElement, boolean | 'mixed']>([
-    ['a disabled Checkbox', <Checkbox key="a" label="Imprimir" disabled />, false],
-    ['a disabled, checked Checkbox', <Checkbox key="b" label="Imprimir" disabled checked />, true],
-    ['a loading, default checked Checkbox', <Checkbox key="c" label="Imprimir" loading defaultChecked />, true],
-    ['a disabled, indeterminate Checkbox', <Checkbox key="d" label="Imprimir" disabled indeterminate />, 'mixed'],
-    ['a disabled Switch', <Switch key="e" label="Imprimir" disabled />, false],
-    ['a loading, checked Switch', <Switch key="f" label="Imprimir" loading checked />, true],
-    ['a disabled, default checked Switch', <Switch key="g" label="Imprimir" disabled defaultChecked />, true],
+    ['a disabled, checked Checkbox', <Checkbox key="a" label="Imprimir" disabled checked />, true],
+    ['a disabled, unchecked Checkbox', <Checkbox key="b" label="Imprimir" disabled checked={false} />, false],
+    ['a disabled, indeterminate Checkbox', <Checkbox key="c" label="Imprimir" disabled indeterminate />, 'mixed'],
+    ['a loading, checked Switch', <Switch key="d" label="Imprimir" loading checked />, true],
+    ['a disabled, unchecked Switch', <Switch key="e" label="Imprimir" disabled checked={false} />, false],
   ])('reads the wrapper of %s as a disabled checkbox in its state', (_name, control, checked) => {
     onDevice('ios');
     wrapped(control);
     expect(wrapper()).toMatchObject({ role: 'checkbox', 'aria-checked': checked, 'aria-disabled': true });
+  });
+
+  /** Its own state may have moved since `defaultChecked`, and no prop says so. */
+  it.each<[string, React.ReactElement]>([
+    ['a disabled Checkbox with no checked prop', <Checkbox key="a" label="Imprimir" disabled />],
+    ['a loading, default checked Checkbox', <Checkbox key="b" label="Imprimir" loading defaultChecked />],
+    ['a disabled Switch with no checked prop', <Switch key="c" label="Imprimir" disabled />],
+    ['a disabled, default checked Switch', <Switch key="d" label="Imprimir" disabled defaultChecked />],
+  ])('reads the wrapper of %s as a disabled checkbox with no state', (_name, control) => {
+    onDevice('ios');
+    wrapped(control);
+    expect(wrapper()).toMatchObject({ role: 'checkbox', 'aria-disabled': true });
+    expect(wrapper()).not.toHaveProperty('aria-checked');
   });
 });

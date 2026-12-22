@@ -364,10 +364,8 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 });
 
 (Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
-(Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked, defaultChecked }) => ({
-  role: 'checkbox',
-  'aria-checked': checked ?? Boolean(defaultChecked),
-});
+/** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
+(Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
 Switch.displayName = 'Switch';
 
 const styles = StyleSheet.create({
