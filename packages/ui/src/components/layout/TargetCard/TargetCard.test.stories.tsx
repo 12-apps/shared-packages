@@ -85,7 +85,10 @@ export const LongWordHeading: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const long = canvas.getByTestId('long');
-    await expect(long.scrollWidth).toBeLessThanOrEqual(long.clientWidth);
+    // The words' own box, which is wider than the card's when the word does not break.
+    const words = document.createRange();
+    words.selectNodeContents(canvas.getByText(/^Superlonguissima/));
+    await expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(long.getBoundingClientRect().right);
     // The column keeps its half: the word did not push the next card away.
     const short = canvas.getByTestId('short').getBoundingClientRect();
     await expect(Math.abs(long.getBoundingClientRect().width - short.width)).toBeLessThanOrEqual(1);
