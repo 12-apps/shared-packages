@@ -10,7 +10,7 @@ import { describe, it } from 'vitest';
 import { badgeBoxStyle, badgeTextStyle } from '../../components/data-display/Badge/Badge.look.native';
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
 import { buttonPalette } from '../../components/form/Button/Button.metrics';
-import { paintFor } from '../../components/form/Button/Button.native.paint';
+import { paintFor } from '../../components/form/Button/Button.native';
 import { labelTextStyle } from '../../components/form/Switch/Switch.look.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
 import type { UiTheme } from '../theme';

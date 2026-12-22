@@ -3,7 +3,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
-import { paintFor } from './Button.native.paint';
+import { paintFor } from './Button.native';
 import { BUTTON_SIZES } from './Button.metrics';
 import { fillUnderInk } from './Button.hover';
 import { Icon } from '../../../icons/Icon.native';

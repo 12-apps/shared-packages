@@ -12,7 +12,7 @@ import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from './Button.hover';
 import { buttonPalette } from './Button.metrics';
-import { paintFor } from './Button.native.paint';
+import { paintFor } from './Button.native';
 
 const HOST = { main: '#d9867a', dark: '#9b5f56', light: '#e8aaa1', contrastText: '#140c0b' };
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;

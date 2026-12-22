@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
 import { buttonPalette } from '../../components/form/Button/Button.metrics';
-import { paintFor } from '../../components/form/Button/Button.native.paint';
+import { paintFor } from '../../components/form/Button/Button.native';
 import { cardSurface } from '../../components/layout/Card/Card.look.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
 import { hoverFill } from '../hover-fill';
