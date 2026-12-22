@@ -4,7 +4,7 @@ import type { FetchOrderResult, MarketplaceAdapter, MarketplaceHttpResponse } fr
 import { MARKETPLACE_FETCH_ORDER_JOB, type FetchOrderJobPayload } from "../core/fetch-order";
 import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER, ninetyNineFoodStoreToken } from "../99food";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../99food/en-US";
-import { specEvent } from "../99food/__tests__/fixtures";
+import { foodEvent } from "../99food/__tests__/fixtures";
 import { BAD_SECRET, EXPIRED, NOT_AUTHORIZED, REFRESHED, answer, openPlatform } from "../99food/__tests__/open-platform";
 import { TENANT, createHarness } from "./harness";
 import { APP, openedConnection } from "./opened-connection";
@@ -33,7 +33,7 @@ async function announced(platform: ReturnType<typeof openPlatform>) {
   const h = createHarness({ http: platform, adapters: [adapter] });
   await h.connect(P);
   h.patchIntegration({ status: "VERIFIED" });
-  const payload = specEvent("CREATED");
+  const payload = foodEvent("orderNew");
   const event = h.engine.normalize(P, payload)!;
   await h.engine.deliver({ clientId: TENANT, event, payload, settings: { autoAccept: false, ackSlaSeconds: 300 } });
   const job = h.queued.find((queued) => queued.name === MARKETPLACE_FETCH_ORDER_JOB)!.payload as unknown as FetchOrderJobPayload;

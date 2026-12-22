@@ -517,6 +517,10 @@
       "default": "./dist/form/Input.js"
     },
     "./form/Input/outlined": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Input/outlined/index.native.d.ts",
+        "default": "./dist/native/form/Input/outlined.js"
+      },
       "types": "./dist/types/components/form/Input/outlined/index.d.ts",
       "default": "./dist/form/Input/outlined.js"
     },
@@ -813,6 +817,10 @@
       "default": "./dist/navigation/SectionNav.js"
     },
     "./navigation/Tabs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Tabs/index.native.d.ts",
+        "default": "./dist/native/navigation/Tabs.js"
+      },
       "types": "./dist/types/components/navigation/Tabs/index.d.ts",
       "default": "./dist/navigation/Tabs.js"
     },
