@@ -1,6 +1,8 @@
 import * as React from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 
+import { revealOffset } from '../../navigation/Tabs/use-reveal-selected.native';
+
 /** What the list and its rows carry for the cursor to stay in view. */
 export interface CursorScroll {
   listProps: {
@@ -26,9 +28,8 @@ export function useCursorScroll(activeIndex: number): CursorScroll {
   React.useEffect(() => {
     const row = rows.current.get(activeIndex);
     if (!row) return;
-    const below = row.y + row.height - height.current;
-    if (row.y < offset.current) ref.current?.scrollTo({ y: row.y, animated: false });
-    else if (below > offset.current) ref.current?.scrollTo({ y: below, animated: false });
+    const y = revealOffset({ start: row.y, length: row.height }, offset.current, height.current);
+    if (y !== null) ref.current?.scrollTo({ y, animated: false });
   }, [activeIndex]);
 
   return {
