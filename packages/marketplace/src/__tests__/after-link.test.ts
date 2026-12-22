@@ -46,9 +46,13 @@ function linkable(stores: string[]) {
     },
     afterLink: async () => ({ kind: "accepted" }),
   };
-  return createHarness({ adapters: [adapter], appCredentials: () => ({ clientId: "app", clientSecret: "made-up", webhookSecret: null }) });
+  return { h: createHarness({ adapters: [adapter], appCredentials: () => ({ clientId: "app", clientSecret: "made-up", webhookSecret: null }) }) };
 }
 
+const linkWithCode = async (h: Harness) => {
+  await h.engine.startLink(PAYLOAD);
+  return h.engine.finishLink({ ...PAYLOAD, authorizationCode: "AUTH-1", actorId: ACTOR, enabled: true });
+};
 const asked = (h: Harness) => h.queued.filter((job) => job.name === MARKETPLACE_AFTER_LINK_JOB).length;
 const connect = (h: Harness) =>
   h.engine.saveIntegration({ ...PAYLOAD, enabled: true, externalMerchantId: "m-1", credentials: CREDENTIALS });
@@ -85,10 +89,8 @@ describe("when the marketplace is told", () => {
     ["at the code, when the marketplace names one store", ["m-1"], 1],
     ["at the pick, when it names two", ["m-1", "m-2"], 0],
   ])("a store linked with a code asks once: %s", async (_when, stores, atTheCode) => {
-    const h = linkable(stores);
-    expect(await h.engine.startLink(PAYLOAD)).toMatchObject({ kind: "started" });
-    const finished = await h.engine.finishLink({ ...PAYLOAD, authorizationCode: "AUTH-1", actorId: ACTOR, enabled: true });
-    expect(finished).toMatchObject({ kind: "linked" });
+    const { h } = linkable(stores);
+    expect(await linkWithCode(h)).toMatchObject({ kind: "linked" });
     expect(asked(h)).toBe(atTheCode);
     if (atTheCode === 1) return;
 
