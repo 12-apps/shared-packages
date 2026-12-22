@@ -22,6 +22,7 @@ const PRIMITIVES: readonly unknown[] = [View, Text, Image, Pressable, TextInput]
 
 interface ChildProps {
   fullWidth?: boolean;
+  inline?: boolean;
   flex?: number;
   grow?: number;
   style?: unknown;
@@ -67,9 +68,12 @@ const mayClaimRoom = (child: Child): boolean => {
   return [child.props.flex, child.props.grow, style.flex, style.flexGrow].some((value) => (value ?? 0) > 0);
 };
 
-/** A `fullWidth` button with no width of its own. */
+/**
+ * A `fullWidth` button with no width of its own that is not `inline`: an inline
+ * action keeps its label's width on a touch screen, as on the web.
+ */
 const fills = (child: Child): boolean =>
-  (child.type as FillsRow).fillsRow === true && child.props.fullWidth === true && ownStyle(child).width === undefined;
+  (child.type as FillsRow).fillsRow === true && child.props.fullWidth === true && !child.props.inline && ownStyle(child).width === undefined;
 
 // Grows from its content's width, so it takes only room nothing else holds, and
 // never more from a sibling than without it (`flexShrink` stays 0). Its

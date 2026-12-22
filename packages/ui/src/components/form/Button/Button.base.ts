@@ -77,7 +77,8 @@ export interface ButtonBaseProps {
    * 100%`). Native: stretched in a column. In a row it fills only as a direct
    * child of a `Box` or `Stack` laid out as a row, where it grows from its
    * label's width into the room nothing else holds, and two such buttons share
-   * that room. It keeps its label's width where a sibling asks for the room
+   * that room. An `inline` button keeps its label's width in a row: it is not
+   * filled. So does a button where a sibling asks for the room
    * (`flex` or `grow`) or is one the row cannot read (any component but `Box`,
    * `Stack`, `Text`, `Button` and React Native's `View`, `Text`, `Image`,
    * `Pressable` and `TextInput`, or a generator, `Set` or context), where it has

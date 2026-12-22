@@ -264,6 +264,32 @@ describe('Button fullWidth in native rows and columns', () => {
     expect(look('hug').flexGrow).toBe('');
   });
 
+  it('leaves an inline button at its label width, even with fullWidth, as the web does on touch', () => {
+    render(
+      <Box direction="row">
+        <Button>Depois</Button>
+        <Button dataTestId="inline" inline fullWidth>
+          Copiar
+        </Button>
+      </Box>,
+    );
+    expect(look('inline')).toEqual(STRETCHES);
+  });
+
+  it('still gives a fullWidth button the free room beside inline ones', () => {
+    render(
+      <Box direction="row">
+        <Button inline>Copiar</Button>
+        <Button dataTestId="inline-full" inline fullWidth>
+          Abrir
+        </Button>
+        {full('plain')}
+      </Box>,
+    );
+    expect(look('plain')).toEqual(FILLS);
+    expect(look('inline-full')).toEqual(STRETCHES);
+  });
+
   it('follows a box that changes direction without remounting its children', () => {
     const tree = (direction: 'row' | 'column') => (
       <Box direction={direction}>
