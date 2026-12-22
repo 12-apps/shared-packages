@@ -14,6 +14,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `onScroll` gives React Native's event (`nativeEvent.contentOffset`), and `scrollRef` a `ScrollView`: the vertical one when `orientation` is `both`.
 - A `VirtualList` or `VirtualGrid` inside is not handed the area's scroller, as the web does; neither has a native build yet (FUT-7815).
 - On Android an area with a height of its own ends where the soft keyboard starts, so `onResize` reports the smaller size; one as tall as its content leaves the keyboard to the scroller around it. A sideways area does nothing about the keyboard.
+- On iOS, a change between `vertical` and `horizontal` while the keyboard is open keeps the bottom room it had, or makes none, until the keyboard next moves.
 - VoiceOver reads the content and not `regionLabel`, because it does not announce a container that is not itself an element; TalkBack and a browser read the name.
 - Bare strings are set in MUI's default `body1` numbers; a host that re-themes MUI's typography moves the web only.
 - With `orientation="both"` the sideways bar sits at the end of the content, not at the bottom edge of the area. In react-native-web the area is still one tab stop, and ArrowLeft and ArrowRight move it sideways by a browser's 40 px, at once rather than smoothly.
