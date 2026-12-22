@@ -124,7 +124,8 @@ describe("the build emits one module per component", () => {
     // text (FUT-7070).
     // 184 → 188 adds `layout/BoxButton`, `layout/BoxForm`, `layout/BoxInput` and
     // `layout/BoxImage`, the layout Box as one element (FUT-7895).
-    expect(Object.keys(entries).length - internal.length).toBe(188);
+    // 188 → 189 adds `media/HtmlFrame`, one inert HTML document (FUT-8178).
+    expect(Object.keys(entries).length - internal.length).toBe(189);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {
