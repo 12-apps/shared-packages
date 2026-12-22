@@ -20,8 +20,12 @@ const END = String.raw`(?:km ?)?\d+(?:[.,]\d+)?(?:/\d+(?:[.,]\d+)?)?`;
  */
 const NUMBERS = new RegExp(String.raw`^(?:d[eo] ${END} (?:ao? ${END}|ao fim)|ate (?:o )?${END})(?: \(.*\))?$`);
 
-/** A name with nothing a stretch could hide behind: letters and single spaces, no other sign. */
-const PLAIN_NAME = /^[\p{L}\p{M}]+(?: [\p{L}\p{M}]+)*$/u;
+/**
+ * A composed name with nothing a stretch could hide behind: Latin letters,
+ * accented ones included, and single spaces. The letters are named because
+ * Unicode's own class holds signs too ("º", "ʼ").
+ */
+const PLAIN_NAME = /^[A-Za-zÀ-ÖØ-öø-ÿ]+(?: [A-Za-zÀ-ÖØ-öø-ÿ]+)*$/;
 
 /** Lower case, no accents, single spaces. */
 function plain(text: string): string {
@@ -42,6 +46,14 @@ function parted(street: string): { name: string; last: string } | null {
   return name === '' ? null : { name, last: plain(street.slice(at + SEPARATOR.length)) };
 }
 
+/** Whether `street` starts with a range or a side, so that it has no name. */
+function isNameless(street: string): boolean {
+  const text = street.replace(/^[\s-]+/, '');
+  const at = text.indexOf(SEPARATOR);
+  const first = plain(at === -1 ? text : text.slice(0, at));
+  return NUMBERS.test(first) || SIDE.test(first);
+}
+
 /** `street` without the numbers it ends in, or `null` when it does not end in any. */
 function beforeNumbers(street: string): string | null {
   const parts = parted(street);
@@ -51,8 +63,9 @@ function beforeNumbers(street: string): string | null {
 /**
  * The street's name, its trailing ranges cut. Only whole trailing parts that
  * are a range go, each with its side, so a name with a dash or a number of
- * its own ("Rua 5 - Setor Sul") stays as it is. Never empty for a street that
- * was not.
+ * its own ("Rua 5 - Setor Sul") stays as it is. A street that starts with a
+ * range or a side has no name to answer, and comes back as it came. Never
+ * empty for a street that was not.
  *
  * A side comes alone too: ApiCEP answers "Praça da Sé - lado ímpar" for
  * 01001-000 and "Praça da Sé - lado par" for 01001-001. But a stretch that was
@@ -67,14 +80,14 @@ function beforeNumbers(street: string): string | null {
  *   Um (5 a 9) - de 20 a 30" reads as a numbered name.
  */
 export function withoutRange(street: string | null): string | null {
-  if (street === null) return null;
+  if (street === null || isNameless(street)) return street;
   let name = street;
   for (let parts = parted(name); parts !== null; parts = parted(name)) {
     if (NUMBERS.test(parts.last)) {
       name = parts.name;
     } else if (SIDE.test(parts.last)) {
       const before = beforeNumbers(parts.name);
-      if (before === null) return PLAIN_NAME.test(parts.name) ? parts.name : street;
+      if (before === null) return PLAIN_NAME.test(parts.name.normalize('NFC')) ? parts.name : street;
       name = before;
     } else {
       return name;

@@ -121,6 +121,17 @@ const UNKNOWN_STRETCHES = [
   'Avenida Um.do início ao fim - lado par',
   'Avenida Um-do início ao fim - lado par',
   'Avenida Um-de quinhentos a seiscentos - lado par',
+  // Signs that Unicode counts as letters or marks.
+  'Avenida Um\u02BC do início ao fim - lado par',
+  'Avenida Um\u02BCdo início ao fim - lado par',
+  'Avenida Um \u02BC do início ao fim - lado par',
+  'Avenida Um º do início ao fim - lado par',
+  'Avenida Um ª do início ao fim - lado par',
+  'Avenida Um\u3164do início ao fim - lado par',
+  'Avenida Um \u3164 do início ao fim - lado par',
+  'Avenida Um\u0315 do início ao fim - lado par',
+  'Avenida Um \u0301 do início ao fim - lado par',
+  'Rua Nª Senhora - lado par',
   // Numbers that are not ASCII digits.
   'Avenida Um - de \uFF15 a \uFF19 - lado par',
   'Avenida Um \uFF15 a \uFF19 - lado par',
@@ -140,6 +151,18 @@ const UNKNOWN_STRETCHES = [
   // A number that is the name's own reads the same as one of a stretch.
   'Rua 25 de Janeiro - lado par',
   'Rodovia BR-101 - lado par',
+];
+
+/** Streets that start with a range or a side: there is no name to answer. */
+const NAMELESS = [
+  'de 1 a 9 - de 20 a 30',
+  'de 1 a 9 - de 20 a 30 - lado par',
+  'até 5 - até 9',
+  'lado par - lado ímpar',
+  'lado par - de 1 a 9',
+  'do km 1 ao km 2 - lado par - de 3 ao fim',
+  'de 1 a 9 - Centro - de 20 a 30',
+  '- de 1 a 9 - de 20 a 30',
 ];
 
 /** Streets with digits in any shape, none of them a range the cut reads. */
@@ -226,6 +249,10 @@ describe.each(PROVIDERS)('the street of a $name lookup', ({ provider, bodyOf }) 
   });
 
   it.each(UNKNOWN_STRETCHES)('leaves "%s" whole, never without its side alone', async (street) => {
+    expect(await streetOf(street)).toBe(street);
+  });
+
+  it.each(NAMELESS)('answers "%s", a stretch with no name, as it came', async (street) => {
     expect(await streetOf(street)).toBe(street);
   });
 
