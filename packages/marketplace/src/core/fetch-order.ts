@@ -7,6 +7,7 @@ import { cancelAcceptance } from "./acceptance";
 import { CANCELLED_BEFORE_INGEST_REASON, cancelledBeforeIngest } from "./order-fetch-marks";
 import type { EngineContext } from "./ports";
 import type { MarketplaceProvider, NormalizedEvent, NormalizedMarketplaceOrder } from "./types";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * Fetching an order the event only announced — the engine's half of a
@@ -49,7 +50,7 @@ export type FetchOrderOutcome =
 
 /** Thrown so the queue retries the fetch. Its message is what the job log reads. */
 export class FetchOrderRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "FetchOrderRetryError";
   }
@@ -67,7 +68,7 @@ const AWAITING_ORDER_REASON = "order details to fetch";
  * it. Past it the sweep re-queues, and only then counts an attempt, so a slow
  * queue never spends the row's attempts while its first job still waits.
  */
-export const FETCH_REQUEUE_AGE_MS = 2 * 60_000;
+export const FETCH_REQUEUE_AGE_MS = SWEPT_JOBS.fetchOrder.sweepAgeMs;
 
 /**
  * Leave the row PENDING for its fetch and queue the job. The queue port never
@@ -295,7 +296,8 @@ async function endUnfetched(
   const { row, event, result, attempt } = input;
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
-    throw new FetchOrderRetryError(`fetch of ${event.externalOrderId ?? "?"} (inbox ${row.id}): ${reason}`);
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.fetchOrder, askedAt: row.receivedAt }, attempt);
+    throw new FetchOrderRetryError(`fetch of ${event.externalOrderId ?? "?"} (inbox ${row.id}): ${reason}`, wait);
   }
   if (input.stamp && credentialsRefused(result)) await markCredentialsRefused(ctx, input.stamp);
   await settleInboxEvent(ctx, row.id, "FAILED", `order fetch failed: ${reason}`);

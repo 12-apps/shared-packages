@@ -22,13 +22,14 @@ import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { stepFills, stepInkOver } from '../../../tokens/step-tones';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import type { UiTheme } from '../../../tokens/theme';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
 type Orientation = 'horizontal' | 'vertical';
 
-/** The circle: primary when done or current, the grey track otherwise; muted when disabled. */
+/** The circle: primary when done or current, the mode's grey otherwise; muted when disabled. */
 export function circleStyle(theme: UiTheme, size: SizeValue, lit: boolean, disabled: boolean): ViewStyle {
   const d = CIRCLE_SIZE[size];
   return {
@@ -37,13 +38,13 @@ export function circleStyle(theme: UiTheme, size: SizeValue, lit: boolean, disab
     borderRadius: d / 2,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: lit && !disabled ? theme.palette.primary.main : theme.palette.grey[300],
+    backgroundColor: disabled ? stepFills(theme).disabled : lit ? theme.palette.primary.main : stepFills(theme).idle,
   };
 }
 
 /** The line between two steps: primary once the step before it is done. */
 export function connectorStyle(theme: UiTheme, orientation: Orientation, done: boolean, size: SizeValue): ViewStyle {
-  const color = done ? theme.palette.primary.main : theme.palette.grey[300];
+  const color = done ? theme.palette.primary.main : stepFills(theme).idle;
   return orientation === 'horizontal'
     ? {
         flex: 1,
@@ -88,7 +89,8 @@ interface ItemProps {
 /** The circle's ink: contrast text on a lit circle, disabled grey, or the body colour. */
 function stepInk(theme: UiTheme, lit: boolean, disabled: boolean): string {
   if (disabled) return theme.palette.text.disabled;
-  return lit ? theme.palette.primary.contrastText : theme.palette.text.primary;
+  if (lit) return theme.palette.primary.contrastText;
+  return stepInkOver(theme, stepFills(theme).idle, theme.palette.text.primary);
 }
 
 /** The step's own box and its circle-plus-label column, per orientation. */
