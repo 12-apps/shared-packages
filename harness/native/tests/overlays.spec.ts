@@ -217,9 +217,9 @@ test.describe('the overlays of the native build', () => {
 
     // No search field: the focus lands on the first option, and a press outside hands it back.
     await page.getByTestId('roles').click();
-    await expect(page.getByRole('checkbox').first()).toBeFocused();
+    await expect(page.locator('[role=checkbox][aria-label="Gerente (2)"]:focus')).toHaveCount(1);
     await page.mouse.click(315, 890);
     await expect(paper).toHaveCount(0);
-    await expect(page.getByTestId('roles')).toBeFocused();
+    await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
   });
 });

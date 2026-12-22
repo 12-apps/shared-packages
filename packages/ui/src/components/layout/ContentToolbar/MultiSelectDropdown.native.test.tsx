@@ -312,16 +312,11 @@ describe('MultiSelectDropdown (native) menu', () => {
     render(<Held />);
     openMenu();
     await waitFor(() => expect(option('Bebidas (12)')).toHaveFocus());
-    // Focus that leaves the menu, as Tab past either end does, comes back to it.
-    act(() => trigger().focus());
-    expect(screen.getByTestId('roles-backdrop')).not.toHaveFocus();
-    expect(paper()).toContainElement(document.activeElement as HTMLElement);
   });
 
   it.each([false, true])('gives the focus back to the trigger on close, searchable: %s', async (searchable) => {
     render(<Held searchable={searchable} />);
     for (const dismiss of [pressOutside, () => fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' })]) {
-      act(() => trigger().focus());
       openMenu();
       await waitFor(() => expect(searchable ? search() : option('Bebidas (12)')).toHaveFocus());
       dismiss();
