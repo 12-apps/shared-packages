@@ -1,4 +1,5 @@
 import { fireEvent, render, renderHook, screen } from '@testing-library/react';
+import * as React from 'react';
 import { Pressable, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,12 +9,18 @@ import { useSwipe, type SwipeInput } from './use-swipe.native';
 const onSwipe = vi.fn();
 const onPress = vi.fn();
 
-function Surface({ hidden = false, ...input }: Partial<SwipeInput> & { hidden?: boolean }) {
+interface SurfaceProps extends Partial<SwipeInput> {
+  hidden?: boolean;
+  /** Without it the element under the finger is gone. */
+  hasTap?: boolean;
+}
+
+function Surface({ hidden = false, hasTap = true, ...input }: SurfaceProps) {
   const swipe = useSwipe({ enabled: true, onSwipe, axis: 'x', slop: 8, distance: 50, ...input });
   if (hidden) return null;
   return (
     <View testID="surface" {...swipe.swipeProps} style={swipe.swipeStyle}>
-      <Pressable testID="tap" onPress={onPress} />
+      {hasTap && <Pressable testID="tap" onPress={onPress} />}
     </View>
   );
 }
@@ -167,6 +174,45 @@ describe('useSwipe', () => {
     rerender(<Surface />);
     drag(tap(), [300, 100], [100, 100]);
     expect(onPress).not.toHaveBeenCalled();
+  });
+
+  describe('when the element under the finger is removed mid-drag', () => {
+    /** Starts a drag on the pressable, removes it, and hands back the detached node: a browser keeps sending it the touch. */
+    const dragAndRemove = (rerender: (ui: React.ReactElement) => void, after: Partial<SwipeInput> = {}) => {
+      const gone = tap();
+      touch(gone, 'touchstart', [300, 100], 1000);
+      touch(gone, 'touchmove', [200, 100], 1100);
+      rerender(<Surface hasTap={false} {...after} />);
+      expect(gone.isConnected).toBe(false);
+      return gone;
+    };
+
+    it('still ends that drag, once, where the finger lifted', () => {
+      const { rerender } = render(<Surface />);
+      const gone = dragAndRemove(rerender);
+      expect(onSwipe).not.toHaveBeenCalled();
+      touch(gone, 'touchend', [100, 100], 1300);
+      expect(onSwipe).toHaveBeenCalledExactlyOnceWith('left');
+    });
+
+    it('reads the next drag, and from its own start', () => {
+      const { rerender } = render(<Surface />);
+      const gone = dragAndRemove(rerender, { enabled: false });
+      touch(gone, 'touchend', [100, 100], 1300);
+      expect(onSwipe).not.toHaveBeenCalled();
+      rerender(<Surface />);
+      drag(tap(), [100, 100], [200, 100]);
+      expect(onSwipe).toHaveBeenCalledExactlyOnceWith('right');
+    });
+
+    it('reports nothing when the system takes that touch away, and reads the next drag', () => {
+      const { rerender } = render(<Surface />);
+      const gone = dragAndRemove(rerender);
+      touch(gone, 'touchcancel', [100, 100], 1300);
+      expect(onSwipe).not.toHaveBeenCalled();
+      drag(screen.getByTestId('surface'), [100, 100], [200, 100]);
+      expect(onSwipe).toHaveBeenCalledExactlyOnceWith('right');
+    });
   });
 
   it('does nothing when disabled', () => {

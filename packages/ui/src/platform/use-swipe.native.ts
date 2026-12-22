@@ -28,14 +28,18 @@ const DRAG_PRESS_WINDOW_MS = 300;
 
 const IS_WEB = Platform.OS === 'web';
 
-/** The half of a DOM element the click guard needs, without the DOM lib. */
-interface ClickTarget {
-  addEventListener: (type: 'click', listener: (event: ClickEvent) => void, capture: boolean) => void;
-  removeEventListener: (type: 'click', listener: (event: ClickEvent) => void, capture: boolean) => void;
-}
-interface ClickEvent {
+/** The part of the DOM the two browser listeners below need, without the DOM lib. */
+interface WebEvent {
+  type: string;
+  target: WebNode;
   preventDefault: () => void;
   stopPropagation: () => void;
+}
+interface WebNode {
+  isConnected: boolean;
+  addEventListener: (type: string, listener: (event: WebEvent) => void, capture?: boolean) => void;
+  removeEventListener: (type: string, listener: (event: WebEvent) => void, capture?: boolean) => void;
+  dispatchEvent: (event: WebEvent) => void;
 }
 
 /**
@@ -69,26 +73,52 @@ type DragFlag = ReturnType<typeof useDragFlag>;
 
 /**
  * react-native-web presses on the browser's `click`, which still comes after a
- * drag took the touch away. A device cancels the press by itself, so this
- * listens in a browser only.
+ * drag took the touch away. A device cancels the press by itself.
  */
-function useClickGuard(drag: DragFlag): React.RefCallback<View> {
-  const detach = React.useRef<(() => void) | null>(null);
+function swallowDragClick(node: WebNode, drag: DragFlag): () => void {
+  const guard = (event: WebEvent): void => {
+    if (!drag.isDrag()) return;
+    drag.clear();
+    event.stopPropagation();
+    event.preventDefault();
+  };
+  node.addEventListener('click', guard, true);
+  return () => node.removeEventListener('click', guard, true);
+}
+
+/**
+ * A browser sends the whole touch to the element it landed on, even once that
+ * element has left the page, and from there it reaches no ancestor. React
+ * Native's responder, which listens on the document, would never hear the
+ * finger lift: it would hold this drag open, and read the next one as more of
+ * it. So the end of such a touch is sent again from the swiped view.
+ */
+function hearLostTouchEnd(node: WebNode): () => void {
+  const sendAgain = (event: WebEvent): void => {
+    if (event.target.isConnected) return;
+    const Again = event.constructor as new (type: string, init: WebEvent) => WebEvent;
+    node.dispatchEvent(new Again(event.type, event));
+  };
+  // The same listener added twice to one element is added once.
+  const follow = ({ target }: WebEvent): void => {
+    target.addEventListener('touchend', sendAgain);
+    target.addEventListener('touchcancel', sendAgain);
+  };
+  node.addEventListener('touchstart', follow, true);
+  return () => node.removeEventListener('touchstart', follow, true);
+}
+
+/** What a browser needs that a device does by itself, on whichever node the view has now. */
+function useWebTouch(drag: DragFlag): React.RefCallback<View> {
+  const detach = React.useRef<(() => void)[]>([]);
   // A callback ref: the view may mount long after the hook, behind a loading state.
   return React.useCallback(
     (view: View | null) => {
-      detach.current?.();
-      detach.current = null;
+      detach.current.forEach((undo) => undo());
+      detach.current = [];
       if (!IS_WEB || !view) return;
-      const node = view as unknown as ClickTarget;
-      const guard = (event: ClickEvent): void => {
-        if (!drag.isDrag()) return;
-        drag.clear();
-        event.stopPropagation();
-        event.preventDefault();
-      };
-      node.addEventListener('click', guard, true);
-      detach.current = () => node.removeEventListener('click', guard, true);
+      const node = view as unknown as WebNode;
+      detach.current = [swallowDragClick(node, drag), hearLostTouchEnd(node)];
     },
     [drag],
   );
@@ -122,7 +152,7 @@ export interface Swipe {
 export function useSwipe({ enabled, onSwipe, axis, slop, distance }: SwipeInput): Swipe {
   const gesture = React.useRef<Gesture | null>(null);
   const drag = useDragFlag();
-  const ref = useClickGuard(drag);
+  const ref = useWebTouch(drag);
   // Read at the end of the gesture, so a new callback never rebuilds the
   // responder under a finger that is still down.
   const latestSwipe = React.useRef(onSwipe);
