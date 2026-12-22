@@ -329,20 +329,27 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter'> {
+export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'> {
   cursor?: 'pointer' | 'auto';
+  maxHeight?: number | `${number}%`;
+  position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];
 }
+
+const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
  * which Yoga has none of; React Native has one `overflow`, so clipping either
- * axis clips both; its pointer has no `default`, which is its `auto`.
+ * axis clips both; its pointer has no `default`, which is its `auto`. It has no
+ * `sticky`: such a box is drawn in place, so its offsets must not shift it.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
-  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, ...rest } = layout;
+  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
   const native: NativeBoxLayout = rest;
+  if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
+  else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
   if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;
