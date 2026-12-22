@@ -7,6 +7,7 @@ import { useColorScheme, View } from 'react-native';
 
 import { CameraSection } from './CameraSections';
 import { Gallery, OverlaySections } from './Gallery';
+import { SelectListSections } from './SelectListSections';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -20,7 +21,8 @@ function queryParam(name: string): string | null {
  * asks for one (a spec shoots the gallery in both). `?view=overlays` renders
  * the overlay sections alone, so a viewport-sized shot holds them, and
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
- * the camera. The toast container is written in the root view, beside the
+ * the camera. `?view=select-list` renders the places a `Select`'s open list has
+ * to escape. The toast container is written in the root view, beside the
  * `Screen`, as an app writes it.
  */
 export function App(): React.JSX.Element {
@@ -39,6 +41,8 @@ export function App(): React.JSX.Element {
               </Stack>
             ) : queryParam('view') === 'camera' ? (
               <CameraSection />
+            ) : queryParam('view') === 'select-list' ? (
+              <SelectListSections />
             ) : (
               <Gallery />
             )}

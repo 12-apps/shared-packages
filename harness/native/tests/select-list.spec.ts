@@ -1,0 +1,131 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/**
+ * A `Select`'S OPEN LIST IS ABOVE THE PAGE — hit-tested, because a covered or
+ * clipped option is still "visible" to the DOM. Every option is brought into
+ * the list's own view, then the point at its middle has to answer that option.
+ */
+
+async function openPage(page: Page, width: number, height: number, mode = 'light'): Promise<void> {
+  await page.setViewportSize({ width, height });
+  await page.goto(`/?view=select-list&mode=${mode}`);
+  await expect(page.getByTestId('gallery-select-list')).toBeVisible();
+}
+
+async function openList(page: Page, id: string): Promise<void> {
+  await page.getByTestId(`${id}-select`).scrollIntoViewIfNeeded();
+  await page.getByTestId(`${id}-select`).click();
+  await expect(page.getByRole('listbox')).toBeVisible();
+}
+
+/** The option values whose middle point answers something else: covered, clipped or off the window. */
+async function unreachable(page: Page, id: string): Promise<string[]> {
+  return page.evaluate((field) => {
+    const options = Array.from(document.querySelectorAll(`[data-testid^="${field}-option-"]`));
+    if (options.length === 0) return ['no options drawn'];
+    return options
+      .filter((option) => {
+        // Scrolls the list alone: the page itself may not move to make room.
+        const scroller = option.closest('[role="listbox"]')?.firstElementChild;
+        if (scroller) scroller.scrollTop = (option as HTMLElement).offsetTop - 48;
+        const box = option.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return hit?.closest('[role="option"]') !== option;
+      })
+      .map((option) => option.getAttribute('data-testid') ?? '');
+  }, id);
+}
+
+const FRAMES = [
+  [390, 844],
+  [1280, 800],
+  [1920, 1080],
+] as const;
+
+test.describe("a Select's open list is above the page", () => {
+  for (const mode of ['light', 'dark']) {
+    for (const [width, height] of FRAMES) {
+      test(`last in a card with a card after it, ${width} ${mode}: every option takes its tap`, async ({ page }) => {
+        await openPage(page, width, height, mode);
+        await openList(page, 'last');
+        await expect.poll(() => unreachable(page, 'last')).toEqual([]);
+        await page.getByTestId('last-option-beta').click({ timeout: 5_000 });
+        await expect(page.getByTestId('last-value')).toHaveText('Escolhido: beta');
+      });
+    }
+  }
+
+  for (const id of ['clipped', 'scrolled', 'edge', 'many', 'bottom']) {
+    test(`${id}: every option is reachable at 320 and 390`, async ({ page }) => {
+      for (const width of [320, 390]) {
+        await openPage(page, width, 700);
+        await openList(page, id);
+        await expect.poll(() => unreachable(page, id), `${width}`).toEqual([]);
+      }
+    });
+  }
+
+  test("the list hangs from the field at the field's width, and the field does not move", async ({ page }) => {
+    await openPage(page, 390, 844);
+    const trigger = page.getByTestId('last-select');
+    const before = await trigger.boundingBox();
+    await openList(page, 'last');
+    await expect(async () => {
+      const list = await page.getByRole('listbox').boundingBox();
+      expect(list?.x).toBeCloseTo(before?.x ?? 0, 0);
+      expect(list?.width).toBeCloseTo(before?.width ?? 0, 0);
+      expect(list?.y).toBeCloseTo((before?.y ?? 0) + (before?.height ?? 0), 0);
+    }).toPass();
+    expect(await trigger.boundingBox()).toEqual(before);
+  });
+
+  test('a tap elsewhere closes it and reaches nothing under it', async ({ page }) => {
+    await openPage(page, 390, 844);
+    await openList(page, 'last');
+    await page.mouse.click(195, 830);
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(page.getByTestId('last-select')).toBeFocused();
+    await expect(page.getByTestId('last-value')).toHaveText('Escolhido: ');
+  });
+
+  test('the keyboard opens, picks and comes back to the field', async ({ page }) => {
+    await openPage(page, 390, 844);
+    await page.getByTestId('last-select').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.getByTestId('last-option-alfa')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('last-option-beta')).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('last-value')).toHaveText('Escolhido: beta');
+    await expect(page.getByTestId('last-select')).toBeFocused();
+    // Open again on the chosen one.
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('last-option-beta')).toBeFocused();
+  });
+
+  test('in a dialog every option is reachable, and Escape closes the list before the dialog', async ({ page }) => {
+    for (const width of [390, 1280]) {
+      await openPage(page, width, 800);
+      await page.getByTestId('list-dialog-open').click();
+      await openList(page, 'in-dialog');
+      await expect.poll(() => unreachable(page, 'in-dialog'), `${width}`).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(page.getByTestId('in-dialog-select')).toBeFocused();
+      await expect(page.getByTestId('list-dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('list-dialog')).toHaveCount(0);
+    }
+  });
+
+  test('the list goes with the field when the window changes size', async ({ page }) => {
+    await openPage(page, 1280, 800);
+    await openList(page, 'last');
+    await page.setViewportSize({ width: 390, height: 700 });
+    await expect(async () => {
+      const [list, field] = [await page.getByRole('listbox').boundingBox(), await page.getByTestId('last-select').boundingBox()];
+      expect(list?.width).toBeCloseTo(field?.width ?? 0, 0);
+    }).toPass();
+    await expect.poll(() => unreachable(page, 'last')).toEqual([]);
+  });
+});
