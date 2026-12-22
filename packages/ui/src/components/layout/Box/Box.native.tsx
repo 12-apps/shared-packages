@@ -222,22 +222,19 @@ const CORNERS = [
  * `ScrollView`, which clips its own content, never on the `View` around it,
  * which would cut the scroller's ring and, on iOS, its own shadow.
  *
- * The scroller sits inside the box's border (and a `style`'s padding), so each
- * of its corners is the box's less that inset, never below 0; a percentage is
- * passed as it is. A `style` with `overflow: 'visible'` asks for no clip.
+ * The scroller sits inside the box's border, so each of its corners is the
+ * box's less the border, never below 0. Only a number reaches it: Android's
+ * corner setter takes no string, so a percentage leaves that corner square.
+ * A `style` with `overflow: 'visible'` asks for no clip.
  */
 function scrollerCorner(...styles: Array<BoxProps['style']>): ViewStyle | null {
   const drawn: Record<string, unknown> = { ...StyleSheet.flatten(styles) };
   if (drawn.overflow === 'visible') return null;
-  const size = (value: unknown): number => (typeof value === 'number' ? value : 0);
-  const inset = (side: 'Top' | 'Right' | 'Bottom' | 'Left'): number => {
-    const axis = side === 'Top' || side === 'Bottom' ? 'paddingVertical' : 'paddingHorizontal';
-    return size(drawn[`border${side}Width`] ?? drawn.borderWidth) + size(drawn[`padding${side}`] ?? drawn[axis] ?? drawn.padding);
-  };
+  const border = (side: 'Top' | 'Right' | 'Bottom' | 'Left') => (drawn[`border${side}Width`] ?? drawn.borderWidth ?? 0) as number;
   const corners = CORNERS.flatMap(([corner, block, inline, ...logical]) => {
     const radius = [corner, ...logical, 'borderRadius'].map((key) => drawn[key]).find((value) => value !== undefined);
-    if (!radius) return [];
-    return [[corner, typeof radius === 'number' ? Math.max(0, radius - Math.min(inset(block), inset(inline))) : radius]];
+    if (typeof radius !== 'number' || radius === 0) return [];
+    return [[corner, Math.max(0, radius - Math.min(border(block), border(inline)))]];
   });
   return corners.length === 0 ? null : (Object.fromEntries(corners) as ViewStyle);
 }

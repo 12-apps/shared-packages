@@ -245,11 +245,9 @@ describe('Box (native), scroll', () => {
     ['px', <Box key="px" scroll radius={24} dataTestId="s" />, '24px'],
     ['a step of the scale', <Box key="step" scroll radius="md" dataTestId="s" />, `${theme.radius.md}px`],
     ['a multiple', <Box key="x" scroll radius="1.5x" dataTestId="s" />, `${theme.radius.md * 1.5}px`],
-    ['a percentage', <Box key="pct" scroll radius="50%" bordered dataTestId="s" />, '50%'],
     ['kept at its end', <Box key="end" scroll="end" radius={24} dataTestId="s" />, '24px'],
     ['the style\'s own', <Box key="style" scroll style={{ borderRadius: 24 }} dataTestId="s" />, '24px'],
     ['inside its border', <Box key="border" scroll radius={24} bordered dataTestId="s" />, '23px'],
-    ['inside a style\'s padding', <Box key="padding" scroll radius={24} style={{ padding: 8 }} dataTestId="s" />, '16px'],
     ['never below 0', <Box key="thick" scroll radius={4} style={{ borderWidth: 8 }} dataTestId="s" />, '0px'],
   ])('clips the content to its corner: %s', (_name, element, radius) => {
     const { scroller } = draw(element);
@@ -282,6 +280,21 @@ describe('Box (native), scroll', () => {
     const { box, scroller } = draw(<Box scroll radius={24} style={{ overflow: 'visible' }} dataTestId="s" />);
     expect(box.style.overflowY).toBe('visible');
     expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  // Android's corner setter for a ScrollView takes a number: a string there throws.
+  it.each(['ios', 'android', 'web'] as const)('on %s, leaves the scroller square for a percentage, which the box keeps', (os) => {
+    onPlatform(os);
+    for (const element of [
+      <Box key="prop" scroll radius="50%" dataTestId="s" />,
+      <Box key="style" scroll style={{ borderRadius: '50%' }} dataTestId="s" />,
+      <Box key="corner" scroll style={{ borderTopLeftRadius: '50%' }} dataTestId="s" />,
+    ]) {
+      const { box, scroller } = draw(element);
+      expect(box).toHaveStyle({ borderTopLeftRadius: '50%' });
+      expect(scroller.style.borderTopLeftRadius).toBe('');
+      cleanup();
+    }
   });
 
   // The scroller's focus ring is drawn outside it: a clip on the box around it would cut the ring away.
