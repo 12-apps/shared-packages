@@ -21,6 +21,7 @@ import {
   type CatalogueRow,
   type CatalogueTable,
 } from "./catalogue-store";
+import { underCurrentCategoryNames } from "./category-sent-name";
 import { resolveLinkTargets } from "./menu-links";
 import type { EngineContext } from "./ports";
 import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
@@ -119,8 +120,9 @@ async function callFor(
   if (catalogue.mode === "pull") {
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
-  const result = await catalogue.publishItem(call, publishOf(row, item, priceCents));
-  return { result, sentPriceCents: priceCents, sentItem: sentItemWithCategory(sentItemOf(item), result, row.sentItem), name: item.name };
+  const [last = row] = await underCurrentCategoryNames(ctx, row.clientId, [row], new Map([[row.productId, item]]));
+  const result = await catalogue.publishItem(call, publishOf(last, item, priceCents));
+  return { result, sentPriceCents: priceCents, sentItem: sentItemWithCategory(sentItemOf(item), result, last.sentItem), name: item.name };
 }
 
 /** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options, its words). */

@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceAdapter } from "../core/adapter";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
-import type { CatalogueItem, PushCatalogue } from "../core/catalogue-port";
+import type { CatalogueItem, CatalogueSentItem, PushCatalogue } from "../core/catalogue-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
 import type { HostCategory } from "../core/category-sync-port";
 import { createIfoodAdapter } from "../ifood";
@@ -525,6 +525,66 @@ describe("an item iFood refuses while its category's rename is pending", () => {
 
     expect(ifood.posts()).toEqual([]);
     expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
+  });
+});
+
+describe("an item already sent, its category renamed", () => {
+  const changes = async (h: Harness) => (await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1"] }))[0]?.changes;
+  const itemCalls = (ifood: Awaited<ReturnType<typeof mount>>["ifood"]) =>
+    ifood.http.requests.filter(({ url }) => url.includes("/items")).map(({ method }) => method);
+
+  /** Sent as "Burgers", into cat-1; then the store renamed the category. */
+  async function sent(rename: Partial<CatalogueItem>) {
+    const mounted = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-1", name: "Burgers" }] });
+    stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await publish(mounted.h);
+    mounted.items["p-1"] = { ...BURGER, ...rename };
+    return mounted;
+  }
+
+  it("has nothing to send, before and after the sync", async () => {
+    const { h } = await sent({ categoryName: "Lanches" });
+    // The same host category elsewhere: another store's row, and this store's on another marketplace.
+    for (const owner of [{ clientId: "tenant-2" }, { provider: "OTHER" }]) stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-9", ...owner });
+
+    expect(await changes(h)).toEqual([]);
+    await ask(h);
+    await run(h);
+    expect(await changes(h)).toEqual([]);
+  });
+
+  it("goes out as its new price alone, and still has nothing to send after it", async () => {
+    const { h, ifood } = await sent({ categoryName: "Lanches", priceCents: 2600 });
+    expect(await changes(h)).toEqual([{ kind: "price", from: 2500, to: 2600 }]);
+
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+
+    expect(itemCalls(ifood)).toEqual(["PUT", "PATCH"]);
+    expect(h.memory.tables.marketplaceCataloguePublication.rows[0]).toMatchObject({ sentItem: { categoryName: "Lanches", categoryId: "cat-1" } });
+    expect(await changes(h)).toEqual([]);
+  });
+
+  it("has its category to send when it moved to another one", async () => {
+    const { h } = await sent({ categoryName: "Drinks", hostCategoryId: "hc-2" });
+    stored(h, { hostCategoryId: "hc-2", name: "Drinks", externalId: "cat-2" });
+
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Drinks" }]);
+  });
+
+  it("has its category to send when the last send kept no category id", async () => {
+    const { h } = await sent({ categoryName: "Lanches" });
+    delete (h.memory.tables.marketplaceCataloguePublication.rows[0]!.sentItem as CatalogueSentItem).categoryId;
+
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
+  });
+
+  it("reads no category row while no category's name changed", async () => {
+    const { h } = await sent({ priceCents: 2600 });
+    const read = vi.spyOn(h.memory.tables.marketplaceCatalogueCategory, "findMany");
+
+    await changes(h);
+
+    expect(read).not.toHaveBeenCalled();
   });
 });
 
