@@ -75,7 +75,7 @@ describe('Dialog bottom-sheet (web)', () => {
     expect(paper()).toHaveClass('MuiDialog-paperScrollBody');
     const { plain, bodyScroll } = phoneRules();
     expect(plain).toContain('border-bottom-left-radius:0');
-    for (const declaration of ['width:100%', 'max-width:100%', 'margin-left:0', 'margin-right:0', 'margin-bottom:0', 'margin-top:16px', 'vertical-align:bottom']) {
+    for (const declaration of ['width:100%', 'max-width:100%', 'margin-left:0', 'margin-right:0', 'margin-bottom:0', 'margin-top:16px', 'vertical-align:bottom', 'box-sizing:border-box']) {
       expect(bodyScroll).toContain(`${declaration};`);
     }
   });

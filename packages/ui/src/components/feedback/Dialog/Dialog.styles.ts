@@ -170,6 +170,8 @@ function phoneFlushStyles(theme: Theme) {
       '*:where(&)': { paddingBottom: SAFE_AREA_BOTTOM },
       '&.MuiDialog-paperScrollBody': {
         ...EDGE_WIDTH,
+        // Without a border-box reset, 100% plus a caller's padding wraps to the top.
+        boxSizing: 'border-box',
         marginTop: theme.spacing(DIALOG_MARGIN_UNITS),
         marginLeft: 0,
         marginRight: 0,
