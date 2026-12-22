@@ -91,15 +91,16 @@ const STARTS = ['paddingInlineStart', 'paddingStart'];
 const ENDS = ['paddingInlineEnd', 'paddingEnd'];
 
 /**
- * A number the `style` gives under the first of these names. Beside an inline
- * key, a device draws that key and react-native-web whichever was written last:
- * there the larger is counted, so a grid's cells never outgrow the content.
+ * A number the `style` gives under the first of these names, as the content
+ * draws it: react-native-web lets a `padding` written after a side's key take
+ * the side back, unless that key is `paddingInline`.
  */
-function drawnValue(style: Record<string, unknown>, names: string[], shorthands: string[]): number | undefined {
-  const numbers = (keys: string[]) => keys.map((key) => style[key]).filter((value): value is number => typeof value === 'number');
-  const [value] = numbers(names);
-  if (value === undefined || Platform.OS !== 'web' || !names.some((name) => name.startsWith('paddingInline') && name in style)) return value;
-  return Math.max(value, ...numbers(shorthands));
+function drawnValue(style: Record<string, unknown>, names: string[]): number | undefined {
+  const name = names.find((key) => typeof style[key] === 'number');
+  if (name === undefined) return undefined;
+  const order = Object.keys(style);
+  const retaken = Platform.OS === 'web' && name !== 'paddingInline' && typeof style.padding === 'number' && order.indexOf('padding') > order.indexOf(name);
+  return style[retaken ? 'padding' : name] as number;
 }
 
 /**
@@ -110,7 +111,7 @@ function drawnValue(style: Record<string, unknown>, names: string[], shorthands:
 export function drawnPadding<L extends NativeBoxLayout>(layout: L, padding: ViewStyle, around: ViewStyle): ViewStyle {
   const style: Record<string, unknown> = { ...padding, ...around };
   const drawn: Record<string, unknown> = { ...yieldToStylePadding(layout, padding), ...style };
-  const horizontal = drawnValue(style, ['paddingInline'], ['paddingHorizontal', 'padding']);
+  const horizontal = drawnValue(style, ['paddingInline']);
   if (horizontal !== undefined) drawn.paddingHorizontal = horizontal;
   // With React Native's swap, left and right name the start and end too.
   const mirrored = I18nManager.isRTL && !I18nManager.doLeftAndRightSwapInRTL;
@@ -119,7 +120,7 @@ export function drawnPadding<L extends NativeBoxLayout>(layout: L, padding: View
   const logicalWins = Platform.OS !== 'web' && !I18nManager.doLeftAndRightSwapInRTL;
   for (const [side, names] of [[start, STARTS], [end, ENDS]] as Array<[string, string[]]>) {
     // Under a percentage the box keeps the string, and the content draws its 0.
-    const value = drawnValue(style, names, ['paddingHorizontal', 'padding']) ?? drawnValue(padding as Record<string, unknown>, names, []);
+    const value = drawnValue(style, names) ?? drawnValue(padding as Record<string, unknown>, names);
     const physical = typeof style[side] === 'number';
     if (value === undefined && !physical) continue;
     if (value !== undefined && (!physical || logicalWins)) drawn[side] = value;

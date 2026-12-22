@@ -243,11 +243,16 @@ describe('Box (native): grid and container', () => {
     }
   });
 
-  // The style's inline key and its padding: react-native-web draws whichever was written last, a device the inline key.
+  // The style's inline key and its padding: react-native-web draws a side key or the `padding`,
+  // whichever was written last, and `paddingInline` over it either way; a device draws the inline key.
   it.each([
     ['a box that does not scroll', 'web', { style: { paddingInlineStart: 0, padding: 40 } }, 80],
     ['a scroller, on the web', 'web', { scroll: true, style: { paddingInlineStart: 0, padding: 40 } }, 80],
     ['a scroller whose inline key is last, on the web', 'web', { scroll: true, style: { padding: 0, paddingInlineStart: 40 } }, 40],
+    ['a scroller whose padding is last, on the web', 'web', { scroll: true, style: { padding: 40, paddingInlineStart: 0 } }, 40],
+    ['a scroller with a start before the padding, on the web', 'web', { scroll: true, style: { paddingStart: 0, padding: 40 } }, 80],
+    ['a scroller with paddingInline before the padding, on the web', 'web', { scroll: true, style: { paddingInline: 8, padding: 40 } }, 16],
+    ['a scroller with an inline end beside paddingHorizontal, on the web', 'web', { scroll: true, style: { paddingInlineEnd: 0, paddingHorizontal: 40 } }, 40],
     ['a scroller, on a device', 'ios', { scroll: true, style: { paddingInlineStart: 0, padding: 40 } }, 40],
     ['a scroller with paddingInline, on a device', 'ios', { scroll: true, style: { paddingInline: 8, padding: 40 } }, 16],
   ] satisfies Array<[string, string, Partial<React.ComponentProps<typeof Box>>, number]>)('sizes the cells of an inline key beside padding in %s', async (_name, os, props, taken) => {
