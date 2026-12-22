@@ -15,6 +15,7 @@ import { CardSection, DialogSection } from './SurfaceSections';
 import { HeatMapSection, StatCardSection } from './FigureSections';
 import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
+import { ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -172,6 +173,7 @@ export function Gallery(): React.JSX.Element {
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
+      <ToastSection />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />

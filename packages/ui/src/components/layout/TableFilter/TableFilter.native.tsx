@@ -18,7 +18,7 @@ import {
   TableFilterSection,
 } from './TableFilterFields.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { useWindowKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -99,13 +99,12 @@ const TableFilterPanel = ({
   const theme = useUiTheme();
   const covering = useCovering();
   const progress = usePanelMotion(open);
-  const panel = React.useRef<View>(null);
   const [clears, setClears] = React.useState(0);
   const clearAll = (): void => {
     setClears((count) => count + 1);
     onClearAll();
   };
-  const { overlap, onLayout } = useWindowKeyboardOverlap(panel);
+  const { overlap, onLayout, ref } = useKeyboardOverlapInWindow();
   useEscapeKey(() => onOpenChange(false), { active: open && covering });
 
   const between = (closed: number, opened: number): Animated.AnimatedInterpolation<number> =>
@@ -118,7 +117,7 @@ const TableFilterPanel = ({
 
   return (
     <Animated.View
-      ref={panel}
+      ref={ref}
       onLayout={onLayout}
       role="complementary"
       aria-label={ariaLabel}

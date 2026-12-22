@@ -119,7 +119,7 @@ describe('TableFilter (native) panel', () => {
       return true;
     };
     const cleared = vi.fn();
-    const mount = (opened = false): { unmount: () => void } => {
+    const draw = (opened = false): { unmount: () => void } => {
       function Host(): React.JSX.Element {
         const [open, setOpen] = React.useState(opened);
         const [keyword, setKeyword] = React.useState('');
@@ -131,6 +131,12 @@ describe('TableFilter (native) panel', () => {
         );
       }
       return render(<Host />);
+    };
+    /** Mounted, on a device that has said its motion is not reduced. */
+    const mount = (opened = false): { unmount: () => void } => {
+      const view = draw(opened);
+      setting(false);
+      return view;
     };
 
     beforeEach(() => {
@@ -149,6 +155,19 @@ describe('TableFilter (native) panel', () => {
         change = listener as unknown as (reduced: boolean) => void;
         return { remove: () => undefined } as unknown as EmitterSubscription;
       });
+    });
+
+    it('stands still, open, until the device answers, and slides from then on', async () => {
+      vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(false);
+      draw(true);
+      expect(count()).toBe(0);
+      expect(panel()).toHaveStyle({ width: '280px' });
+      await act(async () => {});
+      expect(panel()).toHaveStyle({ width: '280px' });
+      press();
+      expect(goingTo()).toBe(0);
+      halfWay();
+      expect(panel()).toHaveStyle({ width: '140px' });
     });
 
     it.each([PHONE, DESKTOP])('takes the content away from the first frame of a close after a finished opening, at %i', (width) => {

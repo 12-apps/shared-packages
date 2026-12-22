@@ -2,27 +2,31 @@ import * as React from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 /**
- * Whether the reader asked the system for less motion: the web's
- * `prefers-reduced-motion`. `false` until the platform answers, which it does
- * once, right after the mount, and again whenever the setting changes. A change
- * that comes before that first answer is the newer of the two, so it stays. A
- * platform that refuses to answer leaves `false`.
+ * WHETHER THE PERSON ASKED THE DEVICE FOR LESS MOTION.
+ *
+ * `prefers-reduced-motion`, as React Native answers it: a promise for the
+ * setting now and an event for each later change. Until the promise settles the
+ * answer is `true`: something drawn in the first frame stands still rather than
+ * moving for a person who asked it not to. A change that comes before that first
+ * answer is the newer of the two, so it stays. A platform that refuses to answer
+ * leaves `true`, until a change says otherwise.
  */
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = React.useState(false);
+  const [reduced, setReduced] = React.useState(true);
+
   React.useEffect(() => {
     let waiting = true;
     void AccessibilityInfo.isReduceMotionEnabled().then(
-      (value) => {
-        if (waiting) setReduced(value);
+      (enabled) => {
+        if (waiting) setReduced(enabled);
       },
       () => undefined,
     );
-    const follow = (value: boolean): void => {
+    const follow = (enabled: boolean): void => {
       waiting = false;
-      setReduced(value);
+      setReduced(enabled);
     };
-    // react-native-web returns nothing where the browser has no `matchMedia`.
+    // `undefined` under react-native-web where the browser has no `matchMedia`.
     const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', follow) as
       | { remove: () => void }
       | undefined;
@@ -31,5 +35,6 @@ export function useReducedMotion(): boolean {
       subscription?.remove();
     };
   }, []);
+
   return reduced;
 }

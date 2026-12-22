@@ -27,7 +27,9 @@ import {
  *
  * The view's layout `y` is relative to its parent, so the view is expected to
  * be the root of a window that starts at the top of the screen — which a
- * `transparent` modal is, on iOS and under Android edge-to-edge alike.
+ * `transparent` modal is, on iOS and under Android edge-to-edge alike. A view
+ * drawn in the page, under a header or beside anything else, is not: it takes
+ * `useKeyboardOverlapInWindow`.
  */
 export function keyboardOverlap(viewBottom: number | null, keyboardTop: number | null): number {
   if (viewBottom === null || keyboardTop === null) return 0;
@@ -47,9 +49,14 @@ export interface KeyboardOverlap {
   onLayout: (event: LayoutChangeEvent) => void;
 }
 
-/** The keyboard's top edge in the window, or `null` while it is down. */
+/**
+ * The keyboard's top edge on the screen, `null` while it is down. Android
+ * re-sends `keyboardDidShow` when the keyboard changes height while it stays up
+ * (an emoji panel, a suggestion strip), so this follows those too.
+ */
 function useKeyboardTop(): number | null {
   const [keyboardTop, setKeyboardTop] = React.useState<number | null>(null);
+
   React.useEffect(() => {
     const shown = Keyboard.addListener(KEYBOARD_EVENTS.show, (event: KeyboardEvent) => {
       setKeyboardTop(event.endCoordinates.screenY);
@@ -62,14 +69,11 @@ function useKeyboardTop(): number | null {
       hidden.remove();
     };
   }, []);
+
   return keyboardTop;
 }
 
-/**
- * The keyboard's overlap with the view `onLayout` is put on. Android re-sends
- * `keyboardDidShow` when the keyboard changes height while it stays up (an
- * emoji panel, a suggestion strip), so the overlap follows those too.
- */
+/** The keyboard's overlap with the view `onLayout` is put on, the root of its window. */
 export function useKeyboardOverlap(): KeyboardOverlap {
   const [viewBottom, setViewBottom] = React.useState<number | null>(null);
   const keyboardTop = useKeyboardTop();
@@ -82,19 +86,32 @@ export function useKeyboardOverlap(): KeyboardOverlap {
   return { overlap: keyboardOverlap(viewBottom, keyboardTop), onLayout };
 }
 
+export interface KeyboardOverlapInWindow extends KeyboardOverlap {
+  /** Goes on the same view as `onLayout`. */
+  ref: React.RefObject<View | null>;
+}
+
 /**
- * The same overlap for a view ANYWHERE in the window, such as a panel under a
- * screen's header: its bottom is measured in the window, not in its parent.
+ * The same overlap for a view that may start ANYWHERE in the window: its bottom
+ * is measured in the window, never read from its layout.
+ *
+ * A layout event says the view was resized, not that it was moved (a taller
+ * header can push it down at the same size), so while the keyboard is up the
+ * view is measured after every render as well. A measure that finds the same
+ * bottom changes no state, which is what ends the loop.
  */
-export function useWindowKeyboardOverlap(ref: React.RefObject<View | null>): KeyboardOverlap {
+export function useKeyboardOverlapInWindow(): KeyboardOverlapInWindow {
+  const ref = React.useRef<View>(null);
   const [viewBottom, setViewBottom] = React.useState<number | null>(null);
   const keyboardTop = useKeyboardTop();
 
-  const onLayout = React.useCallback(() => {
+  const measure = React.useCallback(() => {
     ref.current?.measureInWindow((_x, y, _width, height) => setViewBottom(y + height));
-  }, [ref]);
-  // A view can move without a layout of its own, so it is measured again as the keyboard comes.
-  React.useEffect(onLayout, [onLayout, keyboardTop]);
+  }, []);
 
-  return { overlap: keyboardOverlap(viewBottom, keyboardTop), onLayout };
+  React.useEffect(() => {
+    if (keyboardTop !== null) measure();
+  });
+
+  return { overlap: keyboardOverlap(viewBottom, keyboardTop), onLayout: measure, ref };
 }
