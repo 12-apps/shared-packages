@@ -1,6 +1,6 @@
 /**
  * The native `SearchPalette`: what it draws in each state, and what each prop,
- * key and press does. `Pressable` and `TextInput` are recorded because
+ * key and press does. The react-native elements are recorded because
  * react-native-web drops the props only a device reads.
  */
 import { createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
@@ -30,6 +30,7 @@ vi.mock('react-native', async (importOriginal) => {
     Pressable: record(actual.Pressable),
     TextInput: record(actual.TextInput),
     ScrollView: record(actual.ScrollView),
+    Text: record(actual.Text),
   };
 });
 
@@ -169,6 +170,14 @@ describe('SearchPalette on React Native: the ghost text', () => {
   ])('is absent when %s', (_when, props) => {
     show(props);
     expect(ghost()).toHaveLength(0);
+  });
+
+  it('is cut without a mark, so nothing is drawn over a query wider than the field', () => {
+    show();
+    const [completion] = ghost() as [HTMLElement];
+    expect(getComputedStyle(completion).textOverflow).toBe('clip');
+    // What a device reads instead.
+    expect(lastWith('ellipsizeMode', 'clip')).toMatchObject({ numberOfLines: 1 });
   });
 
   it('is not accepted by Tab or ArrowRight', () => {
