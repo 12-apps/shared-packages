@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Button } from '@12-apps/ui/form/Button';
-import { Box } from '@12-apps/ui/mui/Box';
+import { Box } from '@12-apps/ui/layout/Box';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import type { EmailPreviewScreenCopy } from './copy';
@@ -73,10 +73,12 @@ export function Failure({
   onRetry: () => void;
 }): JSX.Element {
   return (
-    <Box data-testid="email-preview-error" sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-start' }}>
-      <Alert severity="error">
-        <Text as="p" size="sm">{copy.loadError}</Text>
-        <Text as="p" size="sm">{message}</Text>
+    <Box testID="email-preview-error" direction="column" gap={1} align="start">
+      <Alert variant="danger">
+        <Box direction="column">
+          <Text size="sm">{copy.loadError}</Text>
+          <Text size="sm">{message}</Text>
+        </Box>
       </Alert>
       <Button size="sm" variant="outline" onClick={onRetry}>
         {copy.retry}
