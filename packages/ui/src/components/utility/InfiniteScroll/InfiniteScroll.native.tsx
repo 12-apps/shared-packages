@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView, StyleSheet, type DimensionValue } from 'react-native';
 
+import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -110,6 +111,9 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
     </ScrollView>
   );
 };
+
+/** The web's is a `display: flex` box, full width or the one `width` sets, in every variant: a line of its own. */
+(InfiniteScroll as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   // As the web lays `reverse` out: the tail first in the tree, drawn at the bottom.

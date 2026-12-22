@@ -118,6 +118,7 @@ const WEB: Record<string, Row[]> = {
   HeatMap: line,
   Icon: shares,
   Image: line,
+  InfiniteScroll: [...line, [{ variant: 'horizontal', width: 0.5 }, 'line']],
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   Input: fieldLike,
   InputOTP: line,
