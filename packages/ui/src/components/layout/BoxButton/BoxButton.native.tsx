@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 
 import type { BoxButtonProps } from './BoxButton.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { RowReadable } from '../Box/row-fill.native';
@@ -54,3 +55,4 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
 
 BoxButton.displayName = 'BoxButton';
 (BoxButton as RowReadable).rowReadable = true;
+(BoxButton as InlineLevel).inlineLevel = true;

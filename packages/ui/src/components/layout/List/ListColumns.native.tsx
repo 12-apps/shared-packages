@@ -4,6 +4,7 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import { LIST_TEST_ID, type ListColumns, type ListTrack } from './List.base';
 import type { ListCellProps, ListItemProps, ListProps } from './List.types.native';
 import { autoColumnsFit, emptyBefore, listTracks, rowLook, trackIndex, widestCells } from './ListColumns.metrics';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { COLUMNS_BOX_FILL, isColumnsWide } from '../Columns/Columns.metrics';
@@ -234,3 +235,5 @@ export function ListCell({ children, ...props }: ListCellProps): React.JSX.Eleme
     </PlacedCell>
   );
 }
+
+(ListCell as InlineLevel).inlineLevel = false;

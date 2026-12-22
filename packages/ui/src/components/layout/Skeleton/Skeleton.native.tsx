@@ -37,6 +37,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** MUI's `pulseKeyframe` runs `ease-in-out`. */
 const PULSE_EASING = Easing.inOut(Easing.ease);
@@ -269,3 +270,4 @@ export const Skeleton: React.FC<SkeletonProps> = React.memo(function Skeleton(ra
 });
 
 Skeleton.displayName = 'Skeleton';
+(Skeleton as InlineLevel).inlineLevel = false;

@@ -29,6 +29,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const VARIANT_ICON: Record<BannerVariant, IconName> = {
   info: 'Info',
@@ -235,6 +236,8 @@ export function Banner({
     </View>
   );
 }
+
+(Banner as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, flexGrow: 1, flexShrink: 1, minWidth: 0 },

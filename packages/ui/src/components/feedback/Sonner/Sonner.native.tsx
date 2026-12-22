@@ -14,6 +14,7 @@ import { moreStyle, moreTextStyle } from './Sonner.look.native';
 import type { SonnerContextType, SonnerItem, SonnerProps, SonnerProviderProps } from './Sonner.types.native';
 import { SonnerToast } from './SonnerToast.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useCompact } from '../../layout/useCompact/useCompact.native';
 import { useToastClocks } from '../toast-host/toast-clocks';
@@ -90,6 +91,7 @@ export function SonnerProvider({ children, dismissLabel, hiddenCountLabel }: Son
 
 /** The provider under its other name, as on the web. */
 export const Toaster = SonnerProvider;
+(SonnerProvider as InlineLevel).inlineLevel = seenThrough;
 
 export function useSonner(): SonnerContextType {
   const context = React.useContext(SonnerContext);
