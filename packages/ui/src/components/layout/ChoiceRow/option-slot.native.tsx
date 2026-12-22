@@ -29,18 +29,23 @@ export const useOptionSlot = (): OptionSlot | null => React.useContext(OptionSlo
 /** What a copy must not carry: an id found twice, a ref, a handler, the focus. */
 const LIVE_PROP = /^(on[A-Z].*|testID|dataTestId|data-testid|id|nativeID|ref|autoFocus)$/;
 
-/** `node` with every live prop off it and off the elements it holds. */
-export function inertCopy(node: React.ReactNode): React.ReactNode {
-  if (Array.isArray(node)) return node.map((child: React.ReactNode) => inertCopy(child));
+/**
+ * `node` with every live prop off it and off the elements it holds, in its
+ * props or its children. An array keeps its shape, and an element in it with no
+ * key takes its position's: a conditional child that goes away leaves its
+ * `null` in place, so the copy loses that one and keeps the others mounted.
+ */
+export function inertCopy(node: React.ReactNode, position?: number): React.ReactNode {
+  if (Array.isArray(node)) return node.map((child: React.ReactNode, index) => inertCopy(child, index));
   if (!React.isValidElement<Record<string, unknown>>(node)) return node;
-  const { children, ...props } = node.props;
   const kept = Object.fromEntries(
-    Object.entries(props)
+    Object.entries(node.props)
       .filter(([name]) => !LIVE_PROP.test(name))
       .map(([name, value]) => [name, inertCopy(value as React.ReactNode)]),
   );
-  const inside = (Array.isArray(children) ? children : [children]) as React.ReactNode[];
-  return React.createElement(node.type, { ...kept, key: node.key }, ...(children === undefined ? [] : inside.map(inertCopy)));
+  // Never `null`: React would write it as the key "null", one key for every sibling.
+  const key = node.key ?? (position === undefined ? undefined : `.${position}`);
+  return React.createElement(node.type, { ...kept, key });
 }
 
 /**

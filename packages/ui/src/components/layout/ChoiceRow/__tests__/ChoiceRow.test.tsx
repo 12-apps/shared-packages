@@ -12,7 +12,7 @@ import { choiceRowMaxWidth, fitsSideBySide } from '../ChoiceRow.metrics';
  * width, and each option's one-line width by its own text while the row asks
  * for `max-content`. The painted proof is the `Layout/ChoiceRow/Tests` story.
  */
-const browser = { room: 400, widths: {} as Record<string, number>, resize: () => {} };
+const browser = { room: 400, widths: {} as Record<string, number>, heldAt: '', resize: () => {} };
 
 function resizeTo(room: number): void {
   browser.room = room;
@@ -47,6 +47,7 @@ function supplyLayout(): void {
         if (name === 'height') return '40px';
         if (name === 'columnGap') return '8px';
         if (name === 'gridTemplateColumns' && row.style.gridTemplateColumns.includes('max-content')) {
+          browser.heldAt = row.style.minHeight;
           return Array.from(row.children, (option) => `${browser.widths[option.textContent ?? ''] ?? 0}px`).join(' ');
         }
         const value: unknown = Reflect.get(target, name, target);
@@ -103,6 +104,13 @@ describe('ChoiceRow (web), measured', () => {
     expect(columns()).toBe(ONE_COLUMN);
     expect(screen.getByTestId('b')).not.toHaveStyle({ whiteSpace: 'nowrap' });
     expect(row().getAttribute('style') ?? '').toBe('');
+  });
+
+  it('keeps its height while it measures, so a page scrolled to its end does not jump', () => {
+    browser.widths = { A: 100, B: 197 };
+    render(two());
+    expect(browser.heldAt).toBe('40px');
+    expect(row().style.minHeight).toBe('');
   });
 
   it('follows the row resized both ways', () => {

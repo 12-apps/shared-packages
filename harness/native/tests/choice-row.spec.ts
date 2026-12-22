@@ -66,7 +66,7 @@ for (const mode of ['light', 'dark'] as const) {
       expect(wrapped.cut).toBe(false);
 
       // No sideways scroll comes from the rows: each ends inside the window.
-      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-one', 'choice-three']) {
+      for (const id of ['choice-short', 'choice-long', 'choice-changed', 'choice-cards', 'choice-one', 'choice-three']) {
         expect((await rect(page, id)).right).toBeLessThanOrEqual(width);
       }
       await page.getByTestId('choice-pieces').screenshot({ path: `${SHOTS}/native-choice-row-${width}-${mode}.png` });
@@ -81,6 +81,26 @@ test('a changed label is measured again, though no frame changed', async ({ page
   await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('stacked');
   await page.getByTestId('choice-changed-a').click();
   await expect.poll(() => layoutOf(page, 'choice-changed')).toBe('beside');
+});
+
+test('an option of several children is measured again as one of them comes and goes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/');
+  const card = page.getByTestId('choice-cards-a');
+  /** The hidden copy the option is measured from, beside it. */
+  const copy = card.locator('xpath=following-sibling::*[@aria-hidden="true"]');
+  await expect.poll(() => layoutOf(page, 'choice-cards')).toBe('beside');
+  for (const [text, layout] of [
+    ['HomeOnly until the end of todayHome address', 'stacked'],
+    ['HomeHome address', 'beside'],
+    ['HomeOnly until the end of todayHome address', 'stacked'],
+    ['HomeHome address', 'beside'],
+  ] as const) {
+    await card.click();
+    await expect(card).toHaveText(text);
+    await expect(copy).toHaveText(text);
+    await expect.poll(() => layoutOf(page, 'choice-cards')).toBe(layout);
+  }
 });
 
 test('a larger system font stacks a pair that no longer fits', async ({ page }) => {

@@ -12,6 +12,7 @@ import * as React from 'react';
  */
 export function ChoiceRowPieces(): React.JSX.Element {
   const [long, setLong] = React.useState(false);
+  const [offer, setOffer] = React.useState(false);
   return (
     <Box gap={2} testID="choice-pieces">
       <ChoiceRow label="Receipt" maxWidth={480} dataTestId="choice-short">
@@ -28,6 +29,19 @@ export function ChoiceRowPieces(): React.JSX.Element {
         <ChoiceRow dataTestId="choice-changed">
           <Button testID="choice-changed-a" onPress={() => setLong((was) => !was)}>{long ? 'Take the whole payment again' : 'Again'}</Button>
           <Button variant="outline" testID="choice-changed-b">Back</Button>
+        </ChoiceRow>
+      </Box>
+      <Box maxWidth={320}>
+        <ChoiceRow label="Address" dataTestId="choice-cards">
+          <RowButton aria-label="Home" bordered p={1} onClick={() => setOffer((was) => !was)} testID="choice-cards-a">
+            <Text>Home</Text>
+            {offer ? <Text>Only until the end of today</Text> : null}
+            <Text>Home address</Text>
+          </RowButton>
+          <RowButton aria-label="Work" bordered p={1} onClick={() => undefined} testID="choice-cards-b">
+            <Text>Work</Text>
+            <Text>Work address</Text>
+          </RowButton>
         </ChoiceRow>
       </Box>
       <ChoiceRow maxWidth={480} dataTestId="choice-one">

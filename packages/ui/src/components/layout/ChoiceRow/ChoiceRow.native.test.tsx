@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { ChoiceRow } from './ChoiceRow.native';
 import { Button } from '../../form/Button/Button.native';
@@ -108,6 +108,27 @@ describe('ChoiceRow (native)', () => {
     expect(screen.getByTestId('b')).toBe(before);
   });
 
+  it('measures a stacked option on one line still, so a wider row can put it back', async () => {
+    render(two());
+    await measured(400, 100, 300);
+    expect(labelOf('b', 'Depois')).not.toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(within(copyOf('b')).getByText('Depois')).toHaveStyle(oneLine);
+  });
+
+  it('forgets the width of an option that gave way to one it cannot measure', async () => {
+    const pair = (second: React.ReactElement) => (
+      <ChoiceRow dataTestId="row">
+        <Button dataTestId="a">Agora</Button>
+        {second}
+      </ChoiceRow>
+    );
+    const { rerender } = render(pair(<Button dataTestId="b">Depois, no balcão</Button>));
+    await measured(400, 100, 300);
+    expect(row()).toHaveStyle({ flexDirection: 'column' });
+    rerender(pair(<i>Depois</i>));
+    await waitFor(() => expect(row()).toHaveStyle({ flexDirection: 'row', opacity: '1' }));
+  });
+
   it('copies an option with no test id, id, handler or focus, unseen by a reader', async () => {
     const onClick = vi.fn();
     render(
@@ -184,5 +205,80 @@ describe('ChoiceRow (native)', () => {
     layOut(row(), 300);
     await waitFor(() => expect(drawn()).toBe(true));
     expect(row()).toHaveStyle({ flexDirection: 'row' });
+  });
+
+  describe('the copy of an option that holds several children', () => {
+    /** A component that draws what it is handed: a prop that is an element, and its children among others. */
+    const Card = ({ extra, children }: { extra: React.ReactNode; children: React.ReactNode }) => (
+      <div>
+        <p>{extra}</p>
+        <hr />
+        {children}
+      </div>
+    );
+    afterEach(() => vi.restoreAllMocks());
+    const press = () => undefined;
+    const LINE = 'Only until the end of today';
+    const line = (shown: boolean) => (shown ? <span>{LINE}</span> : null);
+
+    const SHAPES: Record<string, (shown: boolean) => React.ReactElement> = {
+      'direct children': (shown) => (
+        <RowButton aria-label="Home" dataTestId="a" onClick={press}><b>Home</b>{line(shown)}<i>Address</i></RowButton>
+      ),
+      'nested children': (shown) => (
+        <RowButton aria-label="Home" dataTestId="a" onClick={press}><div><b>Home</b><div><b>12</b>{line(shown)}<i>Address</i></div></div></RowButton>
+      ),
+      'a keyed list': (shown) => (
+        <RowButton aria-label="Home" dataTestId="a" onClick={press}>
+          <b>Home</b>
+          {['Rua', ...(shown ? [LINE] : []), 'Address'].map((text) => <i key={text}>{text}</i>)}
+        </RowButton>
+      ),
+      'a fragment': (shown) => (
+        <RowButton aria-label="Home" dataTestId="a" onClick={press}><><b>Home</b>{line(shown)}<i>Address</i></><b>12</b></RowButton>
+      ),
+      'an element given as a prop': (shown) => (
+        <RowButton aria-label="Home" dataTestId="a" onClick={press}>
+          <Card extra={<><b>Home</b>{line(shown)}<i>Address</i></>}><b>1</b><i>2</i></Card>
+        </RowButton>
+      ),
+      'children a component hands on': (shown) => (
+        <RowButton aria-label="Home" dataTestId="a" onClick={press}><Card extra="Home"><b>12</b>{line(shown)}<i>Address</i></Card></RowButton>
+      ),
+      'a Button with an icon and a label in parts': (shown) => (
+        <Button dataTestId="a" icon={<><b>+</b>{line(shown)}<i>-</i></>}>Pay <b>12</b>{line(shown)}<i>now</i></Button>
+      ),
+      'a loading Button': (shown) => (
+        <Button dataTestId="a" loading icon={<b>+</b>}>Pay <b>12</b>{line(shown)}<i>now</i></Button>
+      ),
+    };
+
+    it.each(Object.keys(SHAPES))('follows %s as a middle one comes and goes, with no React error', async (shape) => {
+      const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const pair = (shown: boolean) => (
+        <ChoiceRow dataTestId="row">
+          {SHAPES[shape]?.(shown)}
+          <Button dataTestId="b">Work</Button>
+        </ChoiceRow>
+      );
+      const held = () => screen.getByTestId('a').textContent ?? '';
+      /** As a browser does: the copy is as wide as what it really holds. */
+      const settle = () => layOut(copyOf('a'), copyOf('a').textContent?.includes(LINE) ? 260 : 100);
+      const { rerender } = render(pair(false));
+      await measured(400, 100, 100);
+      const last = Array.from(copyOf('a').querySelectorAll('i')).at(-1);
+      expect(last).toBeDefined();
+
+      for (const shown of [true, false, true, false, true, false]) {
+        rerender(pair(shown));
+        settle();
+        expect(copyOf('a').textContent).toBe(held());
+        expect(held().includes(LINE)).toBe(shown);
+        await waitFor(() => expect(row()).toHaveStyle({ flexDirection: shown ? 'column' : 'row' }));
+        // The one after it is the same element: a sibling's coming and going does not mount it again.
+        expect(Array.from(copyOf('a').querySelectorAll('i')).at(-1)).toBe(last);
+      }
+      expect(error.mock.calls).toEqual([]);
+    });
   });
 });
