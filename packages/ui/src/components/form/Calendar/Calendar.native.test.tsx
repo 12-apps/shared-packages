@@ -3,6 +3,7 @@ import * as React from 'react';
 import { BackHandler, type View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
+import { DAY_SIZE } from './Calendar.metrics';
 import { Calendar } from './Calendar.native';
 import type { CalendarProps, DateRange } from './Calendar.types.native';
 import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
@@ -115,6 +116,15 @@ describe('Calendar (native): the month', () => {
     expect(screen.getAllByTestId('calendar-date-28')).toHaveLength(1);
   });
 
+  it('draws a day of the neighbouring month weaker than its own', () => {
+    render(<Single value={MARCH_14} firstDayOfWeek={1} />);
+    // From Monday, 28 February leads and 28 March follows.
+    const [february, march] = screen.getAllByTestId('calendar-date-28');
+    expect(february).toHaveAttribute('aria-label', '28 de fevereiro de 2026');
+    expect(february).toHaveStyle({ opacity: DAY_SIZE.outsideOpacity });
+    expect(march).not.toHaveStyle({ opacity: DAY_SIZE.outsideOpacity });
+  });
+
   it("draws the host's day, header and footer, bare text included", () => {
     render(
       <Single
@@ -127,7 +137,8 @@ describe('Calendar (native): the month', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('3/2026');
     expect(screen.getByText('d14')).toBeInTheDocument();
     expect(screen.queryAllByRole('gridcell')).toHaveLength(0);
-    expect(screen.getByText('Escolha a data de entrega')).toBeInTheDocument();
+    // `dir="auto"` is react-native-web's mark of a `Text`: a device refuses bare text in a view.
+    expect(screen.getByText('Escolha a data de entrega')).toHaveAttribute('dir', 'auto');
   });
 
   it("stops a month at seven touch targets, and fills the host's width only when asked", () => {
@@ -197,6 +208,21 @@ describe('Calendar (native): picking', () => {
     fireEvent.click(day(20));
     expect(header()).toHaveTextContent('Março de 2026');
     expect(picked).not.toHaveBeenCalled();
+  });
+
+  it('keeps the days of a locked range in the secondary ink, not the disabled one', () => {
+    render(
+      <Calendar
+        ariaLabel="Período"
+        selectionMode="range"
+        numberOfMonths={1}
+        range={{ start: new Date(2026, 2, 10), end: new Date(2026, 2, 15) }}
+        navigationDisabled
+        isDateDisabled={() => true}
+      />,
+    );
+    expect(within(day(12)).getByText('12')).toHaveStyle({ color: theme.palette.text.secondary });
+    expect(within(day(20)).getByText('20')).toHaveStyle({ color: theme.palette.text.disabled });
   });
 
   it('builds a range over two months, one band from end to end', () => {
@@ -343,6 +369,14 @@ describe('Calendar (native): captionLayout="selectors"', () => {
     await waitFor(() => expect(october).toHaveFocus());
     fireEvent.keyDown(october, { key: 'Home' });
     await waitFor(() => expect(screen.getByTestId('calendar-months-0')).toHaveFocus());
+  });
+
+  it('hides the days under an open grid, and only then', () => {
+    renderBirth();
+    const days = screen.getByTestId('calendar-days');
+    expect(days).not.toHaveStyle({ opacity: 0 });
+    fireEvent.click(monthButton());
+    expect(days).toHaveStyle({ opacity: 0 });
   });
 
   it('takes the covered days out of the tab order while a grid is open', () => {

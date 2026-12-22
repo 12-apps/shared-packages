@@ -17,7 +17,8 @@
  */
 export interface WebKeyEvent {
   key: string;
-  shiftKey: boolean;
+  /** Absent on a synthetic event that has no modifier to report. */
+  shiftKey?: boolean;
   preventDefault: () => void;
   stopPropagation: () => void;
 }

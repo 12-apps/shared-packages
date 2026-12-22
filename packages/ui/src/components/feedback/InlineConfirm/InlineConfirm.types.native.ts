@@ -1,5 +1,5 @@
 import type { InlineConfirmBaseProps } from './InlineConfirm.base';
-import type { FocusTarget } from '../../../platform/focus.native';
+import type { FocusTarget } from '../../../platform/focus-on.native';
 
 export type { InlineConfirmBaseProps } from './InlineConfirm.base';
 

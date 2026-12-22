@@ -1,6 +1,7 @@
 import { Calendar, type DateRange } from '@12-apps/ui/form/Calendar';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
+import { View } from 'react-native';
 
 import { Section } from './Section';
 
@@ -14,7 +15,7 @@ const LABELS = {
   years: 'Anos',
 };
 
-/** One month, a range over two, and the month and year grids. Each opens on a fixed month. */
+/** One month, a range over two, the month and year grids, and a month in a host that gives it no width. Each opens on a fixed month. */
 export function CalendarSection(): React.JSX.Element {
   const [day, setDay] = React.useState<Date | null>(MARCH_14);
   const [range, setRange] = React.useState<DateRange>({ start: null, end: null });
@@ -54,6 +55,9 @@ export function CalendarSection(): React.JSX.Element {
         onChange={setBirth}
       />
       <Text testID="calendar-birth-value">{`Ano: ${birth?.getFullYear() ?? '-'}`}</Text>
+      <View style={{ alignItems: 'center' }}>
+        <Calendar testID="calendar-centred" ariaLabel="Data de retirada" locale="pt-BR" labels={LABELS} value={MARCH_14} />
+      </View>
     </Section>
   );
 }

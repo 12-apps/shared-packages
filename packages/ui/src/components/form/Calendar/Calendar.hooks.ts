@@ -14,7 +14,7 @@ export interface Focusable {
 /** The half of a key event the day keys read, on both renderers. */
 export interface CalendarKeyEvent {
   key: string;
-  shiftKey: boolean;
+  shiftKey?: boolean;
   preventDefault(): void;
 }
 

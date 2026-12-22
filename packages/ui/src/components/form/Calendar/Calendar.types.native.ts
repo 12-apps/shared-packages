@@ -1,7 +1,7 @@
 import type { StyleProp, ViewStyle } from 'react-native';
 
 import type { CalendarProps as WebCalendarProps, DayCellContext as WebDayCellContext } from './Calendar.types';
-import type { FocusTarget } from '../../../platform/focus.native';
+import type { FocusTarget } from '../../../platform/focus-on.native';
 import type { TestIdProps } from '../../../platform/test-id';
 
 export type {

@@ -7,7 +7,7 @@ import { MonthArrow } from './CalendarMonth.native';
 import type { CalendarLabels } from '../../../copy/labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
-import type { FocusTarget } from '../../../platform/focus.native';
+import type { FocusTarget } from '../../../platform/focus-on.native';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

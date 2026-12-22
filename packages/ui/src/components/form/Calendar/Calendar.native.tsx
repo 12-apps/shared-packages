@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { resolveCalendarProps } from './Calendar.helpers';
 import { dayContextOf, useCalendar, useFollowDayFocus, useForwardedRoot } from './Calendar.hooks';
+import { keepDayKeys } from './Calendar.keyboard';
 import type { PickerFocusTarget } from './Calendar.picker';
 import { useCalendarPicker } from './Calendar.picker';
 import type { ResolvedCalendarProps } from './Calendar.types';
@@ -11,7 +12,7 @@ import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { focusOn } from '../../../platform/focus.native';
+import { focusOn } from '../../../platform/focus-on.native';
 import { resolveTestId } from '../../../platform/test-id';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 import { webKeyDown } from '../../../platform/web-keys';
@@ -117,7 +118,8 @@ function Months({ props, state }: MonthsProps): React.JSX.Element {
       {calendar.monthMatrices.map((matrix, index) => (
         <CalendarMonth
           {...shared}
-          key={`month-${matrix.year}-${matrix.month}`}
+          // By place, not by month: an arrow keeps its focus through the change it makes.
+          key={index}
           matrix={matrix}
           monthIndex={index}
           monthsToShow={props.monthsToShow}
@@ -179,6 +181,7 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
             styles.footer,
             { marginTop: theme.spacing(2), paddingTop: theme.spacing(2), borderColor: theme.palette.divider },
           ]}
+          {...webKeyDown(keepDayKeys)}
         >
           {inText(renderFooter)}
         </View>

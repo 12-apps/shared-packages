@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import { getMonthName } from './Calendar.dates';
+import { keepDayKeys } from './Calendar.keyboard';
 import { captionOf } from './Calendar.look';
 import { MONTH_SIZE, TOUCH_TARGET, WEEKDAY_FONT_SIZE, WEEKDAY_ROW_HEIGHT, WEEK_COLUMNS } from './Calendar.metrics';
 import type { CalendarProps, DayCellContext, MonthMatrix } from './Calendar.types.native';
@@ -9,6 +10,7 @@ import { CalendarDayCell } from './CalendarDay.native';
 import type { CalendarLabels } from '../../../copy/labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { webKeyDown } from '../../../platform/web-keys';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -63,7 +65,12 @@ function MonthTitle({ title }: { title: React.ReactNode }): React.JSX.Element {
     );
   }
   return (
-    <View role="heading" {...webAria({ 'aria-level': 2 })} style={[styles.title, styles.hostTitle]}>
+    <View
+      role="heading"
+      {...webAria({ 'aria-level': 2 })}
+      {...webKeyDown(keepDayKeys)}
+      style={[styles.title, styles.hostTitle]}
+    >
       {renderTextChildren(title, text)}
     </View>
   );
