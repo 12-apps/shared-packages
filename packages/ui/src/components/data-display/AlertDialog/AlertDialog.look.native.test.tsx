@@ -8,7 +8,7 @@ import { alertDialogLook, layerStyle, liftStyle } from './AlertDialog.look.nativ
 import { AlertDialog, type AlertDialogProps, type AlertDialogVariant } from './index.native';
 import { Button } from '../../form/Button/index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, blend, getContrastRatio } from '../../../tokens/color';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
@@ -74,6 +74,7 @@ describe('AlertDialog (native) paper', () => {
       maxWidth: '600px',
       maxHeight: '100%',
       overflowX: 'hidden',
+      outlineWidth: '0px',
     });
     expect(part('backdrop')).toHaveStyle(dialogBackdrop(false) as Record<string, unknown>);
     cleanup();
@@ -130,9 +131,10 @@ describe('alertDialogLook inks', () => {
   /** A host's own hues, too pale for a pale paper and too dark for a dark one. */
   const pale = createUiTheme({
     mode: 'light',
-    primary: { main: '#FDE68A' },
-    danger: { main: '#FECACA' },
-  } as Parameters<typeof createUiTheme>[0]);
+    palette: { primary: { main: '#FDE68A' }, danger: { main: '#FECACA' } },
+  });
+  /** A paper on which the theme's soft text does not read. */
+  const grey = createUiTheme({ mode: 'light', palette: { background: { paper: '#8A8A8A' } } });
   const flat = (theme: UiTheme, variant: AlertDialogVariant): string[] => {
     const { paper: ground } = theme.palette.background;
     if (variant === 'destructive') return [blend(ground, theme.palette.danger.main, 0.05)];
@@ -143,6 +145,7 @@ describe('alertDialogLook inks', () => {
     ['light', LIGHT],
     ['dark', DARK],
     ['pale', pale],
+    ['mid-grey', grey],
   ].flatMap(([name, theme]) => VARIANTS.map((variant) => [name, variant, theme] as [string, AlertDialogVariant, UiTheme]));
 
   it.each(cases)('reads on every ground of the %s theme, %s', (_name, variant, theme) => {
@@ -154,7 +157,7 @@ describe('alertDialogLook inks', () => {
         [look.icon, 3],
         [look.close, 3],
       ] as const) {
-        expect(getContrastRatio(blend(ground, ink, 1), ground)).toBeGreaterThanOrEqual(floor);
+        expect(getContrastRatio(blend(ground, ink, decomposeColor(ink).values[3] ?? 1), ground)).toBeGreaterThanOrEqual(floor);
       }
     }
   });
@@ -163,6 +166,7 @@ describe('alertDialogLook inks', () => {
     expect(alertDialogLook(LIGHT, 'default', false, false)).toMatchObject({
       icon: LIGHT.palette.primary.main,
       title: LIGHT.palette.text.primary,
+      description: LIGHT.palette.text.secondary,
     });
     // The web's grey is 2.68:1 on the white paper: it is held where the X reads.
     expect(neutralTones(LIGHT).muted).toBe('#9e9e9e');
@@ -273,6 +277,11 @@ describe('AlertDialog (native) buttons', () => {
     expect(part('actions').parentElement).toHaveStyle({ paddingTop: '16px', paddingBottom: '24px', paddingLeft: '24px' });
   });
 
+  it('keeps 40 px for a finger where the fields of the host are lower', () => {
+    ask({}, createUiTheme({ mode: 'light', fieldHeight: 2 }));
+    for (const button of ['cancel', 'confirm']) expect(part(`${button}-button`)).toHaveStyle({ minHeight: '40px' });
+  });
+
   it('gives a finger 40 px, and a long label a second line inside its button', () => {
     ask({ confirmText: 'Remover a comanda e devolver todos os itens dela para a cozinha' });
     for (const button of ['cancel', 'confirm'] as const) {
@@ -289,6 +298,7 @@ describe('AlertDialog (native) room', () => {
     onLayout: (event: { nativeEvent: { layout: { height: number } } }) => void;
     onContentSizeChange: (width: number, height: number) => void;
     keyboardShouldPersistTaps: string;
+    alwaysBounceVertical?: boolean;
     nestedScrollEnabled?: boolean;
   };
   type Host = HTMLElement & { scrollTo: ReturnType<typeof vi.fn> };
@@ -354,8 +364,9 @@ describe('AlertDialog (native) room', () => {
     expect(part('content')).toContainElement(screen.getByTestId('child'));
     expect(part('content')).not.toContainElement(part('title'));
     expect(part('content')).not.toContainElement(part('actions'));
-    expect(handlers('alert-dialog-content')).toMatchObject({ keyboardShouldPersistTaps: 'handled', nestedScrollEnabled: true });
-    expect(handlers(undefined)).toMatchObject({ keyboardShouldPersistTaps: 'handled' });
+    const still = { keyboardShouldPersistTaps: 'handled', alwaysBounceVertical: false };
+    expect(handlers('alert-dialog-content')).toMatchObject({ ...still, nestedScrollEnabled: true });
+    expect(handlers(undefined)).toMatchObject(still);
     expect(getComputedStyle(part('content'))).toMatchObject({ flexShrink: '1', flexGrow: '1' });
     expect(part('title').parentElement).toHaveStyle({ flexShrink: '0' });
     expect(part('actions').parentElement?.parentElement).toHaveStyle({ flexShrink: '0' });

@@ -8,7 +8,7 @@ import {
   ALERT_DIALOG_NATIVE,
   ALERT_DIALOG_PAPER,
 } from './AlertDialog.metrics';
-import { alpha, blend } from '../../../tokens/color';
+import { alpha, blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { BLACK, WHITE, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
@@ -76,11 +76,18 @@ function surfaceOf(theme: UiTheme, variant: AlertDialogVariant): { fill: string;
   return { fill: paper, grounds: [paper] };
 }
 
+/** The color where it reads as it is painted, its own alpha counted; or else the nearest solid one that does. */
+function wordsInk(color: string, grounds: string[]): string {
+  const opacity = decomposeColor(color).values[3] ?? 1;
+  const painted = grounds.map((ground) => blend(ground, color, opacity));
+  if (painted.every((ink, index) => getContrastRatio(ink, grounds[index] as string) >= LABEL_MIN_CONTRAST)) return color;
+  return holdContrast(painted[0] as string, grounds, LABEL_MIN_CONTRAST, { white: WHITE, black: BLACK });
+}
+
 export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glow: boolean, pulse: boolean): AlertDialogLook {
   const { palette } = theme;
   const { fill, grounds } = surfaceOf(theme, variant);
   const destructive = variant === 'destructive';
-  const ink = (color: string): string => holdContrast(color, grounds, LABEL_MIN_CONTRAST, { white: WHITE, black: BLACK });
   const glyph = (color: string): string =>
     holdContrast(color, grounds, BOUNDARY_MIN_CONTRAST, { white: WHITE, black: BLACK });
   const radius = theme.spacing(ALERT_DIALOG_PAPER.radiusUnits);
@@ -100,8 +107,8 @@ export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glo
       // It takes the focus only when no button can; the browser's ring round all of it says nothing.
       outlineWidth: 0,
     },
-    title: ink(palette.text.primary),
-    description: ink(palette.text.secondary),
+    title: wordsInk(palette.text.primary, grounds),
+    description: wordsInk(palette.text.secondary, grounds),
     icon: glyph(destructive ? palette.danger.main : palette.primary.main),
     close: glyph(neutralTones(theme).muted),
   };
