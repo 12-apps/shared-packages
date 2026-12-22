@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { StyleSheet, Text as RNText, View } from 'react-native';
 
-import { part, percentOf, shownOf, UPLOAD_PROGRESS_METRICS } from './UploadProgress.core';
+import { part, percentOf, shownOf } from './UploadProgress.core';
+import { UPLOAD_PROGRESS_METRICS } from './UploadProgress.metrics';
 import { useUploadTimeLeft } from './UploadProgress.hooks';
 import type { UploadProgressValue } from './UploadProgress.base';
 import type { UploadProgressProps } from './UploadProgress.types.native';

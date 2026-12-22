@@ -7,7 +7,8 @@ import React from 'react';
 import { Progress } from '../../data-display/Progress';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import { rem } from '../../../tokens/relative';
-import { part, percentOf, shownOf, UPLOAD_PROGRESS_METRICS } from './UploadProgress.core';
+import { part, percentOf, shownOf } from './UploadProgress.core';
+import { UPLOAD_PROGRESS_METRICS } from './UploadProgress.metrics';
 import { useUploadTimeLeft } from './UploadProgress.hooks';
 import type { UploadProgressProps, UploadProgressValue } from './UploadProgress.types';
 

@@ -6,15 +6,6 @@ import { UPLOAD_STAGE_COUNT, type UploadProgressCopy, type UploadProgressValue }
  * the figure and which parts are drawn. No MUI and no react-native here.
  */
 
-/** The numbers both renderers draw with, in design px or spacing units. */
-export const UPLOAD_PROGRESS_METRICS = {
-  spinnerSize: 16,
-  spinnerThickness: 5,
-  /** Between the word's row, the bar and the time; none while the word is hidden. */
-  columnGapUnits: 0.5,
-  rowGapUnits: 1,
-} as const;
-
 function stageWord(progress: UploadProgressValue, copy: UploadProgressCopy): string {
   return copy[progress.stage];
 }
