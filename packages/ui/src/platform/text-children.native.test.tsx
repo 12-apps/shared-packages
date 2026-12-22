@@ -82,6 +82,27 @@ describe('renderTextChildren', () => {
     errors.mockRestore();
   });
 
+  it('keeps the elements of nested fragments apart, and their state', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = (words: string): React.JSX.Element => (
+      <Host>
+        <>
+          <><TextInput testID="a" /><View /></>
+          <>{words}<TextInput testID="b" /></>
+        </>
+        <><><TextInput testID="c" /></></>
+      </Host>
+    );
+    const { rerender } = render(view(''));
+    const fields = ['a', 'b', 'c'].map((id) => screen.getByTestId(id));
+    rerender(view('Total'));
+    expect(screen.getByTestId('host').childElementCount).toBe(5);
+    expect(['a', 'b', 'c'].map((id) => screen.getByTestId(id))).toEqual(fields);
+    fields.forEach((field) => expect(field).toBeInTheDocument());
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('draws no leftover when a mapped list gains a lead and then loses an item', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const view = (lead: string | null, names: string[]): React.JSX.Element => (

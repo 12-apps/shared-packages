@@ -2,9 +2,9 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { AccessibilityInfo, Animated, BackHandler, Dimensions, Keyboard, Text, UIManager, type EmitterSubscription, type KeyboardEvent } from 'react-native';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
-import { TableFilter, type TableFilterRange } from './index.native';
+import { TableFilter, type TableFilterRange, type TableFilterRangeFieldProps } from './index.native';
 import { PT_BR_TABLE_FILTER_COPY as copy } from '../../../pt-BR';
 
 const PHONE = 390;
@@ -325,6 +325,113 @@ describe('TableFilter (native) drafts under a finger', () => {
     expect(commits).toHaveBeenCalledTimes(typed);
   });
 
+  it('clears the text of a min bound that is no number yet', async () => {
+    render(<Shop />);
+    change('price-min', '-');
+    await shows('price-min', '-');
+    clearAll();
+    await shows('price-min', '');
+  });
+
+  it('commits nothing when the panel closes over a bound after a clear', async () => {
+    const { rerender } = render(<Shop range={{ min: 5 }} />);
+    const blur = vi.spyOn(input('price-max'), 'blur').mockImplementation(() => { fireEvent.blur(input('price-max')); });
+    change('price-max', '-');
+    await shows('price-max', '-');
+    const typed = commits.mock.calls.length;
+    clearAll();
+    rerender(<Shop open={false} />);
+    expect(blur).toHaveBeenCalledTimes(1);
+    await shows('price-min', '');
+    await shows('price-max', '');
+    expect(commits).toHaveBeenCalledTimes(typed);
+  });
+
+  it('takes the alert of an inverted range away', async () => {
+    render(<Shop range={{ min: 9, max: 3 }} />);
+    expect(screen.getByRole('alert')).toBe(screen.getByTestId('price-error'));
+    clearAll();
+    await waitFor(() => expect(screen.queryAllByRole('alert')).toHaveLength(0));
+    expect(input('price-min')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('clears again what was typed after a clear', async () => {
+    render(<Shop />);
+    for (const words of ['arroz', 'feijão']) {
+      change('kw', words);
+      await shows('kw', words);
+      clearAll();
+      await shows('kw', '');
+    }
+    fireEvent.blur(input('kw'));
+    expect(commits).not.toHaveBeenCalled();
+  });
+
+  it('leaves empty fields empty, and commits nothing', async () => {
+    render(<Shop />);
+    clearAll();
+    for (const id of ['kw', 'price-min', 'price-max']) {
+      await shows(id, '');
+      fireEvent.blur(input(id));
+      expect(input(id)).toHaveValue('');
+    }
+    expect(commits).not.toHaveBeenCalled();
+  });
+
+  it('commits a keyword typed after a clear', async () => {
+    render(<Shop keyword="arroz" />);
+    clearAll();
+    await shows('kw', '');
+    change('kw', 'feijão');
+    fireEvent.blur(input('kw'));
+    expect(commits).toHaveBeenCalledExactlyOnceWith('feijão');
+    await shows('kw', 'feijão');
+  });
+
+  it('ends empty when the host clears its values later than the press', async () => {
+    const onChange = vi.fn();
+    const view = (keyword: string, range: TableFilterRange): React.JSX.Element => (
+      <Shell>
+        <TableFilter.Keyword value={keyword} onChange={onChange} testId="kw" />
+        <TableFilter.RangeField label="Preço" value={range} onChange={() => undefined} testId="price" />
+      </Shell>
+    );
+    const { rerender } = render(view('arroz', { min: 5 }));
+    change('kw', 'arroz inte');
+    clearAll();
+    fireEvent.blur(input('kw'));
+    rerender(view('', {}));
+    await shows('kw', '');
+    await shows('price-min', '');
+    fireEvent.blur(input('kw'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("leaves a bound's text alone when the keyword's own button clears it", async () => {
+    render(<Shop />);
+    change('price-min', '-');
+    change('kw', 'arroz');
+    fireEvent.click(screen.getByTestId('kw-clear'));
+    await shows('kw', '');
+    expect(input('price-min')).toHaveValue('-');
+  });
+
+  it('reaches a keyword inside a section', async () => {
+    const onChange = vi.fn();
+    render(
+      <Shell>
+        <TableFilter.Section title="Atributos">
+          <TableFilter.Keyword value="" onChange={onChange} testId="kw" />
+        </TableFilter.Section>
+      </Shell>,
+    );
+    change('kw', 'arroz');
+    clearAll();
+    await shows('kw', '');
+    fireEvent.blur(input('kw'));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('keeps what a host does not clear', async () => {
     const onChange = vi.fn();
     render(<Shell><TableFilter.Keyword value="arroz" onChange={onChange} testId="kw" /></Shell>);
@@ -404,6 +511,11 @@ describe('TableFilter.RangeField (native)', () => {
     );
   }
   beforeEach(() => onChange.mockClear());
+
+  it("has no `step` in its props, which only the web's stepper reads", () => {
+    expectTypeOf<TableFilterRangeFieldProps>().not.toHaveProperty('step');
+    expectTypeOf<React.ComponentProps<typeof TableFilter.RangeField>>().not.toHaveProperty('step');
+  });
 
   it('names both ends, and hands over numbers', async () => {
     render(<Price />);
