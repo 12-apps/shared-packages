@@ -70,13 +70,17 @@ export function CategoryTrigger({
         width: fullWidth ? '100%' : 'auto',
       })}
     >
+      {/* The label is cut with an ellipsis, so its title holds it whole (a long
+          "Pai › Filha › Neta" path, FUT-8311). A full-width trigger takes its
+          width instead of stopping at the compact cap. */}
       <Box
         component="span"
+        title={selectionLabel ?? placeholder}
         sx={{
           whiteSpace: 'nowrap',
           overflow: 'hidden',
           textOverflow: 'ellipsis',
-          maxWidth: sxRem(190),
+          maxWidth: fullWidth ? 'none' : sxRem(190),
           flex: fullWidth ? 1 : '0 1 auto',
           textAlign: 'left',
         }}
