@@ -1,9 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { Platform, Text, View } from 'react-native';
+import { I18nManager, Platform, Text, View } from 'react-native';
 
 import { Box } from './Box.native';
+import { splitStylePadding, yieldToStylePadding } from './box-padding.native';
 import { resolveBoxLayout, splitScrollLayout } from './box-layout';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
@@ -373,6 +374,54 @@ describe('Box (native), scroll', () => {
     expect(scroller.firstElementChild).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
   });
 
+  /** `I18nManager.doLeftAndRightSwapInRTL`, which react-native-web leaves unset. */
+  const swapping = (swap: boolean, check: () => void) => {
+    const manager = I18nManager as { doLeftAndRightSwapInRTL?: boolean };
+    const before = manager.doLeftAndRightSwapInRTL;
+    manager.doLeftAndRightSwapInRTL = swap;
+    try {
+      check();
+    } finally {
+      manager.doLeftAndRightSwapInRTL = before;
+    }
+  };
+
+  // Asserted on the returned keys: jsdom lets a shorthand beat a longhand, which Yoga does not.
+  const P = { paddingTop: 8, paddingRight: 8, paddingBottom: 8, paddingLeft: 8 };
+  const DOWN = { paddingTop: 8, paddingBottom: 8 };
+  const ACROSS = { paddingRight: 8, paddingLeft: 8 };
+  const EQUAL = { ...DOWN, paddingHorizontal: 8 };
+  it.each([
+    ['padding', {}],
+    ['paddingHorizontal', DOWN],
+    ['paddingInline', DOWN],
+    ['paddingVertical', ACROSS],
+    ['paddingBlock', ACROSS],
+    ['paddingTop', { ...ACROSS, paddingBottom: 8 }],
+    ['paddingBlockStart', { ...ACROSS, paddingBottom: 8 }],
+    ['paddingBottom', { ...ACROSS, paddingTop: 8 }],
+    ['paddingBlockEnd', { ...ACROSS, paddingTop: 8 }],
+    ['paddingLeft', { ...DOWN, paddingRight: 8 }],
+    ['paddingRight', { ...DOWN, paddingLeft: 8 }],
+    ['paddingStart', EQUAL],
+    ['paddingEnd', EQUAL],
+    ['paddingInlineStart', EQUAL],
+    ['paddingInlineEnd', EQUAL],
+  ] as const)('gives the content what p keeps beside a style\'s %s', (key, kept) => {
+    expect(yieldToStylePadding(P, { [key]: 2 })).toEqual(kept);
+  });
+
+  it.each([
+    [true, { paddingStart: 8, paddingEnd: 16 }],
+    [false, { paddingLeft: 8, paddingRight: 16 }],
+  ] as const)('names unequal left and right props for a logical key as the swap being %s reads them', (swap, named) => {
+    swapping(swap, () => expect(yieldToStylePadding({ paddingLeft: 8, paddingRight: 16 }, { paddingStart: 2 })).toEqual(named));
+  });
+
+  it('drops an unset style padding key', () => {
+    expect(splitStylePadding({ paddingLeft: null as unknown as number, paddingRight: undefined }).padding).toEqual({});
+  });
+
   const contentSides = (element: React.ReactElement): string => {
     const { style } = draw(element).scroller.firstElementChild as HTMLElement;
     return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].join(' ');
@@ -417,11 +466,11 @@ describe('Box (native), scroll', () => {
   });
 
   it('keeps a style\'s physical side beside its logical one', () => {
-    expect(contentSides(<Box scroll p={1} style={{ paddingLeft: 3, paddingEnd: 5 }} dataTestId="s" />)).toBe('8px 5px 8px 3px');
+    swapping(true, () => expect(contentSides(<Box scroll p={1} style={{ paddingLeft: 3, paddingEnd: 5 }} dataTestId="s" />)).toBe('8px 5px 8px 3px'));
   });
 
-  it('keeps unequal left and right props apart beside a logical key', () => {
-    expect(contentSides(<Box scroll pl={1} pr={2} style={{ paddingStart: 4 }} dataTestId="s" />)).toBe(' 16px  4px');
+  it('keeps unequal left and right props apart beside a logical key, where React Native swaps them', () => {
+    swapping(true, () => expect(contentSides(<Box scroll pl={1} pr={2} style={{ paddingStart: 4 }} dataTestId="s" />)).toBe(' 16px  4px'));
   });
 
   it.each([
@@ -441,7 +490,7 @@ describe('Box (native), scroll', () => {
   ] as const)('leaves a style\'s %s on the box, where main has it', (_name, style, padded) => {
     const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
     expect(box).toHaveStyle(padded);
-    expect((scroller.firstElementChild as HTMLElement).style.paddingLeft).toBe('');
+    expect((scroller.firstElementChild as HTMLElement).style.paddingLeft).toBe('0px');
   });
 
   it.each([
@@ -452,7 +501,7 @@ describe('Box (native), scroll', () => {
     render(<Box style={style} dataTestId="still" />);
     const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
     expect(sides(box)).toEqual(sides(screen.getByTestId('still')));
-    expect(sides(scroller.firstElementChild as HTMLElement)).toEqual(['', '', '', '']);
+    expect(sides(scroller.firstElementChild as HTMLElement).join('')).toMatch(/^(0px)*$/u);
   });
 
   it('still moves a number padding in when another style value is a string', () => {
@@ -469,10 +518,19 @@ describe('Box (native), scroll', () => {
     expect(box).toHaveStyle({ paddingTop: '10%', marginTop: '2px', backgroundColor: 'rgb(1, 2, 3)' });
   });
 
-  it('counts a numeric string as a string, adding to the p prop as main does', () => {
+  it('counts a numeric string as a string, which the p prop gives way to', () => {
     // The types refuse a numeric string; the cast passes one in on purpose, as an untyped caller would.
     const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' as `${number}%` }} dataTestId="s" />);
-    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '8px' });
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '0px', paddingRight: '8px' });
+  });
+
+  // The style's padding is on the box and p on the content, so p gives way there by a 0 on each of the style's sides.
+  it.each([
+    ['padding', { padding: 24, paddingLeft: '10%' }, '0px 0px 0px 0px'],
+    ['paddingTop', { paddingTop: '10%' }, '0px 8px 8px 8px'],
+    ['paddingStart', { paddingStart: '10%' }, '8px 8px 8px 0px'],
+  ] as const)('takes p off the sides a percentage style\'s %s covers', (_name, style, sides) => {
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides);
   });
 
   it('leaves the scroller square when the padding stays on the box, away from its border', () => {

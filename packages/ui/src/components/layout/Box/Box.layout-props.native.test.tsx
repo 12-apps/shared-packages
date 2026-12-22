@@ -4,6 +4,7 @@ import { Pressable } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
+import { contentWidth } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout } from './box-layout';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -157,6 +158,27 @@ describe('Box (native): grid and container', () => {
     layOut(screen.getByTestId('still'), 200);
     await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
     await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
+  });
+
+  it.each([
+    ['inside p under a null style padding', { style: { paddingLeft: null as unknown as number, paddingRight: null as unknown as number }, scroll: true }, { px: 3 }],
+    ['inside a percentage padding\'s numbers, not p', { style: { paddingLeft: '10%', paddingRight: 24 }, scroll: true }, { pr: 3, pl: 0 }],
+    ['inside p when it does not scroll, whatever the style\'s padding', { style: { padding: 40 } }, { px: 3 }],
+  ] satisfies Array<[string, Partial<React.ComponentProps<typeof Box>>, Partial<React.ComponentProps<typeof Box>>]>)('sizes a grid\'s cells %s', async (_name, under, same) => {
+    render(
+      <>
+        <Box columns={2} gap={2} p={3} {...under} dataTestId="under">{['a', 'b'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
+        <Box columns={2} gap={2} {...same} dataTestId="same">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
+      </>,
+    );
+    layOut(screen.getByTestId('under'), 200);
+    layOut(screen.getByTestId('same'), 200);
+    await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
+    await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
+  });
+
+  it.each(['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd', 'paddingInlineStart', 'paddingInlineEnd'])('takes %s off the content width', (key) => {
+    expect(contentWidth(200, { [key]: 10 })).toBe(190);
   });
 
   // Round 1 B1: the cells are sized from the CONTENT width, so padding cannot push the last column onto a new line.

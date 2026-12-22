@@ -273,8 +273,9 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const base = nativeBoxLayout(resolveBoxLayout(layout, theme));
   // The content box, as the web's grid and container queries measure it (round 1 B1, B3).
   // A scroller's content holds the `style`'s padding and the props' together.
-  const inset = layout.scroll ? yieldToStylePadding(base, splitStylePadding(style).padding) : base;
-  const width = contentWidth(measured.width, StyleSheet.flatten([inset, style]) as HorizontalInsets);
+  const { around, padding } = splitStylePadding(style);
+  const insets = layout.scroll ? [yieldToStylePadding(base, padding), padding, around] : [base, style];
+  const width = contentWidth(measured.width, StyleSheet.flatten(insets) as HorizontalInsets);
   const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const measures = grid !== null || layout.container !== undefined;
