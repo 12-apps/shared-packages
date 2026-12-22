@@ -1,7 +1,7 @@
 import { ThemeProvider, createTheme } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Progress } from './Progress';
 
@@ -16,6 +16,21 @@ const track = (): SVGCircleElement =>
 const cap = (): string => getComputedStyle(arc()).getPropertyValue('stroke-linecap');
 
 describe('Progress circular track and cap (web)', () => {
+  // First on purpose: React reports an unknown prop once per name, so a later
+  // case could not see what an earlier one had already leaked.
+  it('keeps its own styling props off the progressbar', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      draw(<Progress variant="circular" value={40} track roundCap />);
+      const bar = screen.getByRole('progressbar');
+      expect(bar).not.toHaveAttribute('linecap');
+      expect(bar).not.toHaveAttribute('tracked');
+      expect(logged).not.toHaveBeenCalled();
+    } finally {
+      logged.mockRestore();
+    }
+  });
+
   it('draws the arc alone, with no cap, when neither is asked for', () => {
     const { container } = draw(<Progress variant="circular" value={40} />);
     expect(container.querySelectorAll('circle')).toHaveLength(1);
