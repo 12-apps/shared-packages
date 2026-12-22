@@ -227,6 +227,16 @@ export function TooltipSection(): React.JSX.Element {
           <Text>Mesa 4</Text>
         </Stack>
       </Tooltip>
+      <Tooltip title="Lance um pedido antes de fechar." dataTestId="tooltip-disabled">
+        <Button disabled data-testid="tooltip-disabled-button">
+          Fechar conta
+        </Button>
+      </Tooltip>
+      <Tooltip title="Aguarde o envio terminar." dataTestId="tooltip-loading">
+        <Button loading data-testid="tooltip-loading-button">
+          Enviar pedido
+        </Button>
+      </Tooltip>
     </Section>
   );
 }

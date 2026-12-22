@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
   Platform,
   Pressable,
+  StyleSheet,
   View,
   useWindowDimensions,
   type GestureResponderEvent,
@@ -24,6 +25,8 @@ type Press = (event: GestureResponderEvent) => void;
 /** What the tooltip reads from its child and adds to it. */
 interface ChildProps {
   disabled?: boolean;
+  loading?: boolean;
+  progress?: unknown;
   onClick?: unknown;
   onPress?: unknown;
   onPressIn?: Press;
@@ -69,9 +72,13 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
   return { open, show, hide, toggle };
 }
 
+/** A control that takes no press now: `disabled`, `loading`, or a `Button` showing its `progress`. */
+const isOff = ({ disabled, loading, progress }: ChildProps): boolean =>
+  disabled === true || loading === true || (typeof progress === 'object' && progress !== null);
+
 /** A child with a tap of its own keeps it; the tooltip takes its long press. */
-const isPressable = ({ disabled, onClick, onPress, onLongPress }: ChildProps): boolean =>
-  disabled !== true && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
+const isPressable = (props: ChildProps): boolean =>
+  !isOff(props) && [props.onClick, props.onPress, props.onLongPress].some((handler) => handler !== undefined);
 
 /**
  * The wrapper while it only holds the child's place: no press of its own, no tab
@@ -107,21 +114,32 @@ function withLongPress(
 }
 
 /**
- * What the wrapper of a disabled control is read as. iOS and Android read the
+ * What the wrapper of a control that is off is read as. iOS and Android read the
  * wrapper in place of what is inside it, so it carries the control's role (a
- * button unless it declares another), its name and that it is disabled.
- * react-native-web reads the control itself and draws a `button` role as a
- * `<button>`, which would remount the child: there the wrapper is no tab stop.
+ * button unless it declares another), its name, that it is disabled and whether
+ * it is loading. react-native-web reads the control itself and draws a `button`
+ * role as a `<button>`, which would remount the child: there the wrapper is no
+ * tab stop.
  */
-function asDisabledControl({ disabled, role, accessibilityRole, ...named }: ChildProps): PressableProps {
-  if (disabled !== true) return {};
+function asOffControl(props: ChildProps): PressableProps {
+  if (!isOff(props)) return {};
   if (Platform.OS === 'web') return { tabIndex: null as unknown as undefined };
+  const { role, accessibilityRole, loading, ...named } = props;
   return {
     ...(accessibilityRole === undefined ? { role: role ?? 'button' } : { accessibilityRole, role }),
     // `aria-disabled`, not `disabled`: the wrapper still takes the tap that opens the bubble.
     'aria-disabled': true,
+    ...(loading === true && { 'aria-busy': true }),
     'aria-label': named['aria-label'] ?? named.accessibilityLabel,
   };
+}
+
+/**
+ * Over a control that is off, so that a press on its label reaches the wrapper:
+ * on react-native-web a disabled `<button>` lets nothing inside it be pressed.
+ */
+function Cover({ testID }: { testID: string | undefined }): React.JSX.Element {
+  return <View testID={testID} style={StyleSheet.absoluteFill} />;
 }
 
 interface TriggerProps {
@@ -130,6 +148,7 @@ interface TriggerProps {
   active: boolean;
   hint: string | undefined;
   testID: string | undefined;
+  coverTestID: string | undefined;
   bubble: ReturnType<typeof useBubble>;
   onNode: (node: View | null) => void;
 }
@@ -139,12 +158,12 @@ interface TriggerProps {
  * that changes never remounts it. It is the press target itself only for a child
  * with no press of its own.
  */
-function Trigger({ child, active, hint, testID, bubble, onNode }: TriggerProps): React.JSX.Element {
+function Trigger({ child, active, hint, testID, coverTestID, bubble, onNode }: TriggerProps): React.JSX.Element {
   const takesPress = active && !isPressable(child.props);
   // No name of its own: the child's is what is read, then the hint.
   const wrapper: PressableProps & { testID?: string } = takesPress
     ? {
-        ...asDisabledControl(child.props),
+        ...asOffControl(child.props),
         onPress: bubble.toggle,
         onLongPress: bubble.show,
         accessibilityHint: hint,
@@ -154,6 +173,7 @@ function Trigger({ child, active, hint, testID, bubble, onNode }: TriggerProps):
   return (
     <Pressable ref={onNode} {...wrapper}>
       {active && !takesPress ? withLongPress(child, bubble, hint, testID) : child}
+      {takesPress && Platform.OS === 'web' && isOff(child.props) && <Cover testID={coverTestID} />}
     </Pressable>
   );
 }
@@ -206,6 +226,7 @@ export function Tooltip(props: TooltipProps): React.JSX.Element {
         active={active}
         hint={plainText(title) ?? undefined}
         testID={part('trigger')}
+        coverTestID={part('cover')}
         bubble={bubble}
         onNode={setAnchor}
       />

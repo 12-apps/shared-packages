@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
+import { Button } from '../../form/Button/index.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -82,7 +83,7 @@ const elapse = (ms: number): void => {
 };
 
 /** A child that holds state, and says each time it is mounted. */
-function Field({ onMount }: { onMount: () => void; disabled?: boolean; onPress?: () => void }): React.JSX.Element {
+function Field({ onMount }: { onMount: () => void; disabled?: boolean; loading?: boolean; onPress?: () => void }): React.JSX.Element {
   const [text, setText] = React.useState('');
   React.useEffect(() => onMount(), [onMount]);
   return <TextInput testID="field" value={text} onChangeText={setText} />;
@@ -313,7 +314,7 @@ describe('Tooltip (native)', () => {
   it('keeps the child mounted, with what it holds, through every change of title, disabled and pressable', () => {
     const mounted = vi.fn();
     const press = (): void => undefined;
-    const view = (title: string, props: { disabled?: boolean; onPress?: () => void }): React.JSX.Element =>
+    const view = (title: string, props: { disabled?: boolean; loading?: boolean; onPress?: () => void }): React.JSX.Element =>
       wrap(
         <Tooltip title={title} dataTestId="tip">
           <Field onMount={mounted} {...props} />
@@ -329,6 +330,9 @@ describe('Tooltip (native)', () => {
       [HINT, { onPress: press }],
       ['', { onPress: press }],
       [HINT, { onPress: press, disabled: true }],
+      [HINT, {}],
+      [HINT, { onPress: press, loading: true }],
+      ['', { loading: true }],
       [HINT, {}],
     ];
     for (const step of steps) rerender(view(...step));
@@ -427,6 +431,73 @@ describe('Tooltip (native)', () => {
     expect(trigger().hasAttribute('tabindex')).toBe(false);
     tap(trigger());
     expect(bubble()).not.toBeNull();
+  });
+
+  /**
+   * What a finger on a control's label lands on. jsdom has no hit testing: the
+   * view laid over the control is above its label. The browser half is in
+   * `harness/native/tests/overlays.spec.ts`.
+   */
+  const onTopOf = (label: string): HTMLElement => screen.queryByTestId('tip-cover') ?? screen.getByText(label);
+
+  it.each([
+    ['disabled', { disabled: true }],
+    ['loading', { loading: true }],
+  ])('opens from the label of a %s Button, by tap and by long press', (_state, props) => {
+    const onClick = vi.fn();
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Button {...props} onClick={onClick}>
+            Fechar conta
+          </Button>
+        </Tooltip>,
+      ),
+    );
+    tap(onTopOf('Fechar conta'));
+    expect(bubble()?.textContent).toBe(HINT);
+    tap(onTopOf('Fechar conta'));
+    expect(bubble()).toBeNull();
+    hold(onTopOf('Fechar conta'));
+    expect(bubble()?.textContent).toBe(HINT);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('lays nothing over a Button that takes its own press', () => {
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Button onClick={vi.fn()}>Fechar conta</Button>
+        </Tooltip>,
+      ),
+    );
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion.
+    expect(screen.queryByTestId('tip-cover')).toBeNull();
+  });
+
+  it('reads the wrapper of a loading Button as a busy, disabled button', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Button loading>Fechar conta</Button>
+        </Tooltip>,
+      ),
+    );
+    expect(pressables).toContainEqual(
+      expect.objectContaining({ testID: 'tip-trigger', role: 'button', 'aria-disabled': true, 'aria-busy': true }),
+    );
+  });
+
+  it('adds no tab stop around a loading Button on react-native-web', () => {
+    render(
+      wrap(
+        <Tooltip title={HINT} dataTestId="tip">
+          <Button loading>Fechar conta</Button>
+        </Tooltip>,
+      ),
+    );
+    expect(trigger().hasAttribute('tabindex')).toBe(false);
   });
 
   it.each([

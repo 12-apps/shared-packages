@@ -5,6 +5,7 @@ import React from "react";
 
 import { TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
 import type { TooltipProps } from "./Tooltip.types";
+import { holdContrast, LABEL_MIN_CONTRAST } from "../../form/Button/Button.hover";
 import { absoluteInk, neutralTones } from "../../../tokens/ink";
 import { rem, rems, sxRem } from "../../../tokens/relative";
 
@@ -43,13 +44,16 @@ const variantStyles = (theme: Theme, variant?: string): CSSObject => {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
       };
-    case "light":
+    case "light": {
+      // White in both modes, so the text is held against it: a dark theme's `text.primary` is white.
+      const ground = absoluteInk(theme).white;
       return {
-        backgroundColor: absoluteInk(theme).white,
-        color: theme.palette.text.primary,
+        backgroundColor: ground,
+        color: holdContrast(theme.palette.text.primary, [ground], LABEL_MIN_CONTRAST, absoluteInk(theme)),
         border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
         boxShadow: theme.shadows[4],
       };
+    }
     case "glass":
       return {
         backgroundColor: alpha(theme.palette.background.paper, 0.1),

@@ -180,6 +180,29 @@ test.describe('the overlays of the native build', () => {
   test.describe('by touch', () => {
     test.use({ hasTouch: true });
 
+    // A disabled `<button>` sends no mouse events from what is inside it, so the label is aimed at by its place.
+    for (const [state, label, hint] of [
+      ['disabled', 'Fechar conta', 'Lance um pedido antes de fechar.'],
+      ['loading', 'Enviar pedido', 'Aguarde o envio terminar.'],
+    ] as const) {
+      test(`Tooltip opens from the label of a ${state} Button, by tap and by long press`, async ({ page }) => {
+        await openOverlays(page, 320);
+        const box = await page.getByTestId(`tooltip-${state}-button`).getByText(label).boundingBox();
+        const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+        const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+        const bubble = page.getByTestId(`tooltip-${state}-content`);
+        await page.touchscreen.tap(x, y);
+        await expect(bubble).toHaveText(hint);
+        await page.touchscreen.tap(x, y);
+        await expect(bubble).toHaveCount(0);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await expect(bubble).toHaveText(hint);
+        await page.mouse.up();
+        await expect(bubble).toHaveText(hint);
+      });
+    }
+
     test('a tap outside a Popover closes it and does not press what is under the tap', async ({ page }) => {
       await openOverlays(page, 390);
       await page.getByTestId('popover-open').tap();
