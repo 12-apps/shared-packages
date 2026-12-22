@@ -9,6 +9,7 @@ import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
 import { filledGround } from '../Button/Button.on-ground';
+import { oppositeAbsolute } from '../Button/Button.ripple';
 
 type CommandVariant = NonNullable<CommandProps['variant']>;
 type CommandColor = NonNullable<CommandProps['color']>;
@@ -60,8 +61,15 @@ const surfaceStyles = (
         border: `1px solid ${alpha(accentFor(theme, color).main, 0.2)}`,
       };
     case 'gradient': {
-      const { from, hover, inks } = filledGround(theme, color, '.MuiDialog-paper', 'main');
-      return { background: `linear-gradient(135deg, ${from}, ${hover})`, ...inks };
+      const { from, hover, ink, inks } = filledGround(theme, color, '.MuiDialog-paper', 'main');
+      // The brand's wash brought a row nearer to its words; the opposite of their ink only adds contrast.
+      const { hoverOpacity, selectedOpacity } = theme.palette.action;
+      const wash = (share: number): CSSObject => ({ backgroundColor: alpha(oppositeAbsolute(theme, ink, hover), share) });
+      return {
+        background: `linear-gradient(135deg, ${from}, ${hover})`,
+        ...inks,
+        '&& .MuiListItemButton-root': { '&:hover': wash(hoverOpacity), '&.Mui-selected': wash(selectedOpacity) },
+      };
     }
     case 'elevated':
       return { boxShadow: theme.shadows[8] };
