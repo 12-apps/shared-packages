@@ -4,7 +4,6 @@ import type { MarketplaceHttpRequest, MarketplaceHttpResponse } from "../../core
 import { MARKETPLACE_FETCH_ORDER_JOB, type FetchOrderJobPayload } from "../../core/fetch-order";
 import { createNinetyNineFoodAdapter } from "../../99food";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../../99food/en-US";
-import { API_BASE as OD_BASE, PORTAL as OD_PORTAL } from "../../99food/__tests__/fixtures";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { createKeetaAdapter, KEETA_CANCELLATION_ANSWER_WINDOW_MS, KEETA_PROVIDER } from "..";
 import { KEETA_ADAPTER_COPY_EN_US } from "../en-US";
@@ -45,7 +44,7 @@ function harness(http: ReturnType<typeof scriptedHttp> = keeta()) {
     dedupeQueue: true,
     cancellationHooks: true,
     adapters: [
-      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US, apiBaseUrl: OD_BASE, portalUrl: OD_PORTAL }),
+      createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
       createKeetaAdapter({ copy: KEETA_ADAPTER_COPY_EN_US, apiBaseUrl: API_BASE }),
     ],
   });

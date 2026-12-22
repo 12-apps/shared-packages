@@ -26,6 +26,9 @@ for (const mode of ['light', 'dark'] as const) {
       // The breakpoint hooks read the window.
       await expect(page.getByTestId('pieces-down-sm')).toHaveText(width < 600 ? 'down sm: yes' : 'down sm: no');
       await expect(page.getByTestId('pieces-up-md')).toHaveText(width >= 900 ? 'up md: yes' : 'up md: no');
+      // A mouse-driven desktop Chromium, and Text's balanced wrapping as the browser computes it.
+      await expect(page.getByTestId('pieces-coarse')).toHaveText('coarse pointer: no');
+      await expect(page.getByTestId('pieces-balanced')).toHaveCSS('text-wrap', 'balance');
 
       // Columns: stacked on the phone, side by side 3:2 once its own box is 760 wide.
       const columns = await rect(page, 'pieces-columns');

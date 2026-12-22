@@ -100,6 +100,12 @@ ingest path. It is a capability of the event, not a provider check, so iFood
 marketplace is again an adapter and its registration. No migration: the
 provider column checks a shape.
 
+Since then (FUT-6196, FUT-7704): 99Food's API turned out to be its own Open
+Platform, not Open Delivery. Its client and per-store token live in the adapter;
+the engine gained two agnostic pieces, a call's pace (`pacedCall`) and the
+adapter's way to say its connection was refused (`connectionRefused`), because
+99Food refuses inside an HTTP 200.
+
 ## Addendum — Rappi, a synchronous answer, and an order the event carries (FUT-4765)
 
 Rappi is the third adapter, `@12-apps/marketplace/rappi` (provider `RAPPI`),

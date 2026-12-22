@@ -1,4 +1,5 @@
 import { Alert } from '@12-apps/ui/data-display/Alert';
+import { AsyncStateContainer } from '@12-apps/ui/data-display/AsyncStateContainer';
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -97,6 +98,30 @@ export function EmptySection({ onCount }: { onCount: () => void }): React.JSX.El
         testID="empty-actions"
       />
       <EmptyState variant="minimal" title="Sem resultados" testID="empty-minimal" />
+    </Section>
+  );
+}
+
+export function AsyncStateSection({ onCount }: { onCount: () => void }): React.JSX.Element {
+  return (
+    <Section title="AsyncStateContainer" testID="section-async-state">
+      <AsyncStateContainer isLoading emptyTitle="Nenhum pedido" testID="async-loading">
+        Pedidos
+      </AsyncStateContainer>
+      <AsyncStateContainer
+        error={new Error('Não foi possível carregar os pedidos.')}
+        renderError={(message) => <ErrorState message={message} onRetry={onCount} retryLabel="Tentar de novo" />}
+        emptyTitle="Nenhum pedido"
+        testID="async-error"
+      >
+        Pedidos
+      </AsyncStateContainer>
+      <AsyncStateContainer isEmpty emptyTitle="Nenhum pedido" testID="async-empty">
+        Pedidos
+      </AsyncStateContainer>
+      <AsyncStateContainer emptyTitle="Nenhum pedido" testID="async-success">
+        Três pedidos na fila
+      </AsyncStateContainer>
     </Section>
   );
 }

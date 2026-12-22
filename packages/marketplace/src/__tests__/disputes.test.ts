@@ -311,11 +311,7 @@ describe("D12–D14: the board's read, other marketplaces, the sweep", () => {
 
   it("D13 a marketplace with no disputes says so; an answer on it is UNSUPPORTED", async () => {
     const ifood = createIfoodAdapter({ copy: IFOOD_ADAPTER_COPY_EN_US });
-    const ninetyNine = createNinetyNineFoodAdapter({
-      copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US,
-      apiBaseUrl: { SANDBOX: "https://sandbox.example", PRODUCTION: "https://api.example" },
-      portalUrl: "https://portal.example",
-    });
+    const ninetyNine = createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US });
     expect(ifood.capabilities.disputes).toBe(true);
     expect(ninetyNine.capabilities.disputes).toBeUndefined();
     expect(ninetyNine.disputes).toBeUndefined();

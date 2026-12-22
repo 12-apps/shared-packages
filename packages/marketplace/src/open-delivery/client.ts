@@ -129,8 +129,6 @@ interface OpenDeliveryCall {
   query?: Readonly<Record<string, string>>;
   /** A JSON body, serialized by the dialect. Absent: no body and no `Content-Type`. */
   body?: unknown;
-  /** Extra headers (`X-App-MerchantId`). */
-  headers?: Readonly<Record<string, string>>;
   /** Whether the call carries the bearer token. Default true; the standard's few open calls say false. */
   authenticated?: boolean;
 }
@@ -155,7 +153,6 @@ function requestOf(
     headers: {
       ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
       ...(body === undefined ? {} : { "Content-Type": "application/json" }),
-      ...call.headers,
     },
     ...(body === undefined ? {} : { body }),
   };
