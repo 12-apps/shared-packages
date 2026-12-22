@@ -39,7 +39,7 @@ import { Text } from '@procurement/ui';
 
 | Prop            | Type                                                                          | Default     | Description                             |
 | --------------- | ----------------------------------------------------------------------------- | ----------- | --------------------------------------- |
-| `variant`       | `'body' \| 'heading' \| 'caption' \| 'overline' \| 'code'`                    | `'body'`    | Text variant affecting typography style |
+| `variant`       | `'body' \| 'heading' \| 'caption' \| 'overline' \| 'figure' \| 'code'`       | `'body'`    | Text variant affecting typography style |
 | `color`         | `'primary' \| 'secondary' \| 'success' \| 'warning' \| 'danger' \| 'neutral'` | `'neutral'` | Text color from theme palette. `secondary` uses muted text color for less emphasis |
 | `size`          | `'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl'` or a `number`                           | `'md'`      | A step of the scale, or a size in design px (`88`, `13.5`) for a screen read from afar: `rem` on the web, dp on native, at a 1.2 line height unless `lineHeight` says otherwise |
 | `weight`        | `'light' \| 'normal' \| 'medium' \| 'semibold' \| 'bold' \| 'extrabold' \| 'black'` | `'normal'`  | Font weight; `extrabold` is 800 and `black` 900, for a count or a title on a TV |
@@ -96,6 +96,16 @@ reads the word. Give it the heading element the page needs with `as`.
 
 ```tsx
 <Text variant="overline" as="h3">Ajustes</Text>
+```
+
+### Figure
+
+The one number a tile exists for: 28px, bold (700), on a 1.1 line. An explicit
+`size`, `weight` or `lineHeight` wins; `size="md"` is the default, so it draws
+the 28px.
+
+```tsx
+<Text variant="figure">12</Text>
 ```
 
 ### Code

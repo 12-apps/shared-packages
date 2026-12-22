@@ -541,6 +541,10 @@
       "default": "./dist/form/Menubar.js"
     },
     "./form/MenuSelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Select/menu.native.d.ts",
+        "default": "./dist/native/form/MenuSelect.js"
+      },
       "types": "./dist/types/components/form/Select/menu.d.ts",
       "default": "./dist/form/MenuSelect.js"
     },
@@ -577,6 +581,10 @@
       "default": "./dist/form/RichTextEditor.js"
     },
     "./form/SearchPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/SearchPalette/index.native.d.ts",
+        "default": "./dist/native/form/SearchPalette.js"
+      },
       "types": "./dist/types/components/form/SearchPalette/index.d.ts",
       "default": "./dist/form/SearchPalette.js"
     },
@@ -813,6 +821,10 @@
       "default": "./dist/navigation/SectionNav.js"
     },
     "./navigation/Tabs": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Tabs/index.native.d.ts",
+        "default": "./dist/native/navigation/Tabs.js"
+      },
       "types": "./dist/types/components/navigation/Tabs/index.d.ts",
       "default": "./dist/navigation/Tabs.js"
     },
@@ -853,6 +865,10 @@
       "default": "./dist/utility/AnimatedIcon.js"
     },
     "./utility/AspectRatio": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/AspectRatio/index.native.d.ts",
+        "default": "./dist/native/utility/AspectRatio.js"
+      },
       "types": "./dist/types/components/utility/AspectRatio/index.d.ts",
       "default": "./dist/utility/AspectRatio.js"
     },
@@ -865,10 +881,18 @@
       "default": "./dist/utility/InstallPrompt.js"
     },
     "./utility/Overflow": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Overflow/index.native.d.ts",
+        "default": "./dist/native/utility/Overflow.js"
+      },
       "types": "./dist/types/components/utility/Overflow/index.d.ts",
       "default": "./dist/utility/Overflow.js"
     },
     "./utility/Portal": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Portal/index.native.d.ts",
+        "default": "./dist/native/utility/Portal.js"
+      },
       "types": "./dist/types/components/utility/Portal/index.d.ts",
       "default": "./dist/utility/Portal.js"
     },
