@@ -7,6 +7,7 @@ import type { FC, ReactNode } from 'react';
 import React from 'react';
 
 import { captionSx, counterSx } from './Lightbox.constants';
+import { CAPTION_OVER_STRIP, COUNTER, EDGE } from './Lightbox.metrics';
 import type { LightboxItem } from './Lightbox.types';
 import { onMedia } from '../../../tokens/ink';
 import { rems, sxRem } from '../../../tokens/relative';
@@ -80,7 +81,7 @@ export const LightboxStage: FC<LightboxStageProps> = ({
           ...captionSx,
           position: 'absolute',
           // Sit above the filmstrip when there is one.
-          bottom: sxRem(thumbnails ? 120 : 16),
+          bottom: sxRem(thumbnails ? CAPTION_OVER_STRIP : EDGE),
           left: '50%',
           transform: 'translateX(-50%)',
           maxWidth: '80vw',
@@ -97,9 +98,9 @@ export const LightboxStage: FC<LightboxStageProps> = ({
         sx={{
           ...counterSx,
           position: 'absolute',
-          top: sxRem(70),
-          right: sxRem(16),
-          padding: (theme: Theme) => rems(theme, 4, 8),
+          top: sxRem(COUNTER.top),
+          right: sxRem(EDGE),
+          padding: (theme: Theme) => rems(theme, COUNTER.paddingY, COUNTER.paddingX),
         }}
         aria-live="polite"
         data-testid={testId('counter')}

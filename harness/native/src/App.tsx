@@ -1,3 +1,4 @@
+import { SonnerProvider } from '@12-apps/ui/feedback/Sonner';
 import { ToastContainer, ToastProvider } from '@12-apps/ui/feedback/Toast';
 import { Screen } from '@12-apps/ui/layout/Screen';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -23,8 +24,9 @@ function queryParam(name: string): string | null {
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
  * the camera. `?view=select-list` renders the places a `Select`'s open list has
  * to escape, and `?view=select-list-document` one on a page whose document
- * scrolls, with no `Screen` around it. The toast container is written in the
- * root view, beside the `Screen`, as an app writes it.
+ * scrolls, with no `Screen` around it. The toast container and the Sonner
+ * provider are written in the root view, around or beside the `Screen`, as an
+ * app writes them.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
@@ -35,23 +37,25 @@ export function App(): React.JSX.Element {
     <UiProvider theme={theme}>
       <ToastProvider>
         <View style={{ flex: 1 }}>
-          {queryParam('view') === 'select-list-document' ? (
-            <SelectListDocument />
-          ) : (
-            <Screen dataTestId="app-root" p={2} gap={3}>
-              {queryParam('view') === 'overlays' ? (
-                <Stack gap={3} testID="gallery-overlays">
-                  <OverlaySections />
-                </Stack>
-              ) : queryParam('view') === 'camera' ? (
-                <CameraSection />
-              ) : queryParam('view') === 'select-list' ? (
-                <SelectListSections />
-              ) : (
-                <Gallery />
-              )}
-            </Screen>
-          )}
+          <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
+            {queryParam('view') === 'select-list-document' ? (
+              <SelectListDocument />
+            ) : (
+              <Screen dataTestId="app-root" p={2} gap={3}>
+                {queryParam('view') === 'overlays' ? (
+                  <Stack gap={3} testID="gallery-overlays">
+                    <OverlaySections />
+                  </Stack>
+                ) : queryParam('view') === 'camera' ? (
+                  <CameraSection />
+                ) : queryParam('view') === 'select-list' ? (
+                  <SelectListSections />
+                ) : (
+                  <Gallery />
+                )}
+              </Screen>
+            )}
+          </SonnerProvider>
           <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
         </View>
       </ToastProvider>

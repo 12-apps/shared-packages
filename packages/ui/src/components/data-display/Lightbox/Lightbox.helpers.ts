@@ -1,30 +1,8 @@
+import { LIGHTBOX_DEFAULTS } from './Lightbox.metrics';
 import type { LightboxProps } from './Lightbox.types';
 
-type LightboxDefaultedKeys =
-  | 'isOpen'
-  | 'items'
-  | 'startIndex'
-  | 'showControls'
-  | 'showCaptions'
-  | 'loop'
-  | 'autoplay'
-  | 'thumbnails'
-  | 'zoomable';
-
 export type ResolvedLightboxProps = LightboxProps &
-  Required<Pick<LightboxProps, LightboxDefaultedKeys>>;
-
-const LIGHTBOX_DEFAULTS: Pick<LightboxProps, LightboxDefaultedKeys> = {
-  isOpen: false,
-  items: [],
-  startIndex: 0,
-  showControls: true,
-  showCaptions: true,
-  loop: false,
-  autoplay: false,
-  thumbnails: false,
-  zoomable: true,
-};
+  Required<Pick<LightboxProps, keyof typeof LIGHTBOX_DEFAULTS>>;
 
 // Strips explicitly-undefined props before the merge, so `prop={undefined}` still
 // falls back to the default exactly as a destructuring default would.
