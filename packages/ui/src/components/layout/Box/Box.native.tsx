@@ -187,7 +187,7 @@ function gridChildren(children: React.ReactNode, grid: BoxGrid, cells: BoxGridCe
  * (`radius.md`), `rem(N)` as N dp, and a percentage as React Native's own
  * percentage string.
  */
-function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
+export function cornerStyle(radius: unknown, theme: UiTheme): ViewStyle | null {
   const corner = parseCorner(radius);
   if (corner === null) return null;
   if (corner.unit === '%') return { borderRadius: `${corner.value}%` };
@@ -206,7 +206,7 @@ function bothLayouts(own: ((event: LayoutChangeEvent) => void) | undefined, meas
  * `androidElevation`, on Android only and only when the caller sets it: a
  * `zIndex` box that names none gets no new shadow and no new order.
  */
-const elevationOf = (elevation: number | undefined): ViewStyle | null =>
+export const elevationOf = (elevation: number | undefined): ViewStyle | null =>
   elevation === undefined || Platform.OS !== 'android' ? null : { elevation };
 
 /** Each corner React Native draws: its two sides, and the logical names that also set it. */
