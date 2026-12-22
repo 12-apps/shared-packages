@@ -135,7 +135,8 @@ export const filledGround = (theme: Theme, color: ColorValue, within: string, gr
  * The other Buttons there keep the page's ink. Its hovered wash is of the other mode, so it only adds contrast.
  */
 export const dangerOnGradient = (theme: Theme, stops: readonly string[]): CSSObject => {
-  const { shade } = shadeOn(theme, 'danger', stops);
+  // A see-through stop is judged as it shows on the paper under the Card.
+  const { shade } = shadeOn(theme, 'danger', stops.map((stop) => inkOn(stop, theme.palette.background.paper)));
   return {
     '& .MuiButton-root[data-page-ink="danger"]:not(.Mui-disabled):not([aria-disabled="true"]):not(& .MuiPaper-root *)': {
       color: shade,
