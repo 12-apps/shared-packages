@@ -68,10 +68,13 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   React.useEffect(() => {
     if (!open) setShown(false);
   }, [open]);
-  const handleShow = React.useCallback(() => {
-    setShown(true);
-    onShow?.();
-  }, [onShow]);
+  const handleShow = React.useCallback(
+    (event: Parameters<NonNullable<typeof onShow>>[0]) => {
+      setShown(true);
+      onShow?.(event);
+    },
+    [onShow],
+  );
   const panelDialog = shown ? null : { role: 'dialog' as const, 'aria-modal': true, ...dialogNameProps(modalProps) };
 
   // A persistent modal refuses the two routes out it did not ask for: the
