@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Popover } from './index.native';
 import { POPOVER_BORDER } from './Popover.metrics';
+import { measureInWindowLate } from '../../../__tests__/device-host.native';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { alpha } from '../../../tokens/color';
@@ -109,6 +110,7 @@ describe('Popover (native), before its place is known', () => {
   });
 
   it('shows a notice only once its layer is measured, and hides it in the render that closes it', async () => {
+    measureInWindowLate();
     const shown: string[] = [];
     const look = (): void => void shown.push(screen.getByTestId('popover-content').style.opacity);
     const anchorEl = anchorAt(60, 200);

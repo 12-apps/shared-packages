@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DropdownMenu } from './DropdownMenu.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
+import { measureInWindowLate } from '../../../__tests__/device-host.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { Button } from '../../form/Button/Button.native';
@@ -66,6 +67,7 @@ describe('DropdownMenu (native), where it is drawn', () => {
   });
 
   it('measures its trigger only once it is open, and shows nothing until it has', async () => {
+    measureInWindowLate();
     const draw = () => <DropdownMenu items={items} trigger={<Button aria-label="More">⋮</Button>} />;
     const { rerender } = render(draw());
     const trigger = screen.getByRole('button', { name: 'More' });

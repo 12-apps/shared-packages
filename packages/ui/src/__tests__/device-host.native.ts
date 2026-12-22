@@ -1,4 +1,5 @@
 import { UIManager } from 'react-native';
+import { vi } from 'vitest';
 
 /**
  * MEASURES AS A DEVICE DOES, NOT AS A BROWSER DOES.
@@ -48,4 +49,15 @@ const device = {
 
 export function measureAsADeviceDoes(): void {
   Object.assign(UIManager, device);
+}
+
+/**
+ * `measureInWindow` answers in a later task, as react-native-web does in a
+ * browser: for a test of what is drawn before the answer. `vi.restoreAllMocks`
+ * takes it back.
+ */
+export function measureInWindowLate(): void {
+  vi.spyOn(UIManager as unknown as typeof device, 'measureInWindow').mockImplementation((node, answer) => {
+    setTimeout(() => device.measureInWindow(node, answer), 0);
+  });
 }
