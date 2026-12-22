@@ -6,10 +6,21 @@ import { errorTextInk } from './Form.ink.native';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
+import { Avatar } from '../../data-display/Avatar/Avatar.native';
+import { Badge } from '../../data-display/Badge/Badge.native';
+import { Chip } from '../../data-display/Chip/Chip.native';
+import { Progress } from '../../data-display/Progress/Progress.native';
 import { Box } from '../../layout/Box/Box.native';
+import { Card } from '../../layout/Card/Card.native';
+import { RowButton } from '../../layout/RowButton/RowButton.native';
 import { Stack } from '../../layout/Stack/Stack.native';
+import { Button } from '../Button/Button.native';
+import { Checkbox } from '../Checkbox/Checkbox.native';
 import { Input } from '../Input/Input.native';
 import { NumberField } from '../NumberField/NumberField.native';
+import { Switch } from '../Switch/Switch.native';
+import { Toggle } from '../Toggle/Toggle.native';
+import { ToggleGroup } from '../ToggleGroup/ToggleGroup.native';
 
 /** The props the native field hands `TextInput`: react-native-web drops `accessibilityHint` before the DOM. */
 const fieldProps = vi.hoisted(() => ({ last: {} as Record<string, unknown> }));
@@ -27,6 +38,7 @@ vi.mock('react-native', async (original) => {
 
 const theme = createUiTheme();
 const LONG_LABEL = 'Nome do cliente que vai ficar responsável pelo pagamento da comanda';
+const WORDS = 'Mesa 4';
 const FIELD = <FormMessage>Campo</FormMessage>;
 
 /** `rgb(...)` as the DOM writes the colour. */
@@ -73,10 +85,10 @@ describe('Form (native)', () => {
 
   it('gives a field of an inline form a line of its own, and only there', () => {
     const field = <FormField name="n" label="Nome" dataTestId="f"><Input id="n" /></FormField>;
-    const { rerender } = render(<Form variant="inline">{field}</Form>);
-    expect(screen.getByTestId('f')).toHaveStyle({ width: '100%' });
-    rerender(<Form>{field}</Form>);
-    expect(screen.getByTestId('f')).not.toHaveStyle({ width: '100%' });
+    const { rerender } = render(<Form dataTestId="form" variant="inline">{field}</Form>);
+    expect(column().firstElementChild).toHaveStyle({ width: '100%' });
+    rerender(<Form dataTestId="form">{field}</Form>);
+    expect(column().firstElementChild).not.toHaveStyle({ width: '100%' });
   });
 
   it("takes a share of the line off an inline child's style, keeping the rest of it, through a fragment", () => {
@@ -100,7 +112,7 @@ describe('Form (native)', () => {
     ['style', { style: { flex: 1 } }],
     ['no share', {}],
   ] as const)('gives a Box or a Stack of an inline form a whole line, and no share of its height: %s', (_name, share) => {
-    render(<Form dataTestId="form" variant="inline"><Box {...share} dataTestId="b" /><Stack {...share} dataTestId="s" /></Form>);
+    render(<Form dataTestId="form" variant="inline"><Box {...share} dataTestId="b">{WORDS}</Box><Stack {...share} dataTestId="s">{WORDS}</Stack></Form>);
     for (const id of ['b', 's']) {
       const line = screen.getByTestId(id).parentElement as HTMLElement;
       expect(line.parentElement).toBe(column());
@@ -115,18 +127,122 @@ describe('Form (native)', () => {
     expect(screen.getByTestId('over').parentElement).toBe(column());
   });
 
+  it.each([['Box', Box], ['Stack', Stack]] as const)('leaves a %s its style places over an inline form against the form too', (_name, Over) => {
+    render(<Form dataTestId="form" variant="inline"><Over style={{ position: 'absolute', top: 0, bottom: 0 }} dataTestId="over" /></Form>);
+    expect(screen.getByTestId('over').parentElement).toBe(column());
+  });
+
+  it('is what a box drawn over it deep in a caller\'s component is placed against', () => {
+    const Over = ({ children }: React.PropsWithChildren): React.JSX.Element => <Box position="absolute" inset={0} dataTestId="over">{children}</Box>;
+    render(<Form dataTestId="form" variant="inline"><Over><Input /></Over></Form>);
+    const line = screen.getByTestId('over').parentElement as HTMLElement;
+    expect(line.parentElement).toBe(column());
+    expect(line).toHaveStyle({ position: 'static' });
+  });
+
+  /** The item of the inline form that holds a node: the line it was given, or the node itself. */
+  const itemOf = (id: string): Element | undefined => [...column().children].find((item) => item.contains(screen.getAllByTestId(id)[0] ?? null));
+  const Theme = React.createContext('');
+  const Titled = ({ children }: React.PropsWithChildren): React.JSX.Element => <FormField name="n" label="CEP" dataTestId="f">{children}</FormField>;
+  const field = <Titled><Input id="n" /></Titled>;
+  const Drawn = (): React.JSX.Element => <Box>{field}</Box>;
+  const Labelled = ({ children }: { children: string }): React.JSX.Element => <FormField name="n" label={children} dataTestId="f"><Input id="n" /></FormField>;
+
+  const Even = (): React.JSX.Element => <Box flex={1}>{field}</Box>;
+  const Shared = ({ flex, children }: { flex?: number; children: string }): React.JSX.Element => <Box flex={flex}><Labelled>{children}</Labelled></Box>;
+
+  it.each([
+    ['a component with children', field],
+    ['a context provider', <Theme.Provider key="p" value="x">{field}</Theme.Provider>],
+    ['a context consumer', <Theme.Consumer key="c">{() => field}</Theme.Consumer>],
+    ['a Suspense', <React.Suspense key="s" fallback={null}>{field}</React.Suspense>],
+    ['a Card', <Card key="k">{field} {field}</Card>],
+    ['a component that draws a Box of them', <Drawn key="d" />],
+    ['a component given a share and words', <Shared key="g" flex={1}>CEP</Shared>],
+    ['a component that draws a Box with a share of the line', <Even key="e" />],
+    ['a component whose children are its label', <Labelled key="l">CEP</Labelled>],
+    ['a provider round a Box', <Theme.Provider key="b" value="x"><Box>{field}</Box></Theme.Provider>],
+    ['a FormControl that is not full width', <FormControl key="w" fullWidth={false}>{field}</FormControl>],
+  ])('gives a whole line to a field of an inline form inside %s', (_name, child) => {
+    render(<Form dataTestId="form" variant="inline">{child}</Form>);
+    expect(itemOf('f')).toHaveStyle({ width: '100%' });
+  });
+
+  it('reads the words a component of the caller\'s holds: its button shares a line, what holds elements takes one', () => {
+    const Action = ({ children }: React.PropsWithChildren): React.JSX.Element => <Button>{children}</Button>;
+    render(
+      <Form dataTestId="form" variant="inline">
+        <Action>Buscar</Action>
+        <Action><Box /> Limpar</Action>
+        <Action>{2}</Action>
+        <Action> <Box /></Action>
+      </Form>,
+    );
+    expect([...column().children].map((item) => getComputedStyle(item).width === '100%')).toEqual([false, false, false, true]);
+  });
+
+  it('leaves the buttons of an inline form to share a line, an icon beside their words or not', () => {
+    render(
+      <Form dataTestId="form" variant="inline">
+        <Button dataTestId="b">Buscar</Button>
+        <Button dataTestId="t"><Box />Limpar</Button>
+        <Button dataTestId="n">{2}</Button>
+        {null}
+      </Form>,
+    );
+    for (const id of ['b', 't', 'n']) expect(itemOf(id)).toBe(screen.getByTestId(id));
+  });
+
+  const pair = (one: (id: string) => React.JSX.Element): HTMLElement[] => {
+    render(<Form dataTestId="form" variant="inline">{one('a')}{one('b')}</Form>);
+    return [...column().children] as HTMLElement[];
+  };
+
+  it.each([
+    ['Button with an icon alone', (id) => <Button key={id} icon={<Box />} aria-label="Buscar" />],
+    ['Button with an icon as its child', (id) => <Button key={id} aria-label="Buscar"><Box /></Button>],
+    ['Checkbox with no label', (id) => <Checkbox key={id} aria-label="Pago" />],
+    ['Chip', (id) => <Chip key={id} label="Pago" />],
+    ['Badge round a Button', (id) => <Badge key={id} badgeContent={2}><Button>Ver</Button></Badge>],
+    ['Avatar', (id) => <Avatar key={id} fallback="A" />],
+    ['round Progress', (id) => <Progress key={id} variant="circular" />],
+    ['Toggle of an icon', (id) => <Toggle key={id} value="a" aria-label="Negrito"><Box /></Toggle>],
+    ['ToggleGroup', (id) => <ToggleGroup key={id} options={[{ value: 'a', label: 'A' }]} />],
+    ['Button inside a provider', (id) => <Theme.Provider key={id} value="x"><><Button>Ver</Button>{null}</></Theme.Provider>],
+    ['Button inside a Suspense', (id) => <React.Suspense key={id} fallback={null}><Button>Ver</Button></React.Suspense>],
+  ] as [string, (id: string) => React.JSX.Element][])('lets two of a kind share a line of an inline form: %s', (_name, one) => {
+    const items = pair(one);
+    expect(items).toHaveLength(2);
+    for (const item of items) expect(item).not.toHaveStyle({ width: '100%', position: 'static' });
+  });
+
+  it.each([
+    ['Input', (id) => <Input key={id} aria-label="CEP" />],
+    ['Checkbox with its label', (id) => <Checkbox key={id} label="Pago" />],
+    ['Switch', (id) => <Switch key={id} aria-label="Pago" />],
+    ['full-width Button', (id) => <Button key={id} fullWidth>Buscar</Button>],
+    ['Card of words', (id) => <Card key={id}>{WORDS}</Card>],
+    ['RowButton of words', (id) => <RowButton key={id} aria-label="Mesa" onClick={vi.fn()}>{WORDS}</RowButton>],
+    ['straight Progress', (id) => <Progress key={id} />],
+    ['component that holds elements', (id) => <Titled key={id}><Input /></Titled>],
+  ] as [string, (id: string) => React.JSX.Element][])('gives each of a kind its own line of an inline form: %s', (_name, one) => {
+    const items = pair(one);
+    expect(items).toHaveLength(2);
+    for (const item of items) expect(item).toHaveStyle({ width: '100%', position: 'static' });
+  });
+
   it('gives the whole line to the fields an inline form holds itself, never to one deeper', () => {
     const field = (id: string): React.JSX.Element => <FormField name={id} dataTestId={id}><Input id={id} /></FormField>;
     const Own = (): React.JSX.Element => field('own');
     render(
-      <Form variant="inline">
+      <Form dataTestId="form" variant="inline">
         <>{field('direct')}</>
         <Own />
         <Stack direction="row">{field('row')}<Box flex={1}>{field('boxed')}</Box></Stack>
         <Box><Box>{field('deep')}</Box></Box>
       </Form>,
     );
-    for (const id of ['direct', 'own']) expect(screen.getByTestId(id)).toHaveStyle({ width: '100%' });
+    for (const id of ['direct', 'own']) expect(itemOf(id)).toHaveStyle({ width: '100%' });
     for (const id of ['row', 'boxed', 'deep']) expect(screen.getByTestId(id)).not.toHaveStyle({ width: '100%' });
   });
 

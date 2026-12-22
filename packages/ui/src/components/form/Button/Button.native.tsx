@@ -385,7 +385,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 });
 
 Button.displayName = 'Button';
-(Button as FillsRow).fillsRow = true;
+Object.assign(Button, { fillsRow: true, inlineLevel: ({ fullWidth }) => fullWidth !== true } satisfies FillsRow);
 
 const styles = StyleSheet.create({
   base: {

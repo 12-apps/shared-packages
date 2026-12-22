@@ -309,3 +309,4 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
 });
 
 Chip.displayName = 'Chip';
+Object.assign(Chip, { inlineLevel: true });

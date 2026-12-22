@@ -5,6 +5,7 @@ import type { ToggleGroupLook, ToggleGroupTone, ToggleOption } from './ToggleGro
 import { groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSizing, type SegmentPart } from './ToggleGroup.metrics';
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -214,3 +215,4 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
 });
 
 ToggleGroup.displayName = 'ToggleGroup';
+(ToggleGroup as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth !== true;

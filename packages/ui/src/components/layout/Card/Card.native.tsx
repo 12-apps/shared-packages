@@ -265,6 +265,7 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
 });
 
 Card.displayName = 'Card';
+Object.assign(Card, { inlineLevel: false });
 
 const styles = StyleSheet.create({
   spinner: {

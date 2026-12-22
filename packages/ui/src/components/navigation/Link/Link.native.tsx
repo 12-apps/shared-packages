@@ -5,6 +5,7 @@ import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -77,6 +78,8 @@ export function Link({
   'aria-label': ariaLabel,
   ...ids
 }: LinkProps): React.JSX.Element {
+
+(Link as InlineLevel).inlineLevel = true;
   const theme = useUiTheme();
   const { inert, href } = useLinkAddress(to, { external, disabled });
   const testID = resolveTestId(ids, LINK_TEST_ID);

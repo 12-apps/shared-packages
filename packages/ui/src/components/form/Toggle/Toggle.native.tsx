@@ -87,3 +87,4 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
 });
 
 Toggle.displayName = 'Toggle';
+Object.assign(Toggle, { inlineLevel: true });

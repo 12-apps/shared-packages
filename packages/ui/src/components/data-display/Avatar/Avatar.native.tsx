@@ -22,6 +22,7 @@ import type { AvatarGroupProps, AvatarProps } from './Avatar.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 interface AvatarModel {
   args: SurfaceArgs;
@@ -144,6 +145,7 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
 });
 
 Avatar.displayName = 'Avatar';
+(Avatar as InlineLevel).inlineLevel = true;
 
 /**
  * The native `AvatarGroup`: the same overlap, and the same `+n` avatar past

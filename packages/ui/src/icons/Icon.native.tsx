@@ -5,6 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
 import { iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import type { InlineLevel } from '../platform/inline-level';
 import { resolveTestId } from '../platform/test-id';
 import { useUiTheme } from '../provider/use-ui-theme.native';
 
@@ -56,3 +57,4 @@ export function Icon({ size, color, label, style, ...rest }: AnyIconProps): Reac
 }
 
 Icon.displayName = 'Icon';
+(Icon as InlineLevel).inlineLevel = true;
