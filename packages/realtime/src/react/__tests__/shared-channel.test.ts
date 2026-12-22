@@ -166,6 +166,30 @@ describe("SharedRealtimeChannel — opening", () => {
     expect(wire.built.filter(({ source }) => !source.closed)).toEqual([]);
   });
 
+  it("keeps only the new stream when the first `connecting` empties the union and sets it", () => {
+    const wire = fakeWire();
+    const open = (): string[] =>
+      wire.built.filter(({ source }) => !source.closed).map(({ url }) => url);
+    // Once: the first report is that `connecting`.
+    const onStatusChange = vi.fn<(status: RealtimeStatus) => void>().mockImplementationOnce(() => {
+      replacing.setTopics([]);
+      replacing.setTopics(["b"]);
+    });
+    const replacing: SharedRealtimeChannel = new SharedRealtimeChannel({
+      endpoint: "/api/r",
+      createSource: wire.factory,
+      onMessage: () => {},
+      onStatusChange,
+    });
+
+    replacing.setTopics(["a"]);
+    expect(onStatusChange.mock.calls[0]).toEqual(["connecting"]);
+    expect(open()).toEqual(["/api/r?topics=b"]);
+
+    replacing.close();
+    expect(open()).toEqual([]);
+  });
+
   it("puts the union in the subscribe URL and reports connecting", async () => {
     const events = harness();
     events.channel.setTopics(["kitchen", "orders"]);

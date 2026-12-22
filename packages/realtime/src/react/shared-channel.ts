@@ -225,8 +225,9 @@ export class SharedRealtimeChannel {
         this.options.onStatusChange(status);
       },
     });
-    // The first `connecting` is reported from inside the constructor, before there is a
-    // channel to tear down: a callback that closed or replaced this one did not see it.
+    // The first `connecting` fires inside the constructor, so a teardown from that callback
+    // (close, or an emptied union, even if set again) has not seen this channel. A direct
+    // change to other topics there runs no teardown and is not covered.
     if (isCurrent()) this.channel = channel;
     else channel.close();
   }
