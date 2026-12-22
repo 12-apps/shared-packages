@@ -140,6 +140,28 @@ test('in a dialog every option is reachable, and Escape closes the list before t
   }
 });
 
+test('in a bottom sheet every option is reachable, and the open list leaves the sheet where it was', async ({ page }) => {
+  for (const [width, mode] of [[320, 'light'], [390, 'dark'], [1280, 'light']] as const) {
+    await openPage(page, width, 800, mode);
+    await page.getByTestId('autocomplete-sheet-open').click();
+    const sheet = page.getByTestId('autocomplete-sheet');
+    await expect(fieldOf(page, 'in-sheet')).toBeVisible();
+    const closed = await sheet.boundingBox();
+    // Flush with the side and bottom edges on a phone, an inset card from 600.
+    if (width < 600) expect(closed).toMatchObject({ x: 0, width });
+    expect((closed?.y ?? 0) + (closed?.height ?? 0) === 800, `${width} flush`).toBe(width < 600);
+
+    await typeIn(page, 'in-sheet', 'p');
+    await expect.poll(() => unreachable(page), `${width}`).toEqual([]);
+    expect(await sheet.boundingBox(), `${width} open`).toEqual(closed);
+    await page.keyboard.press('Escape');
+    await expect(listOf(page)).toHaveCount(0);
+    expect(await sheet.boundingBox(), `${width} closed again`).toEqual(closed);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+  }
+});
+
 test('the arrows keep the option under the cursor in view, and Enter picks it', async ({ page }) => {
   await openPage(page, 390, 700);
   await typeIn(page, 'many', 'produto');
@@ -160,6 +182,7 @@ test('the arrows keep the option under the cursor in view, and Enter picks it', 
 
 for (const { name, opens, id } of [
   { name: 'Dialog', opens: 'autocomplete-dialog-open', id: 'in-dialog' },
+  { name: 'bottom sheet', opens: 'autocomplete-sheet-open', id: 'in-sheet' },
   { name: 'UsableModal', opens: 'autocomplete-usable-open', id: 'in-usable' },
 ]) {
   test(`in a ${name} the focus stays in the field, and Enter takes only what is highlighted`, async ({ page }) => {

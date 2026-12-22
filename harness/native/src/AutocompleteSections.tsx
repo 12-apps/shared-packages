@@ -74,15 +74,21 @@ function FailedCase(): React.JSX.Element {
   );
 }
 
-function DialogCase(): React.JSX.Element {
+interface DialogCaseProps {
+  id: string;
+  label: string;
+  variant?: 'bottom-sheet';
+}
+
+function DialogCase({ id, label, variant }: DialogCaseProps): React.JSX.Element {
   const [open, setOpen] = React.useState(false);
   return (
     <>
-      <Button onClick={() => setOpen(true)} testID="autocomplete-dialog-open">
-        Abrir modal
+      <Button onClick={() => setOpen(true)} testID={`autocomplete-${id}-open`}>
+        {label}
       </Button>
-      <Dialog open={open} onClose={() => setOpen(false)} title="Novo item" dataTestId="autocomplete-dialog">
-        <Field id="in-dialog" />
+      <Dialog open={open} variant={variant} onClose={() => setOpen(false)} title="Novo item" dataTestId={`autocomplete-${id}`}>
+        <Field id={`in-${id}`} />
       </Dialog>
     </>
   );
@@ -112,7 +118,7 @@ function UsableModalCase(): React.JSX.Element {
 /**
  * The places where a page used to cover or cut a list under a field: last in a
  * card with a card after it, in a parent that hides its overflow, in a scrolled
- * box, in the two dialogs and at the bottom of the window. Then the field's states.
+ * box, in the dialogs and at the bottom of the window. Then the field's states.
  */
 export function AutocompleteSections(): React.JSX.Element {
   return (
@@ -133,7 +139,8 @@ export function AutocompleteSections(): React.JSX.Element {
         <Field id="scrolled" />
         <View style={{ height: 200 }} />
       </ScrollView>
-      <DialogCase />
+      <DialogCase id="dialog" label="Abrir modal" />
+      <DialogCase id="sheet" label="Abrir folha" variant="bottom-sheet" />
       <UsableModalCase />
       <Field id="chips" multiple selectedItems={CHOSEN} />
       <Field id="loading" async isLoading suggestions={[]} />
