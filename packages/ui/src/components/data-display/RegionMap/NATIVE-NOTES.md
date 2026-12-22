@@ -11,3 +11,4 @@
 - The rows of the list are 44 dp to a finger, so two lines of rows stand 12 dp apart where the web's stand 8.
 - The list's button is always the small text button in capitals: a host's MUI theme does not reach it.
 - `className` is not in the native props: `style` lays out the outer box.
+- Under react-native-web, a MOUSE that leaves the pin within its first 4 px of travel starts no drag. A finger keeps the pin from where it landed, in a browser and on a device.

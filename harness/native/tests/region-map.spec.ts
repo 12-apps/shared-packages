@@ -32,7 +32,7 @@ test('the pin comes to the finger that drags it, and steps with an arrow key', a
   await pin.scrollIntoViewIfNeeded();
   const from = await boxOf(pin);
   const [x, y] = [from.x + from.width / 2, from.y + from.height];
-  await page.mouse.move(x, y - 2);
+  await page.mouse.move(x, y - 24);
   await page.mouse.down();
   await page.mouse.move(x + 30, y + 10, { steps: 4 });
   await page.mouse.move(x + 60, y + 20, { steps: 4 });
