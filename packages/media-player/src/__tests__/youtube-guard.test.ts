@@ -1,0 +1,238 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { MediaFailReason } from '../types';
+import { guardYouTube } from '../youtube-guard';
+import { FakePlayer, installFakeYouTube, removeFakeYouTube } from './fake-youtube';
+
+const ID = 'dQw4w9WgXcQ';
+const STALL_MS = 5000;
+
+let host: HTMLDivElement;
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  removeFakeYouTube();
+  installFakeYouTube();
+  host = document.createElement('div');
+  document.body.appendChild(host);
+});
+afterEach(async () => {
+  host.remove();
+  // The loader's pending request is module state: let one still waiting give up, so the next test starts clean.
+  await vi.advanceTimersByTimeAsync(61_000);
+  removeFakeYouTube();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+/** Starts a guard and lets the (already available) API resolve into a player. */
+async function start(id = ID) {
+  const onFail = vi.fn<(reason: MediaFailReason) => void>();
+  const onPlaying = vi.fn<(playing: boolean) => void>();
+  const guard = guardYouTube(host, id, { stallMs: STALL_MS, onFail, onPlaying });
+  await vi.advanceTimersByTimeAsync(0);
+  return { guard, onFail, onPlaying, player: FakePlayer.instances[0] };
+}
+
+describe('guardYouTube', () => {
+  it('builds a muted player with no controls, no related videos, no captions and a one-video playlist loop', async () => {
+    const { player } = await start();
+    expect(player?.options.videoId).toBe(ID);
+    expect(player?.options.host).toBe('https://www.youtube-nocookie.com');
+    expect(player?.options.playerVars).toMatchObject({
+      autoplay: 1,
+      mute: 1,
+      controls: 0,
+      disablekb: 1,
+      fs: 0,
+      iv_load_policy: 3,
+      cc_load_policy: 0,
+      rel: 0,
+      playsinline: 1,
+      loop: 1,
+      playlist: ID,
+    });
+    expect(host.querySelectorAll('iframe')).toHaveLength(1);
+  });
+
+  it('mutes, plays and takes the frame out of the tab order when the player is ready', async () => {
+    const { player } = await start();
+    player?.ready();
+    expect(player?.mute).toHaveBeenCalled();
+    expect(player?.playVideo).toHaveBeenCalled();
+    expect(player?.frame.tabIndex).toBe(-1);
+    expect(player?.frame.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it.each([
+    [2, 'invalid'],
+    [5, 'error'],
+    [100, 'unavailable'],
+    [101, 'embed-blocked'],
+    [150, 'embed-blocked'],
+    [999, 'error'],
+  ] as const)('maps the player error %i to %s, once, and destroys the player', async (code, reason) => {
+    const { player, onFail } = await start();
+    player?.ready();
+    player?.emitError(code);
+    player?.emitError(code);
+    player?.emitError(2);
+    expect(onFail).toHaveBeenCalledTimes(1);
+    expect(onFail).toHaveBeenCalledWith(reason);
+    expect(player?.destroy).toHaveBeenCalledTimes(1);
+    expect(host.querySelectorAll('iframe')).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(onFail).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a malformed id at once as invalid, and builds no player', async () => {
+    const { onFail } = await start('short');
+    expect(onFail).toHaveBeenCalledWith('invalid');
+    expect(FakePlayer.instances).toHaveLength(0);
+  });
+
+  it('reports a player that is never ready as offline, within the stall budget', async () => {
+    const { onFail } = await start();
+    await vi.advanceTimersByTimeAsync(STALL_MS - 1);
+    expect(onFail).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(onFail).toHaveBeenCalledExactlyOnceWith('offline');
+  });
+
+  it('reports a ready player that never moves as a stall', async () => {
+    const { player, onFail } = await start();
+    player?.ready();
+    await vi.advanceTimersByTimeAsync(STALL_MS);
+    expect(onFail).toHaveBeenCalledExactlyOnceWith('stall');
+  });
+
+  it('does not stall while the playhead moves, and tells the slot when frames show', async () => {
+    const { player, onFail, onPlaying } = await start();
+    player?.ready();
+    player?.emitState(1);
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
+    for (let second = 1; second <= 12; second += 1) {
+      if (player !== undefined) player.time = second;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('counts a loop wrap (the playhead going back) as progress', async () => {
+    const { player, onFail } = await start();
+    player?.ready();
+    player?.emitState(1);
+    for (const time of [3, 0.2, 3, 0.2, 3, 0.2, 3, 0.2, 3, 0.2, 3]) {
+      if (player !== undefined) player.time = time;
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('hides the player the moment a pass ends, and restarts it from 0 without a failure', async () => {
+    const { player, onFail, onPlaying } = await start();
+    player?.ready();
+    player?.emitState(1);
+    player?.emitState(0);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    expect(player?.seekTo).toHaveBeenCalledWith(0, true);
+    expect(player?.playVideo).toHaveBeenCalledTimes(2);
+    player?.emitState(1);
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('hides the player on a pause or a cue, and keeps it while buffering', async () => {
+    const { player, onPlaying } = await start();
+    player?.ready();
+    player?.emitState(1);
+    player?.emitState(3);
+    expect(onPlaying).toHaveBeenLastCalledWith(true);
+    player?.emitState(2);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+    player?.emitState(5);
+    expect(onPlaying).toHaveBeenLastCalledWith(false);
+  });
+
+  it('does not count the time the page is hidden, and plays again when it is back', async () => {
+    const { player, onFail } = await start();
+    player?.ready();
+    player?.emitState(1);
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    visibility.mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(onFail).not.toHaveBeenCalled();
+    player?.playVideo.mockClear();
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    expect(player?.playVideo).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(STALL_MS);
+    expect(onFail).toHaveBeenCalledExactlyOnceWith('stall');
+  });
+
+  it('release is silent, destroys the player, removes the frame and ignores later events', async () => {
+    const { guard, player, onFail, onPlaying } = await start();
+    player?.ready();
+    player?.emitState(1);
+    onPlaying.mockClear();
+    guard.release();
+    guard.release();
+    expect(player?.destroy).toHaveBeenCalledTimes(1);
+    expect(host.childNodes).toHaveLength(0);
+    player?.emitError(100);
+    player?.emitState(1);
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(onFail).not.toHaveBeenCalled();
+    expect(onPlaying).not.toHaveBeenCalled();
+  });
+
+  it('creates no player when released while the API is still loading', async () => {
+    removeFakeYouTube();
+    const onFail = vi.fn();
+    const guard = guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
+    guard.release();
+    installFakeYouTube();
+    (window as unknown as { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady?.();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(FakePlayer.instances).toHaveLength(0);
+    expect(host.childNodes).toHaveLength(0);
+    expect(onFail).not.toHaveBeenCalled();
+  });
+
+  it('still removes the iframe when destroy is not there yet (a player released before it is ready)', async () => {
+    const { guard, player } = await start();
+    player?.destroy.mockImplementation(() => {
+      throw new TypeError('player.destroy is not a function');
+    });
+    guard.release();
+    expect(host.childNodes).toHaveLength(0);
+  });
+
+  it('reports the API not loading as offline at once, and a later retry gets a clean attempt', async () => {
+    removeFakeYouTube();
+    const onFail = vi.fn<(reason: MediaFailReason) => void>();
+    guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
+    document.querySelector('script')?.dispatchEvent(new Event('error'));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(onFail).toHaveBeenCalledExactlyOnceWith('offline');
+
+    const second = vi.fn<(reason: MediaFailReason) => void>();
+    guardYouTube(host, ID, { stallMs: STALL_MS, onFail: second });
+    expect(document.querySelectorAll('script')).toHaveLength(1);
+    installFakeYouTube();
+    (window as unknown as { onYouTubeIframeAPIReady?: () => void }).onYouTubeIframeAPIReady?.();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(FakePlayer.instances).toHaveLength(1);
+    expect(second).not.toHaveBeenCalled();
+  });
+
+  it('reports a script that never answers as offline within the stall budget', async () => {
+    removeFakeYouTube();
+    const onFail = vi.fn<(reason: MediaFailReason) => void>();
+    guardYouTube(host, ID, { stallMs: STALL_MS, onFail });
+    await vi.advanceTimersByTimeAsync(STALL_MS);
+    expect(onFail).toHaveBeenCalledExactlyOnceWith('offline');
+  });
+});

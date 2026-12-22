@@ -4,16 +4,17 @@ import type { ReactElement, RefObject } from 'react';
 import { guardVideo } from '../guard';
 import { createStallTimer } from '../stall-timer';
 import type { MediaFailReason, MediaFit, MediaKind } from '../types';
-import { blurBoxStyle, blurImageStyle, mediaStyle, rootStyle } from './layout';
+import { guardYouTube } from '../youtube-guard';
+import { isYouTubeVideoId, youtubeThumbnailUrl } from '../youtube-url';
+import { blurBoxStyle, blurImageStyle, mediaStyle, playerFrameStyle, rootStyle } from './layout';
 
 interface MediaSlotBase {
-  /** The media's URL. A new value is a new attempt: it plays from the start with its own verdict, and nothing from the old source reaches `onFail`. */
-  src: string;
   /**
    * A still of the media. It is what shows before a video has a frame, what shows
    * after a failure, and what the blurred copy of a VIDEO is made from (see the
    * README: a second decoding video is the cost this avoids). Without one a video
-   * has a plain dark ground behind it.
+   * has a plain dark ground behind it. A YouTube slot defaults to the video's own
+   * thumbnail (`''` for none).
    */
   poster?: string;
   fit: MediaFit;
@@ -32,16 +33,31 @@ interface MediaSlotBase {
   dataTestId?: string;
 }
 
-export interface MediaSlotImageProps extends MediaSlotBase {
+interface MediaSlotFileBase extends MediaSlotBase {
+  /** The media's URL. A new value is a new attempt: it plays from the start with its own verdict, and nothing from the old source reaches `onFail`. */
+  src: string;
+}
+
+export interface MediaSlotImageProps extends MediaSlotFileBase {
   kind: Extract<MediaKind, 'image'>;
 }
 
-export interface MediaSlotVideoProps extends MediaSlotBase {
+export interface MediaSlotVideoProps extends MediaSlotFileBase {
   kind: Extract<MediaKind, 'video'>;
 }
 
+export interface MediaSlotYouTubeProps extends MediaSlotBase {
+  kind: Extract<MediaKind, 'youtube'>;
+  /**
+   * The video's 11-character id (`parseYouTubeUrl` reads it off a link). A new
+   * value is a new attempt, as a new `src` is. An id of any other shape fails at
+   * once with `invalid`.
+   */
+  videoId: string;
+}
+
 /** Discriminated on `kind`, so a later kind adds a member and nothing here moves. */
-export type MediaSlotProps = MediaSlotImageProps | MediaSlotVideoProps;
+export type MediaSlotProps = MediaSlotImageProps | MediaSlotVideoProps | MediaSlotYouTubeProps;
 
 /**
  * The verdict of ONE ATTEMPT. An attempt is a mount, or a change of `src` or
@@ -166,6 +182,77 @@ function VideoView(props: MediaViewProps): ReactElement {
   );
 }
 
+/** The slot's own box, re-measured when it changes size. `null` until the first measure, and in an engine with no `ResizeObserver`. */
+function useBoxSize(ref: RefObject<HTMLElement | null>): { width: number; height: number } | null {
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (element === null || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = (): void => {
+      const { clientWidth: width, clientHeight: height } = element;
+      setSize((old) => (old !== null && old.width === width && old.height === height ? old : { width, height }));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+/**
+ * Plays the YouTube video for this attempt, as `useVideoGuard` does a file: in a
+ * layout effect, released by its cleanup, with `stallSeconds` read when the timer arms.
+ */
+function useYouTubeGuard(
+  ref: RefObject<HTMLDivElement | null>,
+  active: boolean,
+  videoId: string,
+  stallSeconds: number,
+  fail: (reason: MediaFailReason) => void,
+  setPlaying: (playing: boolean) => void,
+): void {
+  const seconds = useRef(stallSeconds);
+  useLayoutEffect(() => {
+    seconds.current = stallSeconds;
+  });
+  useLayoutEffect(() => {
+    const host = ref.current;
+    if (!active || host === null) return undefined;
+    const guard = guardYouTube(host, videoId, { stallMs: () => seconds.current * 1000, onFail: fail, onPlaying: setPlaying });
+    return guard.release;
+  }, [ref, active, videoId, fail, setPlaying]);
+}
+
+/**
+ * The YouTube player over its poster. The frame is hidden until the first frame
+ * plays (and again whenever the video stops showing frames), so YouTube's own
+ * spinner, title bar and end screen are never on screen: the poster is. The
+ * frame takes no clicks and no focus, and it is `aria-hidden` unless the host
+ * gave an `alt`.
+ */
+function YouTubeView(props: MediaViewProps): ReactElement {
+  const { src: videoId, poster, objectFit, alt, dataTestId, failed, fail, stallSeconds } = props;
+  const [playing, setPlaying] = useState(false);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const size = useBoxSize(boxRef);
+  useYouTubeGuard(hostRef, !failed, videoId, stallSeconds, fail, setPlaying);
+  return (
+    <div ref={boxRef} style={mediaStyle(objectFit, false)}>
+      {poster !== undefined && poster !== '' ? <PosterImage key={poster} src={poster} objectFit={objectFit} hidden={playing && !failed} dataTestId={dataTestId} /> : null}
+      <div
+        ref={hostRef}
+        role={alt === '' ? undefined : 'img'}
+        aria-label={alt === '' ? undefined : alt}
+        aria-hidden={alt === '' ? true : undefined}
+        style={playerFrameStyle(size, objectFit, playing && !failed)}
+        data-testid={`${dataTestId}-youtube`}
+      />
+    </div>
+  );
+}
+
 /** How long an image may load before its poster is drawn, so a fast load shows no flash of the poster. */
 const POSTER_GRACE_MS = 200;
 
@@ -275,7 +362,7 @@ function ImageView(props: MediaViewProps): ReactElement {
  * sits. See the README for the failure rules.
  */
 export function MediaSlot(props: MediaSlotProps): ReactElement {
-  return <MediaAttempt key={`${props.kind} ${props.src}`} {...props} />;
+  return <MediaAttempt key={`${props.kind} ${sourceOf(props).src}`} {...props} />;
 }
 
 /**
@@ -283,21 +370,31 @@ export function MediaSlot(props: MediaSlotProps): ReactElement {
  * the image itself (the browser decodes it once), or from the poster once the
  * image failed. Nothing for an empty source.
  */
-function blurSourceOf(props: MediaSlotProps, failed: boolean): string | undefined {
-  const source = props.kind === 'image' && !failed ? props.src : props.poster;
+function blurSourceOf(props: MediaSlotProps, poster: string | undefined, failed: boolean): string | undefined {
+  const source = props.kind === 'image' && !failed ? props.src : poster;
   return source === '' ? undefined : source;
 }
 
+/** The source the attempt plays and its poster: a YouTube slot's default poster is the video's own thumbnail. */
+function sourceOf(props: MediaSlotProps): { src: string; poster: string | undefined } {
+  if (props.kind !== 'youtube') return { src: props.src, poster: props.poster };
+  const fallback = isYouTubeVideoId(props.videoId) ? youtubeThumbnailUrl(props.videoId) : undefined;
+  return { src: props.videoId, poster: props.poster ?? fallback };
+}
+
 function MediaAttempt(props: MediaSlotProps): ReactElement {
-  const { src, poster, fit, stallSeconds, alt = '', dataTestId = 'media-slot' } = props;
+  const { fit, stallSeconds, alt = '', dataTestId = 'media-slot' } = props;
+  const { src, poster } = sourceOf(props);
   const { failed, fail } = useVerdict(props.onFail);
-  const blurSource = blurSourceOf(props, failed);
+  const blurSource = blurSourceOf(props, poster, failed);
   const view: MediaViewProps = { src, poster, objectFit: fit === 'cover' ? 'cover' : 'contain', alt, dataTestId, failed, fail, stallSeconds };
 
   return (
     <div style={rootStyle} data-testid={dataTestId} data-media-kind={props.kind} data-media-fit={fit} data-media-failed={failed ? 'true' : 'false'}>
       {fit === 'contain-on-blur' && blurSource !== undefined ? <BlurFill key={blurSource} src={blurSource} /> : null}
-      {props.kind === 'video' ? <VideoView {...view} /> : <ImageView {...view} />}
+      {props.kind === 'video' ? <VideoView {...view} /> : null}
+      {props.kind === 'image' ? <ImageView {...view} /> : null}
+      {props.kind === 'youtube' ? <YouTubeView {...view} /> : null}
     </div>
   );
 }
