@@ -163,6 +163,33 @@ describe('UploadButton (native): asking the host for files', () => {
     expect(props.onSelect).not.toHaveBeenCalled();
   });
 
+  it.each(['disabled', 'removed'] as const)('drops an answer that lands in the very commit that %s it', async (how) => {
+    const answer = deferred<PickedFile[]>();
+    const onSelect = vi.fn();
+    const turn: { off?: () => void } = {};
+    function Host() {
+      const [off, setOff] = React.useState(false);
+      React.useLayoutEffect(() => {
+        turn.off = () => setOff(true);
+        if (!off) return;
+        answer.resolve([PHOTO]);
+        // React's scheduler reads this clock: past its frame, it leaves the passive effects for a later turn.
+        vi.advanceTimersByTime(50);
+      }, [off]);
+      if (off && how === 'removed') return null;
+      return <UploadButton copy={COPY} onSelect={onSelect} pickFiles={() => answer.promise} disabled={off} />;
+    }
+    render(<Host />);
+    await press();
+    // Outside `act`, which would run the passive effects before the answer.
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+    turn.off?.();
+    await answer.promise;
+    vi.unstubAllGlobals();
+    await settle(() => undefined);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it('calls the callbacks of the moment the answer arrives', async () => {
     const answer = deferred<PickedFile[]>();
     const { props, rerender } = setup({ pickFiles: () => answer.promise });

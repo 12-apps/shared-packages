@@ -21,7 +21,8 @@ function useUploadLifetime(): UploadLifetime {
   const cancelAll = React.useCallback(() => {
     for (const cancel of cancels.current.splice(0)) cancel();
   }, []);
-  React.useEffect(() => {
+  // In the commit itself: a passive effect would let an answer in just after the button went.
+  React.useLayoutEffect(() => {
     live.current = true;
     return () => {
       live.current = false;
@@ -58,7 +59,7 @@ interface PickPress {
  */
 function usePickPress(press: PickPress): () => void {
   const latest = React.useRef(press);
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     latest.current = press;
   });
   const opening = React.useRef(false);
