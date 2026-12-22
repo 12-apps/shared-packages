@@ -529,6 +529,7 @@ jobs:
       # no ffmpeg, which is right on a laptop and would be a silent green here. So
       # this step fails when a binary or an encoder they need is missing.
       - name: Install ffmpeg for the video-upload tests
+        timeout-minutes: 10
         shell: bash
         run: |
           set -euo pipefail
