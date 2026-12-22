@@ -64,6 +64,8 @@ test.describe('the native AlertDialog', () => {
     await openQuestion(page, 'alert-open-pin', { width: 320, height: 568 });
     const [field, confirm, cancel] = ['alert-pin-field', 'alert-pin-confirm-button', 'alert-pin-cancel-button'].map((id) => page.getByTestId(id));
     await expect(field).not.toBeInViewport();
+    // A browser's field asks for more width than this phone leaves: the paper keeps its margin.
+    expect(await page.getByRole('alertdialog').boundingBox()).toMatchObject({ x: 32, width: 256 });
     await expect(confirm).toBeInViewport({ ratio: 1 });
     await expect(cancel).toBeInViewport({ ratio: 1 });
     await field.click();

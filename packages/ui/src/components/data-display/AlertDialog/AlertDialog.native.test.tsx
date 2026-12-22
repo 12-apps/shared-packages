@@ -202,12 +202,17 @@ describe('AlertDialog (native) words', () => {
   });
 
   it('drops the MUI props a caller shared with the web still spreads', () => {
+    // jsdom's window is 0 wide, which leaves the paper no width of its own to keep.
+    const viewport = vi.spyOn(document.documentElement, 'clientWidth', 'get').mockReturnValue(1280);
+    act(() => void window.dispatchEvent(new Event('resize')));
     const mui = { sx: { zIndex: 1 }, maxWidth: 'xs', className: 'mui', style: { opacity: 0 }, id: 'x' };
     ask(mui as Partial<AlertDialogProps>);
     expect(paper()).not.toHaveClass('mui');
     expect(paper()).not.toHaveAttribute('id', 'x');
     expect(paper()).toHaveStyle({ maxWidth: '600px' });
     expect(paper()).not.toHaveStyle({ opacity: '0' });
+    viewport.mockRestore();
+    act(() => void window.dispatchEvent(new Event('resize')));
   });
 });
 

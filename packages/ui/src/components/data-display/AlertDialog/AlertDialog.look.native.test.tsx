@@ -338,6 +338,24 @@ describe('AlertDialog (native) room', () => {
     expect(layerStyle(LIGHT, { ...NO_INSETS, left: 59, right: 40 })).toMatchObject({ paddingLeft: 67, paddingRight: 48 });
   });
 
+  it('never lets a wide child take the paper into that margin', () => {
+    for (const [width, maxWidth] of [
+      [320, '256px'],
+      [663, '599px'],
+      [664, '600px'],
+    ] as const) {
+      setWindowWidth(width);
+      ask();
+      expect(paper()).toHaveStyle({ maxWidth });
+      cleanup();
+    }
+    setWindowWidth(320);
+    render(
+      <SafeAreaInsetsContext.Provider value={{ top: 0, right: 40, bottom: 0, left: 59 }}>{tree()}</SafeAreaInsetsContext.Provider>,
+    );
+    expect(paper()).toHaveStyle({ maxWidth: '205px' });
+  });
+
   it('lifts off the keyboard, and only then', () => {
     expect(liftStyle(LIGHT, NO_INSETS, 0)).toBeNull();
     expect(liftStyle(LIGHT, { ...NO_INSETS, top: 24, bottom: 34 }, 300)).toEqual({ paddingTop: 32, paddingBottom: 308 });

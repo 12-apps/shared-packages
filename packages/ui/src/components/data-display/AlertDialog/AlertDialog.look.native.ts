@@ -23,7 +23,7 @@ interface Edges {
 }
 
 /** The room around the paper: MUI's margin, or the safe area where that is wider. */
-export function layerStyle(theme: UiTheme, insets: Edges): ViewStyle {
+export function layerStyle(theme: UiTheme, insets: Edges): ViewStyle & { paddingLeft: number; paddingRight: number } {
   const gap = theme.spacing(ALERT_DIALOG_NATIVE.edgeGapUnits);
   const edge = (inset: number): number => Math.max(ALERT_DIALOG_MARGIN, inset + gap);
   return {
@@ -35,6 +35,15 @@ export function layerStyle(theme: UiTheme, insets: Edges): ViewStyle {
     paddingBottom: edge(insets.bottom),
     paddingLeft: edge(insets.left),
   };
+}
+
+/**
+ * The widest the paper gets in the room the layer leaves it. A browser lets a
+ * wide child, such as a field, push a centred box past that room; Yoga does not.
+ */
+export function paperMaxWidth(theme: UiTheme, insets: Edges, windowWidth: number): number {
+  const { paddingLeft, paddingRight } = layerStyle(theme, insets);
+  return Math.min(ALERT_DIALOG_MAX_WIDTH, windowWidth - paddingLeft - paddingRight);
 }
 
 /** With the keyboard up the paper takes all the height that is left, but for a gap. */
@@ -94,7 +103,6 @@ export function alertDialogLook(theme: UiTheme, variant: AlertDialogVariant, glo
   return {
     radius,
     paper: {
-      maxWidth: ALERT_DIALOG_MAX_WIDTH,
       maxHeight: '100%',
       borderRadius: radius,
       borderWidth: ALERT_DIALOG_PAPER.borderWidth,

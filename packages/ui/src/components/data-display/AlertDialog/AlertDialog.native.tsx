@@ -9,7 +9,7 @@ import {
   ALERT_DIALOG_PULSE,
   ALERT_DIALOG_TITLE,
 } from './AlertDialog.metrics';
-import { alertDialogLook, layerStyle, liftStyle, type AlertDialogLook } from './AlertDialog.look.native';
+import { alertDialogLook, layerStyle, liftStyle, paperMaxWidth, type AlertDialogLook } from './AlertDialog.look.native';
 import type { AlertDialogProps } from './AlertDialog.types.native';
 import { AlertDialogBody, useScroller } from './AlertDialogBody.native';
 import { AlertDialogFooter } from './AlertDialogFooter.native';
@@ -156,7 +156,8 @@ export function AlertDialog({
 }: AlertDialogProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = useOptionalSafeAreaInsets();
-  const narrow = useWindowDimensions().width < ALERT_DIALOG_NARROW_BELOW;
+  const { width } = useWindowDimensions();
+  const narrow = width < ALERT_DIALOG_NARROW_BELOW;
   const look = alertDialogLook(theme, variant, glow, pulse);
   const testID = resolveTestId(others, 'alert-dialog') as string;
   const id = React.useId();
@@ -192,7 +193,12 @@ export function AlertDialog({
       layerStyle={layerStyle(theme, insets)}
       liftStyle={(overlap) => liftStyle(theme, insets, overlap)}
     >
-      <View {...paper.props} testID={testID} {...paperAria(ids, title, hasDescription)} style={look.paper}>
+      <View
+        {...paper.props}
+        testID={testID}
+        {...paperAria(ids, title, hasDescription)}
+        style={[look.paper, { maxWidth: paperMaxWidth(theme, insets, width) }]}
+      >
         {pulse ? (
           <PulseRing
             color={theme.palette.primary.main}
