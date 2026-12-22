@@ -133,7 +133,7 @@ function widgetArrives(): void {
 describe('a load that dies half way', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    document.head.querySelectorAll('script').forEach((tag) => tag.remove());
+    removeFakeYouTube();
   });
 
   it('asks for the second file again after only that file failed', async () => {

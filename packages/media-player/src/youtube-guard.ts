@@ -196,10 +196,8 @@ export function guardYouTube(host: HTMLElement, videoId: string, options: YouTub
   let ready = false;
   let player: YouTubePlayer | null = null;
   const view = createReveal(options.onPlaying, () => done);
-  const playhead = createPlayhead(
-    { onProgress: () => stall.arm(), onNearEnd: () => view.setPlaying(false), onWrap: () => view.setPlaying(true) },
-    () => player,
-  );
+  const hooks = { onProgress: () => stall.arm(), onNearEnd: () => view.setPlaying(false), onWrap: () => view.setPlaying(true) };
+  const playhead = createPlayhead(hooks, () => player);
 
   const finish = (reason: MediaFailReason | null): void => {
     if (done) return;
