@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FieldWithList } from './FieldWithList.native';
 import type { FieldListRow, FieldWithListProps } from './FieldWithList.types.native';
+import { measureInWindowLate } from '../../../__tests__/device-host.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
@@ -153,6 +154,7 @@ describe('where the list is drawn', () => {
   });
 
   it('drops a measure that answers after the list is gone', async () => {
+    measureInWindowLate();
     const late: Array<() => void> = [];
     vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void) => late.push(run)) as never);
     const errors = vi.spyOn(console, 'error');
