@@ -62,16 +62,23 @@ const swallow = (event: KeyboardEvent): void => {
   event.stopPropagation();
 };
 
+/** Whether a key is aimed at the panel: not at the container, backdrop or sentinels around its dialog. */
+const inPanel = ({ currentTarget, target }: KeyboardEvent): boolean => {
+  const node = target as Element;
+  // What portals out of the panel (a menu, a popover) is its own too.
+  return !currentTarget.contains(node) || node.closest('[role="dialog"]') !== null;
+};
+
 type KeyHandler = (event: KeyboardEvent) => void;
 type KeyGuard = { onKeyDownCapture: KeyHandler; onKeyUpCapture: KeyHandler };
 
 /**
  * The Enter or Space that opened the panel, still held, must reach nothing in it
  * (FUT-7378): held on Fechar it closed and reopened in a loop. A key is the
- * panel's own once it goes down, not repeating, inside it since this opening.
- * Until then its repeats and its release are swallowed. A press that starts
- * elsewhere, or the window losing focus, takes the key back: a release can be
- * lost.
+ * panel's own once it goes down, not repeating, inside its dialog since this
+ * opening. Until then its repeats and its release are swallowed. A press that
+ * starts elsewhere (the container, while the panel slides in), or the window
+ * losing focus, takes the key back: a release can be lost.
  */
 const useOpeningKeyGuard = (open: boolean): KeyGuard => {
   const pressedHere = useRef(new Set<string>());
@@ -97,8 +104,9 @@ const useOpeningKeyGuard = (open: boolean): KeyGuard => {
 
   const onKeyDownCapture = useCallback((event: KeyboardEvent) => {
     if (!PRESS_KEYS.has(event.key)) return;
-    if (!event.repeat) pressedHere.current.add(event.key);
-    else if (!pressedHere.current.has(event.key)) swallow(event);
+    if (event.repeat) {
+      if (!pressedHere.current.has(event.key)) swallow(event);
+    } else if (inPanel(event)) pressedHere.current.add(event.key);
   }, []);
   const onKeyUpCapture = useCallback((event: KeyboardEvent) => {
     if (PRESS_KEYS.has(event.key) && !pressedHere.current.has(event.key)) swallow(event);

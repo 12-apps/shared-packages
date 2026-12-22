@@ -6,6 +6,7 @@ import Stack from '@mui/material/Stack/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { expect, fireEvent, fn,userEvent, waitFor, within } from 'storybook/test';
 
 import { must } from '../../../test-utils/must';
@@ -660,6 +661,9 @@ const ThreeDeep = () => {
               open and remove me
             </Button>
           )}
+          {/* What is left to focus sits below the fold. */}
+          <Lines of="the small print" />
+          <Button>Stays</Button>
         </StackedModalContent>
       </StackedModal>
       <StackedModal open={depth >= 2} onClose={() => setDepth(1)} navigationTitle="Two" modalId="deep-2" backLabel="Back">
@@ -1011,6 +1015,54 @@ const LongPanel = ({ picked, ...panel }: Panel & { picked?: boolean; disableFocu
   </TestWrapper>
 );
 
+/** A long untrapped panel whose child opens from a button that is gone once it has. */
+const ReturnsToTop = () => {
+  const [child, setChild] = React.useState(false);
+  const [used, setUsed] = React.useState(false);
+  return (
+    <TestWrapper>
+      <StackedModal
+        hideHeader
+        disableFocusTrap
+        open
+        onClose={fn()}
+        aria-labelledby="returns-title"
+        backLabel="Back"
+        modalId="returns-modal"
+      >
+        <StackedModalContent>
+          <Typography id="returns-title">Long</Typography>
+          <Lines of="the text" />
+          {!used && (
+            <Button
+              onClick={() => {
+                setUsed(true);
+                setChild(true);
+              }}
+            >
+              open and remove me
+            </Button>
+          )}
+          {/* What is left to focus sits below the fold. */}
+          <Lines of="the small print" />
+          <Button>Stays</Button>
+        </StackedModalContent>
+      </StackedModal>
+      <StackedModal
+        open={child}
+        onClose={() => setChild(false)}
+        navigationTitle="Child"
+        backLabel="Back"
+        modalId="returns-child"
+      >
+        <StackedModalContent>
+          <Button>In the child</Button>
+        </StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
 const opensAtItsStart: Story['play'] = async () => {
   agreed.mockClear();
   const dialog = await openedPanel();
@@ -1057,6 +1109,160 @@ export const CallerChoiceBelowTheFoldStays: Story = {
   play: async () => {
     const agree = within(await openedPanel()).getByRole('button', { name: 'Agree' });
     await waitFor(() => expect(agree).toHaveFocus());
+  },
+};
+
+const fieldFocused = fn();
+const fieldBlurred = fn();
+
+/** A field that validates on blur hears nothing from an opening that leaves it out of view. */
+export const HiddenFirstControlHearsNoFocus: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <Lines of="the text" />
+      <input aria-label="Name" onFocus={fieldFocused} onBlur={fieldBlurred} />
+    </Openable>
+  ),
+  play: async () => {
+    fieldFocused.mockClear();
+    fieldBlurred.mockClear();
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    const name = within(dialog).getByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true), { timeout: 3000 });
+    await waitFor(() => expect(name).not.toHaveFocus());
+    await expect(fieldFocused).toHaveBeenCalledTimes(0);
+    await expect(fieldBlurred).toHaveBeenCalledTimes(0);
+  },
+};
+
+/** Stays `visibility: hidden` for long after the slide, as a transitioning control does under load. */
+const Late = () => <Button sx={{ transition: 'visibility 0s linear 30s' }}>Late</Button>;
+
+/** A panel kept mounted while closed, opened by a click. */
+const Kept = ({ children }: { children: React.ReactNode }) => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <TestWrapper>
+      <Button onClick={() => setOpen(true)}>Open panel</Button>
+      <StackedModal
+        keepMounted
+        hideHeader
+        open={open}
+        onClose={() => setOpen(false)}
+        aria-label="Kept"
+        backLabel="Back"
+        modalId="kept-late-modal"
+        dataTestId="kept-late-modal"
+      >
+        <StackedModalContent>{children}</StackedModalContent>
+      </StackedModal>
+    </TestWrapper>
+  );
+};
+
+/** Opens the kept panel and says where focus is once it is in the dialog, the control still hidden. */
+const opensWithItsControlHidden = async () => {
+  await userEvent.click(opener());
+  const dialog = await openedPanel();
+  const late = within(dialog).getByText('Late');
+  await expect(getComputedStyle(late).visibility).toBe('hidden');
+  await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true), { timeout: 3000 });
+  return dialog;
+};
+
+export const HiddenControlInViewLeavesTheDialogFocused: Story = {
+  render: () => (
+    <Kept>
+      <Late />
+    </Kept>
+  ),
+  play: async () => {
+    const dialog = await opensWithItsControlHidden();
+    await waitFor(() => expect(dialog).toHaveFocus());
+  },
+};
+
+export const HiddenControlOutOfViewGivesItsBoxFocus: Story = {
+  render: () => (
+    <Kept>
+      <Lines of="the text" />
+      <Late />
+    </Kept>
+  ),
+  play: async () => {
+    const dialog = await opensWithItsControlHidden();
+    await waitFor(() => expect(within(dialog).getByTestId('kept-late-modal-content')).toHaveFocus());
+  },
+};
+
+/** The container is outside the dialog: a press landing there, as during the slide, is not the panel's. */
+export const PressOnTheContainerIsNotThePanels: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted();
+        }}
+      >
+        <input aria-label="Name" />
+      </form>
+    </Openable>
+  ),
+  play: async () => {
+    submitted.mockClear();
+    await userEvent.click(opener());
+    const dialog = await openedPanel();
+    const name = within(dialog).getByRole('textbox', { name: 'Name' });
+    await waitFor(() => expect(name).toHaveFocus());
+    await keyDown(must(dialog.parentElement));
+    await held(name);
+    await held(name);
+    await expect(submitted).toHaveBeenCalledTimes(0);
+    await expect(await keyUp(name)).toBe(false);
+    await keyDown(name);
+    await expect(submitted).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** What the panel portals out (a menu, a popover) is not in its dialog, and is still its own. */
+export const PressInWhatThePanelPortalsIsItsOwn: Story = {
+  render: () => (
+    <Openable hideHeader>
+      <Button>Inside</Button>
+      {createPortal(
+        <ButtonBase component="div" onClick={chosen}>
+          Portalled
+        </ButtonBase>,
+        document.body,
+      )}
+    </Openable>
+  ),
+  play: async () => {
+    chosen.mockClear();
+    await userEvent.click(opener());
+    await openedPanel();
+    const portalled = within(document.body).getByText('Portalled');
+    await keyDown(portalled, ' ');
+    await keyUp(portalled, ' ');
+    await expect(chosen).toHaveBeenCalledTimes(1);
+  },
+};
+
+/** Back on top with its opener gone, a long untrapped panel takes the focus itself, not its box. */
+export const UntrappedLongPanelBackOnTopFocusesTheDialog: Story = {
+  render: () => <ReturnsToTop />,
+  play: async () => {
+    const page = within(document.body);
+    const below = await openedPanel();
+    await waitFor(() => expect(below).toHaveFocus(), { timeout: 3000 });
+    await userEvent.click(within(below).getByRole('button', { name: 'open and remove me' }));
+    const child = await page.findByRole('dialog', { name: 'Child' });
+    await afterTheSlide();
+    await waitFor(() => expect(child.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(page.getByRole('dialog', { name: 'Long' })).toHaveFocus(), { timeout: 3000 });
   },
 };
 

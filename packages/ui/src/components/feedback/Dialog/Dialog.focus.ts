@@ -65,15 +65,16 @@ export function focusFirstTabbable(target: HTMLElement, options?: FocusOptions):
   const active = target.ownerDocument.activeElement;
   if (active !== target && target.contains(active)) return;
 
-  const tabbable = Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).find(
-    (element) => element.tabIndex >= 0,
-  );
+  const tabbable = firstTabbable(target);
   if (tabbable) {
     tabbable.focus(options);
     return;
   }
   focusItself(target, options);
 }
+
+const firstTabbable = (target: HTMLElement): HTMLElement | undefined =>
+  Array.from(target.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).find((element) => element.tabIndex >= 0);
 
 /** Puts focus on an element that is no tab stop of its own. */
 function focusItself(target: HTMLElement, options?: FocusOptions): void {
@@ -109,20 +110,26 @@ export function focusDialogOnEntered(node: HTMLElement): void {
 }
 
 /**
- * The same move, leaving the dialog's scroll where it is. A control it would
- * focus out of view cannot be seen being pressed, so the box that hides it takes
- * the focus instead (no tab stop, no ring): the arrows scroll it and Tab goes on
- * to the control. With no focus `trapped`, the dialog itself takes it. A focus
- * the caller already placed inside stays.
+ * The same move, leaving the dialog's scroll where it is, deciding before
+ * anything is focused: a control out of view cannot be seen being pressed, so it
+ * gets no focus (and no blur) and the box that hides it takes it (no tab stop, no
+ * ring): the arrows scroll it and Tab goes on to the control. With no focus
+ * `trapped`, or a control that cannot take focus yet (still `visibility: hidden`
+ * when the slide ends), the dialog itself does. Focus the caller already placed
+ * inside stays.
  */
 export function focusDialogInPlace(node: HTMLElement, trapped: boolean): void {
   const dialog = dialogOf(node);
-  const before = dialog.ownerDocument.activeElement;
-  focusFirstTabbable(dialog, { preventScroll: true });
-  const after = dialog.ownerDocument.activeElement as HTMLElement;
-  const box = after === before ? null : hidingBox(after, dialog);
-  if (!box) return;
-  const target = trapped ? box : dialog;
-  target.style.outline = 'none';
-  focusItself(target);
+  const active = dialog.ownerDocument.activeElement;
+  if (active !== dialog && dialog.contains(active)) return;
+
+  const control = firstTabbable(dialog);
+  const box = control ? hidingBox(control, dialog) : null;
+  if (control && !box) {
+    control.focus({ preventScroll: true });
+    if (dialog.ownerDocument.activeElement === control) return;
+  }
+  const target = box && trapped ? box : dialog;
+  if (control) target.style.outline = 'none';
+  focusItself(target, { preventScroll: true });
 }
