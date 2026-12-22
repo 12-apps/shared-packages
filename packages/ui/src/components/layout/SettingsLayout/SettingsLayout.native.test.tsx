@@ -126,6 +126,8 @@ const look = (id: string, pressed = false): ReactNative.ViewStyle => {
   if (props === undefined) throw new Error(`no pressable ${id}`);
   return ReactNative.StyleSheet.flatten((props.style as StyleOf)({ pressed }));
 };
+/** How many lines a text may take before it is cut. */
+const lines = (element: HTMLElement): string => element.style.getPropertyValue('-webkit-line-clamp');
 const scroll = (id: string) => scrolls.filter(({ testID }) => testID === `s-${id}`).at(-1);
 const field = (): HTMLInputElement => within(at('search')).getByRole('textbox');
 const drilldown = { navVariant: 'drilldown', indexHref: '/config', backLabel: 'Voltar' } as const;
@@ -281,6 +283,11 @@ describe('the frame', () => {
     expect(getComputedStyle(screen.getByTestId('s')).height).not.toBe('100%');
   });
 
+  it('keeps a narrow pane on in a browser, where one that is off takes the touches of the page', () => {
+    draw(NARROW, { fillHeight: true });
+    for (const id of ['rail', 'panel']) expect(scroll(id)?.scrollEnabled).toBe(true);
+  });
+
   it('is no scroll view without fillHeight', () => {
     draw(WIDE);
     expect(scroll('rail')).toBeUndefined();
@@ -301,6 +308,8 @@ describe('the switcher', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(at('rail-body')).toBeVisible();
     expect(getComputedStyle(toggle.lastElementChild!).transform).toBe('rotate(180deg)');
+    expect(toggle.lastElementChild).toHaveAttribute('aria-hidden', 'true');
+    expect(lines(within(toggle).getByText('Perfil e marca'))).toBe('2');
     fireEvent.click(toggle);
     expect(missing('rail-body')).toBe(true);
     expect(getComputedStyle(toggle.lastElementChild!).transform).toBe('rotate(0deg)');
@@ -367,6 +376,13 @@ describe('the search', () => {
     expect(missing('group-money')).toBe(true);
   });
 
+  it('is a small field as wide as the rail, with its glass', () => {
+    draw(WIDE);
+    expect(at('search').querySelector('svg')).toBeVisible();
+    expectDrawn(at('search').firstElementChild!, { width: '100%' });
+    expect(getComputedStyle(field()).paddingTop).toBe('7.5px');
+  });
+
   it('offers the way out of a term that matches nothing', () => {
     const onClear = vi.fn();
     draw(WIDE, {
@@ -379,6 +395,7 @@ describe('the search', () => {
     expectDrawn(at('empty'), { paddingLeft: '8px', paddingTop: '16px' });
     const exit = screen.getByRole('button', { name: 'Limpar a busca' });
     expect(exit).toBe(at('empty-action'));
+    expectDrawn(exit, { minHeight: '44px' });
     fireEvent.click(exit);
     expect(onClear).toHaveBeenCalledTimes(1);
     expect(field()).toHaveValue('');
@@ -529,6 +546,14 @@ describe('a row', () => {
     expect(look('item-contact').outlineWidth).toBeUndefined();
   });
 
+  it('gives its label two lines, and what the marker leaves of the row', () => {
+    draw(WIDE);
+    const label = screen.getByText('Contato');
+    expect(lines(label)).toBe('2');
+    // The margin is what makes a row 44 high; shrinking is what keeps the word and the marker in it.
+    expectDrawn(label, { flexGrow: '1', flexShrink: '1', minWidth: '0px', marginTop: '4px', marginBottom: '4px' });
+  });
+
   it('is denser and darker on a card', () => {
     draw(WIDE, { railVariant: 'card' });
     const { palette } = createUiTheme({ mode: 'light' });
@@ -573,6 +598,8 @@ describe('the way back', () => {
     expectDrawn(title, { fontSize: '16px', fontWeight: '600', color: css(palette.text.primary) });
     expect(parseFloat(title.style.lineHeight)).toBeCloseTo(20.8);
     const words = screen.getByText('Nome e logo.');
+    expect([lines(title), lines(words)]).toEqual(['2', '2']);
+    expectDrawn(title.parentElement!, { flexShrink: '1', minWidth: '0px' });
     expectDrawn(words, { fontSize: '13px', color: css(palette.text.secondary) });
     expect(styleOf('section-header').backgroundColor).toBe(css(palette.background.paper));
     expect(styleOf('section-header').borderBottomColor).toBe(css(palette.divider));

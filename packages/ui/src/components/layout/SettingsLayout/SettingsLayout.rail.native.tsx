@@ -125,7 +125,6 @@ function RailSearch({
         placeholder={searchPlaceholder}
         aria-label={searchPlaceholder}
         size="sm"
-        fullWidth
         startAdornment={<Icon name="Search" size={iconSize('sm')} color={theme.palette.text.secondary} />}
       />
     </View>
