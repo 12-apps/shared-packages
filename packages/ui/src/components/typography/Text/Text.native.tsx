@@ -24,6 +24,7 @@ import {
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { RowReadable } from '../../layout/Box/row-fill.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -232,3 +233,4 @@ export const Text = React.forwardRef<RNText, TextProps>(
 );
 
 Text.displayName = 'Text';
+(Text as RowReadable).rowReadable = true;

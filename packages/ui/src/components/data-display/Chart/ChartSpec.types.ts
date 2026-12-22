@@ -1,4 +1,4 @@
-import type { ColorValue } from '../../../tokens/scales';
+import type { ColorValue } from '../../../tokens/vocabulary';
 /**
  * JSON-serializable chart specification — the declarative surface of the raw
  * chart library. A `ChartSpec` plus plain data rows fully describes a rendered

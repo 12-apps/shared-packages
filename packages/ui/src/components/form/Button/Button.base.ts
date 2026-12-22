@@ -15,6 +15,16 @@ export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'text' | 'glass' | '
 export type ButtonWeight = 'medium' | 'bold';
 
 /**
+ * The button as a progress bar (`Button`'s `progress`): `fraction` 0–1 fills it
+ * left to right, `null` shows a spinner; `label` replaces the children and says
+ * what the button is waiting for ("Sending photo · ~5 s").
+ */
+export interface ButtonProgress {
+  fraction: number | null;
+  label: string;
+}
+
+/**
  * The contract both renderers honour. Handlers are NOT here: their names are
  * the same on both sides (`onClick`, `onFocus`, `onBlur`) but their event types
  * are the renderer's own, so each side declares them beside its own extras.
@@ -71,6 +81,20 @@ export interface ButtonBaseProps {
   active?: boolean;
 
   disabled?: boolean;
+
+  /**
+   * Fills the room across its container. Web: MUI's `fullWidth` (`width:
+   * 100%`). Native: stretched in a column. In a row it fills only as a direct
+   * child of a `Box` or `Stack` laid out as a row, where it grows from its
+   * label's width into the room nothing else holds, and two such buttons share
+   * that room. An `inline` button keeps its label's width in a row: it is not
+   * filled. So does a button where a sibling asks for the room
+   * (`flex` or `grow`) or is one the row cannot read (any component but `Box`,
+   * `Stack`, `Text`, `Button` and React Native's `View`, `Text`, `Image`,
+   * `Pressable` and `TextInput`, or a generator, `Set` or context), where it has
+   * a `width` of its own, and in a row drawn by anything else (a bare `View`).
+   */
+  fullWidth?: boolean;
 
   /**
    * A press leaves the keyboard focus where it was. On the web the button
