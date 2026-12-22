@@ -152,6 +152,25 @@ describe('Popover (native)', () => {
       await landsAt(30, 120);
     });
 
+    it('is measured again when the window changes', async () => {
+      const anchorEl = anchorAt(60, 200);
+      const resize = (size: typeof WINDOW): void => {
+        setSize(document.documentElement, { clientWidth: size.width, clientHeight: size.height });
+        act(() => {
+          window.dispatchEvent(new Event('resize'));
+        });
+      };
+      render(<Popover open anchorEl={anchorEl} anchorOrigin={UNDER}><Text>Conteúdo</Text></Popover>);
+      await landsAt(60, 220);
+      anchorEl.measureInWindow.mockImplementation((done) => done(90, 100, 40, 20));
+      try {
+        resize({ width: WINDOW.height, height: WINDOW.width });
+        await landsAt(90, 120);
+      } finally {
+        resize(WINDOW);
+      }
+    });
+
     it('opens in the corner with no anchor, and is out of sight until its anchor answers', async () => {
       const { rerender } = render(<Popover open anchorEl={null}><Text>Conteúdo</Text></Popover>);
       await landsAt(16, 16);
@@ -215,6 +234,19 @@ describe('Popover (native)', () => {
       expect(draw({ paperStyle: { overflow: 'visible' } }).overflowX).toBe('visible');
     });
 
+    it('scrolls content taller than the window, and only where the paper clips', () => {
+      const scrolls = (id: string): boolean =>
+        [...paper(id).querySelectorAll('*')].some((node) => getComputedStyle(node).overflowY === 'auto');
+      render(
+        <>
+          <Popover open anchorEl={anchorAt(60, 200)} dataTestId="clipped"><Text>Conteúdo</Text></Popover>
+          <Popover open anchorEl={anchorAt(60, 200)} dataTestId="spilling" variant="bare"><Text>Conteúdo</Text></Popover>
+        </>,
+      );
+      expect(scrolls('clipped')).toBe(true);
+      expect(scrolls('spilling')).toBe(false);
+    });
+
     it('is lifted off the page at night', () => {
       render(
         <UiProvider theme={{ mode: 'dark' }}>
@@ -255,6 +287,16 @@ describe('Popover (native), nonModal', () => {
     expect(root).toHaveAttribute('aria-hidden', 'true');
     expect(getComputedStyle(root).pointerEvents).toBe('none');
     await waitFor(() => expect(getComputedStyle(root).opacity).toBe('1'));
+  });
+
+  it('measures its place from the corner of the window, wherever it is written', async () => {
+    const box = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(30, 70, 0, 0));
+    render(<Popover nonModal open anchorEl={anchor} anchorOrigin={UNDER}><Text>Aviso</Text></Popover>);
+    const layer = paper().parentElement!;
+    await waitFor(() => expect(layer.style.left).toBe('-30px'));
+    expect(layer.style.top).toBe('-70px');
+    await landsAt(60, 220);
+    box.mockRestore();
   });
 
   it('does not take the focus', async () => {

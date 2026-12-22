@@ -4,7 +4,7 @@
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Popover, type PopoverProps } from '../index';
 import { noticeOffset } from '../Popover.notice';
@@ -144,5 +144,44 @@ describe('Popover nonModal', () => {
       skidding,
       distance + 8,
     ]);
+  });
+
+  describe('a 200 by 50 paper in a window 320 wide', () => {
+    // jsdom lays nothing out: the sizes the placement reads are given here.
+    const given = [
+      { target: document.documentElement, sizes: { clientWidth: 320, clientHeight: 568 } },
+      { target: HTMLElement.prototype, sizes: { offsetWidth: 200, offsetHeight: 50 } },
+    ];
+    beforeEach(() => {
+      for (const { target, sizes } of given) {
+        for (const [key, value] of Object.entries(sizes)) {
+          Object.defineProperty(target, key, { configurable: true, get: () => value });
+        }
+      }
+    });
+    afterEach(() => {
+      for (const { target, sizes } of given) for (const key of Object.keys(sizes)) Reflect.deleteProperty(target, key);
+    });
+
+    it.each([
+      ['lands by its origins and its gap', 60, 200, 60, 228],
+      ['keeps the gap to the right edge', 270, 200, 104, 228],
+      ['keeps the gap to the bottom edge and does not flip', 60, 530, 60, 502],
+    ])('%s', async (_name, x, y, left, top) => {
+      const anchorEl = { nodeType: 1 as const, getBoundingClientRect: () => new DOMRect(x, y, 40, 20) };
+      render(
+        <Popover
+          nonModal
+          open
+          anchorEl={anchorEl as PopoverProps['anchorEl']}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          paperStyle={{ marginTop: 8 }}
+        >
+          Aviso
+        </Popover>,
+      );
+      const root = screen.getByTestId('popover-content');
+      await waitFor(() => expect(root.style.transform).toBe(`translate(${left}px, ${top}px)`));
+    });
   });
 });
