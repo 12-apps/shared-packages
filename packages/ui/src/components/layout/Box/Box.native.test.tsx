@@ -373,6 +373,57 @@ describe('Box (native), scroll', () => {
     expect(scroller.firstElementChild).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
   });
 
+  const contentSides = (element: React.ReactElement): string => {
+    const { style } = draw(element).scroller.firstElementChild as HTMLElement;
+    return [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].join(' ');
+  };
+
+  // In Yoga a longhand beats a shorthand, so the `p` props' longhands give way to the style (FUT-8210). Sides: top right bottom left.
+  it.each([
+    ['padding', { padding: 24 }, '24px 24px 24px 24px'],
+    ['paddingHorizontal', { paddingHorizontal: 24 }, '8px 24px 8px 24px'],
+    ['paddingInline', { paddingInline: 24 }, '8px 24px 8px 24px'],
+    ['paddingVertical', { paddingVertical: 24 }, '24px 8px 24px 8px'],
+    ['paddingBlock', { paddingBlock: 24 }, '24px 8px 24px 8px'],
+    ['paddingBlockEnd', { paddingBlockEnd: 2 }, '8px 8px 2px 8px'],
+    ['a longhand over the style\'s own shorthand', { padding: 24, paddingTop: 2, paddingLeft: 3 }, '2px 24px 24px 3px'],
+    ['a logical block side over the style\'s own shorthand', { paddingVertical: 24, paddingBlockStart: 2 }, '2px 8px 24px 8px'],
+    ['a zero', { paddingHorizontal: 0 }, '8px 0px 8px 0px'],
+    ['an unset key', { paddingTop: undefined }, '8px 8px 8px 8px'],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style'], string]>)('lets a style\'s %s win over p around the content', (_name, style, sides) => {
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(sides);
+  });
+
+  it.each([
+    ['px', <Box key="x" scroll px={1} style={{ paddingHorizontal: 24 }} dataTestId="s" />, ' 24px  24px'],
+    ['py', <Box key="y" scroll py={1} style={{ padding: 24 }} dataTestId="s" />, '24px 24px 24px 24px'],
+    ['pl and pr', <Box key="lr" scroll pl={1} pr={2} style={{ paddingInline: 24 }} dataTestId="s" />, ' 24px  24px'],
+  ])('lets a style\'s shorthand win over %s', (_name, element, sides) => {
+    expect(contentSides(element)).toBe(sides);
+  });
+
+  // react-native-web places a logical side by the direction of the tree.
+  it.each([
+    ['paddingStart', { paddingStart: 2 }, '8px 8px 8px 2px', '8px 2px 8px 8px'],
+    ['paddingEnd', { paddingEnd: 2 }, '8px 2px 8px 8px', '8px 8px 8px 2px'],
+    ['paddingInlineStart', { paddingInlineStart: 2 }, '8px 8px 8px 2px', '8px 2px 8px 8px'],
+    ['paddingInlineEnd', { paddingInlineEnd: 2 }, '8px 2px 8px 8px', '8px 8px 8px 2px'],
+    ['paddingStart over its paddingHorizontal', { paddingHorizontal: 24, paddingStart: 2 }, '8px 24px 8px 2px', '8px 2px 8px 24px'],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style'], string, string]>)('puts a style\'s %s on its own side, left to right and right to left', (_name, style, ltr, rtl) => {
+    expect(contentSides(<Box scroll p={1} style={style} dataTestId="s" />)).toBe(ltr);
+    cleanup();
+    const inRtl = <View {...{ dir: 'rtl' }}><Box scroll p={1} style={style} dataTestId="s" /></View>;
+    expect(contentSides(inRtl)).toBe(rtl);
+  });
+
+  it('keeps a style\'s physical side beside its logical one', () => {
+    expect(contentSides(<Box scroll p={1} style={{ paddingLeft: 3, paddingEnd: 5 }} dataTestId="s" />)).toBe('8px 5px 8px 3px');
+  });
+
+  it('keeps unequal left and right props apart beside a logical key', () => {
+    expect(contentSides(<Box scroll pl={1} pr={2} style={{ paddingStart: 4 }} dataTestId="s" />)).toBe(' 16px  4px');
+  });
+
   // Inside the box, a percentage would be a share of the box instead of its parent.
   it.each([
     ['padding 10%', { padding: '10%' }, { paddingTop: '10%', paddingLeft: '10%' }],

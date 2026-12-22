@@ -255,7 +255,55 @@ function splitStylePadding(style: BoxProps['style']): { around: ViewStyle; paddi
   const padding = entries.filter(isPadding);
   if (padding.some(([, value]) => typeof value === 'string')) return { around: flat, padding: {}, atBorder: false };
   const around = entries.filter((entry) => !isPadding(entry));
-  return { around: Object.fromEntries(around), padding: Object.fromEntries(padding), atBorder: true };
+  // An unset key must not reach the content, where it would erase a `p` prop's padding.
+  const set = padding.filter(([, value]) => value !== undefined && value !== null);
+  return { around: Object.fromEntries(around), padding: Object.fromEntries(set), atBorder: true };
+}
+
+const ACROSS = ['paddingLeft', 'paddingRight'] as const;
+const DOWN = ['paddingTop', 'paddingBottom'] as const;
+
+/** The physical sides a padding key of a `style` sets, whichever way the text runs. */
+const PADDING_SIDES: Record<string, ReadonlyArray<(typeof ACROSS)[number] | (typeof DOWN)[number]>> = {
+  padding: [...ACROSS, ...DOWN],
+  paddingHorizontal: ACROSS,
+  paddingInline: ACROSS,
+  paddingVertical: DOWN,
+  paddingBlock: DOWN,
+  paddingTop: ['paddingTop'],
+  paddingBlockStart: ['paddingTop'],
+  paddingBottom: ['paddingBottom'],
+  paddingBlockEnd: ['paddingBottom'],
+  paddingLeft: ['paddingLeft'],
+  paddingRight: ['paddingRight'],
+};
+
+/** The keys of a side whose place depends on the direction. */
+const LOGICAL_PADDING = ['paddingStart', 'paddingEnd', 'paddingInlineStart', 'paddingInlineEnd'];
+
+/**
+ * The `p` props' padding, less what a `style`'s padding sets, so the `style`
+ * wins as on the web. On the content container both are one node, where Yoga
+ * lets a longhand beat the `style`'s shorthand, so the longhand goes. The
+ * `style`'s own keys are never rewritten: Yoga keeps their order.
+ *
+ * A logical key names no fixed side, so the props' left and right are renamed
+ * to start and end, as React Native's own right-to-left swap reads them, and
+ * the `style`'s key then sets the same edge in either direction.
+ */
+function yieldToStylePadding<L extends NativeBoxLayout>(layout: L, padding: ViewStyle): L {
+  const keys = Object.keys(padding);
+  const result: Record<string, unknown> = { ...layout };
+  for (const side of keys.flatMap((key) => PADDING_SIDES[key] ?? [])) delete result[side];
+  if (keys.some((key) => LOGICAL_PADDING.includes(key))) {
+    const { paddingLeft, paddingRight, ...rest } = result;
+    return {
+      ...rest,
+      ...(paddingLeft === undefined ? {} : { paddingStart: paddingLeft }),
+      ...(paddingRight === undefined ? {} : { paddingEnd: paddingRight }),
+    } as unknown as L;
+  }
+  return result as L;
 }
 
 /**
@@ -286,7 +334,9 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const grid = resolveBoxGrid(layout);
   const base = nativeBoxLayout(resolveBoxLayout(layout, theme));
   // The content box, as the web's grid and container queries measure it (round 1 B1, B3).
-  const width = contentWidth(measured.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
+  // A scroller's content holds the `style`'s padding and the props' together.
+  const inset = layout.scroll ? yieldToStylePadding(base, splitStylePadding(style).padding) : base;
+  const width = contentWidth(measured.width, StyleSheet.flatten([inset, style]) as HorizontalInsets);
   const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const measures = grid !== null || layout.container !== undefined;
@@ -334,7 +384,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   const { around, padding, atBorder } = splitStylePadding(style);
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
-      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, content, padding]}
+      <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, yieldToStylePadding(content, padding), padding]}
         testID={testID ? `${testID}-viewport` : undefined} {...keptEnd}>
         {inner}
       </ScrollView>

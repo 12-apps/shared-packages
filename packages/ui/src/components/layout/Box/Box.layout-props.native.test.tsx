@@ -143,6 +143,22 @@ describe('Box (native): grid and container', () => {
     await waitFor(() => expect(cellOf('item').style.maxWidth).toMatch(/^100\.\d+%$/u));
   });
 
+  // The style's padding wins over `p` on a scroller (FUT-8210), so its cells are sized with it too.
+  it.each(['paddingHorizontal', 'paddingInline', 'paddingInlineStart'])('sizes a scrolling grid\'s cells inside a style\'s %s, not p', async (key) => {
+    const cells = ['a', 'b'].map((id) => <Box key={id} dataTestId={id} />);
+    const asProps = key === 'paddingInlineStart' ? { pl: 3, pr: 1 } : { px: 3 };
+    render(
+      <>
+        <Box columns={2} gap={2} scroll p={1} style={{ [key]: 24 }} dataTestId="scrolling">{cells}</Box>
+        <Box columns={2} gap={2} {...asProps} dataTestId="still">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>
+      </>,
+    );
+    layOut(screen.getByTestId('scrolling'), 200);
+    layOut(screen.getByTestId('still'), 200);
+    await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
+    await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
+  });
+
   // Round 1 B1: the cells are sized from the CONTENT width, so padding cannot push the last column onto a new line.
   it('keeps every column of a padded grid on one line', async () => {
     render(

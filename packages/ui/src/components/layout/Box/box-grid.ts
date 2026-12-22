@@ -96,6 +96,9 @@ export interface HorizontalInsets {
   paddingRight?: unknown;
   paddingStart?: unknown;
   paddingEnd?: unknown;
+  paddingInline?: unknown;
+  paddingInlineStart?: unknown;
+  paddingInlineEnd?: unknown;
   borderWidth?: unknown;
   borderLeftWidth?: unknown;
   borderRightWidth?: unknown;
@@ -117,9 +120,9 @@ const firstNumber = (...values: unknown[]): number => {
  */
 export function contentWidth(width: number | null, style: HorizontalInsets): number | null {
   if (width === null) return null;
-  const left = firstNumber(style.paddingLeft, style.paddingStart, style.paddingHorizontal, style.padding)
+  const left = firstNumber(style.paddingLeft, style.paddingInlineStart, style.paddingStart, style.paddingInline, style.paddingHorizontal, style.padding)
     + firstNumber(style.borderLeftWidth, style.borderStartWidth, style.borderWidth);
-  const right = firstNumber(style.paddingRight, style.paddingEnd, style.paddingHorizontal, style.padding)
+  const right = firstNumber(style.paddingRight, style.paddingInlineEnd, style.paddingEnd, style.paddingInline, style.paddingHorizontal, style.padding)
     + firstNumber(style.borderRightWidth, style.borderEndWidth, style.borderWidth);
   return Math.max(0, width - left - right);
 }
