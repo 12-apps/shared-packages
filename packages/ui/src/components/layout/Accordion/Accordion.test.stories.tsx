@@ -240,7 +240,7 @@ export const KeyboardNavigation: Story = {
 
       await waitFor(() => {
         const firstButton = canvas.getByTestId('first-button');
-        expect(firstButton).toBeInTheDocument();
+        expect(firstButton).toBeVisible();
       });
     });
 
@@ -261,7 +261,7 @@ export const KeyboardNavigation: Story = {
 
       await waitFor(() => {
         const secondButton = canvas.getByTestId('second-button');
-        expect(secondButton).toBeInTheDocument();
+        expect(secondButton).toBeVisible();
       });
     });
   },
@@ -376,12 +376,19 @@ export const FocusManagement: Story = {
       const summary = canvas.getByTestId('focus-summary');
       await userEvent.click(summary);
 
-      // Wait for accordion expansion animation to complete
+      // Cancel has a transition of its own, so it can stay hidden after the
+      // panel's content shows, and Tab skips a hidden button: wait for all five.
       await waitFor(
-        async () => {
-          const firstButton = canvas.getByTestId('first-focus-element');
-          expect(firstButton).toBeInTheDocument();
-          expect(firstButton).toBeVisible();
+        () => {
+          for (const id of [
+            'first-focus-element',
+            'second-focus-element',
+            'last-focus-element',
+            'action-cancel',
+            'action-save',
+          ]) {
+            expect(canvas.getByTestId(id)).toBeVisible();
+          }
         },
         { timeout: 1000 },
       );
@@ -414,33 +421,12 @@ export const FocusManagement: Story = {
         { timeout: 500 },
       );
 
-      // Tab to action buttons - actual tab order may vary by browser
+      // Then the action buttons, in their order: Cancel, then Save
       await userEvent.tab();
-      await waitFor(
-        () => {
-          // Accept either Cancel or Save button being focused first
-          const cancelAction = canvas.getByTestId('action-cancel');
-          const saveAction = canvas.getByTestId('action-save');
-          const cancelHasFocus = cancelAction === document.activeElement;
-          const saveHasFocus = saveAction === document.activeElement;
-          expect(cancelHasFocus || saveHasFocus).toBe(true);
-        },
-        { timeout: 500 },
-      );
+      await waitFor(() => expect(canvas.getByTestId('action-cancel')).toHaveFocus(), { timeout: 500 });
 
-      // Tab to the next action button
       await userEvent.tab();
-      await waitFor(
-        () => {
-          // After second tab, one of the action buttons should still have focus
-          const cancelAction = canvas.getByTestId('action-cancel');
-          const saveAction = canvas.getByTestId('action-save');
-          const cancelHasFocus = cancelAction === document.activeElement;
-          const saveHasFocus = saveAction === document.activeElement;
-          expect(cancelHasFocus || saveHasFocus).toBe(true);
-        },
-        { timeout: 500 },
-      );
+      await waitFor(() => expect(canvas.getByTestId('action-save')).toHaveFocus(), { timeout: 500 });
     });
 
     await step('Focus restoration after collapse', async () => {
