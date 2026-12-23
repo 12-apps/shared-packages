@@ -55,9 +55,13 @@
     "kind": "exempt",
     "why": "velocityThreshold is a drag speed in px per ms compared with the pointer's measured speed, and currentHeight is the viewport-measured snap height"
   },
-  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.geometry.ts — raw-number-length ×14": {
+  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.geometry.ts — raw-number-length ×2": {
     "kind": "exempt",
-    "why": "tooltip placement arithmetic over getBoundingClientRect and window.innerWidth/innerHeight; the design clearance already arrives through remPx from the hook"
+    "why": "the window's own size (window.innerWidth/innerHeight) handed to the shared placement as the viewport: a runtime measurement, not a design size"
+  },
+  "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.placement.ts — raw-number-length ×14": {
+    "kind": "exempt",
+    "why": "tooltip placement arithmetic moved from TutorialOverlay.geometry.ts (FUT-7860) to be shared with native: measured target and card rects (getBoundingClientRect on web, measureInWindow on native) against the window; the design clearance arrives in px through remPx on web and the metrics' dp on native"
   },
   "packages/ui/src/components/feedback/TutorialOverlay/TutorialOverlay.tsx — raw-number-length ×6": {
     "kind": "exempt",
