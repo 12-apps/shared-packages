@@ -26,9 +26,9 @@ function week() {
 
 /** Each hand carries a drag, and returns how it lets go. */
 const HANDS = [
-  ['finger', ([name, from, to]: Drag) => {
+  ['finger', ([name, from, [rowId, day]]: Drag) => {
     const letGo = holdAt(name === 'create' ? targetIn('ana', 2) : at(from), name === 'create' ? 2 : 1);
-    hand.move(0, ...middleOf(...to));
+    hand.move(0, ...middleOf(rowId, day));
     return letGo;
   }],
   ['mouse', ([name, from, [rowId, day]]: Drag) => {
