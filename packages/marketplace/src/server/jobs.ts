@@ -11,6 +11,7 @@ import { AvailabilityRetryError } from "../core/pause-job";
 import { DisputeAnswerRetryError, type DisputeAnswerJobPayload } from "../core/dispute-job";
 import type { AvailabilityJobPayload } from "../core/pause-store";
 import { afterLink } from "./jobs-after-link";
+import { categories } from "./jobs-categories";
 import { openingHours } from "./jobs-opening-hours";
 import { SWEPT_JOBS } from "../core/retry-wait";
 
@@ -53,7 +54,7 @@ import { SWEPT_JOBS } from "../core/retry-wait";
  *   marketplace with the week the host has at send time (FUT-7394). Three
  *   attempts with backoff; the last one stamps FAILED `UNANSWERED`, and the
  *   host offers to send again (no sweep: a newer save asks again).
- * - `after-link`, on demand: `./jobs-after-link.ts` (FUT-7710).
+ * - `categories` and `after-link`, on demand: `./jobs-categories.ts` (FUT-7684), `./jobs-after-link.ts` (FUT-7710).
  * - `availability-sweep`, every five minutes: resumes a pause past its
  *   `until` (the host stopped renewing it), re-queues an ask still owed, and
  *   gives up on one older than a day.
@@ -91,6 +92,7 @@ export interface MarketplaceJobDeps {
     | "sweepLinks"
     | "runDisputeAnswer"
     | "runOpeningHours"
+    | "runCategorySync"
     | "runAfterLink"
   >;
 }
@@ -392,6 +394,7 @@ export const MARKETPLACE_JOBS = {
     "events-poll": eventsPoll,
     "dispute-answer": disputeAnswer,
     "opening-hours": openingHours,
+    categories,
     "after-link": afterLink,
   },
 } as const satisfies JobsContribution<MarketplaceJobDeps>;
