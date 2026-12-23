@@ -4,7 +4,7 @@ import type * as React from 'react';
 import type * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { holdAndMove, host, liftAll, liftFrom, SHIFT, standRows, targetIn } from './__tests__/native-drag.native';
+import { holdAndMove, host, liftAll, liftFrom, SHIFT, standRows, targetIn } from './__tests__/native-drag.fixture';
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
 import type { ScheduleGridCell } from './ScheduleGrid.types.native';
 

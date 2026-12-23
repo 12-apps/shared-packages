@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { holdAndMove, givePointers, host, liftAll, liftFrom, pressAndMove, standRows, targetIn, type Place } from './__tests__/native-drag.native';
+import { holdAndMove, givePointers, host, liftAll, liftFrom, pressAndMove, standRows, targetIn, type Place } from './__tests__/native-drag.fixture';
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 

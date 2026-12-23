@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import type * as ReactNative from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { givePointers, host, pressAndMove, SHIFT, standRows, targetIn } from './__tests__/native-drag.native';
+import { givePointers, host, pressAndMove, SHIFT, standRows, targetIn } from './__tests__/native-drag.fixture';
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
 
 const spoken = vi.hoisted(() => ({ words: vi.fn(), focus: vi.fn() }));
