@@ -74,4 +74,8 @@ describe("Given a glyph in the icon's slot", () => {
   it('then an icon the caller sized keeps its size', () => {
     expect(glyphSize(<Warning fontSize="large" />)).toBe('2.1875rem');
   });
+
+  it("then an icon the caller did not size keeps the icon set's own", () => {
+    expect(glyphSize(<Warning />)).toBe('1.5rem');
+  });
 });

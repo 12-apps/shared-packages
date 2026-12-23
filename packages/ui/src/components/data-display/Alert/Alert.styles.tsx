@@ -207,10 +207,8 @@ export const alertLayoutStyles = (
     // native renderer keeps its own.
 
     // The glyph alone sets the slot's height. An inline span would add a line
-    // box of 1.5 and drop the glyph below its first line, and MUI draws an
-    // icon of no stated size at 24px. One a caller sized keeps its size.
+    // box of 1.5 and drop the glyph below its first line.
     '& > span': { display: 'flex' },
-    '& > span > .MuiSvgIcon-fontSizeMedium': { fontSize: rem(theme, ICON_SLOT.size) },
   },
 
   // The close button, kept off the text it sits beside.

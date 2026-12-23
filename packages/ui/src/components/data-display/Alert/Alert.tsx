@@ -1,6 +1,5 @@
 import Close from '@mui/icons-material/Close';
 import MuiAlert from '@mui/material/Alert/index.js';
-import Box from '@mui/material/Box/index.js';
 import Collapse from '@mui/material/Collapse/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
@@ -12,7 +11,8 @@ import { absoluteInk, modeInk } from '../../../tokens/ink';
 import { AlertContent } from './Alert.content';
 import { pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
-import { resolveIconPlacement, type AlertIconPlacement } from './Alert.placement';
+import { placeIcon } from './Alert.icon';
+import { resolveIconPlacement } from './Alert.placement';
 import type { AlertPalette } from './Alert.metrics';
 import {
   ACTIVE,
@@ -270,31 +270,6 @@ function dismissButton(
   return <AlertCloseButton dataTestId={dataTestId} label={props.closeLabel} onClose={onClose} />;
 }
 
-/**
- * Where the icon goes: MUI's own slot (`slot`), or the title's row
- * (`titleIcon`) — never both. On the title's row only when there IS a title
- * and an icon to put on it (`Alert.placement.ts`).
- */
-function placeIcon({
-  icon,
-  dataTestId,
-  hasTitle,
-  placement,
-}: {
-  icon: React.ReactNode;
-  dataTestId: string | undefined;
-  hasTitle: boolean;
-  placement: AlertIconPlacement;
-}): { slot: React.ReactNode; titleIcon?: React.ReactNode } {
-  if (icon === null) return { slot: false };
-  const glyph = (
-    <Box component="span" data-testid={testIdFor(dataTestId, 'icon')}>
-      {icon}
-    </Box>
-  );
-  return placement === 'title' && hasTitle ? { slot: false, titleIcon: glyph } : { slot: glyph };
-}
-
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, ref) => {
   const {
     variant,
@@ -341,6 +316,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
 
   const { slot, titleIcon } = placeIcon({
     icon: showIcon ? (icon ?? getVariantIcon(variant)) : null,
+    own: icon === undefined || icon === null,
     dataTestId,
     hasTitle: Boolean(title),
     placement: resolveIconPlacement(theme, iconPlacement),
