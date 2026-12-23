@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -290,31 +290,64 @@ describe('store Equipe in a network', () => {
     expect(gridSearches()).toHaveLength(1);
   });
 
-  it('holds the chain layout from the start, "Da rede" loading, so nothing moves', async () => {
+  /** Lets the team data land while the chain read is still out. */
+  async function settle(api: RbacApiClient): Promise<void> {
+    await waitFor(() => expect(api.teamContext).toHaveBeenCalled());
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  }
+
+  function deferredPort() {
+    let answer!: (value: StoreChainSnapshot | null) => void;
     const port = fakePort();
-    port.load.mockReturnValue(new Promise(() => {}));
-    mountTeam(port);
-    await screen.findByTestId('team-actions-chef-1');
-    expect(screen.getByTestId('store-chain-search')).toBeTruthy();
-    expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
-    expect(screen.getByText(CHAIN.chainSection)).toBeTruthy();
-    expect(screen.getByTestId('store-chain-loading')).toBeTruthy();
-    expect(gridSearches()).toHaveLength(0);
+    port.load.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    return { port, answer: (value: StoreChainSnapshot | null) => act(async () => answer(value)) };
+  }
+
+  it.each([
+    { store: 'no network', value: null },
+    { store: 'a network', value: snapshot() },
+  ])('draws one loading state until the chain read answers, in $store', async ({ value }) => {
+    const { port, answer } = deferredPort();
+    await settle(mountTeam(port));
+    expect(screen.getByTestId('team-loading')).toBeTruthy();
+    expect(screen.queryByTestId('team-grid-container')).toBeNull();
+    expect(screen.queryByTestId('store-chain-search')).toBeNull();
+    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    await answer(value);
+    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    expect(screen.queryByTestId('team-loading')).toBeNull();
+    expect(screen.queryAllByTestId('store-chain-search')).toHaveLength(value ? 1 : 0);
+    expect(screen.queryAllByTestId('store-chain-accesses')).toHaveLength(value ? 1 : 0);
+    expect(gridSearches()).toHaveLength(value ? 0 : 1);
   });
 
-  it('keeps the roster when the chain read fails, and reads again', async () => {
+  it("keeps today's screen when the chain read fails, with a retry and no \"Da rede\"", async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
-    // The one search stays where it was: a failed read moves nothing.
-    expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
-    expect(screen.getByText(CHAIN.chainSection)).toBeTruthy();
-    expect(screen.getByTestId('store-chain-search')).toBeTruthy();
-    expect(gridSearches()).toHaveLength(0);
+    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+    expect(screen.queryByTestId('store-chain-search')).toBeNull();
+    expect(gridSearches()).toHaveLength(1);
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+    expect(screen.queryByTestId('store-chain-failed')).toBeNull();
+  });
+
+  it('keeps the roster up while it reads again after a failure', async () => {
+    const port = fakePort();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    port.load.mockReturnValueOnce(new Promise(() => {}));
+    mountTeam(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    await screen.findByTestId('team-actions-chef-1');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    expect(await screen.findByTestId('store-chain-loading')).toBeTruthy();
+    expect(screen.getByTestId('team-actions-chef-1')).toBeTruthy();
+    expect(screen.queryByTestId('team-loading')).toBeNull();
+    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
   });
 });
 

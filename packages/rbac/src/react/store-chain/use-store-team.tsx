@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import { useState, type JSX, type ReactNode } from 'react';
 
 import type { DataViewsCopy } from '@12-apps/ui/data-display/DataViews';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
@@ -9,13 +9,15 @@ import { Text } from '@12-apps/ui/typography/Text';
 
 import { useNetworkLoad } from '../network-team/use-network-load';
 
-import { ChainPeople, ChainSection } from './chain-people';
+import { ChainPeople } from './chain-people';
 import { storeName, type StoreChainOptions } from './options';
 import type { StoreChainPort } from './types';
 import { useUrlSearch } from './use-url-search';
 
 /** What the store's Equipe adds around its roster; all empty outside a network. */
 interface StoreTeam {
+  /** The chain read is still out: the screen draws neither layout. */
+  pending: boolean;
   /** The one "Buscar pessoa" is up, so the roster draws none of its own. */
   ownsSearch: boolean;
   /** Above the roster: the search and "Da loja". */
@@ -49,7 +51,11 @@ function lines(...sentences: readonly (string | false)[]): JSX.Element {
 export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam {
   const { data, reload } = useNetworkLoad(options?.port ?? NO_CHAIN);
   const [search, setSearch] = useUrlSearch();
+  // Set for good by a failed read, so reading again never takes the roster down.
+  const [hasFailed, setHasFailed] = useState(false);
+  if (data.status === 'failed' && !hasFailed) setHasFailed(true);
   const plain: StoreTeam = {
+    pending: false,
     ownsSearch: false,
     before: null,
     after: null,
@@ -59,9 +65,27 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
   };
   if (!options || (data.status === 'ready' && data.snapshot === null)) return plain;
   const { copy } = options;
-  // The layout of a network store, up from the first paint and kept when the read fails: the
-  // one search never changes place under the reader.
-  const layout: StoreTeam = {
+  // Which layout this store has is only known once the read answers.
+  if (data.status === 'loading' && !hasFailed) return { ...plain, pending: true };
+  if (data.status !== 'ready' || data.snapshot === null) {
+    return {
+      ...plain,
+      after:
+        data.status === 'failed' ? (
+          <ErrorState
+            message={copy.loadFailed}
+            retryLabel={copy.retry}
+            onRetry={() => void reload()}
+            dataTestId="store-chain-failed"
+          />
+        ) : (
+          <LoadingState variant="skeleton" dataTestId="store-chain-loading" />
+        ),
+    };
+  }
+  const { snapshot } = data;
+  const store = storeName(snapshot);
+  return {
     ...plain,
     ownsSearch: true,
     before: (
@@ -86,30 +110,6 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
             grid: { ...words.grid, emptyFilteredTitle: copy.nobodyFound, emptyFilteredHint: '' },
           }
         : words,
-  };
-  if (data.status !== 'ready' || data.snapshot === null) {
-    return {
-      ...layout,
-      after: (
-        <ChainSection copy={copy}>
-          {data.status === 'failed' ? (
-            <ErrorState
-              message={copy.loadFailed}
-              retryLabel={copy.retry}
-              onRetry={() => void reload()}
-              dataTestId="store-chain-failed"
-            />
-          ) : (
-            <LoadingState variant="skeleton" dataTestId="store-chain-loading" />
-          )}
-        </ChainSection>
-      ),
-    };
-  }
-  const { snapshot } = data;
-  const store = storeName(snapshot);
-  return {
-    ...layout,
     after: <ChainPeople copy={copy} snapshot={snapshot} search={search} />,
     inviteNote: lines(copy.onlyHere(store)),
     editNote: (userId) =>
