@@ -44,7 +44,9 @@ export async function underCurrentCategoryNames(
     const { row, wanted } = item;
     const category = own.get(row);
     if (!category) return [row, elsewhere(item, stored)] as const;
-    return [row, isThere(item) || asked.has(row.provider) ? wanted : knownName(category, wanted)] as const;
+    if (!isThere(item) && !asked.has(row.provider)) return [row, knownName(category, wanted)] as const;
+    // With no id kept, the words that were sent: whatever a host with no port lists stays listed.
+    return [row, item.sent.categoryId === undefined ? item.sent.categoryName : wanted] as const;
   }));
   return rows.map((row) => (row.sentItem && names.has(row) ? { ...row, sentItem: { ...row.sentItem, categoryName: names.get(row)! } } : row));
 }
