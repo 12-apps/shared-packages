@@ -7,6 +7,7 @@ import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
 import { CameraSection } from './CameraSections';
+import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { SelectListDocument, SelectListSections } from './SelectListSections';
@@ -32,6 +33,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       return <SelectListSections />;
     case 'form-kinds':
       return <FormKinds open={queryParam('open')} />;
+    case 'email-previews':
+      return <EmailPreviewsSection />;
     default:
       return <Gallery />;
   }
@@ -46,9 +49,11 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * the camera. `?view=select-list` renders the places a `Select`'s open list has
  * to escape, and `?view=select-list-document` one on a page whose document
  * scrolls, with no `Screen` around it. `?view=form-kinds` renders the children
- * of an inline form one by one, `&open=dialog` with that overlay open. The toast
- * container and the Sonner provider are written in the root view, around or
- * beside the `Screen`, as an app writes them.
+ * of an inline form one by one, `&open=dialog` with that overlay open.
+ * `?view=email-previews` renders the mail preview page of
+ * `@12-apps/notifications/email/previews/react`. The toast container and the
+ * Sonner provider are written in the root view, around or beside the `Screen`,
+ * as an app writes them.
  */
 export function App(): React.JSX.Element {
   const system = useColorScheme() === 'dark' ? 'dark' : 'light';
