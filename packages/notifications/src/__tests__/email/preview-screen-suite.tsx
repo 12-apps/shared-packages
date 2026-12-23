@@ -55,12 +55,12 @@ function open(answers: Answers = {}): () => string[] {
   return asked;
 }
 
-/** React Native's `window`: it is there, with no address and no history. */
-function withoutAddressBar(): void {
+/** React Native's `window`: it is there, with no address and no history. Naming one takes away that one alone. */
+function withoutAddressBar(missing: readonly string[] = ['location', 'history']): void {
   const page = window;
   const bare = new Proxy(page, {
     get(target, key) {
-      if (key === 'location' || key === 'history') return undefined;
+      if (missing.includes(String(key))) return undefined;
       const value: unknown = Reflect.get(target, key, target);
       return typeof value === 'function' && !/^[A-Z]/.test(String(key)) ? value.bind(target) : value;
     },
@@ -91,6 +91,8 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       const failure = await screen.findByTestId('email-preview-error');
       expect(failure.textContent).toContain(COPY.loadError);
       expect(failure.textContent).toContain('Forbidden.');
+      // The tone of a failure, not of a note: it interrupts what is being read out.
+      expect(failure.querySelector('[aria-live]')?.getAttribute('aria-live')).toBe('assertive');
       fireEvent.click(screen.getByText(COPY.retry));
       await screen.findByTestId('email-preview-row-order.paid');
       await waitFor(() => expect(screen.queryByTestId('email-preview-error')).toBeNull());
@@ -182,6 +184,9 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       const sent =
         platform === 'web' ? frame.getAttribute('srcdoc') : screen.getByTestId('web-view').getAttribute('data-html');
       expect(sent).toBe(HTML);
+      const named =
+        platform === 'web' ? frame.getAttribute('title') : screen.getByTestId('web-view').getAttribute('aria-label');
+      expect(named).toBe(COPY.frameTitle);
       const width = (): string => getComputedStyle(screen.getByTestId('email-preview-frame')).width;
       expect(width()).toBe('100%');
       await press('email-preview-width-item-mobile');
@@ -241,6 +246,17 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       await press('email-preview-row-auth:verification');
       await waitFor(() => expect(asked()).toContain(`${API}/auth%3Averification?locale=pt-BR`));
       expect(page.location.href).toBe(address);
+    });
+
+    it.each(['location', 'history'])('keeps both choices itself where only the %s is missing', async (missing) => {
+      window.history.replaceState({}, '', '/console?id=order.paid&locale=pt-BR');
+      withoutAddressBar([missing]);
+      const asked = open();
+      // Half an address is none: what it names is not opened, and a pick still works.
+      expect((await screen.findByTestId('email-preview-empty')).textContent).toBe(COPY.pickOne);
+      await press('email-preview-row-auth:verification');
+      await screen.findByTestId('email-preview-frame');
+      expect(asked()).toEqual([`${API}?locale=`, `${API}/auth%3Averification?locale=en-US`]);
     });
   });
 }
