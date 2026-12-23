@@ -865,13 +865,14 @@ const archive = createPlatformArchive({
   `archive-back`, `archive-missing`, `archive-card`, `archive-open`,
   `archive-archived`, `archive-purge`, `archive-restore`.
 
-### The network (opt-in, skeleton, `@12-apps/tenant/network`)
+### The network (opt-in, `@12-apps/tenant/network`)
 
 A host that runs several units as one network adopts this half through the
 wiring consumer, never by hand: `@12-apps/tenant/manifest/server` binds the
 routes to `http`, `@12-apps/tenant/manifest/web` binds the screen to `surface`.
-It is a skeleton today: the routes answer stubs and the screen draws one
-heading. The places' port and rules are below; their routes and screens arrive in later versions.
+The routes read and write your places through the port below, and check every
+act at the place it touches. The screen still draws one heading; its tree
+arrives in a later version.
 
 ```ts
 // backend: the http binding's config
@@ -887,7 +888,12 @@ host.adoptServer({
       mountPath: '/api/admin/:tenantSlug',
       config: {
         isEnabled: (actor) => flags.isOn('network', actor), // your flag, closed by default
-        can: (actor, permission) => rbac.can(actor, permission), // you map the ids to roles
+        // WHERE the caller holds each permission: your roles, resolved to places
+        access: (actor) => rbac.grantsOf(actor), // [{ placeId, permissions: ['tenant:network:read', …] }]
+        places: placesPort, // your TenantPlacesPort (below)
+        transaction: (work) => db.$transaction((tx) => work(tx)), // every write runs in ONE of yours
+        hooks, // optional: the createTenantPlaces hooks
+        treeLimit: 500, // optional: the most places one tree read answers
         logger,
       },
     },
@@ -904,25 +910,80 @@ webHost.adoptWeb({
 });
 ```
 
-- **Routes.** `GET /network/tree` (permission `tenant:network:read`) answers
-  `{ data: { places: [] } }`. `POST /network/places/bulk` (permission
-  `tenant:network:places:manage`) takes `{ rows: [], validateOnly?: boolean }`, the one
-  bulk write (no single-item route), and answers
-  `{ data: { validateOnly, results: [] } }`; a body without a `rows` array, or a
-  `validateOnly` that is not a boolean, is a 422 with
-  `{ error: 'invalid-body', problems: [{ path }] }`.
+- **Access at a place.** `access(actor)` answers the caller's grants, each a
+  place id and the permissions held there. A grant covers its place and every
+  place below it, never a place above or beside it: a manager of one group
+  reaches that group and its units, nothing else. `access` is read once per
+  request, after the flag. A malformed answer (not an array, a grant without a
+  string `placeId` or a `permissions` array) is your bug: logged and answered 500.
+- **One network per act.** A move must stay inside the network the place is
+  in, even when the caller manages both networks: the destination is checked
+  to share the place's root before anything is moved (`other-network`, 403).
+- **Routes.**
+  - `GET /network/tree` (permission `tenant:network:read`) answers
+    `{ data: { places, truncated } }`: every place below the caller's read
+    grants, merged without repeats, shallowest first, each as
+    `{ id, parentId, kind, name, address, code, canManage }`. At most
+    `treeLimit` places (500 by default) are answered; the cut keeps the
+    shallowest, so the answer stays connected, and `truncated` says it was cut.
+  - `POST /network/places/bulk` (permission `tenant:network:places:manage`)
+    takes `{ rows, validateOnly?: boolean }`, at most 100 rows, the one write
+    for creating and changing places (no single-item route). A row without
+    `id` creates (`kind`, `parentId`, `name`, `address`, `code?`,
+    `contactEmail?`; a `network` row is refused, a network is yours to create);
+    a row with `id` patches (`name`, `code`, `parentId`: renamed, recoded and
+    moved in that order). All rows run in ONE of your transactions: any refusal
+    rolls every row back, and `validateOnly: true` plans every row and writes
+    nothing. It answers `{ data: { validateOnly, results: [{ index, id, action }] } }`,
+    `action` one of `created`, `updated`, `unchanged`.
+  - `DELETE /network/places/:id` (manage) deletes a group and answers
+    `{ data: { deleted: [ids] } }`. A group holding groups answers 409
+    `confirm-required` with `ids`, every place the delete would remove; call
+    again with `?confirm=true`.
+  - `GET /network/address?parentId=&address=&exceptId=` (manage) answers
+    `{ data: { address, free } }` from your `addressTaken`; `exceptId` frees a
+    place's own address.
+- **Refusals.** Each carries `problems: [{ path, code, message }]`, the path
+  naming the field (`rows[2].parentId` in a bulk write). A bulk write answers
+  422 `{ error: 'invalid-rows', problems }` with every row's problems, or 403
+  `forbidden` when any of them is about access. One place: `forbidden` and
+  `other-network` are 403 `forbidden`; `unknown-place` 404 `not-found`;
+  `code-taken`, `address-taken`, `has-units`, `confirm-required` and `moved`
+  409 `conflict`; the rest (`invalid`, `kind`, `not-a-group`, `cycle`,
+  `invalid-id`) 422 `invalid`. A body the route cannot read (no `rows` array,
+  over 100 rows, an unknown key) is 422 `{ error: 'invalid-body', problems }`.
 - **Refusal order.** A closed flag answers 404 `{ error: 'not-found' }` before
   any permission is asked, so a host without the feature sees no route. A
-  caller without the permission gets 403 `{ error: 'forbidden' }`. A host
-  callback that throws is logged (`tenant: <METHOD path> failed`) and answered
-  500 `{ error: 'internal' }`.
+  caller who holds the route's permission at no place gets 403
+  `{ error: 'forbidden' }` before any place is read. A host callback that
+  throws is logged (`tenant: <METHOD path> failed`) and answered 500
+  `{ error: 'internal' }`.
+- **Under concurrency.** Each write reads the places it checks inside the same
+  transaction it writes in. What holds when two acts race is your schema: the
+  parent foreign key (required, below), the unique index on the code per
+  parent and on the address, and your `moveSubtree` guard. A race lost on a
+  unique index throws from your port; the package then re-reads the code
+  (with no transaction, so it sees the winner) and the address (on the act's
+  transaction) and answers `code-taken` / `address-taken` on that row. A
+  re-read that finds nothing, or fails, rethrows: a 500. On Postgres the
+  failed write aborts the transaction, so the address re-read fails there and
+  an address race still answers 500; a code race answers the refusal.
 - **Permissions.** The manifest declares the two ids (`TENANT_NETWORK_READ`,
   `TENANT_NETWORK_MANAGE`, `kind: 'class'`) with no labels: your permission
-  registry names them in your language and grants them to your roles.
+  registry names them in your language and grants them to your roles, at places.
+- **`can` (deprecated).** A 1.11 config with `can(actor, permission)` and no
+  `places` still starts and answers the 1.11 stubs (an empty tree with
+  `truncated: false`, a bulk write with no results). `can` answers yes or no
+  with no place, so it cannot guard real places: with `places`, `access` is
+  required. When both are given, `access` wins and `can` is never asked.
 - **The screen.** `NetworkScreen` renders nothing while `isEnabled()` is false,
   else a section (test id `tenant-network`) with your `copy.heading` as its h1.
 - **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
-  `network.can`, `network.logger`, `network.logger.error`, `network.copy.heading`.
+  `network.access` (neither `access` nor `can`, or `places` without `access`),
+  `network.places` (`transaction` without `places`), `network.transaction`
+  (`places` without `transaction`), `network.treeLimit` (not a positive
+  integer), `network.logger`, `network.logger.error`, `network.copy.heading`,
+  and every `places.<method>` of the port.
 
 #### The places: port and rules (`createTenantPlaces`)
 
