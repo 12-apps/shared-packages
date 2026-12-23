@@ -929,6 +929,7 @@ Components for structuring and organizing page layouts.
 **Types**: `SettingCardProps`, `SettingCardCopy`, `SettingStatus`, `SettingErrorFormatter`, `SettingSaveResult`
 **Location**: `src/components/layout/SettingCard`
 **Docs**: `src/components/layout/SettingCard/SettingCard.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingCard.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingToggle
 **Purpose**: A setting that is one switch — flipping it saves at once, no edit state
@@ -936,6 +937,7 @@ Components for structuring and organizing page layouts.
 **Features**: Async `onChange` with an optimistic flip, spinner and announced "saving" while pending, revert plus error on rejection; never disabled mid-save (focus stays); title is the switch's label and the whole row is the tap target (controls inside it keep their own, one click reaches ancestors, focus moves to the switch); `color` for the on state (default `primary`); resting track at 3:1 or more against both `background.paper` and `background.default` (a `row` sits on the page) and focus ring at 3:1 or more, in both modes; a double-click flips once, and the next tap on its selected word flips again; `card` or flat `row` variant; required `copy`
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingToggle.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingToggle.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingGroup
 **Purpose**: ONE subject: a main switch plus dependent settings indented below it
@@ -943,6 +945,7 @@ Components for structuring and organizing page layouts.
 **Features**: Dependent rows stay rendered but dimmed, `inert` and `aria-disabled` while off, with an `inactiveHint` explaining why; rows activate only once the main switch's save lands; same async switch contract as `SettingToggle`; `color` and the same switch look as `SettingToggle` (only the title flips the main switch)
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGroup.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingGroup.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingGrid
 **Purpose**: Responsive 1/2/3-column layout for setting cards, by the width it is GIVEN
@@ -950,6 +953,7 @@ Components for structuring and organizing page layouts.
 **Features**: CSS container queries (not viewport media queries), `minColumnWidth`/`maxColumns`/`gap`, equal-height cards per row through grid row sizing (no JS measurement), an open `SettingCard` spans the whole row
 **Location**: `src/components/layout/SettingCard` (same subpath as `SettingCard`)
 **Docs**: `src/components/layout/SettingCard/SettingGrid.md`
+**Native**: yes — `@12-apps/ui/layout/SettingCard` resolves to `SettingGrid.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### SettingsLayout
 **Purpose**: Two-pane settings shell — searchable grouped rail + central panel
