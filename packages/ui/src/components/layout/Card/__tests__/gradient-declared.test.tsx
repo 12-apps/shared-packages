@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createTheme, ThemeProvider, useTheme, type Theme } from '../../../../mui/styles';
+import { alpha, createTheme, ThemeProvider, useTheme, type Theme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { tintOf } from '../../../../tokens/declared-role';
@@ -46,6 +46,8 @@ const THEMES: Record<string, UiThemeOptions> = {
 const near = 0.001;
 /** `fill` over `ground`: a quiet button at rest paints nothing. */
 const laid = (fill: string, ground: string): string => (fill === 'transparent' ? ground : inkOn(fill, ground));
+/** The most a wash can show on `ground`: its own colour laid whole, which a pale stop needs all of. */
+const full = (wash: string, ground: string): number => exactSeen(alpha(wash, 1), ground);
 const QUIET = [['outline', 'danger'], ['outline', 'neutral'], ['outline', 'primary'], ['ghost', 'primary'], ['text', 'success'], ['glass', 'primary']] as const;
 
 describe('gradient Card, calculated on the theme (FUT-8028)', () => {
@@ -218,6 +220,37 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       }
       for (const line of [ring, shut.borderTopColor]) expect(exactSeen(line, ground), `${line} on ${ground}`).toBeGreaterThanOrEqual(ui.contrast.nonText - near);
       expect(exactSeen(shut.color, laid(shut.backgroundColor, ground))).toBeGreaterThanOrEqual(ui.contrast.text - near);
+    }
+  });
+
+  it.each(Object.entries(THEMES))('%s: a neutral Chip, a neutral outline and a soft Toggle that is on lose nothing on the stops when hovered', (_name, options) => {
+    const ui = createUiTheme(options);
+    const page = createTheme(muiThemeOptionsFrom(ui));
+    const seen: { theme?: Theme } = {};
+    const Probe = () => { seen.theme = useTheme(); return null; };
+    render(
+      <ThemeProvider theme={page}>
+        <Card variant="gradient">
+          <Probe />
+          {(['filled', 'soft'] as const).map((variant) => <Chip key={variant} label="chip" color="neutral" variant={variant} onClick={() => undefined} dataTestId={variant} />)}
+          <Button variant="outline" color="neutral" dataTestId="outline">a</Button>
+          <Toggle value="a" variant="soft" selected dataTestId="toggle">a</Toggle>
+        </Card>
+      </ThemeProvider>,
+    );
+    const { grounds = [], typedOn = [] } = seen.theme ?? {};
+    const { action, text } = page.palette;
+    const share = action.selectedOpacity + action.hoverOpacity;
+    const was = { filled: alpha(action.selected, share), soft: alpha(action.selected, share), outline: alpha(text.primary, 0.08), toggle: alpha(text.primary, share) };
+    for (const [id, typed] of Object.entries(was)) {
+      const part = screen.getByTestId(id);
+      const wash = written(part, '.Mui-selected:hover', 'background-color') || written(part, '.MuiChip-clickable:hover', 'background-color') || written(part, ':hover', 'background-color');
+      const ink = written(part, ':hover', 'color') || window.getComputedStyle(part).color;
+      for (const [i, ground] of grounds.entries()) {
+        const before = typedOn[i] ?? '';
+        expect(exactSeen(inkOn(wash, ground), ground), `${id}, ${wash} on ${ground}`).toBeGreaterThanOrEqual(Math.min(exactSeen(inkOn(typed, before), before) - 0.02, full(wash, ground)));
+        expect(exactSeen(ink, inkOn(wash, ground)), `${id}, ${ink} on ${wash}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      }
     }
   });
 

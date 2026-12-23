@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { themeOnGrounds } from '../../../../provider/PageTheme.native';
 import { onGrounds } from '../../../../tokens/palette-role';
+import { alpha } from '../../../../tokens/color';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { heldStops } from '../../../../tokens/pair';
@@ -51,6 +52,18 @@ describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options)
     for (const [now, then] of pairs) for (const [i, ground] of grounds.entries()) {
       expect(exactSeen(laid(now, ground), ground), `${now} for ${then} on ${ground}`).toBeGreaterThanOrEqual(exactSeen(laid(then, typed[i] ?? ''), typed[i] ?? '') - 0.02);
     }
+  });
+
+  it('a pressed neutral chip shows on each stop as well as the typed wash did', () => {
+    const typedWash = alpha(page.palette.action.selected, 0.12);
+    const wash = String(chipPaint(theme, 'filled', 'neutral', false).pressed.backgroundColor);
+    for (const [i, ground] of grounds.entries()) {
+      expect(exactSeen(laid(wash, ground), ground), `${wash} on ${ground}`).toBeGreaterThanOrEqual(
+        // A pale stop takes the wash whole, and there is no more of it to lay.
+        Math.min(exactSeen(laid(typedWash, typed[i] ?? ''), typed[i] ?? '') - 0.02, exactSeen(alpha(wash, 1), ground)),
+      );
+    }
+    reads(theme.palette.text.primary, wash);
   });
 
   it('the ring of a Badge and the lines of an enclosed strip stand on the stops', () => {

@@ -13,6 +13,7 @@ import { fieldBorder } from '../../../tokens/field-height';
 import { inkOn, pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
 import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { heldStops, type HeldStops } from '../../../tokens/pair';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
@@ -181,7 +182,7 @@ const VARIANT_STYLES: Record<
   // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
   outline: (theme, palette, color) => {
     const ink = color === 'neutral' ? theme.palette.text.primary : outlineInk(theme, palette);
-    const wash = washOf(theme, ink, ink);
+    const wash = washOf(theme, ink, color === 'neutral' ? (pageAround(theme) ?? theme).palette.text.primary : ink);
     return {
       backgroundColor: 'transparent',
       color: ink,

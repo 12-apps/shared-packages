@@ -24,8 +24,9 @@ import { softPair, type SoftPair } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
-import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
 import { absoluteInk, shadowInk } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -197,6 +198,21 @@ const neutralLine = (theme: Theme): string | undefined => {
   return theme.heldOn && edgeOnSurfaces(mode === 'dark' ? grey[700] : grey[400], theme.heldOn, absoluteInk(theme), themeContrast(theme).nonText);
 };
 
+/**
+ * An unaccented chip hovered or focused on grounds that are not the page. MUI lays the palette's `selected` again at an
+ * opacity of its own, which drops the share the theme calculated for these grounds, so the wash is calculated here.
+ */
+const neutralStates = (theme: Theme): object => {
+  if (!theme.heldOn) return {};
+  const { action, text } = theme.palette;
+  const typed = (pageAround(theme) ?? theme).palette.action.selected;
+  const washed = (opacity: number): object => {
+    const { color, share } = washAway(text.primary, { color: typed, share: action.selectedOpacity + opacity }, theme, absoluteInk(theme));
+    return { backgroundColor: alpha(color, share) };
+  };
+  return { '&.MuiChip-clickable:hover': washed(action.hoverOpacity), '&.Mui-focusVisible': washed(action.focusOpacity) };
+};
+
 /** The label's weight under `weight`; the native label reads the same numbers. */
 const labelWeightSx = (weight: ChipWeight): SxProps<Theme> => ({ '& .MuiChip-label': { fontWeight: CHIP_LABEL_WEIGHTS[weight] } });
 
@@ -231,6 +247,7 @@ const chipExtras = (args: ChipStyleArgs): SxProps<Theme>[] => {
   const color = args.color ?? 'primary';
   const extras: [unknown, () => unknown][] = [
     [args.variant === 'filled', () => filledStyles(color)],
+    [color === 'neutral' && args.variant !== 'outlined', () => neutralStates],
     [args.tapFloor && args.clickable, () => tapFloorSx],
     [args.weight, () => labelWeightSx(args.weight as ChipWeight)],
     [args.labelSize !== undefined, () => labelSizeSx(args.labelSize as number)],

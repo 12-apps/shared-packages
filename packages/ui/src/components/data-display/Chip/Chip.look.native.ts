@@ -19,8 +19,9 @@ import {
 import { softPair } from './Chip.soft-ink';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { edgeOnSurfaces, washAway } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { pageAround } from '../../../tokens/page-around';
 import { solidRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -44,11 +45,18 @@ const neutralBorder = (theme: UiTheme): string => {
   return theme.heldOn ? edgeOnSurfaces(line, theme.heldOn, ABSOLUTE_INK, theme.contrast.nonText) : line;
 };
 
+/** An unaccented filled chip's wash under a finger: turned away from the label on grounds that are not the page. */
+const neutralPressed = (theme: UiTheme): string => {
+  const typed = { color: (pageAround(theme) ?? theme).palette.action.selected, share: SELECTED_OPACITY + OUTLINED_HOVER_ALPHA };
+  const { color, share } = theme.heldOn ? washAway(theme.palette.text.primary, typed, theme, ABSOLUTE_INK) : typed;
+  return alpha(color, share);
+};
+
 function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   if (!isAccented(color)) {
     return {
       container: { backgroundColor: theme.palette.action.selected },
-      pressed: { backgroundColor: alpha(theme.palette.action.selected, SELECTED_OPACITY + OUTLINED_HOVER_ALPHA) },
+      pressed: { backgroundColor: neutralPressed(theme) },
       label: { color: theme.palette.text.primary },
       deleteColor: alpha(theme.palette.text.primary, DELETE_ICON_ALPHA),
     };

@@ -13,6 +13,7 @@ import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
 import { softOnGrounds, pageGrounds, washAway } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
+import { pageAround } from '../../../tokens/page-around';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { heldStops } from '../../../tokens/pair';
 import { roleInk, solidRole } from '../../../tokens/palette-role';
@@ -91,6 +92,16 @@ const hoverWash = (theme: Theme, palette: TogglePalette, ink: string): string =>
   const typed = { color: tintOf(palette), share: 0.08 };
   const { color, share } = theme.heldOn ? washAway(ink, typed, theme, absoluteInk(theme)) : typed;
   return alpha(color, share);
+};
+
+/** A selected soft toggle hovered on grounds that are not the page: MUI's own wash there is laid towards the words, so it is turned away from them. */
+const softHover = (theme: Theme, palette: TogglePalette): CSSObject => {
+  if (!theme.heldOn) return {};
+  const { ink } = softOnGrounds(palette.main, tintOf(palette), [], theme, themeContrast(theme).text, absoluteInk(theme));
+  const { action } = theme.palette;
+  const typed = { color: (pageAround(theme) ?? theme).palette.text.primary, share: action.selectedOpacity + action.hoverOpacity };
+  const { color, share } = washAway(ink, typed, theme, absoluteInk(theme));
+  return { '&:hover': { backgroundColor: alpha(color, share) } };
 };
 
 /** The selected fill and the ink on it, calculated for this theme's grounds. */
@@ -203,6 +214,7 @@ export const variantStyles = (
 
         '&.Mui-selected': {
           ...softLook(theme, colorPalette, TOGGLE_SOFT_WASH.selected),
+          ...softHover(theme, colorPalette),
         },
       };
     default:
