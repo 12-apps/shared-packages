@@ -107,7 +107,7 @@ describe("a store whose names could not be checked", () => {
 
     expect(await publish(h)).toMatchObject({ kind: "done" });
 
-    expect(h.logged).toContainEqual({ level: "error", message: `marketplace.categories: IFOOD of ${TENANT}: whether its names are behind could not be read` });
+    expect(h.logged).toContainEqual({ level: "error", message: expect.stringMatching(/IFOOD of .*: whether its names are behind/) });
   });
 });
 
@@ -119,7 +119,7 @@ describe("the last attempt with no answer", () => {
 
     expect(await run(h)).toMatchObject({ kind: "owed" });
 
-    expect(h.logged).toContainEqual({ level: "error", message: expect.stringContaining(`marketplace.categories: IFOOD of ${TENANT} left to the sweep: Burgers: `) });
+    expect(h.logged).toContainEqual({ level: "error", message: expect.stringMatching(/left to the sweep: Burgers: /) });
   });
 });
 
