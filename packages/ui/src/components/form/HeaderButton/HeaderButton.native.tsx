@@ -1,9 +1,9 @@
 import * as React from 'react';
 import { Text, View, type TextStyle } from 'react-native';
 
-import { Button } from '../Button/Button.native';
+import { Button, paintFor } from '../Button/Button.native';
 import type { ButtonVariant } from '../Button/Button.base';
-import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT } from '../Button/Button.metrics';
+import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button/Button.metrics';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -60,20 +60,46 @@ const nameOf = (text: React.ReactNode): string | undefined => {
 };
 
 /**
- * The native page-header action: icon and label from the `md` breakpoint up,
- * the icon alone below it, named `text` either way.
+ * The ink a button writes in, for a caller that draws a house `Icon` inside
+ * one: React Native has no `currentColor` for the glyph to take. Nothing for a
+ * disabled button, which fades the glyph it is given.
  */
-export function HeaderButton({
-  text,
-  icon,
-  variant = 'contained',
-  color = 'primary',
-  disabled,
-  onClick,
-  dataTestId,
-}: HeaderButtonProps): React.JSX.Element {
+export function headerButtonInk(
+  theme: UiTheme,
+  { variant = 'contained', color = 'primary', disabled }: Pick<HeaderButtonProps, 'variant' | 'color' | 'disabled'>,
+): string {
+  if (disabled || (color === 'inherit' && variant === 'text')) return theme.palette.text.primary;
+  const house = COLORS[color];
+  return String(paintFor(theme, VARIANTS[variant], house, buttonPalette(theme, house), false).label.color);
+}
+
+/** An icon as given, faded on a disabled button. */
+const iconOf = (icon: React.ReactNode, disabled: boolean | undefined): React.ReactNode =>
+  disabled ? <View style={{ opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY }}>{icon}</View> : icon;
+
+/**
+ * The native page-header action: icon and label from the `collapseBelow`
+ * breakpoint up, the icon alone below it, named `text` either way. `endIcon`
+ * stays in both.
+ */
+export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function HeaderButton(
+  {
+    text,
+    icon,
+    endIcon,
+    variant = 'contained',
+    color = 'primary',
+    disabled,
+    collapseBelow = HEADER_BUTTON_COLLAPSE_BELOW,
+    onClick,
+    dataTestId,
+    'aria-haspopup': hasPopup,
+    'aria-expanded': expanded,
+  },
+  ref,
+) {
   const theme = useUiTheme();
-  const collapsed = useBreakpointDown(HEADER_BUTTON_COLLAPSE_BELOW);
+  const collapsed = useBreakpointDown(collapseBelow);
   const tap = Math.max(HEADER_BUTTON_MIN_TAP, fieldHeightPx(theme.fieldHeight, 'md'));
   const padding = theme.spacing(HEADER_BUTTON_PADDING_UNITS[collapsed ? 'collapsed' : 'expanded']);
   const inherited = color === 'inherit' && variant === 'text';
@@ -84,22 +110,33 @@ export function HeaderButton({
   ) : (
     text
   );
+  const shown = collapsed ? undefined : label;
   return (
     <Button
+      ref={ref}
       variant={VARIANTS[variant]}
       color={COLORS[color]}
-      icon={disabled ? <View style={{ opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY }}>{icon}</View> : icon}
+      icon={iconOf(icon, disabled)}
       disabled={disabled}
       onClick={onClick}
       dataTestId={dataTestId}
       aria-label={nameOf(text)}
+      aria-haspopup={hasPopup}
+      aria-expanded={expanded}
       minTapHeight={HEADER_BUTTON_MIN_TAP}
       style={{ minWidth: tap, paddingHorizontal: padding, gap: theme.spacing(HEADER_BUTTON_GAP_UNITS) }}
     >
-      {collapsed ? undefined : label}
+      {endIcon == null ? (
+        shown
+      ) : (
+        <>
+          {shown}
+          <View>{iconOf(endIcon, disabled)}</View>
+        </>
+      )}
     </Button>
   );
-}
+});
 
 HeaderButton.displayName = 'HeaderButton';
 (HeaderButton as InlineLevel).inlineLevel = true;

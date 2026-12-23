@@ -1,10 +1,10 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
-import { Text } from 'react-native';
+import { Text, type View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { HeaderButton } from './HeaderButton.native';
+import { HeaderButton, headerButtonInk } from './HeaderButton.native';
 import { Button } from '../Button/Button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -151,6 +151,66 @@ describe('HeaderButton (native)', () => {
 
     rerender(<HeaderButton text="Voltar" icon={icon} disabled />);
     expect(faded()).toBe(true);
+  });
+
+  it.each(['sm', 'md', 'lg'] as const)('hides the label below %s and shows it from there', (collapseBelow) => {
+    atWidth(theme.breakpoints[collapseBelow] - 1);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} collapseBelow={collapseBelow} />);
+    expect(screen.queryAllByText('Voltar')).toHaveLength(0);
+
+    atWidth(theme.breakpoints[collapseBelow]);
+    rerender(<HeaderButton text="Voltar" icon={icon} collapseBelow={collapseBelow} />);
+    expect(screen.getByText('Voltar')).toBeInTheDocument();
+  });
+
+  it.each([320, 1200])('keeps the trailing icon at %i, after what comes before it', (width) => {
+    atWidth(width);
+    render(<HeaderButton text="Voltar" icon={icon} endIcon={<Text testID="chevron">v</Text>} />);
+
+    expect(button().textContent).toBe(width === 320 ? 'gv' : 'gVoltarv');
+  });
+
+  it('fades the trailing icon of a disabled button', () => {
+    atWidth(320);
+    const faded = (): boolean => screen.getByTestId('chevron').closest('[style*="opacity: 0.38"]') !== null;
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} endIcon={<Text testID="chevron">v</Text>} />);
+    expect(faded()).toBe(false);
+
+    rerender(<HeaderButton text="Voltar" icon={icon} endIcon={<Text testID="chevron">v</Text>} disabled />);
+    expect(faded()).toBe(true);
+  });
+
+  it('says what it opens and whether it is open', () => {
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} aria-haspopup="menu" aria-expanded={false} />);
+    expect(button()).toHaveAttribute('aria-haspopup', 'menu');
+    expect(button()).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(<HeaderButton text="Voltar" icon={icon} aria-haspopup="menu" aria-expanded />);
+    expect(button()).toHaveAttribute('aria-expanded', 'true');
+
+    rerender(<HeaderButton text="Voltar" icon={icon} />);
+    expect(button()).not.toHaveAttribute('aria-haspopup');
+    expect(button()).not.toHaveAttribute('aria-expanded');
+  });
+
+  it('passes its ref on to the button', () => {
+    const ref = React.createRef<View>();
+    const { unmount } = render(<HeaderButton ref={ref} text="Voltar" icon={icon} />);
+    expect(ref.current).toBe(button());
+
+    unmount();
+    expect(ref.current).toBeNull();
+  });
+
+  it.each([
+    ['contained', 'primary'],
+    ['outlined', 'error'],
+    ['text', 'secondary'],
+    ['text', 'inherit'],
+  ] as const)('answers the ink a %s %s label is written in', (variant, color) => {
+    atWidth(1200);
+    render(<HeaderButton text="Voltar" icon={icon} variant={variant} color={color} />);
+    expect(styleOf(screen.getByText('Voltar')).color).toBe(painted(headerButtonInk(theme, { variant, color })));
   });
 
   it('shares its line', () => {
