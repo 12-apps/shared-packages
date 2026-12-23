@@ -68,7 +68,7 @@ export async function adopt(ctx: SeriesContext, row: RefundSeriesRow, refundedCe
 }
 
 /** What a consult says of the charge: its money back (with the amount it shows), still owed, or no answer. */
-export type Consulted = { kind: 'BACK'; refundedCents: number | null } | { kind: 'OWED'; readBack: number | null } | { kind: 'UNKNOWN'; error: unknown };
+type Consulted = { kind: 'BACK'; refundedCents: number | null } | { kind: 'OWED'; readBack: number | null } | { kind: 'UNKNOWN'; error: unknown };
 
 /**
  * Read the charge under the attempt's deadline. A whole charge REFUNDED or

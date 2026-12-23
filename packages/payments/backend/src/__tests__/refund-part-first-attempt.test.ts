@@ -110,16 +110,16 @@ function world({ readBack = true } = {}) {
 
 describe('a lost answer, on a provider that reports no refunded total (O1)', () => {
   it.each(['firstAttempt', 'press'] as const)('asked by %s: a later press sends nothing and the part stays pending', async (ask) => {
-    const w = world({ readBack: false });
-    w.provider.script = ['LOST'];
-    await w.retrier[ask](A);
+    const { clock, provider, retrier, sweepFor } = world({ readBack: false });
+    provider.script = ['LOST'];
+    await retrier[ask](A);
     for (let presses = 0; presses < 2; presses += 1) {
-      w.clock.at += 5 * MIN;
-      expect(await w.retrier.press(A)).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', nextAt: null });
-      await w.sweepFor(30);
+      clock.at += 5 * MIN;
+      expect(await retrier.press(A)).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', nextAt: null });
+      await sweepFor(30);
     }
-    expect(w.provider.sent).toEqual([1_000]);
-    expect(w.provider.back).toBe(1_000);
+    expect(provider.sent).toEqual([1_000]);
+    expect(provider.back).toBe(1_000);
   });
 
   it('the first attempt answers that no attempt follows, and the tracker hears once', async () => {
@@ -358,27 +358,27 @@ describe('what is stored around the send', () => {
   it('a pressed part that ran out reads in doubt while it is sent, so no sibling goes beside it', async () => {
     const w = world();
     await w.ranOut(A, 'DOWN');
-    let sending: RefundSeriesRow | null = null;
-    w.before('refund', 1, async () => void (sending = await w.row(A)));
+    const sending: (RefundSeriesRow | null)[] = [];
+    w.before('refund', 1, async () => void sending.push(await w.row(A)));
     await w.retrier.press(A);
-    expect(sending).toMatchObject({ exhausted: false, settledAt: null, refundedBeforeCents: 0 });
-    expect((sending as RefundSeriesRow | null)?.nextAt).not.toBeNull();
+    expect(sending).toMatchObject([{ exhausted: false, settledAt: null, refundedBeforeCents: 0 }]);
+    expect(sending[0]?.nextAt).not.toBeNull();
   });
 
   it('with nothing to read back by, the row says "may have been sent" before the send', async () => {
     const w = world({ readBack: false });
-    let sending: RefundSeriesRow | null = null;
-    w.before('refund', 1, async () => void (sending = await w.row(A)));
+    const sending: (RefundSeriesRow | null)[] = [];
+    w.before('refund', 1, async () => void sending.push(await w.row(A)));
     await w.retrier.firstAttempt(A);
-    expect(sending).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', settledAt: null });
+    expect(sending).toMatchObject([{ exhausted: true, refusal: 'UNKNOWN', settledAt: null }]);
   });
 
   it.each([true, false])('a series ended while the charge was read sends nothing (read back: %s)', async (readBack) => {
-    const w = world({ readBack });
-    w.before('refreshCharge', 1, () => w.retrier.end(A));
-    await w.retrier.press(A);
-    expect(w.calls).toContain('refreshCharge');
-    expect(w.provider.sent).toEqual([]);
+    const { before, calls, provider, retrier } = world({ readBack });
+    before('refreshCharge', 1, () => retrier.end(A));
+    await retrier.press(A);
+    expect(calls).toContain('refreshCharge');
+    expect(provider.sent).toEqual([]);
   });
 
   it('a provider that stops reporting its total leaves a part already asked for a person', async () => {

@@ -105,7 +105,7 @@ export function seriesView(ctx: SeriesContext, row: RefundSeriesRow | null): Ref
 }
 
 /** Where a new series starts: the stored row, the live one, and a part's siblings with those that hold it back. */
-export interface SeriesStart {
+interface SeriesStart {
   stored: RefundSeriesRow | null;
   current: RefundSeriesRow | null;
   siblings: RefundSeriesRow[];
