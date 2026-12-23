@@ -21,15 +21,18 @@ function useUploadLifetime(): UploadLifetime {
   const cancelAll = React.useCallback(() => {
     for (const cancel of cancels.current.splice(0)) cancel();
   }, []);
-  // Not a layout effect: a Suspense boundary above that hides the button cleans those up too, and
-  // would drop the files still to send. Not a passive one: it would let an answer in just after the button went.
-  React.useInsertionEffect(() => {
+  const holdWhileMounted = React.useCallback(() => {
     live.current = true;
     return () => {
       live.current = false;
       cancelAll();
     };
   }, [cancelAll]);
+  // Both effects are needed. The insertion one ends it in the very commit that removes the button, but React
+  // Native's renderer skips that cleanup when a Suspense boundary was hiding the button; the passive one still
+  // runs then. Not a layout one: hiding alone would run its cleanup, and drop the files still to send.
+  React.useInsertionEffect(holdWhileMounted, [holdWhileMounted]);
+  React.useEffect(holdWhileMounted, [holdWhileMounted]);
   return React.useMemo(
     () => ({
       isLive: () => live.current,

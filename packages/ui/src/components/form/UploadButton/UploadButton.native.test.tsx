@@ -496,6 +496,31 @@ describe('UploadButton (native): hidden by a Suspense boundary above', () => {
   });
 });
 
+describe('UploadButton (native): hidden by React.Activity', () => {
+  it('starts no further file while it is hidden, and takes a new selection once shown', async () => {
+    const batch = [file('a.jpg'), file('b.jpg'), file('c.jpg')];
+    const first = deferred<void>();
+    const onUpload = vi.fn<NonNullable<UploadButtonProps['onUpload']>>()
+      .mockReturnValueOnce(first.promise)
+      .mockResolvedValue(undefined);
+    const props = { copy: COPY, onSelect: vi.fn(), onSelectMany: vi.fn(), pickFiles: picks(...batch), onUpload };
+    const at = (mode: 'visible' | 'hidden') => (
+      <React.Activity mode={mode}>
+        <UploadButton multiple {...props} />
+      </React.Activity>
+    );
+    const { rerender } = render(at('visible'));
+    await press();
+    await settle(() => rerender(at('hidden')));
+    await settle(() => first.resolve());
+    expect(onUpload).toHaveBeenCalledExactlyOnceWith(batch[0]);
+    await settle(() => rerender(at('visible')));
+    expect(button()).toHaveTextContent(COPY.buttonLabel);
+    await press();
+    expect(onUpload.mock.calls.slice(1).map(([picked]) => picked)).toEqual(batch);
+  });
+});
+
 describe('UploadButton (native): what it says and draws', () => {
   it.each(['default', 'dropzone'] as const)('%s: ties the helper to it, and the error in its place', async (variant) => {
     const { props, rerender } = setup({ variant, helperText: 'Até 5 MB' });
