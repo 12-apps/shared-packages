@@ -119,7 +119,8 @@ function ActionButton({ spec, testID }: { spec: ActionSpec; testID: string }): R
     <Icon
       name={spec.icon}
       size={ACTION_BUTTON.iconSize}
-      color={contained ? theme.palette.primary.contrastText : 'primary'}
+      // The solid Button gives an icon with no colour of its own the ink of its label.
+      color={contained ? undefined : 'primary'}
     />
   ) : undefined;
   return (
