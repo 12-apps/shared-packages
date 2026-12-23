@@ -12,6 +12,7 @@ import { HoverCard } from '../components/data-display/HoverCard/index.native';
 import { InteractiveTooltip } from '../components/data-display/InteractiveTooltip/index.native';
 import { Autocomplete } from '../components/form/Autocomplete/index.native';
 import { Calendar } from '../components/form/Calendar/index.native';
+import { CepField } from '../components/form/CepField/index.native';
 import { CommandInput } from '../components/form/Command/index.native';
 import { DateRangePicker } from '../components/form/DateRangePicker/index.native';
 import { Input } from '../components/form/Input/index.native';
@@ -29,7 +30,7 @@ import { UploadButton } from '../components/form/UploadButton/index.native';
 import { BoxInput } from '../components/layout/BoxInput/index.native';
 import { MultiSelectDropdown } from '../components/layout/ContentToolbar/index.native';
 import { TableFilter, TableFilterContext } from '../components/layout/TableFilter/index.native';
-import { PT_BR_AUTOCOMPLETE_COPY, PT_BR_PHONE_INPUT_COPY, PT_BR_TABLE_FILTER_COPY, PT_BR_UPLOAD_BUTTON_COPY } from '../pt-BR';
+import { PT_BR_AUTOCOMPLETE_COPY, PT_BR_CEP_FIELD_COPY, PT_BR_PHONE_INPUT_COPY, PT_BR_TABLE_FILTER_COPY, PT_BR_UPLOAD_BUTTON_COPY } from '../pt-BR';
 
 let layout: LaidOut;
 beforeEach(() => {
@@ -88,6 +89,8 @@ const FIELDS: [name: string, field: React.ReactElement][] = [
   ['CommandInput', <CommandInput key="c" />],
   ['NumberField', <NumberField key="n" label="Mesas" value={4} onChange={none} />],
   ['Autocomplete', <Autocomplete key="u" copy={PT_BR_AUTOCOMPLETE_COPY} value="" onChange={none} suggestions={[]} />],
+  ['CepField', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="" onChange={none} />],
+  ['CepField with onChange', <CepField key="z" copy={PT_BR_CEP_FIELD_COPY} value="01310-100" onChange={vi.fn()} />],
   ['PhoneInput', <PhoneInput key="h" copy={PT_BR_PHONE_INPUT_COPY} />],
   ['TableFilter.Keyword', <TableFilter.Keyword key="k" value="" onChange={none} />],
   ['TableFilter.RangeField', <TableFilter.RangeField key="r" label="Total" value={{}} onChange={none} />],

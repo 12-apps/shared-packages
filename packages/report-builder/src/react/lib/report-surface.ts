@@ -15,7 +15,7 @@
 import { useMemo, type CSSProperties } from "react";
 
 import { createTheme, useTheme, type Theme } from "@12-apps/ui/mui/styles";
-import { fieldHeight } from "@12-apps/ui/tokens";
+import { fieldHeight, surfaces } from "@12-apps/ui/tokens";
 
 /** The canvas gap, in px, so a block's flex basis can subtract it exactly. */
 export const GRID_GAP_PX = 16;
@@ -44,6 +44,18 @@ export const CONTROL_RADIUS_PX = 8;
 export const CONTROL_HEIGHT = fieldHeight;
 
 /**
+ * The ground the reports' cards stand on, and the sentence box inside a panel.
+ *
+ * `grey.100` in light. The grey ladder does not turn with the mode, so in dark
+ * it stayed near-white under text the theme had already turned light: a saved
+ * report's title, drawn straight on the canvas, could not be read. Dark asks
+ * for the ground a board of cards stands on instead, the host's own when it
+ * states one.
+ */
+export const canvasGround = (theme: Theme): string =>
+  theme.palette.mode === "dark" ? surfaces(theme).sunken : theme.palette.grey[100];
+
+/**
  * The reports area's surface: what makes the screens look like one product.
  *
  * A page applies it to its outermost element. It carries three things nothing
@@ -60,7 +72,7 @@ export const CONTROL_HEIGHT = fieldHeight;
  *    and section headings labelling it.
  */
 const REPORT_SURFACE_SX = {
-  bgcolor: "grey.100",
+  bgcolor: canvasGround,
   borderRadius: `${CONTAINER_RADIUS_PX}px`,
   p: { xs: 2, md: 3 },
   // Digits line up in a column wherever they are rendered — table cells, KPI
