@@ -6,11 +6,13 @@
  * the same width on the same slot, and the columns line up by construction as
  * the web's subgrid makes them. Pure numbers: no react-native, no DOM.
  *
- * Covered: px, rem (16px), %, `fr`, `auto`, `max-content`, `min-content`,
+ * Covered: px, rem and em (16px, `cssLengthToPx`), %, `fr`, `auto`, `max-content`, `min-content`,
  * `fit-content(…)` and `minmax(min, max)` of those. A content keyword sizes to
  * the widest measured content of that slot across the list's rows (a native
  * text has no separate min-content, so the three read the same measure).
  */
+
+import { cssLengthToPx } from "../../../tokens/css-units";
 
 /** One side of a track: a fixed length, a share of the spare width, or its content. */
 export type TrackSize = { kind: "fixed"; length: number } | { kind: "fr"; fr: number } | { kind: "content" };
@@ -30,9 +32,9 @@ function parseSize(raw: string, width: number): TrackSize {
   const value = Number.parseFloat(text);
   if (Number.isNaN(value)) return CONTENT;
   if (text.endsWith("fr")) return { kind: "fr", fr: value };
-  if (text.endsWith("rem")) return { kind: "fixed", length: value * 16 };
   if (text.endsWith("%")) return { kind: "fixed", length: (value / 100) * width };
-  return { kind: "fixed", length: value };
+  // Every other length reads as the theme reads one: px as is, rem and em against the 16px root.
+  return { kind: "fixed", length: cssLengthToPx(text, 0) };
 }
 
 /**
