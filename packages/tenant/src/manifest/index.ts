@@ -21,6 +21,8 @@ export const tenantManifest = {
   db: { partial: 'prisma/tenant.prisma', migrations: 'prisma/migrations' },
   permissions: TENANT_NETWORK_PERMISSIONS,
   observability: { namespace: 'tenant' },
+  /** The network journeys (`../e2e`) and the world port a host implements to run them. */
+  e2e: { entry: '@12-apps/tenant/e2e', world: { factory: 'defineTenantNetworkWorld' } },
   server: ['http'],
   web: ['surface'],
 } as const satisfies PackageManifest;

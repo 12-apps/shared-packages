@@ -1065,6 +1065,54 @@ type TenantNetworkAnswer<T> =
 and `deleteBody(name, groups)` that write their own plurals, `refusals` (one
 sentence per refusal) and `done` (one per act). The package carries none.
 
+#### The journeys ship with the package (`@12-apps/tenant/e2e`)
+
+Seven scenarios for the network screen run against your host: create a group
+and a unit, refuse a taken address, move a unit, delete a group of empty
+groups (asked first, then cancelled or confirmed), and offer no delete for a
+group that holds a unit. They read the screen's own test ids and the names the
+run typed, so they carry none of your words. Mount the screen with `units`.
+
+A new release may add a scenario, and it runs on your next version bump. The
+peers `@playwright/test` and `playwright-bdd` are optional: install them only
+where the journeys run.
+
+```ts
+// <your app>/tests/e2e/steps/network-world.ts, inside your `steps` glob
+import { defineTenantNetworkWorld } from '@12-apps/tenant/e2e';
+
+defineTenantNetworkWorld({
+  signInAsManager, // back to the seeded network, as somebody who manages all of it
+  openNetworkScreen, // your route to the screen, waiting for the tree
+  fixtures: {
+    newName: (prefix) => `${prefix} ${Date.now()}`,
+    move: { unitId, groupId }, // a unit, and a group that does not hold it
+    emptyGroup: { id, innerIds: [innerId] }, // no unit inside; at least one group
+    groupWithUnitId,
+  },
+});
+```
+
+```ts
+// playwright.config.ts
+import {
+  tenantNetworkFeatures,
+  tenantNetworkFeaturesRoot,
+  tenantNetworkSteps,
+} from '@12-apps/tenant/e2e';
+
+defineBddConfig({
+  features: tenantNetworkFeatures,
+  featuresRoot: tenantNetworkFeaturesRoot,
+  steps: [tenantNetworkSteps, 'tests/e2e/steps/**/*.ts'],
+});
+```
+
+The wiring manifest declares the `e2e` capability, so a host that assembles
+`tenantManifest` must answer for it: bind it with your `featuresRoot` where the
+journeys run, or decline it in writing (`e2e: { declined: '<why>' }`) where
+they cannot, as a server host does. Otherwise the assembly fails at boot.
+
 #### The units: add a unit and edit a unit (opt-in, `units`)
 
 Give `units` and the screen also adds units (your host's word for a leaf

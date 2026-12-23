@@ -1,5 +1,6 @@
 import { forgetCategory, resolveCategory, type CategoryRunState } from "./catalogue-category";
 import type { CatalogueCallContext, CatalogueSentItem, CatalogueSentOptions, CatalogueWarningCode } from "./catalogue-port";
+import { renamesInPlace } from "./category-updates";
 import { connectionMerchantId, readOutboundConnection } from "./integration";
 import type { EngineContext, MarketplaceDb } from "./ports";
 import type { MarketplaceProvider } from "./types";
@@ -177,6 +178,7 @@ export async function catalogueConnection(
       http: ctx.ports.http,
       tokens: ctx.tokens,
       externalMerchantId: merchantId,
+      categoriesRenamedInPlace: renamesInPlace(ctx, await ctx.ports.db(), provider),
       loadImage: (url) => (catalogue ? catalogue.image(url) : Promise.resolve(null)),
       category: (name, resolve, hostCategoryId) => resolveCategory(ctx, { clientId, provider }, name, resolve, categoryState, hostCategoryId),
       forgetCategory: (name, hostCategoryId, staleId) => forgetCategory(ctx, { clientId, provider }, name, hostCategoryId, staleId),

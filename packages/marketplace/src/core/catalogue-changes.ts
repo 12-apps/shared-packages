@@ -17,6 +17,7 @@ export type CatalogueChange =
   | { kind: "price"; from: number; to: number }
   | { kind: "name"; from: string; to: string }
   | { kind: "description"; from: string | null; to: string | null }
+  /** `from` is "" when the marketplace never answered to a rename: what it has is not known (FUT-7684). */
   | { kind: "category"; from: string; to: string }
   | { kind: "photo"; from: string | null; to: string | null }
   | { kind: "optionPrice"; optionRef: string; optionName: string; from: number; to: number }

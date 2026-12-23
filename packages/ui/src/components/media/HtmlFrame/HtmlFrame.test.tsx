@@ -38,4 +38,23 @@ describe('HtmlFrame (web)', () => {
     render(<HtmlFrame html={HTML} title="Welcome" width={320} height="50%" dataTestId="phone" />);
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '20rem', height: '50%' });
   });
+
+  it('writes px(N) as that very px on both sides, so it does not grow with the text size', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(390)" height="px(760.5)" />);
+    expect(screen.getByTestId('html-frame')).toHaveStyle({ width: '390px', height: '760.5px' });
+  });
+
+  it('writes no max width of its own', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width={320} height={640} />);
+    expect(screen.getByTestId('html-frame').style.maxWidth).toBe('');
+  });
+
+  it.each([
+    ['100%', '100%'],
+    ['px(390)', '390px'],
+    [320, '20rem'],
+  ] as const)('writes the max width it is given: %s', (maxWidth, written) => {
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(800)" maxWidth={maxWidth} height={640} />);
+    expect(screen.getByTestId('html-frame').style.maxWidth).toBe(written);
+  });
 });
