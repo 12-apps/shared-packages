@@ -3,7 +3,8 @@
  * rule wins is a matter of specificity, and jsdom does not weigh it.
  *
  * The alert sizes its own glyph and nothing else. A rule on whatever sat in the
- * slot redrew an icon the caller had sized (FUT-7302).
+ * slot redrew an icon the caller had sized (FUT-7302). The slot is as tall as
+ * its glyph, whatever the size, so the glyph stays on the first line.
  */
 import WarningGlyph from '@mui/icons-material/Warning';
 import Stack from '@mui/material/Stack/index.js';
@@ -50,6 +51,9 @@ export const OnlyItsOwnGlyph: Story = {
       await step(`${id} is drawn at ${px}px`, async () => {
         const glyph = canvas.getByTestId(id).querySelector('svg') as SVGElement;
         await expect(getComputedStyle(glyph).fontSize).toBe(`${px}px`);
+        // A taller slot would push the glyph below the first line of the words.
+        const slot = glyph.parentElement as HTMLElement;
+        await expect(slot.getBoundingClientRect().height).toBeCloseTo(glyph.getBoundingClientRect().height, 1);
       });
     }
   },
