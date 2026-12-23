@@ -9,6 +9,7 @@ import { useColorScheme, View } from 'react-native';
 import { CameraSection } from './CameraSections';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
+import { IntegrationLogView } from './IntegrationLogView';
 
 /** A query on the web export, `?mode=dark` or `?view=overlays`; a device has no `location`. */
 function queryParam(name: string): string | null {
@@ -23,7 +24,8 @@ function queryParam(name: string): string | null {
  * the overlay sections alone, so a viewport-sized shot holds them, and
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
  * the camera. `?view=form-kinds` renders the children of an inline form one by
- * one, `&open=dialog` with that overlay open. The toast container and the Sonner provider are written in the
+ * one, `&open=dialog` with that overlay open. `?view=integration-log` renders
+ * the diagnostics screen of `@12-apps/integration-log-ui` alone. The toast container and the Sonner provider are written in the
  * root view, around or beside the `Screen`, as an app writes them.
  */
 export function App(): React.JSX.Element {
@@ -45,6 +47,8 @@ export function App(): React.JSX.Element {
                 <CameraSection />
               ) : queryParam('view') === 'form-kinds' ? (
                 <FormKinds open={queryParam('open')} />
+              ) : queryParam('view') === 'integration-log' ? (
+                <IntegrationLogView />
               ) : (
                 <Gallery />
               )}
