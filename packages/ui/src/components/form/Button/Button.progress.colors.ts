@@ -1,3 +1,4 @@
+import type { declaredPair } from '../../../tokens/declared-role';
 import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
 
 /**
@@ -51,6 +52,15 @@ export function withContrast(color: string, ink: string, minimum: number): strin
   return awayFromInk(color, ink, 1);
 }
 
+/** `track` moved {@link FILL_SHIFT} away from `ink`, or further where that is needed to stand `apart` from it. */
+function pushedApart(track: string, ink: string, apart: number): string {
+  for (let coefficient = FILL_SHIFT; coefficient < 1; coefficient += STEP) {
+    const shade = awayFromInk(track, ink, coefficient);
+    if (getContrastRatio(track, shade) >= apart) return shade;
+  }
+  return awayFromInk(track, ink, 1);
+}
+
 export interface ButtonProgressColors {
   track: string;
   fill: string;
@@ -82,11 +92,13 @@ function lastReadableTowardInk(color: string, ink: string, minimum: number): str
  * the far-end colour becomes the fill. Either way the label reads on both and
  * the two stay {@link BUTTON_PROGRESS_MIN_SEPARATION} apart.
  *
- * `minimum` is the theme's `contrast.text`.
+ * `minimum` is the theme's `contrast.text`. `typed` is the role as the host declared it:
+ * one the theme moved to a darker or lighter shade keeps its bar as visible as the typed one's.
  */
-export function buttonProgressColors(main: string, ink: string, minimum: number): ButtonProgressColors {
+export function buttonProgressColors(main: string, ink: string, minimum: number, typed?: ReturnType<typeof declaredPair>): ButtonProgressColors {
   const readable = withContrast(main, ink, minimum);
-  const pushed = awayFromInk(readable, ink, FILL_SHIFT);
+  const asTyped = typed && buttonProgressColors(typed.main, typed.contrastText, minimum);
+  const pushed = pushedApart(readable, ink, asTyped ? getContrastRatio(asTyped.track, asTyped.fill) : 1);
   if (getContrastRatio(readable, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION) {
     return { track: readable, fill: pushed };
   }

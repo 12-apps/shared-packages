@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import { heldColors } from './Button.held.colors';
 import { buttonProgressColors } from './Button.progress.colors';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
+import { declaredPair } from '../../../tokens/declared-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { useFormBusy } from '../FormHold/FormHold';
 
@@ -45,7 +46,7 @@ export function waitingPaint(theme: UiTheme, activity: ButtonActivity, palette: 
     return { container: { backgroundColor, borderColor: 'transparent' }, label: { color } };
   }
   if (activity === 'progress') {
-    const { track } = buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text);
+    const { track } = buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text, declaredPair(palette));
     return { container: { backgroundColor: track, borderColor: 'transparent' }, label: { color: palette.contrastText } };
   }
   return null;

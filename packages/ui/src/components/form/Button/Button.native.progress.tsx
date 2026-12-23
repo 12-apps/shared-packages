@@ -8,6 +8,7 @@ import { buttonProgressColors } from './Button.progress.colors';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { webData } from '../../../platform/web-data';
 import { useHeldTheme } from '../../../provider/PageTheme.native';
+import { declaredPair } from '../../../tokens/declared-role';
 import type { UiPaletteColor } from '../../../tokens/theme';
 
 /** MUI's `transitions.duration.short`, which the web's fill grows over. */
@@ -104,7 +105,7 @@ export function ProgressContent({
       {fraction === null ? null : (
         // Decorative: the label carries the words, `aria-busy` the state.
         <View aria-hidden testID={idFor('progress-track')} style={[styles.clip, { borderRadius: radius }]}>
-          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text).fill} testID={idFor('progress-fill')} />
+          <Fill percent={percent} color={buttonProgressColors(palette.main, palette.contrastText, theme.contrast.text, declaredPair(palette)).fill} testID={idFor('progress-fill')} />
         </View>
       )}
       <ProgressLabel progress={progress} label={label} idFor={idFor} />

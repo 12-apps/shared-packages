@@ -4,6 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { themeContrast } from '../../../tokens/contrast';
+import { declaredPair } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 import { useFormBusy } from '../FormHold/FormHold';
 import { heldFocusRing } from './Button.held';
@@ -95,7 +96,7 @@ const FILL_ATTR = 'data-button-progress-fill';
  */
 export function buttonProgressStyles(theme: Theme, color: string): CSSObject {
   const palette = getColorFromTheme(theme, color);
-  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, themeContrast(theme).text);
+  const { track, fill } = buttonProgressColors(palette.main, palette.contrastText, themeContrast(theme).text, declaredPair(palette));
   // A gradient is an image, which paints over the track; its hover filter would lift the track.
   const bar = { backgroundColor: track, backgroundImage: 'none', filter: 'none' };
   return {

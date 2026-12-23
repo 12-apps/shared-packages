@@ -64,6 +64,15 @@ describe('Button progress colours keep the label readable (4.5:1)', () => {
     expect(track).not.toBe(buttonProgressColors('#e57373', '#fff', LABEL).track);
   });
 
+  it.each([['#3d4377', '#fff', '#818cf8', 'rgba(0, 0, 0, 0.87)'], ['#5f61e7', '#fff', '#6366f1', '#fff'], ['#8e8e8e', '#000', '#fff', '#000']] as const)(
+    'shows the bar of %s, a shade the theme moved, as well as the typed colour does (FUT-8028)', (main, ink, typed, typedInk) => {
+      const apart = ({ track, fill }: { track: string; fill: string }): number => getContrastRatio(track, fill);
+      const moved = buttonProgressColors(main, ink, LABEL, { main: typed, contrastText: typedInk });
+      const furthest = getContrastRatio(moved.track, ink === '#fff' ? '#000' : '#fff');
+      expect(apart(moved)).toBeGreaterThanOrEqual(Math.min(apart(buttonProgressColors(typed, typedInk, LABEL)), furthest) - 0.001);
+      expect(getContrastRatio(ink, moved.fill)).toBeGreaterThanOrEqual(LABEL);
+    });
+
   it('keeps the fill apart from the track, so the bar is visible', () => {
     const { main, contrastText } = createTheme().palette.primary;
     const { track, fill } = buttonProgressColors(main, contrastText, LABEL);
