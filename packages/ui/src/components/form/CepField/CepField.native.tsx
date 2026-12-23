@@ -46,9 +46,15 @@ const statusWords = (status: CepLookupStatus, copy: CepFieldCopy, error: string 
 const fieldHint = (error: string | undefined, words: string, own: string | undefined): string | undefined =>
   [error || words, own].filter(Boolean).join(' ') || undefined;
 
-/** Where the label is drawn: over the box, or handed to the `Input` for its own place. */
-const placedLabel = ({ label = 'CEP', labelPlacement = 'above' }: Pick<CepFieldProps, 'label' | 'labelPlacement'>): { above?: string; inside?: string } =>
-  labelPlacement === 'inside' ? { inside: label } : { above: label };
+/**
+ * Where the label is drawn: over the box, or handed to the `Input` for its own
+ * place. A label with no words is neither: it would draw an empty line and take
+ * the name a `FormField` around the field gives it.
+ */
+const placedLabel = ({ label = 'CEP', labelPlacement = 'above' }: Pick<CepFieldProps, 'label' | 'labelPlacement'>): { above?: string; inside?: string } => {
+  if (!label || label.trim() === '') return {};
+  return labelPlacement === 'inside' ? { inside: label } : { above: label };
+};
 
 /** The lookup's outcome as a live region: always drawn, so that Android and a browser hear it fill. */
 function CepStatus({ status, words, testId }: { status: CepLookupStatus; words: string; testId: string }): React.JSX.Element {

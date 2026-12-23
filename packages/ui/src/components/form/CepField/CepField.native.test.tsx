@@ -7,6 +7,7 @@ import { CepField } from './CepField.native';
 import type { CepAddress, CepFieldProps } from './CepField.types.native';
 import { PT_BR_CEP_FIELD_COPY as copy } from '../../../pt-BR';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
+import { FormField } from '../Form/Form.native';
 import { Input } from '../Input/Input.native';
 
 /**
@@ -139,6 +140,24 @@ describe('CepField (native)', () => {
       rerender(<Controlled labelPlacement="inside" label="CEP de entrega" />);
       expect(screen.getByRole('textbox', { name: 'CEP de entrega' })).toBe(field());
       expect(screen.getAllByText('CEP de entrega')).toHaveLength(1);
+    });
+
+    // `null` and `false` are what a caller with no types hands over.
+    describe.each(['above', 'inside'] as const)('with a label of no words, placed %s', (labelPlacement) => {
+      it.each([['empty', ''], ['spaces', '  '], ['null', null], ['false', false]])('draws no line for it: %s', (_name, label) => {
+        const { container } = render(<Controlled label={label as string} labelPlacement={labelPlacement} />);
+        // Every text react-native-web draws has a `dir`; the input is the one left.
+        expect([...container.querySelectorAll('[dir]')]).toEqual([field()]);
+      });
+
+      it.each([['empty', ''], ['spaces', '  '], ['null', null], ['false', false]])('keeps the name a FormField around it gives: %s', (_name, label) => {
+        render(
+          <FormField name="postalCode" label="CEP da loja">
+            <Controlled label={label as string} labelPlacement={labelPlacement} />
+          </FormField>,
+        );
+        expect(screen.getByRole('textbox', { name: 'CEP da loja' })).toBe(field());
+      });
     });
 
     it('focuses the field when its label is pressed', () => {
