@@ -5,6 +5,7 @@ import { rem, sxRem } from '../../../tokens/relative';
 import { actualBarColor, blockToneStyles, breakHatch, dashedLabelGround } from '../ScheduleGrid/schedule-tones';
 import type { ScheduleBlockTone } from '../ScheduleGrid/ScheduleGrid.types';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
+import { coverageStrength } from './day-ruler-view';
 
 /** The container the ruler's layout answers to — named, so no other container between the root and a row can stand in for it. */
 const CONTAINER = 'day-ruler';
@@ -57,14 +58,7 @@ export function coverageSx(hours: number): SxProps<Theme> {
   });
 }
 
-/**
- * How strongly a staffed hour is filled: the prototype's tonal success step, deeper with each
- * person on the escala (0.18 + 0.09 per person, at most 0.85). An empty hour has none.
- */
-export function coverageStrength(count: number): number {
-  if (count <= 0) return 0;
-  return Math.min(0.85, 0.18 + count * 0.09);
-}
+export { coverageStrength } from './day-ruler-view';
 
 export function coverageCellSx(count: number): SxProps<Theme> {
   return (theme: Theme) => {
