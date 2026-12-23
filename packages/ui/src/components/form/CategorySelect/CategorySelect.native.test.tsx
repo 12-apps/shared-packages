@@ -498,6 +498,15 @@ describe('CategorySelect on React Native: picking several', () => {
     expect(at('clear')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('lets the chips share a line, and scrolls them past the height they may take', () => {
+    open(<Multi start={['water', 'pasta', 'gift']} />);
+    const scroller = at('pinned').lastElementChild as Element;
+    expect(scroller).toHaveStyle({ maxHeight: '74px', overflowY: 'auto' });
+    const chips = scroller.firstElementChild as Element;
+    expect(chips.children).toHaveLength(3);
+    expect(chips).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap', gap: '5px' });
+  });
+
   it('writes a long name whole in its chip, with a × still 44px wide', () => {
     const name = 'Molhos especiais da casa para massas longas e curtas';
     open(<Multi options={[{ id: 'sauce', name }]} start={['sauce']} />);
@@ -628,13 +637,15 @@ describe('CategorySelect on React Native: the search', () => {
   });
 
   it.each([
-    ['its rows', undefined],
-    ['its messages', 'vinhos'],
-  ])('takes the first tap on %s while the keyboard is up', (_what, query) => {
-    open(<Multi />);
+    ['its rows', 'FlatList', 'c-list', undefined],
+    ['its messages', 'ScrollView', 'c-list', 'vinhos'],
+    // The one scroller with no name of its own.
+    ['its chips', 'ScrollView', undefined, undefined],
+  ])('takes the first tap on %s while the keyboard is up', (_what, kind, testID, query) => {
+    open(<Multi start={['water']} />);
     if (query) search(query);
-    const list = query ? recorded.filter((props) => props.kind === 'ScrollView') : recorded.filter((props) => props.kind === 'FlatList');
-    expect(list.at(-1)).toMatchObject({ testID: 'c-list', keyboardShouldPersistTaps: 'handled' });
+    const scroller = recorded.filter((props) => props.kind === kind && props.testID === testID).at(-1);
+    expect(scroller).toMatchObject({ keyboardShouldPersistTaps: 'handled' });
   });
 
   it('keeps the caret in the field on Enter in a browser, and puts a device’s keyboard away', () => {
@@ -651,9 +662,13 @@ describe('CategorySelect on React Native: the search', () => {
       vi.useRealTimers();
     }
     cleanup();
-    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
-    open(<Multi />);
-    expect(last('c-search')).toMatchObject({ blurOnSubmit: true });
+    const platform = vi.spyOn(Platform, 'OS', 'get');
+    (['ios', 'android'] as const).forEach((os) => {
+      platform.mockReturnValue(os);
+      open(<Multi />);
+      expect(last('c-search'), os).toMatchObject({ blurOnSubmit: true });
+      cleanup();
+    });
   });
 
   it.each([
