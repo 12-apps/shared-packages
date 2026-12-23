@@ -14,6 +14,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The month titles and names follow MUI's default type sizes. A theme that changes MUI's `h6` or `body1` changes the web only.
 - iOS reads no label on a container that is not itself an accessible element: `ariaLabel` and the month's name on its grid reach Android and the web.
 - Inside a React Native `Modal`, Android's Back goes to the modal. On a screen, Back closes an open month or year grid first.
-- A month's name breaks only between words in a browser, as the web's does. On a phone, Yoga knows no longest word: between two arrows with less room than that word (a month under about 160), the platform may still break inside it.
+- A month's name breaks only between words in a browser, as the web's does. On a phone, Yoga knows no longest word: between two arrows with less room than that word (a month under about 185 in pt-BR: two 44 arrows and "Setembro"), the platform may still break inside it. A host's own header (`renderHeader`) has no such floor in a browser either, so one cut short to a line stays between the arrows.
 - The days follow the platform's own right-to-left setting. There is no `dir` to read.
 - `showWeekNumbers`, `closeOnSelect` and `fixedRange` are accepted and read by neither renderer.

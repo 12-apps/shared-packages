@@ -220,7 +220,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', minHeight: TOUCH_TARGET },
   // In a browser never narrower than its longest word, as the web's: any narrower and it breaks inside that word.
   title: { ...COLUMN, minWidth: 'auto' },
-  hostTitle: { alignItems: 'center' },
+  // A host's own header gives way instead: one it cuts short to a line would push the next arrow out of the month.
+  hostTitle: { minWidth: 0, alignItems: 'center' },
   arrow: {
     width: TOUCH_TARGET,
     height: TOUCH_TARGET,
