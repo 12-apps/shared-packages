@@ -562,6 +562,10 @@
       "default": "./dist/form/CreatableSelect.js"
     },
     "./form/DateRangePicker": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/DateRangePicker/index.native.d.ts",
+        "default": "./dist/native/form/DateRangePicker.js"
+      },
       "types": "./dist/types/components/form/DateRangePicker/index.d.ts",
       "default": "./dist/form/DateRangePicker.js"
     },
@@ -1038,6 +1042,10 @@
       "default": "./dist/utility/AspectRatio.js"
     },
     "./utility/InfiniteScroll": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/InfiniteScroll/index.native.d.ts",
+        "default": "./dist/native/utility/InfiniteScroll.js"
+      },
       "types": "./dist/types/components/utility/InfiniteScroll/index.d.ts",
       "default": "./dist/utility/InfiniteScroll.js"
     },
