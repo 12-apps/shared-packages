@@ -104,7 +104,7 @@ it('keeps its first frame at the drawn width after on, off, resize, on', async (
 });
 
 it('keeps no width from the last scroll for a padding it cannot count', async () => {
-  const style = { padding: '0' };
+  const style = { padding: '0%' as const };
   const { rerender } = render(<Container scroll style={style} />);
   await settle();
   rerender(<Container scroll={false} style={style} />);
