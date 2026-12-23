@@ -306,7 +306,7 @@ export function createMemoryDb() {
       unique: [["provider", "disputeId"]],
     }),
     marketplaceCatalogueCategorySync: new MemoryTable("category-sync", {
-      defaults: () => ({ state: "SENDING", failureCode: null, failureDetail: null, claimedAt: null, sentAt: null, failedAt: null }),
+      defaults: () => ({ state: "SENDING", failureCode: null, failureDetail: null, claimedAt: null, sentAt: null, failedAt: null, freedNames: [] }),
       unique: [["clientId", "provider"]],
     }),
     marketplaceOpeningHours: new MemoryTable("hours", {
