@@ -127,6 +127,14 @@ const askedSince = (row: RefundSeriesRow, began: Date): boolean => baselineMs(ro
 const openElsewhere = ({ stored, current }: Pick<Awaited<ReturnType<typeof lookAt>>, 'stored' | 'current'>, began: Date): boolean =>
   stored?.settledAt === null && !current && (!gaveUpOnNo(stored) || askedSince(stored, began));
 
+/**
+ * Another claim's refund of this part settled since `began`, the same instant too: its money went back, by the
+ * provider or by hand, while this attempt stood still. One settled before is a finished refund, and the cancel that
+ * follows it is sent; one ENDED by an undo gave nothing back.
+ */
+const paidElsewhere = (stored: RefundSeriesRow | null, began: Date): boolean =>
+  !!stored?.settledAt && stored.settledHow !== 'ENDED' && Date.parse(stored.settledAt) >= began.getTime();
+
 /** What the stored row answers by itself, with nothing sent and nothing written. */
 function alreadyKnown(key: RefundSeriesKey, seen: Awaited<ReturnType<typeof lookAt>>, began: Date): FirstAttemptResult | null {
   if (seen.settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
@@ -135,6 +143,8 @@ function alreadyKnown(key: RefundSeriesKey, seen: Awaited<ReturnType<typeof look
   // end. An undo ends nothing once its host has freed the claim, as a host does on a "no": a series that gave up on
   // one stays open, and is no reason to hold the refund of the cancel that follows, unless it was asked since.
   if (openElsewhere(seen, began)) return { kind: 'UNKNOWN', error: new Error('another refund of this part has an open series'), row: null };
+  // Nor sent again: a newer claim was paid. A row of this claim's own is not here: `settled` answered it above.
+  if (paidElsewhere(seen.stored, began)) return { kind: 'UNKNOWN', error: new Error('another refund of this part was paid meanwhile'), row: null };
   return null;
 }
 

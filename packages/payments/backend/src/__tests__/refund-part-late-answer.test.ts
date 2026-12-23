@@ -583,3 +583,66 @@ describe('a first attempt that finds the refund of another claim answered "no", 
     expect(w.provider.landed).toEqual([700]);
   });
 });
+
+describe('a first attempt overtaken by a newer claim whose refund is settled', () => {
+  /** How the newer claim's part came to be settled, and what the provider paid for it. */
+  const SETTLED = {
+    REFUNDED: async (w: World) => void (await w.retrier.press(AGAIN)),
+    // The provider paid it and the answer was lost: the row as the attempt that adopted the money leaves it.
+    ADOPTED: async (w: World) => {
+      w.provider.back += 700;
+      w.provider.landed.push(700);
+      const at = new Date(w.clock.at).toISOString();
+      await w.store.insert(inDoubtRow(AGAIN, w.clock.at, { settledAt: at, settledHow: 'ADOPTED', refusal: null, nextAt: null, ...(w.provider.readBack ? {} : { refundedBeforeCents: null, refundedBeforeAt: null }) }));
+    },
+    // Refused, then paid outside the provider by a person.
+    BY_HAND: async (w: World) => {
+      w.provider.script = ['REFUSED'];
+      await w.retrier.press(AGAIN);
+      expect(await w.retrier.settleByHand(AGAIN)).toBe(true);
+    },
+    ENDED: async (w: World) => {
+      w.provider.script = ['REFUSED'];
+      await w.retrier.press(AGAIN);
+      await w.retrier.end(AGAIN);
+    },
+  };
+  type How = keyof typeof SETTLED;
+  const PAID: { how: How; landed: number[] }[] = [{ how: 'REFUNDED', landed: [700] }, { how: 'ADOPTED', landed: [700] }, { how: 'BY_HAND', landed: [] }];
+  const each = <T extends object>(...shapes: T[]) => cross(...shapes.flatMap((shape) => [true, false].map((readBack) => ({ ...shape, readBack }))));
+
+  /** "part:b" asked for "claim-1" by an attempt that stops before it reads anything, "claim-2" settled `later` ms on. */
+  async function overtaken(w: World, how: How, later: number) {
+    w.before('find', 1, async () => {
+      await w.retrier.end(B);
+      w.clock.at += later;
+      await SETTLED[how](w);
+      expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', settledHow: how, settledAt: new Date(w.clock.at).toISOString() });
+    });
+    return w.retrier.firstAttempt(B);
+  }
+
+  // The same instant is held too: to hold costs a press, where to send can refund twice.
+  it.each(each(...PAID.flatMap((one) => [{ ...one, when: 'a minute after', later: MIN }, { ...one, when: 'in the instant', later: 0 }])))('$how $when the attempt began: nothing sent over it, nor by a press of that claim (read back: $readBack, $kept)', async ({ kept, readBack, how, landed, later }) => {
+    const w = world({ readBack, kept });
+    expect(await overtaken(w, how, later)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    expect(w.provider.landed).toEqual(landed);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', settledHow: how });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual(landed);
+  });
+
+  it.each(each(...PAID))('$how 1 ms before the attempt began: a cancel after a finished refund, sent ($readBack, $kept)', async ({ kept, readBack, how, landed }) => {
+    const w = world({ readBack, kept });
+    await SETTLED[how](w);
+    w.clock.at += 1;
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind: 'REFUNDED' });
+    expect(w.provider.landed).toEqual([...landed, 700]);
+  });
+
+  it.each(each({ later: MIN }, { later: 0 }))('undone $later ms after the attempt began: nothing went back, sent once (read back: $readBack, $kept)', async ({ kept, readBack, later }) => {
+    const w = world({ readBack, kept });
+    expect(await overtaken(w, 'ENDED', later)).toMatchObject({ kind: 'REFUNDED' });
+    expect(w.provider.landed).toEqual([700]);
+  });
+});
