@@ -30,6 +30,8 @@ lists events on one axis). For one day by the hour, or for a phone, use `DayRule
 | focus | — | ← → ↑ ↓ to the nearest cell with something to focus | — |
 
 - **Touch never drags** (`pointerType: 'touch'`): the page scrolls; a tap is still a click.
+  The native build has the same default and one prop of its own, `touchDrag` (`false`, `'wide'` or
+  `'always'`), which lets a long press drag; see `NATIVE-NOTES.md`.
 - While a create or copy drag runs, each target cell is drawn dashed with the hours as ghost
   text (`createPreview(rowId)` for a create, the block's `label` for a copy); while a move
   runs, the cell under the pointer is highlighted.
@@ -63,6 +65,7 @@ lists events on one axis). For one day by the hour, or for a phone, use `DayRule
 | `scrollToDay` | `number?` (an index into `columns`) | While the days scroll sideways, the day they open on. Applied **once per value** (and per day count): as soon as the days are drawn, they scroll at once (`behavior: 'instant'`, never smoothly, so reduced motion needs nothing else) until that day is the first column after the pinned names — or to the end of their reach, when the day is that close to the end. While `loading`, `error` or `empty` it waits for the rows; while the grid has no box (`display: none`, a container that gets its width after mount) it waits for the first width. The header row follows; focus and the page's vertical scroll are untouched. A re-render or a refetch with the same value keeps the person's own scroll, and **a later resize does not re-anchor** — pass a new value for that. A value outside the columns, and a grid whose days fit, do nothing. **Assumes LTR**: the names are the left column. Pass today's index (`3` on a Thursday) so a week opened mid-week does not start on the gone days. |
 | `aria-label` | `string?` | The grid's name. |
 | `labels` | `Partial<ScheduleGridLabels>` | `createCell(row, column)`, `blockedCell(row, column)`, `copied(block, column)`, `moved(block, row, column)`, `refused`, `loading`. Default: the English pack; a pt-BR host passes `SCHEDULE_GRID_LABELS['pt-BR']` from `@12-apps/ui/data-display/ScheduleGrid`. |
+| `touchDrag` (native only) | `false \| 'wide' \| 'always'` (default `false`) | Whether a finger drags after a long press: `'wide'` in a window of 600 px or more, `'always'` at every width. The native `labels` also name the screen reader's actions: `moveBack`, `moveOn`, `copyBack`, `copyOn`, `cancelDrag`, `dragCancelled`. |
 | `dataTestId` | `string?` (default `schedule-grid`) | Parts: `-header`, `-corner`, `-adornment-${day}`, `-row-${rowId}`, `-cell-${rowId}-${day}`, `-block-${blockId}`, `-grip-l-${blockId}`, `-grip-r-${blockId}`, `-break-${blockId}`, `-live`, `-loading`. |
 
 ### Tones — never colour alone
