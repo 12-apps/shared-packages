@@ -573,6 +573,10 @@
       "default": "./dist/form/CategorySelect.js"
     },
     "./form/CepField": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CepField/index.native.d.ts",
+        "default": "./dist/native/form/CepField.js"
+      },
       "types": "./dist/types/components/form/CepField/index.d.ts",
       "default": "./dist/form/CepField.js"
     },

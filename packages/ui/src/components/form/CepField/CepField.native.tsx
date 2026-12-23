@@ -1,0 +1,139 @@
+import * as React from 'react';
+import { View } from 'react-native';
+
+import { cepDigits, formatCep, isValidCep } from '@12-apps/forms-core';
+
+import type { CepAddress, CepFieldProps, CepLookupStatus } from './CepField.types.native';
+import { useCepLookup } from './CepField.lookup';
+import { FormControl, FormLabel, FormMessage } from '../Form/Form.native';
+import { Input, Spinner, fieldValueRead } from '../Input/Input.native';
+import type { CepFieldCopy } from '../../../copy';
+import { useAnnouncement } from '../../../platform/announce.native';
+import { webAria, webRole } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+
+const PLACEHOLDER = '00000-000';
+
+/** The caller's two callbacks, silent once the field is gone: a form left mid-lookup is not filled. */
+function useWhileMounted({ onResolved, onNotFound }: Pick<CepFieldProps, 'onResolved' | 'onNotFound'>): {
+  onResolved: (address: CepAddress) => void;
+  onNotFound: () => void;
+} {
+  const mounted = React.useRef(true);
+  React.useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  return {
+    onResolved: (address) => {
+      if (mounted.current) onResolved?.(address);
+    },
+    onNotFound: () => {
+      if (mounted.current) onNotFound?.();
+    },
+  };
+}
+
+/** The status in words; none while idle, or while the caller's error is shown. */
+const statusWords = (status: CepLookupStatus, copy: CepFieldCopy, error: string | undefined): string =>
+  status === 'idle' || error ? '' : copy[status];
+
+/** The lookup's outcome as a live region: always drawn, so that Android and a browser hear it fill. */
+function CepStatus({ status, words, testId }: { status: CepLookupStatus; words: string; testId: string }): React.JSX.Element {
+  useAnnouncement(words, 'polite');
+  return (
+    <View id={`${testId}-status`} {...webRole('status')} aria-live="polite">
+      {words === '' ? null : (
+        <FormMessage error={status === 'notfound'} dataTestId={`${testId}-${status}`}>
+          {words}
+        </FormMessage>
+      )}
+    </View>
+  );
+}
+
+/**
+ * The native `CepField`: the web's mask, lookup and status line on the native
+ * `Input`.
+ *
+ * The field stays editable while it looks up. The native `Input` turns itself
+ * off while `loading`, which would close the keyboard under the person's
+ * fingers, so the spinner is drawn here and `loading` is not passed.
+ */
+export function CepField({
+  value,
+  onChange,
+  onLookup,
+  onResolved,
+  onNotFound,
+  label = 'CEP',
+  placeholder = PLACEHOLDER,
+  error,
+  disabled = false,
+  debounceMs = 500,
+  name = 'postalCode',
+  dataTestId,
+  copy,
+  size,
+  labelPlacement = 'above',
+  autoComplete = 'postal-code',
+  accessibilityHint,
+}: CepFieldProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const testId = dataTestId ?? `cep-field-${name}`;
+  const status = useCepLookup({
+    digits: cepDigits(value),
+    complete: isValidCep(value),
+    disabled,
+    debounceMs,
+    onLookup,
+    ...useWhileMounted({ onResolved, onNotFound }),
+    staysEditable: true,
+  });
+  const loading = status === 'loading';
+  const words = statusWords(status, copy, error);
+
+  return (
+    <FormControl fullWidth>
+      {labelPlacement === 'above' && label ? (
+        <FormLabel htmlFor={name} error={Boolean(error)}>
+          {label}
+        </FormLabel>
+      ) : null}
+      <Input
+        id={name}
+        testID={testId}
+        inputMode="numeric"
+        autoComplete={autoComplete}
+        size={size}
+        label={labelPlacement === 'inside' ? label : undefined}
+        placeholder={placeholder}
+        value={value}
+        error={Boolean(error)}
+        disabled={disabled}
+        onChangeText={(text) => onChange(formatCep(text))}
+        aria-busy={loading}
+        // A device has no `aria-describedby`: it reads the same words as the field's hint.
+        accessibilityHint={[error || words, accessibilityHint].filter(Boolean).join(' ') || undefined}
+        {...webAria({ 'aria-describedby': `${testId}-status` })}
+        endAdornment={
+          loading ? <Spinner color={theme.palette.primary.main} testID={`${testId}-spinner`} label={copy.loading} /> : undefined
+        }
+      />
+      {error ? (
+        <FormMessage error dataTestId={`${testId}-message`}>
+          {error}
+        </FormMessage>
+      ) : null}
+      <CepStatus status={status} words={words} testId={testId} />
+    </FormControl>
+  );
+}
+
+(CepField as NoPressRuled<CepFieldProps>).readsWhenOffAs = ({ value, placeholder = PLACEHOLDER }) => fieldValueRead({ value, placeholder });
+(CepField as InlineLevel).inlineLevel = false;
+CepField.displayName = 'CepField';
