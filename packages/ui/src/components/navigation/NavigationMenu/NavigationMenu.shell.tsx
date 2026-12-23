@@ -6,6 +6,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import type { CSSProperties, PropsWithChildren, ReactNode } from 'react';
 import React from 'react';
 
+import { RAIL_WIDTH } from './NavigationMenu.metrics';
 import { slideIn } from './NavigationMenu.styles';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -43,7 +44,7 @@ const NavigationContainer = styled(Box, {
   }),
   ...(variant === 'vertical' && {
     flexDirection: 'column',
-    width: rem(theme, collapsed ? 80 : 280),
+    width: rem(theme, collapsed ? RAIL_WIDTH.collapsed : RAIL_WIDTH.open),
     transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
     height: '100%',
     ...(!minimal && {

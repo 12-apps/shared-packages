@@ -95,7 +95,7 @@ function useGridHands(props: ScheduleGridProps, { rows, windowWidth, look, track
   const gestures = useGridGestures({
     root,
     frame,
-    handlers: { cell, onCreate, onCopy, onMove },
+    handlers: { cell, can, onCreate, onCopy, onMove },
     touchOn: touchDrags(props.touchDrag, windowWidth) && (can.create || can.copy || can.move),
     places,
     tracks,

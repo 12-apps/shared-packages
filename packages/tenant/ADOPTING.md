@@ -1041,7 +1041,8 @@ reads sees the tree and no action.
   rejects (no answer came) shows `copy.refusals.lost`, and the panel keeps what
   was typed. The rejection is never swallowed: it reaches `onError(error, context)`
   first, with `context` one of `tenant-network.read`, `.create-group`,
-  `.edit-group`, `.delete-group` or `.edit-network`.
+  `.edit-group`, `.delete-group` or `.edit-network` (and the units' own,
+  below).
 - **After a write** the screen calls `notify` with `copy.done.created`,
   `moved` (the parent changed), `saved` or `deleted`.
 
@@ -1051,6 +1052,8 @@ interface TenantNetworkClient {
   readTree(): Promise<TenantNetworkAnswer<TenantNetworkTree>>;
   writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkWriteResult>>;
   deletePlace(id: string, options: { confirm: true }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
+  // Required only with `units` (below): GET /network/address, answering { address, free }.
+  checkAddress?(query: { parentId: string; address: string; exceptId?: string }): Promise<TenantNetworkAnswer<TenantNetworkAddressCheck>>;
 }
 type TenantNetworkAnswer<T> =
   | { ok: true; data: T }
@@ -1061,6 +1064,71 @@ type TenantNetworkAnswer<T> =
 `toggle(name)`, `editLabel(name)`, `atNetwork(name)`, `deleteQuestion(name)`
 and `deleteBody(name, groups)` that write their own plurals, `refusals` (one
 sentence per refusal) and `done` (one per act). The package carries none.
+
+#### The units: add a unit and edit a unit (opt-in, `units`)
+
+Give `units` and the screen also adds units (your host's word for a leaf
+place, in your copy) and edits them; leave it out and it stays a tree of
+groups (a unit row has no "edit", the toolbar no "add unit"). It is optional,
+so adding it is a minor.
+
+```ts
+createWebTenantNetwork({
+  …,
+  client, // now with checkAddress, required when units is given
+  units: {
+    copy: unitCopy, // TenantNetworkUnitCopy, below
+    addressFor: ({ name, parent }) => `${yourPrefix}-${slug(name)}`, // the address proposed from the name
+    normalizeAddress: (typed) => yourSlugWhileTyping(typed), // what is typed, made an address as it is typed
+    finalizeAddress: (typed) => yourSlug(typed), // the typed address as it is checked and written
+  },
+});
+```
+
+- **Add a unit** (toolbar, next to "new group") is a side panel: the unit's
+  name, its address after `copy.addressPrefix` (proposed by
+  `units.addressFor` until the person types one, then `normalizeAddress` of
+  what they type), where it sits, and an optional e-mail of who looks after
+  it. Once the typing pauses (350 ms), the screen asks
+  `client.checkAddress({ parentId, address })` (your call to
+  `GET /network/address`) and says `addressFree(address)` (a `role="status"`
+  line) or `addressTaken(address)` under the field. Only the last question's
+  answer is drawn: an older one arriving after it is dropped. The check is
+  advisory: a refused or failed check says nothing and never blocks the save
+  (a throw reaches `onError` with `tenant-network.check-address`). An empty
+  name or address, an address the check found taken, or an e-mail that is not
+  one is refused at its field with nothing sent. The write is ONE create row
+  `{ kind: 'unit', parentId, name, address, contactEmail? }` (`contactEmail`
+  only when given; what it triggers is your after-create hook's). The new
+  unit is born the way your host makes it: the package sends nothing else.
+- **The address's two forms.** The field shows `normalizeAddress(typed)`,
+  which may keep what the next word needs (`lourdes ` shown as `lourdes-`).
+  What is checked, named in `addressFree` / `addressTaken`, and written in the
+  create row is `finalizeAddress(typed)`, the final form (`lourdes`): take off
+  there whatever `normalizeAddress` keeps only for typing. A proposed address
+  (from `addressFor`) is used as it is, so return it final.
+- **Edit a unit** (a unit row's "edit") shows its address, its code
+  (`code`, `codeHint`) and where it sits with `unitMoveHint`. The patch row
+  is `{ id, code?, parentId? }` with only what changed (a cleared code is
+  `null`; nothing changed: no call). The address is not edited, so the patch
+  never carries one.
+- **Refusals**: each at its field (`name`, `address` naming the address,
+  `contactEmail` at the e-mail, `code`). On a move, a taken address
+  (`moveAddressTaken`), a code in use when the code was not changed, and a
+  bad parent are drawn under "where it sits". A rejected write shows
+  `copy.refusals.lost` and reaches `onError` with
+  `tenant-network.create-unit` or `.edit-unit`.
+- **After a write** `notify` gets `unitCopy.unitCreated`, or the shared
+  `done.saved` / `done.moved`.
+- **Config errors.** `network.units`, `network.units.addressFor`,
+  `network.units.normalizeAddress`, `network.units.finalizeAddress`,
+  `network.units.copy.<key>` and `network.client.checkAddress`.
+
+`TenantNetworkUnitCopy` holds the unit words: plain strings plus
+`addressFree(address)` and `addressTaken(address)`. The test ids are
+`tenant-network-new-unit-open`, `tenant-network-new-unit`,
+`tenant-network-create-unit`, `tenant-network-edit-unit`,
+`tenant-network-panel-address` and `tenant-network-address-free`.
 
 #### The places: port and rules (`createTenantPlaces`)
 

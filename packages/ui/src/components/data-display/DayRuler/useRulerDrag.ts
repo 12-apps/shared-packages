@@ -46,9 +46,6 @@ interface TrackNode {
   closest?: (selector: string) => { getBoundingClientRect: () => TrackBox } | null;
 }
 
-/** Whether there is a window to listen to: a browser's. A device has none. */
-const HAS_WINDOW = typeof (globalThis as { addEventListener?: unknown }).addEventListener === 'function';
-
 /** What reports a drag of this mode. */
 const reporterOf = ({ mode }: RulerDrag, handlers: RulerHandlers): unknown =>
   mode === 'create' ? handlers.onCreate : mode === 'move' ? handlers.onMove : handlers.onResize;
@@ -80,11 +77,11 @@ function trackBoxOf(target: unknown): TrackBox | null {
 export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDragApi {
   const [drag, setDrag] = useState<RulerDrag | null>(null);
   const live = useRef<LiveDrag | null>(null);
-  // The window's pointer is a mouse's or a pen's drag only; its Escape abandons a held one too.
+  // The window is listened to for a mouse or a pen only: a device has no window.
   const [byPointer, setByPointer] = useState(false);
-  const click = useTrailingClick();
   const latest = useRef({ scale, handlers });
   latest.current = { scale, handlers };
+  const click = useTrailingClick();
 
   const set = useCallback((value: LiveDrag | null) => {
     live.current = value;
@@ -103,20 +100,17 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     return current !== null && finishDrag(current.drag, current.origin, latest.current.scale, latest.current.handlers);
   };
 
-  useDragWindow(HAS_WINDOW && drag !== null, {
+  useDragWindow(byPointer && drag !== null, {
     // `clientX` by hand: the native type program has no DOM.
-    move: (event) => {
-      if (byPointer) over((event as unknown as { clientX: number }).clientX);
-    },
+    move: (event) => over((event as unknown as { clientX: number }).clientX),
     up: () => {
-      if (byPointer && drop()) click.arm(true);
+      if (drop()) click.arm(true);
     },
     // Abandoned: nothing reported, the block back at its own hours, the
     // preview gone. With the button still down, its release is not a click.
     abort: (reason) => {
-      if (!byPointer && reason !== 'escape') return;
       set(null);
-      if (byPointer && (reason === 'escape' || reason === 'blur')) click.arm(false);
+      if (reason === 'escape' || reason === 'blur') click.arm(false);
     },
   });
 

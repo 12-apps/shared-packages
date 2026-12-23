@@ -3,6 +3,7 @@ import { Platform, type GestureResponderEvent, type View, type ViewProps, type V
 
 import { DRAG_SLOP, useDragResponder, type DragOffset } from './drag-responder.native';
 import { hearLostTouchEnd, type WebEvent, type WebNode } from './use-swipe.native';
+import { hearEscape } from './web-keys';
 
 /** How long a finger rests before it holds what it is on. Under the half second a browser waits for its own menu. */
 export const LONG_PRESS_MS = 400;
@@ -63,14 +64,15 @@ const pointOf = ({ nativeEvent }: GestureResponderEvent): TouchPoint => {
  * own `touchmove` must be refused, which React's passive listener cannot), that
  * the end of a drag is not a click, and that a long press opens no menu.
  */
-function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null>): () => void {
-  const refuse = (when: (current: Touch<unknown>) => boolean) => (event: WebEvent) => {
-    if (touch.current && when(touch.current)) event.preventDefault();
+function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null>, escaped: React.RefObject<boolean>): () => void {
+  const refuse = (when: () => boolean | undefined) => (event: WebEvent) => {
+    if (when()) event.preventDefault();
   };
   const listeners = {
-    touchmove: refuse(({ held }) => held),
-    touchend: refuse(({ dragging }) => dragging),
-    contextmenu: refuse(() => true),
+    touchmove: refuse(() => touch.current?.held),
+    touchstart: () => void (escaped.current = false),
+    touchend: refuse(() => escaped.current || touch.current?.dragging),
+    contextmenu: refuse(() => touch.current !== null),
   };
   const types = Object.keys(listeners) as (keyof typeof listeners)[];
   types.forEach((type) => node.addEventListener(type, listeners[type], { passive: false }));
@@ -81,7 +83,7 @@ function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null
   };
 }
 
-/** What the surface hears of a finger until the drag: a second one or a move before the hold ends the wait. */
+/** What the surface hears of a finger until the drag: a second one lets go, a move before the hold ends the wait. */
 function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: () => void): ViewProps {
   // Once it drags, the responder is the one that hears the finger.
   const lift = (): void => {
@@ -94,6 +96,7 @@ function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: (
     },
     onTouchMove: (event) => {
       const current = touch.current;
+      if (fingers(event) > 1) cancel();
       if (!current || current.held) return;
       const { x, y } = pointOf(event);
       if (Math.max(Math.abs(x - current.x), Math.abs(y - current.y)) > DRAG_SLOP) cancel();
@@ -107,9 +110,9 @@ function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: (
  * A DRAG THAT STARTS WITH A LONG PRESS, over the shared responder.
  *
  * The scroll comes first: a finger that moves before the time is up is the
- * scroll's, and a second finger ends the wait. Once held, the thing follows the
- * finger until it lifts. Held and lifted in place is still a tap, so whatever
- * is pressed there answers it.
+ * scroll's. Once held, the thing follows the finger until it lifts. A second
+ * finger anywhere, or Escape in a browser, ends it with nothing to report. Held
+ * and lifted in place is still a tap, so whatever is pressed there answers it.
  */
 export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>): LongPressDrag<Source> {
   const { enabled, surface } = options;
@@ -117,6 +120,8 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
   latest.current = options;
   const touch = React.useRef<Touch<Source> | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  /** Escape let go of what this finger held: its lift is not a click. */
+  const escaped = React.useRef(false);
   const [held, setHeld] = React.useState(false);
 
   /** The touch is over; returns what it was. */
@@ -161,18 +166,31 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
 
   React.useLayoutEffect(() => {
     if (!enabled) return undefined;
-    const release = IS_WEB && surface.current ? holdBrowser(surface.current as unknown as WebNode, touch) : undefined;
+    const release = IS_WEB && surface.current ? holdBrowser(surface.current as unknown as WebNode, touch, escaped) : undefined;
     return () => {
       release?.();
       cancel();
     };
   }, [enabled, surface, cancel]);
+  const escape = React.useCallback((): void => {
+    escaped.current = true;
+    cancel();
+  }, [cancel]);
+  React.useLayoutEffect(() => (IS_WEB && held ? hearEscape(escape) : undefined), [held, escape]);
 
   return {
     land,
     held,
     cancel,
     surfaceStyle: IS_WEB && enabled ? SURFACE : undefined,
-    surfaceProps: { ...responder, ...surfaceTouches(touch, cancel) },
+    surfaceProps: {
+      ...responder,
+      // Heard for a finger that lands off the surface too. The responder itself follows its first finger past a second.
+      onResponderStart: (event) => {
+        responder.onResponderStart?.(event);
+        if (fingers(event) > 1) cancel();
+      },
+      ...surfaceTouches(touch, cancel),
+    },
   };
 }

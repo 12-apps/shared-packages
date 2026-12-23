@@ -61,7 +61,10 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
   const drop = (): boolean => {
     const current = live.current;
     set(null);
-    return current !== null && finishDrag(current, latest.current);
+    if (!current) return false;
+    // Not allowed any more, it reports to nobody; the click it leaves is still not a click.
+    const { cell, can } = latest.current;
+    return finishDrag(current, can[current.mode] ? latest.current : { cell, can });
   };
 
   useDragWindow(byPointer && drag !== null, {
@@ -105,5 +108,6 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
     abort: () => set(null),
   };
 
-  return { drag, startCreate, startCopy, startMove, takeClick: click.take, held };
+  const allowed = drag && handlers.can[drag.mode] ? drag : null;
+  return { drag: allowed, startCreate, startCopy, startMove, takeClick: click.take, held };
 }
