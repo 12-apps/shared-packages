@@ -1019,6 +1019,7 @@ Components for site and app navigation.
 **Use Cases**: Global search, keyboard shortcuts, quick actions
 **Features**: Fuzzy search, recent commands, keyboard navigation, categories
 **Types**: `PaletteCommand`, `CommandPaletteProps`
+**Native**: yes
 **Location**: `src/components/navigation/CommandPalette`
 **Docs**: `src/components/navigation/CommandPalette/CommandPalette.md`
 

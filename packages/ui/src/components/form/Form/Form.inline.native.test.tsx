@@ -85,6 +85,7 @@ const WEB: Record<string, Row[]> = {
   CommandInput: line,
   CommandList: line,
   CommandLoading: line,
+  CommandPalette: nothingInPlace,
   CommandSeparator: line,
   ConfirmAction: [
     [{ children: () => <Button /> }, 'shares'],
