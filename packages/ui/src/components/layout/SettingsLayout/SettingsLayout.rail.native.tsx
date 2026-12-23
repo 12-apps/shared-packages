@@ -29,6 +29,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Button } from '../../form/Button/Button.native';
 import { Input } from '../../form/Input/Input.native';
 import { rowPressWash } from '../RowButton/RowButton.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 interface RailSearchProps {
   /** Off, the rail has no field and shows every group. */
@@ -226,7 +227,7 @@ export function SettingsRail({
     >
       {title && !folded ? <RailTitle title={title} testID={`${testIdPrefix}-title`} /> : null}
       {folded ? <RailToggle {...{ title, ariaLabel, activeLabel, navOpen, onToggleNav, testIdPrefix }} /> : null}
-      {folded && !navOpen ? null : <RailBody {...body} card={railVariant === 'card'} />}
+      {folded && !navOpen ? null : <OnPageTheme paper={wide && railVariant === 'card'}><RailBody {...body} card={railVariant === 'card'} /></OnPageTheme>}
     </SettingsPane>
   );
 }

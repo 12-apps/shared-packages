@@ -22,6 +22,7 @@ import { ToastActionLabel } from '../toast-host/ToastActionLabel.native';
 import { ToastCloseButton } from '../toast-host/ToastCloseButton.native';
 import { ToastHost, ToastHostItem } from '../toast-host/ToastHost.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 export { ToastProvider, useToast } from './Toast.provider.native';
 
@@ -105,7 +106,7 @@ export function Toast({
         <ToastIcon variant={variant} color={look.iconColor} />
       </View>
       <View testID={`${testID}-message`} style={styles.message}>
-        {renderTextChildren(message, messageTextStyle(theme, look.ink))}
+        <OnPageTheme>{renderTextChildren(message, messageTextStyle(theme, look.ink))}</OnPageTheme>
       </View>
       <ToastActions
         action={action}

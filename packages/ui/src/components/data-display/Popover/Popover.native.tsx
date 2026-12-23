@@ -11,6 +11,7 @@ import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { TopLayer } from '../../utility/TopLayer/TopLayer.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 const TOP_LEFT: PopoverCorner = { vertical: 'top', horizontal: 'left' };
 const noop = (): void => undefined;
@@ -33,7 +34,7 @@ function Paper({ panel, ...props }: PartProps & { panel: AnchoredPanel }): React
   const { variant = 'default', maxWidth, paperStyle = {}, paperRef, nonModal = false } = props;
   const theme = useUiTheme();
   const window = useWindowDimensions();
-  const content = renderTextChildren(props.children, { color: theme.palette.text.primary });
+  const content = <OnPageTheme>{renderTextChildren(props.children, { color: theme.palette.text.primary })}</OnPageTheme>;
   return (
     <View
       ref={paperRef}

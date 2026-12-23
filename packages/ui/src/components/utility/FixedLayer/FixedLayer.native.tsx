@@ -8,6 +8,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveBoxLayout } from '../../layout/Box/box-layout';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
@@ -82,7 +83,7 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      {children}
+      <OnPageTheme paper={Boolean(surface)}>{children}</OnPageTheme>
     </View>
   );
 }

@@ -21,6 +21,7 @@ import type {
   SettingsRailBreakpoint,
   SettingsRailVariant,
 } from './SettingsLayout.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 interface RailToggleProps {
   title?: React.ReactNode;
@@ -341,12 +342,14 @@ export function SettingsRail({
           testIdPrefix={testIdPrefix}
         />
       ) : null}
-      <SettingsRailBody
-        navOpen={navOpen}
-        testIdPrefix={testIdPrefix}
-        card={railVariant === 'card'}
-        {...bodyProps}
-      />
+      <OnPageTheme paper={railVariant === 'card'}>
+        <SettingsRailBody
+          navOpen={navOpen}
+          testIdPrefix={testIdPrefix}
+          card={railVariant === 'card'}
+          {...bodyProps}
+        />
+      </OnPageTheme>
     </Box>
   );
 }

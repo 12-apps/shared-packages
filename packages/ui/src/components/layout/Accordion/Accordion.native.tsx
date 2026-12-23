@@ -33,6 +33,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
 
@@ -102,15 +103,17 @@ export const Accordion = React.forwardRef<View, AccordionProps>((props, ref) => 
         style={[accordionLook(theme, variant, state), style]}
         {...withoutTestIdProps(others)}
       >
-        {summary}
-        <View
-          role="region"
-          id={header?.['aria-controls']}
-          aria-labelledby={header?.id}
-          style={expanded ? undefined : HIDDEN}
-        >
-          {content}
-        </View>
+        <OnPageTheme>
+          {summary}
+          <View
+            role="region"
+            id={header?.['aria-controls']}
+            aria-labelledby={header?.id}
+            style={expanded ? undefined : HIDDEN}
+          >
+            {content}
+          </View>
+        </OnPageTheme>
       </View>
     </AccordionContext.Provider>
   );

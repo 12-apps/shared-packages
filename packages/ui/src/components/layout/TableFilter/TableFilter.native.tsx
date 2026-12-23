@@ -24,6 +24,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 
 /** The clear link is one 18px line; this makes it 44 to a finger. */
 const CLEAR_HIT_SLOP = { top: 13, bottom: 13, left: 13, right: 13 };
@@ -152,7 +153,7 @@ const TableFilterPanel = ({
             >
               <RNText style={[filterText(theme, TABLE_FILTER.labelFont), styles.clearText]}>{copy.clearAllFilters}</RNText>
             </Pressable>
-            <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
+            <OnPageTheme><ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider></OnPageTheme>
           </View>
         </ScrollView>
       </Animated.View>

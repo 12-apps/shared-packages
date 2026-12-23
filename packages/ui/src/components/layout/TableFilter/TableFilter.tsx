@@ -29,6 +29,7 @@ import type {
 } from './TableFilter.types';
 import { fieldTextFieldStyles } from '../../../tokens/field-height';
 import { sxRem } from '../../../tokens/relative';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 /** The open panel's width, 280 design px through the type scale. */
 const PANEL_WIDTH = sxRem(TABLE_FILTER.panelWidth);
@@ -150,7 +151,7 @@ const TableFilterPanel = ({
               {copy.clearAllFilters}
             </Link>
           </Box>
-          {children}
+          <OnPageTheme>{children}</OnPageTheme>
         </Box>
       </Box>
     </Box>
