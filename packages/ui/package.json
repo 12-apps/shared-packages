@@ -401,6 +401,10 @@
       "default": "./dist/data-display/TimingDiagram.js"
     },
     "./data-display/Tooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Tooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/Tooltip.js"
+      },
       "types": "./dist/types/components/data-display/Tooltip/index.d.ts",
       "default": "./dist/data-display/Tooltip.js"
     },
@@ -693,6 +697,10 @@
       "default": "./dist/form/Select.js"
     },
     "./form/Slider": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Slider/index.native.d.ts",
+        "default": "./dist/native/form/Slider.js"
+      },
       "types": "./dist/types/components/form/Slider/index.d.ts",
       "default": "./dist/form/Slider.js"
     },
@@ -985,6 +993,10 @@
       "default": "./dist/navigation/DropdownMenu.js"
     },
     "./navigation/NavigationMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/NavigationMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/NavigationMenu.js"
+      },
       "types": "./dist/types/components/navigation/NavigationMenu/index.d.ts",
       "default": "./dist/navigation/NavigationMenu.js"
     },
@@ -1105,6 +1117,10 @@
       "default": "./dist/utility/WorkflowStep.js"
     },
     "./data-display/CardKit": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/CardKit/index.native.d.ts",
+        "default": "./dist/native/data-display/CardKit.js"
+      },
       "types": "./dist/types/components/data-display/CardKit/index.d.ts",
       "default": "./dist/data-display/CardKit.js"
     },

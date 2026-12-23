@@ -5,7 +5,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState, type JSX } from 'react';
 
 import { Button } from '../../form/Button';
-import { BaseCard, DataViewsCopyProvider } from '../DataViews';
+// The two files, not the DataViews entry: the native Storybook reads this file too (CardKit has a
+// native entry), and the web DataViews entry has no native build to resolve to.
+import { BaseCard } from '../DataViews/base-card';
+import { DataViewsCopyProvider } from '../DataViews/data-views-copy-context';
 import { PT_BR_CONFIRM_ACTION_COPY, PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR';
 import { exportRows, type ExportColumn } from '../../../utils';
 
@@ -136,6 +139,8 @@ export const KebabFromRowActions: Story = {
 };
 
 export const ExpandedBody: Story = {
+  // `BaseCard` and the MUI layout around the parts are web; `CardKit.native.stories.tsx` draws the parts natively.
+  tags: ['native-skip'],
   name: 'List-card body parts',
   parameters: {
     docs: {
@@ -211,6 +216,8 @@ function DemoMenu({ fails }: { fails: boolean }): JSX.Element {
 }
 
 export const RemoveFromAMenu: Story = {
+  // Laid out with MUI `Stack`; the native confirm flow is `CardKit.native.stories.tsx` `RemoveFromAMenu`.
+  tags: ['native-skip'],
   name: 'useRemoveConfirm · the write succeeds',
   parameters: {
     docs: {
@@ -233,6 +240,8 @@ export const RemoveFromAMenu: Story = {
 };
 
 export const RemoveRefused: Story = {
+  // Laid out with MUI `Stack`; the native refusal is `CardKit.native.stories.tsx` `RemoveRefused`.
+  tags: ['native-skip'],
   name: 'useRemoveConfirm · the server refuses',
   parameters: {
     docs: {
@@ -307,6 +316,8 @@ function DemoSelection(): JSX.Element {
 }
 
 export const ConfirmASelection: Story = {
+  // Laid out with MUI `Stack`; the native selection confirm is `CardKit.native.stories.tsx` `ConfirmASelection`.
+  tags: ['native-skip'],
   name: 'useRowConfirm · one row and many',
   parameters: {
     docs: {
@@ -325,6 +336,8 @@ const EXPORT_COLUMNS: ExportColumn<DemoRow>[] = [
 ];
 
 export const ExportRows: Story = {
+  // A DOM download (`exportRows`) in MUI layout; native shares the file instead (utils NATIVE-NOTES).
+  tags: ['native-skip'],
   name: 'exportRows',
   parameters: {
     docs: {

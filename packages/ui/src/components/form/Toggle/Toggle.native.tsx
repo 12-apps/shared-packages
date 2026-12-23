@@ -9,6 +9,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 
 /** How far past its drawn edge a side of `drawn` px reaches so the press area is 44px. */
 const reach = (drawn: number): number => Math.max(0, (TOGGLE_TOUCH_PX - drawn) / 2);
@@ -87,5 +88,6 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
   );
 });
 
+(Toggle as NoPressRuled<ToggleProps>).readsWhenOffAs = ({ selected }) => (selected === undefined ? {} : { 'aria-selected': selected });
 Toggle.displayName = 'Toggle';
 (Toggle as InlineLevel).inlineLevel = true;

@@ -1,11 +1,11 @@
-import type { SizeValue } from '../../../tokens/scales';
+import type { TooltipBaseProps, TooltipVariant } from './Tooltip.base';
 import type { TooltipProps as MuiTooltipProps } from '@mui/material/Tooltip/index.js';
 
-export interface TooltipProps extends Omit<MuiTooltipProps, 'variant'> {
+export interface TooltipProps extends Omit<MuiTooltipProps, 'variant'>, TooltipBaseProps {
   /**
    * The variant of the tooltip
    */
-  variant?: 'default' | 'dark' | 'light' | 'glass';
+  variant?: TooltipVariant | 'glass';
 
   /**
    * Whether the tooltip should have a glow effect
@@ -16,19 +16,4 @@ export interface TooltipProps extends Omit<MuiTooltipProps, 'variant'> {
    * Whether the tooltip should have a pulse animation
    */
   pulse?: boolean;
-
-  /**
-   * Size of the tooltip
-   */
-  size?: SizeValue;
-
-  /**
-   * Maximum width of the tooltip
-   */
-  maxWidth?: number;
-
-  /**
-   * Test ID for the tooltip (applied to tooltip content)
-   */
-  dataTestId?: string;
 }
