@@ -4,6 +4,7 @@ import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { Button, paintFor } from '../Button/Button.native';
 import type { ButtonVariant } from '../Button/Button.base';
 import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button/Button.metrics';
+import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
@@ -64,9 +65,8 @@ const nameOf = (text: React.ReactNode): string | undefined => {
 };
 
 /**
- * The ink a button writes in, for a caller that draws a house `Icon` inside
- * one: React Native has no `currentColor` for the glyph to take. Nothing for a
- * disabled button, which fades the glyph it is given.
+ * The ink a button draws its icons in: React Native has no `currentColor` for a
+ * glyph to take. A disabled button draws them in the page's ink, and fades them.
  */
 export function headerButtonInk(
   theme: UiTheme,
@@ -78,13 +78,16 @@ export function headerButtonInk(
 }
 
 /**
- * An icon as given, faded on a disabled button. Words in it (`▾`) get the
- * `Text` React Native needs, in the button's ink; an empty one draws no cell.
+ * An icon in the button's ink, faded on a disabled button: a house `Icon` with no
+ * colour of its own takes it, words in it (`▾`) get the `Text` React Native needs,
+ * and any other element is drawn as given. An empty one draws no cell.
  */
-function iconOf(icon: React.ReactNode, style: TextStyle, disabled: boolean | undefined): React.JSX.Element | undefined {
+function iconOf(icon: React.ReactNode, type: TextStyle, ink: string, disabled: boolean | undefined): React.JSX.Element | undefined {
   if (plainText(icon) === '') return undefined;
   return (
-    <View style={[styles.icon, disabled ? { opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY } : null]}>{renderTextChildren(icon, style, 1)}</View>
+    <View style={[styles.icon, disabled ? { opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY } : null]}>
+      {React.Children.map(renderTextChildren(icon, type, 1), (piece) => inkedIcon(piece, ink))}
+    </View>
   );
 }
 
@@ -122,14 +125,15 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
     text
   );
   const shown = collapsed ? undefined : label;
-  const iconType = typeIn(theme, headerButtonInk(theme, { variant, color, disabled }));
-  const end = iconOf(endIcon, iconType, disabled);
+  const ink = headerButtonInk(theme, { variant, color, disabled });
+  const drawIcon = (given: React.ReactNode): React.JSX.Element | undefined => iconOf(given, typeIn(theme, ink), ink, disabled);
+  const end = drawIcon(endIcon);
   return (
     <Button
       ref={ref}
       variant={VARIANTS[variant]}
       color={COLORS[color]}
-      icon={iconOf(icon, iconType, disabled)}
+      icon={drawIcon(icon)}
       disabled={disabled}
       onClick={onClick}
       dataTestId={dataTestId}

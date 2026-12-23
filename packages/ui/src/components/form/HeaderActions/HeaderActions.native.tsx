@@ -6,12 +6,11 @@ import type { HeaderActionItem, HeaderActionsProps } from './HeaderActions.types
 import { Icon } from '../../../icons/Icon.native';
 import ExpandMore from '../../../icons/glyphs/ExpandMore';
 import MoreHoriz from '../../../icons/glyphs/MoreHoriz';
-import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { textContent } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
-import { HeaderButton, headerButtonInk } from '../HeaderButton/HeaderButton.native';
+import { HeaderButton } from '../HeaderButton/HeaderButton.native';
 
 type OverflowProps = Required<Pick<HeaderActionsProps, 'moreLabel' | 'collapseBelow' | 'testIdPrefix'>> & {
   items: HeaderActionItem[];
@@ -22,10 +21,8 @@ type OverflowProps = Required<Pick<HeaderActionsProps, 'moreLabel' | 'collapseBe
  * away with its last action comes back closed.
  */
 function Overflow({ items, moreLabel, collapseBelow, testIdPrefix }: OverflowProps): React.JSX.Element {
-  const theme = useUiTheme();
   // The menu keeps its own state, since it opens from the trigger's press; this one only names it.
   const [open, setOpen] = React.useState(false);
-  const ink = headerButtonInk(theme, {});
   return (
     <DropdownMenu
       dataTestId={`${testIdPrefix}-more-menu`}
@@ -42,8 +39,8 @@ function Overflow({ items, moreLabel, collapseBelow, testIdPrefix }: OverflowPro
       trigger={
         <HeaderButton
           text={moreLabel}
-          icon={<Icon glyph={MoreHoriz} size="sm" color={ink} />}
-          endIcon={<Icon glyph={ExpandMore} size="sm" color={ink} />}
+          icon={<Icon glyph={MoreHoriz} size="sm" />}
+          endIcon={<Icon glyph={ExpandMore} size="sm" />}
           collapseBelow={collapseBelow}
           aria-haspopup="menu"
           aria-expanded={open}
@@ -73,7 +70,7 @@ export function HeaderActions({
     <View style={[styles.row, { gap: theme.spacing(1) }]}>
       <HeaderButton
         text={primary.text}
-        icon={inkedIcon(primary.icon, headerButtonInk(theme, primary))}
+        icon={primary.icon}
         onClick={() => primary.onClick?.()}
         disabled={primary.disabled}
         variant={primary.variant}
