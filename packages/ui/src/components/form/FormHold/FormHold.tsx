@@ -2,6 +2,8 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
 
+import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
+
 /**
  * Holding a form while something it depends on is still running — a photo
  * uploading, typically.
@@ -88,6 +90,8 @@ export function FormHoldProvider({ children, isolate }: FormHoldProviderProps): 
   const value = useFormHoldRoot({ isolate });
   return <FormHoldScope value={value}>{children}</FormHoldScope>;
 }
+
+(FormHoldProvider as InlineLevel).inlineLevel = seenThrough;
 
 /** Renders a root's value as the context. Internal to the components that own a root. */
 export function FormHoldScope({
