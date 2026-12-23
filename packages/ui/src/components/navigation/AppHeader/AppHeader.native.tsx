@@ -172,7 +172,7 @@ export function AppHeader({
         ]}
       >
         {/* Over the page rather than in its scroller: a pull that starts here refreshes nothing. */}
-        {fixed ? <NoRefreshScope>{row}</NoRefreshScope> : row}
+        <NoRefreshScope when={fixed}>{row}</NoRefreshScope>
       </View>
       {needsSpacer ? <View aria-hidden testID={`${dataTestId}-spacer`} style={{ height }} /> : null}
     </>

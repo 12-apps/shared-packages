@@ -1,6 +1,6 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Text } from 'react-native';
+import { Text, TextInput } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -48,7 +48,7 @@ const content = (): HTMLElement => bar().firstElementChild as HTMLElement;
 const row = (): HTMLElement => content().firstElementChild as HTMLElement;
 /** Says whether a list written here would take the page's pull. */
 function PullProbe(): React.JSX.Element {
-  return <Text testID="pull">{useScrollerRefresh().refreshControl ? 'takes the pull' : 'no pull'}</Text>;
+  return <Text testID="pull">{useScrollerRefresh().refreshControl?.props.enabled ? 'takes the pull' : 'no pull'}</Text>;
 }
 const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
 
@@ -162,6 +162,28 @@ describe('AppHeader (native)', () => {
       </RefreshScopeProvider>,
     );
     expect(screen.getByTestId('pull')).toHaveTextContent(said);
+  });
+
+  it.each([
+    ['static', 'in a page that refreshes', true],
+    ['sticky', 'in a page that refreshes', true],
+    ['static', 'in a plain page', false],
+  ] as const)('keeps its content, typed words and focus through %s to fixed and back, %s', (from, _where, refreshes) => {
+    const at = (position: AppHeaderProps['position']) => (
+      <RefreshScopeProvider value={refreshes ? { live: true, refreshing: false, offsetTop: 0 } : null}>
+        <AppHeader position={position} below={<TextInput testID="search" />} />
+      </RefreshScopeProvider>
+    );
+    const { rerender } = render(at(from));
+    const field = screen.getByTestId<HTMLInputElement>('search');
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: 'pizza' } });
+    for (const position of ['fixed', from] as const) {
+      rerender(at(position));
+      expect(screen.getByTestId('search')).toBe(field);
+      expect(field).toHaveValue('pizza');
+      expect(field).toHaveFocus();
+    }
   });
 
   describe('its content', () => {
