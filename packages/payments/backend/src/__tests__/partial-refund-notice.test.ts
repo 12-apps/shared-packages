@@ -592,11 +592,11 @@ describe('PagBank: as today', () => {
     ],
   });
   const pagbank = async (body: unknown) => {
-    const h = await harness({ provider: 'pagbank', chargeId: 'CHAR_1', fields: { token: 'tok' } });
+    const base = await harness({ provider: 'pagbank', chargeId: 'CHAR_1', fields: { token: 'tok' } });
     const { createHash } = await import('node:crypto');
     const signature = createHash('sha256').update(`tok-${JSON.stringify(body)}`).digest('hex');
-    await h.deliver(body, { 'x-authenticity-token': signature });
-    return h;
+    await base.deliver(body, { 'x-authenticity-token': signature });
+    return base;
   };
 
   it('a part keeps the payable PAID and is on the stored charge', async () => {
