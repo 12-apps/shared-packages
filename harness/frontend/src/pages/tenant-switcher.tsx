@@ -95,6 +95,11 @@ const OUTSIDE: Record<string, readonly TenantSwitcherPlace[]> = {
     { id: 'pizzaria', name: 'Pizzaria do Bairro' },
   ],
   'empty-one': [{ id: 'cafe', name: 'Café da Praça' }],
+  /** More than one place outside, so the trigger shows while the slow read is on its way. */
+  slow: [
+    { id: 'cafe', name: 'Café da Praça' },
+    { id: 'doceria', name: 'Doceria Aurora' },
+  ],
 };
 
 const START: Record<string, TenantSwitcherPlace> = {
