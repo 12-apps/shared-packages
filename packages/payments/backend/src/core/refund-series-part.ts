@@ -126,10 +126,10 @@ export interface PartTurn {
   before: RefundSeriesRow | null;
 }
 
-/** A sibling written since the first check that has asked for money, or settled: what was read may miss it. */
+/** A sibling written since the first check that settled or ran out: what was read may miss its money. */
 function movedSince(turn: PartTurn, other: RefundSeriesRow): boolean {
   if (turn.siblings.some((known) => known.id === other.id && known.version === other.version)) return false;
-  return other.settledAt !== null || other.exhausted || (baselineOf(other) !== null && !inDoubt(other));
+  return other.settledAt !== null || other.exhausted;
 }
 
 /**
