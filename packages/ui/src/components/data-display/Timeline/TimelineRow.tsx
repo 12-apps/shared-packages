@@ -109,6 +109,8 @@ const TimelineCard = styled(Card, {
     backdropFilter: `blur(${rem(theme, 10)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
     border: `1px solid ${alpha(theme.palette.divider, M.card.borderAlpha)}`,
+    // The card hides what runs past it, so a word longer than its line breaks.
+    overflowWrap: 'break-word',
     transition: theme.transitions.create(['transform', 'box-shadow']),
     ...(isClickable && {
       cursor: 'pointer',
@@ -206,7 +208,7 @@ const TimelineCardHeader: React.FC<{
   <Box
     sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}
   >
-    <Box sx={{ flex: 1 }}>
+    <Box sx={{ flex: 1, minWidth: 0 }}>
       <TimelineTimestamp data-testid="timeline-timestamp">
         {item.timestamp}
       </TimelineTimestamp>

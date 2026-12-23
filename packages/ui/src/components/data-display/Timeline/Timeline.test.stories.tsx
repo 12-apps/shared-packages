@@ -1084,3 +1084,40 @@ export const HorizontalLongText: Story = {
     });
   },
 };
+
+const LONG_WORD = 'Desentendimentocomercialincompatibilíssimo';
+
+const LONG_WORD_ITEMS: TimelineItem[] = [
+  { id: 'word', title: LONG_WORD, timestamp: '23/12/2026 14:03', description: `${LONG_WORD}${LONG_WORD}` },
+];
+
+/** A word longer than the card breaks inside it: nothing of the title is cut, and the toggle stays in reach. */
+export const OneLongWord: Story = {
+  parameters: { layout: 'padded' },
+  render: () => (
+    <>
+      <Timeline animated={false} items={LONG_WORD_ITEMS} />
+      <Timeline animated={false} items={LONG_WORD_ITEMS} variant="compact" />
+      <Timeline animated={false} items={LONG_WORD_ITEMS} variant="detailed" orientation="horizontal" />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await atEachWidth(canvasElement, async () => {
+      const cards = canvas.getAllByTestId('timeline-card');
+      await expect(cards).toHaveLength(3);
+      for (const card of cards) {
+        const { left, right } = card.getBoundingClientRect();
+        for (const text of within(card).getAllByText(new RegExp(LONG_WORD))) {
+          const words = document.createRange();
+          words.selectNodeContents(text);
+          await expect(words.getBoundingClientRect().left).toBeGreaterThanOrEqual(left);
+          await expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+        }
+        for (const toggle of within(card).queryAllByRole('button')) {
+          await expect(toggle.getBoundingClientRect().right).toBeLessThanOrEqual(right);
+        }
+      }
+    });
+  },
+};
