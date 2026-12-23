@@ -52,12 +52,12 @@ function HalfFilled({ api, name }: { api: SequenceStepApi<string>; name: string 
 }
 
 describe('Ver todos (native)', () => {
-  it("shows with the run's total in the header, and is absent with a single problem", () => {
+  it("shows with the run's total in the header, and is absent with a single problem", async () => {
     renderResolver({ queue: QUEUE, overview: overview() });
     expect(screen.getByTestId('sr-see-all').textContent).toBe('Ver todos (3)');
     cleanup();
     renderResolver({ queue: [LATE_A], overview: overview() });
-    expect(screen.queryByTestId('sr-see-all')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-see-all')).toBeNull());
   });
 
   it("draws Back and \"Ver todos\" as the web's header does: 14px type, 8px each side, the 44px target on a phone", () => {
@@ -99,7 +99,7 @@ describe('Ver todos (native)', () => {
     expect(kept.getAttribute('aria-hidden')).toBe('true');
     expect(kept.style.display).toBe('none');
     click('sr-continue');
-    expect((screen.getByTestId('reason') as HTMLInputElement).value).toBe('trânsito');
+    await waitFor(() => expect((screen.getByTestId('reason') as HTMLInputElement).value).toBe('trânsito'));
     expect(screen.getByTestId('sr-step').getAttribute('aria-hidden')).toBeNull();
     expect(nameOfDialog()).toBe('Item late-a');
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('title-Item late-a')));
@@ -110,7 +110,7 @@ describe('Ver todos (native)', () => {
     renderResolver({ queue: QUEUE, overview: overview(onPick) });
     click('sr-see-all');
     click('sr-overview-pick-1');
-    expect(onPick).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(onPick).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(screen.queryByTestId('sr-overview')).toBeNull());
     expect(screen.getByText('Item away')).toBeTruthy();
   });
@@ -123,7 +123,7 @@ describe('Ver todos (native)', () => {
     click('sr-primary');
     await waitFor(() => expect(screen.getByText('Item late-b')).toBeTruthy());
     click('sr-see-all');
-    expect(screen.getByTestId('sr-overview-pick-1').getAttribute('aria-disabled')).toBe('true');
+    await waitFor(() => expect(screen.getByTestId('sr-overview-pick-1').getAttribute('aria-disabled')).toBe('true'));
   });
 
   it("closes with the run's summary from the overview, by Escape too", () => {
@@ -141,7 +141,7 @@ describe('done: null (native)', () => {
     click('sr-primary');
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(onClose).toHaveBeenCalledWith({ resolved: 1, skipped: 0, total: 1, alsoResolved: 0 });
-    expect(screen.queryByTestId('sr-done')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-done')).toBeNull());
   });
 
   it('closes the dialog at once over its last step, and nothing in it answers twice', async () => {
@@ -166,7 +166,7 @@ describe('done: null (native)', () => {
     await waitFor(() => expect(stepLabel()).toBe('Problema 2 de 2 · Compra'));
     click('sr-primary');
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
-    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await act(async () => {
       await Promise.resolve();
     });

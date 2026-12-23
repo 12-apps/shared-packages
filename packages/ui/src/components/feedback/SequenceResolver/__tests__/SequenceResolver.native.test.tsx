@@ -33,24 +33,24 @@ const nameOfDialog = (): string => {
 };
 
 describe('the intro (native)', () => {
-  it('names the dialog by its title, lists each kind with its count, and offers no Back', () => {
+  it('names the dialog by its title, lists each kind with its count, and offers no Back', async () => {
     renderResolver({ intro: intro() });
     expect(nameOfDialog()).toBe('3 problemas a resolver');
     expect(stepLabel()).toBe('Problemas');
     expect(screen.getByTestId('sr-category-0').textContent).toContain('Compras');
     expect(screen.getByTestId('sr-category-0').textContent).toContain('2');
     expect(screen.getByTestId('sr-category-1').textContent).toContain('Perdas');
-    expect(screen.queryByTestId('sr-back')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-back')).toBeNull());
   });
 
-  it("calls the kind's onPick, and onStartAll for the whole run", () => {
+  it("calls the kind's onPick, and onStartAll for the whole run", async () => {
     const shown = intro();
     renderResolver({ intro: shown });
     click('sr-category-1');
-    expect(shown.categories[1]?.onPick).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(shown.categories[1]?.onPick).toHaveBeenCalledTimes(1));
     expect(shown.categories[0]?.onPick).not.toHaveBeenCalled();
     click('sr-start-all');
-    expect(shown.onStartAll).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(shown.onStartAll).toHaveBeenCalledTimes(1));
   });
 
   it('makes each kind a button', () => {
@@ -60,13 +60,13 @@ describe('the intro (native)', () => {
 });
 
 describe('a step (native)', () => {
-  it('shows the position and kind, the host body, Skip and the primary, and no Back on the first', () => {
+  it('shows the position and kind, the host body, Skip and the primary, and no Back on the first', async () => {
     renderResolver();
     expect(stepLabel()).toBe('Problema 1 de 3 · Compra');
     expect(screen.getByText('O que aconteceu?')).toBeTruthy();
     expect(screen.getByTestId('sr-secondary').textContent).toBe('Depois');
     expect(screen.getByTestId('sr-primary').textContent).toBe('Salvar');
-    expect(screen.queryByTestId('sr-back')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-back')).toBeNull());
   });
 
   it('names the dialog by the step title and puts focus on it, on open and on each advance', async () => {
@@ -77,11 +77,11 @@ describe('a step (native)', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('title-b')));
   });
 
-  it('gives the title a heading role and a programmatic focus stop only', () => {
+  it('gives the title a heading role and a programmatic focus stop only', async () => {
     renderResolver();
     const title = screen.getByTestId('title-a');
     expect(title.getAttribute('role')).toBe('heading');
-    expect(title.getAttribute('tabindex')).toBe('-1');
+    await waitFor(() => expect(title.getAttribute('tabindex')).toBe('-1'));
   });
 
   it('resolve moves on and offers Back, named for the reader', async () => {
@@ -103,22 +103,22 @@ describe('a step (native)', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it('lets a step reword or drop the secondary and add one tertiary', () => {
+  it('lets a step reword or drop the secondary and add one tertiary', async () => {
     const tertiary = vi.fn();
     renderResolver({
       renderStep: (item, api) =>
         saveStep(item, api, { secondary: false, tertiary: { label: 'Era uma contagem', onClick: tertiary } }),
     });
-    expect(screen.queryByTestId('sr-secondary')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-secondary')).toBeNull());
     click('sr-tertiary');
-    expect(tertiary).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(tertiary).toHaveBeenCalledTimes(1));
   });
 
   it('hides Back when the host turns it off', async () => {
     renderResolver({ canGoBack: false });
     click('sr-primary');
     await waitFor(() => expect(stepLabel()).toBe('Problema 2 de 3 · Compra'));
-    expect(screen.queryByTestId('sr-back')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-back')).toBeNull());
   });
 });
 
@@ -130,7 +130,7 @@ describe('Back over a resolved step (native)', () => {
     click('sr-primary');
     await waitFor(() => expect(stepLabel()).toBe('Problema 2 de 3 · Compra'));
     click('sr-back');
-    expect(onBack).toHaveBeenCalledWith(P('a'), 'salvo a');
+    await waitFor(() => expect(onBack).toHaveBeenCalledWith(P('a'), 'salvo a'));
     await waitFor(() => expect(screen.getByTestId('sr-primary').getAttribute('aria-disabled')).toBe('true'));
     expect(stepLabel()).toBe('Problema 2 de 3 · Compra');
     await act(async () => {
@@ -186,6 +186,7 @@ describe('resolve with a promise (native)', () => {
         saveStep(item, api, { primary: { label: 'Salvar', onClick: () => api.resolve(write.promise) } }),
     });
     const primary = screen.getByTestId('sr-primary');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- HTMLElement.focus() is the DOM's own synchronous call; the press below is what is awaited.
     primary.focus();
     click('sr-primary');
     await waitFor(() => expect(primary.getAttribute('aria-disabled')).toBe('true'));
@@ -207,7 +208,7 @@ describe('the end screen (native)', () => {
     expect(within(done).getByText('Tudo resolvido')).toBeTruthy();
     expect(stepLabel()).toBe('Pronto');
     click('sr-done-confirm');
-    expect(props.onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(props.onClose).toHaveBeenCalledTimes(1));
     expect(props.onClose).toHaveBeenCalledWith({ resolved: 1, skipped: 0, total: 1, alsoResolved: 0 });
   });
 
@@ -226,7 +227,7 @@ describe('closing (native)', () => {
     click('sr-primary');
     await waitFor(() => expect(stepLabel()).toBe('Problema 2 de 3 · Compra'));
     click('sr-close');
-    expect(props.onClose).toHaveBeenLastCalledWith({ resolved: 1, skipped: 0, total: 3, alsoResolved: 0 });
+    await waitFor(() => expect(props.onClose).toHaveBeenLastCalledWith({ resolved: 1, skipped: 0, total: 3, alsoResolved: 0 }));
     escape();
     expect(props.onClose).toHaveBeenCalledTimes(2);
   });
@@ -268,7 +269,7 @@ describe('on a phone (native)', () => {
     setWindowWidth(0);
   });
 
-  it('draws the sheet handle under 600 px wide and none on a wide window, with the same dialog', () => {
+  it('draws the sheet handle under 600 px wide and none on a wide window, with the same dialog', async () => {
     setWindowWidth(390);
     renderResolver();
     expect(screen.getByTestId('sr-handle')).toBeTruthy();
@@ -276,7 +277,7 @@ describe('on a phone (native)', () => {
     cleanup();
     setWindowWidth(1280);
     renderResolver();
-    expect(screen.queryByTestId('sr-handle')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('sr-handle')).toBeNull());
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });

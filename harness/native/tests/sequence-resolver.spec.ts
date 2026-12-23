@@ -44,6 +44,7 @@ test.describe('the native SequenceResolver', () => {
     expect(paper && paper.x > 0 && paper.y > 0).toBe(true);
     await page.getByTestId('sequence-start-all').click();
     await expect(page.getByTestId('sequence-step-label')).toHaveText('Problema 1 de 3 · Atrasado');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(page.getByRole('heading', { name: 'Ana Beatriz Figueiredo de Albuquerque' })).toBeFocused();
     await page.getByTestId('sequence-primary').click();
     await expect(page.getByTestId('sequence-step-label')).toHaveText('Problema 2 de 3 · Avisou que não vai');
