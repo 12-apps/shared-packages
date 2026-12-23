@@ -56,13 +56,14 @@ export function configuredCardStyle(theme: UiTheme): ViewStyle {
 /**
  * The steps' width in a scroller `width` wide: the scroller's own when the steps fit
  * at their floor (each `sm` step's stop, each connector's shortest dash and margins),
- * that floor when they do not, so a long run scrolls. A sideways scroller lays its
+ * none (`null`) when they do not, so a long run keeps its natural width and scrolls
+ * rather than squeezing a caption word to the floor. A sideways scroller lays its
  * content out at its widest otherwise, and labels that would wrap to fit, as the
  * web's do, would push it past the edge instead (5px at 320, FUT-7862).
  */
-export function stepsTrackWidth(count: number, width: number): number {
+export function stepsTrackWidth(count: number, width: number): number | null {
   const floor = count * STEP_MIN_WIDTH.sm + Math.max(count - 1, 0) * (CONNECTOR_MIN + 2 * CONNECTOR_MARGIN);
-  return Math.max(width, floor);
+  return floor <= width ? width : null;
 }
 
 type StepsProps = Pick<SectionOnboardingProps, 'steps' | 'activeStepId' | 'completedStepIds'> & { testId: string };
@@ -71,6 +72,7 @@ type StepsProps = Pick<SectionOnboardingProps, 'steps' | 'activeStepId' | 'compl
 function OnboardingSteps({ steps, activeStepId, completedStepIds, testId }: StepsProps): React.JSX.Element | null {
   const theme = useUiTheme();
   const [width, setWidth] = React.useState<number | null>(null);
+  const trackWidth = width === null || !steps ? null : stepsTrackWidth(steps.length, width);
   if (!steps || steps.length === 0) return null;
   // Preview mode (no active step): the first one is lit, so the flow reads left to right.
   const activeId = activeStepId ?? steps[0]?.id ?? '';
@@ -82,7 +84,7 @@ function OnboardingSteps({ steps, activeStepId, completedStepIds, testId }: Step
       // At least the section's width, as the web's stepper is: its connectors share what is left, and a run too long for it still scrolls sideways.
       contentContainerStyle={{ flexGrow: 1, paddingBottom: theme.spacing(STEPS_PADDING_BOTTOM_UNITS) }}
     >
-      <View testID={`${testId}-steps-track`} style={width === null ? { flexGrow: 1 } : { width: stepsTrackWidth(steps.length, width) }}>
+      <View testID={`${testId}-steps-track`} style={trackWidth === null ? { flexGrow: 1 } : { width: trackWidth }}>
         <Stepper
           steps={steps}
           activeId={activeId}

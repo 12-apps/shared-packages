@@ -121,6 +121,8 @@ describe('StepCardList (native)', () => {
     render(<StepCardList items={steps(vi.fn())} />);
     // On the heading, the accessible element `focusOn` lands on; the list item is no accessibility element.
     expect(headingDrawn('Sabor').accessibilityState).toEqual({ selected: true });
+    // Android makes a Text an accessibility element only when it is pressable, or `accessible`.
+    expect(headingDrawn('Sabor').accessible).toBe(true);
     expect(drawnWith('step-card-list-flavour').accessibilityState).toBeUndefined();
     expect(drawnWith('step-card-list-size-change').accessibilityState).toBeUndefined();
     expect(headingsDrawn()).toEqual(['Sabor']);

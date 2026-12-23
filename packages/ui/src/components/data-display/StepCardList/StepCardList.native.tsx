@@ -225,6 +225,8 @@ function CurrentBody({ item, number, arrived, quiet, headingLevel }: CurrentProp
           {...webAria({ 'aria-level': headingLevel })}
           // A device has no `aria-current`, and the list item is no accessibility element: the heading, where `focusOn` lands, carries the step's "selected", as the lib's tabs and pages do.
           accessibilityState={quiet ? undefined : { selected: true }}
+          // Android makes a Text an accessibility element only with a press handler (iOS always): without this, no screen reader there reaches the heading or its "selected".
+          accessible
           {...({ tabIndex: -1 } as object)}
           style={headingStyle(theme)}
         >

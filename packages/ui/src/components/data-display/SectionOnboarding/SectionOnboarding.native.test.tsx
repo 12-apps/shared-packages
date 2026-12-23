@@ -1,11 +1,30 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Text as RNText } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { configuredCardStyle, SectionOnboarding, stepsTrackWidth, summaryLineStyle, summaryTitleStyle } from './SectionOnboarding.native';
+import { configuredCardStyle, SectionOnboarding, summaryLineStyle, summaryTitleStyle } from './SectionOnboarding.native';
 import { summaryDirection } from './SectionOnboarding.metrics';
 import { createUiTheme } from '../../../tokens/theme';
+
+/** The `onLayout` each scroller was drawn with: react-native-web measures with a `ResizeObserver`, which jsdom has not. */
+const layouts = vi.hoisted((): Array<(event: { nativeEvent: { layout: { x: number; y: number; width: number; height: number } } }) => void> => []);
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const Recorded = (props: React.ComponentProps<typeof actual.ScrollView>): React.JSX.Element => {
+    if (props.onLayout) layouts.push(props.onLayout as (typeof layouts)[number]);
+    return <actual.ScrollView {...props} />;
+  };
+  return { ...actual, ScrollView: Recorded };
+});
+
+/** Lays the last drawn scroller out `width` wide, as a device does after the first frame. */
+function layOutScroller(width: number): void {
+  const onLayout = layouts.at(-1);
+  if (!onLayout) throw new Error('no scroller was drawn');
+  act(() => onLayout({ nativeEvent: { layout: { x: 0, y: 0, width, height: 72 } } }));
+}
 
 /**
  * Rendered through react-native-web, so `testID` is `data-testid` and a
@@ -18,10 +37,18 @@ const STEPS = [
   { id: 'homolog', label: 'Homologar' },
   { id: 'activate', label: 'Ativar vendas' },
 ];
+const EIGHT_STEPS = [
+  ...STEPS,
+  ...['Configurar frete', 'Cadastrar produtos', 'Publicar loja', 'Testar pagamento', 'Divulgar'].map((label, index) => ({ id: `more-${index}`, label })),
+];
 const LABELS = { startLabel: 'Começar', editLabel: 'Editar', collapseLabel: 'Fechar' };
 const Form = (): React.JSX.Element => <RNText testID="mock-form-field">Token</RNText>;
 
 describe('SectionOnboarding (native)', () => {
+  beforeEach(() => {
+    layouts.length = 0;
+  });
+
   it('draws the unconfigured hero with the step preview and the caller’s call to action', async () => {
     const onClick = vi.fn();
     render(<SectionOnboarding {...LABELS} status="unconfigured" title="Receba pagamentos" steps={STEPS} primaryAction={{ label: 'Começar configuração', onClick }} />);
@@ -79,12 +106,16 @@ describe('SectionOnboarding (native)', () => {
   });
 
   it('fits three steps in the 288px scroller at 320, and scrolls eight', () => {
-    // A horizontal scroller lays its row out at max-content, so the labels never wrap: the track takes the scroller's width.
-    expect(stepsTrackWidth(3, 288)).toBe(288);
-    expect(stepsTrackWidth(3, 1248)).toBe(1248);
-    // Eight steps cannot fit their 56px minimum and connectors in 288: the track keeps that floor and the row scrolls.
-    expect(stepsTrackWidth(8, 288)).toBe(8 * 56 + 7 * 24);
-    expect(stepsTrackWidth(8, 288)).toBeGreaterThan(288);
+    // A horizontal scroller lays its row out at max-content, so the labels never wrap: the measured track takes the scroller's width.
+    render(<SectionOnboarding {...LABELS} status="in-progress" title="t" steps={STEPS} activeStepId="homolog" dataTestId="three" />);
+    layOutScroller(288);
+    expect(screen.getByTestId('three-steps-track').style.width).toBe('288px');
+    // Eight steps cannot fit their 56px floor and connectors in 288: no fixed width, so each keeps its natural width and the row scrolls.
+    render(<SectionOnboarding {...LABELS} status="in-progress" title="t" steps={EIGHT_STEPS} activeStepId="homolog" dataTestId="eight" />);
+    layOutScroller(288);
+    const eight = screen.getByTestId('eight-steps-track');
+    expect(eight.style.width).toBe('');
+    expect(eight.style.flexGrow).toBe('1');
   });
 
   it('keeps the configured form behind the toggle, unmounted while closed', async () => {
