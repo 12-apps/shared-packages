@@ -129,6 +129,82 @@ function usePaperFocus(open: boolean) {
   return { props, focus: () => setHolds(true) };
 }
 
+/**
+ * Where the focus goes: the footer asks for it once the window is up, and
+ * whenever its own button can no longer hold it.
+ */
+function useDialogFocus(open: boolean, scroller: ReturnType<typeof useScroller>) {
+  const [shown, setShown] = React.useState(false);
+  React.useEffect(() => {
+    if (!open) setShown(false);
+  }, [open]);
+  const paper = usePaperFocus(open);
+  const titleRef = React.useRef<RNText>(null);
+  // A field that focused itself keeps it. A screen reader stops at words, never at the paper.
+  const focusDialog = (): void => {
+    if (scroller.at.current.field) return;
+    if (Platform.OS === 'web') paper.focus();
+    else focusOn(titleRef.current);
+  };
+  return { shown, onShow: () => setShown(true), paperProps: paper.props, titleRef, focusDialog };
+}
+
+function Pulse({ radius, testID }: { radius: number; testID: string }): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <PulseRing
+      color={theme.palette.primary.main}
+      radius={radius}
+      spread={ALERT_DIALOG_PULSE.spreadPx}
+      durationMs={ALERT_DIALOG_PULSE.durationMs}
+      fadeAt={ALERT_DIALOG_PULSE.fadeAt}
+      opacity={ALERT_DIALOG_NATIVE.pulseOpacity}
+      testID={testID}
+    />
+  );
+}
+
+function CornerClose({ onPress, label, color, testID }: React.ComponentProps<typeof CloseButton>): React.JSX.Element {
+  const theme = useUiTheme();
+  const inset = theme.spacing(ALERT_DIALOG_CLOSE.insetUnits);
+  return (
+    <View style={[styles.close, { top: inset, right: inset }]}>
+      <CloseButton onPress={onPress} label={label} color={color} testID={testID} />
+    </View>
+  );
+}
+
+interface QuestionProps extends Pick<AlertDialogProps, 'description' | 'children'> {
+  look: AlertDialogLook;
+  nativeID: string;
+  testID: string;
+}
+
+function Question({ description, children, look, nativeID, testID }: QuestionProps): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <>
+      {description ? (
+        <View testID={testID} nativeID={nativeID} {...live()}>
+          {renderTextChildren(description, bodyType(theme, look.description))}
+        </View>
+      ) : null}
+      {renderTextChildren(children, bodyType(theme, look.title))}
+    </>
+  );
+}
+
+/** With no title the words start level with the X, and keep clear of it. */
+const contentPadding = (theme: UiTheme, title: string | undefined, withClose: boolean) => ({
+  paddingTop: theme.spacing(ALERT_DIALOG_CONTENT.topUnits),
+  paddingBottom: theme.spacing(ALERT_DIALOG_CONTENT.bottomUnits),
+  paddingLeft: theme.spacing(CONTENT_SIDE_UNITS),
+  paddingRight: theme.spacing(!title && withClose ? ALERT_DIALOG_TITLE.closeClearanceUnits : CONTENT_SIDE_UNITS),
+});
+
+const spoken = (title: string | undefined, description: React.ReactNode): string =>
+  [title, nodeText(description)].filter(Boolean).join('. ');
+
 export function AlertDialog({
   open,
   onClose,
@@ -143,15 +219,8 @@ export function AlertDialog({
   onCancel,
   onConfirm,
   children,
-  cancelText,
-  confirmText,
-  showCancel,
-  loading,
-  confirmDisabled,
-  initialFocus,
-  emphasis,
-  // A caller shared with the web may still spread MUI's props here: read for
-  // the test id, and never forwarded.
+  // The footer's own props. A caller shared with the web may still spread
+  // MUI's here too: the footer picks what it knows, and nothing is forwarded.
   ...others
 }: AlertDialogProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -162,116 +231,53 @@ export function AlertDialog({
   const testID = resolveTestId(others, 'alert-dialog') as string;
   const id = React.useId();
   const ids = { title: `${id}-title`, description: `${id}-description` };
-  const hasDescription = Boolean(description);
-  const [shown, setShown] = React.useState(false);
-  React.useEffect(() => {
-    if (!open) setShown(false);
-  }, [open]);
-  const paper = usePaperFocus(open);
-  const titleRef = React.useRef<RNText>(null);
   const scroller = useScroller();
-
-  useAnnouncement(open ? [title, nodeText(description)].filter(Boolean).join('. ') : '', 'polite');
-
-  // A field that focused itself keeps it. A screen reader stops at words, never at the paper.
-  const focusDialog = (): void => {
-    if (scroller.at.current.field) return;
-    if (Platform.OS === 'web') paper.focus();
-    else focusOn(titleRef.current);
-  };
+  const { shown, onShow, paperProps, titleRef, focusDialog } = useDialogFocus(open, scroller);
+  useAnnouncement(open ? spoken(title, description) : '', 'polite');
   const leave = (): void => {
     onCancel?.();
     onClose?.();
   };
+  const row = { title, icon, variant, look, narrow, titleRef, testID };
 
   return (
     <ModalLayer
       open={open}
       onRequestDismiss={() => onClose?.()}
-      onShow={() => setShown(true)}
+      onShow={onShow}
       backdrop={{ testID: `${testID}-backdrop`, style: dialogBackdrop(false) }}
       layerStyle={layerStyle(theme, insets)}
       liftStyle={(overlap) => liftStyle(theme, insets, overlap)}
     >
       <View
-        {...paper.props}
+        {...paperProps}
         testID={testID}
-        {...paperAria(ids, title, hasDescription)}
+        {...paperAria(ids, title, Boolean(description))}
         style={[look.paper, { maxWidth: paperMaxWidth(theme, insets, width) }]}
       >
-        {pulse ? (
-          <PulseRing
-            color={theme.palette.primary.main}
-            radius={look.radius}
-            spread={ALERT_DIALOG_PULSE.spreadPx}
-            durationMs={ALERT_DIALOG_PULSE.durationMs}
-            fadeAt={ALERT_DIALOG_PULSE.fadeAt}
-            opacity={ALERT_DIALOG_NATIVE.pulseOpacity}
-            testID={`${testID}-pulse`}
-          />
-        ) : null}
+        {pulse ? <Pulse radius={look.radius} testID={`${testID}-pulse`} /> : null}
         <AlertDialogBody
           outer={scroller}
           contentTestID={`${testID}-content`}
-          contentPadding={{
-            paddingTop: theme.spacing(ALERT_DIALOG_CONTENT.topUnits),
-            paddingBottom: theme.spacing(ALERT_DIALOG_CONTENT.bottomUnits),
-            paddingLeft: theme.spacing(CONTENT_SIDE_UNITS),
-            // With no title the words start level with the X, and keep clear of it.
-            paddingRight: theme.spacing(!title && showCloseButton ? ALERT_DIALOG_TITLE.closeClearanceUnits : CONTENT_SIDE_UNITS),
-          }}
+          contentPadding={contentPadding(theme, title, showCloseButton)}
           close={
             showCloseButton ? (
-              <View
-                style={[
-                  styles.close,
-                  { top: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits), right: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits) },
-                ]}
-              >
-                <CloseButton onPress={leave} label={closeLabel} color={look.close} testID={`${testID}-close-button`} />
-              </View>
+              <CornerClose onPress={leave} label={closeLabel} color={look.close} testID={`${testID}-close-button`} />
             ) : null
           }
-          header={
-            title ? (
-              <TitleRow
-                title={title}
-                icon={icon}
-                variant={variant}
-                look={look}
-                narrow={narrow}
-                withClose={showCloseButton}
-                nativeID={ids.title}
-                titleRef={titleRef}
-                testID={testID}
-              />
-            ) : null
-          }
+          header={title ? <TitleRow {...row} withClose={showCloseButton} nativeID={ids.title} /> : null}
           footer={
             <AlertDialogFooter
-              variant={variant}
-              cancelText={cancelText}
-              confirmText={confirmText}
-              showCancel={showCancel}
-              loading={loading}
-              confirmDisabled={confirmDisabled}
-              initialFocus={initialFocus}
-              emphasis={emphasis}
-              shown={shown}
-              focusDialog={focusDialog}
-              narrow={narrow}
+              {...others}
+              {...{ variant, shown, focusDialog, narrow, testID }}
               onCancel={leave}
               onConfirm={() => onConfirm?.()}
-              testID={testID}
             />
           }
         >
-          {hasDescription ? (
-            <View testID={`${testID}-description`} nativeID={ids.description} {...live()}>
-              {renderTextChildren(description, bodyType(theme, look.description))}
-            </View>
-          ) : null}
-          {renderTextChildren(children, bodyType(theme, look.title))}
+          <Question description={description} look={look} nativeID={ids.description} testID={`${testID}-description`}>
+            {children}
+          </Question>
         </AlertDialogBody>
       </View>
     </ModalLayer>

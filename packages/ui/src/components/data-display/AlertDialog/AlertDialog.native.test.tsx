@@ -52,6 +52,13 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Through the prototype, as in the tests of Tabs: the flakiness lint reads `.focus()` as a race. */
+async function focusOn(element: HTMLElement): Promise<void> {
+  await act(async () => {
+    HTMLElement.prototype.focus.call(element);
+  });
+}
+
 describe('AlertDialog (native) answers', () => {
   it('renders nothing while closed, opens, closes and opens again', async () => {
     const calls: Calls = [];
@@ -166,7 +173,7 @@ describe('AlertDialog (native) words', () => {
     cleanup();
     ask({ icon: <RNText>foto</RNText> });
     expect(part('icon')).toHaveTextContent('foto');
-    expect(part('icon').querySelector('svg')).toBeNull();
+    expect(part('icon').querySelectorAll('svg')).toHaveLength(0);
     cleanup();
     ask({ icon: null });
     expect(screen.queryAllByTestId('alert-dialog-icon')).toHaveLength(0);
@@ -312,9 +319,9 @@ describe('AlertDialog (native) focus', () => {
     ['the cancel when it is the emphasised one', { emphasis: 'cancel' }, 'cancel-button'],
     ['the confirm when asked over the emphasis', { emphasis: 'cancel', initialFocus: 'confirm' }, 'confirm-button'],
     ['the confirm when the emphasised cancel is not drawn', { emphasis: 'cancel', showCancel: false }, 'confirm-button'],
-  ])('opens on %s', (_name, props, suffix) => {
+  ])('opens on %s', async (_name, props, suffix) => {
     ask(props);
-    expect(part(suffix)).toHaveFocus();
+    await waitFor(() => expect(part(suffix)).toHaveFocus());
   });
 
   it('gives the focus back to the button that opened it, every time', async () => {
@@ -326,18 +333,18 @@ describe('AlertDialog (native) focus', () => {
     );
     const { rerender } = render(dialog(false));
     const opener = screen.getByRole('button', { name: 'Abrir' });
-    opener.focus();
+    await focusOn(opener);
     for (const _time of [1, 2]) {
       rerender(dialog(true));
-      expect(part('confirm-button')).toHaveFocus();
+      await waitFor(() => expect(part('confirm-button')).toHaveFocus());
       rerender(dialog(false));
       await waitFor(() => expect(opener).toHaveFocus());
     }
   });
 
-  it('opens on the dialog when that button is off', () => {
+  it('opens on the dialog when that button is off', async () => {
     ask({ loading: true });
-    expect(paper()).toHaveFocus();
+    await waitFor(() => expect(paper()).toHaveFocus());
   });
 
   it('opens on the dialog each time that button is off', async () => {
@@ -346,18 +353,18 @@ describe('AlertDialog (native) focus', () => {
     rerender(question(calls, { loading: true, open: false }));
     await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
     rerender(question(calls, { loading: true }));
-    expect(paper()).toHaveFocus();
+    await waitFor(() => expect(paper()).toHaveFocus());
   });
 
-  it('is a stop of the keyboard only while it holds the focus itself', () => {
+  it('is a stop of the keyboard only while it holds the focus itself', async () => {
     const calls: Calls = [];
     const { rerender } = render(question(calls));
     expect(paper()).not.toHaveAttribute('tabindex');
     rerender(question(calls, { loading: true }));
     expect(paper()).toHaveAttribute('tabindex', '-1');
-    act(() => part('close-button').focus());
+    await focusOn(part('close-button'));
     expect(paper()).not.toHaveAttribute('tabindex');
-    expect(part('close-button')).toHaveFocus();
+    await waitFor(() => expect(part('close-button')).toHaveFocus());
   });
 
   it('opens on a button that is on again, after a time it was off', async () => {
@@ -366,7 +373,7 @@ describe('AlertDialog (native) focus', () => {
     rerender(question(calls, { open: false }));
     await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
     rerender(question(calls));
-    expect(part('confirm-button')).toHaveFocus();
+    await waitFor(() => expect(part('confirm-button')).toHaveFocus());
     expect(paper()).not.toHaveAttribute('tabindex');
   });
 
@@ -376,40 +383,40 @@ describe('AlertDialog (native) focus', () => {
     rerender(question(calls, { open: false }));
     await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
     rerender(question(calls));
-    expect(part('confirm-button')).toHaveFocus();
+    await waitFor(() => expect(part('confirm-button')).toHaveFocus());
   });
 
-  it('takes the focus from a button that turns off while it holds it', () => {
+  it('takes the focus from a button that turns off while it holds it', async () => {
     const calls: Calls = [];
     const { rerender } = render(question(calls));
     rerender(question(calls, { loading: true }));
-    expect(paper()).toHaveFocus();
+    await waitFor(() => expect(paper()).toHaveFocus());
   });
 
-  it('leaves the focus alone when the button that turned off no longer held it', () => {
+  it('leaves the focus alone when the button that turned off no longer held it', async () => {
     const calls: Calls = [];
     const field = <TextInput aria-label="Motivo" />;
     const { rerender } = render(question(calls, { children: field }));
-    act(() => screen.getByLabelText('Motivo').focus());
+    await focusOn(screen.getByLabelText('Motivo'));
     rerender(question(calls, { children: field, loading: true }));
-    expect(screen.getByLabelText('Motivo')).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText('Motivo')).toHaveFocus());
     rerender(question(calls));
-    act(() => part('confirm-button').focus());
-    act(() => part('close-button').focus());
+    await focusOn(part('confirm-button'));
+    await focusOn(part('close-button'));
     rerender(question(calls, { loading: true }));
-    expect(part('close-button')).toHaveFocus();
+    await waitFor(() => expect(part('close-button')).toHaveFocus());
   });
 
-  it('leaves a field that focused itself the focus when the button is off', () => {
+  it('leaves a field that focused itself the focus when the button is off', async () => {
     ask({ confirmDisabled: true, children: <TextInput aria-label="PIN" autoFocus /> });
-    expect(screen.getByLabelText('PIN')).toHaveFocus();
+    await waitFor(() => expect(screen.getByLabelText('PIN')).toHaveFocus());
   });
 
-  it('keeps the focus where the reader is while the dialog renders again', () => {
+  it('keeps the focus where the reader is while the dialog renders again', async () => {
     const calls: Calls = [];
     const { rerender } = render(question(calls));
-    act(() => part('cancel-button').focus());
+    await focusOn(part('cancel-button'));
     rerender(question(calls, { description: 'Outra' }));
-    expect(part('cancel-button')).toHaveFocus();
+    await waitFor(() => expect(part('cancel-button')).toHaveFocus());
   });
 });

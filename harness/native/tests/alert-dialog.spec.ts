@@ -28,9 +28,9 @@ test.describe('the native AlertDialog', () => {
   });
 
   for (const { name, leave, answers } of [
-    { name: 'the confirm', leave: (page: Page) => page.getByTestId('alert-confirm-button').click(), answers: 'remover' },
-    { name: 'the cancel', leave: (page: Page) => page.getByTestId('alert-cancel-button').click(), answers: 'manter, fechar' },
-    { name: 'the X', leave: (page: Page) => page.getByRole('button', { name: 'Fechar' }).click(), answers: 'manter, fechar' },
+    { name: 'the confirm', leave: async (page: Page) => { await page.getByTestId('alert-confirm-button').click(); }, answers: 'remover' },
+    { name: 'the cancel', leave: async (page: Page) => { await page.getByTestId('alert-cancel-button').click(); }, answers: 'manter, fechar' },
+    { name: 'the X', leave: async (page: Page) => { await page.getByRole('button', { name: 'Fechar' }).click(); }, answers: 'manter, fechar' },
     { name: 'the backdrop', leave: (page: Page) => page.mouse.click(5, 5), answers: 'fechar' },
     { name: 'Escape', leave: (page: Page) => page.keyboard.press('Escape'), answers: 'fechar' },
   ]) {
