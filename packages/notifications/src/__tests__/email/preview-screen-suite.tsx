@@ -107,6 +107,14 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       }
     });
 
+    it.each([
+      { half: 'missing', coverage: { missing: ['stock.low'], orphan: [] }, said: COPY.missingSamples('stock.low') },
+      { half: 'orphan', coverage: { missing: [], orphan: ['old.mail'] }, said: COPY.orphanSamples('old.mail') },
+    ])('names the $half half alone when it is the only gap', async ({ coverage, said }) => {
+      open({ index: () => json({ data: { locale: 'en-US', locales: ['en-US'], items: ROWS, coverage } }) });
+      expect((await screen.findByTestId('email-preview-coverage')).textContent).toBe(`${COPY.coverageTitle}${said}`);
+    });
+
     it('groups the rows by owner, each one named by its three lines', async () => {
       open();
       const group = await screen.findByTestId('email-preview-owner-@acme/auth');
