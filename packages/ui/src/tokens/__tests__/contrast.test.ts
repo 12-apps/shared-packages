@@ -79,9 +79,9 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
     expect(shades(palette.secondary)).toEqual(augmentColor(DEFAULT_BRAND[mode].secondary));
   });
 
-  it('leaves the stock semantic roles as declared, whatever the contrast', () => {
+  it('leaves the stock semantic roles as declared up to AA: past it, ink-for.test.ts', () => {
     const at = (text: number) => createUiTheme({ mode, contrast: { text } }).palette;
-    for (const key of ['success', 'warning', 'info', 'danger'] as const) expect(shades(at(7)[key])).toEqual(shades(at(3)[key]));
+    for (const key of ['success', 'warning', 'info', 'danger'] as const) expect(shades(at(4.5)[key])).toEqual(shades(at(3)[key]));
   });
 });
 

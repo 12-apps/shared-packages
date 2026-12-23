@@ -1,5 +1,6 @@
+import { withInks } from './ink-for';
 import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
-import { augmentColor, paletteRole, withHover } from './palette-role';
+import { augmentColor, paletteRole, stockRole, withHover } from './palette-role';
 
 /*
   RE-EXPORTED rather than moved out of the public surface. These were published
@@ -72,6 +73,8 @@ export interface UiPaletteColor {
   hover?: string;
   /** The pair before `contrast.text` moved it; left out where nothing moved. */
   declared?: { main: string; contrastText: string };
+  /** The role as a word on the page, held at `contrast.text`. `createUiTheme` always sets it; elsewhere `inkFor` computes it. */
+  ink?: string;
 }
 
 export type UiGreyStep = 50 | 100 | 200 | 300 | 400 | 500 | 600 | 700 | 800 | 900;
@@ -160,7 +163,7 @@ export interface UiTheme {
 }
 
 /** A seed for one palette slot: a hex `main`, or any subset of the four shades. */
-export type UiPaletteSeed = string | Partial<UiPaletteColor>;
+export type UiPaletteSeed = string | Partial<Omit<UiPaletteColor, 'ink'>>;
 
 export interface UiThemeOptions {
   mode?: UiThemeMode;
@@ -291,7 +294,7 @@ const semantic = (
   min: number,
   ground: UiPalette['background'],
 ): UiPaletteColor =>
-  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min) : paletteRole(seed, min, ground.default, ground.paper);
+  seed === undefined ? withHover(stockRole(SEMANTIC_DEFAULTS[mode][key], min, ground), min) : paletteRole(seed, min, ground.default, ground.paper);
 
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
@@ -357,7 +360,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
     warning: semantic(mode, 'warning', seeds.warning, contrast.text, background),
     info: semantic(mode, 'info', seeds.info, contrast.text, background),
     danger: semantic(mode, 'danger', seeds.danger, contrast.text, background),
-    neutral: withHover(NEUTRAL, contrast.text),
+    neutral: withHover(stockRole(NEUTRAL, contrast.text, background), contrast.text),
     text: defaults.text,
     background,
     divider: defaults.divider,
@@ -367,7 +370,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
 
   return {
     mode,
-    palette,
+    palette: withInks(palette, contrast),
     spacing: (units: number) => units * spacingUnit,
     spacingUnit,
     radius: { sm: 2, md: 4, lg: 8, xl: 16, full: 9999, field: options.fieldRadius ?? DEFAULT_FIELD_RADIUS },

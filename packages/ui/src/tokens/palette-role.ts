@@ -1,10 +1,10 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST, resolveContrast, type UiContrastOptions } from './contrast.core';
-import { fillUnderInk, holdContrast, inkOn, isTranslucent, pageGrounds, roleAtRest } from './hold-contrast';
+import { fillUnderInk, holdContrast, inkOn, isTranslucent, pageGrounds, roleAtRest, worstRatio } from './hold-contrast';
 import { hoverFill, hoverUnderInk, tintOf } from './hover-fill';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK, NEUTRAL_RAMP } from './ink.core';
 import { contrastText } from './ink-over';
-import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
+import type { UiPalette, UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
 
 /**
  * ONE PALETTE ROLE FROM ITS SEED. Split out of `theme.ts` at its 400-line cap
@@ -96,6 +96,26 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
   const grounds = pageGrounds(theme);
   return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
+
+/**
+ * A STOCK ROLE, WHOSE SHADES ARE DECLARED AND NOT SEEDED (FUT-8225). It is kept as
+ * declared where black or white reads on it at `min`: the component picks between
+ * them. Where neither does (a declared 7), the fill moves as a seeded role's does.
+ * One of the two always makes 4.58:1, so at the default 4.5 no stock fill moves.
+ */
+export const stockRole = <T extends Omit<UiPaletteColor, 'hover' | 'ink'>>(stock: T, min: number, { default: page, paper }: UiPalette['background']): T | UiPaletteColor => {
+  const { main, light, dark } = stock;
+  const reads = Object.values(ABSOLUTE_INK).some((ink) => worstRatio(ink, [main], min) >= min);
+  return reads ? stock : paletteRole({ main, light, dark }, min, page, paper);
+};
+
+/** `neutral` as the grey ramp draws it: three greys, and white, which grey 600 carries in both modes. */
+export const neutralRole = (grey: Partial<Record<400 | 600 | 800, string>>, min: number, background: UiPalette['background']): UiPaletteColor =>
+  stockRole(
+    { main: grey[600] ?? NEUTRAL_RAMP[600], light: grey[400] ?? NEUTRAL_RAMP[400], dark: grey[800] ?? NEUTRAL_RAMP[800], contrastText: ABSOLUTE_INK.white },
+    min,
+    background,
+  );
 
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
 export const withHover = (role: UiPaletteColor, min: number = DEFAULT_CONTRAST.text): UiPaletteColor => ({ ...role, hover: hoverFill(role, min) });

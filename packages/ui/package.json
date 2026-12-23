@@ -57,6 +57,14 @@
       "types": "./dist/types/tokens/scales.d.ts",
       "default": "./dist/tokens.js"
     },
+    "./tokens/ink-for": {
+      "react-native": {
+        "types": "./dist/types-native/tokens/ink-for.entry.d.ts",
+        "default": "./dist/native/tokens/ink-for.js"
+      },
+      "types": "./dist/types/tokens/ink-for.entry.d.ts",
+      "default": "./dist/tokens/ink-for.js"
+    },
     "./tokens/layers": {
       "react-native": {
         "types": "./dist/types-native/tokens/layers.native.d.ts",

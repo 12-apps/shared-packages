@@ -184,7 +184,8 @@ describe('filledPair at a declared 7', () => {
     ['light', 'info'],
     ['dark', 'danger'],
   ] as const)('%s %s writes in full black where the softer dark ink misses it', (mode, name) => {
-    const role = createUiTheme({ mode, contrast: { text: 7 } }).palette[name];
+    // The shades as MUI declares them: at 7 `createUiTheme` moves this fill itself (`stockRole`).
+    const role = { ...createUiTheme({ mode }).palette[name], hover: undefined };
     const { ink, hover } = filledPair(role, 7);
     expect(ink).toBe('#000');
     expect(exactSeen(ink, role.main)).toBeGreaterThan(exactSeen(DARK_INK, role.main));

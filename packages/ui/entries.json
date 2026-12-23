@@ -6,6 +6,7 @@
   "user-avatar": "src/user-avatar/index.ts",
   "utils": "src/utils/index.ts",
   "tokens": "src/tokens/scales.ts",
+  "tokens/ink-for": "src/tokens/ink-for.entry.ts",
   "tokens/layers": "src/tokens/layers.ts",
   "provider": "src/provider/index.ts",
   "icons": "src/icons/index.ts",

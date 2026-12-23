@@ -1,4 +1,4 @@
-import type { PaletteColor, Theme, ThemeOptions } from '@mui/material/styles/index.js';
+import type { Theme, ThemeOptions } from '@mui/material/styles/index.js';
 
 import { themeContrast } from '../tokens/contrast';
 import { cssLengthToPx, cssTrackingToEm, pxToCssRem } from '../tokens/css-units';
@@ -19,7 +19,8 @@ import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import { fieldRadius } from '../tokens/field-radius';
 import { hoverFillOverrides } from '../tokens/hover-overrides';
-import { accentFor } from '../tokens/scales';
+import { inkFor } from '../tokens/ink-for';
+import { accentFor, type Accent } from '../tokens/scales';
 import {
   FONT_WEIGHTS,
   TYPE_SIZES,
@@ -27,6 +28,7 @@ import {
   WEB_MONOSPACE_FONT_FAMILY,
   type UiHeadingStep,
   type UiPaletteColor,
+  type UiPaletteKey,
   type UiTheme,
 } from '../tokens/theme';
 import {
@@ -49,13 +51,15 @@ import {
  * across and the native side would silently depend on one.
  */
 
-const slot = (color: PaletteColor): UiPaletteColor => ({
+/** A role by our name. A theme that states no `ink` for it (a bare MUI one) gets the one `inkFor` computes. */
+const slot = (theme: Theme, key: UiPaletteKey, color: Accent): UiPaletteColor => ({
   main: color.main,
   light: color.light,
   dark: color.dark,
   contrastText: color.contrastText,
   ...(color.hover ? { hover: color.hover } : {}),
   ...(color.declared ? { declared: color.declared } : {}),
+  ink: color.ink ?? inkFor(theme, { ink: key }),
 });
 
 function headingSteps(theme: Theme): Record<HeadingLevel, UiHeadingStep> {
@@ -110,13 +114,13 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     mode: palette.mode,
     palette: {
       mode: palette.mode,
-      primary: slot(palette.primary),
-      secondary: slot(palette.secondary),
-      success: slot(palette.success),
-      warning: slot(palette.warning),
-      info: slot(palette.info),
-      danger: slot(palette.error),
-      neutral: accentFor(theme, 'neutral'),
+      primary: slot(theme, 'primary', palette.primary),
+      secondary: slot(theme, 'secondary', palette.secondary),
+      success: slot(theme, 'success', palette.success),
+      warning: slot(theme, 'warning', palette.warning),
+      info: slot(theme, 'info', palette.info),
+      danger: slot(theme, 'danger', palette.error),
+      neutral: slot(theme, 'neutral', accentFor(theme, 'neutral')),
       text: {
         primary: palette.text.primary,
         secondary: palette.text.secondary,

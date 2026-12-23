@@ -95,6 +95,7 @@
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "provider": "src/provider/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
+  "tokens/ink-for": "src/tokens/ink-for.entry.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
   "typography/Heading": "src/components/typography/Heading/index.native.ts",
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
