@@ -8,6 +8,7 @@ import * as React from 'react';
 
 import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { AlertDialogSection } from './AlertDialogSection';
+import { AppHeaderSection } from './AppHeaderSection';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
@@ -371,6 +372,7 @@ export function OverlaySections(): React.JSX.Element {
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
       <SheetSection />
+      <AppHeaderSection />
     </>
   );
 }

@@ -3,7 +3,6 @@
 import Box from '@mui/material/Box/index.js';
 import Button from '@mui/material/Button/index.js';
 import type { ButtonProps } from '@mui/material/Button/index.js';
-import type { ReactNode } from 'react';
 
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
@@ -15,21 +14,13 @@ import {
   HEADER_BUTTON_PADDING_UNITS,
 } from './HeaderButton.metrics';
 
-type Breakpoint = 'sm' | 'md' | 'lg';
-
 export interface HeaderButtonProps extends HeaderButtonBaseProps {
-  /** Optional trailing icon (e.g. a dropdown chevron) — always visible. */
-  endIcon?: ReactNode;
   onClick?: ButtonProps['onClick'];
   /** MUI variant. @default 'contained' */
   variant?: ButtonProps['variant'];
   /** MUI color. @default 'primary' */
   color?: ButtonProps['color'];
-  /** Width below which the button collapses to icon-only. @default 'md' */
-  collapseBelow?: Breakpoint;
   fullWidth?: boolean;
-  'aria-haspopup'?: ButtonProps['aria-haspopup'];
-  'aria-expanded'?: boolean;
   /**
    * Marks the button as its panel's own Fechar or Voltar: as the first control of a
    * `StackedModal` panel it then gets no first focus. See `PANEL_DISMISS_ATTRIBUTE`.

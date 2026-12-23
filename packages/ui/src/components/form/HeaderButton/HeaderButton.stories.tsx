@@ -54,3 +54,13 @@ export const Disabled: Story = {
 export const LongLabel: Story = {
   args: { text: 'Voltar para o mapa de mesas do salão principal', icon: BackIcon, variant: 'outlined' },
 };
+
+/** The trailing icon stays when the label hides, and the label hides below `sm` here. */
+export const WithEndIcon: Story = {
+  render: (args) => (
+    <Stack direction="row" gap={2} wrap align="center">
+      <HeaderButton {...args} variant="outlined" icon={BackIcon} text="Exportar" endIcon={<Text>▾</Text>} collapseBelow="sm" aria-haspopup="menu" aria-expanded={false} />
+      <HeaderButton {...args} variant="outlined" icon={BackIcon} text="Exportar" endIcon={<Text>▾</Text>} collapseBelow="sm" disabled />
+    </Stack>
+  ),
+};
