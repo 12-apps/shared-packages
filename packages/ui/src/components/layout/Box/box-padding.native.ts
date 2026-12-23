@@ -6,8 +6,8 @@ import type { BoxProps } from './Box.types.native';
 
 const isPadding = ([key]: [string, unknown]) => key.startsWith('padding');
 
-/** An unset key, or a number that is not zero or more, which a browser discards. */
-const isSet = ([, value]: [string, unknown]) => value !== undefined && value !== null && !(typeof value === 'number' && !(value >= 0));
+/** An unset key, or a number that is not a finite zero or more, which a browser discards. */
+const isSet = ([, value]: [string, unknown]) => value !== undefined && value !== null && !(typeof value === 'number' && !(Number.isFinite(value) && value >= 0));
 
 /** One length, percentage or zero, or one function such as `calc()`: never two values. */
 const ONE_LENGTH = /^([+-]?(0+|0*\.0+)|\+?(\d*\.)?\d+(e[+-]?\d+)?(%|[a-z]+))$/iu;

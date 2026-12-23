@@ -8,7 +8,7 @@ import { Box } from './Box.native';
 import { scrollInsets, splitStylePadding } from './box-padding.native';
 
 const P = { paddingTop: 16, paddingRight: 16, paddingBottom: 16, paddingLeft: 16 };
-const BAD: Array<[string, number]> = [['-4', -4], ['NaN', Number.NaN]];
+const BAD: Array<[string, number]> = [['-4', -4], ['NaN', Number.NaN], ['Infinity', Infinity], ['-Infinity', -Infinity]];
 const KEYS = ['padding', 'paddingHorizontal', 'paddingLeft', 'paddingStart', 'paddingInline', 'paddingInlineStart', 'paddingTop'] as const;
 const cases = BAD.flatMap(([name, value]) => KEYS.map((key) => [`${key} ${name}`, { [key]: value }] as const));
 const content = () => getComputedStyle(screen.getByTestId('k-viewport').firstElementChild as HTMLElement);
