@@ -13,6 +13,18 @@ export function abilitiesOf(props: ScheduleGridProps): CellAbilities {
   return { create: open && Boolean(props.onCreate), copy: open && Boolean(props.onCopy), move: open && Boolean(props.onMove) };
 }
 
+/**
+ * Whether what a drag holds is still where it was taken, and the row it is over still there: its block may be gone, or its
+ * row, or its group, and an error is drawn in place of them all. New hours in the same block change nothing.
+ */
+export function standsOn({ groups, cell, error }: ScheduleGridProps, drag: GridDrag): boolean {
+  const isRow = (rowId: string): boolean => groups.some(({ rows }) => rows.some(({ id }) => id === rowId));
+  if (error || !isRow(drag.rowId)) return false;
+  if (drag.mode === 'create') return true;
+  const [rowId, day] = drag.mode === 'move' ? [drag.fromRow, drag.fromDay] : [drag.rowId, drag.anchor];
+  return isRow(rowId) && cell(rowId, day).blocks.some(({ id }) => id === drag.blockId);
+}
+
 /** The gesture in progress, and where the pointer is now. */
 export type GridDrag =
   | { mode: 'create'; rowId: string; anchor: number; day: number; moved: boolean }
@@ -22,6 +34,8 @@ export type GridDrag =
 export interface DragHandlers {
   /** What the grid allows now: it may turn read-only or start to load under a drag. */
   can: CellAbilities;
+  /** Whether what a drag holds is still on the grid: a live host may take it away. */
+  stands: (drag: GridDrag) => boolean;
   cell: (rowId: string, day: number) => ScheduleGridCell;
   onCreate?: (rowId: string, days: number[]) => void;
   onCopy?: (blockId: string, days: number[]) => void;
