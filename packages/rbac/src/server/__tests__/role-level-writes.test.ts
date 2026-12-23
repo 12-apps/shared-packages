@@ -26,7 +26,6 @@ const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Bruno' };
 
 function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
   const chain = createFakeChainDb(roles);
-  let next = 0;
   const record = (row: FakeChainRole): RoleRecord => ({
     id: row.id,
     name: row.name,
@@ -36,8 +35,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
   // The inner writes play the package's role store over the same rows.
   const inner: RoleWrites = {
     create: (tenantId: string, input: RoleWriteInput) => {
-      next += 1;
-      const row = role({ id: `new-${next}`, clientId: tenantId.replace(/^org:/, ''), name: input.name });
+      const row = role({ id: `new-${chain.roles.length + 1}`, clientId: tenantId.replace(/^org:/, ''), name: input.name });
       chain.roles.push(row);
       return Promise.resolve(record(row));
     },
@@ -52,7 +50,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
       return Promise.resolve(true);
     },
   };
-  const writes = withRoleLevels(
+  const levelWrites = withRoleLevels(
     {
       messages: PT_BR_RBAC_MESSAGES,
       levels: {
@@ -69,7 +67,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
     },
     inner,
   );
-  return { chain, writes, inner };
+  return { chain, writes: levelWrites, inner };
 }
 
 const input = (name: string, level?: string): RoleWriteInput => ({

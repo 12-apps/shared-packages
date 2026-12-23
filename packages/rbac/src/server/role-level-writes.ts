@@ -224,7 +224,7 @@ async function roleHolders(ctx: LevelWriteCtx, role: ChainRoleRow): Promise<Role
 }
 
 /** What an update needs after its write: the role before, and the level to store. */
-export interface RoleUpdatePlan {
+interface RoleUpdatePlan {
   before: ChainRoleRow;
   level: RoleLevel;
 }

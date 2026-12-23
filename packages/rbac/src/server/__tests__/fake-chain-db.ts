@@ -16,14 +16,14 @@ export interface FakeChainRole extends ChainRoleRow {
   archivedAt: Date | null;
 }
 
-export interface FakeMembership {
+interface FakeMembership {
   userId: string;
   clientId: string;
   active: boolean;
   roleId: string;
 }
 
-export interface FakeChainDb {
+interface FakeChainDb {
   db: RbacChainDb;
   roles: FakeChainRole[];
   assignments: ChainAssignmentRow[];
@@ -75,13 +75,9 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
     role: {
       findMany: ({ where }) => Promise.resolve(roles.filter((r) => roleMatches(r, where)).map(strip)),
       updateMany: ({ where, data }) => {
-        let count = 0;
-        roles.forEach((r, i) => {
-          if (r.id !== where.id || r.archivedAt !== null) return;
-          roles[i] = { ...r, level: data.level };
-          count += 1;
-        });
-        return Promise.resolve({ count });
+        const hits = roles.filter((r) => r.id === where.id && r.archivedAt === null);
+        for (const hit of hits) roles[roles.indexOf(hit)] = { ...hit, level: data.level };
+        return Promise.resolve({ count: hits.length });
       },
     },
     roleAssignment: {
@@ -99,13 +95,9 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
         return Promise.resolve({ ...next });
       },
       updateMany: ({ where, data }) => {
-        let count = 0;
-        assignments.forEach((a, i) => {
-          if (!sameKey(a, where)) return;
-          assignments[i] = { ...a, ...data };
-          count += 1;
-        });
-        return Promise.resolve({ count });
+        const hits = assignments.filter((a) => sameKey(a, where));
+        for (const hit of hits) assignments[assignments.indexOf(hit)] = { ...hit, ...data };
+        return Promise.resolve({ count: hits.length });
       },
     },
     membershipRole: {
