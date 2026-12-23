@@ -92,8 +92,8 @@ const ADJUSTS: Keys[] = [
   [0, [`${RIGHT}+${RIGHT}`, RIGHT]],
   [1, [LEFT, `${LEFT}+${RIGHT}`]],
 ];
-/** Where the range starts, its step and its end. */
-type Start = [start: Pair, step: number, max: number];
+/** Where the range (or the one value) starts, its step, its end and its marks. */
+type Start = [start: Pair | number, step: number | null, max: number, marks?: Array<{ value: number }>];
 const STARTS: Start[] = [
   [[40, 40], 1, 100],
   [[40, 45], 3, 100],
@@ -131,14 +131,16 @@ const wait = (time: number): Promise<unknown> => act(() => vi.advanceTimersByTim
 
 /** What a person sees after each step and each answer: the values, and the end that has the focus. */
 async function drive(Slider: React.ElementType, step: Step, row: Row): Promise<string[]> {
-  const { host, answer, start: [start, size, max], keys: [first, keys] } = row;
+  const { host, answer, start: [start, size, max, marks], keys: [first, keys] } = row;
   const Held = (): React.JSX.Element => {
-    const [value, setValue] = React.useState<Pair>(start);
-    const onChange = (_event: unknown, next: Pair): void => {
-      const answered = host(next, value);
+    const [value, setValue] = React.useState(start);
+    const onChange = (_event: unknown, next: Pair | number): void => {
+      // A host corrects a range; one value is always accepted.
+      const answered = typeof next === 'number' || typeof value === 'number' ? next : host(next, value);
       if (answered) answer.give(() => setValue(answered));
     };
-    return <Slider value={value} step={size} max={max} getAriaLabel={(index: number) => `Ponta ${index}`} onChange={onChange} />;
+    const label = (index: number): string => `Ponta ${index}`;
+    return <Slider value={value} step={size} max={max} marks={marks} getAriaLabel={label} onChange={onChange} />;
   };
   render(<Held />);
   const seen: string[] = [];
@@ -186,6 +188,25 @@ describe('Slider (native) moves the end the web moves, and the focus with it', (
       const rows = (steps: Keys[]): Row[] => starts.flatMap((start) => steps.map((keys) => ({ host, answer, start, keys })));
       expect(await differences(press, rows(KEYS))).toEqual([]);
       expect(await differences(adjust, rows(ADJUSTS))).toEqual([]);
+    });
+  });
+
+  // The marks leave out both limits, so no key may reach 0 or 100.
+  describe('with marks alone, at 20, 40 and 75', () => {
+    const marks = [20, 40, 75].map((value) => ({ value }));
+    const TEN = [RIGHT, LEFT, 'ArrowUp', 'ArrowDown', `Shift ${RIGHT}`, `Shift ${LEFT}`, 'PageUp', 'PageDown', 'Home', 'End'];
+    const rows = (start: Pair | number, first: 0 | 1, key: string): Row[] => [
+      { host: accepts, answer: atOnce, start: [start, null, 100, marks], keys: [first, [key, key]] },
+    ];
+
+    it.each(TEN)('one value, %s', async (key) => {
+      expect(await differences(press, [20, 40, 75].flatMap((start) => rows(start, 0, key)))).toEqual([]);
+    });
+
+    it.each(TEN)('a range, from each end, %s', async (key) => {
+      const starts: Pair[] = [[20, 40], [40, 75], [20, 75], [40, 40]];
+      const both = starts.flatMap((start) => [...rows(start, 0, key), ...rows(start, 1, key)]);
+      expect(await differences(press, both)).toEqual([]);
     });
   });
 

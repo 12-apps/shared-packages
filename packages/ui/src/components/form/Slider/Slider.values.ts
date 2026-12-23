@@ -102,15 +102,18 @@ const KEY_DIRECTION: Record<string, 1 | -1> = {
   ArrowRight: 1,
   ArrowUp: 1,
   PageUp: 1,
+  End: 1,
   ArrowLeft: -1,
   ArrowDown: -1,
   PageDown: -1,
+  Home: -1,
 };
 
 /** Where a key takes the thumb, or `null` for a key that is not the slider's. */
 export function keyTarget(key: string, shift: boolean, value: number, rules: SliderRules): number | null {
-  if (key === 'Home') return rules.min;
-  if (key === 'End') return rules.max;
+  // With marks alone both go one mark at a time, as on the web: a limit may have no mark.
+  if (rules.step !== null && key === 'Home') return rules.min;
+  if (rules.step !== null && key === 'End') return rules.max;
   const direction = KEY_DIRECTION[key];
   if (direction === undefined) return null;
   const large = shift || key.startsWith('Page');

@@ -78,6 +78,29 @@ describe('Slider values', () => {
     expect(keyTarget('Tab', false, 50, rules())).toBeNull();
   });
 
+  it('takes Home and End one mark at a time when the step is null, never to a limit with no mark', () => {
+    const marked = rules({ step: null, stops: [20, 40, 75] });
+    const from = (value: number) => [keyTarget('Home', false, value, marked), keyTarget('End', false, value, marked)];
+    expect(from(20)).toEqual([20, 40]);
+    expect(from(40)).toEqual([20, 75]);
+    expect(from(75)).toEqual([40, 75]);
+    // Between two marks: the nearest one that way.
+    expect(from(50)).toEqual([40, 75]);
+    // No mark at all: nowhere to go.
+    expect(keyTarget('Home', false, 50, rules({ step: null }))).toBe(50);
+  });
+
+  it.each([
+    ['the low end, Home', 0, 'Home', { values: [20, 75], index: 0 }],
+    ['the low end, End', 0, 'End', { values: [40, 75], index: 0 }],
+    ['the high end, Home', 1, 'Home', { values: [20, 40], index: 1 }],
+    ['the high end, End', 1, 'End', { values: [20, 75], index: 1 }],
+  ] as const)('keeps a range on its marks when the step is null: %s', (_end, index, key, placed) => {
+    const range = [20, 75];
+    const next = keyTarget(key, false, range[index] ?? NaN, rules({ step: null, stops: [20, 40, 75] }));
+    expect(placeThumb(range, index, next ?? NaN, false)).toEqual(placed);
+  });
+
   it('moves a large key by shiftStep, as the web does, also when the step is longer', () => {
     const coarse = rules({ max: 100000, step: 100 });
     expect(placeThumb([7450, 7480], 1, keyTarget('PageDown', false, 7480, coarse) ?? 0, false).values).toEqual([7450, 7470]);
