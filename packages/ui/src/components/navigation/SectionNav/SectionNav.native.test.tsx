@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { sectionNavBarInset } from './SectionNav.inset.native';
 import { SectionNav } from './SectionNav.native';
@@ -103,7 +103,7 @@ describe('SectionNav (native)', () => {
     show({ destinations: [slot('a', { href: '/a', onSelect: undefined })], linkComponent: Link });
     fireEvent.click(dest('a'));
     expect(Link).not.toHaveBeenCalled();
-    expect(screen.queryByRole('link')).toBeNull();
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
     expect(dest('a').hasAttribute('href')).toBe(false);
   });
 
@@ -197,7 +197,7 @@ describe('SectionNav (native)', () => {
 
     it('draws nothing for 0, and leaves the name alone', () => {
       show({ destinations: [slot('a', { badge: 0, quietBadge: 0 })] });
-      expect(within(dest('a')).queryByText('0')).toBeNull();
+      expect(within(dest('a')).queryAllByText('0')).toHaveLength(0);
       expect(dest('a').getAttribute('aria-label')).toBe('Slot a');
     });
 
@@ -225,8 +225,8 @@ describe('SectionNav (native)', () => {
   describe('compact', () => {
     it('drops every caption and keeps every name', () => {
       show({ compact: true, destinations: [slot('a')], primary: act() });
-      expect(screen.queryByText('Slot a')).toBeNull();
-      expect(screen.queryByText('Pay all')).toBeNull();
+      expect(screen.queryAllByText('Slot a')).toHaveLength(0);
+      expect(screen.queryAllByText('Pay all')).toHaveLength(0);
       expect(screen.getByRole('button', { name: 'Slot a' })).toBe(dest('a'));
       expect(screen.getByRole('button', { name: 'Pay all' })).toBe(primary());
     });
@@ -281,19 +281,25 @@ describe('SectionNav (native)', () => {
   });
 
   describe('sectionNavBarInset', () => {
-    it.each([
-      ['no launch metrics', null, 60],
-      ['the inset at launch', { insets: { bottom: 34 } }, 94],
-    ])('is the bar’s height plus the safe area: %s', (_name, metrics, height) => {
-      launch.metrics = metrics;
-      expect(sectionNavBarInset()).toBe(height);
-      expect(sectionNavBarInset(undefined, { compact: true })).toBe(height - 12);
+    it('is the bar’s height alone where the host reports no launch metrics', () => {
+      expect(sectionNavBarInset()).toBe(60);
+      expect(sectionNavBarInset(undefined, { compact: true })).toBe(48);
     });
 
-    it('takes the inset it is given over the one at launch, 0 included', () => {
-      launch.metrics = { insets: { bottom: 34 } };
-      expect(sectionNavBarInset(undefined, { bottomInset: 21 })).toBe(81);
-      expect(sectionNavBarInset(undefined, { bottomInset: 0 })).toBe(60);
+    describe('with a safe area at launch', () => {
+      beforeEach(() => {
+        launch.metrics = { insets: { bottom: 34 } };
+      });
+
+      it('adds it to the bar’s height', () => {
+        expect(sectionNavBarInset()).toBe(94);
+        expect(sectionNavBarInset(undefined, { compact: true })).toBe(82);
+      });
+
+      it('takes the inset it is given over the one at launch, 0 included', () => {
+        expect(sectionNavBarInset(undefined, { bottomInset: 21 })).toBe(81);
+        expect(sectionNavBarInset(undefined, { bottomInset: 0 })).toBe(60);
+      });
     });
 
     it.each([

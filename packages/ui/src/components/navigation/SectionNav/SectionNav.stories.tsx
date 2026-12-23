@@ -68,7 +68,7 @@ export const BarWithQuietBadge: Story = {
   // The frame is the whole 320px window, with none of the canvas's padding.
   parameters: { layout: 'fullscreen' },
   render: (args) => (
-    <BarFrame width={320}>
+    <BarFrame width={320} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -93,7 +93,7 @@ export const BarWithoutPrimary: Story = {
 export const ActionBar: Story = {
   args: { label: 'Settle the bill', destinations: ACTIONS, primary: PAY_ALL, more: undefined },
   render: (args) => (
-    <BarFrame>
+    <BarFrame width={360} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -107,7 +107,7 @@ export const ActionBar: Story = {
 export const ActionBarDimmedPrimary: Story = {
   args: { label: 'Settle the bill', destinations: ACTIONS, primary: { ...PAY_ALL, dimmed: true }, more: undefined },
   render: (args) => (
-    <BarFrame>
+    <BarFrame width={360} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -122,7 +122,7 @@ export const ActionBarStates: Story = {
     more: undefined,
   },
   render: (args) => (
-    <BarFrame>
+    <BarFrame width={360} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -134,7 +134,7 @@ export const ActionBarLongLabels: Story = {
   // The frame is the whole 320px window, with none of the canvas's padding.
   parameters: { layout: 'fullscreen' },
   render: (args) => (
-    <BarFrame width={320}>
+    <BarFrame width={320} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -146,7 +146,7 @@ export const ActionBarCompact: Story = {
   // The frame is the whole 320px window, with none of the canvas's padding.
   parameters: { layout: 'fullscreen' },
   render: (args) => (
-    <BarFrame width={320}>
+    <BarFrame width={320} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),

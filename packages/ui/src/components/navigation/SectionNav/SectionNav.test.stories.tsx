@@ -131,7 +131,7 @@ export const ActInTheMiddle: Story = {
     more: undefined,
   },
   render: (args) => (
-    <BarFrame>
+    <BarFrame width={360} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -152,7 +152,7 @@ export const OnlyLiveSlotsAct: Story = {
   name: 'Bar of verbs: a dimmed slot still answers a tap, one in flight does not',
   args: { destinations: reporting(ACTIONS_IN_EVERY_STATE), primary: undefined, more: undefined },
   render: (args) => (
-    <BarFrame>
+    <BarFrame width={360} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
@@ -175,7 +175,7 @@ export const LongLabelsStayInTheirSlots: Story = {
   // The frame is the whole 320px window, with none of the canvas's padding.
   parameters: { layout: 'fullscreen' },
   render: (args) => (
-    <BarFrame width={320}>
+    <BarFrame width={320} height={320}>
       <SectionNav {...args} />
     </BarFrame>
   ),
