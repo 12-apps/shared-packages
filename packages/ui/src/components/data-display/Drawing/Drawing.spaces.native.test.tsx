@@ -76,6 +76,7 @@ describe('Drawing (native) and the white space in a text', () => {
   });
 
   const P = (run: string) => `<tspan xml:space="preserve">${run}</tspan>`;
+  const T = (run: string) => `<tspan>${run}</tspan>`;
   const C = (spaces: number) => `<![CDATA[${' '.repeat(spaces)}]]>`;
   // Each as long as Chromium draws it: a preserved run swallows none of the white space after it.
   it.each([
@@ -86,6 +87,16 @@ describe('Drawing (native) and the white space in a text', () => {
     [`${P(' a  b ')}   <title>a bx</title>`, ' a  b '],
     [`<tspan>${P('  ')}</tspan>\n ab\n cd `, '   ab cd'],
     [`${P('ab ')}    a  b ${C(3)}a b`, 'ab  a b a b'],
+    [`${T('a')} ${P(' b')}`, 'a  b'],
+    [`${P('a')} ${P(' b')}`, 'a  b'],
+    [`${T('a')} ${P('  b')}`, 'a   b'],
+    [`${P('a ')} ${P(' b')}`, 'a   b'],
+    [`${T('a')} ${P(' ')}${T('b')}`, 'a  b'],
+    [`${P('a')} ${P(' ')}${P('b')}`, 'a  b'],
+    [`${T('a')} ${P('<![CDATA[ b]]>')}`, 'a  b'],
+    [`${P('a')} <title/>${P(' b')}`, 'a  b'],
+    [`${T('a')} ${P(' ')}`, 'a  '],
+    [`${P('a')} ${P(' ')}`, 'a  '],
   ])('draws %j beside preserved runs', (body, drawn) => {
     const shown = keptSpaces(doc(`<text>${body}</text>`))
       .replace(/<title>.*?<\/title>/g, '')

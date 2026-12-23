@@ -55,6 +55,9 @@ function draw(parts: string[], line: Line, text: string): void {
 /** A run under `xml:space="preserve"`: all of it is drawn. */
 function preserved(parts: string[], line: Line, part: string, text: string): void {
   const kept = /\S/.test(text) ? text : text.replace(/\r\n|[\t\n\r]/g, ' ');
+  // A browser keeps the white space waiting before the run, whatever the run starts with.
+  if (line.pending !== null) parts[line.pending] = cdata(' ');
+  line.pending = null;
   draw(parts, line, kept);
   parts.push(/\S/.test(text) ? part : cdata(kept));
   // A browser collapses white space only against white space that collapses.
