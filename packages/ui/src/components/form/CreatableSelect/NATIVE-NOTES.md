@@ -1,0 +1,17 @@
+# CreatableSelect on React Native
+
+Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
+
+- The app must mount `PortalHost` (`@12-apps/ui/utility/Portal`) at its root, inside `UiProvider`: it draws the list over the page. With no host the list opens in the page, under the field, pushing what follows down, and development logs a warning.
+- Inside a `ScrollView` of the app, that `ScrollView` needs `keyboardShouldPersistTaps="handled"`, or the first tap on an option only puts the keyboard away. `Screen` has it already.
+- Inside a `feedback/Modal`, `DropdownMenu` or `PickerSheet`, or React Native's own `Modal`, mount a `PortalHost` in it: the app's host is under them.
+- `clearLabel`, `countLabel`, `loadingLabel` and `accessibilityHint` are native only: the clear button's name (the English "delete" without it), what a screen reader is told of the number of rows (the bare number), the spinner's name (the English "loading"), and what is read after the error.
+- With no `noOptionsText`, or while `loading` with no option and no `loadingLabel`, no list is drawn: the web falls back to MUI's English "No options" and "Loading…".
+- On a device the focus alone opens the list. On both, a press on a field whose list is open keeps it open, where the web's closes it while the text is empty; the arrow closes it.
+- Picking the create row leaves the typed text in the field, where the web shows the row's own words until the value changes. While the create is on its way, or once it was refused, the text also outlives a blur, and the web drops it.
+- One create at a time: until `onCreate` settles the create row is drawn off and picks nothing. The web starts one per pick.
+- A create that is refused is not caught, as on the web: the rejection reaches the host's unhandled-rejection handler, so the caller shows it, through `error` for instance.
+- Spaces round the typed text are ignored by the search, since a phone's keyboard ends a suggested word with one. The web's search counts them.
+- With a hardware keyboard on a device, React Native reports typed characters, Enter and Backspace; arrows, Tab and Escape are only heard on react-native-web. Back closes the list on Android, once the system has put the keyboard away.
+- An option is at least 40 px high, for a finger.
+- Any touch that starts outside the field and the list closes the list, a swipe included; the web keeps it open on a swipe.
