@@ -5,6 +5,7 @@ import { focusRingStyles } from './Button.focus';
 import { BUTTON_SIZES, ICON_ONLY_PADDING as ICON_ONLY_PADDING_PX, INLINE_TAP_HEIGHT } from './Button.metrics';
 import { themeContrast } from '../../../tokens/contrast';
 import { asFieldSize, fieldHeight } from '../../../tokens/field-height';
+import { pageGrounds } from '../../../tokens/hold-contrast';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem, rems } from '../../../tokens/relative';
@@ -213,7 +214,7 @@ const GLOW_HOVER_BRIGHTNESS = 1.1;
 const glowFactor = (theme: Theme, look: number, variant: string | undefined, palette: ColorPalette, color: string): number => {
   const ink = buttonInk(theme, variant, palette, color);
   if (ink === undefined) return look;
-  const grounds = [theme.palette.background.default, theme.palette.background.paper];
+  const grounds = pageGrounds(theme);
   return glowBrightness(look, ink, buttonLabelFills(theme, variant, palette, color), grounds, themeContrast(theme).text);
 };
 

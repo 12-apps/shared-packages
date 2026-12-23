@@ -1,5 +1,6 @@
 import { darken, lighten } from '../../../tokens/color';
-import { declaredPair, tintOf } from '../../../tokens/declared-role';
+import { tintOf } from '../../../tokens/declared-role';
+import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -100,10 +101,13 @@ export function buttonPalette(theme: UiTheme, color: ColorValue): UiPaletteColor
 /**
  * The label colour for `ghost` and `text`: one step darker than `main` in
  * light mode (lighter in dark), because `main` is chosen to sit UNDER white and
- * is not legible AS text on a tinted surface. See the web `quietInk`.
+ * is not legible AS text on a tinted surface. On grounds the theme states it is
+ * held at `text` on them. See the web `quietInk`.
  */
-export const quietInk = (theme: UiTheme, palette: UiPaletteColor): string =>
-  theme.mode === 'dark' ? lighten(declaredPair(palette).main, 0.35) : darken(declaredPair(palette).main, 0.3);
+export const quietInk = (theme: UiTheme, palette: UiPaletteColor): string => {
+  const ink = theme.mode === 'dark' ? lighten(tintOf(palette), 0.35) : darken(tintOf(palette), 0.3);
+  return theme.grounds ? holdContrast(inkOn(ink, theme.palette.background.paper), theme.grounds, theme.contrast.text, ABSOLUTE_INK) : ink;
+};
 
 /** Gradients run between two related hues; the named colours pick a specific pair. */
 export function gradientStops(

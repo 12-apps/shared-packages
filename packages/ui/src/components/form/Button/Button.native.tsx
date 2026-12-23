@@ -31,7 +31,7 @@ import type { ButtonProps, ButtonVariant } from './Button.types.native';
 import { edgeOnSurfaces } from './Button.hover';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
-import { gradientPaint, groundInk, solidPaint, washedInk, type Paint } from './Button.native.paint';
+import { gradientPaint, groundInk, solidPaint, washUnder, washedInk, type Paint } from './Button.native.paint';
 import { Pulse } from './Button.native.pulse';
 import { buttonTakesNoPress, disabledPaint, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
@@ -44,7 +44,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { pageGrounds } from '../../../tokens/hold-contrast';
+import { holdContrast, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -53,14 +53,15 @@ import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 const MIN_WIDTH = 64;
 
 /** A coloured outline: its colour for the border, its label held at `text`, washed when pressed. */
-function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
+function outlineOf(palette: UiPaletteColor, theme: UiTheme): Paint {
   const { nonText } = theme.contrast;
+  const tint = washUnder(theme, groundInk(palette, theme), tintOf(palette));
   const under = theme.grounds ?? [theme.palette.background.paper];
-  const washed = under.map((ground) => blend(ground, tintOf(palette), BUTTON_WASH_ALPHA));
+  const washed = under.map((ground) => blend(ground, tint, BUTTON_WASH_ALPHA));
   return {
     container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edgeOnSurfaces(palette.main, pageGrounds(theme), ABSOLUTE_INK, nonText) },
     pressed: {
-      backgroundColor: wash,
+      backgroundColor: alpha(tint, BUTTON_WASH_ALPHA),
       borderColor: edgeOnSurfaces(palette.dark, [...under, ...washed], ABSOLUTE_INK, nonText),
     },
     label: { color: groundInk(palette, theme) },
@@ -74,6 +75,7 @@ function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint
  * was dark on a dark ground.
  */
 function neutralOutline(theme: UiTheme): Paint {
+  if (theme.grounds) return neutralOutlineOn(theme, theme.grounds);
   const ink = theme.palette.text.primary;
   return {
     container: {
@@ -86,6 +88,21 @@ function neutralOutline(theme: UiTheme): Paint {
   };
 }
 
+/** The same outline on grounds that are not the page: its ink and its line are held on them, washed when pressed. */
+function neutralOutlineOn(theme: UiTheme, grounds: readonly string[]): Paint {
+  const { text, nonText } = theme.contrast;
+  const opaque = (color: string): string => inkOn(color, theme.palette.background.paper);
+  const ink = holdContrast(opaque(theme.palette.text.primary), grounds, text, ABSOLUTE_INK);
+  const wash = washUnder(theme, ink, ink);
+  const washed = grounds.map((ground) => blend(ground, wash, BUTTON_WASH_ALPHA));
+  const line = (on: readonly string[]): string => edgeOnSurfaces(opaque(theme.palette.text.secondary), on, ABSOLUTE_INK, nonText);
+  return {
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: line(grounds) },
+    pressed: { backgroundColor: alpha(wash, BUTTON_WASH_ALPHA), borderColor: line([...grounds, ...washed]) },
+    label: { color: ink },
+  };
+}
+
 export function paintFor(
   theme: UiTheme,
   variant: ButtonVariant,
@@ -93,10 +110,10 @@ export function paintFor(
   palette: UiPaletteColor,
   active: boolean,
 ): Paint {
-  const wash = alpha(tintOf(palette), BUTTON_WASH_ALPHA);
+  const wash = alpha(washUnder(theme, quietInk(theme, palette), tintOf(palette)), BUTTON_WASH_ALPHA);
   switch (variant) {
     case 'outline':
-      return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, wash, theme);
+      return color === 'neutral' ? neutralOutline(theme) : outlineOf(palette, theme);
     case 'ghost':
       return {
         container: { backgroundColor: 'transparent' },
@@ -114,11 +131,11 @@ export function paintFor(
     case 'glass':
       return {
         container: {
-          backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA),
+          backgroundColor: alpha(washUnder(theme, groundInk(palette, theme), theme.palette.background.paper), GLASS_BACKGROUND_ALPHA),
           borderWidth: 1,
           borderColor: alpha(theme.palette.divider, GLASS_BORDER_ALPHA),
         },
-        pressed: { backgroundColor: alpha(theme.palette.background.paper, GLASS_BACKGROUND_ALPHA_PRESSED) },
+        pressed: { backgroundColor: alpha(washUnder(theme, groundInk(palette, theme), theme.palette.background.paper), GLASS_BACKGROUND_ALPHA_PRESSED) },
         // Held at AA as an outline's label is (FUT-4894).
         label: { color: groundInk(palette, theme) },
       };

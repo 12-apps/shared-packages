@@ -10,7 +10,7 @@ import {
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
-import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { absoluteAway, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, neutralTones } from '../../../tokens/ink';
 import { heldStops, type HeldStops } from '../../../tokens/pair';
@@ -60,7 +60,7 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): stri
  * could still miss `text` on one of them (white on the default primary-to-secondary pair read 4.47 and 4.23:1).
  */
 const gradientPair = (theme: Theme, color: string, palette: ColorPalette): HeldStops =>
-  heldStops(gradientStops(theme, color, palette), declaredPair(palette).contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), theme.palette.common);
+  heldStops(gradientStops(theme, color, palette), declaredPair(palette).contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
 
 const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
   const [from, to] = gradientPair(theme, color, palette).fills;
@@ -88,12 +88,19 @@ const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string
  */
 const quietInk = (theme: Theme, palette: ColorPalette): string => {
   const ink = theme.palette.mode === 'dark' ? lighten(tintOf(palette), 0.35) : darken(tintOf(palette), 0.3);
-  return theme.grounds ? holdContrast(ink, pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme)) : ink;
+  return theme.grounds ? holdContrast(inkOn(ink, theme.palette.background.paper), pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme)) : ink;
 };
 
 /** The wash a hovered outline, ghost or text button lays over its surface. */
 const WASH = 0.1;
 const paper = (theme: Theme): string => theme.palette.background.paper;
+
+/**
+ * The colour of a quiet button's wash: `typed` on the page. On grounds that are not the page a tint can take
+ * the label under its number with no ink left to answer, so the wash is of the absolute away from the label.
+ */
+const washUnder = (theme: Theme, ink: string, typed: string): string =>
+  theme.grounds ? absoluteAway(ink, absoluteInk(theme)) : typed;
 
 /**
  * The grounds a coloured outline's label is read on: the page, the paper and
@@ -125,6 +132,22 @@ const outlineGrounds = (theme: Theme): string[] => {
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
   holdContrast(palette.main, outlineGrounds(theme), themeContrast(theme).text, absoluteInk(theme));
 
+/** A neutral outline writes in the theme's text ink: the page's own, held on grounds that are not the page. */
+const neutralInk = (theme: Theme): string => {
+  const { primary } = theme.palette.text;
+  return theme.grounds ? holdContrast(inkOn(primary, paper(theme)), pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme)) : primary;
+};
+
+/** The colour a neutral outline's line starts from: a see-through one cannot be held over a gradient, so there it is what it shows on the paper. */
+const neutralLine = (theme: Theme): string =>
+  theme.grounds ? inkOn(theme.palette.text.secondary, paper(theme)) : theme.palette.text.secondary;
+
+/** A neutral outline's line is the one field border, held at `nonText` on grounds that are not the page. */
+const neutralBorder = (theme: Theme): string =>
+  theme.grounds
+    ? `1px solid ${edgeOnSurfaces(neutralLine(theme), pageGrounds(theme), absoluteInk(theme), themeContrast(theme).nonText)}`
+    : fieldBorder(theme);
+
 /** The line around it: a boundary, so held at `nonText` on what is behind it. */
 const outlineEdge = (theme: Theme, palette: ColorPalette): string =>
   edgeOnSurfaces(palette.main, pageGrounds(theme), absoluteInk(theme), themeContrast(theme).nonText);
@@ -134,7 +157,10 @@ const darkBubble = (theme: Theme): string[] => (theme.palette.mode === 'dark' ? 
 
 /** `ink` over a hovered `wash` (FUT-6356), held at `text` on every ground a quiet button sits on. */
 const washedInk = (theme: Theme, ink: string, wash: string, share = WASH): string =>
-  inkOverWash(ink, wash, [...outlineGrounds(theme), ...(theme.grounds ? [] : darkBubble(theme))], share, absoluteInk(theme), themeContrast(theme).text);
+  inkOverWash(ink, washUnder(theme, ink, wash), [...outlineGrounds(theme), ...(theme.grounds ? [] : darkBubble(theme))], share, absoluteInk(theme), themeContrast(theme).text);
+
+/** The wash under a hovered ghost or text label. */
+const quietWash = (theme: Theme, palette: ColorPalette): string => washUnder(theme, quietInk(theme, palette), tintOf(palette));
 
 /** A ghost or text label over its own hover wash. */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string => washedInk(theme, quietInk(theme, palette), tintOf(palette));
@@ -163,19 +189,19 @@ const VARIANT_STYLES: Record<
   // which is the point of asking for one, held at AA on its ground (outlineInk).
   // Its hover draws from the same role, so it does not dim to grey 800 on a dark ground.
   outline: (theme, palette, color) => {
-    const ink = color === 'neutral' ? theme.palette.text.primary : outlineInk(theme, palette);
+    const ink = color === 'neutral' ? neutralInk(theme) : outlineInk(theme, palette);
     return {
       backgroundColor: 'transparent',
       color: ink,
-      border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${outlineEdge(theme, palette)}`,
+      border: color === 'neutral' ? neutralBorder(theme) : `1px solid ${outlineEdge(theme, palette)}`,
       '&:hover': {
-        backgroundColor: alpha(ink, WASH),
+        backgroundColor: alpha(washUnder(theme, ink, ink), WASH),
         // Label and border are held at AA / 3:1 over the wash (FUT-6356).
         color: washedInk(theme, ink, ink),
         borderColor: edgeOnSurfaces(
-          color === 'neutral' ? theme.palette.text.secondary : palette.dark,
+          color === 'neutral' ? neutralLine(theme) : palette.dark,
           theme.grounds
-            ? [...theme.grounds, ...theme.grounds.map((ground) => blend(ground, ink, WASH))]
+            ? [...theme.grounds, ...theme.grounds.map((ground) => blend(ground, washUnder(theme, ink, ink), WASH))]
             : [paper(theme), ...[paper(theme), ...darkBubble(theme)].map((ground) => blend(ground, ink, WASH))],
           absoluteInk(theme),
           themeContrast(theme).nonText,
@@ -187,7 +213,7 @@ const VARIANT_STYLES: Record<
     backgroundColor: 'transparent',
     color: quietInk(theme, palette),
     '&:hover': {
-      backgroundColor: alpha(tintOf(palette), WASH),
+      backgroundColor: alpha(quietWash(theme, palette), WASH),
       color: quietWashInk(theme, palette),
     },
   }),
@@ -196,23 +222,23 @@ const VARIANT_STYLES: Record<
     color: quietInk(theme, palette),
     border: `none`,
     '&:hover': {
-      backgroundColor: alpha(tintOf(palette), WASH),
+      backgroundColor: alpha(quietWash(theme, palette), WASH),
       color: quietWashInk(theme, palette),
     },
     '&.active': {
-      backgroundColor: alpha(tintOf(palette), 0.1),
+      backgroundColor: alpha(quietWash(theme, palette), 0.1),
       color: quietInk(theme, palette),
     },
   }),
   // The label is read through a thin paper on the ground, so it is held as a
   // coloured outline's is (FUT-4894: `main` read 3.11:1 on light paper).
   glass: (theme, palette) => ({
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
+    backgroundColor: alpha(washUnder(theme, outlineInk(theme, palette), paper(theme)), 0.1),
     backdropFilter: `blur(${rem(theme, 20)})`,
     border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
     color: outlineInk(theme, palette),
     '&:hover': {
-      backgroundColor: alpha(theme.palette.background.paper, 0.2),
+      backgroundColor: alpha(washUnder(theme, outlineInk(theme, palette), paper(theme)), 0.2),
       color: washedInk(theme, outlineInk(theme, palette), paper(theme), 0.2),
       transform: `translateY(${rem(theme, -2)})`,
     },

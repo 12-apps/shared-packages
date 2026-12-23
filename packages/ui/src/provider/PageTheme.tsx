@@ -1,0 +1,59 @@
+import { ThemeContext } from '@emotion/react';
+import { ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
+import * as React from 'react';
+
+import { rolesOnGrounds } from '../tokens/palette-role';
+
+/** Whether a theme is mounted above: emotion's context holds an empty object without one. */
+function useHasOuterTheme(): boolean {
+  const outer = React.useContext(ThemeContext);
+  return Object.keys(outer).length > 0;
+}
+
+/**
+ * `theme` for a subtree, in place of the one around it. MUI spreads a nested object theme over the
+ * outer one, so a key only the outer theme has would reach the subtree; a function stops that. With
+ * no theme above there is nothing to leak, and MUI refuses a function there.
+ */
+export function ReplaceTheme({ theme, children }: { theme: Theme; children: React.ReactNode }): React.JSX.Element {
+  const hasOuter = useHasOuterTheme();
+  const replace = React.useCallback(() => theme, [theme]);
+  return <ThemeProvider theme={hasOuter ? replace : theme}>{children}</ThemeProvider>;
+}
+
+/** The theme of the page: the one a filled surface (a gradient Card) stands on, else the theme itself. */
+export const usePageTheme = (): Theme => {
+  const theme = useTheme();
+  return theme.pageTheme ?? theme;
+};
+
+/**
+ * What leaves a filled surface, or lies on a paper of its own inside it, is drawn on the page again:
+ * a dialog, a menu, a toast, a plain Card. Outside such a surface it renders its children alone.
+ */
+export function OnPageTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
+  const { pageTheme } = useTheme();
+  return pageTheme ? <ReplaceTheme theme={pageTheme}>{children}</ReplaceTheme> : <>{children}</>;
+}
+
+/** The root of every MUI `Paper` inside a filled surface. */
+const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(function PagePaper(props, ref) {
+  const Root = (usePageTheme().components?.MuiPaper?.defaultProps?.component ?? 'div') as React.ElementType;
+  return (
+    <OnPageTheme>
+      <Root ref={ref} {...props} />
+    </OnPageTheme>
+  );
+});
+
+/** `page` with `grounds` behind what is drawn. Its roles are calculated on them, so what reads one is right without knowing of the Card. */
+export const themeOnGrounds = (page: Theme, grounds: readonly string[]): Theme => ({
+  ...page,
+  palette: rolesOnGrounds({ ...page, grounds }),
+  grounds,
+  pageTheme: page,
+  components: {
+    ...page.components,
+    MuiPaper: { ...page.components?.MuiPaper, defaultProps: { ...page.components?.MuiPaper?.defaultProps, component: PagePaper } },
+  },
+});

@@ -2,10 +2,15 @@ import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { createTheme, ThemeProvider } from '../../../../mui/styles';
+import { createTheme, ThemeProvider, useTheme, type Theme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
-import { createUiTheme, type UiPaletteSeed } from '../../../../tokens/theme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { inkOn } from '../../../../tokens/hold-contrast';
+import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { Button } from '../../../form/Button';
+import { Modal } from '../../../feedback/Modal';
 import { Card } from '../Card';
+import { cardGradient } from '../Card.gradient';
 import { cardInk, cardSurface } from '../Card.look.native';
 
 afterEach(cleanup);
@@ -15,29 +20,95 @@ const rulesOf = (element: HTMLElement, suffix: string): string => {
   const css = Array.from(document.querySelectorAll('style'), (s) => s.textContent ?? '').join('\n');
   return Array.from(element.classList).flatMap((name) => css.split(`.${name}${suffix}{`).slice(1).map((rest) => rest.split('}')[0])).join(';');
 };
+/** The value of the last `name` the element's rules write. */
+const written = (element: HTMLElement, suffix: string, name: string): string =>
+  [...rulesOf(element, suffix).matchAll(new RegExp(`(?:^|;)${name}:([^;]+)`, 'g'))].at(-1)?.[1] ?? '';
 
-/**
- * The gradient card paints the DECLARED seeds under the declared ink, web and
- * native, though the roles beside it moved to hold their labels (FUT-8028).
- */
-describe('gradient Card, declared pair', () => {
-  const SEEDS: { name: string; primary: UiPaletteSeed | undefined; main: string; ink: string }[] = [
-    { name: 'the default seed', primary: undefined, main: '#6366F1', ink: '#fff' },
-    { name: 'a translucent seed', primary: 'rgba(21, 101, 192, 0.4)', main: 'rgba(21, 101, 192, 0.4)', ink: '#fff' },
-  ];
-  it.each(SEEDS)('paints $name as typed at rest, its `dark` hovered', ({ primary, main, ink }) => {
-    const ui = createUiTheme({ palette: primary === undefined ? {} : { primary } });
-    const theme = createTheme(muiThemeOptionsFrom(ui));
-    expect(ui.palette.primary.declared).toEqual({ main, contrastText: ink });
-    render(<ThemeProvider theme={theme}><Card variant="gradient" interactive dataTestId="card">Vai</Card></ThemeProvider>);
-    const card = screen.getByTestId('card');
-    expect(rulesOf(card, '')).toContain(`linear-gradient(135deg, ${main}, #8B5CF6)`);
-    expect(rulesOf(card, '')).toContain(`color:${ink}`);
-    expect(rulesOf(card, ':hover')).toContain(`linear-gradient(135deg, ${ui.palette.primary.dark}, ${ui.palette.secondary.dark})`);
+const THEMES: Record<string, UiThemeOptions> = {
+  light: {},
+  dark: { mode: 'dark' },
+  'light at 7': { contrast: { text: 7 } },
+  'dark at 7': { mode: 'dark', contrast: { text: 7 } },
+  'a see-through brand': { palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
+  'a pale brand': { palette: { primary: '#A7F3D0', secondary: '#FDE68A' } },
+};
+const near = 0.001;
+/** `fill` over `ground`: a quiet button at rest paints nothing. */
+const laid = (fill: string, ground: string): string => (fill === 'transparent' ? ground : inkOn(fill, ground));
+const QUIET = [['outline', 'danger'], ['outline', 'neutral'], ['outline', 'primary'], ['ghost', 'primary'], ['text', 'success'], ['glass', 'primary']] as const;
 
+describe('gradient Card, calculated on the theme (FUT-8028)', () => {
+  it.each(Object.entries(THEMES))('%s: one ink reads on every stop, at rest and hovered, web and native', (_name, options) => {
+    const ui = createUiTheme(options);
+    for (const roles of [[ui.palette.primary, ui.palette.secondary], [ui.palette.primary]]) {
+      const { ink, rest, hover } = cardGradient(ui, roles, true);
+      for (const stop of [...rest, ...hover]) expect(exactSeen(ink, stop)).toBeGreaterThanOrEqual(ui.contrast.text - near);
+    }
     const native = cardSurface(ui, 'gradient', true);
-    expect(native.surface.backgroundColor).toBe(main);
-    expect(native.hover.backgroundColor).toBe(ui.palette.primary.dark);
-    expect(cardInk(ui, 'gradient')).toBe(ink);
+    const { ink, rest, hover } = cardGradient(ui, [ui.palette.primary], true);
+    expect([native.surface.backgroundColor, native.hover.backgroundColor, cardInk(ui, 'gradient', true)]).toEqual([rest[0], hover[0], ink]);
+  });
+
+  it('paints a stop as typed where the ink already reads on it', () => {
+    const ui = createUiTheme({ palette: { primary: '#1565C0', secondary: '#4C1D95' } });
+    expect(cardGradient(ui, [ui.palette.primary, ui.palette.secondary], false).rest).toEqual(['#1565C0', '#4C1D95']);
+  });
+
+  it.each(Object.entries(THEMES))('%s: what the web Card holds is calculated on its stops', (_name, options) => {
+    const ui = createUiTheme(options);
+    const { text, nonText } = ui.contrast;
+    let inside: Theme | undefined;
+    const Probe = () => { inside = useTheme(); return null; };
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
+        <Card variant="gradient" interactive>
+          <Probe />
+          <Button color="neutral" dataTestId="neutral">a</Button>
+          <Button color="primary" dataTestId="primary">b</Button>
+          {QUIET.map(([variant, color]) => <Button key={variant + color} color={color} variant={variant} dataTestId={variant + color}>c</Button>)}
+        </Card>
+      </ThemeProvider>,
+    );
+    const grounds = inside?.grounds ?? [];
+    expect(grounds.length).toBeGreaterThan(1);
+    for (const id of ['neutral', 'primary']) {
+      const button = screen.getByTestId(id);
+      for (const suffix of ['', ':hover']) {
+        const fill = written(button, suffix, 'background-color');
+        expect(exactSeen(written(button, '', 'color'), fill), `${id}${suffix}`).toBeGreaterThanOrEqual(text - near);
+        for (const ground of grounds) expect(exactSeen(fill, ground), `${id}${suffix} on ${ground}`).toBeGreaterThanOrEqual(nonText - near);
+      }
+    }
+    for (const [variant, color] of QUIET) {
+      const button = screen.getByTestId(variant + color);
+      const label = written(button, '', 'color');
+      const hovered = written(button, ':hover', 'color') || label;
+      for (const ground of grounds) {
+        const washed = laid(written(button, ':hover', 'background-color'), ground);
+        expect(exactSeen(label, laid(written(button, '', 'background-color'), ground)), `${variant} ${color}`).toBeGreaterThanOrEqual(text - near);
+        expect(exactSeen(hovered, washed), `${variant} ${color} hovered`).toBeGreaterThanOrEqual(text - near);
+        if (variant !== 'outline') continue;
+        expect(exactSeen(written(button, '', 'border').replace('1px solid ', ''), ground), `${color} line`).toBeGreaterThanOrEqual(nonText - near);
+        expect(exactSeen(written(button, ':hover', 'border-color'), washed), `${color} line hovered`).toBeGreaterThanOrEqual(nonText - near);
+      }
+    }
+  });
+
+  it('gives a plain Card and a dialog inside it the theme of the page', () => {
+    const theme = createTheme(muiThemeOptionsFrom(createUiTheme()));
+    const seen: Record<string, readonly string[] | undefined> = {};
+    const Probe = ({ at }: { at: string }) => { seen[at] = useTheme().grounds; return null; };
+    render(
+      <ThemeProvider theme={theme}>
+        <Card variant="gradient">
+          <Probe at="gradient" />
+          <Card><Probe at="card" /><Card variant="gradient"><Probe at="again" /></Card></Card>
+          <Modal open onClose={() => undefined}><Probe at="modal" /></Modal>
+        </Card>
+      </ThemeProvider>,
+    );
+    expect(seen.gradient?.length).toBeGreaterThan(0);
+    expect(seen.again).toEqual(seen.gradient);
+    expect([seen.card, seen.modal]).toEqual([undefined, undefined]);
   });
 });

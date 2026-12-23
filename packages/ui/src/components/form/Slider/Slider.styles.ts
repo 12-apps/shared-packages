@@ -192,7 +192,7 @@ const bubbleTransformFor = (gradient: boolean) => {
  * look is a plain rounded box and needs neither rotation.
  */
 const bubbleGradient = (theme: Theme, palette: ColorPalette): HeldStops =>
-  heldStops([palette.light ?? palette.main, palette.main], palette.contrastText ?? absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), theme.palette.common);
+  heldStops([palette.light ?? palette.main, palette.main], palette.contrastText ?? absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
 
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
   const { gradient, glass, customSize } = flags;

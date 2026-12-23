@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,7 @@ import { claimFocus } from '../../../platform/focused-field.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
+import { PageModal } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
@@ -175,7 +175,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   return (
     <>
       {wrapped}
-      <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
+      <PageModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
         <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
         <View
           role="menu"
@@ -204,7 +204,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
             ))}
           </ScrollView>
         </View>
-      </Modal>
+      </PageModal>
     </>
   );
 }

@@ -155,6 +155,8 @@ export interface UiTheme {
   contrast: UiContrast;
   /** The colours really behind what is drawn, where they are not the page and the paper: a gradient Card's stops. */
   grounds?: readonly string[];
+  /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
+  pageTheme?: UiTheme;
   typography: UiTypography;
   zIndex: { appBar: number; drawer: number; modal: number; snackbar: number; tooltip: number };
   /** MUI's `breakpoints.values`, in px (see `./breakpoints`). */
@@ -335,7 +337,6 @@ export const WEB_MONOSPACE_FONT_FAMILY = 'Monaco, Menlo, "Ubuntu Mono", "Courier
 export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const mode = options.mode ?? 'light';
   const seeds = options.palette ?? {};
-  const brand = DEFAULT_BRAND[mode];
   const defaults = MODE_DEFAULTS[mode];
   const contrast = resolveContrast(options.contrast);
   const background = { ...defaults.background, ...seeds.background };
@@ -343,16 +344,17 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
   const role = (seed: UiPaletteSeed): UiPaletteColor => paletteRole(seed, contrast, background.default, background.paper);
-  const stock = SEMANTIC_DEFAULTS[mode];
+  const stock = { ...DEFAULT_BRAND[mode], ...SEMANTIC_DEFAULTS[mode] };
+  const seeded = (key: Exclude<UiPaletteKey, 'neutral'>): UiPaletteColor => role(seeds[key] ?? stock[key]);
 
   const palette: UiPalette = {
     mode,
-    primary: role(seeds.primary ?? brand.primary),
-    secondary: role(seeds.secondary ?? brand.secondary),
-    success: role(seeds.success ?? stock.success),
-    warning: role(seeds.warning ?? stock.warning),
-    info: role(seeds.info ?? stock.info),
-    danger: role(seeds.danger ?? stock.danger),
+    primary: seeded('primary'),
+    secondary: seeded('secondary'),
+    success: seeded('success'),
+    warning: seeded('warning'),
+    info: seeded('info'),
+    danger: seeded('danger'),
     neutral: role(NEUTRAL),
     text: defaults.text,
     background,

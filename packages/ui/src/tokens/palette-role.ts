@@ -16,6 +16,12 @@ import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
 /** MUI's `createPalette` default tonal offset, exactly. */
 const TONAL_OFFSET = 0.2;
 
+const mainOf = ({ main, light, dark }: Partial<UiPaletteColor>): string => {
+  const stated = main ?? light ?? dark;
+  if (!stated) throw new Error('@12-apps/ui: a palette seed needs at least a `main` colour.');
+  return stated;
+};
+
 /**
  * MUI's `augmentColor` for a custom colour: derive whatever shade the seed
  * left out. `light` is one tonal offset up, `dark` one and a half down.
@@ -23,10 +29,7 @@ const TONAL_OFFSET = 0.2;
  */
 export function augmentColor(seed: UiPaletteSeed, { large }: Pick<UiContrast, 'large'> = resolveContrast()): UiPaletteColor {
   const partial = typeof seed === 'string' ? { main: seed } : seed;
-  const main = partial.main ?? partial.light ?? partial.dark;
-  if (!main) {
-    throw new Error('@12-apps/ui: a palette seed needs at least a `main` colour.');
-  }
+  const main = mainOf(partial);
   return {
     main,
     light: partial.light ?? lighten(main, TONAL_OFFSET),
@@ -52,6 +55,9 @@ export interface SolidShades {
   declared?: { main: string; contrastText: string };
 }
 
+/** The two ends of the scale as this theme re-tints them, where it does. */
+export const themeEnds = (theme: SolidTheme): Ends | undefined => theme.palette.common;
+
 /**
  * A ROLE AS A SOLID FILL: at rest, hovered (or pressed), and the one ink on both (FUT-8028).
  *
@@ -72,8 +78,15 @@ export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T 
   const shown = <S extends string | undefined>(shade: S): S => (shade && inkOn(shade, theme.palette.background.paper)) as S;
   const typed = declaredPair(role);
   const shades = { main: shown(typed.main), dark: shown(role.dark ?? typed.main), contrastText: typed.contrastText, hover: shown(hover) };
-  return { ...role, dark: shades.dark, light: shown(role.light), ...heldSolid(shades, grounds, { text, nonText }, theme.palette.common) };
+  return { ...role, dark: shades.dark, light: shown(role.light), ...heldSolid(shades, grounds, { text, nonText }, themeEnds(theme)) };
 }
+
+const isRole = (value: unknown): value is SolidShades =>
+  typeof value === 'object' && value !== null && 'main' in value && 'contrastText' in value;
+
+/** The palette of a theme whose `grounds` are not its page: every role calculated on them, a host's own included. */
+export const rolesOnGrounds = <P extends SolidTheme['palette']>(theme: Omit<SolidTheme, 'palette'> & { palette: P }): P =>
+  Object.fromEntries(Object.entries(theme.palette).map(([key, value]) => [key, isRole(value) ? solidRole(theme, value) : value])) as P;
 
 /** The fill a hovered or pressed solid of `role` paints under its ink: {@link solidRole}'s. */
 export const themeHoverFill = (theme: SolidTheme, role: SolidShades): string => solidRole(theme, role).hover;

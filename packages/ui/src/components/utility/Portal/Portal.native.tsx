@@ -15,7 +15,9 @@ const NO_HOST =
  */
 export function Portal({ children, disablePortal = false }: PortalProps): React.JSX.Element | null {
   const host = React.useContext(PortalContext);
-  const theme = useUiTheme();
+  const around = useUiTheme();
+  // What leaves a gradient Card is drawn on the page again.
+  const theme = around.pageTheme ?? around;
   const key = React.useId();
   const hosted = host !== null && !disablePortal;
   const orphaned = host === null && !disablePortal;

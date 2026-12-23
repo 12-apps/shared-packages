@@ -205,7 +205,7 @@ interface ToggleEffects {
 /** The gradient's three stops, and the one ink that reads on all of them. */
 const selectedStops = (theme: Theme, palette: TogglePalette): CSSObject => {
   const { main, contrastText, hover } = solidRole(theme, palette);
-  const { ink, fills } = heldStops([palette.light, main, hover], contrastText, pageGrounds(theme), themeContrast(theme), theme.palette.common);
+  const { ink, fills } = heldStops([palette.light, main, hover], contrastText, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
   return { background: `linear-gradient(135deg, ${fills.join(', ')})`, color: ink };
 };
 

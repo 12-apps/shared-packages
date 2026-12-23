@@ -1,0 +1,73 @@
+import { render } from '@testing-library/react';
+import * as React from 'react';
+import { describe, expect, it } from 'vitest';
+
+import { Card } from './Card.native';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { inkOn } from '../../../tokens/hold-contrast';
+import { createUiTheme, type UiTheme, type UiThemeOptions } from '../../../tokens/theme';
+import { paintFor } from '../../form/Button/Button.native';
+import { Modal } from '../../feedback/Modal/Modal.native';
+
+const THEMES: Record<string, UiThemeOptions> = {
+  light: {},
+  dark: { mode: 'dark' },
+  'light at 7': { contrast: { text: 7 } },
+  'dark at 7': { mode: 'dark', contrast: { text: 7 } },
+  'a see-through brand': { palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
+  'a pale brand': { palette: { primary: '#A7F3D0' } },
+};
+const near = 0.001;
+/** `fill` over `ground`: a quiet button at rest paints nothing. */
+const laid = (fill: string, ground: string): string => (fill === 'transparent' ? ground : inkOn(fill, ground));
+
+/** The theme each `at` reads, inside a gradient Card. */
+function themesInside(theme: UiTheme): Record<string, UiTheme> {
+  const seen: Record<string, UiTheme> = {};
+  const Probe = ({ at }: { at: string }) => { seen[at] = useUiTheme(); return null; };
+  render(
+    <UiThemeContext.Provider value={theme}>
+      <Card variant="gradient" interactive>
+        <Probe at="gradient" />
+        <Card><Probe at="card" /></Card>
+        <Modal open onClose={() => undefined}><Probe at="modal" /></Modal>
+      </Card>
+    </UiThemeContext.Provider>,
+  );
+  return seen;
+}
+
+describe('native gradient Card (FUT-8028)', () => {
+  it.each(Object.entries(THEMES))('%s: what it holds is calculated on what it paints', (_name, options) => {
+    const page = createUiTheme(options);
+    const { text, nonText } = page.contrast;
+    const theme = themesInside(page).gradient ?? page;
+    const grounds = theme.grounds ?? [];
+    expect(grounds.length).toBeGreaterThan(0);
+    for (const color of ['neutral', 'primary'] as const) {
+      const { container, pressed, label } = paintFor(theme, 'solid', color, theme.palette[color], false);
+      for (const fill of [container.backgroundColor, pressed.backgroundColor].map(String)) {
+        expect(exactSeen(String(label.color), fill)).toBeGreaterThanOrEqual(text - near);
+        for (const ground of grounds) expect(exactSeen(fill, ground), `${color} on ${ground}`).toBeGreaterThanOrEqual(nonText - near);
+      }
+    }
+    for (const [variant, color] of [['outline', 'danger'], ['outline', 'neutral'], ['outline', 'primary'], ['ghost', 'primary'], ['text', 'success'], ['glass', 'primary']] as const) {
+      const { container, pressed, label, pressedInk } = paintFor(theme, variant, color, theme.palette[color], false);
+      for (const ground of grounds) {
+        expect(exactSeen(String(label.color), laid(String(container.backgroundColor), ground))).toBeGreaterThanOrEqual(text - near);
+        expect(exactSeen(String(pressedInk ?? label.color), laid(String(pressed.backgroundColor), ground))).toBeGreaterThanOrEqual(text - near);
+        if (variant !== 'outline') continue;
+        expect(exactSeen(String(container.borderColor), ground), `${color} line`).toBeGreaterThanOrEqual(nonText - near);
+        expect(exactSeen(String(pressed.borderColor ?? container.borderColor), laid(String(pressed.backgroundColor), ground)), `${color} line pressed`).toBeGreaterThanOrEqual(nonText - near);
+      }
+    }
+  });
+
+  it('gives a plain Card and a dialog inside it the theme of the page', () => {
+    const page = createUiTheme();
+    const seen = themesInside(page);
+    expect([seen.card, seen.modal]).toEqual([page, page]);
+  });
+});

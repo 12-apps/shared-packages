@@ -115,16 +115,19 @@ export function holdContrast(
   let bestRatio = worstRatio(color, against, min);
   if (bestRatio >= min) return color;
   const towardsLight = worstRatio(white, against, min) > worstRatio(black, against, min);
-  for (const shift of towardsLight ? [lighten, darken] : [darken, lighten]) {
-    for (let step = 1; step <= MAX_STEPS; step += 1) {
-      const candidate = shift(color, step * STEP);
-      const ratio = worstRatio(candidate, against, min);
-      if (ratio >= min) return candidate;
-      if (ratio > bestRatio) [best, bestRatio] = [candidate, ratio];
-    }
+  const [first, then] = towardsLight ? [lighten, darken] : [darken, lighten];
+  for (let step = 1; step <= 2 * MAX_STEPS; step += 1) {
+    const candidate = step <= MAX_STEPS ? first(color, step * STEP) : then(color, (step - MAX_STEPS) * STEP);
+    const ratio = worstRatio(candidate, against, min);
+    if (ratio >= min) return candidate;
+    if (ratio > bestRatio) [best, bestRatio] = [candidate, ratio];
   }
   return best;
 }
+
+/** The absolute away from `ink`: a wash of it under a label only adds to what the label reads. */
+export const absoluteAway = (ink: string, { white, black }: Absolutes): string =>
+  worstRatio(white, [ink], 1) > worstRatio(black, [ink], 1) ? white : black;
 
 /**
  * The label ink over a translucent wash: the wash is composited on each of `surfaces` first, as the eye sees it.

@@ -149,7 +149,7 @@ export const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPal
     ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
     : [palette.main];
 
-  return heldStops(fills, palette.contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), theme.palette.common);
+  return heldStops(fills, palette.contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
 };
 
 const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => checkedPaint(theme, flags, palette).ink;

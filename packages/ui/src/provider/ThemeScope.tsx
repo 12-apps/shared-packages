@@ -1,8 +1,8 @@
-import { ThemeContext } from '@emotion/react';
-import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/index.js';
+import { createTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
 import { muiThemeOptionsFrom } from './mui-bridge';
+import { ReplaceTheme } from './PageTheme';
 import { isMuiTheme, type ThemeScopeProps, type ThemeScopeTheme } from './ThemeScope.types';
 import { isUiTheme } from './UiProvider.types';
 import { createUiTheme } from '../tokens/theme';
@@ -25,12 +25,6 @@ function warnOnCssVariables(theme: Theme): void {
   );
 }
 
-/** Whether a theme is mounted above: emotion's context holds an empty object without one. */
-function useHasOuterTheme(): boolean {
-  const outer = React.useContext(ThemeContext);
-  return Object.keys(outer).length > 0;
-}
-
 /**
  * One subtree drawn with another theme: a TV's dark panel inside a light
  * page, a mirror drawn in its device's theme.
@@ -41,11 +35,8 @@ function useHasOuterTheme(): boolean {
  *
  * - a built MUI `Theme` is mounted as it is, with its component overrides,
  *   instead of being rebuilt from a `UiTheme`;
- * - the scoped theme REPLACES the one around it. MUI spreads a nested object
- *   theme over the outer one, so a key only the outer theme has (a host's
- *   `uiSurfaces`, say) would reach the subtree; handing MUI a function stops
- *   that. With no theme above there is nothing to leak, and MUI refuses a
- *   function there, so the object is handed over;
+ * - the scoped theme REPLACES the one around it (`ReplaceTheme`), so a key only
+ *   the outer theme has (a host's `uiSurfaces`, say) does not reach the subtree;
  * - the subtree's inherited CSS ink and font are the scope's own
  *   (`text.primary`, `typography.fontFamily`), set on a `display: contents`
  *   wrapper, so plain text a host draws inside does not take the page's colour.
@@ -53,18 +44,16 @@ function useHasOuterTheme(): boolean {
 export function ThemeScope({ theme, children }: ThemeScopeProps): React.JSX.Element {
   const mui = React.useMemo(() => muiThemeOf(theme), [theme]);
   React.useEffect(() => warnOnCssVariables(mui), [mui]);
-  const hasOuter = useHasOuterTheme();
-  const replace = React.useCallback(() => mui, [mui]);
   const ink = React.useMemo(
     (): React.CSSProperties => ({ display: 'contents', color: mui.palette.text.primary, fontFamily: mui.typography.fontFamily }),
     [mui],
   );
   return (
-    <ThemeProvider theme={hasOuter ? replace : mui}>
+    <ReplaceTheme theme={mui}>
       <div data-theme-scope="" style={ink}>
         {children}
       </div>
-    </ThemeProvider>
+    </ReplaceTheme>
   );
 }
 

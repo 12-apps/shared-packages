@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Card } from './Card.native';
+import { cardGradient } from './Card.gradient';
 import { cardInk, cardLook, cardRadius, cardSurface, type CardLookArgs } from './Card.look.native';
 import {
   CARD_ACTIONS,
@@ -93,8 +94,8 @@ describe('Card (native)', () => {
     expect(shadows(glass)[0]).toMatchObject({ offsetY: 8, blurRadius: 32, color: 'rgba(0, 0, 0, 0.1)' });
 
     const gradient = cardSurface(theme, 'gradient', false).surface;
-    // The seed as declared, while `main` moved to hold its label (FUT-8028).
-    expect(gradient.backgroundColor).toBe('#6366F1');
+    // The typed seed, moved only as far as the ink on it needs (FUT-8028).
+    expect(gradient.backgroundColor).toBe(cardGradient(theme, [theme.palette.primary], false).rest[0]);
     expect(cardInk(theme, 'gradient')).toBe(theme.palette.primary.contrastText);
 
     const section = cardSurface(theme, 'section', false).surface;

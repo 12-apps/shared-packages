@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { PortalProps } from './Portal.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 export const Portal: React.FC<PortalProps> = ({
   children,
@@ -35,5 +36,5 @@ export const Portal: React.FC<PortalProps> = ({
 
   const targetContainer = container || defaultContainer.current || document.body;
 
-  return createPortal(children, targetContainer);
+  return createPortal(<OnPageTheme>{children}</OnPageTheme>, targetContainer);
 };

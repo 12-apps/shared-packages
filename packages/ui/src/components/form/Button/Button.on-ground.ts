@@ -135,38 +135,8 @@ export const filledGround = (theme: Theme, color: ColorValue, within: string, gr
   const { main, light, hover: end, contrastText } = solidRole(theme, accentFor(theme, color));
   const ends =
     gradient === 'light'
-      ? heldStops([light, end], contrastText, pageGrounds(theme), themeContrast(theme), theme.palette.common)
+      ? heldStops([light, end], contrastText, pageGrounds(theme), themeContrast(theme), absoluteInk(theme))
       : { ink: contrastText, fills: [main, end] };
   const [ink, [from = main, hover = end]] = [ends.ink, ends.fills];
   return { from, hover, ink, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };
-};
-
-/**
- * What a gradient Card gives the Buttons whose page colours sank into it: every outline, whose border
- * steps for the page alone, every glass one, and a danger with no fill (at a declared 7 its red went
- * into a dark Card). A solid, and a ghost or text of another role, keep the page's ink.
- * An outline's hovered wash is of the other mode, so it only adds contrast. A glass one keeps its own
- * washes of paper, and its ink is held on them. A `Text` inside takes the Button's ink.
- */
-export const statedOnGradient = (theme: Theme, stops: readonly string[]): CSSObject => {
-  // A see-through stop is judged as it shows on the paper under the Card.
-  const { paper } = theme.palette.background;
-  const shown = stops.map((stop) => inkOn(stop, paper));
-  const washed = shown.flatMap((stop) => GLASS_WASH.map((share) => blend(stop, paper, share)));
-  const live = ':not(.Mui-disabled):not([aria-disabled="true"]):not(& .MuiPaper-root *)';
-  const inked = (color: string): CSSObject => ({ color, borderColor: 'currentColor', '& [data-page-ink=""], & [data-on-ground=""]': { color: 'inherit' } });
-  const rulesOf = (color: ColorValue, stated: string): Array<[string, CSSObject]> => {
-    const { shade } = shadeOn(theme, color, shown);
-    const onGlass = shadeOn(theme, color, washed).shade;
-    const hover = alpha(oppositeAbsolute(theme, shade, shown[0] ?? shade), theme.palette.action.hoverOpacity);
-    const quiet = color === 'danger' ? '& .MuiButton-root:not([data-glass])' : '& .MuiButton-outlined:not([data-glass])';
-    return [
-      [`${quiet}[data-page-ink="${stated}"]${live}`, { ...inked(shade), backgroundColor: 'transparent', '&:hover, &:active, &.active': { backgroundColor: hover } }],
-      [`${quiet}[data-own-paint="${stated}"]${live}`, { '--ground-ink': shade, '--ground-edge': `1px solid ${shade}`, '--ground-hover': hover }],
-      [`& .MuiButton-root[data-glass][data-page-ink="${stated}"]${live}`, inked(onGlass)],
-      [`& .MuiButton-root[data-glass][data-own-paint="${stated}"]${live}`, { '--ground-ink': onGlass, '--ground-edge': `1px solid ${onGlass}` }],
-    ];
-  };
-  // A Button that states no colour is a primary one.
-  return Object.fromEntries([...rulesOf('primary', ''), ...COLOR_VALUES.flatMap((color) => rulesOf(color, color))]);
 };

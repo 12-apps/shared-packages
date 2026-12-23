@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Modal,
   Platform,
   StyleSheet,
   useWindowDimensions,
@@ -29,6 +28,7 @@ import { claimFocus } from '../../../platform/focused-field.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { PageModal } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -221,7 +221,7 @@ function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React
   const insets = React.useContext(SafeAreaInsetsContext);
   const { top = 0, bottom = 0 } = insets ?? {};
   return (
-    <Modal
+    <PageModal
       visible={open}
       aria-label={body.copy.fullscreen}
       onRequestClose={onClose}
@@ -237,7 +237,7 @@ function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React
       >
         <MapBody {...body} fullscreen height={window.height - top - bottom} insets={insets ?? undefined} />
       </View>
-    </Modal>
+    </PageModal>
   );
 }
 

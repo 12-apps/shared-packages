@@ -18,7 +18,8 @@ import {
   CARD_LOADING,
   CARD_MEDIA_HEIGHT,
 } from './Card.metrics';
-import { cardStyles } from './Card.styles';
+import { cardStyles, webGradient } from './Card.styles';
+import { ReplaceTheme, themeOnGrounds, usePageTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -135,6 +136,17 @@ function cardSx(look: CardLook, theme: Theme, accentArgs: CardAccentArgs, sx: Ca
   return { ...base, ...(sx as CardLook) } as SxProps<Theme>;
 }
 
+/** What a Card holds, under the theme of what is really behind it: a gradient's own stops, else the page's. */
+function CardContents({ gradient, interactive, children }: { gradient: boolean; interactive: boolean; children: React.ReactNode }) {
+  const around = useTheme();
+  const page = usePageTheme();
+  const theme = React.useMemo(
+    () => (gradient ? themeOnGrounds(page, webGradient(page, interactive).grounds) : page),
+    [gradient, interactive, page],
+  );
+  return theme === around ? <>{children}</> : <ReplaceTheme theme={theme}>{children}</ReplaceTheme>;
+}
+
 export const Card: React.FC<CardProps> = (rawProps) => {
   const {
     children,
@@ -165,7 +177,7 @@ export const Card: React.FC<CardProps> = (rawProps) => {
     ...restProps
   } = resolveCardProps(rawProps);
 
-  const theme = useTheme();
+  const theme = usePageTheme();
   // Every spelling of the test id the shared contract allows, mapped to the one
   // the DOM reads, and stripped from what is spread — `testID` is React
   // Native's name for it and is not a DOM attribute. The native `Card` does the
@@ -195,20 +207,22 @@ export const Card: React.FC<CardProps> = (rawProps) => {
       component={as}
       {...props}
     >
-      {loading && (
-        <Box
-          sx={{
-            position: 'absolute',
-            top: '50%',
-            left: '50%',
-            transform: 'translate(-50%, -50%)',
-            zIndex: CARD_LOADING.spinnerZIndex,
-          }}
-        >
-          <CircularProgress />
-        </Box>
-      )}
-      {children}
+      <CardContents gradient={variant === 'gradient' && !accent} interactive={interactive}>
+        {loading && (
+          <Box
+            sx={{
+              position: 'absolute',
+              top: '50%',
+              left: '50%',
+              transform: 'translate(-50%, -50%)',
+              zIndex: CARD_LOADING.spinnerZIndex,
+            }}
+          >
+            <CircularProgress />
+          </Box>
+        )}
+        {children}
+      </CardContents>
     </MuiCard>
   );
 };

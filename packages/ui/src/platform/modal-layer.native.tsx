@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Backdrop } from './backdrop.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
+import { PageModal } from '../provider/PageTheme.native';
 
 /** The surface behind the paper: what it paints and the id it answers to. */
 export interface ModalLayerBackdrop {
@@ -53,7 +54,7 @@ export function ModalLayer({
 }: ModalLayerProps): React.JSX.Element {
   const keyboard = useKeyboardOverlap();
   return (
-    <Modal visible={open} transparent onRequestClose={onRequestDismiss} {...modalProps}>
+    <PageModal visible={open} transparent onRequestClose={onRequestDismiss} {...modalProps}>
       <View
         testID={layerTestID}
         style={[layerStyle, liftStyle(keyboard.overlap)]}
@@ -64,6 +65,6 @@ export function ModalLayer({
         {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
         {typeof children === 'function' ? children(keyboard.overlap) : children}
       </View>
-    </Modal>
+    </PageModal>
   );
 }

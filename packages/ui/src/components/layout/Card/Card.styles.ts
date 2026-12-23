@@ -2,6 +2,7 @@ import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { CardBorderRadius, CardVariant } from './Card.base';
+import { cardGradient, type CardGradient } from './Card.gradient';
 import {
   CARD_BORDER_WIDTH,
   CARD_ELEVATION,
@@ -16,11 +17,10 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
-import { declaredPair } from '../../../tokens/declared-role';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
-import { statedOnGradient } from '../../form/Button/Button.on-ground';
 
 type BorderRadius = CardBorderRadius;
 
@@ -139,15 +139,17 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
       border: `${CARD_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, CARD_GLASS.borderAlpha.lifted)}`,
     },
   }),
-  gradient: (theme, lifted) => ({
-    surface: {
-      background: cardGradient(theme, false),
-      color: declaredPair(theme.palette.primary).contrastText,
-      ...statedOnGradient(theme, [declaredPair(theme.palette.primary).main, declaredPair(theme.palette.secondary).main]),
-      boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(declaredPair(theme.palette.primary).main, CARD_GRADIENT.shadow.alpha)}`,
-    },
-    hover: { background: cardGradient(theme, lifted) },
-  }),
+  gradient: (theme, lifted) => {
+    const { ink, rest, hover } = webGradient(theme, lifted);
+    return {
+      surface: {
+        background: gradientCss(rest),
+        color: ink,
+        boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(tintOf(theme.palette.primary), CARD_GRADIENT.shadow.alpha)}`,
+      },
+      hover: { background: gradientCss(hover) },
+    };
+  },
   neumorphic: (theme, lifted) => ({
     surface: {
       backgroundColor:
@@ -167,15 +169,11 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
   }),
 };
 
-/**
- * The gradient card paints the DECLARED seeds under the declared ink, not the held
- * pair: what a host puts on it (a `Text`, a `Button`) does not read its fill yet.
- * "The ink of what sits on a gradient Card" is a ticket of its own.
- */
-const cardGradient = (theme: Theme, dark: boolean): string =>
-  dark
-    ? `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${theme.palette.primary.dark}, ${theme.palette.secondary.dark})`
-    : `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${declaredPair(theme.palette.primary).main}, ${declaredPair(theme.palette.secondary).main})`;
+/** The primary-to-secondary gradient of this theme, and the grounds it puts behind what the Card holds. */
+export const webGradient = (theme: Theme, interactive: boolean): CardGradient =>
+  cardGradient(theme, [theme.palette.primary, theme.palette.secondary], interactive);
+
+const gradientCss = (stops: readonly string[]): string => `linear-gradient(${CARD_GRADIENT.angleDeg}deg, ${stops.join(', ')})`;
 
 // An unrecognised variant gets the shared base only — no interactive, glow or
 // pulse decoration, as before.

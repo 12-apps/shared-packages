@@ -1,9 +1,9 @@
 import Backdrop from '@mui/material/Backdrop/index.js';
 import Box from '@mui/material/Box/index.js';
 import MuiModal from '@mui/material/Modal/index.js';
-import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { OnPageTheme, usePageTheme } from '../../../provider/PageTheme';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
@@ -21,7 +21,7 @@ export const Modal: React.FC<ModalProps> = (props) => {
     ...rest
   } = withDefaults(props, MODAL_DEFAULTS) as ResolvedProps;
 
-  const theme = useTheme();
+  const theme = usePageTheme();
   const isGlass = isGlassModal(variant, glass);
 
   /** A persistent modal ignores the two dismissals it did not ask for. */
@@ -53,7 +53,7 @@ export const Modal: React.FC<ModalProps> = (props) => {
           sx={panelSx(theme, { variant, size, borderRadius, glass, gradient, glow, pulse })}
           data-testid={dataTestId || 'modal'}
         >
-          {children}
+          <OnPageTheme>{children}</OnPageTheme>
         </Box>
       </TransitionComponent>
     </MuiModal>
