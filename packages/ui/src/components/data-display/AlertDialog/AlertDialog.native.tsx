@@ -11,13 +11,14 @@ import {
 } from './AlertDialog.metrics';
 import { alertDialogLook, layerStyle, liftStyle, paperMaxWidth, type AlertDialogLook } from './AlertDialog.look.native';
 import type { AlertDialogProps } from './AlertDialog.types.native';
-import { AlertDialogBody, useScroller } from './AlertDialogBody.native';
+import { AlertDialogBody } from './AlertDialogBody.native';
 import { AlertDialogFooter } from './AlertDialogFooter.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { nodeText, useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { CloseButton } from '../../../platform/close-button.native';
+import { useFieldScroller } from '../../../platform/field-scroller.native';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ModalLayer } from '../../../platform/modal-layer.native';
@@ -133,7 +134,7 @@ function usePaperFocus(open: boolean) {
  * Where the focus goes: the footer asks for it once the window is up, and
  * whenever its own button can no longer hold it.
  */
-function useDialogFocus(open: boolean, scroller: ReturnType<typeof useScroller>) {
+function useDialogFocus(open: boolean, scroller: ReturnType<typeof useFieldScroller>) {
   const [shown, setShown] = React.useState(false);
   React.useEffect(() => {
     if (open) return;
@@ -234,7 +235,7 @@ export function AlertDialog({
   const testID = resolveTestId(others, 'alert-dialog') as string;
   const id = React.useId();
   const ids = { title: `${id}-title`, description: `${id}-description` };
-  const scroller = useScroller();
+  const scroller = useFieldScroller();
   const { shown, onShow, paperProps, titleRef, focusDialog } = useDialogFocus(open, scroller);
   useAnnouncement(open ? spoken(title, description) : '', 'polite');
   const leave = (): void => {
