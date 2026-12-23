@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppHeaderDetails } from './AppHeader.details.native';
 import type { AppHeaderDetailsProps } from './AppHeader.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { getContrastRatio } from '../../../tokens/color';
+import { getContrastRatio, hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const ROWS: AppHeaderDetailsProps['rows'] = [
@@ -113,6 +113,13 @@ describe('AppHeaderDetails (native)', () => {
     });
   });
 
+  it('writes a toned value in its tone, and a plain one in the text ink', () => {
+    show();
+    const { success } = createUiTheme().palette;
+    expect([success.main, success.dark].map(hexToRgb)).toContain(screen.getByText('Aberto até 22h').style.color);
+    expect(screen.getByText(/^Rua Bela Cintra/).style.color).not.toBe(screen.getByText('Aberto até 22h').style.color);
+  });
+
   it('draws an element as a value', () => {
     show({ rows: [{ label: 'Telefone', value: <Text testID="phone">(11) 5555-0100</Text> }] });
     expect(screen.getAllByTestId('app-header-details-row')[0]).toContainElement(byId('phone'));
@@ -143,7 +150,7 @@ describe('AppHeaderDetails (native)', () => {
   it('paints the action in the colour it asks for', () => {
     show({ action: { label: 'Sair', onClick: () => undefined, color: 'danger' } });
     const danger = styleOf(byId('app-header-details-action')).backgroundColor;
-    expect(getContrastRatio(danger, createUiTheme().palette.danger.main)).toBeCloseTo(1, 1);
+    expect(danger).toBe(hexToRgb(createUiTheme().palette.danger.main));
   });
 
   it('has no footer without an action', () => {

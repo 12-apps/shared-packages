@@ -7,7 +7,7 @@ import { AppHeaderBrand } from './AppHeader.brand.native';
 import { brandGradient, highlightOf, initialsOf } from './AppHeader.colors.native';
 import { AppHeaderIdentity, AppHeaderStatus } from './AppHeader.identity.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { blend, getContrastRatio } from '../../../tokens/color';
+import { blend, getContrastRatio, hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
@@ -82,7 +82,7 @@ describe('AppHeaderBrand (native)', () => {
     const primary = createUiTheme().palette.primary.main;
     render(<AppHeaderBrand name="A" dataTestId="none" />);
     const drawn = styleOf(byId('none')).backgroundColor;
-    expect(getContrastRatio(drawn, primary)).toBeCloseTo(1, 1);
+    expect(drawn).toBe(hexToRgb(primary));
     rerender(<AppHeaderBrand name="A" seedColor="tomate" />);
     expect(styleOf(byId('app-header-brand')).backgroundColor).toBe(drawn);
   });
@@ -141,7 +141,7 @@ describe('AppHeaderStatus (native)', () => {
     const dot = byId('app-header-status-dot');
     expect(dot).toHaveAttribute('aria-hidden', 'true');
     expect(styleOf(dot).width).toBe('8px');
-    expect(getContrastRatio(styleOf(dot).backgroundColor, createUiTheme().palette[tone].main)).toBeCloseTo(1, 1);
+    expect(styleOf(dot).backgroundColor).toBe(hexToRgb(createUiTheme().palette[tone].main));
   });
 
   it('has no dot without a tone, and drops empty segments', () => {
@@ -203,14 +203,25 @@ describe('AppHeaderIdentity (native)', () => {
     expect(17 * 1.2 + 4 + slop.top + slop.bottom).toBeGreaterThanOrEqual(40);
   });
 
+  it('tints under the mouse, and clears as it leaves', () => {
+    render(<AppHeaderIdentity title="Bistrô" onDisclose={() => undefined} />);
+    const button = byId('app-header-identity');
+    const plain = styleOf(button).backgroundColor;
+    fireEvent.pointerEnter(button);
+    fireEvent.mouseEnter(button);
+    expect(styleOf(button).backgroundColor).not.toBe(plain);
+    fireEvent.pointerLeave(button);
+    fireEvent.mouseLeave(button);
+    expect(styleOf(button).backgroundColor).toBe(plain);
+  });
+
   it('draws the focus ring in the primary colour', async () => {
     render(<AppHeaderIdentity title="Bistrô" onDisclose={() => undefined} />);
     const button = byId('app-header-identity');
     button.matches = () => true;
     fireEvent.focusIn(button);
     await waitFor(() => expect(styleOf(button).outlineWidth).toBe('2px'));
-    const primary = createUiTheme().palette.primary.main;
-    expect(getContrastRatio(styleOf(button).outlineColor, primary)).toBeCloseTo(1, 1);
+    expect(styleOf(button).outlineColor).toBe(hexToRgb(createUiTheme().palette.primary.main));
     fireEvent.focusOut(button);
     await waitFor(() => expect(styleOf(button).outlineWidth).not.toBe('2px'));
   });

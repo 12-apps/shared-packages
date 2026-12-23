@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 
 import { AppHeader } from './AppHeader.native';
 import type { AppHeaderProps } from './AppHeader.types.native';
+import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -45,6 +46,10 @@ const show = (props: AppHeaderProps = {}, safeArea = insets) =>
 const bar = (): HTMLElement => screen.getByTestId('app-header');
 const content = (): HTMLElement => bar().firstElementChild as HTMLElement;
 const row = (): HTMLElement => content().firstElementChild as HTMLElement;
+/** Says whether a list written here would take the page's pull. */
+function PullProbe(): React.JSX.Element {
+  return <Text testID="pull">{useScrollerRefresh().refreshControl ? 'takes the pull' : 'no pull'}</Text>;
+}
 const styleOf = (element: Element): CSSStyleDeclaration => window.getComputedStyle(element);
 
 describe('AppHeader (native)', () => {
@@ -144,6 +149,19 @@ describe('AppHeader (native)', () => {
       show({ position: 'fixed', disableSpacer: true });
       expect(screen.queryAllByTestId('app-header-spacer')).toHaveLength(0);
     });
+  });
+
+  it.each([
+    ['fixed', 'no pull'],
+    ['static', 'takes the pull'],
+    ['sticky', 'takes the pull'],
+  ] as const)("a list in a %s bar: %s", (position, said) => {
+    render(
+      <RefreshScopeProvider value={{ live: true, refreshing: false, offsetTop: 0 }}>
+        <AppHeader position={position} below={<PullProbe />} />
+      </RefreshScopeProvider>,
+    );
+    expect(screen.getByTestId('pull')).toHaveTextContent(said);
   });
 
   describe('its content', () => {

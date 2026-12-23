@@ -8,6 +8,7 @@ import { HeaderActions } from './HeaderActions.native';
 import type { HeaderActionItem } from './HeaderActions.types.native';
 import Add from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
+import { hexToRgb } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { headerButtonInk } from '../HeaderButton/HeaderButton.native';
 
@@ -160,6 +161,7 @@ describe('HeaderActions (native)', () => {
     expect(fillIn('add')).toBe(headerButtonInk(theme, look));
     expect(headerButtonInk(theme, look)).not.toBe(headerButtonInk(theme, {}));
     expect(window.getComputedStyle(screen.getByTestId('new')).borderTopWidth).toBe('1px');
+    expect(window.getComputedStyle(screen.getByTestId('new')).borderTopColor).toBe(hexToRgb(theme.palette.secondary.main));
   });
 
   it('draws the two glyphs of the trigger in the ink of its button', () => {
