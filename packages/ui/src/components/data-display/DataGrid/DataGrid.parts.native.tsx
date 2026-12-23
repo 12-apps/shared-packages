@@ -8,11 +8,10 @@ import React from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
-import { ICON_SIZES } from '../../../icons/Icon.types';
 import UnfoldMore from '../../../icons/glyphs/UnfoldMore';
 import { webAria } from '../../../platform/aria';
 import { ariaSortOf, sortedLabel } from '../../../platform/sort-a11y';
-import { TAP_FLOOR_PX, tapReach } from '../../../platform/tap-reach';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { plainText } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
 import type { UiTheme } from '../../../tokens/theme';
@@ -76,7 +75,6 @@ const ControlCell: React.FC<{ width: number; children?: React.ReactNode }> = ({ 
   </View>
 );
 
-/** `aria-sort`'s three values, which are not the same words as `SortDirection`. */
 /** The glyph for a column's sort state; unsorted is drawn quiet. */
 const SortIcon: React.FC<{ dir: GridSort['dir'] | undefined; testID: string }> = ({ dir, testID }) => {
   if (!dir) {
@@ -118,11 +116,23 @@ const sortButtonBox = (theme: UiTheme): ViewStyle => ({
 });
 
 /**
- * How far the expand chevron's press area reaches past it, to the tap floor.
- * The icon is drawn unscaled and the floor scales with the density, so the
- * reach is taken in screen px; a row is never grown to hold it.
+ * The expand chevron's press area: the whole control cell, its column's width
+ * by its row's height, so a finger needs no aim at the 24 px glyph. A compact
+ * row under the tap floor reaches the rest above and below through `hitSlop`,
+ * and is never grown to hold it.
  */
-export const expandTapReach = (theme: UiTheme): number => tapReach(ICON_SIZES.md / theme.density.factor) * theme.density.factor;
+export const expandBox = (drawn: { control: number; rowHeight: number }): ViewStyle => ({
+  width: drawn.control,
+  height: drawn.rowHeight,
+  alignItems: 'center',
+  justifyContent: 'center',
+});
+
+/** What a compact row's expand area reaches past the row, above and below, to the tap floor. */
+export const expandTapReach = (drawn: { theme: UiTheme; rowHeight: number }): { top: number; bottom: number } => {
+  const reach = Math.max(0, Math.ceil((dp(drawn.theme, TAP_FLOOR_PX) - drawn.rowHeight) / 2));
+  return { top: reach, bottom: reach };
+};
 
 const HeaderCell = <T extends Record<string, unknown>>({
   drawn,
@@ -348,7 +358,8 @@ export const RowControls = <T extends Record<string, unknown>>({
                   : (expansion.expandLabel ?? props.copy.expandRow)
               }
               {...webData({ slot: 'expand-toggle' })}
-              hitSlop={expandTapReach(drawn.theme)}
+              hitSlop={expandTapReach(drawn)}
+              style={expandBox(drawn)}
               onPress={() => state.onToggleExpansion(rowId)}
             >
               <Icon name={expanded ? 'ExpandLess' : 'ExpandMore'} size="md" />

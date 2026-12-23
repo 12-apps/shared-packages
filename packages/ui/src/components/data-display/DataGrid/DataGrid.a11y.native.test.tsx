@@ -10,7 +10,6 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
-import { ICON_SIZES } from '../../../icons/Icon.types';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { PT_BR_DATA_GRID_COPY } from '../../../pt-BR.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -58,12 +57,14 @@ const draw = (props: Partial<DataGridProps<Row>> = {}, copy: DataGridCopy = PT_B
 
 const labelOf = (testID: string) => screen.getByTestId(testID).getAttribute('aria-label');
 
-/** The press area along one axis: the drawn size, or its floor, plus the reach on both sides. */
-const reach = (pressed: Pressed | undefined, axis: 'minHeight' | 'minWidth', drawn = 0): number => {
+/** The press area along one axis: the drawn size (or its floor), plus what `hitSlop` reaches on both sides. */
+const reach = (pressed: Pressed | undefined, axis: 'height' | 'width'): number => {
   if (!pressed) throw new Error('the control was never drawn as a Pressable');
   const style = (pressed.style ?? {}) as Record<string, number | undefined>;
-  const slop = typeof pressed.hitSlop === 'number' ? pressed.hitSlop : 0;
-  return Math.max(style[axis] ?? 0, drawn) + 2 * slop;
+  const drawn = Math.max(style[axis] ?? 0, style[axis === 'height' ? 'minHeight' : 'minWidth'] ?? 0);
+  const slop = (pressed.hitSlop ?? {}) as Record<string, number | undefined>;
+  const [before, after] = axis === 'height' ? [slop.top, slop.bottom] : [slop.left, slop.right];
+  return drawn + (before ?? 0) + (after ?? 0);
 };
 
 describe('DataGrid (native) — a sort a device reader hears', () => {
@@ -87,22 +88,24 @@ describe('DataGrid (native) — a sort a device reader hears', () => {
 });
 
 describe('DataGrid (native) — controls a finger can hit', () => {
+  const features = { sorting: { mode: 'client' as const }, expansion: { render: () => null } };
+
   it('gives the sort button and the expand chevron a tap area of at least 40 px', () => {
-    const theme = draw({ sorting: { mode: 'client' }, expansion: { render: () => null } });
+    const theme = draw(features);
     const floor = TAP_FLOOR_PX * theme.density.factor;
-    const sort = pressables['datagrid-header-name-sort'];
-    expect(reach(sort, 'minHeight')).toBeGreaterThanOrEqual(floor);
-    expect(reach(sort, 'minWidth')).toBeGreaterThanOrEqual(floor);
-    const expand = pressables['datagrid-row-0-expand'];
-    expect(reach(expand, 'minHeight', ICON_SIZES.md)).toBeGreaterThanOrEqual(floor);
-    expect(reach(expand, 'minWidth', ICON_SIZES.md)).toBeGreaterThanOrEqual(floor);
+    for (const id of ['datagrid-header-name-sort', 'datagrid-row-0-expand']) {
+      expect(reach(pressables[id], 'height')).toBeGreaterThanOrEqual(floor);
+      expect(reach(pressables[id], 'width')).toBeGreaterThanOrEqual(floor);
+    }
   });
 
-  it('keeps both tap areas at the floor on a denser scale', () => {
-    const theme = draw({ sorting: { mode: 'client' }, expansion: { render: () => null } }, PT_BR_DATA_GRID_COPY, 1.2);
+  it('keeps both tap areas at the floor on a denser scale and on a row shorter than the floor', () => {
+    const theme = draw({ ...features, rowHeight: 32 }, PT_BR_DATA_GRID_COPY, 1.2);
     const floor = TAP_FLOOR_PX * theme.density.factor;
-    expect(theme.density.factor).not.toBe(1);
-    expect(reach(pressables['datagrid-header-name-sort'], 'minHeight')).toBeGreaterThanOrEqual(floor);
-    expect(reach(pressables['datagrid-row-0-expand'], 'minHeight', ICON_SIZES.md)).toBeGreaterThanOrEqual(floor);
+    expect(theme.density.factor).toBe(1.2);
+    for (const id of ['datagrid-header-name-sort', 'datagrid-row-0-expand']) {
+      expect(reach(pressables[id], 'height')).toBeGreaterThanOrEqual(floor);
+      expect(reach(pressables[id], 'width')).toBeGreaterThanOrEqual(floor);
+    }
   });
 });
