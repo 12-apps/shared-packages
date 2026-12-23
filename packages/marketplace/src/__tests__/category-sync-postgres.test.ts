@@ -72,6 +72,18 @@ describe("the category sync on real Postgres", () => {
     expect(await row()).toEqual([{ name: "Lanches", sent: false }]);
   });
 
+  it("writes the category's id on what an older release sent, once, before the first rename", async () => {
+    const { pg, h, runLatest } = await mounted();
+    const first = Array.from({ length: 500 }, (_, at) => `('pub-${at}', '${TENANT}', 'IFOOD', 'p-${at}', 'PUBLISHED', '{"name":"Item ${at}","categoryName":"Burgers"}', now(), now(), now())`);
+    await pg.exec(`INSERT INTO marketplace_catalogue_publications (id, client_id, provider, product_id, status, sent_item, requested_at, published_at, updated_at) VALUES ${first.join(", ")}`);
+    const kept = async () => (await pg.query("SELECT DISTINCT sent_item->>'categoryId' AS id, count(*)::int AS items, count(DISTINCT sent_item->>'name')::int AS names FROM marketplace_catalogue_publications GROUP BY 1")).rows;
+
+    await h.engine.syncCategories({ clientId: TENANT });
+    expect(await runLatest()).toEqual({ kind: "done", renamed: 1 });
+
+    expect(await kept()).toEqual([{ id: "cat-1", items: 500, names: 500 }]);
+  });
+
   // PGlite serves one connection, so this shows the claim's SQL and its millisecond stamps, not two backends racing on a row lock.
   it("lets one of two runs have the ask, and frees it when that one ends", async () => {
     const { pg, h, ifood, runLatest } = await mounted();

@@ -134,11 +134,22 @@ async function drain({ work, tick }: Pick<Store, "work" | "tick">) {
   while (await work()) tick(BACKOFF_MS);
 }
 
-/** The store saves the category: its products read the new name, and the host asks, as ADOPTING says. */
+const isMoved = ({ items }: Pick<Store, "items">) => items["p-1"]!.hostCategoryId === "hc-3";
+
+/** The store saves the category: its products read the new name, and the host asks, as ADOPTING says. A name another category has is not taken. */
 const nameIt = (name: string): Step => async ({ h, host, items }) => {
+  if (host.some((category) => category.id !== "hc-1" && category.name === name)) return;
   host[0] = { id: "hc-1", name };
-  for (const productId of ["p-1", "p-2"]) items[productId] = { ...items[productId]!, categoryName: name };
+  for (const productId of ["p-1", "p-2"].filter((id) => items[id]!.hostCategoryId === "hc-1")) items[productId] = { ...items[productId]!, categoryName: name };
   await ask(h);
+};
+
+/** Once "Burgers" is free, a new category takes the name and "p-1" moves into it. */
+const moveToFreedName: Step = async (store) => {
+  const { host, items } = store;
+  if (isMoved(store) || host[0]!.name === "Burgers") return;
+  host.push({ id: "hc-3", name: "Burgers" });
+  items["p-1"] = { ...items["p-1"]!, categoryName: "Burgers", hostCategoryId: "hc-3" };
 };
 
 const save = (enabled: boolean): Step => ({ h }) =>
@@ -191,6 +202,7 @@ const STEPS: Record<string, Step> = {
   "iFood refuses the rename": refused("Lanches"),
   "iFood refuses the rename back": refused("Burgers"),
   "no answer for 24 h, given up": givenUp,
+  "a new category takes the freed name and the item moves into it": moveToFreedName,
   "connection off": save(false),
   "connection on": save(true),
   "deleted on iFood": async ({ ifood, h }) => {
@@ -233,25 +245,22 @@ const askState = ({ h }: Store) => h.memory.tables.marketplaceCatalogueCategoryS
 /**
  * With nothing on its way, what the lists of the items get wrong: an item whose
  * category has another name on iFood must have it to send, and one whose
- * category is there under the store's name, confirmed, must not. Two states the
- * engine cannot know are left out: a category deleted on iFood's portal, which
- * a publish finds, and an accepted rename of an item whose last send kept no
- * category id, which may as well have been moved there (it stays to send).
+ * category is there under the store's name, confirmed, must not. One state the
+ * engine cannot know is left out: a category deleted on iFood's portal, which
+ * a publish finds.
  */
 async function wrongInLists(store: Store): Promise<string[]> {
   const { h, ifood, items, isIn, idle } = store;
   if (!idle() || askState(store) === "SENDING") return [];
-  const { marketplaceCataloguePublication: publications, marketplaceCatalogueCategory: categories } = h.memory.tables;
+  const categories = h.memory.tables.marketplaceCatalogueCategory;
   const lists = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(items) });
   return lists.flatMap(({ productId, changes }) => {
-    const sent = publications.rows.find((row) => row.productId === productId)?.sentItem as CatalogueSentItem | null;
     const there = ifood.merchants[MERCHANT]!.find(({ id }) => id === isIn[productId]);
     if (!there) return [];
     const wanted = items[productId]!.categoryName;
     const unconfirmed = categories.rows.some((row) => row.externalId === there.id && row.renameSentAt !== null);
     const said = changes.some(({ kind }) => kind === "category");
-    const maybeMoved = sent !== null && sent?.categoryId === undefined && sent?.categoryName !== wanted;
-    const wrong = there.name === wanted ? said && !unconfirmed && !maybeMoved : !said;
+    const wrong = there.name === wanted ? said && !unconfirmed : !said;
     return wrong ? [`${productId} is in ${there.name}, the store says ${wanted}, its list ${JSON.stringify(changes)}`] : [];
   });
 }
@@ -271,9 +280,12 @@ async function wrongOniFood(store: Store): Promise<string | null> {
   if (unsaid) return `settled: ${unsaid}`;
   // What iFood refused, or left unanswered, waits for a publish.
   const waits = askState(store) === "FAILED";
-  if ((!waits && settled.some((name) => !wanted.includes(name))) || new Set(settled).size < settled.length) return `settled as ${settled.join(", ")}`;
+  // A name iFood would not free is there twice until then: the old category's, and the new one's that took it.
+  const twice = new Set(settled).size < settled.length && !(waits && isMoved(store));
+  if ((!waits && settled.some((name) => !wanted.includes(name))) || twice) return `settled as ${settled.join(", ")}`;
   store.tick(1000);
-  for (const productId of ["p-1", "p-3"]) await send(store, productId);
+  // With "p-1" moved, "p-2" is what puts its old category there.
+  for (const productId of isMoved(store) ? ["p-1", "p-2", "p-3"] : ["p-1", "p-3"]) await send(store, productId);
   await drain(store);
   return held().join() === wanted.join() ? null : `after a publish: ${held().join(", ")}, not ${wanted.join(", ")}`;
 }
