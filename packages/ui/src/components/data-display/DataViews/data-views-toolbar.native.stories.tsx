@@ -14,7 +14,7 @@ import { Box } from "../../layout/Box/Box.native";
 
 /** The native toolbar band: the counter, Exibir, Exportar and the funnel, with the scope tabs below it. */
 const meta: Meta<typeof ShellToolbar> = {
-  title: "Data Display/DataViews/Toolbar/Native",
+  title: "Data Display/DataViews/Export/Native",
   component: ShellToolbar,
   parameters: { layout: "padded" },
   tags: ["test", "component:DataViews"],
