@@ -1,9 +1,9 @@
-import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Button } from '../../form/Button/Button';
+import { Stack } from '../../layout/Stack/Stack';
 
 import { AppHeader } from './AppHeader';
 import { AppHeaderBrand } from './AppHeader.brand';
@@ -27,7 +27,7 @@ const Storefront = ({
 }): React.JSX.Element => {
   const [open, setOpen] = React.useState(false);
   return (
-    <Box sx={{ minHeight: 360 }}>
+    <Stack minHeight={360}>
       <AppHeader
         position="static"
         meta="Build 18"
@@ -54,7 +54,7 @@ const Storefront = ({
         action={{ label: 'Trocar de loja', onClick: onAction }}
         presentation={presentation}
       />
-    </Box>
+    </Stack>
   );
 };
 
@@ -160,6 +160,8 @@ export const ScreenReader: Story = {
 };
 
 export const FocusManagement: Story = {
+  // Looks for MUI's own dialog; `AppHeader.native.stories.tsx` checks where the focus goes.
+  tags: ['native-skip'],
   render: () => <Storefront presentation="dialog" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -176,11 +178,13 @@ export const FocusManagement: Story = {
 };
 
 export const ResponsiveDesign: Story = {
+  // Looks for MUI's own drawer; `AppHeader.native.stories.tsx` opens both panels.
+  tags: ['native-skip'],
   render: () => (
-    <Box>
+    <Stack>
       <Storefront presentation="sheet" />
       <Storefront presentation="dialog" />
-    </Box>
+    </Stack>
   ),
   play: async ({ canvasElement }) => {
     // Both presentations render the same body, so a caller switching between
@@ -206,7 +210,7 @@ export const IdentityYieldsToActions: Story = {
     // `maxWidth` and not `width`: a hard 360 is wider than the narrowest phone
     // this story exists to cover, so it overflowed the 320px viewport by 40px and
     // put a horizontal scrollbar under a bar that fits perfectly well.
-    <Box sx={{ width: '100%', maxWidth: 360 }}>
+    <Stack width="100%" maxWidth={360}>
       <AppHeader position="static" actions={<Button size="sm">Entrar</Button>}>
         <AppHeaderIdentity
           title="Mercado de Autoatendimento Venda Nova Belo Horizonte"
@@ -215,7 +219,7 @@ export const IdentityYieldsToActions: Story = {
           onDisclose={fn()}
         />
       </AppHeader>
-    </Box>
+    </Stack>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -262,7 +266,7 @@ export const ThemeVariations: Story = {
 
 export const VisualStates: Story = {
   render: () => (
-    <Box>
+    <Stack>
       <AppHeader position="static">
         <AppHeaderIdentity title="Carregando" loading />
       </AppHeader>
@@ -277,7 +281,7 @@ export const VisualStates: Story = {
           onDisclose={fn()}
         />
       </AppHeader>
-    </Box>
+    </Stack>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -292,13 +296,13 @@ export const VisualStates: Story = {
 
 export const Performance: Story = {
   render: () => (
-    <Box>
+    <Stack>
       {Array.from({ length: 20 }, (_, index) => (
         <AppHeader key={index} position="static">
           <AppHeaderIdentity title={`Loja ${index + 1}`} seedColor="#6366F1" />
         </AppHeader>
       ))}
-    </Box>
+    </Stack>
   ),
   play: async ({ canvasElement }) => {
     // 20 bars, each deriving its own gradient: the derivation is arithmetic on
@@ -309,7 +313,7 @@ export const Performance: Story = {
 
 export const EdgeCases: Story = {
   render: () => (
-    <Box>
+    <Stack>
       <AppHeader position="static" meta="Build 18" actions={<Button size="sm">Entrar</Button>}>
         <AppHeaderIdentity
           title="Mercado de Autoatendimento Venda Nova Belo Horizonte Zona Norte"
@@ -321,7 +325,7 @@ export const EdgeCases: Story = {
       <AppHeader position="static">
         <AppHeaderIdentity title="Verde" mark={<AppHeaderBrand name="Verde" />} />
       </AppHeader>
-    </Box>
+    </Stack>
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -336,6 +340,8 @@ export const EdgeCases: Story = {
 };
 
 export const Integration: Story = {
+  // Looks for MUI's own paper; `AppHeader.native.stories.tsx` reads the rows.
+  tags: ['native-skip'],
   render: () => <Storefront presentation="dialog" />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

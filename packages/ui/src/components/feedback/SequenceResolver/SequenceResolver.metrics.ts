@@ -15,6 +15,12 @@ export const SEQUENCE_METRICS = {
   closeSize: { pointer: 40, touch: 44 },
   /** The drag handle — decoration only, the sheet does not drag. */
   handle: { width: 40, height: 4 },
+  /**
+   * How much of the danger's `main` the back-failed note's ground carries over
+   * the paper: the same figure as `SOFT_SIGNAL_OPACITY` in `tokens/surfaces.ts`,
+   * which the native renderer cannot import (it types itself on MUI's theme).
+   */
+  softSignalOpacity: 0.08,
   title: 22,
   stepLabel: 13,
   categoryDescription: 13,

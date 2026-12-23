@@ -485,3 +485,42 @@ export const NowLineNeverCutsALabel: Story = {
     await expect(ground.startsWith('rgb(')).toBe(true);
   },
 };
+
+/** One hour on a phone is a bar thinner than its two end handles were: its middle opens and moves it, and each end takes its own edge. */
+export const EveryPartOfAThinBar: Story = {
+  args: {
+    rows: [
+      {
+        id: 'm',
+        label: 'Marina',
+        blocks: [{ id: 'one', start: 12, end: 13, label: '12:00–13:00', shortLabel: '12:00', tone: 'plan', movable: true, resizable: true }],
+      },
+    ],
+  },
+  decorators: ShortBarHitBandOnAPhone.decorators,
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const track = canvas.getByTestId('dr-track-m');
+    await waitFor(() => expect(canvas.getByTestId('dr-block-one').getBoundingClientRect().width).toBeLessThan(20));
+    const bar = canvas.getByTestId('dr-block-one').getBoundingClientRect();
+    const middle = bar.left + bar.width / 2;
+    const y = bar.top + bar.height / 2;
+    const dragTo = async (x: number, hour: number): Promise<void> => {
+      fireEvent.pointerDown(hitAt(x, y) as Element, { ...mouse, button: 0, clientX: x });
+      await settle();
+      fireEvent.pointerMove(window, { ...mouse, buttons: 1, clientX: xOf(track, hour) });
+      await settle();
+      fireEvent.pointerUp(window, mouse);
+      await settle();
+    };
+    fireEvent.click(hitAt(middle, y) as Element);
+    await expect(args.onBlockClick).toHaveBeenCalledWith('one');
+    await dragTo(middle, 13.5);
+    await expect(args.onMove).toHaveBeenCalledWith('one', 13, 14);
+    await dragTo(bar.left + 2, 11);
+    await expect(args.onResize).toHaveBeenLastCalledWith('one', 11, 13);
+    await dragTo(bar.right - 2, 14);
+    await expect(args.onResize).toHaveBeenLastCalledWith('one', 12, 14);
+    await expect(args.onMove).toHaveBeenCalledTimes(1);
+  },
+};

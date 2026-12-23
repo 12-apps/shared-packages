@@ -1,13 +1,14 @@
-import AddIcon from '@mui/icons-material/Add';
-import DownloadIcon from '@mui/icons-material/FileDownloadOutlined';
-import FormatListNumberedIcon from '@mui/icons-material/FormatListNumbered';
-import UploadIcon from '@mui/icons-material/UploadFileOutlined';
-import Box from '@mui/material/Box/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ComponentProps, JSX } from 'react';
 import { fn } from 'storybook/test';
 
 import { HeaderActions } from './HeaderActions';
+import AddGlyph from '../../../icons/glyphs/Add';
+import DownloadGlyph from '../../../icons/glyphs/FileDownloadOutlined';
+import ListGlyph from '../../../icons/glyphs/FormatListBulleted';
+import UploadGlyph from '../../../icons/glyphs/UploadFileOutlined';
+import { Icon } from '../../../icons/Icon';
+import { Stack } from '../../layout/Stack/Stack';
 
 const meta: Meta<typeof HeaderActions> = {
   title: 'Form/HeaderActions',
@@ -21,22 +22,22 @@ const meta: Meta<typeof HeaderActions> = {
       },
     },
   },
-  args: { moreLabel: 'More actions', collapseBelow: 'md' },
+  args: { moreLabel: 'Mais ações', collapseBelow: 'md' },
   tags: ['autodocs'],
 };
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const CREATE = { id: 'create', text: 'New product', icon: <AddIcon fontSize="small" />, onClick: fn() };
-const EXPORT = { id: 'export', text: 'Export sheet', icon: <DownloadIcon fontSize="small" />, onClick: fn() };
-const IMPORT = { id: 'import', text: 'Import sheet', icon: <UploadIcon fontSize="small" />, onClick: fn() };
-const ORDER = { id: 'order', text: 'Order highlights', icon: <FormatListNumberedIcon fontSize="small" />, onClick: fn() };
+const CREATE = { id: 'create', text: 'Novo produto', icon: <Icon glyph={AddGlyph} size="sm" />, onClick: fn() };
+const EXPORT = { id: 'export', text: 'Exportar planilha', icon: <Icon glyph={DownloadGlyph} size="sm" />, onClick: fn() };
+const IMPORT = { id: 'import', text: 'Importar planilha', icon: <Icon glyph={UploadGlyph} size="sm" />, onClick: fn() };
+const ORDER = { id: 'order', text: 'Ordenar destaques', icon: <Icon glyph={ListGlyph} size="sm" />, onClick: fn() };
 
 const Row = (props: ComponentProps<typeof HeaderActions>): JSX.Element => (
-  <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+  <Stack direction="row" align="center" gap={1}>
     <HeaderActions {...props} />
-  </Box>
+  </Stack>
 );
 
 /** Nothing declared, nothing drawn — not an empty box, and not an empty menu. */
@@ -57,5 +58,19 @@ export const Many: Story = {
 /** A gated action is declared and dropped, so the array still reads as the page's full intent. */
 export const WithGatedAction: Story = {
   args: { actions: [CREATE, { ...ORDER, visible: false }, EXPORT] },
+  render: (args) => <Row {...args} />,
+};
+
+/** Below `collapseBelow` every button shows its icons alone; the primary keeps its own look. */
+export const LongLabels: Story = {
+  args: {
+    collapseBelow: 'sm',
+    moreLabel: 'Mais ações desta página',
+    actions: [
+      { ...CREATE, text: 'Adicionar um novo produto ao cardápio', variant: 'outlined', color: 'secondary' },
+      { ...EXPORT, text: 'Exportar a planilha com todos os produtos e adicionais do cardápio' },
+      { ...IMPORT, disabled: true },
+    ],
+  },
   render: (args) => <Row {...args} />,
 };

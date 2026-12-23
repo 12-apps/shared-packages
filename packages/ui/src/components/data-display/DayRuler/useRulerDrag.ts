@@ -1,7 +1,7 @@
 import type * as React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
-import { useDragWindow, useTrailingClick } from '../ScheduleGrid/drag-session';
+import { useAbandonWhen, useDragWindow, useTrailingClick } from '../ScheduleGrid/drag-session';
 import {
   beginDrag,
   dragTo,
@@ -50,14 +50,6 @@ interface TrackNode {
 /** What reports a drag of this mode. */
 const reporterOf = ({ mode }: RulerDrag, handlers: RulerHandlers): unknown =>
   mode === 'create' ? handlers.onCreate : mode === 'move' ? handlers.onMove : handlers.onResize;
-
-function useAbandonWhen(refused: boolean, abandon: () => void): void {
-  const latest = useRef(abandon);
-  latest.current = abandon;
-  useEffect(() => {
-    if (refused) latest.current();
-  }, [refused]);
-}
 
 /** The box of the track an element is on — a block's or a handle's included. */
 function trackBoxOf(target: unknown): TrackBox | null {

@@ -8,6 +8,7 @@ import * as React from 'react';
 
 import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { AlertDialogSection } from './AlertDialogSection';
+import { AppHeaderSection } from './AppHeaderSection';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
@@ -29,8 +30,10 @@ import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { ContextMenuSection, MenubarSection } from './MenuSections';
+import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
+import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { PullRefreshSection } from './PullRefreshSection';
@@ -38,6 +41,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SequenceResolverSection } from './SequenceResolverSection';
 import { ShareBarSection } from './ShareBarSection';
 import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
@@ -222,6 +226,16 @@ function IconSection(): React.JSX.Element {
   );
 }
 
+/** The static icon, then the moving one and the transitions: one line of the gallery, which is at its length limit. */
+function IconAndMotionSections(): React.JSX.Element {
+  return (
+    <>
+      <IconSection />
+      <MotionSections />
+    </>
+  );
+}
+
 /** The week grid and the day ruler, at rest and under a finger. */
 function ScheduleSections(): React.JSX.Element {
   return (
@@ -281,7 +295,7 @@ export function Gallery(): React.JSX.Element {
       <StepCardListSection />
       <ToastSection />
       <SonnerSection />
-      <IconSection />
+      <IconAndMotionSections />
       <CardSection onCount={onCount} />
       <DialogSection />
       <ChipSection onCount={onCount} />
@@ -323,6 +337,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
     <>
       <InputSection />
       <FormSection />
+      <PhoneInputSection />
       <CepFieldSection />
       <TextareaSection />
       <CodeEditorSection />
@@ -348,6 +363,7 @@ export function OverlaySections(): React.JSX.Element {
       <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <SequenceResolverSection />
       <DrawerSection />
       <TopLayerSection />
       <AlertDialogSection />
@@ -358,6 +374,7 @@ export function OverlaySections(): React.JSX.Element {
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
       <SheetSection />
+      <AppHeaderSection />
     </>
   );
 }

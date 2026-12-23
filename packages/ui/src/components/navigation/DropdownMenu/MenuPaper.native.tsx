@@ -1,11 +1,13 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 
-import type { DropdownMenuItem } from './DropdownMenu.base';
+import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { MENU_ITEM_FONT_SIZE, MENU_ITEM_MIN_HEIGHT } from './DropdownMenu.metrics';
-import { webRole } from '../../../platform/aria';
+import { webAria, webRole } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
+import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+import { selectedWashAlpha } from '../../form/Select/Select.metrics';
 
 /** The paper and the rows of a native menu: `DropdownMenu` and `ContextMenu` draw the same ones. */
 
@@ -60,11 +62,25 @@ interface MenuEntryProps {
   ink: string;
   onPick: () => void;
   itemRef?: ((node: View | null) => void) | undefined;
+  onLayout?: ((event: LayoutChangeEvent) => void) | undefined;
 }
 
 /** A row that is pressed, as opposed to a divider, a header or a custom node. */
 export function isLeaf(item: Pick<DropdownMenuItem, 'type' | 'component'>): boolean {
   return item.type !== 'divider' && item.type !== 'header' && !item.component;
+}
+
+/** "Selected" for the one item that is: a browser says it from `aria-current`, a device from its state. */
+const announcesSelected = ({ selected }: DropdownMenuItem): object =>
+  selected ? { accessibilityState: { selected: true }, ...webAria({ 'aria-current': 'true' }) } : {};
+
+/** What a row is heard as: its own name for a screen reader, else its label. */
+const nameOf = ({ accessibilityLabel, label }: DropdownMenuItem): string | undefined => accessibilityLabel ?? label;
+
+/** What is behind a row: the press while it lasts, then the wash of the selected one. */
+function rowWash({ item, theme, look }: Pick<MenuEntryProps, 'item' | 'theme' | 'look'>, pressed: boolean): string | undefined {
+  if (pressed && !item.disabled) return look.pressed;
+  return item.selected ? alpha(theme.palette.primary.main, selectedWashAlpha(theme)) : undefined;
 }
 
 function ItemRow({
@@ -76,6 +92,7 @@ function ItemRow({
   ink,
   onPick,
   itemRef,
+  onLayout,
 }: MenuEntryProps): React.JSX.Element {
   const label: TextStyle = {
     flexGrow: 1,
@@ -87,11 +104,13 @@ function ItemRow({
   return (
     <Pressable
       ref={itemRef}
+      onLayout={onLayout}
       role="menuitem"
       // A checkable item is the web's `menuitemcheckbox`, which React Native's `Role` lacks;
       // a device reads its state from `aria-checked` (`accessibilityState.checked`).
       {...(item.checked === undefined ? {} : webRole('menuitemcheckbox'))}
-      aria-label={item.label}
+      {...announcesSelected(item)}
+      aria-label={nameOf(item)}
       aria-checked={item.checked}
       aria-disabled={item.disabled ? true : undefined}
       disabled={item.disabled}
@@ -105,7 +124,7 @@ function ItemRow({
           paddingLeft: showIconSpace && !item.icon ? theme.spacing(5) : theme.spacing(2),
           ...look.row,
           borderRadius: theme.spacing(0.5),
-          backgroundColor: pressed && !item.disabled ? look.pressed : undefined,
+          backgroundColor: rowWash({ item, theme, look }, pressed),
         },
       ]}
     >
