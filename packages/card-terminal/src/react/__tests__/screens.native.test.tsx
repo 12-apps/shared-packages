@@ -35,6 +35,11 @@ describe('the confirm step on native', () => {
     expectNoWebRenderer(container);
   });
 
+  it('masks the PIN as it is typed', () => {
+    mount(async () => ({ ok: true }));
+    expect(screen.getByTestId('terminal-act-pin').getAttribute('type')).toBe('password');
+  });
+
   it('sends the reason and the PIN once, however often it is pressed', async () => {
     const sent = deferred<{ ok: true }>();
     const onSend = vi.fn(() => sent.promise);

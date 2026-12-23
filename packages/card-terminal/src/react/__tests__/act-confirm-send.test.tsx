@@ -60,3 +60,9 @@ it('a message holds nothing to press, so Tab passes it by', async () => {
   fireEvent.click(screen.getByTestId('terminal-act-confirm'));
   await waitFor(() => expect(screen.getByTestId('terminal-act-problem').getAttribute('tabindex')).toBe('-1'));
 });
+
+it('the PIN is masked as it is typed, and the button is the one Enter presses', () => {
+  render(<ActConfirm title="Refund the card" copy={CONFIRM} onSend={vi.fn()} onDone={vi.fn()} onBack={vi.fn()} />);
+  expect(screen.getByTestId('terminal-act-pin').getAttribute('type')).toBe('password');
+  expect(screen.getByTestId('terminal-act-confirm').getAttribute('type')).toBe('submit');
+});
