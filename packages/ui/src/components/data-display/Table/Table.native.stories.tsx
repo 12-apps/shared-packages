@@ -9,7 +9,8 @@ import { Box } from '../../layout/Box/Box.native';
 /**
  * The native table, part A (FUT-7903): sorting, selection, the loading and
  * empty states, a long pt-BR order list at 320, and a table wider than the
- * screen that scrolls sideways.
+ * screen that scrolls sideways. Each sits on the theme's page ground, so the
+ * night shots read as a screen does.
  */
 const meta: Meta<typeof Table> = {
   title: 'Data Display/Table/Native',
@@ -46,7 +47,7 @@ const Orders: React.FC<Partial<TableProps>> = props => {
   const [sortConfig, setSortConfig] = React.useState<SortConfig | undefined>();
   const [selectedRows, setSelectedRows] = React.useState<(string | number)[]>([]);
   return (
-    <Box p={2}>
+    <Box p={2} bg="default" flex={1}>
       <Table
         emptyText="Nenhum pedido ainda"
         columns={COLUMNS}
