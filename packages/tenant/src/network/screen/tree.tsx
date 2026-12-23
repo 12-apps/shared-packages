@@ -245,7 +245,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
   );
 }
 
-export interface NetworkTreeProps {
+interface NetworkTreeProps {
   readonly config: TenantNetworkWebConfig;
   /** The screen's heading: where focus goes when nothing else is left. */
   readonly heading: RefObject<HTMLHeadingElement | null>;

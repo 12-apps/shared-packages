@@ -73,7 +73,7 @@ export function sortRefusals(
 const NAME_FIELD = 'tenant-network-panel-name';
 const PARENT_FIELD = 'tenant-network-panel-parent';
 
-export interface PanelFrameProps {
+interface PanelFrameProps {
   readonly copy: TenantNetworkCopy;
   readonly title: string;
   readonly testId: string;
@@ -119,7 +119,7 @@ export function useOneAtATime(): [boolean, (run: () => Promise<void>) => Promise
   return [busy, once];
 }
 
-export interface NameFieldProps {
+interface NameFieldProps {
   readonly label: string;
   readonly value: string;
   readonly error?: string;
@@ -142,7 +142,7 @@ export function NameField({ label, value, error, onChange, inputRef }: NameField
   );
 }
 
-export interface ParentFieldProps {
+interface ParentFieldProps {
   readonly copy: TenantNetworkCopy;
   readonly choices: readonly TenantNetworkParentChoice[];
   readonly value: string;

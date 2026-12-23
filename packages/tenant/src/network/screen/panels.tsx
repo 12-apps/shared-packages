@@ -20,10 +20,9 @@ import {
   type SharedPanelProps,
 } from './panel-parts';
 
-export { EditGroupPanel, type EditGroupPanelProps } from './edit-group-panel';
-export { refusalText, type TenantNetworkPanelResult } from './panel-parts';
+export { EditGroupPanel } from './edit-group-panel';
 
-export interface NewGroupPanelProps extends SharedPanelProps {
+interface NewGroupPanelProps extends SharedPanelProps {
   readonly networks: readonly TenantNetworkNode[];
   readonly addressFor: (input: { readonly name: string; readonly parent: TenantNetworkTreePlace }) => string;
 }
@@ -103,7 +102,7 @@ export function NewGroupPanel({ copy, client, onError, networks, addressFor, onC
   );
 }
 
-export interface EditNetworkPanelProps extends SharedPanelProps {
+interface EditNetworkPanelProps extends SharedPanelProps {
   readonly network: TenantNetworkNode;
 }
 

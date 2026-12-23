@@ -25,7 +25,7 @@ import {
   type SharedPanelProps,
 } from './panel-parts';
 
-export interface EditGroupPanelProps extends SharedPanelProps {
+interface EditGroupPanelProps extends SharedPanelProps {
   /** The top the group is in: its network, or the group a grant starts at. */
   readonly network: TenantNetworkNode;
   readonly group: TenantNetworkNode;

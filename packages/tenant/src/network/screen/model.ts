@@ -65,7 +65,7 @@ export function findNode(nodes: readonly TenantNetworkNode[], id: string): Tenan
 }
 
 /** The ids of a node and everything under it. */
-export function subtreeIds(node: TenantNetworkNode): Set<string> {
+function subtreeIds(node: TenantNetworkNode): Set<string> {
   return new Set(walk([node]).map(({ node: each }) => each.place.id));
 }
 
@@ -132,7 +132,7 @@ export function networksToCreateIn(nodes: readonly TenantNetworkNode[]): TenantN
 }
 
 /** Where a refusal is drawn in a panel. */
-export type TenantNetworkProblemSpot = 'name' | 'parent' | 'panel';
+type TenantNetworkProblemSpot = 'name' | 'parent' | 'panel';
 
 /**
  * A problem's spot. `rows[0].name` and `rows[0].address` (a group's address
