@@ -7,6 +7,7 @@ import * as React from 'react';
 
 import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { CalendarSection } from './CalendarSections';
+import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { DateRangePickerSection } from './DateRangePickerSection';
@@ -28,12 +29,12 @@ import {
   DashboardSection,
   DrawerSection,
   ModalSection,
-  MultiSelectSection,
   PopoverSection,
   StackedModalSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
+import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { ScheduleGridSection } from './ScheduleSections';
@@ -229,6 +230,7 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ScheduleGridSection />
       <ChartSection />
+      <ChartRoundSection />
       <ResizeAndScrollSection />
       <ShareBarSection />
       <RegionMapSection />
@@ -264,6 +266,8 @@ export function OverlaySections(): React.JSX.Element {
       <DrawerSection />
       <TopLayerSection />
       <MultiSelectSection />
+      <ContentToolbarSection />
+      <ContentToolbarLeadingSection />
     </>
   );
 }
