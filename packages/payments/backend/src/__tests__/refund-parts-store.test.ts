@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { ChargeStore } from '../core/ports';
 import type { ChargeSnapshot, MerchantRef, RefundSnapshot } from '../core/types';
@@ -40,7 +40,7 @@ type Row = Awaited<ReturnType<ChargeDelegate['create']>>;
  * `updatedAt` it is given, as SQL does: two calls started together both read
  * the same version, and only one of them can write over it.
  */
-function oneRowTable(control: { alwaysMoved?: boolean } = {}) {
+function oneRowTable(control: { alwaysMoved?: boolean; takenBy?: string } = {}) {
   const table: { row: Row | null; writes: number } = { row: null, writes: 0 };
   const delegate = {
     findUnique: async ({ where }: { where: { provider_providerChargeId: { providerChargeId: string } } }) =>
@@ -51,7 +51,8 @@ function oneRowTable(control: { alwaysMoved?: boolean } = {}) {
     },
     updateMany: async ({ where, data }: { where: { updatedAt: Date }; data: object }) => {
       const { row } = table;
-      if (!row || control.alwaysMoved || row.updatedAt.getTime() !== where.updatedAt.getTime()) return { count: 0 };
+      if (row && control.takenBy) table.row = { ...row, merchantId: control.takenBy, updatedAt: new Date(1) };
+      if (!row || control.takenBy || control.alwaysMoved || row.updatedAt.getTime() !== where.updatedAt.getTime()) return { count: 0 };
       table.row = { ...row, ...data, updatedAt: new Date(row.updatedAt.getTime() + 1) };
       table.writes += 1;
       return { count: 1 };
@@ -181,5 +182,27 @@ describe('recordRefundPart over Prisma', () => {
     const { delegate } = oneRowTable({ alwaysMoved: true });
     const { record } = await paidCharge(() => createPrismaChargeStore(delegate));
     await expect(record(part('r1', 1_000))).rejects.toMatchObject({ name: 'ChargeWriteContention' });
+  });
+
+  it('a row that passed to another merchant between two tries records nothing', async () => {
+    const { delegate } = oneRowTable({ takenBy: OTHER.id });
+    const { record } = await paidCharge(() => createPrismaChargeStore(delegate));
+    expect(await record(part('r1', 1_000))).toBeNull();
+  });
+});
+
+describe('recordRefundPart in memory', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('moves the row version when it writes, and not on a repeat', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: 1_000 });
+    const { store, record } = await paidCharge(() => createMemoryChargeStore());
+    const versionAt = async (now: number) => {
+      vi.setSystemTime(now);
+      await record(part('r1', 1_000));
+      return (await store.findByProviderChargeId('stone', 'ch_1'))?.updatedAt.getTime();
+    };
+    expect(await versionAt(2_000)).toBe(2_000);
+    expect(await versionAt(3_000)).toBe(2_000);
   });
 });

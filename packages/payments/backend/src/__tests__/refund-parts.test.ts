@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import type { ChargeStore } from '../core/ports';
 import type { RefundPart, RefundStanding } from '../core/refund-part';
-import { applyRefund, recordOwnRefund, refundPartId, returnedPartsCents } from '../core/refund-parts';
+import { applyRefund, markNoticeTold, recordOwnRefund, refundPartId, returnedPartsCents } from '../core/refund-parts';
 import { classifyReversalEvent } from '../core/reversal';
 import { mergeRefreshedSnapshot } from '../core/snapshot-merge';
 import type { ChargeSnapshot, RefundSnapshot } from '../core/types';
@@ -89,6 +89,15 @@ describe('a part still on its way', () => {
   });
 });
 
+describe('a part asked for, whose notice already names a returned figure', () => {
+  it('counts nothing until it is back', () => {
+    const asked = refundOf('r1', 1_000, { status: 'PENDING', returnedAtLeastCents: 1_000 });
+    const { standing, snapshot } = applyRefund(paid(), asked);
+    expect(standing.totalCents).toBe(0);
+    expect(snapshot.status).toBe('PAID');
+  });
+});
+
 describe('a refund that did not go through', () => {
   it('never takes back a part already returned', () => {
     const row = after(refundOf('r1', 1_000));
@@ -103,6 +112,11 @@ describe('a part with no id of its own', () => {
 
   it('after another part is uncertain, and the total is the larger figure', () => {
     const { standing } = applyRefund(after(refundOf(NAMELESS, 1_000)), refundOf(NAMELESS, 3_000));
+    expect(standing).toMatchObject({ uncertain: true, totalCents: 3_000 });
+  });
+
+  it('after a named part is uncertain too', () => {
+    const { standing } = applyRefund(after(refundOf('r1', 1_000)), refundOf(NAMELESS, 3_000));
     expect(standing).toMatchObject({ uncertain: true, totalCents: 3_000 });
   });
 
@@ -134,6 +148,25 @@ describe('the captured amount decides the whole', () => {
   });
 });
 
+describe('what a notice changes on the row, one thing at a time', () => {
+  it('the status alone, when the whole amount was already on it', () => {
+    const almost = paid({ status: 'PARTIALLY_REFUNDED', refundedAmount: brl(TOTAL) });
+    const { snapshot } = applyRefund(almost, refundOf('ch_1', TOTAL, { coverage: 'WHOLE' }));
+    expect(snapshot.status).toBe('REFUNDED');
+  });
+
+  it('the total alone, when a known part comes with a larger one', () => {
+    const { snapshot } = applyRefund(after(refundOf('r1', 1_000)), refundOf('r1', 1_000, { returnedSoFarCents: 4_000 }));
+    expect(snapshot.refundedAmount).toEqual(brl(4_000));
+  });
+
+  it('a whole refund is the whole captured amount, whatever amount it names', () => {
+    const { standing, snapshot } = applyRefund(paid(), refundOf('ch_1', 1_000, { coverage: 'WHOLE' }));
+    expect(standing).toMatchObject({ whole: true, totalCents: TOTAL });
+    expect(snapshot.refundParts).toBeUndefined();
+  });
+});
+
 describe('a refresh over recorded parts', () => {
   const stored = after(refundOf('r1', 1_000), refundOf('r2', 2_000));
 
@@ -144,6 +177,14 @@ describe('a refresh over recorded parts', () => {
     const merged = mergeRefreshedSnapshot(stored, paid({ status: 'PARTIALLY_REFUNDED', refundedAmount: brl(told) }));
     expect(merged.refundedAmount).toEqual(brl(expected));
     expect(merged.refundParts).toEqual(stored.refundParts);
+  });
+});
+
+describe('a refresh that names the parts as undefined', () => {
+  it('keeps the recorded ones', () => {
+    const kept = after(refundOf('r1', 1_000));
+    const merged = mergeRefreshedSnapshot(kept, paid({ status: 'PARTIALLY_REFUNDED', refundParts: undefined }));
+    expect(merged.refundParts).toEqual(kept.refundParts);
   });
 });
 
@@ -168,9 +209,14 @@ describe('our own refund', () => {
     const charges = storeWith(async () => {
       throw new Error('store down');
     });
+    await recordOwnRefund({ charges, onProviderFailure }, TENANT, ASKED, refundOf('r1', 1_000, { reference: 'order-1' }));
     await recordOwnRefund({ charges, onProviderFailure }, TENANT, ASKED, refundOf('r1', 1_000));
-    expect(onProviderFailure).toHaveBeenCalledTimes(1);
-    expect(onProviderFailure.mock.calls[0]?.[0]).toMatchObject({ path: 'REFUND', provider: 'stone' });
+    expect(onProviderFailure).toHaveBeenCalledTimes(2);
+    const [first, second] = onProviderFailure.mock.calls.map(([failure]) => failure);
+    expect(first).toMatchObject({ path: 'REFUND', provider: 'stone', reference: 'order-1' });
+    expect(first.errorName).toBe('RefundNotRecorded');
+    expect(first.message).toContain('accepted refund r1, but it was not recorded on the charge: store down');
+    expect(second.reference).toBeNull();
   });
 
   it.each([
@@ -195,6 +241,21 @@ const notice = (refund: RefundSnapshot, refundStanding?: RefundStanding): Normal
   refund: { reference: 'order-1', ...refund },
   ...(refundStanding ? { refundStanding } : {}),
   raw: {},
+});
+
+describe('marking a notice as told', () => {
+  const known = { capturedCents: TOTAL, totalCents: 1_000, whole: false, told: false, uncertain: false };
+
+  it.each<[string, Partial<RefundStanding>, number]>([
+    ['a part the host now knows', {}, 1],
+    ['a part it already knew', { told: true }, 0],
+    ['the whole', { whole: true }, 0],
+  ])('%s', async (_case, change, writes) => {
+    const recordRefundPart = vi.fn(async () => null);
+    const event = notice(refundOf('r1', 1_000), { ...known, ...change });
+    await markNoticeTold({ recordRefundPart } as unknown as ChargeStore, TENANT, event);
+    expect(recordRefundPart).toHaveBeenCalledTimes(writes);
+  });
 });
 
 describe('classifyReversalEvent on a part', () => {
