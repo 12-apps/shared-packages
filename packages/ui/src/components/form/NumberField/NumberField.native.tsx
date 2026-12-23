@@ -12,6 +12,7 @@ import { Input } from '../Input/Input.native';
 import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
+import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -94,5 +95,6 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
 
 /** Its `Input` turns off while loading, and a rule on `Input` is not inherited. */
 (NumberField as NoPressRuled<NumberFieldProps>).takesNoPressWith = ({ loading }) => loading === true;
+(NumberField as HintRuled<NumberFieldProps>).ownHintWith = ({ hint, accessibilityHint }) => hintOf(hint, accessibilityHint);
 NumberField.displayName = 'NumberField';
 (NumberField as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
