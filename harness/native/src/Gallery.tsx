@@ -6,6 +6,7 @@ import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
@@ -53,9 +54,16 @@ import {
   LoadingSection,
   NotificationStatusNoticeSection,
 } from './StateSections';
+import { TableSection } from './TableSection';
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
-import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
+import {
+  BlockquoteSection,
+  CodeSection,
+  HeadingSection,
+  LayoutSection as SpacingSection,
+  ParagraphSection,
+} from './TypographySections';
 import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -213,6 +221,8 @@ export function Gallery(): React.JSX.Element {
       <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
+      <BlockquoteSection />
+      <CodeSection />
       <ButtonSection onCount={onCount} presses={presses} />
       <LayoutSection />
       <SpacingSection />
@@ -229,6 +239,8 @@ export function Gallery(): React.JSX.Element {
       <DialogSection />
       <ChipSection onCount={onCount} />
       <AvatarSection />
+      <UserAvatarSection />
+      <SocialLoginSection />
       <BadgeSection onCount={onCount} />
       <ProgressSection />
       <SkeletonSection />
@@ -245,6 +257,7 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <TableSection />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
