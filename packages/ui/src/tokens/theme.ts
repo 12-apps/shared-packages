@@ -66,7 +66,7 @@ export interface UiPaletteColor {
   contrastText: string;
   /**
    * The fill of a hovered or pressed solid, held under `contrastText` at
-   * `contrast.text`. `createUiTheme` always sets it; read it with `hoverFill`,
+   * `contrast.text`. `createUiTheme` always sets it; read it with `solidRole`,
    * which computes it for a role stated without one.
    */
   hover?: string;

@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button.native';
-import { buttonProgressColors } from './Button.progress.colors';
+import { buttonProgressColors, labelContrast } from './Button.progress.colors';
 import type { ButtonProgress, ButtonProps } from './Button.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -32,7 +32,7 @@ describe('Button progress (native)', () => {
     const strict = createUiTheme({ contrast: { text: 7 } });
     const { main, contrastText } = strict.palette.info;
     const bar = buttonProgressColors(main, contrastText, 7);
-    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText, theme.contrast.text).track);
+    expect(Math.min(labelContrast(contrastText, bar.track), labelContrast(contrastText, bar.fill))).toBeGreaterThanOrEqual(7);
     render(
       <UiProvider theme={strict}>
         <Button dataTestId="publish" color="info" progress={SENDING}>

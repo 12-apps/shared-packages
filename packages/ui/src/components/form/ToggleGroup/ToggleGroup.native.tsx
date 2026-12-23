@@ -19,6 +19,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
+import { solidRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
@@ -214,8 +215,8 @@ const styles = StyleSheet.create({
   content: { flexDirection: 'row', alignItems: 'center', gap: 8 },
 });
 
-/** The palette entry `color` names; `primary` for one the theme has none of. */
-const fillOf = (theme: UiTheme, color: string) => theme.palette[color as ColorValue] ?? theme.palette.primary;
+/** The solid of the palette entry `color` names, as the web's; `primary` for one the theme has none of. */
+const fillOf = (theme: UiTheme, color: string) => solidRole(theme, theme.palette[color as ColorValue] ?? theme.palette.primary);
 
 /** The paint for the props' look. */
 function paintFor(theme: UiTheme, props: ToggleGroupProps): Paint {

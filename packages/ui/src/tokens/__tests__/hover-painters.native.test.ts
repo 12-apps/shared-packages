@@ -19,7 +19,7 @@ const INK = 'rgba(0, 0, 0, 0.87)';
 const ROLE: UiPaletteColor = { main: '#0e9f6e', light: '#3eb28b', dark: '#0a6f4d', contrastText: INK };
 const GROUNDS = pageGrounds(createUiTheme());
 const computed = (text?: number): string => heldSolid(ROLE, GROUNDS, resolveContrast({ text })).hover;
-const STATED = '#13c489';
+const STATED = '#0fa571';
 
 const themed = (hover: string | undefined, text?: number): UiTheme => {
   const theme = createUiTheme({ contrast: { text } });

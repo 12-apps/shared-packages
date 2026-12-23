@@ -1,9 +1,9 @@
-import { darken, decomposeColor, lighten } from './color';
+import { alpha, darken, decomposeColor, lighten } from './color';
 import type { UiContrast } from './contrast.core';
 import { linearRgb } from './exact-luminance';
 import { rgbaValues, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
-import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
+import { LIGHT_TEXT_PRIMARY } from './ink-over';
 
 /**
  * A FILL AND THE INK ON IT, CALCULATED FROM THE THEME'S TWO NUMBERS (FUT-8028).
@@ -115,10 +115,11 @@ const bestOf = (inks: readonly string[], ladders: readonly Shade[][], { text }: 
   return under.reduce((a, b) => (b.ratio > a.ratio || (b.ratio === a.ratio && b.stand > a.stand) ? b : a));
 };
 
-/** The inks to try: the one stated for the pair, the two softer ones, and the two ends of the scale. */
-const inksFrom = (incumbent: string, { white = LIGHT_TEXT_PRIMARY, black = ABSOLUTE_INK.black }: { white?: string; black?: string } = {}): string[] => [
-  ...new Set([incumbent, white, DARK_TEXT_PRIMARY, black, ABSOLUTE_INK.white, ABSOLUTE_INK.black]),
-];
+/** The inks to try: the one stated for the pair, the theme's own two, and the two ends of the scale. */
+const inksFrom = (incumbent: string, { white, black }: { white?: string; black?: string } = {}): string[] => {
+  const [light, dark] = [white && isReadable(white) ? white : LIGHT_TEXT_PRIMARY, black && isReadable(black) ? black : ABSOLUTE_INK.black];
+  return [...new Set([incumbent, light, alpha(dark, 0.87), dark, ABSOLUTE_INK.white, ABSOLUTE_INK.black])];
+};
 
 const RESULTS = new Map<string, unknown>();
 const RESULTS_KEPT = 2000;

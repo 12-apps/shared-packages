@@ -144,7 +144,7 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
  * washed over the page, which no tenant chooses, and a white thumb on it is the
  * conventional look in both modes.
  */
-const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): HeldStops => {
+export const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): HeldStops => {
   const fills = flags.gradient
     ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
     : [palette.main];

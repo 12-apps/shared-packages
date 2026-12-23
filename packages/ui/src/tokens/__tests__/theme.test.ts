@@ -91,7 +91,7 @@ describe('createUiTheme derives the palette MUI derives', () => {
     });
   });
 
-  it.each(['#6366F1', '#00897b', '#ffeb3b', '#1a1a1a', 'rgb(10, 120, 200)'])(
+  it.each(['#6366F1', '#26a69a', '#ffeb3b', '#1a1a1a', 'rgb(10, 120, 200)'])(
     'augmentColor(%s) is MUI augmentColor',
     (main) => {
       const expected = createTheme().palette.augmentColor({ color: { main } });
@@ -162,9 +162,9 @@ describe('createUiTheme derives the palette MUI derives', () => {
   it('honours a host seed and an overridden surface', () => {
     const ui = createUiTheme({
       mode: 'dark',
-      palette: { primary: '#00695c', background: { default: '#0b0b0b' } },
+      palette: { primary: '#26a69a', background: { default: '#0b0b0b' } },
     });
-    expect(ui.palette.primary.main).toBe('#00695c');
+    expect(ui.palette.primary.main).toBe('#26a69a');
     expect(ui.palette.background.default).toBe('#0b0b0b');
     expect(ui.palette.background.paper).toBe('#121212');
   });

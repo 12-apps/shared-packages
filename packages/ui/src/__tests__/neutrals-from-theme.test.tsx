@@ -157,7 +157,8 @@ describe('a host that hands in a theme reaches the component', () => {
       },
     });
     const css = buttonVariantStyles(tinted, 'gradient', tinted.palette.primary, 'primary');
-    expect(css.color).toBe('rgba(16, 32, 48, 0.87)');
+    // The palette's own black, whole: under its softer one the pale stops would have to move further.
+    expect(css.color).toBe('#102030');
   });
 
   it('Button gradient: the real contrastText is kept when it already reads', () => {

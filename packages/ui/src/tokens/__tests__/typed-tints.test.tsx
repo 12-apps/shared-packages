@@ -45,6 +45,7 @@ import { PT_BR_COMMAND_PALETTE_COPY } from '../../pt-BR';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
 import { alpha, blend, darken, lighten } from '../color';
 import { rgbaValues } from '../hold-contrast';
+import { neutralTones } from '../neutral-tones';
 import { softSignal } from '../surfaces';
 import { createUiTheme } from '../theme';
 
@@ -145,14 +146,15 @@ it.each(['light', 'dark'] as const)('a see-through filled Chip is painted solid,
   cleanup();
 });
 
-/** A tooltip bubble is not a ground the theme knows, so the label on it must not pay for a hair's miss on the page. */
-describe.each([['light', '#000000', 1.067], ['dark', '#ffffff', 1.27]] as const)('the hover ink of a see-through outline Button, %s', (mode, bubble, before) => {
+/** In light the bubble of a tooltip is dark, and no ink reads on it and on the page: it stays what it was. In dark it is a ground like the paper. */
+describe.each([['light', 1.067], ['dark', 4.5]] as const)('the hover ink of a see-through outline Button, %s', (mode, before) => {
   afterEach(cleanup);
-  it('reads on a bubble of the other mode as it did before', () => {
+  it('reads on the bubble of a tooltip', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, palette: { primary: 'rgba(21, 101, 192, 0.6)' } })));
     render(<ThemeProvider theme={theme}><Button variant="outline">Ver</Button></ThemeProvider>);
     const hover = rules().find((css) => /MuiButton-root:hover .*; color: /u.test(css)) ?? '';
     const [, wash = '', ink = ''] = /background-color: (rgba[^;]+); color: (rgba[^;]+);/u.exec(hover) ?? [];
+    const bubble = mode === 'light' ? '#000000' : neutralTones(theme).inverseSurface;
     const ground = blend(bubble, wash, rgbaValues(wash)[3] ?? 1);
     expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(before);
     expect(exactSeen(ink, blend(theme.palette.background.paper, wash, rgbaValues(wash)[3] ?? 1))).toBeGreaterThanOrEqual(4.5);
@@ -184,7 +186,7 @@ describe.each(['light', 'dark'] as const)('muted text on every wash at a declare
 
 describe.each([
   ['a stock danger at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } })],
-  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } })],
+  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#FF8A80' } })],
 ] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, ui) => {
   afterEach(cleanup);
   it('danger', () => {

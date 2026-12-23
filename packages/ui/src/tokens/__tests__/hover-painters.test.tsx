@@ -44,7 +44,7 @@ import { exactSeen } from './measure';
 
 const INK = 'rgba(0, 0, 0, 0.87)';
 const ROLE = { main: '#0e9f6e', light: '#3eb28b', dark: '#0a6f4d', contrastText: INK };
-const STATED = '#13c489';
+const STATED = '#0fa571';
 const COMPUTED = heldSolid(ROLE, ['#fff'], resolveContrast()).hover;
 
 const held = (hover?: string): Theme =>

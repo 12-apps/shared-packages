@@ -4,9 +4,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { chipPaint } from './Chip.look.native';
 import { Chip } from './Chip.native';
-import { CHIP_RADIUS, CHIP_SIZES, SOFT_WARNING_LIGHT_DARKEN } from './Chip.metrics';
+import { CHIP_RADIUS, CHIP_SIZES } from './Chip.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { alpha, darken, getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { alpha, blend, getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -257,16 +258,20 @@ describe('Chip (native)', () => {
     );
     expect(screen.getByTestId('s-label').style.color).toBe(paint(dark.palette.danger.light));
     expect(chipPaint(dark, 'soft', 'danger', false).label.color).toBe(dark.palette.danger.light);
-    expect(chipPaint(theme, 'soft', 'danger', false).label.color).toBe(theme.palette.danger.dark);
     // The delete glyph is the full ink in both modes, as on the web.
     expect(chipPaint(dark, 'soft', 'danger', false).deleteColor).toBe(dark.palette.danger.light);
-    expect(chipPaint(theme, 'soft', 'danger', false).deleteColor).toBe(theme.palette.danger.dark);
+    expect(chipPaint(theme, 'soft', 'danger', false).deleteColor).toBe(chipPaint(theme, 'soft', 'danger', false).label.color);
   });
 
-  it('darkens a light-mode soft warning ink as the web does, and nothing else (FUT-4464)', () => {
-    const ink = darken(theme.palette.warning.dark, SOFT_WARNING_LIGHT_DARKEN);
-    expect(chipPaint(theme, 'soft', 'warning', false).label.color).toBe(ink);
-    expect(chipPaint(theme, 'soft', 'warning', false).deleteColor).toBe(ink);
+  it('darkens a light-mode soft ink only where its dark step misses the ratio, at rest or pressed (FUT-4464)', () => {
+    for (const color of ['warning', 'danger'] as const) {
+      const { label, container, pressed } = chipPaint(theme, 'soft', color, false);
+      expect(label.color).not.toBe(theme.palette[color].dark);
+      for (const { backgroundColor } of [container, pressed]) {
+        const ground = blend('#ffffff', theme.palette[color].main, Number(/([\d.]+)\)$/.exec(String(backgroundColor))?.[1]));
+        expect(exactSeen(String(label.color), ground)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
     expect(chipPaint(theme, 'soft', 'success', false).label.color).toBe(theme.palette.success.dark);
     const dark = createUiTheme({ mode: 'dark' });
     expect(chipPaint(dark, 'soft', 'warning', false).label.color).toBe(dark.palette.warning.light);

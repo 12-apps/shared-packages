@@ -15,12 +15,11 @@ import {
   OUTLINED_HOVER_ALPHA,
   SOFT_GROUND_ALPHA,
   SOFT_HOVER_ALPHA,
-  SOFT_WARNING_LIGHT_DARKEN,
   type ChipMuiSize,
   type ChipSizeMetrics,
 } from './Chip.metrics';
 import { softInk } from './Chip.soft-ink';
-import { alpha, darken } from '../../../tokens/color';
+import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { solidRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
@@ -71,10 +70,8 @@ function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
     };
   }
   const accent = theme.palette[color];
-  // The ink that reads on a 14% tint: `dark` over a light page, `light` over a dark
-  // one; a light-mode warning darkens `dark` further, as the web does (FUT-4464).
-  const lightInk = color === 'warning' ? darken(accent.dark, SOFT_WARNING_LIGHT_DARKEN) : accent.dark;
-  const ink = softInk(theme.mode === 'dark' ? accent.light : lightInk, tintOf(accent), theme.palette.background, theme.contrast.text);
+  // The step nearest to one that reads on a 14% tint: `dark` over a light page, `light` over a dark one.
+  const ink = softInk(theme.mode === 'dark' ? accent.light : accent.dark, tintOf(accent), theme.palette.background, theme.contrast.text);
   return {
     container: { backgroundColor: alpha(tintOf(accent), SOFT_GROUND_ALPHA) },
     pressed: { backgroundColor: alpha(tintOf(accent), SOFT_HOVER_ALPHA) },

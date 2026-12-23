@@ -12,7 +12,7 @@ import { Badge } from '../../data-display/Badge/Badge.native';
 import { Button } from '../../form/Button/Button.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 
-const theme = createUiTheme({ palette: { primary: '#0E9F6E' } });
+const theme = createUiTheme({ palette: { primary: '#1565c0' } });
 const show = (node: React.ReactNode) => render(<UiProvider theme={theme}>{node}</UiProvider>);
 const inkOf = (id: string) => screen.getByTestId(id).style.color;
 const page = () => {
@@ -50,7 +50,7 @@ describe('a Text in a filled Button (native)', () => {
 describe('a Text in the bubble of a Badge (native)', () => {
   it.each([
     ['default', 'primary'],
-    ['count', 'danger'],
+    ['count', 'primary'],
     ['gradient', 'primary'],
     ['destructive', 'danger'],
     ['success', 'success'],

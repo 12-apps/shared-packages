@@ -80,7 +80,7 @@ describe('a Text in the bubble of a Badge', () => {
   it.each(['outline', 'secondary', 'glass'] as const)('%s: keeps the page\'s, inside a filled Button too', (variant) => {
     const page = pageInk();
     show(
-      <Button variant="solid">
+      <Button variant="solid" color="danger">
         <Badge variant={variant} content={<Text data-testid="text">9</Text>}><Text data-testid="anchor">a</Text></Badge>
       </Button>,
     );

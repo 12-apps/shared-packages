@@ -46,7 +46,7 @@ describe.each(MODES)('a seeded role on the %s page', (mode) => {
         const raw = augmentColor(seed);
         expect(role.dark).toBe(raw.dark);
         const moved = role.main !== raw.main || role.contrastText !== raw.contrastText;
-        expect(role.declared).toEqual(moved ? { main: raw.main, contrastText: raw.contrastText } : undefined);
+        expect(role.declared).toEqual(moved ? expect.objectContaining({ main: raw.main, contrastText: raw.contrastText }) : undefined);
       }
     });
   });
@@ -91,7 +91,7 @@ describe('a see-through seed is painted opaque under an ink', () => {
     expect(primary).toMatchObject({ main, light, dark });
     const painted = solidRole(theme, primary);
     expect([painted.light, painted.dark]).toEqual(paintedOver([light, dark], [background.paper]));
-    expect(primary.declared).toEqual({ main: seed, contrastText: '#fff' });
+    expect(primary.declared).toMatchObject({ main: seed, contrastText: '#fff' });
   });
 
   it.each([

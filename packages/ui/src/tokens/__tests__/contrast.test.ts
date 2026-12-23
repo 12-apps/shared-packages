@@ -73,7 +73,7 @@ describe('the contrast a theme declares', () => {
 
 describe.each(MODES)('a seeded role, %s', (mode) => {
   describe.each([3, 4.5, 7])('at contrast.text %s', (text) => {
-    it.each(Object.entries(SEEDS))('%s reaches it, and is kept byte for byte when it already did', (_name, seed) => {
+    it.each(Object.entries(SEEDS))('%s reaches it and stands on the page; the fill stays as typed when both already held', (_name, seed) => {
       const { palette } = createUiTheme({
         mode,
         contrast: { text },
@@ -84,9 +84,9 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
         expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(text);
         // A border or a hover built on the shades stays: they derive from the seed.
         expect({ light: role.light, dark: role.dark }).toEqual({ light: raw.light, dark: raw.dark });
-        // The one move: at 7 a fill too pale to stand on a light page takes full black, so that its hover has room to step away.
-        const contrastText = mode === 'light' && text > 4.5 && raw.contrastText === 'rgba(0, 0, 0, 0.87)' ? '#000' : raw.contrastText;
-        if (seen(raw.contrastText, seed) >= text) expect(shades(role)).toEqual({ ...raw, contrastText });
+        const stands = (fill: string) => [palette.background.default, palette.background.paper].every((ground) => getContrastRatio(fill, ground) >= 3);
+        expect(stands(role.main)).toBe(true);
+        if (stands(seed) && seen(raw.contrastText, seed) >= text) expect(role.main).toBe(raw.main);
       }
     });
   });
@@ -97,11 +97,12 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
     expect(shades(palette.secondary)).toEqual(augmentColor(DEFAULT_BRAND[mode].secondary));
   });
 
-  it('leaves the stock semantic roles as declared, whatever the contrast, but the dark danger at 7', () => {
+  it('paints a stock semantic role as declared at 3, and its fill at the default numbers too', () => {
     const at = (text: number) => createUiTheme({ mode, contrast: { text } }).palette;
-    const kept = ['success', 'warning', 'info', ...(mode === 'light' ? (['danger'] as const) : [])] as const;
-    for (const key of kept) expect(shades(at(7)[key])).toEqual(shades(at(3)[key]));
-    expect(shades(at(4.5).danger)).toEqual(shades(at(3).danger));
+    for (const key of ['success', 'warning', 'info', 'danger'] as const) {
+      expect(at(3)[key].declared).toBeUndefined();
+      expect(at(4.5)[key].main).toBe(at(3)[key].main);
+    }
   });
 });
 

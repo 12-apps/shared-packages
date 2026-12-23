@@ -8,7 +8,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { emittedCss } from '../../layout/SettingCard/__tests__/emitted-css';
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
-import { buttonProgressColors } from './Button.progress.colors';
+import { buttonProgressColors, labelContrast } from './Button.progress.colors';
 
 /** FUT-4574's option C: the button is the bar of what it waits for. */
 describe('Button with progress', () => {
@@ -71,7 +71,7 @@ describe('Button with progress', () => {
     const strict = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 } })));
     const { main, contrastText } = strict.palette.info;
     const bar = buttonProgressColors(main, contrastText, 7);
-    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText, createUiTheme().contrast.text).track);
+    expect(Math.min(labelContrast(contrastText, bar.track), labelContrast(contrastText, bar.fill))).toBeGreaterThanOrEqual(7);
     render(
       <ThemeProvider theme={strict}>
         <Button dataTestId="b" color="info" progress={progress}>

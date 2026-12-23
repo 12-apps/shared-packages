@@ -340,7 +340,8 @@ describe('Menubar (native), its paint', () => {
     expect([flat.fill, flat.ink]).toEqual([css(palette.success.main), css(palette.success.contrastText)]);
     cleanup();
     const blended = paint({ variant: 'gradient', color: 'warning', gradient: true });
-    expect(blended.fill).toBe(css(palette.warning.light));
+    expect(getContrastRatio(blended.fill, '#fff')).toBeGreaterThanOrEqual(3);
+    expect(getContrastRatio(blended.ink, blended.fill)).toBeGreaterThanOrEqual(4.5);
     cleanup();
     const held = paint({ variant: 'gradient', color: 'primary', gradient: true });
     expect(held.fill).not.toBe(css(palette.primary.main));

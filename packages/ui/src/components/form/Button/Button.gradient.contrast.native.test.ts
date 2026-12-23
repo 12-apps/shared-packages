@@ -62,11 +62,13 @@ describe.each(THEMES)('native gradient Button, %s theme', (_name, options) => {
   });
 });
 
-describe('a light gradient keeps its fill and takes the dark ink', () => {
-  it('light warning: its own first stop under the dark ink, not a darkened orange under white', () => {
+describe('a light gradient takes the dark ink', () => {
+  it('light warning: its first stop moves only until it stands on the page, under the dark ink', () => {
     const theme = createUiTheme({ mode: 'light' });
     const paint = paintFor(theme, 'gradient', 'warning', buttonPalette(theme, 'warning'), false);
-    expect(paint.container.backgroundColor).toBe(theme.palette.warning.light);
+    // `light` (#ff9800) stands on the page at 2.16.
+    expect(paint.container.backgroundColor).toBe('rgb(214, 127, 0)');
+    expect(getContrastRatio('rgb(214, 127, 0)', '#fff')).toBeGreaterThanOrEqual(3);
     expect(paint.pressed.backgroundColor).toBe(theme.palette.warning.dark);
     expect((paint.label as { color: string }).color).toBe(DARK_TEXT_PRIMARY);
   });

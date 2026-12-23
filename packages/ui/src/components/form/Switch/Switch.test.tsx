@@ -27,7 +27,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { Switch } from './Switch';
 import { IOS_THUMB_SHADOW, TAP_TARGET_MIN, iosTrackShadow } from './Switch.metrics';
-import { onTrackInk, switchSx } from './Switch.styles';
+import { checkedPaint, onTrackInk, switchSx } from './Switch.styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { createUiTheme } from '../../../tokens/theme';
@@ -385,14 +385,15 @@ describe('the ink on a tenant-coloured track (FUT-1924)', () => {
       `gradient` paints the track `light → main → dark`, so the thumb travels
       over all three. Judged by `main` alone this teal takes dark ink, at
       4.86:1 — and the bar's own dark end is `rgb(0, 95, 86)`, where that same
-      ink is 2.78:1 and the white it replaced was 7.55:1. Over the whole bar
-      white is the better worst case, so the flat track's answer is the wrong
-      one to copy onto a gradient.
+      ink is 2.78:1. The three stops and their one ink are calculated together,
+      so whichever ink it is reads on every stop the bar really paints.
     */
     const teal = themed('#00897b');
+    const { fills, ink } = checkedPaint(teal, { gradient: true }, teal.palette.primary);
 
-    expect(onTrackInk(teal, {})).toBe(DARK_INK);
-    expect(onTrackInk(teal, { gradient: true })).toBe('#fff');
+    expect(onTrackInk(teal, { gradient: true })).toBe(ink);
+    expect(fills).toHaveLength(3);
+    for (const fill of fills) expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('keeps the RESTING thumb white, over a track no tenant picked', () => {

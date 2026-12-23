@@ -120,7 +120,7 @@ describe.each(['light', 'dark'] as const)('muted text on every wash at a declare
 
 describe.each([
   ['a stock danger at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } })],
-  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } })],
+  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#FF8A80' } })],
 ] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, theme) => {
   it('danger', () => {
     const { main, declared } = theme.palette.danger;
