@@ -265,3 +265,18 @@ is the caller's. Without `stickyHeader` the `<table>` still rounds and clips
 itself, as above; with `stickyHeader` the `<table>` does not, and the
 caller's own container should carry the radius that used to be the
 `<table>`'s (`theme.spacing(1)` at the default theme).
+## React Native
+
+`Table.native.tsx` (FUT-7903, part A) draws the same table on React Native
+views: the header, the rows, sorting (a header is a button named by
+`labels.sortBy`), row selection (checkboxes named by `labels.selectRow` and
+`labels.selectAllRows`), and the loading and empty states, from the same
+contract (`Table.base.ts`) and the same rules (`Table.model.ts`) as the web.
+Native has no `<table>`, so `Table.layout.ts` gives each column one width and
+the header and every row draw their cells at it; a table wider than the
+screen scrolls sideways. With `containerHeight` the rows scroll, and
+`stickyHeader` keeps the header in place over them.
+
+It has no `react-native` entry yet: virtual rows, the column menu and the
+variants, and the entry itself, come with part B (FUT-7904). The gaps are in
+[NATIVE-NOTES.md](./NATIVE-NOTES.md).
