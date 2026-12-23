@@ -89,7 +89,7 @@ function siblingsSince(row: PartRow, siblings: readonly RefundSeriesRow[]): numb
   const refunded = siblings.filter((other) => settledSince(other, since, 'REFUNDED'));
   const adopted = siblings.filter((other) => settledSince(other, since, 'ADOPTED') && baselineMs(other) >= since);
   return (
-    refunded.reduce((sum, other) => sum + (other.lastSentCents ?? other.amountCents ?? 0), 0) +
+    refunded.reduce((sum, other) => sum + (markedCents(other) ?? other.amountCents ?? 0), 0) +
     adopted.reduce((sum, other) => sum + (other.amountCents ?? 0), 0)
   );
 }
@@ -131,6 +131,22 @@ export function instantAfter(now: Date, siblings: readonly RefundSeriesRow[]): s
   return new Date(Math.max(now.getTime(), ...known.filter((ms) => !Number.isNaN(ms)))).toISOString();
 }
 
+/** `lastSentCents` of a part no send was made through for its claim. */
+export const NEVER_SENT = 0;
+
+/**
+ * `lastSentCents` of a part whose last ask was made by a series BEFORE this one, and is still open: the baseline
+ * beside it, if any, is of that ask. Never {@link NEVER_SENT}: a release that marks no send may have stored a
+ * baseline of this claim's own beside that one (FUT-5306).
+ */
+export const KEPT_ASK = -1;
+
+/** The row keeps the open ask of a series before this one, and nothing was sent through it since. */
+const keepsAnAsk = (row: RefundSeriesRow): boolean => row.lastSentCents === KEPT_ASK;
+
+/** What the last send of the row asked; null when the row marks no send. */
+const markedCents = (row: RefundSeriesRow): number | null => ((row.lastSentCents ?? NEVER_SENT) > NEVER_SENT ? row.lastSentCents! : null);
+
 export const NO_BASELINE = { refundedBeforeCents: null, refundedBeforeAt: null };
 
 /**
@@ -148,10 +164,10 @@ const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDE
 
 /** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
-  stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== 0 && !moneyBack(stored);
+  stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== NEVER_SENT && !moneyBack(stored);
 
 /** The provider answered the last ask of the row, "no" or "not yet"; a release that marked no send cannot say so. */
-const answeredNo = (row: RefundSeriesRow): boolean => Boolean(row.lastSentCents) && row.refusal !== 'UNKNOWN';
+const answeredNo = (row: RefundSeriesRow): boolean => markedCents(row) !== null && row.refusal !== 'UNKNOWN';
 
 /**
  * The row with the baseline of a part's ask made under ANOTHER claim, which no attempt has compared yet;
@@ -159,7 +175,7 @@ const answeredNo = (row: RefundSeriesRow): boolean => Boolean(row.lastSentCents)
  */
 export function askedBefore({ stored, before }: Pick<PartTurn, 'stored' | 'before'>): RefundSeriesRow | null {
   if (stored === null || baselineOf(stored) === null || moneyBack(stored) || answeredNo(stored)) return null;
-  return before === null || stored.lastSentCents === 0 ? stored : null;
+  return before === null || keepsAnAsk(stored) ? stored : null;
 }
 
 /** What a part's stored row, of any claim, says of its last ask; `none` when nothing is stored. */
@@ -266,12 +282,48 @@ export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: r
 /**
  * What a series re-opened for `key` starts from. For ANOTHER claim nothing was sent yet, and the baseline
  * goes when nothing of the claim before is open; else it is kept until an attempt compares it, for a
- * process may die before it does (FUT-5306). A part asked with no baseline keeps saying it was asked.
+ * process may die before it does (FUT-5306). A part asked with no baseline keeps saying it was asked,
+ * and, whatever the claim, that this series did not ask it.
  */
 export function baselineFor(stored: RefundSeriesRow, key: Pick<RefundSeriesKey, 'boundTo'>) {
+  if (sentUnanswered(stored)) return { lastSentCents: KEPT_ASK };
   if (stored.boundTo === key.boundTo) return {};
-  if (moneyBack(stored) || answeredNo(stored)) return { ...NO_BASELINE, lastSentCents: 0 };
-  return baselineOf(stored) === null ? {} : { lastSentCents: 0 };
+  if (moneyBack(stored) || answeredNo(stored)) return { ...NO_BASELINE, lastSentCents: NEVER_SENT };
+  return baselineOf(stored) === null ? {} : { lastSentCents: KEPT_ASK };
+}
+
+/**
+ * Whether `row`, read after a save over `marked` was lost, still speaks of the send `marked` was written for: the
+ * part was undone and nothing else (one write, which ended it), or series after it keep that ask as open and none
+ * can have sent since ({@link hidesNoSend}). A series that started over (above 1) may have been run by a release
+ * that marks no send: nothing tells.
+ */
+function speaksOf(row: RefundSeriesRow, marked: RefundSeriesRow): boolean {
+  const writes = row.version - marked.version;
+  if (writes === 1 && row.settledHow === 'ENDED' && row.boundTo === marked.boundTo) return true;
+  return row.series === 1 && hidesNoSend(row, marked, writes);
+}
+
+/**
+ * No newer send is hidden behind a row that keeps an older ask. A send takes a claim and a mark, so two writes have
+ * no room for one, and the third can only be a later claim, or a series a sibling held back (attempt 0).
+ * - Claimed now: taken from a series that may be sending, unless there is nothing to read it back by.
+ * - Ended: one write more, and a later claim, undone, would have kept the baseline read before that send.
+ */
+function hidesNoSend(row: RefundSeriesRow, marked: RefundSeriesRow, writes: number): boolean {
+  if (row.settledAt !== null) return row.settledHow === 'ENDED' && (writes <= 3 || (writes === 4 && row.attempt > 0 && baselineOf(row) === null));
+  if (row.claimedAt !== null) return writes <= 2 && baselineOf(marked) === null;
+  return writes <= 2 || (writes === 3 && row.attempt > 0);
+}
+
+/**
+ * The part's row once the send of `marked` proved that nothing left, when another writer came first: it says of
+ * the part's asks what it would have, had the answer been in time. Never re-opened: an ended part stays ended,
+ * a held one waits for a press. Null when the row may speak of a newer send.
+ */
+export function answeredLate(row: RefundSeriesRow, marked: RefundSeriesRow, said: Partial<RefundSeriesRow>): RefundSeriesRow | null {
+  if (!speaksOf(row, marked)) return null;
+  return { ...row, ...said, ...baselineFor({ ...marked, ...said }, row), claimedAt: null };
 }
 
 /** A part read back whose figure proves nothing is owed any more: adopted by a CLOSE (a dead claimant's last attempt). */

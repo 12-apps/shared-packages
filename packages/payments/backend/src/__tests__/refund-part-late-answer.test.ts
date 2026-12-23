@@ -1,0 +1,353 @@
+import { describe, expect, it } from 'vitest';
+
+import type { RefundSeriesKey, RefundSeriesRow } from '../core/refund-series-store';
+import { A, answered, B, inDoubtRow, MIN, STORES, T0, world } from './refund-part-world';
+
+/**
+ * FUT-5306, round 3 of the review: the answer to a part's send that comes after the order was undone, and a
+ * part stored by this release and sent by one that marks no send. Each case on both stores.
+ */
+
+type World = ReturnType<typeof world>;
+type Door = 'firstAttempt' | 'press' | 'sweep';
+const KEPT = Object.keys(STORES) as (keyof typeof STORES)[];
+const DOORS: Door[] = ['firstAttempt', 'press', 'sweep'];
+/** Each proves that nothing left. */
+const NOTHING_LEFT = ['REFUSED', 'NOT_YET', 'CREDENTIALS', 'UNSUPPORTED'] as const;
+/**
+ * A part first asked by a person, with nothing stored, may have been asked by a release that kept no row (O2): one
+ * refused before it left still says so, and money nobody explains holds it for a person, undone or not.
+ */
+const mayBeOlder = (door: Door, answer: (typeof NOTHING_LEFT)[number]): boolean => door === 'press' && (answer === 'CREDENTIALS' || answer === 'UNSUPPORTED');
+const NO_ANSWER = ['LOST', 'DOWN'] as const;
+/** B, cancelled again after an undo, and once more. */
+const AGAIN = { ...B, boundTo: 'claim-2' };
+const THIRD = { ...B, boundTo: 'claim-3' };
+/** Refunded outside the series: no part explains it. */
+const ELSEWHERE = 500;
+
+const cross = <T extends object>(...shapes: T[]) => KEPT.flatMap((kept) => shapes.map((shape) => ({ kept, ...shape })));
+
+async function ask(w: World, door: Door, key: RefundSeriesKey): Promise<void> {
+  if (door === 'sweep') {
+    await w.retrier.openDue(key);
+    await w.retrier.runDue();
+    return;
+  }
+  // A send refused before it left is thrown to the host of a first attempt.
+  await w.retrier[door](key).catch(() => undefined);
+}
+
+/** B asked by `door`, and `meanwhile` run while its send is in flight, before the provider's answer. */
+async function askedWhile(w: World, door: Door, answer: (typeof NOTHING_LEFT | typeof NO_ANSWER)[number], meanwhile: () => Promise<unknown>): Promise<void> {
+  w.provider.script = [answer];
+  w.before('refund', 1, meanwhile);
+  await ask(w, door, B);
+}
+
+/** Pressed until nothing more can come of it. */
+async function insist(w: World, key: RefundSeriesKey): Promise<void> {
+  await w.retrier.press(key);
+  await w.sweepFor(60);
+  await w.retrier.press(key);
+  await w.sweepFor(60);
+}
+
+describe('a part undone while its send is in flight', () => {
+  const shapes = cross(...NOTHING_LEFT.flatMap((answer) => DOORS.flatMap((door) => [true, false].map((readBack) => ({ answer, door, readBack })))));
+
+  it.each(shapes)('answered $answer, $door, cancelled again: sent, once (read back: $readBack, $kept)', async ({ kept, answer, door, readBack }) => {
+    const w = world({ readBack, kept });
+    await askedWhile(w, door, answer, () => w.retrier.end(B));
+    expect(await w.row(B)).toMatchObject({ settledHow: 'ENDED', nextAt: null });
+    w.provider.back += readBack && mayBeOlder(door, answer) ? 0 : ELSEWHERE;
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(cross(...NO_ANSWER.flatMap((answer) => DOORS.map((door) => ({ answer, door })))))('no answer ($answer), $door, no refunded total: held ($kept)', async ({ kept, answer, door }) => {
+    const w = world({ readBack: false, kept });
+    await askedWhile(w, door, answer, () => w.retrier.end(B));
+    await insist(w, AGAIN);
+    expect(w.provider.sent).toEqual([700]);
+    expect(await w.row(B)).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', settledAt: null });
+  });
+
+  it.each(cross({}))('never sent, after an ask that got no answer: that ask stays open, and is compared ($kept)', async ({ kept }) => {
+    const w = world({ kept });
+    w.provider.script = ['DOWN'];
+    await w.retrier.firstAttempt(B);
+    w.provider.script = ['CREDENTIALS'];
+    w.before('refund', 1, () => w.retrier.end(B));
+    await w.sweepFor(30);
+    expect(await w.row(B)).toMatchObject({ settledHow: 'ENDED', refusal: 'UNKNOWN', lastSentCents: 700, refundedBeforeCents: 0 });
+    // The first ask landed after all.
+    w.provider.back = 700;
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([]);
+  });
+
+  it.each(cross({}))('given back to a sibling after its mark, the undone row says it was never sent ($kept)', async ({ kept }) => {
+    const w = world({ kept });
+    // B's attempt has marked its send, and reads its siblings one last time.
+    w.before('findByReference', 3, async () => {
+      expect(await w.row(B)).toMatchObject({ refusal: 'UNKNOWN', lastSentCents: 700 });
+      await w.store.insert({ ...inDoubtRow(A, w.clock.at), lastSentCents: 1_000 });
+      w.before('saveIf', 1, () => w.retrier.end(B));
+    });
+    await w.retrier.firstAttempt(B);
+    expect(w.provider.sent).toEqual([]);
+    expect(await w.row(B)).toMatchObject({ settledHow: 'ENDED', refusal: null, lastSentCents: 0, refundedBeforeCents: null });
+  });
+});
+
+describe('a part undone and cancelled again while its send is in flight', () => {
+  const answers = cross(...NOTHING_LEFT.flatMap((answer) => DOORS.map((door) => ({ answer, door }))));
+
+  it.each(answers)('$answer, $door, no refunded total, pressed and held: a press sends it, once ($kept)', async ({ kept, answer, door }) => {
+    const w = world({ readBack: false, kept });
+    await askedWhile(w, door, answer, async () => {
+      await w.retrier.end(B);
+      expect(await w.retrier.press(AGAIN)).toMatchObject({ exhausted: true, refusal: 'UNKNOWN' });
+    });
+    expect(await w.row(B)).toMatchObject({ exhausted: true, nextAt: null, settledAt: null, boundTo: 'claim-2' });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(answers.filter(({ door, answer }) => !mayBeOlder(door, answer)))('$answer, $door, a total that money elsewhere moved, pressed and held: a press sends it, once ($kept)', async ({ kept, answer, door }) => {
+    const w = world({ kept });
+    await askedWhile(w, door, answer, async () => {
+      await w.retrier.end(B);
+      w.provider.back += ELSEWHERE;
+      expect(await w.retrier.press(AGAIN)).toMatchObject({ exhausted: true, refusal: 'UNKNOWN' });
+    });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(answers)('$answer, $door, no refunded total, the new claim still reading: a press sends it, once ($kept)', async ({ kept, answer, door }) => {
+    const w = world({ readBack: false, kept });
+    const pressed: Promise<unknown>[] = [];
+    const gate = { open: (): void => undefined };
+    const shut = new Promise<void>((resolve) => Object.assign(gate, { open: resolve }));
+    await askedWhile(w, door, answer, async () => {
+      await w.retrier.end(B);
+      await new Promise<void>((reading) => {
+        w.before('refreshCharge', 1, () => {
+          reading();
+          return shut;
+        });
+        pressed.push(w.retrier.press(AGAIN));
+      });
+    });
+    gate.open();
+    await Promise.all(pressed);
+    expect(w.provider.landed).toEqual([]);
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(answers.filter(({ door, answer }) => !mayBeOlder(door, answer)))('$answer, $door, money refunded elsewhere, the new claim not read back yet: sent, once ($kept)', async ({ kept, answer, door }) => {
+    const w = world({ kept });
+    await askedWhile(w, door, answer, async () => {
+      await w.retrier.end(B);
+      w.provider.back += ELSEWHERE;
+      w.provider.reads = [answered(503)];
+      await w.retrier.press(AGAIN);
+    });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  /** The host's own first attempt leaves no series when it is held: its row is ended. */
+  const ended: { name: string; run: (w: World) => Promise<unknown> }[] = [
+    { name: 'asked by the host, and held', run: (w) => w.retrier.firstAttempt(AGAIN) },
+    { name: 'pressed, held and undone', run: (w) => w.retrier.press(AGAIN).then(() => w.retrier.end(AGAIN)) },
+  ];
+  const endedAgain = answers.filter(({ door, answer }) => !mayBeOlder(door, answer)).flatMap((shape) => ended.flatMap((one) => [true, false].map((readBack) => ({ ...shape, ...one, readBack }))));
+
+  it.each(endedAgain)('$answer, $door, $name: cancelled once more, it is sent, once (read back: $readBack, $kept)', async ({ kept, answer, door, run, readBack }) => {
+    const w = world({ readBack, kept });
+    await askedWhile(w, door, answer, async () => {
+      await w.retrier.end(B);
+      w.provider.back += ELSEWHERE;
+      await run(w);
+      expect(await w.row(B)).toMatchObject({ settledHow: 'ENDED', refusal: 'UNKNOWN', boundTo: 'claim-2' });
+    });
+    expect(w.provider.landed).toEqual([]);
+    await insist(w, THIRD);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(cross(...NO_ANSWER.flatMap((answer) => ended.map((one) => ({ ...one, answer })))))('no answer ($answer), $name: held at every press ($kept)', async ({ kept, answer, run }) => {
+    const w = world({ readBack: false, kept });
+    await askedWhile(w, 'firstAttempt', answer, async () => {
+      await w.retrier.end(B);
+      await run(w);
+    });
+    await insist(w, THIRD);
+    expect(w.provider.sent).toEqual([700]);
+  });
+
+  it.each(cross(...NO_ANSWER.map((answer) => ({ answer }))))('no answer ($answer), pressed and held: held at every press ($kept)', async ({ kept, answer }) => {
+    const w = world({ readBack: false, kept });
+    await askedWhile(w, 'press', answer, async () => {
+      await w.retrier.end(B);
+      await w.retrier.press(AGAIN);
+    });
+    await insist(w, AGAIN);
+    expect(w.provider.sent).toEqual([700]);
+  });
+
+  /** What the newer claim did before the old answer comes: its own ask is the open one. */
+  const newer: { name: string; run: (w: World) => Promise<unknown> }[] = [
+    { name: 'sent, with no answer', run: (w) => w.retrier.press(AGAIN) },
+    {
+      name: 'sent with no answer, undone, held under a third claim',
+      run: async (w) => {
+        await w.retrier.press(AGAIN);
+        await w.retrier.end(AGAIN);
+        w.provider.readBack = false;
+        await w.retrier.press(THIRD);
+      },
+    },
+    {
+      name: 'in flight, and a third claim stored behind a sibling',
+      run: async (w) => {
+        w.before('refund', 1, async () => {
+          await w.store.insert({ ...inDoubtRow(A, w.clock.at), claimedAt: new Date(w.clock.at).toISOString() });
+          await w.retrier.press(THIRD);
+        });
+        await w.retrier.press(AGAIN);
+      },
+    },
+    {
+      name: 'in flight, and a third claim stored behind a sibling, then undone',
+      run: async (w) => {
+        w.before('refund', 1, async () => {
+          await w.store.insert({ ...inDoubtRow(A, w.clock.at), claimedAt: new Date(w.clock.at).toISOString() });
+          await w.retrier.press(THIRD);
+          await w.retrier.end(THIRD);
+        });
+        await w.retrier.press(AGAIN);
+      },
+    },
+    {
+      name: 'in flight, and a third claim undone while it reads',
+      run: async (w) => {
+        w.before('refund', 1, async () => {
+          w.before('refreshCharge', 1, () => w.retrier.end(THIRD));
+          await w.retrier.press(THIRD);
+        });
+        await w.retrier.press(AGAIN);
+      },
+    },
+    {
+      name: 'stored behind a sibling, then sent by a release that marks no send',
+      run: async (w) => {
+        await w.store.insert({ ...inDoubtRow(A, w.clock.at), claimedAt: new Date(w.clock.at).toISOString() });
+        await w.retrier.press(AGAIN);
+        const held = (await w.row(B))!;
+        w.provider.landed.push(700);
+        w.provider.script = ['REFUSED'];
+        await w.store.saveIf({ ...held, series: held.series + 1, attempt: 1, exhausted: true, refusal: 'UNKNOWN' }, held.version);
+      },
+    },
+  ];
+
+  it.each(cross(...newer.flatMap((one) => [true, false].map((undone) => ({ ...one, undone })))))('$name (undone first: $undone): the old "no" clears nothing ($kept)', async ({ kept, run, undone }) => {
+    const w = world({ kept });
+    const seen: (RefundSeriesRow | null)[] = [];
+    // The old ask is refused, and the newer one lands with its answer lost.
+    w.provider.script = ['LOST', 'REFUSED'];
+    w.before('refund', 1, async () => {
+      if (undone) await w.retrier.end(B);
+      await run(w);
+      seen.push(await w.row(B));
+    });
+    await w.retrier.press(B);
+    expect(w.provider.landed).toEqual([700]);
+    expect(await w.row(B)).toEqual(seen[0]);
+  });
+});
+
+describe('a first attempt that comes to a sibling late', () => {
+  it.each(cross({}))('pressed twice at once behind a sibling: both presses answer the one series stored ($kept)', async ({ kept }) => {
+    const w = world({ kept });
+    await w.store.insert({ ...inDoubtRow(A, w.clock.at), claimedAt: new Date(w.clock.at).toISOString() });
+    const other: unknown[] = [];
+    w.before('insert', 1, async () => void other.push(await w.retrier.press(B)));
+    expect(await w.retrier.press(B)).toEqual(other[0]);
+    expect(other[0]).toMatchObject({ series: 1, attempt: 0, exhausted: false });
+  });
+
+  it.each(cross({}))('undone before it was stored, and pressed under a new claim meanwhile: that claim keeps its series, and pays once ($kept)', async ({ kept }) => {
+    const w = world({ kept });
+    // A holds the charge: whatever B asks waits for it.
+    await w.store.insert({ ...inDoubtRow(A, w.clock.at), claimedAt: new Date(w.clock.at).toISOString() });
+    w.before('insert', 1, async () => {
+      await w.retrier.end(B);
+      await w.retrier.press(AGAIN);
+    });
+    await w.retrier.firstAttempt(B);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', attempt: 0, settledAt: null });
+    await w.sweepFor(60);
+    await insist(w, AGAIN);
+    expect(w.provider.landed.filter((cents) => cents === 700)).toEqual([700]);
+  });
+});
+
+describe('a part stored by this release and sent by one that marks no send', () => {
+  /** B's row as that release leaves it: its baseline and its answer written, "never sent" untouched. */
+  const sentUnmarked = (over: Partial<RefundSeriesRow>) => ({ ...inDoubtRow(B, T0), nextAt: new Date(T0 + MIN).toISOString(), lastSentCents: 0, ...over });
+  const pending = { exhausted: true, nextAt: null };
+
+  it.each(cross({ door: 'sweep' as const, over: {} }, { door: 'press' as const, over: pending }))('the money landed, the answer lost, $door: adopted ($kept)', async ({ kept, door, over }) => {
+    const w = world({ kept });
+    await w.store.insert(sentUnmarked(over));
+    w.provider.back = 700;
+    w.clock.at += 2 * MIN;
+    await (door === 'press' ? w.retrier.press(B) : w.retrier.runDue());
+    expect(await w.row(B)).toMatchObject({ settledHow: 'ADOPTED' });
+    expect(w.provider.sent).toEqual([]);
+  });
+
+  it.each(cross({ refusal: 'UNKNOWN' as const }, { refusal: 'NOT_YET' as const }, { refusal: 'REFUSED' as const }))(
+    'answered $refusal, money refunded elsewhere: what is left is sent ($kept)',
+    async ({ kept, refusal }) => {
+      const w = world({ kept });
+      await w.store.insert(sentUnmarked({ ...pending, refusal }));
+      w.provider.back = ELSEWHERE;
+      await w.retrier.press(B);
+      expect(w.provider.sent).toEqual([200]);
+      expect(await w.row(B)).toMatchObject({ settledHow: 'REFUNDED' });
+    },
+  );
+
+  it.each(cross({ mark: 0 }, { mark: -1 }))('a sibling settled by a release that writes no figure ($mark kept): its whole amount counts ($kept)', async ({ kept, mark }) => {
+    const w = world({ kept });
+    await w.store.insert(sentUnmarked({ ...pending, lastSentCents: 700 }));
+    await w.store.insert({ ...inDoubtRow(A, T0 + MIN), nextAt: null, refusal: null, settledAt: new Date(T0 + 2 * MIN).toISOString(), settledHow: 'REFUNDED', lastSentCents: mark });
+    w.provider.back = 1_000;
+    w.clock.at += 3 * MIN;
+    await w.retrier.press(B);
+    expect(w.provider.sent).toEqual([700]);
+  });
+});
+
+describe('a part held under a new claim, then read with no refunded total', () => {
+  const doors = (['firstAttempt', 'press'] as const).flatMap((door) => (['firstAttempt', 'press'] as const).map((next) => ({ door, next })));
+
+  it.each(cross(...doors))('asked by $door, then $next: never sent again ($kept)', async ({ kept, door, next }) => {
+    const w = world({ kept });
+    w.provider.script = ['LOST'];
+    await ask(w, door, B);
+    await w.retrier.end(B);
+    await w.retrier.press(AGAIN);
+    w.provider.readBack = false;
+    await ask(w, next, AGAIN);
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+});

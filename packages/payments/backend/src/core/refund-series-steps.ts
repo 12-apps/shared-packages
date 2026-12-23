@@ -1,7 +1,7 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
 import type { RefundSeriesView } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
-import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
@@ -37,7 +37,7 @@ const newRow = (key: RefundSeriesKey, state: RefundRetryState) => ({
   ...rowFields(key),
   ...state,
   of: state.of,
-  ...((key.amountCents ?? null) === null ? {} : { lastSentCents: 0 }),
+  ...((key.amountCents ?? null) === null ? {} : { lastSentCents: NEVER_SENT }),
 });
 
 /** The stored row, when it was stored for this claim. */
@@ -46,13 +46,13 @@ const ownRow = (stored: RefundSeriesRow | null, key: RefundSeriesKey): RefundSer
 const live = (row: RefundSeriesRow | null, key: RefundSeriesKey): row is RefundSeriesRow =>
   row !== null && row.settledAt === null && row.boundTo === key.boundTo;
 
-/** Open (or re-open, for a new cancel) the series of `key` in `state`. */
-export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: RefundRetryState): Promise<RefundSeriesRow | null> {
+/** Open (or re-open, for a new cancel) the series of `key` in `state`; null when the row found is not to be `taken`. */
+export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: RefundRetryState, taken: (found: RefundSeriesRow) => boolean = () => true): Promise<RefundSeriesRow | null> {
   // Insert first: a charge's first series is one write (the host's query budget); only a re-cancel finds a row.
   const inserted = await ctx.store.insert(newRow(key, state));
   if (inserted) return inserted;
   const stored = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
-  return stored ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: state.of, ...baselineFor(stored, key) }, stored.version) : null;
+  return stored && taken(stored) ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: state.of, ...baselineFor(stored, key) }, stored.version) : null;
 }
 
 /** The series is out of attempts, for a person; a part no attempt of which got to its send keeps saying so, and a press may send it. */
@@ -149,16 +149,19 @@ export async function startOf(ctx: SeriesContext, key: RefundSeriesKey, { stored
  * A new series held back by a sibling: with nothing live stored it is kept as due, so the sweep sends
  * it (attempt 0, nothing asked yet); one that ran out stays pending, for the person to press again. So
  * does a part whose last ask, under any claim, is still open: its row keeps what it knew of that ask,
- * the sweep never sends it unread, and it holds no sibling back (FUT-5306).
+ * the sweep never sends it unread, and it holds no sibling back (FUT-5306). A live series stored since the
+ * start was read is another caller's, of this claim or of a later one: it is left as it is.
  */
 export async function waitForSiblings(ctx: SeriesContext, key: RefundSeriesKey, start: SeriesStart, refusal: RefundRetryState['refusal']): Promise<RefundSeriesRow | null> {
   if (start.current) return start.current;
   const waiting = { series: 1, attempt: 0, claimedAt: null, reported: false };
   const { stored } = start;
-  if (stored && (sentUnanswered(stored) || askedBefore({ stored, before: ownRow(stored, key) }))) {
-    return open(ctx, key, { ...waiting, nextAt: null, exhausted: true, refusal: stored.refusal });
-  }
-  return open(ctx, key, { ...waiting, nextAt: deferredUntil(start.blockers, ctx.clock()), exhausted: false, refusal });
+  const taken = (found: RefundSeriesRow): boolean => found.settledAt !== null || found.version === stored?.version;
+  const asked = stored !== null && (sentUnanswered(stored) || askedBefore({ stored, before: ownRow(stored, key) }) !== null);
+  const state = asked
+    ? { ...waiting, nextAt: null, exhausted: true, refusal: stored.refusal }
+    : { ...waiting, nextAt: deferredUntil(start.blockers, ctx.clock()), exhausted: false, refusal };
+  return (await open(ctx, key, state, taken)) ?? findLive(ctx, key);
 }
 
 /**
