@@ -125,7 +125,7 @@ const GLYPH_FILES = GLYPHS.map(({ file }) => file);
 
 describe('Icon glyph={…} (web)', () => {
   it('has a module for every listed glyph, named after it, and no other', () => {
-    expect(IMPORTABLE_NAMES).toHaveLength(248);
+    expect(IMPORTABLE_NAMES).toHaveLength(253);
     expect(GLYPH_FILES).toHaveLength(LOOKUP_NAMES.length + IMPORTABLE_NAMES.length);
     expect(new Set(GLYPH_FILES)).toEqual(
       new Set([...LOOKUP_NAMES, ...IMPORTABLE_NAMES].map((name) => `./glyphs/${name}.ts`)),

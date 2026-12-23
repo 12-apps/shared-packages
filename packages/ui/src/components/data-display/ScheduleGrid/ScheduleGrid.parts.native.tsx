@@ -20,6 +20,7 @@ import type { ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './Sc
 import { keepDatesWhole, keepRangesWhole } from './schedule-grid-text';
 import { ScheduleNameCell } from './ScheduleNameCell.native';
 import type { RowHalfProps, RowHeights } from './useRowHeights.native';
+import type { RowPlaces } from './useRowPlaces.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
 
@@ -32,6 +33,7 @@ export interface GridDraw {
   cell: (rowId: string, day: number) => ScheduleGridCell;
   context: CellContext;
   heights: RowHeights;
+  places: RowPlaces;
   testId: string;
 }
 

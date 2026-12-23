@@ -12,6 +12,7 @@ import { Input, fieldDescribingText, fieldValueRead } from '../Input/Input.nativ
 import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -101,5 +102,6 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
   // The suffix is drawn while the field loads too.
   fieldDescribingText({ startAdornment, endAdornment: suffix, loading: false, helperText });
 (NumberField as HintRuled<NumberFieldProps>).ownHintWith = ({ hint, accessibilityHint }) => hintOf(hint, accessibilityHint);
+(NumberField as KeepsTouch).keepsItsTouch = true;
 NumberField.displayName = 'NumberField';
 (NumberField as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;

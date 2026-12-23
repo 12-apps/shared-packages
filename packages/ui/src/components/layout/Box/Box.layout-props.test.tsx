@@ -8,6 +8,7 @@ import { applyBelow, belowApplies, belowList, containerIdent, withContainer, NO_
 import { columnTracks, nativeGridCells, resolveBoxGrid, trackFloor, trackShare, tracksCss } from './box-grid';
 import type { BoxBaseProps } from './Box.base';
 import { resolveBoxLayout } from './box-layout';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -255,6 +256,14 @@ describe('Box (web): inverse ground, wide and side borders, alignSelf, auto marg
       borderStyle: 'solid',
       borderColor: 'transparent',
     });
+  });
+
+  it('draws the field edge, the divider walked to 3:1 on paper', () => {
+    const edge = resolveFieldEdge(ui.palette.divider, ui.palette.background.paper);
+    expect(edge).not.toBe(ui.palette.divider);
+    expect(resolveBoxLayout({ bordered: true, borderColor: 'field' }, ui)).toEqual({ borderWidth: 1, borderStyle: 'solid', borderColor: edge });
+    render(<Box bordered borderColor="field" dataTestId="chip" />);
+    expect(getComputedStyle(screen.getByTestId('chip')).borderTopStyle).toBe('solid');
   });
 
   it('draws a grayscale box through a CSS filter, and none unless asked', () => {

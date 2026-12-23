@@ -21,6 +21,7 @@ import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
@@ -120,7 +121,7 @@ export function Line({
 }
 
 /** MUI's 20px `CircularProgress` in the end slot; the platform's own arc on a device. */
-function Spinner({
+export function Spinner({
   color,
   testID,
   label,
@@ -168,6 +169,12 @@ export function useFocusState(
   };
 }
 
+/** What a field says of its own name, hint and handle; an `Input`'s and a `Textarea`'s props both fit. */
+type LabelledFieldProps = Pick<
+  InputProps,
+  'id' | 'aria-label' | 'aria-describedby' | 'label' | 'accessibilityLabel' | 'accessibilityHint' | 'inputRef'
+>;
+
 /**
  * The field's own ref, handed on to the caller's, and the label's press: the web
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
@@ -178,7 +185,7 @@ export function useFocusState(
 export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
   inactive: boolean,
-  props: InputProps = {},
+  props: LabelledFieldProps = {},
 ): {
   field: React.RefObject<RNTextInput | null>;
   pressLabel: (() => void) | undefined;
@@ -314,6 +321,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 (Input as NoPressRuled<InputProps>).takesNoPressWith = inputTakesNoPress;
 (Input as NoPressRuled<InputProps>).readsWhenOffAs = fieldValueRead;
 (Input as HintRuled<InputProps>).describingTextWith = fieldDescribingText;
+(Input as KeepsTouch).keepsItsTouch = true;
 Input.displayName = 'Input';
 (Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 

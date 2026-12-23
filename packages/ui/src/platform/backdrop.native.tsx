@@ -4,6 +4,8 @@ import { Platform, StyleSheet, View, type GestureResponderEvent, type StyleProp,
 export interface BackdropProps {
   /** A press anywhere on it. Left out, the press goes nowhere, and still not to what is covered. */
   onPress?: () => void;
+  /** The same press, told where it landed: `locationX` and `locationY` are the backdrop's own. */
+  onPressAt?: (event: GestureResponderEvent) => void;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
@@ -20,11 +22,12 @@ const KEEPS_ITS_CLICK =
  * trap focuses the first element that accepts it, even at -1, so an overlay
  * opened on its hidden backdrop, and Tab came back to it.
  */
-export function Backdrop({ onPress, testID, style }: BackdropProps): React.JSX.Element {
+export function Backdrop({ onPress, onPressAt, testID, style }: BackdropProps): React.JSX.Element {
   const release = (event: GestureResponderEvent): void => {
     // A browser follows a touch with a click, which would press what the closed overlay covered.
     event.preventDefault();
     onPress?.();
+    onPressAt?.(event);
   };
   return (
     <View

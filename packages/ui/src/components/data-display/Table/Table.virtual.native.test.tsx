@@ -10,7 +10,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
-import { TABLE_VIRTUAL_ROW_HEIGHT } from './Table.metrics';
+import { TABLE_DENSITY_METRICS, TABLE_VIRTUAL_ROW_HEIGHT } from './Table.metrics';
+import { TEXT_NUMERIC_LINE_HEIGHT } from '../../typography/Text/Text.metrics';
 import { TABLE_OVERSCAN, virtualHeight } from './Table.virtual';
 import { cellLines } from './TableParts.native';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
@@ -21,12 +22,15 @@ type Row = Record<string, unknown>;
 const flatLists = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const scrollers = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const texts = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+/** The reader's font scale, as the system's text size setting gives it. */
+const reader = vi.hoisted(() => ({ fontScale: 1 }));
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   const { createElement, forwardRef } = await import('react');
   return {
     ...actual,
+    useWindowDimensions: () => ({ ...actual.useWindowDimensions(), fontScale: reader.fontScale }),
     FlatList: forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
       flatLists.push(props);
       return createElement(actual.FlatList as React.ElementType, { ...props, ref });
@@ -46,6 +50,7 @@ beforeEach(() => {
   flatLists.length = 0;
   scrollers.length = 0;
   texts.length = 0;
+  reader.fontScale = 1;
 });
 
 const factor = createUiTheme().density.factor;
@@ -53,6 +58,11 @@ const factor = createUiTheme().density.factor;
 const CLIPS = { overflowX: 'hidden', overflowY: 'hidden' };
 /** A name that wraps to several lines in a narrow column. */
 const LONG = 'Maria Aparecida dos Santos Oliveira';
+/** Sets the reader's font scale; `beforeEach` puts it back to 1. */
+function readAtFontScale(scale: number) {
+  reader.fontScale = scale;
+}
+
 /** The props the last drawn Text holding `text` got. */
 const drawnText = (text: string) => texts.filter((props) => props.children === text).pop();
 /** The props the last drawn Text holding `LONG` got. */
@@ -105,7 +115,7 @@ describe('native Table, virtual rows', () => {
     const onSelectionChange = vi.fn();
     draw({ sortable: true, onSortChange, selectable: true, onSelectionChange, selectedRows: [1] });
     expect(screen.getByTestId('table-header')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Sort by Nome' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Sort by Nome, not sorted' }));
     expect(onSortChange).toHaveBeenCalledWith('name', 'asc');
     expect(screen.getByTestId('table-row-1')).toHaveAttribute('aria-selected', 'true');
     fireEvent.click(screen.getByTestId('table-row-2-select'));
@@ -139,6 +149,25 @@ describe('native Table, virtual rows', () => {
     const lines = cellLines(createUiTheme(), 'normal', 120 * factor);
     expect(lines).toBeGreaterThan(1);
     expect(cellText()).toMatchObject({ numberOfLines: lines, ellipsizeMode: 'tail' });
+  });
+
+  it('counts the reader’s font scale in the lines that fit, and caps it so one line always fits the row (FUT-8555)', () => {
+    const theme = createUiTheme();
+    const { cellPadding, fontSize } = TABLE_DENSITY_METRICS.normal;
+    const height = 120 * factor;
+    const room = height - 2 * cellPadding[0] * factor - 1;
+    // Twice the text size fits half the lines.
+    expect(cellLines(theme, 'normal', height, 2)).toBe(Math.max(1, Math.floor(room / (fontSize * TEXT_NUMERIC_LINE_HEIGHT * 2))));
+    expect(cellLines(theme, 'normal', height, 2)).toBeLessThan(cellLines(theme, 'normal', height) ?? 0);
+    // At a scale where not one line fits the 52 row, the text grows only as far as one line fits.
+    readAtFontScale(3);
+    const long = rows(3).map((row) => ({ ...row, name: LONG, qty: 'R$ 1004,90' }));
+    draw({ data: long });
+    const cap = (TABLE_VIRTUAL_ROW_HEIGHT * factor - 2 * cellPadding[0] * factor - 1) / (fontSize * TEXT_NUMERIC_LINE_HEIGHT);
+    expect(cap).toBeLessThan(3);
+    expect(cellText()).toMatchObject({ numberOfLines: 1 });
+    expect(cellText()?.maxFontSizeMultiplier).toBeCloseTo(Math.max(1, cap));
+    expect(drawnText('R$ 1004,90')?.maxFontSizeMultiplier).toBeCloseTo(Math.max(1, cap));
   });
 
   it('keeps an amount or a number whole in a virtual row: no ellipsis, it wraps instead', () => {

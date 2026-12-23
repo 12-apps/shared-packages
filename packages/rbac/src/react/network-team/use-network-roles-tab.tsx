@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -16,6 +16,7 @@ import { canCreateRole, roleScope } from './roles-rules';
 import type { NetworkRolesPort } from './roles-types';
 import type { NetworkTeamRolesTab } from './screen';
 import { useNetworkLoad } from './use-network-load';
+import { useOpenedRole } from './use-opened-role';
 
 export interface NetworkRolesTabOptions {
   port: NetworkRolesPort;
@@ -30,12 +31,6 @@ export interface NetworkRolesTabOptions {
   notify: (message: string) => void;
 }
 
-/** The role the panel is on (null composes one), and a new key per opening. */
-interface Opened {
-  roleId: string | null;
-  key: number;
-}
-
 /**
  * The Papéis tab, ready for {@link NetworkTeamRolesTab}: the host passes what
  * this returns as the screen's `rolesTab`, and only for who holds
@@ -44,13 +39,8 @@ interface Opened {
 export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeamRolesTab {
   const { copy, port } = options;
   const { data, reload } = useNetworkLoad(port);
-  const [opened, setOpened] = useState<Opened | null>(null);
+  const { opened, open, close, closeKey } = useOpenedRole();
   const [changes, setChanges] = useState(0);
-  const openings = useRef(0);
-  const open = (roleId: string | null): void => {
-    openings.current += 1;
-    setOpened({ roleId, key: openings.current });
-  };
   const changed = (): void => {
     setChanges((count) => count + 1);
     void reload();
@@ -90,11 +80,9 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
             tree={data.tree}
             scope={scope}
             viewer={data.snapshot.viewer}
-            onClose={() => setOpened(null)}
+            onClose={close}
             onDone={() => {
-              // A write that lands after its panel was closed must not close the next one.
-              const { key } = opened;
-              setOpened((current) => (current?.key === key ? null : current));
+              closeKey(opened.key);
               changed();
             }}
             onLost={changed}

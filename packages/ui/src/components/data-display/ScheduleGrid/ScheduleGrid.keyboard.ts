@@ -1,9 +1,9 @@
-import type * as React from 'react';
-
-import type { ScheduleGridLabels } from './ScheduleGrid.labels';
+import { focusables, gridElement, type GridElement } from './schedule-grid-dom';
+import type { CellAbilities } from './schedule-grid-drag';
 import { isOpen, stepDay } from './schedule-grid-model';
-import type { CellAbilities } from './ScheduleGrid.parts';
+import type { ScheduleGridLabels } from './ScheduleGrid.labels';
 import type { ScheduleGridBlock, ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './ScheduleGrid.types';
+import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /**
  * THE GRID'S KEYBOARD (FUT-3825). Every empty cell's "+" and every block is a
@@ -16,7 +16,7 @@ import type { ScheduleGridBlock, ScheduleGridCell, ScheduleGridColumn, ScheduleG
  * the key is not the grid's.
  */
 export interface GridKeyContext {
-  root: HTMLElement;
+  root: unknown;
   rows: readonly ScheduleGridRow[];
   columns: readonly ScheduleGridColumn[];
   cell: (rowId: string, day: number) => ScheduleGridCell;
@@ -29,13 +29,8 @@ export interface GridKeyContext {
   follow: (blockId: string, day: number) => void;
 }
 
-/** Every focusable part of the grid (empty cells' buttons and blocks). */
-export function focusables(root: HTMLElement): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>('[data-sg-focus]'));
-}
-
 /** Focus the first focusable of the cell at (`rowId`, `day`); false when it has none. */
-function focusCell(root: HTMLElement, rowId: string, day: number): boolean {
+function focusCell(root: unknown, rowId: string, day: number): boolean {
   const target = focusables(root).find((el) => el.dataset.sgRow === rowId && Number(el.dataset.sgDay) === day);
   target?.focus();
   return Boolean(target);
@@ -55,7 +50,7 @@ function arrowOf(key: string): Arrow | null {
 }
 
 /** Move focus `arrow`-wards to the nearest cell that has something to focus; a closed or read-only one is passed over. */
-function moveFocus(ctx: GridKeyContext, from: HTMLElement, arrow: Arrow): boolean {
+function moveFocus(ctx: GridKeyContext, from: GridElement, arrow: Arrow): boolean {
   const rowIndex = ctx.rows.findIndex((row) => row.id === from.dataset.sgRow);
   const day = Number(from.dataset.sgDay);
   if (rowIndex < 0) return false;
@@ -69,14 +64,24 @@ function moveFocus(ctx: GridKeyContext, from: HTMLElement, arrow: Arrow): boolea
 }
 
 /** Which gesture a modified arrow asks of this block, if the grid allows it. */
-function gestureOf(event: React.KeyboardEvent, block: ScheduleGridBlock, can: CellAbilities): 'copy' | 'move' | null {
+function gestureOf(event: WebKeyEvent, block: ScheduleGridBlock, can: CellAbilities): 'copy' | 'move' | null {
   if (event.shiftKey && !event.altKey) return can.copy && block.copyable ? 'copy' : null;
   if (event.altKey && !event.shiftKey) return can.move && block.movable ? 'move' : null;
   return null;
 }
 
+/** A block, and the cell it is in. */
+export interface GridPlace {
+  block: ScheduleGridBlock;
+  row: ScheduleGridRow;
+  day: number;
+}
+
+/** What a one-day step needs of the grid. */
+export type GridStepContext = Omit<GridKeyContext, 'root' | 'rows' | 'can'>;
+
 /** The block a key landed on, with its row — or nothing. */
-function blockUnder(ctx: GridKeyContext, el: HTMLElement): { block: ScheduleGridBlock; row: ScheduleGridRow; day: number } | null {
+function blockUnder(ctx: GridKeyContext, el: GridElement): GridPlace | null {
   const rowId = el.dataset.sgRow ?? '';
   const day = Number(el.dataset.sgDay);
   const block = ctx.cell(rowId, day).blocks.find((entry) => entry.id === el.dataset.sgBlock);
@@ -85,23 +90,15 @@ function blockUnder(ctx: GridKeyContext, el: HTMLElement): { block: ScheduleGrid
 }
 
 /** The open day one step away, with its column — or nothing past either end or on a taken / closed day. */
-function openNeighbour(ctx: GridKeyContext, rowId: string, day: number, step: -1 | 1) {
+function openNeighbour(ctx: GridStepContext, rowId: string, day: number, step: -1 | 1) {
   const target = stepDay(day, step, ctx.columns.length);
   if (target === undefined) return null;
   const column = ctx.columns[target];
   return column && isOpen(ctx.cell(rowId, target)) ? { day: target, column } : null;
 }
 
-/**
- * Shift/Alt+←/→ on a block. Returns whether the key was the grid's: a block
- * that cannot be copied or moved that way refuses it aloud, and the key goes
- * no further (Alt+← would otherwise be the browser's Back).
- */
-function blockKey(ctx: GridKeyContext, el: HTMLElement, event: React.KeyboardEvent, step: -1 | 1): boolean {
-  const under = blockUnder(ctx, el);
-  if (!under) return false;
-  const gesture = gestureOf(event, under.block, ctx.can);
-  const { block, row, day } = under;
+/** Copy or move a block one day and say what came of it; with no `gesture` it can do neither, and that is said. */
+export function stepBlock(ctx: GridStepContext, { block, row, day }: GridPlace, gesture: 'copy' | 'move' | null, step: -1 | 1): void {
   const target = gesture ? openNeighbour(ctx, row.id, day, step) : null;
   if (!gesture) {
     ctx.say(ctx.labels.notMovable);
@@ -115,18 +112,29 @@ function blockKey(ctx: GridKeyContext, el: HTMLElement, event: React.KeyboardEve
     ctx.onMove?.(block.id, row.id, target.day);
     ctx.say(ctx.labels.moved(block.label, row.label, target.column.label));
   }
+}
+
+/**
+ * Shift/Alt+←/→ on a block. Returns whether the key was the grid's: a block
+ * that cannot be copied or moved that way refuses it aloud, and the key goes
+ * no further (Alt+← would otherwise be the browser's Back).
+ */
+function blockKey(ctx: GridKeyContext, el: GridElement, event: WebKeyEvent, step: -1 | 1): boolean {
+  const under = blockUnder(ctx, el);
+  if (!under) return false;
+  stepBlock(ctx, under, gestureOf(event, under.block, ctx.can), step);
   return true;
 }
 
 /** Shift OR Alt (not both) and no Ctrl or Meta: a key the grid answers for a block, as the ruler does. */
-const isBlockGesture = (event: React.KeyboardEvent): boolean =>
-  event.shiftKey !== event.altKey && !event.ctrlKey && !event.metaKey;
+const isBlockGesture = (event: WebKeyEvent): boolean =>
+  Boolean(event.shiftKey) !== Boolean(event.altKey) && !event.ctrlKey && !event.metaKey;
 
-const hasModifier = (event: React.KeyboardEvent): boolean => event.shiftKey || event.altKey || event.ctrlKey || event.metaKey;
+const hasModifier = (event: WebKeyEvent): boolean => Boolean(event.shiftKey || event.altKey || event.ctrlKey || event.metaKey);
 
 /** The grid's `onKeyDown`. */
-export function handleGridKey(event: React.KeyboardEvent, ctx: GridKeyContext): void {
-  const el = (event.target as HTMLElement).closest<HTMLElement>('[data-sg-focus]');
+export function handleGridKey(event: WebKeyEvent, ctx: GridKeyContext): void {
+  const el = gridElement(event.target)?.closest('[data-sg-focus]');
   const arrow = arrowOf(event.key);
   if (!el || !arrow) return;
   const onBlock = el.dataset.sgBlock !== undefined;

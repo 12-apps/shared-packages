@@ -14,6 +14,7 @@ export * from './Input';
 export * from './InputOTP';
 export * from './Label';
 export * from './Menubar';
+export * from './NativeSelect';
 export * from './NumberField';
 export * from './PasswordStrength';
 export * from './PhoneInput';

@@ -32,7 +32,7 @@ const isText = (child: React.ReactNode): child is string | number =>
  * React escapes a caller's `:` in a key and follows its own with no dot, so the
  * `:.` of the join is in no other key.
  */
-function flatten(children: React.ReactNode, path = ''): React.ReactNode[] {
+export function flatten(children: React.ReactNode, path = ''): React.ReactNode[] {
   return React.Children.toArray(children).flatMap((child) => {
     if (!React.isValidElement<{ children?: React.ReactNode }>(child)) return [child];
     const key = path === '' ? String(child.key) : `${path}:${child.key}`;
@@ -52,6 +52,8 @@ export function renderTextChildren(
   style: TextStyle,
   /** Passed to each run, for a surface that clips rather than wraps (a button label). */
   numberOfLines?: number,
+  /** Passed to each run, for a fixed-height surface whose text may grow only so far (a virtual row's cell). */
+  maxFontSizeMultiplier?: number,
 ): React.ReactNode {
   const out: React.ReactNode[] = [];
   let run: Array<string | number> = [];
@@ -59,7 +61,7 @@ export function renderTextChildren(
   const flush = (): void => {
     if (run.length === 0) return;
     out.push(
-      <RNText key={`text-${out.length}`} style={style} numberOfLines={numberOfLines}>
+      <RNText key={`text-${out.length}`} style={style} numberOfLines={numberOfLines} maxFontSizeMultiplier={maxFontSizeMultiplier}>
         {run}
       </RNText>,
     );

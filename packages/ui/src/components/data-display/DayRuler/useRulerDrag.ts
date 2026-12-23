@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useDragWindow, useTrailingClick } from '../ScheduleGrid/drag-session';
 import {
@@ -21,16 +21,17 @@ export type { RulerDrag } from './day-ruler-drag';
 export interface HeldRulerDrag {
   begin: (grab: RulerGrab, x: number, box: TrackBox) => void;
   over: (x: number) => void;
-  drop: () => void;
+  /** False when a block's middle was held and never left its hours: a press, not a drag. */
+  drop: () => boolean;
   abort: () => void;
 }
 
 export interface RulerDragApi {
   drag: RulerDrag | null;
   /** Pointer down on a row's empty track. */
-  startCreate: (event: React.PointerEvent<HTMLElement>, rowId: string) => void;
+  startCreate: (event: React.PointerEvent<Element>, rowId: string) => void;
   /** Pointer down on a block's middle (`move`) or on one of its end handles. */
-  startBlock: (event: React.PointerEvent<HTMLElement>, rowId: string, block: DayRulerBlock, mode: 'move' | 'start' | 'end') => void;
+  startBlock: (event: React.PointerEvent<Element>, rowId: string, block: DayRulerBlock, mode: 'move' | 'start' | 'end') => void;
   /** True once, for the click a finished drag leaves behind. */
   takeClick: () => boolean;
   held: HeldRulerDrag;
@@ -46,6 +47,18 @@ interface TrackNode {
   closest?: (selector: string) => { getBoundingClientRect: () => TrackBox } | null;
 }
 
+/** What reports a drag of this mode. */
+const reporterOf = ({ mode }: RulerDrag, handlers: RulerHandlers): unknown =>
+  mode === 'create' ? handlers.onCreate : mode === 'move' ? handlers.onMove : handlers.onResize;
+
+function useAbandonWhen(refused: boolean, abandon: () => void): void {
+  const latest = useRef(abandon);
+  latest.current = abandon;
+  useEffect(() => {
+    if (refused) latest.current();
+  }, [refused]);
+}
+
 /** The box of the track an element is on — a block's or a handle's included. */
 function trackBoxOf(target: unknown): TrackBox | null {
   const node = target as TrackNode | null;
@@ -59,13 +72,16 @@ function trackBoxOf(target: unknown): TrackBox | null {
  * ruler. Window listeners while a drag runs (a release anywhere commits); the
  * hour comes from the pointer's x over the track's box as it was when the drag
  * started. Escape, the window losing focus, or a move with no button down
- * abandons the drag and puts the block back.
+ * abandons the drag and puts the block back. So does a handler that is gone
+ * while the drag runs (read-only, loading), and a block or a row a live host
+ * took away (`stands` says no): it stays abandoned if it returns.
  */
-export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDragApi {
+export function useRulerDrag(scale: DragScale, handlers: RulerHandlers, stands: (drag: RulerDrag) => boolean): RulerDragApi {
   const [drag, setDrag] = useState<RulerDrag | null>(null);
   const live = useRef<LiveDrag | null>(null);
   // The window is listened to for a mouse or a pen only: a device has no window.
   const [byPointer, setByPointer] = useState(false);
+  const accepts = (value: RulerDrag): boolean => Boolean(reporterOf(value, handlers)) && stands(value);
   const latest = useRef({ scale, handlers });
   latest.current = { scale, handlers };
   const click = useTrailingClick();
@@ -88,7 +104,8 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
   };
 
   useDragWindow(byPointer && drag !== null, {
-    move: (event) => over(event.clientX),
+    // `clientX` by hand: the native type program has no DOM.
+    move: (event) => over((event as unknown as { clientX: number }).clientX),
     up: () => {
       if (drop()) click.arm(true);
     },
@@ -100,7 +117,12 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     },
   });
 
-  const begin = (event: React.PointerEvent<HTMLElement>, grab: RulerGrab): void => {
+  useAbandonWhen(drag !== null && !accepts(drag), () => {
+    set(null);
+    if (byPointer) click.arm(false);
+  });
+
+  const begin = (event: React.PointerEvent<Element>, grab: RulerGrab): void => {
     const box = trackBoxOf(event.currentTarget);
     if (!box) return;
     click.reset();
@@ -108,7 +130,7 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     set(beginDrag(grab, event.clientX, box, latest.current.scale));
   };
 
-  const startCreate = (event: React.PointerEvent<HTMLElement>, rowId: string): void => {
+  const startCreate = (event: React.PointerEvent<Element>, rowId: string): void => {
     if (!startsDrag(event) || event.target !== event.currentTarget) return;
     event.preventDefault();
     begin(event, { mode: 'create', rowId });
@@ -125,7 +147,7 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
       set(beginDrag(grab, x, box, latest.current.scale));
     },
     over,
-    drop: () => void drop(),
+    drop,
     abort: () => set(null),
   };
 

@@ -340,13 +340,13 @@ describe('stone webhooks settle the order', () => {
     ]);
   });
 
-  it('reports a PARTIAL reversal for the portion that went back', async () => {
+  it('a PART that went back is not a reversal: the rest of the payment stands (FUT-8477)', async () => {
     const world = stoneWorld();
 
     // `charge.partial_canceled` is the event Pagar.me actually sends; the name
     // this adapter shipped with (`charge.partial_refunded`) is not in its event
     // list at all, so the partial half had never once fired.
-    await world.gateway.handleWebhook(
+    const events = await world.gateway.handleWebhook(
       TENANT,
       chargeDelivery('charge.partial_canceled', {
         status: 'partial_canceled',
@@ -356,9 +356,8 @@ describe('stone webhooks settle the order', () => {
       }),
     );
 
-    expect(world.reversed).toEqual([
-      { reference: 'order-1', providerChargeId: 'ch_bBy6neoSPdsdaewffvxvVd', refundedCents: 900 },
-    ]);
+    expect(events[0]?.refund).toMatchObject({ status: 'REFUNDED', coverage: 'PART', amount: { amountCents: 900 } });
+    expect(world.reversed).toEqual([]);
   });
 
   it('stands down rather than guessing a partial refund that names no amount', async () => {

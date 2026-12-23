@@ -7,6 +7,7 @@ import { suggestionLabelStyle } from './Autocomplete.look.native';
 import { AutocompleteField, ChipList, DefaultSuggestion } from './Autocomplete.parts.native';
 import type { AutocompleteOption, AutocompleteProps } from './Autocomplete.types.native';
 import { useAutocompleteRules, type AutocompleteRules } from './useAutocompleteRules';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -130,5 +131,6 @@ export function Autocomplete<T = AutocompleteOption>(props: AutocompleteProps<T>
   );
 }
 
+(Autocomplete as KeepsTouch).keepsItsTouch = true;
 Autocomplete.displayName = 'Autocomplete';
 (Autocomplete as InlineLevel).inlineLevel = false;

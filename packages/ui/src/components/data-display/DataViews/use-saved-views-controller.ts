@@ -124,7 +124,9 @@ export function useSavedViewsController(
     } else {
       // A rejected pin/share/default/delete must be visible (FUT-100) — the
       // menus close on click, so an inline Alert is the only surviving signal.
-      setMutationError(error ?? copy.nav.saveFailed);
+      // `||`, not `??`: a host that refuses with an empty reason would
+      // otherwise get an empty Alert, which says nothing.
+      setMutationError(error || copy.nav.saveFailed);
     }
   };
 

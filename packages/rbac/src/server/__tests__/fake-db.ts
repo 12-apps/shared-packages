@@ -113,6 +113,7 @@ const WRITES = new Set([
   'membership.update',
   'membership.updateMany',
   'membership.deleteMany',
+  'membership.createMany',
   'membershipRole.createMany',
   'membershipRole.deleteMany',
   'roleAssignment.deleteMany',
@@ -175,7 +176,7 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
 }
 
 function matchMembership(row: MembershipRecord, where: MembershipWhere): boolean {
-  if (where.clientId !== undefined && row.clientId !== where.clientId) return false;
+  if (!matchString(row.clientId, where.clientId)) return false;
   if (where.userId !== undefined && !matchString(row.userId, where.userId)) return false;
   if (where.active !== undefined && row.active !== where.active) return false;
   if (where.role !== undefined) {
@@ -213,7 +214,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
     locked: row.locked,
   });
 
-  const membershipRoleMatches = (row: MembershipRoleRecord, where: MembershipRoleWhere) => {
+  const membershipRoleMatches = (row: MembershipRoleRecord, where: MembershipRoleWhere): boolean => {
     if (where.membershipId !== undefined && row.membershipId !== where.membershipId) {
       return false;
     }
@@ -222,25 +223,16 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
     const role = state.roles.find((r) => r.id === row.roleId);
     if (where.membership) {
       if (!membership) return false;
-      if (
-        where.membership.userId !== undefined &&
-        membership.userId !== where.membership.userId
-      ) {
-        return false;
-      }
-      if (
-        where.membership.clientId !== undefined &&
-        membership.clientId !== where.membership.clientId
-      ) {
-        return false;
-      }
+      if (!matchString(membership.userId, where.membership.userId)) return false;
+      if (!matchString(membership.clientId, where.membership.clientId)) return false;
     }
     if (where.role) {
       if (!role) return false;
-      if (role.clientId !== where.role.clientId || role.name !== where.role.name) {
+      if (!matchString(role.clientId, where.role.clientId) || role.name !== where.role.name) {
         return false;
       }
     }
+    if (where.OR && !where.OR.some((branch) => membershipRoleMatches(row, branch))) return false;
     return true;
   };
 
@@ -410,6 +402,22 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           (link) => !doomed.some((row) => row.id === link.membershipId),
         );
         return { count: doomed.length };
+      },
+      async createMany({ data, skipDuplicates }) {
+        const created: string[] = [];
+        for (const item of data) {
+          const duplicate = state.memberships.some(
+            (row) => row.userId === item.userId && row.clientId === item.clientId,
+          );
+          if (duplicate) {
+            if (skipDuplicates) continue;
+            throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+          }
+          const rowId = id();
+          state.memberships.push({ id: rowId, ...item, createdAt: nextTimestamp() });
+          created.push(rowId);
+        }
+        return { count: created.length };
       },
     },
     membershipRole: {
