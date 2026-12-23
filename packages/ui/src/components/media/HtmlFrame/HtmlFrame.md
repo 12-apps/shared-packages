@@ -13,7 +13,8 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
 |---|---|---|
 | `html` | `string` | the whole document, `<!doctype html>` to `</html>` |
 | `title` | `string` | required: the frame's accessible name |
-| `width` | `number` `'50%'` `'px(390)'` | default `'100%'`; a number is design px, as `Box`'s `width`; never wider than the parent |
+| `width` | `number` `'50%'` `'px(390)'` | default `'100%'`; a number is design px, as `Box`'s `width` |
+| `maxWidth` | `number` `'100%'` `'px(390)'` | none by default; `'100%'` keeps a fixed `width` inside a narrower parent |
 | `height` | `number` `'50%'` `'px(760)'` | required; a longer document scrolls inside. A percentage needs a parent with a height of its own |
 | `testID` / `dataTestId` / `data-testid` | `string` | default `html-frame` |
 
@@ -44,8 +45,11 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
   tried at the width of a phone must not: at a 20 px root, `width={390}` is
   488 px wide and may pass the document's own breakpoint. Write
   `width="px(390)"`. Native draws the same number in dp.
-- **It shrinks to the room there is.** On a parent narrower than `width`, the
-  frame is as wide as the parent and the document lays itself out in that.
+- **A fixed `width` is kept, even past the parent's edge.** Where the parent can
+  be narrower, as on a phone, add `maxWidth="100%"`: the frame is then as wide as
+  the parent and the document lays itself out in that. Use it only where the
+  parent has a width of its own. On the web, a percentage lets a `Box` that takes
+  its width from the frame shrink to almost nothing beside a long text.
 - **Keyboard scroll, on the web.** A long document with no link in it does not
   scroll by keyboard until it is clicked: Tab does not stop in it.
 
