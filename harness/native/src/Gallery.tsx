@@ -11,6 +11,7 @@ import { CardTerminalSection } from './CardTerminalSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { DataGridSection } from './DataGridSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
@@ -241,6 +242,7 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <DataGridSection />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
