@@ -136,7 +136,8 @@ const boxHeight = (props: TableProps): number | string | undefined =>
  * and a numeric `containerHeight` only a window of rows is mounted.
  */
 export const Table: React.FC<TableProps> = props => {
-  const { density = 'normal', selectable = false, columns = [], testID = 'table', variant = 'default' } = props;
+  const { density = 'normal', selectable = false, columns = [], variant = 'default' } = props;
+  const testID = props.testID ?? props['data-testid'] ?? 'table';
   const theme = useUiTheme();
   const factor = theme.density.factor;
   const labels = resolveLabels(EN_US_UI_LABELS.table, props.labels);

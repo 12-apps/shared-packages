@@ -24,4 +24,6 @@ export interface TableProps extends TableBaseProps {
   style?: StyleProp<ViewStyle>;
   /** The outer view's test id; the parts hang theirs off it (`<id>-header`, `<id>-row-0`). */
   testID?: string;
+  /** The web's test id, taken as `testID` when that is not given, so a story shared with the web finds the table. */
+  'data-testid'?: string;
 }
