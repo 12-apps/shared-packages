@@ -23,19 +23,13 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json"
   },
   "peerDependencies": {
-    "@12-apps/ui": ">=6.186.0",
-    "@emotion/react": ">=11.0.0",
-    "@emotion/styled": ">=11.0.0",
-    "@mui/material": ">=6.0.0",
+    "@12-apps/ui": ">=6.186.1",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
     "react-native": ">=0.79.0"
   },
   "peerDependenciesMeta": {
     "@12-apps/ui": { "optional": true },
-    "@emotion/react": { "optional": true },
-    "@emotion/styled": { "optional": true },
-    "@mui/material": { "optional": true },
     "react": { "optional": true },
     "react-dom": { "optional": true },
     "react-native": { "optional": true }
@@ -45,9 +39,6 @@
     "@12-apps/typescript-config": "workspace:*",
     "@12-apps/ui": "workspace:*",
     "@electric-sql/pglite": "0.2.17",
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
-    "@mui/material": "^6.5.0",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^22.15.3",
     "@types/react": "19.2.2",

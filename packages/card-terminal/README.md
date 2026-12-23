@@ -5,9 +5,9 @@ ledger, the LAN link between a station and its terminal, the station's link
 server, and the charge screens.
 
 Only `./react` needs another `@12-apps` package (`@12-apps/ui`, which draws its
-screens), and no payments package depends on it. A point of sale depends on payments and on this package; payments knows
-nothing of either, so a storefront that loads payments pulls none of the
-terminal flow (FUT-4996).
+screens), and no payments package depends on it. A point of sale depends on
+payments and on this package; payments knows nothing of either, so a storefront
+that loads payments pulls none of the terminal flow (FUT-4996).
 
 | subpath | what | runs in |
 |---|---|---|
@@ -20,11 +20,13 @@ Every peer is optional, because only `./react` needs any:
 
 | host of `./react` | installs |
 |---|---|
-| web | `react`, `react-dom`, `@mui/material`, `@emotion/react`, `@emotion/styled` and `@12-apps/ui` 6.186.0 or later |
-| React Native | `react`, `react-native` and `@12-apps/ui` 6.186.0 or later, with the native peers `@12-apps/ui` names |
+| web | `react`, `react-dom` and `@12-apps/ui` 6.186.1 or later, which brings its own renderer |
+| React Native | `react`, `react-native` and `@12-apps/ui` 6.186.1 or later, with the native peers `@12-apps/ui` names |
 
 The screens are one set of files for both. They take their colours, type and
-shape from the host's theme, through `@12-apps/ui`.
+shape from the host's theme, through `@12-apps/ui`. In a browser Enter confirms a
+form; on a device only its button does, and the keyboard's own submit key runs
+nothing.
 
 ## Caller-driven: the package decides, the caller writes
 
