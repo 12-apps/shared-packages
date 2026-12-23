@@ -76,7 +76,7 @@ function fieldOf(testId: string): HTMLInputElement {
   return (node.tagName === "INPUT" || node.tagName === "TEXTAREA" ? node : node.querySelector("input, textarea")) as HTMLInputElement;
 }
 
-function type(testId: string, value: string): void {
+function enterText(testId: string, value: string): void {
   fireEvent.change(fieldOf(testId), { target: { value } });
 }
 
@@ -118,11 +118,11 @@ describe("SaveViewModal (native)", () => {
     expect(submit).toHaveTextContent(copy.saveView.submitCreating);
     expect(submit).toHaveAttribute("aria-disabled", "true");
 
-    type("views-save-name", "   ");
+    enterText("views-save-name", "   ");
     expect(screen.getByTestId("views-save-submit")).toHaveAttribute("aria-disabled", "true");
 
-    type("views-save-name", "  Recusados ");
-    type("views-save-description", " só os recusados ");
+    enterText("views-save-name", "  Recusados ");
+    enterText("views-save-description", " só os recusados ");
     fireEvent.click(screen.getByTestId("views-save-shared"));
     pressWithMouse(screen.getByTestId("views-save-default-row"));
     await act(async () => {
@@ -170,15 +170,15 @@ describe("SaveViewModal (native)", () => {
   });
 
   it("holds the save button while saving, and shows a refused save's own reason", async () => {
-    let refuse: (cause: unknown) => void = () => {};
-    const onSave = vi.fn(() => new Promise<void>((_resolve, reject) => (refuse = reject)));
+    const save = { refuse: (_cause: unknown): void => {} };
+    const onSave = vi.fn(() => new Promise<void>((_resolve, reject) => (save.refuse = reject)));
     renderSave({ onSave });
-    type("views-save-name", "Pagos");
+    enterText("views-save-name", "Pagos");
     act(() => {
       fireEvent.click(screen.getByTestId("views-save-submit"));
     });
     expect(screen.getByTestId("views-save-submit")).toHaveAttribute("aria-disabled", "true");
-    await act(async () => refuse(new Error("Já existe uma visão com esse nome.")));
+    await act(async () => save.refuse(new Error("Já existe uma visão com esse nome.")));
     expect(screen.getByTestId("views-save-error")).toHaveTextContent("Já existe uma visão com esse nome.");
     expect(screen.getByTestId("views-save-submit")).not.toHaveAttribute("aria-disabled", "true");
   });
@@ -186,7 +186,7 @@ describe("SaveViewModal (native)", () => {
   it("falls back to its own sentence when the refusal is not an Error", async () => {
     const onSave = vi.fn(() => Promise.reject("nope"));
     renderSave({ onSave });
-    type("views-save-name", "Pagos");
+    enterText("views-save-name", "Pagos");
     await act(async () => {
       fireEvent.click(screen.getByTestId("views-save-submit"));
     });
