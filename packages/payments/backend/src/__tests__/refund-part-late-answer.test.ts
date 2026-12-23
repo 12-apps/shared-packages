@@ -539,4 +539,45 @@ describe('a first attempt that finds the refund of another claim answered "no", 
     await insist(w, THIRD);
     expect(w.provider.landed).toEqual([700]);
   });
+
+  /** "part:b" asked by a first attempt that stops before it reads anything; undone meanwhile, and pressed for "claim-2" `later` ms on, by a clock `ahead`: the provider says "no". */
+  async function overtaken(w: World, later: number, ahead = 0) {
+    w.before('find', 1, async () => {
+      await w.retrier.end(B);
+      w.clock.at += later;
+      w.provider.script = ['REFUSED'];
+      await w.processOf(ahead).press(AGAIN);
+    });
+    return w.retrier.firstAttempt(B);
+  }
+
+  // The same instant is held too: a "no" older than the attempt took a provider's round trip before it began, so
+  // only a newer one can share its millisecond; and to hold costs a press, where to send can refund twice.
+  it.each(cross({ when: 'a minute after', later: MIN }, { when: '1 ms after', later: 1 }, { when: 'in the instant', later: 0 }))('refused $when the attempt began: held for the newer claim, paid once ($kept)', async ({ kept, later }) => {
+    const w = world({ kept });
+    expect(await overtaken(w, later)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    expect(w.provider.sent).toEqual([700]);
+    expect(w.provider.landed).toEqual([]);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', exhausted: true, claimedAt: null, refusal: 'REFUSED', refundedBeforeAt: new Date(T0 + later).toISOString(), settledAt: null });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(cross({ ahead: 5 * MIN }, { ahead: -MIN / 2 }))('refused a minute after it began, by a clock $ahead ms ahead: held, paid once ($kept)', async ({ kept, ahead }) => {
+    const w = world({ kept });
+    expect(await overtaken(w, MIN, ahead)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    await insist(w, AGAIN);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  // One minute after the "no". A clock further ahead than that dates it after the attempt: held, and a press pays.
+  it.each(cross({ ahead: -5 * MIN, kind: 'REFUNDED' }, { ahead: MIN / 2, kind: 'REFUNDED' }, { ahead: 5 * MIN, kind: 'UNKNOWN' }))('refused a minute before it began, by a clock $ahead ms ahead: $kind, paid once ($kept)', async ({ kept, ahead, kind }) => {
+    const w = world({ kept });
+    w.provider.script = ['REFUSED'];
+    await w.processOf(ahead).press(AGAIN);
+    w.clock.at += MIN;
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind });
+    await insist(w, THIRD);
+    expect(w.provider.landed).toEqual([700]);
+  });
 });

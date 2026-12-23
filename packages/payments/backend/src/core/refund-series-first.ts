@@ -3,7 +3,7 @@ import { afterRefusal, firstClaim, isNothingToRefund, refundRefusalOf, type Refu
 import type { FirstAttemptResult, RefundRetrierGateway } from './refund-series';
 import { consult, deadline, endpointFailure, refundInput, report, settle, type SeriesContext } from './refund-series-attempt';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
-import { lastAnswer } from './refund-series-part';
+import { baselineMs, lastAnswer } from './refund-series-part';
 import { findLive, lookAt, open, startOf, startSeries, waitForSiblings } from './refund-series-steps';
 import type { RefundInput } from './refund-input';
 import type { RefundSnapshot } from './types';
@@ -116,25 +116,34 @@ function recording(ctx: SeriesContext, out: FirstOutcome, input: FirstInput): Se
 /** Out of attempts on the provider's own "no" or "not yet", with no attempt in flight: nothing of it left, and only a person asks it again. */
 const gaveUpOnNo = (row: RefundSeriesRow): boolean => row.exhausted && row.claimedAt === null && (row.refusal === 'REFUSED' || row.refusal === 'NOT_YET');
 
-/** Another claim's series that may still move money, by itself or by an ask nobody answered. */
-const openElsewhere = ({ stored, current }: Pick<Awaited<ReturnType<typeof lookAt>>, 'stored' | 'current'>): boolean =>
-  stored?.settledAt === null && !current && !gaveUpOnNo(stored);
+/**
+ * Asked since `began`: a newer claim's ask, never the one this attempt's cancel follows, whose "no" took a
+ * provider's round trip before `began`. The same instant is a newer one too: to hold costs a press, to send over
+ * it can refund twice. A row with no baseline (no refunded total to read) does not say when it was asked.
+ */
+const askedSince = (row: RefundSeriesRow, began: Date): boolean => baselineMs(row) >= began.getTime();
+
+/** Another claim's series that may still move money, by itself or by an ask nobody answered, or that a newer claim opened. */
+const openElsewhere = ({ stored, current }: Pick<Awaited<ReturnType<typeof lookAt>>, 'stored' | 'current'>, began: Date): boolean =>
+  stored?.settledAt === null && !current && (!gaveUpOnNo(stored) || askedSince(stored, began));
 
 /** What the stored row answers by itself, with nothing sent and nothing written. */
-function alreadyKnown(key: RefundSeriesKey, seen: Awaited<ReturnType<typeof lookAt>>): FirstAttemptResult | null {
+function alreadyKnown(key: RefundSeriesKey, seen: Awaited<ReturnType<typeof lookAt>>, began: Date): FirstAttemptResult | null {
   if (seen.settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
   if (seen.running) return { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: seen.current };
   // Never sent over from here; a press still can (FUT-5306). It is a newer claim's series, or one its undo did not
   // end. An undo ends nothing once its host has freed the claim, as a host does on a "no": a series that gave up on
-  // one stays open, and is no reason to hold the refund of the cancel that follows.
-  if (openElsewhere(seen)) return { kind: 'UNKNOWN', error: new Error('another refund of this part has an open series'), row: null };
+  // one stays open, and is no reason to hold the refund of the cancel that follows, unless it was asked since.
+  if (openElsewhere(seen, began)) return { kind: 'UNKNOWN', error: new Error('another refund of this part has an open series'), row: null };
   return null;
 }
 
 /** A part's attempt 1: the series' own attempt, claimed behind a stored row and held back by its siblings. */
 async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstInput): Promise<FirstAttemptResult> {
+  // Before any read: this attempt may be overtaken while the store answers it.
+  const began = ctx.clock();
   const seen = await lookAt(ctx, key);
-  const known = alreadyKnown(key, seen);
+  const known = alreadyKnown(key, seen, began);
   if (known) return known;
   const start = await startOf(ctx, key, seen);
   const refusal = lastAnswer(seen.stored, null);
