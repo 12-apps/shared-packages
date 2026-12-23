@@ -1,7 +1,8 @@
 import * as React from 'react';
 import { Animated, Easing, Platform, type ViewStyle } from 'react-native';
 
-import { EASE_IN_OUT, type Keyframes, type Track, type TrackKey } from './AnimatedIcon.metrics';
+import { type Keyframes, type Track, type TrackKey } from './AnimatedIcon.metrics';
+import { CSS_EASINGS } from '../../../platform/css-easing.native';
 
 export interface Run {
   durationMs: number;
@@ -10,6 +11,8 @@ export interface Run {
   easing?: (value: number) => number;
   /** False for a run that moves a layout property (a corner radius). */
   nativeDriver?: boolean;
+  /** A value whose change starts the run over from frame 0, as the web restarts a renamed animation: the variant. */
+  restartOn?: unknown;
 }
 
 /**
@@ -19,7 +22,7 @@ export interface Run {
  * style then, and so does the caller.
  */
 export function useKeyframeRun(enabled: boolean, run: Run): { progress: Animated.Value; running: boolean } {
-  const { durationMs, delayMs = 0, loop, easing = Easing.linear } = run;
+  const { durationMs, delayMs = 0, loop, easing = Easing.linear, restartOn } = run;
   const nativeDriver = (run.nativeDriver ?? true) && Platform.OS !== 'web';
   // A value driven natively cannot be handed to the JavaScript driver: one value for each driver.
   const [values] = React.useState(() => ({ native: new Animated.Value(0), js: new Animated.Value(0) }));
@@ -36,18 +39,17 @@ export function useKeyframeRun(enabled: boolean, run: Run): { progress: Animated
       if (finished && !loop) setEnded(true);
     });
     return () => animation.stop();
-  }, [enabled, durationMs, delayMs, loop, easing, nativeDriver, progress]);
+  }, [enabled, durationMs, delayMs, loop, easing, nativeDriver, progress, restartOn]);
 
   return { progress, running: enabled && !ended };
 }
 
 const TRANSFORM_ORDER = ['perspective', 'translateX', 'translateY', 'rotate', 'rotateY', 'scale', 'scaleX', 'scaleY'] as const;
 const DEGREES = new Set<TrackKey>(['rotate', 'rotateY']);
-const IN_OUT = Easing.bezier(...EASE_IN_OUT);
 
 /** One track on the progress, eased within each keyframe as CSS eases. */
 function follow(progress: Animated.Value, track: Track, linear: boolean, unit = '') {
-  const easing = linear ? Easing.linear : IN_OUT;
+  const easing = linear ? Easing.linear : CSS_EASINGS['ease-in-out'];
   const outputRange = unit ? track.values.map((value) => `${value}${unit}`) : [...track.values];
   return progress.interpolate({ inputRange: [...track.at], outputRange, easing } as Animated.InterpolationConfigType);
 }

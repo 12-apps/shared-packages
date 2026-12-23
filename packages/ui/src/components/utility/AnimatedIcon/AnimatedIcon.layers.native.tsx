@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
 
-import { EASE_IN_OUT, EASE_OUT, GLOW, RIPPLE } from './AnimatedIcon.metrics';
+import { GLOW, RIPPLE } from './AnimatedIcon.metrics';
 import { useKeyframeRun } from './AnimatedIcon.motion.native';
+import { CSS_EASINGS } from '../../../platform/css-easing.native';
 import { alpha } from '../../../tokens/color';
 
 /** An SVG reference takes no colon, and `useId` writes them. */
@@ -60,7 +61,7 @@ export function Surface({ colors, offsets, angle, span, outset = 0, opacity = 1,
 export function Glow({ color, ring, durationMs, moving }: { color: string; ring: number; durationMs: number; moving: boolean }) {
   const id = useSvgId('glow');
   const { progress } = useKeyframeRun(moving, { durationMs: durationMs * GLOW.durationScale, loop: true });
-  const wide = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 0], easing: Easing.bezier(...EASE_IN_OUT) });
+  const wide = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 0], easing: CSS_EASINGS['ease-in-out'] });
   const box = { margin: -GLOW.outset, borderRadius: ring / 2 + GLOW.outset };
   return (
     <>
@@ -88,7 +89,7 @@ export function Ripple({ color, ring, durationMs, moving }: { color: string; rin
   const { progress } = useKeyframeRun(moving, {
     durationMs: durationMs * RIPPLE.durationScale,
     loop: true,
-    easing: Easing.bezier(...EASE_OUT),
+    easing: CSS_EASINGS['ease-out'],
   });
   const look = moving
     ? { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [RIPPLE.from, RIPPLE.to] }) }] }

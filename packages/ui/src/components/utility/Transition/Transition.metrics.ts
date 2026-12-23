@@ -10,14 +10,6 @@ export const TRANSITION_EASINGS = {
   easeInOut: 'cubic-bezier(0.4, 0, 0.2, 1)',
 } as const;
 
-/** The CSS keywords as the four numbers of their curve. */
-export const CSS_EASING_KEYWORDS: Readonly<Record<string, readonly [number, number, number, number]>> = {
-  ease: [0.25, 0.1, 0.25, 1],
-  'ease-in': [0.42, 0, 1, 1],
-  'ease-out': [0, 0, 0.58, 1],
-  'ease-in-out': [0.42, 0, 0.58, 1],
-};
-
 /** MUI `Grow`'s resting scale while out: `scale(0.75, 0.5625)`. */
 export const GROW_SCALE_X = 0.75;
 export const GROW_SCALE_Y = 0.5625;

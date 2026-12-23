@@ -1,6 +1,7 @@
 import { Easing, type EasingFunction } from 'react-native';
 
-import { CSS_EASING_KEYWORDS, TRANSITION_EASINGS } from './Transition.metrics';
+import { TRANSITION_EASINGS } from './Transition.metrics';
+import { CSS_EASINGS, isCssCurve } from '../../../platform/css-easing.native';
 
 const BEZIER = /^cubic-bezier\(\s*([^,]+),\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/;
 
@@ -12,8 +13,7 @@ const curve = (points: readonly number[]): EasingFunction | null =>
 function parsed(value: string): EasingFunction | null {
   const css = value.trim();
   if (css === 'linear') return Easing.linear;
-  const keyword = CSS_EASING_KEYWORDS[css];
-  if (keyword) return curve(keyword);
+  if (isCssCurve(css)) return CSS_EASINGS[css];
   const bezier = BEZIER.exec(css);
   return bezier ? curve(bezier.slice(1).map(Number)) : null;
 }

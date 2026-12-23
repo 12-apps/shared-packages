@@ -101,10 +101,6 @@ export const SURFACE_MOTIONS: Record<SurfaceMotion, { keyframes: Exclude<Animati
 
 export const MS_PER_SECOND = 1000;
 
-/** CSS `ease-in-out` and `ease-out`. */
-export const EASE_IN_OUT = [0.42, 0, 0.58, 1] as const;
-export const EASE_OUT = [0, 0, 0.58, 1] as const;
-
 const shadow = (offsetX: number, offsetY: number, blurRadius: number, opacity: number): UiShadow => ({
   offsetX,
   offsetY,
