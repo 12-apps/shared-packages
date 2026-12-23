@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { claimFocus } from '../../../platform/focused-field.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -52,31 +53,33 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
   return (
     // The Modal is the dialog: named by the sheet's title, as the web sheet is.
     <Modal visible={open} transparent onRequestClose={onClose} aria-label={title}>
-      <View
-        style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]}
-        onLayout={keyboard.onLayout}
-        onFocus={claimFocus}
-      >
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={dataTestId ? `${dataTestId}-backdrop` : undefined}
-          onPress={onClose}
-          style={[StyleSheet.absoluteFill, dialogBackdrop(false)]}
-        />
-        <View testID={dataTestId} style={look.paper}>
-          <View aria-hidden testID={dataTestId ? `${dataTestId}-grip` : undefined} style={dialogSheetGrip(theme)} />
-          <DialogTitledContext.Provider value>
-            <DialogHeader title={title} closeLabel={closeLabel} onClose={onClose} dataTestId={dataTestId} />
-            <DialogContent>{children}</DialogContent>
-          </DialogTitledContext.Provider>
-          {hasFooter(footer) ? (
-            <View testID={dataTestId ? `${dataTestId}-footer` : undefined} style={footerStyle(theme)}>
-              {renderTextChildren(footer, muiTypeStyle(theme, 'body1'))}
-            </View>
-          ) : null}
+      <NoRefreshScope>
+        <View
+          style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]}
+          onLayout={keyboard.onLayout}
+          onFocus={claimFocus}
+        >
+          <Pressable
+            aria-hidden
+            tabIndex={-1}
+            testID={dataTestId ? `${dataTestId}-backdrop` : undefined}
+            onPress={onClose}
+            style={[StyleSheet.absoluteFill, dialogBackdrop(false)]}
+          />
+          <View testID={dataTestId} style={look.paper}>
+            <View aria-hidden testID={dataTestId ? `${dataTestId}-grip` : undefined} style={dialogSheetGrip(theme)} />
+            <DialogTitledContext.Provider value>
+              <DialogHeader title={title} closeLabel={closeLabel} onClose={onClose} dataTestId={dataTestId} />
+              <DialogContent>{children}</DialogContent>
+            </DialogTitledContext.Provider>
+            {hasFooter(footer) ? (
+              <View testID={dataTestId ? `${dataTestId}-footer` : undefined} style={footerStyle(theme)}>
+                {renderTextChildren(footer, muiTypeStyle(theme, 'body1'))}
+              </View>
+            ) : null}
+          </View>
         </View>
-      </View>
+      </NoRefreshScope>
     </Modal>
   );
 }

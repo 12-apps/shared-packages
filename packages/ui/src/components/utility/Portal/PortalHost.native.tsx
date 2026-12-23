@@ -6,6 +6,7 @@ import type { PortalHostProps } from './Portal.types.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 
 /** The portals' content, over the app, each under the theme it was written in. */
 function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | null {
@@ -16,7 +17,7 @@ function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | nul
     <View testID="portal-host-layer" style={[styles.layer, { zIndex: theme.zIndex.modal }]}>
       {entries.map(([key, entry]) => (
         <UiThemeContext.Provider key={key} value={entry.theme}>
-          {entry.node}
+          <NoRefreshScope>{entry.node}</NoRefreshScope>
         </UiThemeContext.Provider>
       ))}
     </View>

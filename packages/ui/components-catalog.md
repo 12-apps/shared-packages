@@ -1225,6 +1225,14 @@ General-purpose utility components.
 **Location**: `src/components/utility/FixedLayer`
 **Docs**: `src/components/utility/FixedLayer/FixedLayer.md`
 
+### PullRefresh
+**Purpose**: Pull the page down to refresh it (web AND React Native)
+**Use Cases**: An installed web app, which has no reload button; a list on a device
+**Features**: `refreshing` (controlled) and `onRefresh`, `enabled`, `labels`; web: a chip under the finger, `tracker`, `thresholdPx` and `canStart` from the host, `offsetTop`, `zIndex`; native: the platform's own refresh control, taken by the outermost `ScrollArea`, `Screen`, `AppFrame.Main` or `InfiniteScroll` inside; `PullRefreshIndicator` is the chip alone
+**Native**: yes
+**Location**: `src/components/utility/PullRefresh`
+**Docs**: `src/components/utility/PullRefresh/PullRefresh.md`
+
 ### TopLayer
 **Purpose**: A full-screen layer above every stacked panel, held sheet and their menus, on the web and on a device
 **Use Cases**: A camera viewfinder or any surface that must cover the screen whatever opened it, instead of `Portal` to `document.body` plus a window key listener

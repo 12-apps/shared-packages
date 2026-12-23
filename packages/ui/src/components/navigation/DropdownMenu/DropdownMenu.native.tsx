@@ -21,6 +21,7 @@ import {
 } from './DropdownMenu.metrics';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -302,32 +303,34 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
-        <View
-          role="menu"
-          testID={testID}
-          onLayout={panel.onLayout}
-          onFocus={claimFocus}
-          style={[
-            paperStyle(theme, variant),
-            panel.style,
-            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
-          ]}
-        >
-          <ScrollView>
-            {levelOf(items, trail).map((item) => (
-              <Entry
-                key={item.id}
-                item={item}
-                size={rowSize}
-                showIconSpace={showIconSpace}
-                theme={theme}
-                onPick={pick}
-                itemRef={item.id === firstId ? focusFirst : undefined}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        <NoRefreshScope>
+          <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
+          <View
+            role="menu"
+            testID={testID}
+            onLayout={panel.onLayout}
+            onFocus={claimFocus}
+            style={[
+              paperStyle(theme, variant),
+              panel.style,
+              { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
+            ]}
+          >
+            <ScrollView>
+              {levelOf(items, trail).map((item) => (
+                <Entry
+                  key={item.id}
+                  item={item}
+                  size={rowSize}
+                  showIconSpace={showIconSpace}
+                  theme={theme}
+                  onPick={pick}
+                  itemRef={item.id === firstId ? focusFirst : undefined}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </NoRefreshScope>
       </Modal>
     </>
   );

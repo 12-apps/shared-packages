@@ -17,6 +17,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -304,22 +305,24 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       aria-describedby={layout.descId}
       aria-hidden={hidden || undefined}
     >
-      <View
-        onFocus={claimFocus}
-        pointerEvents={hidden ? 'none' : 'auto'}
-        style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}
-      >
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={testId(dataTestId, 'backdrop')}
-          onPress={() => panel.handleClose({}, 'backdropClick')}
-          style={[StyleSheet.absoluteFill, disableBackdrop ? null : dialogBackdrop(Boolean(glass))]}
-        />
-        <View testID={dataTestId} style={[layout.look.paper, { width: layout.widthPx, maxWidth: '100%' }, styles.paper]}>
-          <PanelPaper props={props} panel={panel} layout={layout} />
+      <NoRefreshScope>
+        <View
+          onFocus={claimFocus}
+          pointerEvents={hidden ? 'none' : 'auto'}
+          style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}
+        >
+          <Pressable
+            aria-hidden
+            tabIndex={-1}
+            testID={testId(dataTestId, 'backdrop')}
+            onPress={() => panel.handleClose({}, 'backdropClick')}
+            style={[StyleSheet.absoluteFill, disableBackdrop ? null : dialogBackdrop(Boolean(glass))]}
+          />
+          <View testID={dataTestId} style={[layout.look.paper, { width: layout.widthPx, maxWidth: '100%' }, styles.paper]}>
+            <PanelPaper props={props} panel={panel} layout={layout} />
+          </View>
         </View>
-      </View>
+      </NoRefreshScope>
     </Modal>
   );
 }

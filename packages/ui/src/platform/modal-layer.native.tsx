@@ -4,6 +4,7 @@ import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 're
 import { Backdrop } from './backdrop.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
+import { NoRefreshScope } from './refresh-scope.native';
 
 /** The surface behind the paper: what it paints and the id it answers to. */
 export interface ModalLayerBackdrop {
@@ -54,16 +55,18 @@ export function ModalLayer({
   const keyboard = useKeyboardOverlap();
   return (
     <Modal visible={open} transparent onRequestClose={onRequestDismiss} {...modalProps}>
-      <View
-        testID={layerTestID}
-        style={[layerStyle, liftStyle(keyboard.overlap)]}
-        onLayout={keyboard.onLayout}
-        // A field in here is not in whatever renders this layer, a drawer say.
-        onFocus={claimFocus}
-      >
-        {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
-        {typeof children === 'function' ? children(keyboard.overlap) : children}
-      </View>
+      <NoRefreshScope>
+        <View
+          testID={layerTestID}
+          style={[layerStyle, liftStyle(keyboard.overlap)]}
+          onLayout={keyboard.onLayout}
+          // A field in here is not in whatever renders this layer, a drawer say.
+          onFocus={claimFocus}
+        >
+          {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
+          {typeof children === 'function' ? children(keyboard.overlap) : children}
+        </View>
+      </NoRefreshScope>
     </Modal>
   );
 }

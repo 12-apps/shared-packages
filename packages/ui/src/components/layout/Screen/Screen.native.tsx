@@ -5,6 +5,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-nat
 import { SCREEN_EDGES } from './Screen.base';
 import type { ScreenProps } from './Screen.types.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-layout';
+import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -42,6 +43,7 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
   const theme = useUiTheme();
   const { layout, rest } = splitBoxProps(props);
   const testID = resolveTestId(layout);
+  const { refreshControl, inside } = useScrollerRefresh({ eligible: scroll });
   const contentStyle = [styles.content, nativeBoxLayout(resolveBoxLayout({ ...layout, direction: 'column' }, theme)), contentContainerStyle];
   return (
     <ScreenBoundary>
@@ -51,11 +53,12 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
             behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>
             {scroll ? (
               <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode()} {...scrollViewProps}
+                refreshControl={scrollViewProps?.refreshControl ?? refreshControl}
                 testID={scrollViewProps?.testID ?? (testID ? `${testID}-viewport` : undefined)}
                 style={styles.fill} contentContainerStyle={contentStyle}
                 horizontal={false} automaticallyAdjustKeyboardInsets={false}
                 automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never">
-                {children}
+                <RefreshScopeProvider value={inside}>{children}</RefreshScopeProvider>
               </ScrollView>
             ) : <View style={[styles.fill, contentStyle]}>{children}</View>}
           </KeyboardAvoidingView>

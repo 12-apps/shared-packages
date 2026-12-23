@@ -14,6 +14,7 @@ import type { ScrollOrientation } from './ScrollArea.base';
 import { SCROLL_AREA } from './ScrollArea.metrics';
 import { useSidewaysKeys, type useScrollPosition } from './ScrollArea.hooks.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -157,6 +158,7 @@ export function ScrollAreaViewport({
   const { inner, regionKeys, innerFocus } = useSidewaysKeys(disabled, position.scroller);
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const { palette } = theme;
+  const { refreshControl, inside: scope } = useScrollerRefresh({ eligible: !sideways, pullable: !disabled && !loading });
   const text = { ...muiTypeStyle(theme, 'body1'), color: empty ? palette.text.secondary : palette.text.primary };
   const inside = Math.max(0, viewportWidth - 2 * padding);
 
@@ -193,6 +195,7 @@ export function ScrollAreaViewport({
       <ScrollView
         {...region}
         ref={setScroller}
+        refreshControl={refreshControl}
         {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
         onScroll={both ? position.onAxisScroll('y') : position.onScroll}
         onContentSizeChange={(_width, height) => {
@@ -201,11 +204,13 @@ export function ScrollAreaViewport({
         }}
         contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
       >
-        {both ? (
-          <SidewaysScroller behaviour={{ ...behaviour, ...innerFocus }} scrollerRef={inner} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
-            {content}
-          </SidewaysScroller>
-        ) : content}
+        <RefreshScopeProvider value={scope}>
+          {both ? (
+            <SidewaysScroller behaviour={{ ...behaviour, ...innerFocus }} scrollerRef={inner} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+              {content}
+            </SidewaysScroller>
+          ) : content}
+        </RefreshScopeProvider>
       </ScrollView>
       {focused && <FocusRing testId={`${testId}-focus`} />}
     </View>

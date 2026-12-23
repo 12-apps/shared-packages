@@ -2,6 +2,7 @@ import * as React from 'react';
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -84,7 +85,7 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      {children}
+      <NoRefreshScope>{children}</NoRefreshScope>
     </View>
   );
 }

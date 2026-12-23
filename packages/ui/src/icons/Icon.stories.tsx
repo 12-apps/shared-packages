@@ -88,7 +88,7 @@ export const Sizes: Story = {
 /** `size="text"`: a glyph inside a sentence follows the size of the words beside it. */
 export const InASentence: Story = {
   render: () => (
-    <Box gap={2}>
+    <Box gap={2} bg="default">
       {SIZE_VALUES.map((size) => (
         <Text key={size} as="p" size={size}>
           Toque em <Icon name="Home" size="text" color="inherit" /> para voltar ao início.

@@ -158,6 +158,8 @@ const WEB: Record<string, Row[]> = {
   Portal: [...nothingInPlace, ...asItHolds.map(([props, is]): Row => [{ ...props, disablePortal: true }, is])],
   PortalHost: asItHolds,
   Progress: [[{}, 'line'], [{ variant: 'circular' }, 'shares']],
+  PullRefresh: asItHolds,
+  PullRefreshIndicator: shares,
   QRCode: line,
   QrCamera: line,
   RadioGroup: line,

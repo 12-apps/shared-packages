@@ -1076,6 +1076,14 @@
       "types": "./dist/types/components/utility/Portal/index.d.ts",
       "default": "./dist/utility/Portal.js"
     },
+    "./utility/PullRefresh": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/PullRefresh/index.native.d.ts",
+        "default": "./dist/native/utility/PullRefresh.js"
+      },
+      "types": "./dist/types/components/utility/PullRefresh/index.d.ts",
+      "default": "./dist/utility/PullRefresh.js"
+    },
     "./utility/Transition": {
       "types": "./dist/types/components/utility/Transition/index.d.ts",
       "default": "./dist/utility/Transition.js"
