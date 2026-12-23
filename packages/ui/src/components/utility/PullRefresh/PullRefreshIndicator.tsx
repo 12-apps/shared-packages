@@ -3,6 +3,7 @@ import { keyframes, type SxProps, type Theme } from '@mui/material/styles/index.
 import * as React from 'react';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
+import { sxRem } from '../../../tokens/relative';
 import { PULL_REFRESH_Z_INDEX, type PullRefreshIndicatorBaseProps } from './PullRefresh.base';
 import { PULL_REFRESH, PULL_REFRESH_GLYPH } from './PullRefresh.metrics';
 
@@ -18,8 +19,8 @@ const chipSx = (offsetTop: number | string, zIndex: number | string): SxProps<Th
   top: offsetTop,
   left: '50%',
   zIndex,
-  width: PULL_REFRESH.chip,
-  height: PULL_REFRESH.chip,
+  width: sxRem(PULL_REFRESH.chip),
+  height: sxRem(PULL_REFRESH.chip),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -41,6 +42,8 @@ const chipSx = (offsetTop: number | string, zIndex: number | string): SxProps<Th
 
 const glyphSx: SxProps<Theme> = {
   display: 'block',
+  width: sxRem(PULL_REFRESH.glyph),
+  height: sxRem(PULL_REFRESH.glyph),
   transition: `transform ${PULL_REFRESH.turnMs}ms ease-out`,
   // Upside down exactly as the pull arms.
   transform: 'rotate(calc(var(--pwa-ptr-progress, 0) * 180deg))',
@@ -69,7 +72,7 @@ export const PullRefreshIndicator = React.forwardRef<HTMLDivElement, PullRefresh
     const mounted = useMounted();
     return (
       <Box ref={ref} data-testid={dataTestId} data-phase={phase} sx={chipSx(offsetTop, zIndex)}>
-        <Box component="svg" viewBox="0 0 24 24" width={PULL_REFRESH.glyph} height={PULL_REFRESH.glyph} aria-hidden sx={glyphSx}>
+        <Box component="svg" viewBox="0 0 24 24" aria-hidden sx={glyphSx}>
           <path
             d={phase === 'refreshing' ? PULL_REFRESH_GLYPH.arc : PULL_REFRESH_GLYPH.arrow}
             fill="none"

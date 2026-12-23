@@ -1,4 +1,4 @@
-/** The chip, in px on the web and dp on a device. */
+/** The chip, in dp on a device; the web reads its sizes through the theme. */
 export const PULL_REFRESH = {
   chip: 36,
   glyph: 20,
