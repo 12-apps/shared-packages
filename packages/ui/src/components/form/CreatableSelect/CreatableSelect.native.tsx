@@ -5,7 +5,6 @@ import { rowLabelStyle } from './CreatableSelect.look.native';
 import { CreatableSelectField } from './CreatableSelect.parts.native';
 import type { CreatableSelectProps } from './CreatableSelect.types.native';
 import { useCreatableSelect, type CreatableSelectRules } from './useCreatableSelect.native';
-import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -141,6 +140,5 @@ export function CreatableSelect({
 
 (CreatableSelect as NoPressRuled<CreatableSelectProps>).readsWhenOffAs = ({ options, value, placeholder }) =>
   fieldValueRead({ value: options.find((option) => option.value === value)?.label ?? '', placeholder });
-(CreatableSelect as KeepsTouch).keepsItsTouch = true;
 CreatableSelect.displayName = 'CreatableSelect';
 (CreatableSelect as InlineLevel).inlineLevel = false;

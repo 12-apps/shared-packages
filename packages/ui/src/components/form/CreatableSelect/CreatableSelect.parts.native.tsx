@@ -110,10 +110,7 @@ export function CreatableSelectField({ rules, listed, disabled, loading, testId,
       onSubmitEditing={() => rules.pick(rules.rows[rules.activeIndex])}
       onFocus={rules.focus}
       onBlur={rules.blur}
-      // The touch that focuses is a scroll as often as a tap: until the field has the focus, it opens nothing.
-      onPress={() => {
-        if (rules.focused) rules.setOpen(true);
-      }}
+      onPress={() => rules.setOpen(true)}
       selectTextOnFocus
       // Its own options, never the platform's over them.
       autoComplete="off"

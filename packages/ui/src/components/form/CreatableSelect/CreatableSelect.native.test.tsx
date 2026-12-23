@@ -8,12 +8,15 @@ import * as React from 'react';
 import { AccessibilityInfo, BackHandler, Platform, StyleSheet, type PressableProps, type TextInputProps, type TextStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { FIELD_BUTTONS } from './CreatableSelect.metrics';
 import { CreatableSelect, type CreatableSelectProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+import { InteractiveTooltip } from '../../data-display/InteractiveTooltip/InteractiveTooltip.native';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
+import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
 import { inputPadding } from '../Input/Input.metrics';
 
@@ -324,6 +327,19 @@ describe('the text', () => {
     const reach = (name: string) => (drawn.Pressable![`${ID}-${name}`] as PressableProps).hitSlop;
     expect(reach('clear')).toEqual({ top: 6, bottom: 6, left: 12, right: 0 });
     expect(reach('arrow')).toEqual({ top: 6, bottom: 6, left: 0, right: 12 });
+    // Pulled back into the field's own padding, as MUI's are.
+    const group = screen.getByTestId(`${ID}-arrow`).parentElement as HTMLElement;
+    expect(getComputedStyle(group).marginRight).toBe(`${FIELD_BUTTONS.pullRight}px`);
+  });
+
+  it('has buttons the Tab key passes by, named in English when nobody names them', () => {
+    render(<Host value="drinks" loading placeholder="Escolha" />);
+    focus();
+    expect(field()).toHaveAttribute('placeholder', 'Escolha');
+    expect(screen.getByTestId(`${ID}-arrow`)).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByTestId(`${ID}-clear`)).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('button', { name: EN_US_UI_LABELS.common.delete })).toBe(screen.getByTestId(`${ID}-clear`));
+    expect(screen.getByRole('progressbar', { name: EN_US_UI_LABELS.common.loading })).toBeInTheDocument();
   });
 });
 
@@ -381,6 +397,22 @@ describe('what it says', () => {
     expect(field().value).toBe('Bebidas');
     tap('arrow');
     expect(isOpen()).toBe(false);
+    expect(drawn.Pressable![`${ID}-arrow`]).toMatchObject({ disabled: true });
+  });
+
+  it('keeps its touch under a tooltip that a press opens', () => {
+    render(
+      <UiProvider>
+        <InteractiveTooltip dataTestId="tip" hoverContent="Dica" pinnedContent="Dica inteira">
+          <CreatableSelect options={OPTIONS} value={null} onChange={onChange} createOptionLabel={String} />
+        </InteractiveTooltip>
+      </UiProvider>,
+    );
+    press();
+    expect(isOpen()).toBe(true);
+    // The box round it is a button that opens the tip when what it holds has no touch of its own.
+    expect(screen.queryAllByRole('button', { expanded: false })).toEqual([]);
+    expect(screen.queryAllByText('Dica inteira')).toEqual([]);
   });
 
   it.each([
@@ -441,6 +473,9 @@ it('insets a row by its depth and lets a long label wrap in what is left', () =>
   press();
   expect(screen.getByText('Cafés').style).toMatchObject({ marginLeft: '32px', flexShrink: '1' });
   expect(screen.getByText('Doces').style.marginLeft).toBe('0px');
+  const ink = document.createElement('i');
+  ink.style.color = themeOf().palette.text.primary;
+  expect(screen.getByText('Doces').style.color).toBe(ink.style.color);
 });
 
 it('takes a size, and a width: its own and its field\'s, or neither', () => {
@@ -450,6 +485,6 @@ it('takes a size, and a width: its own and its field\'s, or neither', () => {
   const padding = () => Number(StyleSheet.flatten(input().style as TextStyle).paddingTop) + 1;
   const { rerender } = render(<Host />);
   expect([wide(), padding()]).toEqual([2, inputPadding('outlined', 'md').top]);
-  rerender(<Host size="sm" fullWidth={false} />);
-  expect([wide(), padding()]).toEqual([0, inputPadding('outlined', 'sm').top]);
+  rerender(<Host size="lg" fullWidth={false} />);
+  expect([wide(), padding()]).toEqual([0, inputPadding('outlined', 'lg').top]);
 });

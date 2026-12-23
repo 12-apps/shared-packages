@@ -82,6 +82,7 @@ function useFieldState(selectedValue: string | null, disabled: boolean, kept: st
   }
   // A browser does not blur a field that is turned off under the caret.
   if (disabled && focused) setFocused(false);
+  // The touch that focuses is a scroll as often as a tap: until the field has the focus, it opens nothing.
   if (!focused && open) setOpen(false);
   if (!focused && draft !== null && draft !== kept) setDraft(null);
   return { draft, open, focused, setDraft, setOpen, setFocused };
