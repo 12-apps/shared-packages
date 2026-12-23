@@ -256,9 +256,9 @@ const clickThenKey = async (page: Page, size: string) => {
 /**
  * FUT-7124: a vertical step's label sits right under its circle, and neither the
  * focus ring nor its halo may take anything from the letters. One stepper per
- * size, each in a `label-<size>` box. Selected by `parameters.trustedStepLabel`.
+ * size, each in a `label-<size>` box. Selected by `parameters.trustedStepLabel: 'tab'`.
  */
-export const runTrustedStepLabel = async (page: Page) => {
+const runTabbedStepLabel = async (page: Page) => {
   await page.mouse.move(0, 0);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
   const reached: string[] = [];
@@ -282,10 +282,24 @@ export const runTrustedStepLabel = async (page: Page) => {
     assert.ok(focused.letters > 0, `${size}: no letters found in the label`);
     reached.push(...damageLines(size, { focused, 'focused and hovered': hovered }));
   }
-  // Once every Tab is done: a click would move the Tab order.
+  assert.deepEqual(reached, [], 'the focus ring reaches the label');
+};
+
+/** The same, with the ring a click and then a key draw. Selected by `parameters.trustedStepLabel: 'click-key'`. */
+const runClickedStepLabel = async (page: Page) => {
+  const reached: string[] = [];
   for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
-    // eslint-disable-next-line no-await-in-loop -- see above
+    // eslint-disable-next-line no-await-in-loop -- one pointer and one keyboard
     reached.push(...(await clickThenKey(page, size)));
   }
   assert.deepEqual(reached, [], 'the focus ring reaches the label');
+};
+
+/**
+ * One way to the ring per story: each takes 15 screenshots, and both in one story
+ * ran past the test runner's 15 s on a loaded CI machine.
+ */
+export const runTrustedStepLabel = async (page: Page, way: unknown) => {
+  assert.ok(way === 'tab' || way === 'click-key', `trustedStepLabel: no way called ${String(way)}`);
+  await (way === 'tab' ? runTabbedStepLabel(page) : runClickedStepLabel(page));
 };

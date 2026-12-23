@@ -760,7 +760,7 @@ export const StoreNightInk: Story = {
 export const VerticalFocusLabel: Story = {
   tags: ['native-skip'],
   globals: { theme: 'light' },
-  parameters: { trustedStepLabel: true },
+  parameters: { trustedStepLabel: 'tab' },
   args: { steps: [{ id: 'accent', label: 'Óleo' }], activeId: '', variant: 'non-linear', orientation: 'vertical' },
   render: (args) => (
     <Box sx={{ display: 'flex', gap: 3, p: 2, bgcolor: 'background.paper' }}>
@@ -771,4 +771,10 @@ export const VerticalFocusLabel: Story = {
       ))}
     </Box>
   ),
+};
+
+/** The same label under the ring a click and then a key draw, in a story of its own to stay well under the runner's 15 s. */
+export const VerticalClickThenKeyLabel: Story = {
+  ...VerticalFocusLabel,
+  parameters: { trustedStepLabel: 'click-key' },
 };
