@@ -66,6 +66,9 @@ export const yieldToGround = (styles: CSSObject, fill = '--ground-rest'): CSSObj
     }),
   );
 
+/** The share of paper a glass Button lays over its ground, at rest and hovered. */
+const GLASS_WASH = [0.1, 0.2] as const;
+
 /**
  * What the library writes with no fill under it (a quiet Button, and {@link wordsOn}), on a ground
  * that is not the page's, writes in an ink that reads there.
@@ -74,6 +77,7 @@ export const yieldToGround = (styles: CSSObject, fill = '--ground-rest'): CSSObj
  * other mode a theme that declares 7 moved it toward the bubble. A default Button takes the ground's
  * ink. A stated colour stays: as typed where it reads, else its nearest shade that makes the declared
  * ratio at rest and hovered, else the ground's ink. A disabled one keeps its grey.
+ * A glass one keeps a wash at rest, of the absolute away from the ink, so its label only gains by it.
  * One that its caller also paints (`data-own-paint`) gets the same colours to yield to.
  */
 export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground): CSSObject => {
@@ -84,6 +88,7 @@ export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground):
   });
   const offered = (color: string): CSSObject => ({ '--ground-ink': color, '--ground-edge': `1px solid ${color}` });
   const stated = COLOR_VALUES.map((color) => shadeOn(theme, color, grounds)).filter(({ reads }) => reads);
+  const glass = alpha(oppositeAbsolute(theme, ink, hover), GLASS_WASH[0]);
   const live = `:not(.Mui-disabled):not([aria-disabled="true"]):not(${within} .MuiPaper-root *)`;
   return {
     ...wordsOn(theme, fills, ink, live),
@@ -92,6 +97,7 @@ export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground):
       borderColor: 'currentColor',
       backgroundColor: 'transparent',
       filter: 'none',
+      '&[data-glass]': { backgroundColor: glass },
       '&:hover, &:active, &.active': { backgroundColor: hover },
       ...Object.fromEntries(stated.map(({ color, shade }) => [`&[data-page-ink="${color}"]`, inked(shade)])),
     },
@@ -99,6 +105,7 @@ export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground):
       ...offered(ink),
       '--ground-rest': 'transparent',
       '--ground-hover': hover,
+      '&[data-glass]': { '--ground-rest': glass },
       ...Object.fromEntries(stated.map(({ color, shade }) => [`&[data-own-paint="${color}"]`, offered(shade)])),
     },
   };
@@ -133,12 +140,18 @@ export const filledGround = (theme: Theme, color: ColorValue, within: string, gr
 /**
  * A stated danger, with no fill, on a gradient Card: at a declared 7 the page's red sank into a dark one.
  * The other Buttons there keep the page's ink. Its hovered wash is of the other mode, so it only adds contrast.
+ * A glass one keeps its own washes of paper, and its red is held on them.
  */
 export const dangerOnGradient = (theme: Theme, stops: readonly string[]): CSSObject => {
   // A see-through stop is judged as it shows on the paper under the Card.
-  const { shade } = shadeOn(theme, 'danger', stops.map((stop) => inkOn(stop, theme.palette.background.paper)));
+  const { paper } = theme.palette.background;
+  const shown = stops.map((stop) => inkOn(stop, paper));
+  const { shade } = shadeOn(theme, 'danger', shown);
+  const onGlass = shadeOn(theme, 'danger', shown.flatMap((stop) => GLASS_WASH.map((share) => blend(stop, paper, share))));
+  const danger = '& .MuiButton-root[data-page-ink="danger"]:not(.Mui-disabled):not([aria-disabled="true"]):not(& .MuiPaper-root *)';
   return {
-    '& .MuiButton-root[data-page-ink="danger"]:not(.Mui-disabled):not([aria-disabled="true"]):not(& .MuiPaper-root *)': {
+    [`${danger}[data-glass]`]: { color: onGlass.shade, borderColor: 'currentColor' },
+    [`${danger}:not([data-glass])`]: {
       color: shade,
       borderColor: 'currentColor',
       backgroundColor: 'transparent',

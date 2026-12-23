@@ -17,6 +17,7 @@ import type { MenubarProps } from './Menubar.types';
 import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { Card } from '../../layout/Card';
 import { Text } from '../../typography/Text';
@@ -68,10 +69,20 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
       );
       const { color: ink, backgroundColor: fill } = bar();
       expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(4.5);
-      expect(fromBar(screen.getByTestId('b'))).toMatchObject({ color: 'inherit', 'background-color': 'transparent' });
+      expect(fromBar(screen.getByTestId('b'))).toMatchObject({ color: 'inherit', ...(variant === 'glass' ? {} : { 'background-color': 'transparent' }) });
       expect(fromBar(screen.getByTestId('b'))['border-top-color'] ?? fromBar(screen.getByTestId('b'))['border-color']).toMatch(/currentcolor/i);
       expect(fromBar(screen.getByTestId('words'))).toMatchObject({ color: 'inherit' });
       expect(getComputedStyle(screen.getByTestId('icon')).color).toBe(getComputedStyle(screen.getByTestId('b')).color);
+      unmount();
+    }
+  });
+
+  it.each(COLORS)('a glass one on %s keeps a wash at rest, and its label gains by it', (color) => {
+    for (const text of [3, 4.5, 7]) {
+      const { unmount } = show(themeOf(mode, undefined, text), <Button variant="glass" dataTestId="b">Sair</Button>, { color });
+      const { color: ink, backgroundColor: fill } = bar();
+      const washed = inkOn(fromBar(screen.getByTestId('b'))['background-color'] ?? '', fill);
+      expect(exactSeen(ink, washed)).toBeGreaterThan(exactSeen(ink, fill) + 0.1);
       unmount();
     }
   });

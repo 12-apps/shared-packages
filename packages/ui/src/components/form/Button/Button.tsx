@@ -261,11 +261,12 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
  * The colour a button with no fill states, `''` for the default: its ink was picked for the page, so a
  * ground of another colour picks one that reads there (`pageInksOn`). Where a `className` or an `sx`
  * may colour it too, it is named apart: the ground offers the ink, and a colour the caller typed wins.
+ * `data-glass` tells the one quiet variant that rests on a wash of its own.
  */
-function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): { 'data-page-ink'?: string; 'data-own-paint'?: string } {
+function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): { 'data-page-ink'?: string; 'data-own-paint'?: string; 'data-glass'?: '' } {
   if (variant === 'solid' || variant === 'gradient') return {};
   const ownInk = className !== undefined || (sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx));
-  return { [ownInk ? 'data-own-paint' : 'data-page-ink']: color ?? '' };
+  return { [ownInk ? 'data-own-paint' : 'data-page-ink']: color ?? '', ...(variant === 'glass' ? { 'data-glass': '' } : {}) };
 }
 
 /**

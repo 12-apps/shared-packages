@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { inkOn } from '../../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Button } from '../../../form/Button';
 import { Card } from '../../../layout/Card';
@@ -64,7 +65,11 @@ describe('a quiet Button in a bubble of the other mode, at a declared 7', () => 
       const element = screen.getByTestId('b');
       const { color, backgroundColor } = getComputedStyle(element.closest('.MuiTooltip-tooltip') as HTMLElement);
       expect(exactSeen(color, backgroundColor)).toBeGreaterThanOrEqual(7);
-      expect(fromBubble(element)).toMatchObject({ color: 'inherit', 'background-color': 'transparent' });
+      const { color: own, 'background-color': rest = '' } = fromBubble(element);
+      expect(own).toBe('inherit');
+      // A glass one keeps a wash, of the absolute away from the ink: its label gains by it, or keeps on a bubble that is that absolute.
+      if (variant === 'glass') expect(exactSeen(color, inkOn(rest, backgroundColor))).toBeGreaterThanOrEqual(exactSeen(color, backgroundColor));
+      else expect(rest).toBe('transparent');
       unmount();
     }
   });
