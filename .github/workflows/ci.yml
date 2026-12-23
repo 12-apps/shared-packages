@@ -1298,6 +1298,15 @@ jobs:
         run: |
           set -o pipefail
           node --test packages/mcp/tests/integration/prisma-postgres.test.ts 2>&1 | tee mcp-postgres.log
+      # The fiscal unit lane runs on PGlite, which has one connection: a note
+      # numbered while the store changes its CNPJ can only happen here.
+      - name: Exercise real PostgreSQL fiscal numbering against a CNPJ change
+        env:
+          FISCAL_CONCURRENCY_DATABASE_URL: postgresql://mcp_test:synthetic-mcp-test@127.0.0.1:${{ job.services.postgres.ports[5432] }}/mcp_concurrency
+        shell: bash
+        run: |
+          set -o pipefail
+          node --test packages/fiscal/tests/integration/issuer-change-postgres.test.ts 2>&1 | tee fiscal-postgres.log
       - name: Install the harness against the published tarballs
         shell: bash
         run: |
