@@ -23,6 +23,12 @@ export interface WebKeyEvent {
   stopPropagation: () => void;
   /** True on each keydown a held key sends after its first. */
   repeat?: boolean;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  /** Where the key went, and the element whose handler this is: the same when it holds the focus itself. */
+  target?: unknown;
+  currentTarget?: unknown;
 }
 
 export type WebKeyHandler = (event: WebKeyEvent) => void;
