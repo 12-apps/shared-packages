@@ -21,6 +21,11 @@ const Card = React.forwardRef<View, Partial<HoverCardProps>>((props, ref) => (
 ));
 Card.displayName = 'Card';
 
+const Clicked = React.forwardRef<View, { onClick?: () => void; testID?: string }>(({ onClick, testID }, ref) => (
+  <Pressable ref={ref} testID={testID} onPress={onClick}><Text>Mesa 4</Text></Pressable>
+));
+Clicked.displayName = 'Clicked';
+
 const WINDOW = { width: 320, height: 568 };
 const CARD = { width: 200, height: 100 };
 
@@ -116,6 +121,8 @@ describe('HoverCard (native): opening and closing', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onOpen).not.toHaveBeenCalled();
     expect(screen.queryAllByTestId('hover-card-content')).toHaveLength(0);
+    // The box round the trigger is no control: marked disabled, it would cover the button for a screen reader.
+    expect(trigger().parentElement!.hasAttribute('aria-disabled')).toBe(false);
   });
 
   it('hides when it is disabled while open, and says nothing of it', async () => {
@@ -157,13 +164,34 @@ describe('HoverCard (native): the trigger', () => {
     render(<Card trigger={<Text>Mesa 4</Text>}>Dois pedidos</Card>);
     const button = screen.getByRole('button');
     expect(button).toBe(trigger());
+    expect(button.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(button);
     expect(card()).toBeTruthy();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it.each([
+    ['onPress', (press: () => void) => <Pressable onPress={press}><Text>Mesa 4</Text></Pressable>],
+    // A control of the host that knows `onClick` alone, and keeps the press from the box round it.
+    ['onClick', (press: () => void) => <Clicked onClick={press} />],
+  ])('opens from a control that is told of a press by %s, and tells it of the closing one', async (_name, draw) => {
+    const press = vi.fn();
+    render(<Card trigger={draw(press)}>Dois pedidos</Card>);
+    standAt('hover-card-trigger', 100, 200);
+    fireEvent.click(trigger());
+    expect(card()).toBeTruthy();
+    expect(press).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(drawnAt(screen.getByTestId('hover-card-layer-panel')).top).toBe(228));
+    tap(110, 210);
+    await closed();
+    expect(press).toHaveBeenCalledTimes(2);
   });
 
   it('is the content itself when there is no trigger, as on the web', () => {
     render(<Card title="Título">Dois pedidos</Card>);
     expect(trigger().textContent).toBe('Dois pedidos');
+    // As wide as its content, which is an inline block on the web.
+    expect(getComputedStyle(trigger()).alignSelf).toBe('flex-start');
     fireEvent.click(trigger());
     expect(within(card()).getByText('Dois pedidos')).toBeTruthy();
     expect(screen.getAllByText('Dois pedidos')).toHaveLength(2);
@@ -281,6 +309,13 @@ describe('HoverCard (native): its place', () => {
   it('takes a share of the window for a width of 1 or less', () => {
     open({ maxWidth: 0.5 });
     expect(card().style.maxWidth).toBe('160px');
+  });
+
+  it('draws no arrow it was not asked for', async () => {
+    open();
+    await landsAt(20, 228);
+    await layout.settle();
+    expect(screen.queryAllByTestId('hover-card-arrow')).toHaveLength(0);
   });
 
   it('points an arrow at the trigger from the side it went to', async () => {
