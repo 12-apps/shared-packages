@@ -1,7 +1,7 @@
 import { stubDeliveryTrusted } from '../core/stub-mode';
-import type { NormalizedWebhookEvent, ResolvedCredentials, WebhookDelivery } from '../core/types';
+import type { ChargeSnapshot, NormalizedWebhookEvent, ResolvedCredentials, WebhookDelivery } from '../core/types';
 import { itauSession, NAME, readCob } from './itau-http';
-import { centsFrom, refundSnapshotOf, snapshotFromCob, type ItauCob, type ItauPix } from './itau-pix';
+import { centsFrom, refundSnapshotOf, settledRefundCents, snapshotFromCob, type ItauCob, type ItauPix } from './itau-pix';
 import { sha256Hex } from './shared';
 
 /**
@@ -125,8 +125,14 @@ function stubEvents(entries: ConfirmableEntry[]): NormalizedWebhookEvent[] {
  */
 function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): NormalizedWebhookEvent[] {
   const charge = snapshotFromCob(cob);
+  const capturedCents = centsFrom(pix.valor);
   const refunds = (pix.devolucoes ?? []).map((devolucao) => {
-    const refund = refundSnapshotOf(entry.txid, devolucao, 0);
+    const refund = {
+      ...refundSnapshotOf(entry.txid, devolucao, 0),
+      // The bank lists every devolução, so its own total is exact.
+      returnedSoFarCents: settledRefundCents(pix),
+      ...(capturedCents ? { capturedCents } : {}),
+    };
     return {
       provider: NAME,
       eventId: `${entry.endToEndId}:${refund.providerRefundId}:${refund.status}`,
@@ -136,9 +142,18 @@ function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): Normali
     };
   });
   return [
-    { provider: NAME, eventId: `${entry.endToEndId}:${charge.status}`, type: 'CHARGE_UPDATED', charge, raw: entry },
+    { provider: NAME, eventId: `${entry.endToEndId}:${chargeState(charge)}`, type: 'CHARGE_UPDATED', charge, raw: entry },
     ...refunds,
   ];
+}
+
+/**
+ * The state a charge event reports, for its inbox id. A second part leaves the
+ * status where the first put it, so the cents are in the id too (FUT-8477);
+ * only there, because every other status keeps the id it has always had.
+ */
+function chargeState({ status, refundedAmount }: ChargeSnapshot): string {
+  return status === 'PARTIALLY_REFUNDED' ? `${status}:${refundedAmount?.amountCents ?? 0}` : status;
 }
 
 /** Parse an already-VERIFIED delivery into normalized events. */

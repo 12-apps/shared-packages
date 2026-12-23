@@ -21,6 +21,7 @@ import { vaultMethods } from './gateway-vault';
 import type { PaymentProviderAdapter } from './provider';
 import type { ProviderHealth } from './provider-health';
 import type { SettlementHints } from './settlement-hints';
+import { recordOwnRefund } from './refund-parts';
 import type { ProviderRegistry } from './registry';
 import { providersStillWalkedPast } from './walk-history';
 import { runWebhookPipeline, type WebhookPipelineObserver } from './webhook-pipeline';
@@ -351,7 +352,9 @@ export function createPaymentsGateway<P extends string>(
       }
       const stored = await config.charges.findByProviderChargeId(provider, input.providerChargeId);
       if (input.amount) assertPartialRefundAllowed(adapter.name, adapter.capabilities);
-      return adapter.refund(input, creds, stored?.snapshot.settlementHints);
+      const refund = await adapter.refund(input, creds, stored?.snapshot.settlementHints);
+      if (input.amount) await recordOwnRefund(config, merchant, refund);
+      return refund;
     },
 
     async verifyCredentials(merchant, provider) {

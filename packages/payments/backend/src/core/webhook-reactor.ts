@@ -1,5 +1,5 @@
 import { baseReference } from './reference';
-import { classifyReversalEvent } from './reversal';
+import { classifyReversalEvent, type PartialRefundFacts } from './reversal';
 import type { ChargeTransaction, MerchantRef } from './types';
 import type { NormalizedWebhookEvent } from './webhook-event-types';
 import type { StoredCharge, WebhookEventHandler } from './ports';
@@ -103,6 +103,29 @@ export interface WebhookReactorPorts {
     facts: { reference: string; providerChargeId: string; refundedCents: number },
     merchant: MerchantRef,
   ): Promise<void>;
+  /**
+   * PART of the money left; the payable stays settled (FUT-8477). Record it
+   * and tell the store; the whole, or the part that completes it, goes to
+   * {@link parkReversal} instead.
+   *
+   * Called once per part, and again when this port or the write after it
+   * failed, so it must be idempotent. `providerRefundId` is null when the
+   * provider named none; `uncertain` means its figures have two readings and
+   * `totalRefundedCents` is the lower one, so a person must look. A part the
+   * host asked for itself is not announced. Absent: a part is only recorded on
+   * the stored charge, and never parks the payable.
+   */
+  recordPartialRefund?(
+    facts: {
+      reference: string;
+      providerChargeId: string;
+      providerRefundId: string | null;
+      refundedCents: number;
+      totalRefundedCents: number;
+      uncertain?: boolean;
+    },
+    merchant: MerchantRef,
+  ): Promise<void>;
   /** Money HELD, neither outcome decided. Recorded without moving the payable. */
   recordDispute(
     // Both ids are nullable: a dispute can arrive naming neither the payable
@@ -203,6 +226,27 @@ async function reversalReference(
   );
 }
 
+/** Tell the host of a part it does not know of yet. */
+async function announcePart(
+  ports: WebhookReactorPorts,
+  reference: string,
+  part: PartialRefundFacts,
+  merchant: MerchantRef,
+): Promise<void> {
+  if (part.told) return;
+  await ports.recordPartialRefund?.(
+    {
+      reference,
+      providerChargeId: part.providerChargeId,
+      providerRefundId: part.providerRefundId,
+      refundedCents: part.refundedCents,
+      totalRefundedCents: part.totalRefundedCents,
+      ...(part.uncertain ? { uncertain: true } : {}),
+    },
+    merchant,
+  );
+}
+
 async function applyReversal(
   ports: WebhookReactorPorts,
   event: NormalizedWebhookEvent,
@@ -235,6 +279,11 @@ async function applyReversal(
 
   const reference = await reversalReference(ports, event, reversal, charge, merchant);
   if (!reference) return false;
+
+  if (reversal.kind === 'PARTIAL_REFUND') {
+    await announcePart(ports, reference, reversal, merchant);
+    return true;
+  }
 
   await ports.parkReversal(
     {
