@@ -71,6 +71,33 @@ const panTo = (event: React.MouseEvent, start: PanStart) => ({
 const dragTo = (event: React.MouseEvent, start: DragStart): LatLng =>
   dragFrom(start, event.clientX - start.x, event.clientY - start.y);
 
+/** What tells a drag from a click on the map. */
+const usePress = () => {
+  // A browser ends every press with a click: one that dragged or panned, or began
+  // on a control and was let go over the map, is not a click on the map.
+  const notAClick = useRef(false);
+  // Where the press began, kept when the pointer leaves the map: only then can the
+  // place it is let go say how far it went.
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
+
+  // A hand that slips a few px still clicks, and moves nothing. Once past that the
+  // press is a drag until the next one, even back where it began.
+  const hasSlid = useCallback((event: React.MouseEvent): boolean => {
+    const start = pressedAt.current;
+    if (start && isSlide(event.clientX - start.x, event.clientY - start.y)) notAClick.current = true;
+    return notAClick.current;
+  }, []);
+
+  const beginPress = useCallback((event: React.MouseEvent<HTMLElement>, interactive: boolean): boolean => {
+    notAClick.current = !isOfTheMap(event);
+    const begun = interactive && !notAClick.current;
+    pressedAt.current = begun ? { x: event.clientX, y: event.clientY } : null;
+    return begun;
+  }, []);
+
+  return { notAClick, beginPress, hasSlid };
+};
+
 // Shift-drag pans the surface; a plain drag moves the marker.
 export const useMapPointer = ({
   interactive,
@@ -91,28 +118,12 @@ export const useMapPointer = ({
   const [isPanning, setIsPanning] = useState(false);
   const dragStartRef = useRef<DragStart | null>(null);
   const panStartRef = useRef<PanStart | null>(null);
-  // A browser ends every press with a click: one that dragged or panned, or began
-  // on a control and was let go over the map, is not a click on the map.
-  const notAClick = useRef(false);
-  // Where the press began, kept when the pointer leaves the map: only then can the
-  // place it is let go say how far it went.
-  const pressedAt = useRef<{ x: number; y: number } | null>(null);
-
-  // A hand that slips a few px still clicks, and moves nothing. Once past that the
-  // press is a drag until the next one, even back where it began.
-  const hasSlid = useCallback((event: React.MouseEvent): boolean => {
-    const start = pressedAt.current;
-    if (start && isSlide(event.clientX - start.x, event.clientY - start.y)) notAClick.current = true;
-    return notAClick.current;
-  }, []);
+  const { notAClick, beginPress, hasSlid } = usePress();
 
   const handleMouseDown = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      notAClick.current = !isOfTheMap(event);
-      pressedAt.current = null;
-      if (!interactive || notAClick.current) return;
+      if (!beginPress(event, interactive)) return;
       const { clientX: x, clientY: y } = event;
-      pressedAt.current = { x, y };
 
       if (isOnMapSurface(event.target as HTMLElement) && event.shiftKey) {
         setIsPanning(true);
@@ -123,7 +134,7 @@ export const useMapPointer = ({
       setIsDragging(true);
       dragStartRef.current = { x, y, lat: markerPosition.lat, lng: markerPosition.lng };
     },
-    [interactive, markerPosition, panOffset],
+    [beginPress, interactive, markerPosition, panOffset],
   );
 
   const handleMouseMove = useCallback(
