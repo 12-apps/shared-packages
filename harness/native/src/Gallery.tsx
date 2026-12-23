@@ -205,6 +205,16 @@ function IconSection(): React.JSX.Element {
   );
 }
 
+/** The static icon, then the moving one and the transitions: one line of the gallery, which is at its length limit. */
+function IconAndMotionSections(): React.JSX.Element {
+  return (
+    <>
+      <IconSection />
+      <MotionSections />
+    </>
+  );
+}
+
 /** Every ported component, every state a shared story exercises, one test id each. */
 export function Gallery(): React.JSX.Element {
   const [presses, setPresses] = React.useState(0);
@@ -241,8 +251,7 @@ export function Gallery(): React.JSX.Element {
       <StepCardListSection />
       <ToastSection />
       <SonnerSection />
-      <IconSection />
-      <MotionSections />
+      <IconAndMotionSections />
       <CardSection onCount={onCount} />
       <DialogSection />
       <ChipSection onCount={onCount} />
