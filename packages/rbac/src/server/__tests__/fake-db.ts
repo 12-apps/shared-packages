@@ -20,6 +20,8 @@ import type {
 
 interface RoleRecord extends RoleRow {
   isTemplate: boolean;
+  /** `roles.level` (FUT-8301), only when a write named it; absent reads the column default. */
+  level?: string;
   archivedAt: Date | null;
   createdAt: Date;
   /**
@@ -157,6 +159,9 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
   if (where.kind !== undefined && !where.kind.in.includes(row.kind)) return false;
   if (where.locked !== undefined && row.locked !== where.locked) return false;
   if (where.archivedAt === null && row.archivedAt !== null) return false;
+  if (where.description !== undefined && row.description !== where.description) return false;
+  if (where.permissions !== undefined && row.permissions !== where.permissions) return false;
+  if (where.level !== undefined && row.level !== where.level) return false;
   if (where.OR) {
     const any = where.OR.some(
       (branch) =>
@@ -277,6 +282,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           isTemplate: data.isTemplate,
           kind: data.kind ?? 'CUSTOM',
           locked: data.locked ?? false,
+          ...(data.level === undefined ? {} : { level: data.level }),
           archivedAt: null,
           createdAt: nextTimestamp(),
           updatedAt: nextTimestamp(),
@@ -337,6 +343,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           if (data.description !== undefined) row.description = data.description;
           if (data.permissions !== undefined) row.permissions = data.permissions;
           if (data.kind !== undefined) row.kind = data.kind;
+          if (data.level !== undefined) row.level = data.level;
           if (data.archivedAt !== undefined) row.archivedAt = data.archivedAt;
           row.updatedAt = nextTimestamp();
         }

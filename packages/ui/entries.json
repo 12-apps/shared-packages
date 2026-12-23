@@ -130,6 +130,7 @@
   "layout/BoxButton": "src/components/layout/BoxButton/index.ts",
   "layout/BoxForm": "src/components/layout/BoxForm/index.ts",
   "layout/BoxInput": "src/components/layout/BoxInput/index.ts",
+  "layout/BoxLink": "src/components/layout/BoxLink/index.ts",
   "layout/BoxImage": "src/components/layout/BoxImage/index.ts",
   "layout/RowButton": "src/components/layout/RowButton/index.ts",
   "layout/ScrollArea": "src/components/layout/ScrollArea/index.ts",
