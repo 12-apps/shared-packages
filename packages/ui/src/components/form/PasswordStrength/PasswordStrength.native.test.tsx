@@ -318,4 +318,16 @@ describe('PasswordStrength (native): the box', () => {
     const unmet = alpha(theme.palette.action.disabled, 0.04);
     expect(paints).toEqual([unmet, met, met, unmet, unmet]);
   });
+
+  it('keeps its icons whole beside words that wrap', async () => {
+    await draw({ value: WEAK });
+    const icons = [...screen.getAllByTestId('check-icon'), ...screen.getAllByTestId('close-icon')];
+    expect(icons.map((icon) => getComputedStyle(icon).flexShrink)).toEqual(['0', '0', '0', '0', '0']);
+  });
+
+  it('leaves room between the heading and a pill that drops under it', async () => {
+    await draw({ value: WEAK });
+    const heading = screen.getByTestId('strength-status').parentElement;
+    expect(getComputedStyle(heading as Element).rowGap).toBe('8px');
+  });
 });

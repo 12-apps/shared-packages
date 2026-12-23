@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { expect, within } from 'storybook/test';
 
 import { PasswordStrength } from './PasswordStrength.native';
+import { REQUIREMENT } from './PasswordStrength.metrics';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
 import { PT_BR_PASSWORD_STRENGTH_COPY as copy } from '../../../pt-BR';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -98,5 +99,9 @@ export const LongWords: Story = {
   play: async ({ canvasElement }) => {
     const box = within(canvasElement).getByTestId('strength-linear');
     await expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
+    const parts = within(box);
+    for (const icon of [...parts.getAllByTestId('check-icon'), ...parts.getAllByTestId('close-icon')]) {
+      await expect(icon.getBoundingClientRect().width).toBe(REQUIREMENT.iconSize);
+    }
   },
 };
