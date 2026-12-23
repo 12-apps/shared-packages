@@ -300,7 +300,10 @@ function certain(all: Declaration[], name: string): string[] {
   return doubt ? [] : touches.slice(-1).map((one) => one.value);
 }
 
-/** The last of these both CSS and the device take: an earlier one stands when a later is not, as in CSS. */
+/** Painted with nothing when the library cannot read the value, so an earlier colour it can read loses nothing. */
+const PAINTS = new Set(['fill', 'stroke', 'stopColor']);
+
+/** The last of these both CSS and the device take. */
 function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => unknown): unknown {
   for (let at = values.length - 1; at >= 0; at -= 1) {
     const value = values[at] as string;
@@ -327,16 +330,17 @@ export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled): void {
   for (const written of new Set(all.map((one) => one.name))) {
     const name = written.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
     const accepts = acceptsOf(tag, name);
-    if (!accepts) continue;
-    const values =
-      name in attributes
-        ? certain(all, written)
-        : all.filter((one) => one.name === written && !one.cased).map((one) => one.value);
+    const beside = name in attributes;
+    // With no attribute, every other declaration stays the library's to read, as it parsed it.
+    if (!accepts || (!beside && !PAINTS.has(name))) continue;
+    const values = beside
+      ? certain(all, written)
+      : all.filter((one) => one.name === written && !one.cased).map((one) => one.value);
     const winner = lastRead(values, accepts, (value) => ruled(name, value, tag));
     if (winner === undefined) continue;
     style[name] = winner;
     delete attributes[name];
-    // The library's parser has no `none`, and no transform is what it means.
-    if (name === 'transform' && winner === 'none') delete style[name];
   }
+  // The library's parser has no `none`, and no transform is what it means.
+  if (style.transform === 'none') delete style.transform;
 }

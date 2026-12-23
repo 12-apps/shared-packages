@@ -568,6 +568,22 @@ describe('a style with an attribute beside it', () => {
     expect(handed('rect', 'style="fill:green;fill:junk"').style).toStrictEqual({ fill: 'green' });
   });
 
+  it.each([
+    ['display', 'none', 'var(--q,block)'],
+    ['display', 'none', 'BLOCK'],
+    ['fill-rule', 'evenodd', 'NONZERO'],
+    ['font-family', 'Courier', 'var(--q,serif)'],
+    ['clip-path', 'url(#m2)', 'URL(#M3)'],
+  ])('with no attribute leaves %s: %s;%s as the library parsed it', (property, first, last) => {
+    const { style } = handed('path', `style="${property}:${first};${property}:${last}"`);
+    expect(style).toHaveProperty(camel(property), last);
+  });
+
+  it.each(['fill', 'stroke'])('with no attribute keeps the %s the device can paint', (property) => {
+    const { style } = handed('rect', `style="${property}:red;${property}:var(--q,blue)"`);
+    expect(style).toHaveProperty(property, 'red');
+  });
+
   const D = '1'.repeat(100);
   it('keeps the attribute beside a long run of digits, at once', { timeout: 2000 }, () => {
     expect(handed('rect', `fill="red" style="fill:rgb(${D} ${D} ${D} / ${D}%)"`)).toHaveProperty('fill', 'red');

@@ -66,10 +66,11 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   and a `translate`, `rotate`, `skewX` or `skewY` of `0`. A `style` with a
   comment, an escape, a `;` inside quotes or brackets, or a space CSS does not
   know (a non-breaking one) leaves the attributes too.
-- With no attribute beside it, the last value the device reads is drawn, and
-  `!important` is only stripped, so a later declaration still wins. A colour the
-  device cannot read paints nothing there (a stop is skipped), also where a
-  browser paints one.
+- With no attribute beside it, a declaration is the library's to read: the last
+  one written, with `!important` only stripped. A fill, a stroke or a stop
+  colour is the exception: the last value the device can paint is drawn, and
+  with none it paints nothing there (a stop is skipped), also where a browser
+  paints a colour.
 - Where an attribute and the `style` both give a size or a position (`width`,
   `height`, `r`, `cx`, `x`, `x1`, `d`, `points`…) or a flood colour, a device
   takes the attribute.
