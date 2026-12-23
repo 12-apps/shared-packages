@@ -85,8 +85,8 @@ inside `PullRefresh` takes the pull, and the ones inside it get none.
 - `InfiniteScroll`, `variant="default"`.
 
 **A page with none of the four has no pull.** `VirtualList`, `VirtualGrid`,
-`Box scroll` and a `Table` with `containerHeight` do not take part. A horizontal scroller, a `reverse`
-`InfiniteScroll` and a `Screen` with `scroll={false}` are passed over: a scroller
+`Box scroll` and a `Table` with `containerHeight` or `virtualScrolling` do not
+take part. A horizontal scroller, a `reverse` `InfiniteScroll` and a `Screen` with `scroll={false}` are passed over: a scroller
 inside them can take it. A disabled or loading `ScrollArea` takes the pull and
 cannot be pulled. A `refreshControl` in `Screen`'s `scrollViewProps` wins.
 
