@@ -160,6 +160,26 @@ it('takes the narrow width of a box that gains its container while scrolling', a
   expect(await arrange(490)).toBe('row');
 });
 
+it('takes a wider width that an earlier step reported, after its container came late', async () => {
+  const Late = ({ container }: { container?: string }) => (
+    <Box dataTestId="k" scroll container={container} style={{ paddingInline: 0 }}>
+      <Box dataTestId="in" direction="column" below={{ container: 'k', width: 485, direction: 'row' }} />
+    </Box>
+  );
+  page.width = 490;
+  const { rerender } = render(<Late />);
+  await settle();
+  rerender(<Late container="k" />);
+  await settle();
+  const seen: string[] = [];
+  // The bar goes, comes back beside a narrower page, and goes again.
+  for (const width of [505, 475, 490]) {
+    await later();
+    seen.push(await arrange(width));
+  }
+  expect(seen).toEqual(['column', 'row', 'column']);
+});
+
 it('keeps no width of an arranging View that is gone', async () => {
   const { rerender } = render(<Page style={{ paddingInline: 0 }} />);
   await settle();
