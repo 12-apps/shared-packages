@@ -30,7 +30,7 @@ import { Input } from "@12-apps/ui/form/Input";
 import { Box } from "@12-apps/ui/mui/Box";
 import { Text } from "@12-apps/ui/typography/Text";
 
-import { CONTROL_RADIUS_PX } from "./report-surface";
+import { canvasGround, CONTROL_RADIUS_PX } from "./report-surface";
 import type { SentencePart } from "./spec-sentence";
 import { useReportCopy } from "../transport-context";
 
@@ -82,7 +82,7 @@ const SENTENCE_SX = {
 } as const;
 
 const SENTENCE_BOX_SX = {
-  bgcolor: "grey.100",
+  bgcolor: canvasGround,
   borderRadius: `${CONTROL_RADIUS_PX}px`,
   px: 1.25,
   py: 1,

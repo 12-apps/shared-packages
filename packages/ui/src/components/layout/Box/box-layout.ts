@@ -176,7 +176,8 @@ function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 }
 
 /** A box with `columns` or `rows`: a grid, which `box-grid.ts` lays out per renderer. */
-export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== undefined || props.rows !== undefined;
+export const isBoxGrid = (props: Pick<BoxBaseProps, 'columns' | 'rows'>): boolean =>
+  props.columns !== undefined || props.rows !== undefined;
 
 /** A box with any flex prop, which makes it a flex container. */
 export const isBoxFlex = (props: BoxBaseProps): boolean =>

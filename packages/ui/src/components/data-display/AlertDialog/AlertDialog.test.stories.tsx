@@ -1,12 +1,17 @@
-import Button from '@mui/material/Button/index.js';
 import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
-import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { Sheet } from '../Sheet';
 import { AlertDialog } from './AlertDialog';
 import type { AlertDialogProps } from './AlertDialog.types';
+import { Button } from '../../form/Button';
+import { Input } from '../../form/Input';
+import { Box } from '../../layout/Box';
+import { Stack } from '../../layout/Stack';
+import { Heading } from '../../typography/Heading';
+import { Text } from '../../typography/Text';
 
 const meta: Meta<typeof AlertDialog> = {
   title: 'Overlays/AlertDialog/Tests',
@@ -20,6 +25,12 @@ const meta: Meta<typeof AlertDialog> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** The button itself, by its name: the label is inside it on both renderers. */
+const button = (name: string) => within(document.body).getByRole('button', { name });
+
+/** Whether the button takes no press: `disabled` on the web, `aria-disabled` on native. */
+const isInactive = (element: HTMLElement) => element.matches(':disabled, [aria-disabled="true"]');
 
 // Helper component to manage dialog state
 interface DialogWrapperProps extends Omit<AlertDialogProps, 'open' | 'onClose'> {
@@ -39,8 +50,8 @@ const DialogWrapper = ({
     setOpen(false);
     onCancel();
   };
-  const handleConfirm = () => {
-    onConfirm();
+  const handleConfirm = async () => {
+    await onConfirm();
     setOpen(false);
   };
 
@@ -128,13 +139,12 @@ const FormInteractionComponent = () => {
       onConfirm={handleConfirm}
       confirmDisabled={inputValue.length === 0}
     >
-      <input
-        type="text"
+      <Input
+        fullWidth
         placeholder="Enter text"
         value={inputValue}
         onChange={(e) => setInputValue(e.target.value)}
         data-testid="dialog-input"
-        style={{ marginTop: '10px', padding: '8px', width: '100%' }}
       />
     </DialogWrapper>
   );
@@ -153,12 +163,11 @@ export const FormInteraction: Story = {
     });
 
     await step('Verify confirm button is disabled initially', async () => {
-      const confirmButton = within(document.body).getByText('Confirm');
-      expect(confirmButton).toBeDisabled();
+      expect(isInactive(button('Confirm'))).toBe(true);
     });
 
     await step('Type in input field', async () => {
-      const input = within(document.body).getByTestId('dialog-input');
+      const input = within(document.body).getByPlaceholderText('Enter text');
       await userEvent.type(input, 'Test input');
       await waitFor(() => {
         expect(input).toHaveValue('Test input');
@@ -166,8 +175,7 @@ export const FormInteraction: Story = {
     });
 
     await step('Verify confirm button is enabled', async () => {
-      const confirmButton = within(document.body).getByText('Confirm');
-      expect(confirmButton).toBeEnabled();
+      expect(isInactive(button('Confirm'))).toBe(false);
     });
 
     await step('Submit form', async () => {
@@ -196,6 +204,10 @@ export const KeyboardNavigation: Story = {
       await waitFor(() => {
         expect(within(document.body).getByText('Keyboard Test')).toBeInTheDocument();
       });
+      // It answers the keyboard once it holds the focus, a moment after it is drawn.
+      await waitFor(() => {
+        expect(document.activeElement).toBe(button('Confirm'));
+      });
     });
 
     await step('Press Escape to close dialog', async () => {
@@ -213,8 +225,7 @@ export const KeyboardNavigation: Story = {
 
       // Tab navigation - the Confirm button should have autoFocus
       await waitFor(() => {
-        const confirmButton = within(document.body).getByText('Confirm');
-        expect(document.activeElement).toBe(confirmButton);
+        expect(document.activeElement).toBe(button('Confirm'));
       });
     });
 
@@ -282,8 +293,7 @@ export const FocusManagement: Story = {
     await step('Verify focus is trapped in dialog', async () => {
       // Initial focus should be on confirm button (autoFocus)
       await waitFor(() => {
-        const confirmButton = within(document.body).getByText('Confirm');
-        expect(document.activeElement).toBe(confirmButton);
+        expect(document.activeElement).toBe(button('Confirm'));
       });
     });
 
@@ -366,19 +376,21 @@ const ThemeVariationsComponent = () => {
 
   return (
     <ThemeProvider theme={muiTheme}>
-      <div style={{ padding: '20px', backgroundColor: theme === 'dark' ? '#121212' : '#fff' }}>
+      <Box p={2.5}>
         <Button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Toggle Theme</Button>
         <DialogWrapper
           title="Theme Test"
           description="Testing in different themes"
           variant="default"
         />
-      </div>
+      </Box>
     </ThemeProvider>
   );
 };
 
 export const ThemeVariations: Story = {
+  // Switches MUI's own `ThemeProvider`; the native theme comes from `UiProvider`, whose light and dark the toolbar switches.
+  tags: ['native-skip'],
   render: () => <ThemeVariationsComponent />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -400,11 +412,6 @@ export const ThemeVariations: Story = {
     await step('Switch to dark theme', async () => {
       const themeToggle = within(document.body).getByText('Toggle Theme');
       await userEvent.click(themeToggle);
-      await waitFor(() => {
-        expect(
-          canvasElement.querySelector('[style*="background-color: rgb(18, 18, 18)"]'),
-        ).toBeInTheDocument();
-      });
     });
 
     await step('Open dialog in dark theme', async () => {
@@ -416,7 +423,8 @@ export const ThemeVariations: Story = {
 
     await step('Verify dialog renders correctly in dark theme', async () => {
       const dialog = within(document.body).getByRole('alertdialog');
-      expect(dialog).toBeInTheDocument();
+      // MUI's dark paper.
+      expect(getComputedStyle(dialog).backgroundColor).toBe('rgb(18, 18, 18)');
     });
   },
 };
@@ -429,15 +437,15 @@ const VisualStatesComponent = () => {
   const [loading, setLoading] = useState(false);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+    <Stack gap={1}>
+      <Stack direction="row" gap={1} wrap>
         <Button onClick={() => setVariant('default')}>Default</Button>
         <Button onClick={() => setVariant('destructive')}>Destructive</Button>
         <Button onClick={() => setVariant('glass')}>Glass</Button>
         <Button onClick={() => setGlow(!glow)}>Toggle Glow</Button>
         <Button onClick={() => setPulse(!pulse)}>Toggle Pulse</Button>
         <Button onClick={() => setLoading(!loading)}>Toggle Loading</Button>
-      </div>
+      </Stack>
       <DialogWrapper
         title={`${variant} Variant`}
         description={`This is a ${variant} dialog with glow: ${glow}, pulse: ${pulse}`}
@@ -446,7 +454,7 @@ const VisualStatesComponent = () => {
         pulse={pulse}
         loading={loading}
       />
-    </div>
+    </Stack>
   );
 };
 
@@ -503,10 +511,7 @@ export const VisualStates: Story = {
       await userEvent.click(within(document.body).getByText('Toggle Loading'));
       await userEvent.click(canvas.getByTestId('open-dialog'));
       await waitFor(() => {
-        const confirmButton = within(document.body).getByText('Confirm');
-        expect(confirmButton).toBeInTheDocument();
-        // Check for loading indicator
-        const loadingIndicator = confirmButton.querySelector('[role="progressbar"]');
+        const loadingIndicator = button('Confirm').querySelector('[role="progressbar"]');
         expect(loadingIndicator).toBeInTheDocument();
       });
     });
@@ -538,11 +543,11 @@ const PerformanceComponent = () => {
   };
 
   return (
-    <div>
-      <div style={{ marginBottom: '10px' }}>
-        <div>Dialogs opened: {dialogCount}</div>
-        {renderTime && <div>Last render time: {renderTime.toFixed(2)}ms</div>}
-      </div>
+    <Box>
+      <Box mb={1}>
+        <Text>{`Dialogs opened: ${dialogCount}`}</Text>
+        {renderTime === null ? null : <Text>{`Last render time: ${renderTime.toFixed(2)}ms`}</Text>}
+      </Box>
       <Button onClick={handleOpen} data-testid="perf-open">
         Open Dialog
       </Button>
@@ -552,7 +557,7 @@ const PerformanceComponent = () => {
         title={`Dialog ${currentDialog}`}
         description="Performance test dialog"
       />
-    </div>
+    </Box>
   );
 };
 
@@ -592,13 +597,13 @@ const EdgeCasesComponent = () => {
   const specialChars = '!@#$%^&*()_+-=[]{}|;\':",./<>?`~\\';
 
   return (
-    <div>
-      <div style={{ display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap' }}>
+    <Box>
+      <Stack direction="row" gap={1} mb={1} wrap>
         <Button onClick={() => setTestCase('long')}>Long Text</Button>
         <Button onClick={() => setTestCase('empty')}>Empty Content</Button>
         <Button onClick={() => setTestCase('special')}>Special Chars</Button>
         <Button onClick={() => setTestCase('noCancel')}>No Cancel</Button>
-      </div>
+      </Stack>
       <DialogWrapper
         title={
           testCase === 'empty'
@@ -620,7 +625,7 @@ const EdgeCasesComponent = () => {
         }
         showCancel={testCase !== 'noCancel'}
       />
-    </div>
+    </Box>
   );
 };
 
@@ -689,19 +694,15 @@ const IntegrationComponent = () => {
   };
 
   return (
-    <div>
-      <div style={{ marginBottom: '20px' }}>
-        <h3>Confirmation Log:</h3>
+    <Box>
+      <Box mb={2}>
+        <Heading level="h3">Confirmation Log:</Heading>
         {confirmations.length === 0 ? (
-          <p>No actions confirmed yet</p>
+          <Text>No actions confirmed yet</Text>
         ) : (
-          <ul>
-            {confirmations.map((conf, index) => (
-              <li key={index}>{conf}</li>
-            ))}
-          </ul>
+          confirmations.map((entry) => <Text key={entry}>{entry}</Text>)
         )}
-      </div>
+      </Box>
       <DialogWrapper
         variant="destructive"
         title="Delete Item"
@@ -710,7 +711,7 @@ const IntegrationComponent = () => {
         loading={isDeleting}
         onConfirm={handleDelete}
       />
-    </div>
+    </Box>
   );
 };
 
@@ -731,15 +732,13 @@ export const Integration: Story = {
     });
 
     await step('Verify destructive variant styling', async () => {
-      const deleteButton = within(document.body).getByText('Delete');
-      expect(deleteButton).toBeInTheDocument();
-      // Should have error color for destructive variant
-      expect(deleteButton).toHaveStyle({ backgroundColor: expect.stringContaining('rgb') });
+      expect(getComputedStyle(button('Delete')).backgroundColor).not.toBe(
+        getComputedStyle(button('Cancel')).backgroundColor,
+      );
     });
 
     await step('Confirm deletion', async () => {
-      const deleteButton = within(document.body).getByText('Delete');
-      await userEvent.click(deleteButton);
+      await userEvent.click(button('Delete'));
 
       // Wait for loading state
       await waitFor(() => {
@@ -775,6 +774,8 @@ const PhoneFrame = ({ children }: { children: React.ReactNode }) => (
  * pushed to the right as before.
  */
 export const NarrowLoneButtonKeepsItsWidth: Story = {
+  // Opens in place through MUI's `disablePortal`; a native `Modal` is always the window's. `AlertDialog.look.native.test.tsx` holds the lone button.
+  tags: ['native-skip'],
   render: () => (
     <PhoneFrame>
       <AlertDialog
@@ -854,6 +855,8 @@ const tapReaches = (element: HTMLElement): boolean => {
 };
 
 export const QuestionOverHeldSheet: Story = {
+  // The sheet's `zIndex` is a CSS one: on native every sheet is a modal window, and nothing raises it.
+  tags: ['native-skip'],
   parameters: { layout: 'fullscreen' },
   globals: { viewport: { value: 'xs', isRotated: false } },
   render: () => <HeldSheetHost />,
