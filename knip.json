@@ -110,6 +110,13 @@
         "playwright-bdd"
       ]
     },
+    "packages/card-terminal": {
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
+      ]
+    },
     "packages/chat": {
       "entry": [
         "src/index.ts",
