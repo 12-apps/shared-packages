@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { ProviderRequestError } from '../core/errors';
 import { NOTHING_TO_REFUND } from '../core/refund-retry';
@@ -22,6 +22,12 @@ import { createMemoryRefundRetryStore } from '../memory';
  * on. So "between the check and the baseline" is tried at EVERY step and no
  * case depends on how many calls the engine makes. Nothing sleeps.
  */
+
+/**
+ * Nothing here sleeps, so the cases run on promises alone and the event loop never turns: the worker then reads no
+ * answer from vitest, which fails the run after a minute with `Timeout calling "onTaskUpdate"`. One turn a case.
+ */
+afterEach(() => new Promise<void>((resolve) => void setImmediate(resolve)));
 
 const SEC = 1_000;
 const MIN = 60 * SEC;
