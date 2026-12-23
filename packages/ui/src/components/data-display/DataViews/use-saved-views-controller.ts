@@ -12,7 +12,7 @@ import {
   type DataViewState,
   type SavedViewSummary,
 } from "./data-views-types";
-import { type SaveViewPayload } from "./SaveViewModal";
+import type { SaveViewPayload } from "./save-view-payload";
 
 export interface SavedViewsController {
   applied: DataViewState;
