@@ -260,7 +260,7 @@ function rolesGate({
  * resolves `canView === canManage` and behaves exactly as it did before the
  * tier existed. That equivalence is the whole compatibility guarantee.
  */
-function useRolesGates(props: RolesScreenProps): { canManage: boolean; canView: boolean } {
+export function useRolesGates(props: RolesScreenProps): { canManage: boolean; canView: boolean } {
   const can = useCan();
   const canManage = can(props.managePermission);
   const readable = props.readPermission !== undefined && can(props.readPermission);
@@ -268,7 +268,7 @@ function useRolesGates(props: RolesScreenProps): { canManage: boolean; canView: 
 }
 
 /** The title, its explainer, and the one write affordance in the header. */
-function RolesHeader({
+export function RolesHeader({
   copy,
   canManage,
   onCreate,

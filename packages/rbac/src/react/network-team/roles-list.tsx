@@ -10,6 +10,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import type { NetworkRolesCopy } from './roles-copy';
 import { canEditRole, peopleCount, ROLE_LEVELS, type RoleScope } from './roles-rules';
 import type { NetworkRoleRecord } from './roles-types';
+import type { NetworkRoleLevel } from './types';
 import type { PlaceTree } from './tree';
 
 /**
@@ -29,6 +30,8 @@ interface RolesListProps {
   /** How many permissions there are, to tell a role with all of them. */
   catalogSize: number;
   onOpen: (roleId: string) => void;
+  /** The blocks to show, in order; all three by default. */
+  levels?: readonly NetworkRoleLevel[];
 }
 
 /** "Sistema" or "Personalizado", with the store a one-store role belongs to. */
@@ -91,7 +94,7 @@ function RoleRow(props: RolesListProps & { role: NetworkRoleRecord }): JSX.Eleme
 export function RolesList(props: RolesListProps): JSX.Element {
   return (
     <Stack gap={3}>
-      {ROLE_LEVELS.map((level) => {
+      {(props.levels ?? ROLE_LEVELS).map((level) => {
         const roles = props.roles.filter((role) => role.level === level);
         if (roles.length === 0) return null;
         const block = props.copy.blocks[level];
@@ -100,9 +103,11 @@ export function RolesList(props: RolesListProps): JSX.Element {
             <Stack gap={1}>
               <Stack>
                 <Text weight="semibold">{block.title}</Text>
-                <Text variant="caption" fade={false} color="secondary">
-                  {block.hint}
-                </Text>
+                {block.hint && (
+                  <Text variant="caption" fade={false} color="secondary">
+                    {block.hint}
+                  </Text>
+                )}
               </Stack>
               <Box bordered radius="md">
                 <Stack divider>
