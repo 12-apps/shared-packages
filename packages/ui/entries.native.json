@@ -55,6 +55,7 @@
   "form/Command": "src/components/form/Command/index.native.ts",
   "form/DateRangePicker": "src/components/form/DateRangePicker/index.native.ts",
   "form/Form": "src/components/form/Form/index.native.ts",
+  "form/HeaderActions": "src/components/form/HeaderActions/index.native.ts",
   "form/HeaderButton": "src/components/form/HeaderButton/index.native.ts",
   "form/Input": "src/components/form/Input/index.native.ts",
   "form/Input/outlined": "src/components/form/Input/outlined/index.native.ts",
