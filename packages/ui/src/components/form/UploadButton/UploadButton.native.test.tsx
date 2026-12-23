@@ -415,10 +415,9 @@ describe('UploadButton (native): uploading', () => {
 });
 
 describe('UploadButton (native): hidden by a Suspense boundary above', () => {
-  const three = [file('a.jpg'), file('b.jpg'), file('c.jpg')];
-
   it('sends every file of a selection whose callback hides it', async () => {
     const host: HiddenProps['host'] = {};
+    const three = [file('a.jpg'), file('b.jpg'), file('c.jpg')];
     const sent = three.map(() => deferred<void>());
     const onUpload = vi.fn((picked: PickedFile) => sent[three.indexOf(picked)]?.promise ?? Promise.resolve());
     render(
@@ -469,8 +468,9 @@ describe('UploadButton (native): hidden by a Suspense boundary above', () => {
     const host: HiddenProps['host'] = {};
     const first = deferred<void>();
     const onUpload = vi.fn(() => first.promise);
+    const pickFiles = picks(file('a.jpg'), file('b.jpg'));
     render(
-      <InBoundary host={host} multiple pickFiles={picks(...three)} onSelectMany={() => host.hide?.()} onUpload={onUpload} />,
+      <InBoundary host={host} multiple pickFiles={pickFiles} onSelectMany={() => host.hide?.()} onUpload={onUpload} />,
     );
     await press();
     await settle(() => host.remove?.());
