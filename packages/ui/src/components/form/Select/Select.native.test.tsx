@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { BackHandler, Platform } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
@@ -77,23 +77,24 @@ describe('Select (native)', () => {
     expect(screen.getByRole('listbox')).toBeInTheDocument();
   });
 
-  it("closes on Android's Back while open, and only then listens to it", async () => {
-    const remove = vi.fn();
-    const add = vi.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+  it("closes on Android's Back, which its Modal takes: the screen under it never hears of it", async () => {
+    const add = vi.spyOn(BackHandler, 'addEventListener');
     const platform = vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
     try {
       const onClose = vi.fn();
       render(<Select options={OPTIONS} onClose={onClose} />);
-      expect(add).not.toHaveBeenCalled();
+      const back = (): unknown => fireEvent.keyUp(document.body, { key: 'Escape' });
+      back();
+      expect(onClose).not.toHaveBeenCalled();
       openList();
-      expect(add).toHaveBeenCalledWith('hardwareBackPress', expect.any(Function));
-      const back = vi.fn(add.mock.calls[0]?.[1]);
-      act(() => void back());
-      // `true` keeps the navigator under the list from going back as well.
-      expect(back).toHaveReturnedWith(true);
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      // Android hands Back to the `Modal` alone, as `onRequestClose`: what react-native-web makes of Escape's key-up.
+      back();
       expect(onClose).toHaveBeenCalledTimes(1);
       await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
-      expect(remove).toHaveBeenCalledTimes(1);
+      back();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(add).not.toHaveBeenCalled();
     } finally {
       platform.mockRestore();
       add.mockRestore();
