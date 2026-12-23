@@ -37,10 +37,14 @@ import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
-import { fieldEdge, MIN_UI_CONTRAST } from '../../../tokens/field-edge';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { fieldEdge } from '../../../tokens/field-edge';
 import { Input } from '../Input';
 import { Select } from '../Select';
 import { Textarea } from '../Textarea';
+
+/** What the default theme asks of a boundary. */
+const MIN_UI_CONTRAST = resolveContrast().nonText;
 
 /**
  * A `#RGB` or `#RRGGBB` as `rgb()`.

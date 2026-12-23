@@ -15,7 +15,7 @@ import { PinMarker } from './RegionMapPin.native';
 import { PinShapes, ScaleBar } from './RegionMapShapes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 export interface RegionMapDrawingProps extends Pick<RegionMapProps, 'overlay' | 'labelMode' | 'maxHeight' | 'onToggle'> {

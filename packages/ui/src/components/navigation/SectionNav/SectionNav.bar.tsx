@@ -3,7 +3,7 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
 

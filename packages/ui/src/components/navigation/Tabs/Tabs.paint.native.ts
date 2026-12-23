@@ -17,10 +17,9 @@ import {
 import { alpha, blend } from '../../../tokens/color';
 import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
-import { holdContrast, inkOn, solidAtRest } from '../../form/Button/Button.hover';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { hoverFill, tintOf } from '../../../tokens/hover-fill';
-import { opaqueRole, roleAsText } from '../../../tokens/palette-role';
+import { holdContrast, inkOn } from '../../form/Button/Button.hover';
+import { tintOf } from '../../../tokens/declared-role';
+import { roleAsText, solidRole } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
@@ -80,7 +79,7 @@ function tabBox(theme: UiTheme, args: TabsPaintArgs): ViewStyle {
 }
 
 function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { main } = theme.palette.primary;
+  const { main, hover } = solidRole(theme, theme.palette.primary);
   const { y, blur, opacity } = PILL_TAB.shadow;
   const frame: ViewStyle = {
     borderRadius: theme.spacing(PILL_TAB.radius),
@@ -89,7 +88,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   if (!selected) return { ...frame, backgroundColor: pressed ? alpha(tintOf(theme.palette.primary), PILL_TAB.hoverWash) : 'transparent' };
   return {
     ...frame,
-    backgroundColor: pressed ? hoverFill(theme.palette.primary, theme.contrast.text, pageGrounds(theme)) : main,
+    backgroundColor: pressed ? hover : main,
     boxShadow: `0px ${y}px ${blur}px ${alpha(main, opacity)}`,
   };
 }
@@ -124,7 +123,7 @@ function variantTab(theme: UiTheme, variant: TabsVariant, state: TabState): View
 function selectedInk(theme: UiTheme, { variant, color }: TabsPaintArgs, { disabled, pressed }: TabState): string {
   const { palette } = theme;
   // These two name the selected ink themselves on the web, over MUI's disabled one.
-  if (variant === 'pills') return palette.primary.contrastText;
+  if (variant === 'pills') return solidRole(theme, palette.primary).contrastText;
   if (variant === 'underline') return palette.primary.main;
   if (disabled) return palette.text.disabled;
   // Pressed, the default tab lies on the hover wash.
@@ -201,9 +200,8 @@ export interface Look {
 
 /** Text on a palette colour's own fill, at the theme's ratio: the look a native solid `Button` has at rest. */
 export function solidLook(theme: UiTheme, role: UiPaletteColor): Look {
-  const { main, contrastText } = opaqueRole(theme, role);
-  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS, undefined, theme.contrast.text, pageGrounds(theme));
-  return { ground: fill, ink };
+  const { main, contrastText } = solidRole(theme, role);
+  return { ground: main, ink: contrastText };
 }
 
 /**
@@ -227,6 +225,6 @@ export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): 
 export function closeLook(theme: UiTheme, onSolid: boolean, pressed: boolean): Look {
   const { action, danger, primary } = theme.palette;
   const own = pressed ? danger.main : action.active;
-  const ink = onSolid ? primary.contrastText : own;
+  const ink = onSolid ? solidRole(theme, primary).contrastText : own;
   return { ground: pressed ? alpha(onSolid ? ink : tintOf(danger), TAB_CLOSE.hoverWash) : 'transparent', ink };
 }

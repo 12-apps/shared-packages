@@ -1,7 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { blend } from './color';
-import { tintOf } from './hover-fill';
+import { tintOf } from './declared-role';
 
 /**
  * THE SURFACE AND SOFT-SIGNAL ROLES (FUT-3098, under FUT-2585).

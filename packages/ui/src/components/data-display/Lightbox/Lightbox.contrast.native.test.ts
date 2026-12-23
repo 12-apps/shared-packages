@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { BACKDROP, CONTROL_GROUND, DISABLED_INK, GLYPH_INK, THUMBNAIL_TILE, WORDS_GROUND, WORDS_INK } from './Lightbox.paint.native';
+import { BACKDROP, CONTROL_GROUND, DISABLED_INK, glyphInk, THUMBNAIL_TILE, WORDS_GROUND, wordsInk } from './Lightbox.paint.native';
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+
+const GLYPH_INK = glyphInk(createUiTheme());
+const WORDS_INK = wordsInk(createUiTheme());
 
 const PHOTOS = ['#ffffff', '#808080', '#000000'] as const;
 
@@ -10,7 +14,7 @@ const opacityOf = (color: string): number => decomposeColor(color).values[3] ?? 
 /** What the eye gets of `layers`, the lowest first. */
 const seen = (...layers: string[]): string => layers.reduce((under, layer) => blend(under, layer.replace(/, ?[\d.]+\)$/, ')').replace('rgba', 'rgb'), opacityOf(layer)));
 
-// The viewer paints itself, not from the theme: one set of colours for light and dark, over any page and any photo.
+// One set of colours for light and dark, over any page and any photo, at the theme's ratios.
 describe.each(PHOTOS)('what the native Lightbox paints reads over %s', (photo) => {
   it('the caption and the counter', () => {
     const ground = seen(photo, WORDS_GROUND);

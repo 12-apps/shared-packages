@@ -1,4 +1,6 @@
-import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
+import { blend, darken, decomposeColor, getLuminance, lighten } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
+import { worstRatio } from '../../../tokens/hold-contrast';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
@@ -8,9 +10,6 @@ import type { ScheduleBlockTone } from './ScheduleGrid.types';
  * (`./schedule-tones.ts`), the native grid as view styles
  * (`./block-paint.native.ts`), so one tone reads the same on both.
  */
-
-/** WCAG AA for a block's text (12px, not large): every tone's ink clears it on its ground. */
-export const TONE_TEXT_CONTRAST = 4.5;
 
 /** A translucent colour as it shows over an opaque `ground`. */
 function flatten(ground: string, overlay: string): string {
@@ -24,13 +23,13 @@ export function cellGround(theme: RendererTheme): string {
   return flatten(theme.palette.background.default, theme.palette.action.hover);
 }
 
-/** The first ink that reads at {@link TONE_TEXT_CONTRAST} on `ground`; none does, the one that reads best. */
-export function readableInk(ground: string, candidates: readonly string[]): string {
+/** The first ink that reads at `min` (the theme's `contrast.text`) on `ground`; none does, the one that reads best. */
+export function readableInk(ground: string, candidates: readonly string[], min: number): string {
   let best = candidates[0] ?? '';
   let bestRatio = -1;
   for (const ink of candidates) {
-    const ratio = getContrastRatio(flatten(ground, ink), ground);
-    if (ratio >= TONE_TEXT_CONTRAST) return ink;
+    const ratio = worstRatio(ink, [ground], min);
+    if (ratio >= min) return ink;
     if (ratio > bestRatio) [best, bestRatio] = [ink, ratio];
   }
   return best;
@@ -48,11 +47,11 @@ const LUMINANCE_MIDPOINT = 0.179;
 /**
  * The signal's readable ink on a ground that is not its own colour: its deep
  * step on a light ground, its light step on a dark one, deepened further until
- * it reads at 4.5:1 (MUI's `warning.dark` is 3.6:1 on a light cell).
+ * it reads at the theme's `contrast.text` (MUI's `warning.dark` is 3.6:1 on a light cell).
  */
 export function signalInk(theme: RendererTheme, signal: 'warning' | 'success', ground: string): string {
   const step = theme.palette.mode === 'dark' ? theme.palette[signal].light : theme.palette[signal].dark;
-  return readableInk(ground, deepening(step, ground));
+  return readableInk(ground, deepening(step, ground), resolveContrast(theme.contrast).text);
 }
 
 /**
@@ -85,7 +84,7 @@ export interface BlockTonePaint {
  */
 function inkOnFill(theme: RendererTheme, fill: string, incumbent: string, grounds: ScheduleToneGrounds): string {
   const { black, white } = grounds.absolutes();
-  return readableInk(fill, [incumbent, theme.palette.text.primary, black, white]);
+  return readableInk(fill, [incumbent, theme.palette.text.primary, black, white], resolveContrast(theme.contrast).text);
 }
 
 /** The fill, ink and border of `tone`; `dashedPlan` is the ruler's escala block. */

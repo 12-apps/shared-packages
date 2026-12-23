@@ -32,7 +32,7 @@ describe('Button progress (native)', () => {
     const strict = createUiTheme({ contrast: { text: 7 } });
     const { main, contrastText } = strict.palette.info;
     const bar = buttonProgressColors(main, contrastText, 7);
-    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText).track);
+    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText, theme.contrast.text).track);
     render(
       <UiProvider theme={strict}>
         <Button dataTestId="publish" color="info" progress={SENDING}>
@@ -76,7 +76,7 @@ describe('Button progress (native)', () => {
   it('paints the track and the fill of the web, in the palette of the button', () => {
     render(view({ progress: SENDING, color: 'success', variant: 'outline' }));
     const { main, contrastText } = theme.palette.success;
-    const { track, fill: done } = buttonProgressColors(main, contrastText);
+    const { track, fill: done } = buttonProgressColors(main, contrastText, theme.contrast.text);
     expect(button()).toHaveStyle({ backgroundColor: track });
     expect(fill()).toHaveStyle({ backgroundColor: done });
     expect(screen.getByText(SENDING.label)).toHaveStyle({ color: contrastText });

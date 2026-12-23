@@ -14,7 +14,7 @@ import React from 'react';
 import { ShortcutChip } from './ShortcutChip';
 import type { PaletteCommand } from './CommandPalette.types';
 import type { CommandPaletteCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const ResultsList = styled(List)(({ theme }) => ({

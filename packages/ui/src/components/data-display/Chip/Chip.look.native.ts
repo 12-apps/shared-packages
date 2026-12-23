@@ -21,9 +21,8 @@ import {
 } from './Chip.metrics';
 import { softInk } from './Chip.soft-ink';
 import { alpha, darken } from '../../../tokens/color';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { filledPair, tintOf } from '../../../tokens/hover-fill';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { tintOf } from '../../../tokens/declared-role';
+import { solidRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's `action.selectedOpacity`; its hover wash adds `OUTLINED_HOVER_ALPHA` on top. */
@@ -53,10 +52,9 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
       deleteColor: alpha(theme.palette.text.primary, DELETE_ICON_ALPHA),
     };
   }
-  const accent = opaqueRole(theme, theme.palette[color]);
-  const { ink, hover } = filledPair(accent, theme.contrast.text, pageGrounds(theme));
+  const { main, contrastText: ink, hover } = solidRole(theme, theme.palette[color]);
   return {
-    container: { backgroundColor: accent.main },
+    container: { backgroundColor: main },
     pressed: { backgroundColor: hover },
     label: { color: ink },
     deleteColor: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA),

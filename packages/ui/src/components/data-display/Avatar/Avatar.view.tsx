@@ -27,8 +27,6 @@ import {
   avatarErrorPaint,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
-import { themeContrast } from '../../../tokens/contrast';
-import { pageGrounds } from '../../../tokens/hold-contrast';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -64,8 +62,7 @@ const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
 // same table, so the two renderers cannot disagree on a box. Design px; every
 // read below draws it through the type scale.
 /** The failed portrait's fill and ink, held at the theme's ratio (see `avatarErrorPaint`). */
-const errorPaint = (theme: Theme) =>
-  avatarErrorPaint(theme.palette.error.main, theme.palette.error.contrastText, themeContrast(theme).text, pageGrounds(theme));
+const errorPaint = (theme: Theme) => avatarErrorPaint(theme, theme.palette.error);
 
 const boxPx = (size: AvatarSize): number => (AVATAR_SIZES[size] || AVATAR_SIZES.md).box;
 

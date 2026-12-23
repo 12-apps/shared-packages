@@ -39,7 +39,7 @@ import {
 } from './Code.metrics';
 import type { CodeProps } from './Code.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { modeInk, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { WEB_MONOSPACE_FONT_FAMILY } from '../../../tokens/theme';

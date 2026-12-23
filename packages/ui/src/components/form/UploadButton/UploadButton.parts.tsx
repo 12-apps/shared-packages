@@ -11,7 +11,7 @@ import type { DragHandlers } from './UploadButton.hooks';
 import { UPLOAD_DROPZONE, UPLOAD_FEEDBACK, UPLOAD_TINT } from './UploadButton.metrics';
 import type { UploadButtonProps } from './UploadButton.types';
 import type { UploadButtonCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 /** Shared shape for the two trigger variants. */

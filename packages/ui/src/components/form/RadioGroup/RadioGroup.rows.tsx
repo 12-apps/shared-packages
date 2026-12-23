@@ -3,7 +3,7 @@ import { alpha, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { DefaultRadios, type VariantProps } from './RadioGroup.variants';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
 

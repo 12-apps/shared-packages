@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View, type ViewStyle } from 'react-native';
 
 import { CONTROL, EDGE } from './Lightbox.metrics';
-import { CONTROL_GROUND, DISABLED_INK, GLYPH_INK, WORDS_GROUND } from './Lightbox.paint.native';
+import { CONTROL_GROUND, DISABLED_INK, glyphInk, WORDS_GROUND } from './Lightbox.paint.native';
 import { useLightboxCopy } from './lightbox-copy-context';
 import type { EdgeInsets } from './Lightbox.insets.native';
 import type { ResolvedLightboxProps, LightboxState } from './useLightbox.native';
@@ -12,6 +12,7 @@ import ZoomIn from '../../../icons/glyphs/ZoomIn';
 import ZoomOut from '../../../icons/glyphs/ZoomOut';
 import type { IconGlyph } from '../../../icons/Icon.types';
 import type { IconName } from '../../../icons/paths.generated';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 interface ControlProps {
   /** A built-in glyph by its name, any other by its module. */
@@ -25,7 +26,8 @@ interface ControlProps {
 
 /** One round button: a glyph on its own dark ground, darker while pressed. */
 function Control({ glyph, label, testID, onPress, disabled = false, style }: ControlProps): React.JSX.Element {
-  const color = disabled ? DISABLED_INK : GLYPH_INK;
+  const theme = useUiTheme();
+  const color = disabled ? DISABLED_INK : glyphInk(theme);
   return (
     <Pressable
       testID={testID}

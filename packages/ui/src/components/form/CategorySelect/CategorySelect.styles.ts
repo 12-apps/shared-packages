@@ -4,7 +4,7 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
 import { fieldHeight } from '../../../tokens/field-height';
 import { inkOn } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { inkOnPrimaryWash } from '../../../tokens/wash-ink';

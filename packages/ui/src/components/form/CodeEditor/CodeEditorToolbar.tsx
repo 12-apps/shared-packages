@@ -12,7 +12,7 @@ import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import type { CodeEditorCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 // Each button repeated the same conditional test id; this is that ternary once.

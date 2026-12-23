@@ -18,7 +18,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 

@@ -30,7 +30,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** Same mapping as the web `getColorFromTheme`, through the same `inkOf`: the step is `Text.ink.ts`'s. */

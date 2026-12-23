@@ -71,7 +71,7 @@ describe('Button with progress', () => {
     const strict = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 } })));
     const { main, contrastText } = strict.palette.info;
     const bar = buttonProgressColors(main, contrastText, 7);
-    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText).track);
+    expect(bar.track).not.toBe(buttonProgressColors(main, contrastText, createUiTheme().contrast.text).track);
     render(
       <ThemeProvider theme={strict}>
         <Button dataTestId="b" color="info" progress={progress}>

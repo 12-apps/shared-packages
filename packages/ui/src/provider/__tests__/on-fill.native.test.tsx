@@ -18,8 +18,7 @@ import { Box } from '../../components/layout/Box/Box.native';
 import { Icon } from '../../icons/Icon.native';
 import { exactSeen } from '../../tokens/__tests__/measure';
 import { pageGrounds, paintedOver } from '../../tokens/hold-contrast';
-import { hoverFill } from '../../tokens/hover-fill';
-import { opaqueRole } from '../../tokens/palette-role';
+import { themeHoverFill } from '../../tokens/palette-role';
 import { createUiTheme, type UiTheme } from '../../tokens/theme';
 import { UiProvider } from '../UiProvider.native';
 
@@ -58,16 +57,12 @@ const CASES = (['light', 'dark'] as const).flatMap((mode) =>
 describe.each(Object.entries(HOSTS))('a mark in %s', (name, host) => {
   it.each(CASES)('reads at $text at rest, and pressed, $mode, $primary', ({ mode, text, primary }) => {
     const theme = createUiTheme({ mode, contrast: { text }, palette: primary === undefined ? {} : { primary } });
-    // A see-through fill stays as typed, so 7 may be out of reach of either ink.
-    const floor = primary?.startsWith('rgba') ? Math.min(text, 4.5) : text;
     for (const color of ['primary', 'secondary'] as const) {
       show(theme, host(color));
-      // A chosen toggle keeps a see-through fill as typed; the others paint it opaque.
-      const role = name === 'a chosen toggle' ? theme.palette[color] : opaqueRole(theme, theme.palette[color]);
       const gradient = paintFor(theme, 'gradient', color, buttonPalette(theme, color), false).pressed.backgroundColor;
-      const pressed = name === 'a gradient Button' ? String(gradient ?? under()) : hoverFill(role, text, pageGrounds(theme));
-      expect(worst(theme, markInk(), under()), `${color} at rest`).toBeGreaterThanOrEqual(floor);
-      expect(worst(theme, markInk(), pressed), `${color} pressed`).toBeGreaterThanOrEqual(floor);
+      const pressed = name === 'a gradient Button' ? String(gradient ?? under()) : themeHoverFill(theme, theme.palette[color]);
+      expect(worst(theme, markInk(), under()), `${color} at rest`).toBeGreaterThanOrEqual(text);
+      expect(worst(theme, markInk(), pressed), `${color} pressed`).toBeGreaterThanOrEqual(text);
       cleanup();
     }
   });

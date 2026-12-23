@@ -10,10 +10,10 @@ import { useKeepFocus } from './ToggleGroup.keep-focus';
 import { groupedSizing, SIZE_MAP, type GroupedSizing } from './ToggleGroup.metrics';
 import { splitLook } from './ToggleGroup.segmented';
 import type { ToggleGroupProps } from './ToggleGroup.types';
-import { themeHoverFill } from '../../../tokens/contrast';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { controlNeutral } from '../../../tokens/ink';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, remPx, rems } from '../../../tokens/relative';
 import { cssLengthToPx } from '../../../tokens/css-units';
 
@@ -23,8 +23,7 @@ const glassPadding = (theme: Theme): string => rem(theme, 4);
 const getColorFromTheme = (theme: Theme, color: string) => {
   if (color === 'neutral') {
     const neutral = controlNeutral(theme);
-    const contrastText = theme.palette.getContrastText(neutral.main);
-    return { ...neutral, contrastText, hover: themeHoverFill(theme, { ...neutral, contrastText }) };
+    return solidRole(theme, { ...neutral, contrastText: theme.palette.getContrastText(neutral.main) });
   }
 
   const colorMap = {
@@ -39,13 +38,14 @@ const getColorFromTheme = (theme: Theme, color: string) => {
   const palette = colorMap[color as keyof typeof colorMap] || theme.palette.primary;
 
   // Ensure palette has required properties
-  const role = {
+  return solidRole(theme, {
     main: palette.main,
     dark: palette.dark || palette.main,
     light: palette.light || palette.main,
     contrastText: palette.contrastText || theme.palette.getContrastText(palette.main),
-  };
-  return { ...role, hover: themeHoverFill(theme, { ...role, hover: palette.hover }) };
+    hover: palette.hover,
+    declared: palette.declared,
+  });
 };
 
 /** The glass frame's radius: the field radius plus its padding, the buttons' margin and its border. */

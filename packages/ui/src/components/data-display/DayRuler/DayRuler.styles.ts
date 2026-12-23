@@ -1,7 +1,7 @@
 import { alpha, type CSSObject, type SxProps, type Theme } from '@mui/material/styles/index.js';
 
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { actualBarColor, blockToneStyles, breakHatch, dashedLabelGround } from '../ScheduleGrid/schedule-tones';
 import type { ScheduleBlockTone } from '../ScheduleGrid/ScheduleGrid.types';

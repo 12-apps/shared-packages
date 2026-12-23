@@ -7,7 +7,7 @@ import { BADGE_SIZES, badgeAnchor, badgePalette } from './Badge.metrics';
 import { Badge } from './Badge.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, hexToRgb } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**

@@ -3,7 +3,7 @@ import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 import type { LabelProps } from './Label.types';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { accentFor, rem } from '../../../tokens/scales';
 
 type Size = NonNullable<LabelProps['size']>;

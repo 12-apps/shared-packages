@@ -6,8 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { Text } from './Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio, hexToRgb } from '../../../tokens/color';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { filledPair } from '../../../tokens/hover-fill';
+import { solidRole } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { Badge } from '../../data-display/Badge/Badge.native';
 import { Button } from '../../form/Button/Button.native';
@@ -64,7 +63,7 @@ describe('a Text in the bubble of a Badge (native)', () => {
       </Badge>,
     );
     expect(inkOf('anchor')).toBe(own);
-    const { ink } = filledPair(theme.palette[role], theme.contrast.text, pageGrounds(theme));
+    const { contrastText: ink } = solidRole(theme, theme.palette[role]);
     expect(inkOf('text')).toBe(ink.startsWith('#') ? hexToRgb(ink) : ink);
   });
 });

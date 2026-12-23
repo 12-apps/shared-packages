@@ -13,7 +13,7 @@ import { exactSeen } from '../../../tokens/__tests__/measure';
 import { blend, decomposeColor } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { buttonEmphasisStyles, buttonVariantStyles, getColorFromTheme } from './Button.styles';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 type Rule = Record<string, unknown>;
 

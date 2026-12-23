@@ -1,9 +1,10 @@
 import { darken, lighten } from './color';
-import { DEFAULT_CONTRAST, resolveContrast, type UiContrastOptions } from './contrast.core';
-import { fillUnderInk, heldPair, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, readsOnGrounds, roleAtRest } from './hold-contrast';
-import { hoverFill, hoverUnderInk, solidHover, tintOf } from './hover-fill';
+import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+import { declaredPair, tintOf } from './declared-role';
+import { type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
-import { contrastText } from './ink-over';
+import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
+import { type Ends, type HeldSolid, heldSolid } from './pair';
 import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
 
 /**
@@ -18,8 +19,9 @@ const TONAL_OFFSET = 0.2;
 /**
  * MUI's `augmentColor` for a custom colour: derive whatever shade the seed
  * left out. `light` is one tonal offset up, `dark` one and a half down.
+ * The ink is white wherever white reads at `large`, the theme's own.
  */
-export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
+export function augmentColor(seed: UiPaletteSeed, { large }: Pick<UiContrast, 'large'> = resolveContrast()): UiPaletteColor {
   const partial = typeof seed === 'string' ? { main: seed } : seed;
   const main = partial.main ?? partial.light ?? partial.dark;
   if (!main) {
@@ -29,68 +31,85 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
     main,
     light: partial.light ?? lighten(main, TONAL_OFFSET),
     dark: partial.dark ?? darken(main, TONAL_OFFSET * 1.5),
-    contrastText: partial.contrastText ?? contrastText(main),
+    contrastText: partial.contrastText ?? contrastText(main, large),
     ...(partial.hover ? { hover: partial.hover } : {}),
     ...(partial.declared ? { declared: partial.declared } : {}),
   };
 }
 
-/** `role` in the pair it is held at, with the one it was declared in where that moved or is see-through. */
-const withPair = (role: UiPaletteColor, ink: string, fill: string): UiPaletteColor => {
-  const { main, contrastText: incumbent } = role;
-  if (fill === main && ink === incumbent && !isTranslucent(fill)) return role;
-  return { ...role, main: fill, contrastText: ink, declared: { main, contrastText: incumbent } };
-};
+/** What {@link solidRole} reads of a theme: MUI's on the web, `UiTheme` on native. */
+export interface SolidTheme extends GroundedTheme {
+  palette: GroundedTheme['palette'] & { common?: Ends };
+  contrast?: UiContrastOptions;
+}
+
+export interface SolidShades {
+  main: string;
+  contrastText: string;
+  dark?: string;
+  light?: string;
+  hover?: string;
+  declared?: { main: string; contrastText: string };
+}
 
 /**
- * {@link augmentColor}, with the pair a fill is read in (`main` under
- * `contrastText`) held at `min`, the theme's `contrast.text` (FUT-8028).
+ * A ROLE AS A SOLID FILL: at rest, hovered (or pressed), and the one ink on both (FUT-8028).
  *
- * MUI takes white wherever white clears 3:1 and never moves the fill, so the
- * default light primary read 4.47:1. A pair that already makes `min` is
- * returned byte for byte; else the fill moves before the ink does, for as long as
- * it reads on `page`, the theme's own ground ({@link roleAtRest}). A seed that states its `contrastText` has decided
- * the pair itself and is kept as given. A see-through seed is kept as typed, for it is
- * text, a border and a tint too; under an ink it is painted by {@link opaqueRole}. `light`
- * and `dark` derive from the SEED, not from the held fill, so a text or a border
- * built on them stays; `hover` is the shade a hovered fill paints under the ink.
+ * The theme's roles come out of {@link paletteRole} calculated already, and one that holds the
+ * theme's numbers on the grounds of this theme is returned as it is. Any other (a bare MUI theme's,
+ * or one drawn on other grounds than the page's) is calculated here from the pair as typed.
+ *
+ * A see-through role is painted as the colour it shows on the `paper`: the same pixels there, and
+ * nothing behind it matters. An ink reads on what shows through its fill, and the theme knows only
+ * its own grounds: on a gradient Card a label at 7.94 read 5.00.
  */
-export function paletteRole(seed: UiPaletteSeed, min: number, page: string, paper: string): UiPaletteColor {
-  const role = augmentColor(seed);
-  if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min, [page, paper]);
-  const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTE_INK, min, { page, paper });
-  const seeThrough = isTranslucent(fill);
-  const held = withPair(role, ink, fill);
-  // A fill that did not move keeps its `dark`; one that did may have landed on it.
-  if (fill === role.main && !seeThrough) return withHover(held, min, [page, paper]);
-  const [main, dark] = [fillUnderInk(inkOn(fill, paper), ink, ABSOLUTE_INK, min), inkOn(role.dark, paper)];
-  return { ...held, hover: role.hover ?? hoverUnderInk(main, dark, ink, min, [page, paper]) };
+export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T & HeldSolid {
+  const { text, nonText } = resolveContrast(theme.contrast);
+  const grounds = pageGrounds(theme);
+  const { main, contrastText: ink, hover } = role;
+  const holds = (fill: string): boolean => !isTranslucent(fill) && holdsAt(fill, ink, text) && worstRatio(fill, grounds, nonText) >= nonText;
+  if (hover && holds(main) && holds(hover)) return role as T & HeldSolid;
+  const shown = <S extends string | undefined>(shade: S): S => (shade && inkOn(shade, theme.palette.background.paper)) as S;
+  const typed = declaredPair(role);
+  const shades = { main: shown(typed.main), dark: shown(role.dark ?? typed.main), contrastText: typed.contrastText, hover: shown(hover) };
+  return { ...role, dark: shades.dark, light: shown(role.light), ...heldSolid(shades, grounds, { text, nonText }, theme.palette.common) };
+}
+
+/** The fill a hovered or pressed solid of `role` paints under its ink: {@link solidRole}'s. */
+export const themeHoverFill = (theme: SolidTheme, role: SolidShades): string => solidRole(theme, role).hover;
+
+/** The ink over a see-through fill as `painted`: the incumbent, else the other where it reads better, in full black where the softer dark one misses `min`. */
+function seeThroughInk(painted: readonly string[], incumbent: string, min: number): string {
+  const worst = (ink: string): number => worstRatio(ink, painted, min);
+  const other = incumbent === LIGHT_TEXT_PRIMARY ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY;
+  const ink = worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other;
+  return ink === DARK_TEXT_PRIMARY && worst(ink) < min ? ABSOLUTE_INK.black : ink;
 }
 
 /**
- * A SEE-THROUGH ROLE AS A FILL UNDER AN INK. An ink reads on what shows through its fill,
- * and the theme knows only its page and paper: on a gradient Card a label at 7.94 read 5.00.
- * So a component that writes on the role paints each shade as the colour it shows on the
- * `paper`: the same pixels there, and nothing behind it matters. Unless the host stated the
- * ink, the pair is chosen here ({@link heldPair}): the label holds the ratio and the fill still
- * stands on the page. The role's own ink stays the one that reads on the see-through `main`.
+ * {@link augmentColor}, with the pair a fill is read in (`main` under `contrastText`) and its
+ * `hover` calculated from the theme's `contrast` on its `page` and `paper` ({@link solidRole}).
+ *
+ * One rule for every seed, the package's own and a host's: a pair that holds both numbers is
+ * returned byte for byte, any other moves, with the typed one kept as `declared`. `light` and `dark`
+ * derive from the SEED, not from the fill that moved, so a text or a border built on them stays. A
+ * see-through seed keeps its `main` as typed, for it is text, a border and a tint too; under an ink
+ * it is painted by {@link solidRole}.
  */
-export function opaqueRole<T extends Omit<UiPaletteColor, 'light'> & { light?: string }>(
-  theme: { palette: { background: { default: string; paper: string } }; contrast?: { text?: number } },
-  role: T,
-): T {
-  if (!isTranslucent(role.main)) return role;
-  const shown = (shade?: string) => shade && inkOn(shade, theme.palette.background.paper);
-  const [main, dark] = [inkOn(role.main, theme.palette.background.paper), inkOn(role.dark, theme.palette.background.paper)];
-  const shades = { ...role, dark, light: shown(role.light), hover: shown(role.hover) };
-  if (!role.declared) return { ...shades, main };
-  const [min, grounds] = [Math.max(theme.contrast?.text ?? 0, DEFAULT_CONTRAST.text), pageGrounds(theme)];
-  const { ink, fills } = heldPair([main], role.declared.contrastText, ABSOLUTE_INK, undefined, min, grounds, [role.main]);
-  const rest = { ink, fill: fills[0] ?? main };
-  return { ...shades, main: rest.fill, contrastText: ink, hover: solidHover({ ...shades, main }, rest, min, grounds) };
+export function paletteRole(seed: UiPaletteSeed, contrast: UiContrastOptions | undefined, page: string, paper: string): UiPaletteColor {
+  const resolved = resolveContrast(contrast);
+  const typed = augmentColor(seed, resolved);
+  const declared = declaredPair(typed);
+  const held = solidRole({ palette: { background: { default: page, paper } }, contrast: resolved }, typed);
+  if (isTranslucent(declared.main)) {
+    const ink = seeThroughInk(paintedOver([declared.main], [page, paper]), declared.contrastText, resolved.text);
+    return { ...typed, main: declared.main, contrastText: ink, hover: held.hover, declared };
+  }
+  const moved = held.main !== declared.main || held.contrastText !== declared.contrastText;
+  return { ...typed, main: held.main, contrastText: held.contrastText, hover: held.hover, ...(moved ? { declared } : {}) };
 }
 
-type TextTheme = { palette: Pick<UiTheme['palette'], 'background'> & { action: { hover: string } }; contrast?: UiContrastOptions };
+type TextTheme = GroundedTheme & { palette: Pick<UiTheme['palette'], 'background'> & { action: { hover: string } }; contrast?: UiContrastOptions };
 
 /**
  * A role that moved, as text. It moved until its label read on it, which can leave it a hair
@@ -102,18 +121,3 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
   const grounds = pageGrounds(theme);
   return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
-
-/** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
-export const withHover = (role: UiPaletteColor, min: number, grounds: readonly string[]): UiPaletteColor => ({ ...role, hover: hoverFill(role, min, grounds) });
-
-/**
- * A stock semantic keeps MUI's own pair, held only by whoever writes on it, for as long as the ink
- * of that pair also holds a hover that stands on the page. White on the dark `danger` does not above
- * AA (its hover at 7 sinks to 2.6 there), so that role is paired like a seeded one, whose ink holds both.
- */
-export function stockRole({ contrastText: ink, ...shades }: UiPaletteColor, min: number, page: string, paper: string): UiPaletteColor {
-  const role = withHover({ ...shades, contrastText: ink }, min, [page, paper]);
-  const { main, hover = main } = role;
-  const holds = min <= DEFAULT_CONTRAST.text || (holdsAt(hover, ink, min) && readsOnGrounds(hover, main, [page, paper]));
-  return holds ? role : paletteRole(shades, min, page, paper);
-}

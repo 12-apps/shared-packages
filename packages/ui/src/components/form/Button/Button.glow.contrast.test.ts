@@ -151,21 +151,21 @@ describe('the pair the triage measured', () => {
 
 describe('glowBrightness', () => {
   it('keeps the look where the brightened pair still holds', () => {
-    expect(glowBrightness(1.1, '#000000', ['#ffffff'], ['#ffffff'])).toBe(1.1);
+    expect(glowBrightness(1.1, '#000000', ['#ffffff'], ['#ffffff'], LABEL)).toBe(1.1);
   });
   it('reads a button with no fill of its own on the grounds, which the filter does not reach', () => {
     // A dark label brightened on white loses contrast; on a black ground it gains it.
-    expect(glowBrightness(1.1, '#ffffff', [], ['#000000'])).toBe(1.1);
-    const onWhite = glowBrightness(1.1, '#757575', [], ['#ffffff']);
+    expect(glowBrightness(1.1, '#ffffff', [], ['#000000'], LABEL)).toBe(1.1);
+    const onWhite = glowBrightness(1.1, '#757575', [], ['#ffffff'], LABEL);
     expect(onWhite).toBeLessThan(1.1);
     expect(exact(paint('#757575', onWhite, [255, 255, 255]), [255, 255, 255])).toBeGreaterThanOrEqual(LABEL);
   });
   it('a pair that fails even as painted gets the best factor it saw, never below 1', () => {
-    const factor = glowBrightness(1.05, '#ffffff', ['#ffeb3b'], ['#ffffff']);
+    const factor = glowBrightness(1.05, '#ffffff', ['#ffeb3b'], ['#ffffff'], LABEL);
     expect(factor).toBeGreaterThanOrEqual(1);
     expect(factor).toBeLessThanOrEqual(1.05);
   });
   it('keeps the look for a colour it cannot read, rather than throwing inside a style', () => {
-    expect(glowBrightness(1.05, 'var(--brand-ink)', ['#3a853d'], ['#ffffff'])).toBe(1.05);
+    expect(glowBrightness(1.05, 'var(--brand-ink)', ['#3a853d'], ['#ffffff'], LABEL)).toBe(1.05);
   });
 });

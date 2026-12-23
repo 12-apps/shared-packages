@@ -13,7 +13,7 @@ import type { SelectVariant } from './Select.base';
 import { INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { fieldLook, horizontalBorderInset, type FieldState } from '../Input/Input.look.native';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 

@@ -12,13 +12,13 @@
 import { useMemo, type JSX, type ReactNode } from 'react';
 
 import { ThemeProvider, alpha, useTheme, type Theme } from '@12-apps/ui/mui/styles';
-import { contrastText, neutralTones } from '@12-apps/ui/tokens';
+import { contrastText, neutralTones, themeContrast } from '@12-apps/ui/tokens';
 
 /** The card's ground and its ink, for the screen's mode. */
 export function inverseColors(theme: Theme): { ground: string; ink: string } {
   const tones = neutralTones(theme);
   const ground = theme.palette.mode === 'dark' ? tones.surface : tones.inverseSurface;
-  return { ground, ink: contrastText(ground) };
+  return { ground, ink: contrastText(ground, themeContrast(theme).large) };
 }
 
 /** The outer theme with its palette turned over for the inverse ground. */

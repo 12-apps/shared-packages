@@ -153,6 +153,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     // carries no `theme.density` — read back as `'normal'`, factor `1`.
     density: theme.density ?? resolveDensityFactor(),
     contrast: themeContrast(theme),
+    ...(theme.grounds ? { grounds: theme.grounds } : {}),
     typography: {
       fontFamily: theme.typography.fontFamily ?? WEB_FONT_FAMILY,
       monospaceFontFamily: WEB_MONOSPACE_FONT_FAMILY,
@@ -212,6 +213,7 @@ export function muiThemeOptionsFrom(ui: UiTheme): ThemeOptions {
     spacing: ui.spacingUnit,
     density: ui.density,
     contrast: { ...ui.contrast },
+    ...(ui.grounds ? { grounds: ui.grounds } : {}),
     typography: {
       fontFamily: ui.typography.fontFamily ?? WEB_FONT_FAMILY,
       // MUI multiplies every `pxToRem` size by `fontSize / 14` — the lever a

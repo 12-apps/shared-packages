@@ -106,8 +106,8 @@ describe('a host that passes nothing keeps today\'s look', () => {
 
   it('inkOver / inkPair: the pair at the default theme is the pair the function defaults to', () => {
     expect(inkPair(DEFAULT)).toEqual({ light: '#fff', dark: 'rgba(0, 0, 0, 0.87)' });
-    expect(inkOver(['#7ED957'], '#fff', inkPair(DEFAULT))).toBe(inkOver(['#7ED957'], '#fff'));
-    expect(inkOver(['#1A237E'], '#fff', inkPair(DEFAULT))).toBe(inkOver(['#1A237E'], '#fff'));
+    expect(inkOver(['#7ED957'], '#fff', 4.5, inkPair(DEFAULT))).toBe(inkOver(['#7ED957'], '#fff', 4.5));
+    expect(inkOver(['#1A237E'], '#fff', 4.5, inkPair(DEFAULT))).toBe(inkOver(['#1A237E'], '#fff', 4.5));
   });
 
   it('Card section: a black wash at 2% / 4% (light) and 20% / 25% (dark)', () => {
@@ -144,8 +144,8 @@ describe('a host that hands in a theme reaches the component', () => {
   it('inkOver: palette.common is the pair chosen from when the incumbent loses', () => {
     const neutral = createTheme({ palette: { common: { black: '#102030', white: '#fafafa' } } });
     // An incumbent white cannot label this fill, so the dark ink is the palette's black at 0.87.
-    expect(inkOver(['#7ED957'], '#fff', inkPair(neutral))).toBe('rgba(16, 32, 48, 0.87)');
-    expect(inkOver(['#1A237E'], inkPair(neutral).light, inkPair(neutral))).toBe('#fafafa');
+    expect(inkOver(['#7ED957'], '#fff', 4.5, inkPair(neutral))).toBe('rgba(16, 32, 48, 0.87)');
+    expect(inkOver(['#1A237E'], inkPair(neutral).light, 4.5, inkPair(neutral))).toBe('#fafafa');
   });
 
   it('Button gradient: palette.common reaches the label when contrastText loses', () => {

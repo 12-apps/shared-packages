@@ -16,7 +16,7 @@ import {
   CARD_SECTION_ALPHA,
   neumorphicShadows,
 } from './Card.metrics';
-import { declaredPair } from '../../../tokens/hover-fill';
+import { declaredPair } from '../../../tokens/declared-role';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';

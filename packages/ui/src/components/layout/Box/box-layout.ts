@@ -15,7 +15,7 @@ import {
   type BoxTransformOrigin,
 } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 

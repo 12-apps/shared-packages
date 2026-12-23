@@ -12,7 +12,7 @@ import { SearchPalette, type SearchPaletteProps } from './index.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 

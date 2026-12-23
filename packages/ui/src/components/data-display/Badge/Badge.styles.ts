@@ -27,11 +27,8 @@ import {
 import type { BadgeSizeMetrics } from './Badge.metrics';
 import { badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
-import { themeContrast } from '../../../tokens/contrast';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { filledPair } from '../../../tokens/hover-fill';
 import { sheen } from '../../../tokens/ink';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
 
@@ -41,6 +38,7 @@ export type BadgePalette = {
   dark?: string;
   contrastText?: string;
   hover?: string;
+  declared?: { main: string; contrastText: string };
 };
 export type BadgeSizeStyles = ReturnType<typeof getSizeStyles>;
 
@@ -202,7 +200,7 @@ const onFillStyles = (theme: Theme, variant: BadgeVariant | undefined, accent: B
   const fills: Record<string, BadgePalette> = { default: accent, count: accent, gradient: accent, destructive: error, success, warning };
   const role = fills[variant ?? ''];
   if (!role?.contrastText) return {};
-  const { ink } = filledPair({ ...role, dark: role.dark ?? role.main, contrastText: role.contrastText }, themeContrast(theme).text, pageGrounds(theme));
+  const { contrastText: ink } = solidRole(theme, { ...role, contrastText: role.contrastText });
   return { color: ink, '& [data-page-ink]': { color: 'inherit' } };
 };
 
@@ -218,7 +216,7 @@ export const badgeStyles = ({
   bounce,
   hasIcon }: BadgeStyleArgs): CSSObject => {
   const typed = getColorFromTheme(theme, customColor);
-  const colorPalette = /^(default|count|gradient)$/.test(customVariant ?? '') ? opaqueRole(theme, typed) : typed;
+  const colorPalette = /^(default|count|gradient)$/.test(customVariant ?? '') ? solidRole(theme, typed) : typed;
   const sizeStyles = getSizeStyles(theme, customSize);
 
   return {

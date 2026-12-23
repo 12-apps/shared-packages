@@ -5,7 +5,7 @@ import type { BannerVariant } from './Banner.types';
 import { pointerInkStyles } from '../Alert/Alert.ink';
 import { ACTIVE, HOVER, SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
 import { darken, lighten } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { modeInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 

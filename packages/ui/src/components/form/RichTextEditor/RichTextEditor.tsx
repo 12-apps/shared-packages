@@ -13,7 +13,7 @@ import { RichTextEditorToolbar } from './RichTextEditorToolbar';
 
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadiusPx } from '../../../tokens/field-radius';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
 

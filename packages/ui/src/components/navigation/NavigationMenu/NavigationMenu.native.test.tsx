@@ -10,7 +10,7 @@ import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, blend, getContrastRatio } from '../../../tokens/color';
 import { ATTENTION_INK } from '../../../tokens/ink.core';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import type { NavigationBinding } from '../Link/Link.types.native';
 import { NavigationProvider } from '../Link/navigation-context';

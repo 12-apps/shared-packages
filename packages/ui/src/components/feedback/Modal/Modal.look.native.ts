@@ -14,7 +14,7 @@ import {
 } from './Modal.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { cssLengthToPx } from '../../../tokens/css-units';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, drop, halo } from '../../../tokens/shadow';

@@ -4,12 +4,12 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { glowAnimation, rippleAnimation, scaleAnimation, slideAnimation } from './RadioGroup.animations';
 import { RADIO_ONE_COLUMN_BELOW } from './RadioGroup.metrics';
 
-import { themeHoverFill } from '../../../tokens/contrast';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, FIELD_BORDER_WIDTH, fieldHeight } from '../../../tokens/field-height';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral } from '../../../tokens/ink';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, remPx, rems } from '../../../tokens/relative';
 
 /**
@@ -24,7 +24,7 @@ interface ColorPalette {
   light?: string;
   contrastText?: string;
   hover?: string;
-  declared?: { main: string };
+  declared?: { main: string; contrastText: string };
 }
 
 /** `neutral` is not a MUI palette entry, so it is the controls' neutral tone. */
@@ -70,14 +70,9 @@ const getColorFromTheme = (theme: Theme, color: string): ColorPalette => {
   };
 };
 
-/** The chosen button's hover fill, held under its ink. */
-const chosenHover = (theme: Theme, palette: ColorPalette): string =>
-  themeHoverFill(theme, {
-    main: palette.main,
-    dark: palette.dark || palette.main,
-    contrastText: palette.contrastText || absoluteInk(theme).white,
-    hover: palette.hover,
-  });
+/** The chosen button: its fill, the ink on it, and the fill under the pointer. */
+const chosenFill = (theme: Theme, palette: ColorPalette) =>
+  solidRole(theme, { ...palette, contrastText: palette.contrastText || absoluteInk(theme).white });
 
 type SizeKey = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
@@ -225,14 +220,15 @@ export const radioCardSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
 /** The pill button's resting surface, before glass/gradient override parts of it. */
 const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSSObject => {
   const { selected, animated, customSize = 'md' } = flags;
+  const chosen = chosenFill(theme, palette);
 
   return {
     borderRadius: fieldRadius(theme),
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     fontWeight: 500,
-    border: `${FIELD_BORDER_WIDTH}px solid ${selected ? palette.main : fieldEdge(theme)}`,
-    backgroundColor: selected ? palette.main : 'transparent',
-    color: selected ? palette.contrastText || absoluteInk(theme).white : theme.palette.text.primary,
+    border: `${FIELD_BORDER_WIDTH}px solid ${selected ? chosen.main : fieldEdge(theme)}`,
+    backgroundColor: selected ? chosen.main : 'transparent',
+    color: selected ? chosen.contrastText : theme.palette.text.primary,
     position: 'relative' as const,
     overflow: 'hidden' as const,
     ...(animated && selected && { animation: `${scaleAnimation} 0.3s ease-out` }),
@@ -245,7 +241,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
       width: 0,
       height: 0,
       borderRadius: '50%',
-      backgroundColor: alpha(palette.contrastText || absoluteInk(theme).white, 0.3),
+      backgroundColor: alpha(chosen.contrastText, 0.3),
       transform: 'translate(-50%, -50%)',
       pointerEvents: 'none' as const,
     },
@@ -256,7 +252,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
     },
     '&:hover': {
       borderColor: palette.main,
-      backgroundColor: selected ? chosenHover(theme, palette) : alpha(tintOf(palette), 0.1),
+      backgroundColor: selected ? chosen.hover : alpha(tintOf(palette), 0.1),
       transform: `translateY(${rem(theme, -1)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 4, 12)} ${alpha(palette.main, 0.2)}`,
     },
@@ -272,6 +268,7 @@ const buttonBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): C
 export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
   const { selected, customColor = 'primary', glass, gradient } = flags;
   const palette = getColorFromTheme(theme, customColor);
+  const chosen = chosenFill(theme, palette);
 
   return {
     ...buttonBase(theme, flags, palette),
@@ -284,7 +281,7 @@ export const buttonRadioSx = (theme: Theme, flags: SurfaceFlags): CSSObject => {
     }),
     ...(gradient &&
       selected && {
-        background: `linear-gradient(135deg, ${palette.main}, ${chosenHover(theme, palette)})`,
+        background: `linear-gradient(135deg, ${chosen.main}, ${chosen.hover})`,
         border: 'none',
       }),
   };

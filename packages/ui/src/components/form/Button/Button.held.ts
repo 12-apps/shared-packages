@@ -4,7 +4,7 @@ import type * as React from 'react';
 import { heldColors } from './Button.held.colors';
 import { rem } from '../../../tokens/relative';
 
-export { HELD_LABEL_MIN_CONTRAST, heldColors } from './Button.held.colors';
+export { heldColors } from './Button.held.colors';
 export type { HeldColors, HeldTokens } from './Button.held.colors';
 
 /** The held look as an inline style, for a button whose `sx` the caller cannot set. */

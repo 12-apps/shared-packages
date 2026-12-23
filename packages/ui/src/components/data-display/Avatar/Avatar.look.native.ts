@@ -14,12 +14,10 @@ import {
   avatarErrorPaint,
 } from './Avatar.metrics';
 import { alpha } from '../../../tokens/color';
-import { pageGrounds } from '../../../tokens/hold-contrast';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
-const errorPaint = (theme: UiTheme) =>
-  avatarErrorPaint(theme.palette.danger.main, theme.palette.danger.contrastText, theme.contrast.text, pageGrounds(theme));
+const errorPaint = (theme: UiTheme) => avatarErrorPaint(theme, theme.palette.danger);
 
 /** `square` is sharp, `rounded` takes a spacing unit, `circle` and `status` are round. */
 export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number): number {

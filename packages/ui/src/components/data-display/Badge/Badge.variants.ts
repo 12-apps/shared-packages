@@ -14,7 +14,7 @@ import {
   SECONDARY_BORDER_ALPHA,
 } from './Badge.metrics';
 import type { BadgePalette, BadgeSizeStyles } from './Badge.styles';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 

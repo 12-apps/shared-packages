@@ -8,12 +8,12 @@ import { SELECT_ICON, SELECT_MENU, selectedWashAlpha } from './Select.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { INPUT_BORDER, inputPadding, MUI_INPUT_PADDING } from '../Input/Input.metrics';
 
 const theme = createUiTheme();
-const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 
 const OPTIONS = [
   { value: 'option1', label: 'Option 1' },

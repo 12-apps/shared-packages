@@ -35,16 +35,17 @@ import { ScrollArea } from '../../components/layout/ScrollArea/ScrollArea';
 import { Pagination } from '../../components/navigation/Pagination/Pagination';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
-import { hoverFill } from '../hover-fill';
+import { resolveContrast } from '../contrast';
 import { hoverFillOverrides } from '../hover-overrides';
-import { opaqueRole } from '../palette-role';
+import { solidRole } from '../palette-role';
+import { heldSolid } from '../pair';
 import { createUiTheme } from '../theme';
 import { exactSeen } from './measure';
 
 const INK = 'rgba(0, 0, 0, 0.87)';
 const ROLE = { main: '#0e9f6e', light: '#3eb28b', dark: '#0a6f4d', contrastText: INK };
 const STATED = '#13c489';
-const COMPUTED = hoverFill(ROLE, 4.5, ['#fff']);
+const COMPUTED = heldSolid(ROLE, ['#fff'], resolveContrast()).hover;
 
 const held = (hover?: string): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: { ...ROLE, ...(hover ? { hover } : {}) } } })));
@@ -220,7 +221,7 @@ describe('the overrides', () => {
   ])('paint a see-through brand solid at rest: %s', (_name, node) => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } })));
     const { main } = theme.palette.primary;
-    const { main: fill, contrastText } = opaqueRole({ palette: theme.palette, contrast: { text: 7 } }, theme.palette.primary);
+    const { main: fill, contrastText } = solidRole({ palette: theme.palette, contrast: { text: 7 } }, theme.palette.primary);
     const css = cssOf(theme, node);
     expect(css.indexOf(fill)).toBeGreaterThanOrEqual(0);
     // MUI's Button states its fill once more as the variable it paints from.
@@ -247,7 +248,7 @@ describe('the neutral ToggleGroup, whose role is made of greys', () => {
     const [main, dark] = ['#3eb28b', ROLE.dark];
     const theme = createTheme({ palette: { grey: { 700: main, 800: dark } } });
     const contrastText = theme.palette.getContrastText(main);
-    const fill = hoverFill({ main, dark, contrastText }, 4.5, ['#fff']);
+    const fill = heldSolid({ main, dark, contrastText }, ['#fff'], resolveContrast()).hover;
     expect(fill).not.toBe(dark);
     const css = cssOf(theme, <ToggleGroup color="neutral" options={OPTIONS} value="a" />);
     expect(paintedIn(css, '.Mui-selected:hover')).toBe(compact(fill));

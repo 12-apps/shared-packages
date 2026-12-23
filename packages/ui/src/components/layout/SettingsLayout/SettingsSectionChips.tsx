@@ -10,7 +10,7 @@ import { chipIdsKey, statusMeaning, visibleStatusWord, type SettingsSectionChips
 import { CHIP, CHIP_HEIGHT, CHIP_TONE, SCROLL_AIM_SLACK, STRIP, TOUCH_TARGET } from './SettingsLayout.metrics';
 import { openInk } from './SettingsLayout.styles';
 import type { SettingsLayoutProps, SettingsNavItem } from './SettingsLayout.types';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 

@@ -10,7 +10,7 @@ import { blend } from '../color';
 import { createUiTheme } from '../theme';
 import { inkOnPrimaryWash } from '../wash-ink';
 import { exactSeen } from './measure';
-import { tintOf } from '../hover-fill';
+import { tintOf } from '../declared-role';
 
 const themeOn = (background: { default: string; paper: string }): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'light', palette: { primary: '#6366F1', background } })));

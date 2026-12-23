@@ -14,7 +14,7 @@ import { ACTIVE_CRUMB, crumbFontSize, CRUMB_BOX, CRUMB_GLASS } from './Breadcrum
 import { breadcrumbLinkStyles } from './Breadcrumbs.styles';
 import type { BreadcrumbItem } from './Breadcrumbs.types';
 import type { BreadcrumbCopy } from '../../../copy';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { sheen, uiInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 

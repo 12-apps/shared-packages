@@ -1,5 +1,5 @@
 import { darken, lighten } from '../../../tokens/color';
-import { declaredPair } from '../../../tokens/hover-fill';
+import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -113,16 +113,16 @@ export function gradientStops(
 ): [string, string] {
   switch (color) {
     case 'primary':
-      return [theme.palette.primary.main, theme.palette.secondary.main];
+      return [tintOf(theme.palette.primary), tintOf(theme.palette.secondary)];
     case 'secondary':
-      return [theme.palette.secondary.main, theme.palette.primary.main];
+      return [tintOf(theme.palette.secondary), tintOf(theme.palette.primary)];
     case 'success':
     case 'warning':
       return [theme.palette[color].light, theme.palette[color].dark];
     case 'danger':
       return [theme.palette.danger.light, theme.palette.danger.dark];
     default:
-      return [palette.main, palette.dark];
+      return [tintOf(palette), palette.dark];
   }
 }
 

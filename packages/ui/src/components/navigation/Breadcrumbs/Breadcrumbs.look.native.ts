@@ -16,7 +16,7 @@ import {
   LIST_GAP_NARROW,
 } from './Breadcrumbs.metrics';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { GLASS_SLATE } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { BLACK, WHITE } from '../../../tokens/shadow';

@@ -104,7 +104,7 @@ function useFitWidth(fit: InputOTPProps['fit'], side: number, length: number, se
 /** One box's paint: the web slot's square, border and type, from the same numbers. */
 function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxState, footprint?: TextStyle): TextStyle {
   const side = fieldHeightPx(theme.fieldHeight, size);
-  const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
   // Error and disabled outrank focus, as in MUI's outlined input (and the native `Input`).
   const borderColor = state.error
     ? theme.palette.danger.main

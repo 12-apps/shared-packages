@@ -1,11 +1,6 @@
 import { blend, decomposeColor, getContrastRatio } from './color';
+import { resolveContrast, type UiContrastOptions } from './contrast.core';
 import { DARK_TEXT_PRIMARY, inkOver, LIGHT_TEXT_PRIMARY, type InkChoices } from './ink-over';
-
-/** The ratio a step's digit is held to in dark mode (WCAG's for body text). */
-const DIGIT_MIN_CONTRAST = 4.5;
-
-/** The least a disabled digit is held to in dark mode: dim, and still there. */
-const DISABLED_MIN_CONTRAST = 2.5;
 
 /** The slice of a theme both renderers share: MUI's on the web, `UiTheme` on native. */
 export interface StepTonesTheme {
@@ -14,6 +9,7 @@ export interface StepTonesTheme {
     grey: Record<300 | 400 | 600 | 700 | 800, string>;
     text: { primary: string; secondary: string; disabled: string };
   };
+  contrast?: UiContrastOptions;
 }
 
 /**
@@ -44,20 +40,21 @@ function paintedContrast(ink: string, fill: string): number {
 /**
  * A digit's ink over a step's fill. Light mode states `lightInk` as it always
  * has. Dark mode takes whichever of `lightInk` and {@link inkOver}'s answer
- * paints better, and under {@link DIGIT_MIN_CONTRAST} whichever ink paints
+ * paints better, and under the theme's `contrast.text` whichever ink paints
  * best: `inkOver`'s margin would hold a theme's off-white at 4.24:1 where white
  * reads 4.61:1. The scores here are of the composited ink, so the 87% dark ink
  * never wins as if it were solid black.
  */
 export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: string, inks?: InkChoices): string {
   if (theme.palette.mode !== 'dark') return lightInk;
-  const kept = inkOver([fill], lightInk, inks);
+  const { text } = resolveContrast(theme.contrast);
+  const kept = inkOver([fill], lightInk, text, inks);
   const { light, dark } = inks ?? { light: LIGHT_TEXT_PRIMARY, dark: DARK_TEXT_PRIMARY };
   try {
     const better = (best: string, ink: string): string =>
       paintedContrast(ink, fill) > paintedContrast(best, fill) ? ink : best;
     const held = better(kept, lightInk);
-    if (paintedContrast(held, fill) >= DIGIT_MIN_CONTRAST) return held;
+    if (paintedContrast(held, fill) >= text) return held;
     return [light, dark].reduce(better, held);
   } catch {
     return kept;
@@ -68,14 +65,15 @@ export function stepInkOver(theme: StepTonesTheme, fill: string, lightInk: strin
  * A disabled step's digit ink (FUT-8133). Light mode keeps `text.disabled`, and
  * so does a night theme whose disabled ink still shows on the step's disabled
  * fill. A host's night colours can solve that ink for the page, not for this
- * circle (1.74:1), so there the muted body ink stands in.
+ * circle (1.74:1), so under `contrast.nonText` the muted body ink stands in.
  */
 export function stepDisabledInk(theme: StepTonesTheme, inks?: InkChoices): string {
   const { mode, text } = theme.palette;
   if (mode !== 'dark') return text.disabled;
   const fill = stepFills(theme).disabled;
+  const { nonText } = resolveContrast(theme.contrast);
   try {
-    const shows = [text.disabled, text.secondary].find((ink) => paintedContrast(ink, fill) >= DISABLED_MIN_CONTRAST);
+    const shows = [text.disabled, text.secondary].find((ink) => paintedContrast(ink, fill) >= nonText);
     return shows ?? stepInkOver(theme, fill, text.primary, inks);
   } catch {
     return text.disabled;

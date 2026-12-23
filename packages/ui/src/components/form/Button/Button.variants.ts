@@ -7,15 +7,14 @@ import {
   gradientHoverBrightness,
   holdContrast,
   inkOverWash,
-  solidAtRest,
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
-import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { fieldBorder } from '../../../tokens/field-height';
-import { heldPair, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { declaredPair, solidHover, tintOf } from '../../../tokens/hover-fill';
-import { absoluteInk, inkPair, neutralTones } from '../../../tokens/ink';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { declaredPair, tintOf } from '../../../tokens/declared-role';
+import { absoluteInk, neutralTones } from '../../../tokens/ink';
+import { heldStops, type HeldStops } from '../../../tokens/pair';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
 
@@ -31,16 +30,16 @@ export interface ColorPalette {
 // Gradients run between two related hues; the named colours pick a specific pair,
 // anything else runs from its own main to its own dark.
 const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
-  primary: (theme) => [theme.palette.primary.main, theme.palette.secondary.main],
-  secondary: (theme) => [theme.palette.secondary.main, theme.palette.primary.main],
+  primary: (theme) => [tintOf(theme.palette.primary), tintOf(theme.palette.secondary)],
+  secondary: (theme) => [tintOf(theme.palette.secondary), tintOf(theme.palette.primary)],
   success: (theme) => [theme.palette.success.light, theme.palette.success.dark],
   warning: (theme) => [theme.palette.warning.light, theme.palette.warning.dark],
   danger: (theme) => [theme.palette.error.light, theme.palette.error.dark],
 };
 
-/** Each stop as it shows on the paper, as {@link opaqueRole} paints a solid. */
+/** Each stop as typed and as it shows on the paper, as {@link solidRole} paints a solid. */
 const gradientStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
-  (GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark]);
+  (GRADIENT_PAIRS[color]?.(theme) ?? [tintOf(palette), palette.dark]).map((stop) => inkOn(stop, paper(theme)));
 
 /**
  * The label colour for `gradient`, which used to be `#fff` outright (FUT-1924).
@@ -52,21 +51,19 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): stri
  * before dark mode existed anywhere.
  *
  * `contrastText` is still not the right thing to read, and that is why this
- * goes through {@link inkOver}: a gradient is TWO fills, the named pairs run
+ * goes through {@link heldStops}: a gradient is TWO fills, the named pairs run
  * light-to-dark, and an ink chosen against `main` says nothing about the end
  * the gradient actually reaches. Both stops go in, and the ink has to survive
  * the worse of them.
  *
- * Each stop is held at AA under it (FUT-4894): the better ink of two stops could
- * still miss 4.5:1 on one of them (white on the default primary-to-secondary pair read 4.47 and 4.23:1).
+ * Each stop moves until it holds the theme's numbers under it (FUT-4894): the better ink of two stops
+ * could still miss `text` on one of them (white on the default primary-to-secondary pair read 4.47 and 4.23:1).
  */
-const gradientPair = (theme: Theme, color: string, palette: ColorPalette) =>
-  heldPair(gradientStops(theme, color, palette).map((stop) => inkOn(stop, paper(theme))), palette.contrastText || absoluteInk(theme).white, absoluteInk(theme), inkPair(theme), themeContrast(theme).text, pageGrounds(theme), gradientStops(theme, color, palette));
-const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string => gradientPair(theme, color, palette).ink;
-const heldStops = (theme: Theme, color: string, palette: ColorPalette): string[] => gradientPair(theme, color, palette).fills;
+const gradientPair = (theme: Theme, color: string, palette: ColorPalette): HeldStops =>
+  heldStops(gradientStops(theme, color, palette), declaredPair(palette).contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), theme.palette.common);
 
 const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
-  const [from, to] = heldStops(theme, color, palette);
+  const [from, to] = gradientPair(theme, color, palette).fills;
   return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
 };
 
@@ -87,9 +84,12 @@ const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string
  * bordered variant, so nothing that was already legible moves. The step is taken
  * from the DECLARED seed: a fill held for its own label must not darken this ink
  * twice, which reads lower on a dark ground the page does not know (a tooltip).
+ * On grounds the theme states (a gradient Card's stops) it is held at `text` like any label.
  */
-const quietInk = (theme: Theme, palette: ColorPalette): string =>
-  theme.palette.mode === 'dark' ? lighten(declaredPair(palette).main, 0.35) : darken(declaredPair(palette).main, 0.3);
+const quietInk = (theme: Theme, palette: ColorPalette): string => {
+  const ink = theme.palette.mode === 'dark' ? lighten(tintOf(palette), 0.35) : darken(tintOf(palette), 0.3);
+  return theme.grounds ? holdContrast(ink, pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme)) : ink;
+};
 
 /** The wash a hovered outline, ghost or text button lays over its surface. */
 const WASH = 0.1;
@@ -102,6 +102,7 @@ const paper = (theme: Theme): string => theme.palette.background.paper;
  * plus about 5% white, and that is where an outline action usually sits.
  */
 const outlineGrounds = (theme: Theme): string[] => {
+  if (theme.grounds) return pageGrounds(theme);
   const { raised } = surfaces(theme);
   const flat = [theme.palette.background.default, raised, paper(theme)];
   if (theme.palette.mode !== 'dark') return flat;
@@ -118,23 +119,22 @@ const outlineGrounds = (theme: Theme): string[] => {
  * and every outline "Baixar" beside it). The label keeps `main` wherever that
  * already makes 4.5:1 on every ground, so a theme that passed moves nothing;
  * otherwise it takes the first step toward the separating absolute that
- * passes, keeping the hue. The border stays `main`: a boundary needs 3:1, not
- * a label's 4.5.
+ * passes, keeping the hue. The border is {@link outlineEdge}: a boundary owes `nonText`, not
+ * a label's `text`.
  */
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
   holdContrast(palette.main, outlineGrounds(theme), themeContrast(theme).text, absoluteInk(theme));
 
+/** The line around it: a boundary, so held at `nonText` on what is behind it. */
+const outlineEdge = (theme: Theme, palette: ColorPalette): string =>
+  edgeOnSurfaces(palette.main, pageGrounds(theme), absoluteInk(theme), themeContrast(theme).nonText);
+
 /** A tooltip's bubble in a dark theme: a hair lighter than the paper, so a colour that just reads there missed on it. */
 const darkBubble = (theme: Theme): string[] => (theme.palette.mode === 'dark' ? [neutralTones(theme).inverseSurface] : []);
 
-/**
- * `ink` over a hovered `wash` (FUT-6356): held on the paper, and on the other grounds never under
- * the ratio of a large text, which a theme that declares 3 missed on a raised Card.
- */
-const washedInk = (theme: Theme, ink: string, wash: string, share = WASH): string => {
-  const over = (from: string, grounds: string[], min: number) => inkOverWash(from, wash, grounds, share, absoluteInk(theme), min);
-  return over(over(ink, [paper(theme)], themeContrast(theme).text), [...outlineGrounds(theme), ...darkBubble(theme)], DEFAULT_CONTRAST.large);
-};
+/** `ink` over a hovered `wash` (FUT-6356), held at `text` on every ground a quiet button sits on. */
+const washedInk = (theme: Theme, ink: string, wash: string, share = WASH): string =>
+  inkOverWash(ink, wash, [...outlineGrounds(theme), ...(theme.grounds ? [] : darkBubble(theme))], share, absoluteInk(theme), themeContrast(theme).text);
 
 /** A ghost or text label over its own hover wash. */
 const quietWashInk = (theme: Theme, palette: ColorPalette): string => washedInk(theme, quietInk(theme, palette), tintOf(palette));
@@ -144,15 +144,12 @@ const VARIANT_STYLES: Record<
   (theme: Theme, palette: ColorPalette, color: string) => CSSObject
 > = {
   solid: (theme, typed) => {
-    const palette = opaqueRole(theme, typed);
-    const absolutes = absoluteInk(theme);
-    const min = themeContrast(theme).text;
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absolutes.white, absolutes, inkPair(theme), min, pageGrounds(theme));
+    const { main, contrastText, hover } = solidRole(theme, typed);
     return {
-      backgroundColor: fill,
-      color: ink,
+      backgroundColor: main,
+      color: contrastText,
       '&:hover': {
-        backgroundColor: solidHover(palette, { ink, fill }, min, pageGrounds(theme)),
+        backgroundColor: hover,
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },
@@ -170,14 +167,16 @@ const VARIANT_STYLES: Record<
     return {
       backgroundColor: 'transparent',
       color: ink,
-      border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${palette.main}`,
+      border: color === 'neutral' ? fieldBorder(theme) : `1px solid ${outlineEdge(theme, palette)}`,
       '&:hover': {
         backgroundColor: alpha(ink, WASH),
         // Label and border are held at AA / 3:1 over the wash (FUT-6356).
         color: washedInk(theme, ink, ink),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? theme.palette.text.secondary : palette.dark,
-          [paper(theme), ...[paper(theme), ...darkBubble(theme)].map((ground) => blend(ground, ink, WASH))],
+          theme.grounds
+            ? [...theme.grounds, ...theme.grounds.map((ground) => blend(ground, ink, WASH))]
+            : [paper(theme), ...[paper(theme), ...darkBubble(theme)].map((ground) => blend(ground, ink, WASH))],
           absoluteInk(theme),
           themeContrast(theme).nonText,
         ),
@@ -220,14 +219,14 @@ const VARIANT_STYLES: Record<
   }),
   gradient: (theme, palette, color) => ({
     background: gradientFor(theme, color, palette),
-    color: gradientInk(theme, color, palette),
+    color: gradientPair(theme, color, palette).ink,
     // No colour eases. A gradient cannot fade: held or in progress it goes at once, and a
     // fill, an ink or a filter that faded after it left the label unreadable meanwhile.
     transition: 'transform 0.3s ease, box-shadow 0.3s ease',
     // Loading keeps the gradient, so its spinner writes in the gradient's ink, not in MUI's disabled grey.
-    '&.Mui-disabled[aria-busy]': { color: gradientInk(theme, color, palette) },
+    '&.Mui-disabled[aria-busy]': { color: gradientPair(theme, color, palette).ink },
     '&:hover': {
-      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette), themeContrast(theme).text, pageGrounds(theme))})`,
+      filter: `brightness(${gradientHoverBrightness(gradientPair(theme, color, palette).ink, gradientPair(theme, color, palette).fills, themeContrast(theme), pageGrounds(theme))})`,
       transform: `translateY(${rem(theme, -2)})`,
       boxShadow: theme.shadows[12],
     },
@@ -253,7 +252,7 @@ export const buttonLabelFills = (
   palette: ColorPalette,
   color: string,
 ): string[] => {
-  if (variant === 'gradient') return heldStops(theme, color, palette);
+  if (variant === 'gradient') return gradientPair(theme, color, palette).fills;
   const fill = VARIANT_STYLES[variant ?? '']?.(theme, palette, color).backgroundColor;
   return typeof fill === 'string' && fill !== 'transparent' ? [fill] : [];
 };

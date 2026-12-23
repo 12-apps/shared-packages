@@ -230,7 +230,7 @@ describe('MultiSelectDropdown (native) triggers', () => {
   it('outlines the stacked field in the field edge on its paper', () => {
     const theme = createUiTheme();
     render(<Held layout="stacked" />);
-    sameColor(css(trigger()).borderTopColor, resolveFieldEdge(theme.palette.divider, theme.palette.background.paper));
+    sameColor(css(trigger()).borderTopColor, resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText));
     expect(css(trigger()).borderTopWidth).toBe('1px');
     sameColor(css(trigger()).backgroundColor, theme.palette.background.paper);
   });

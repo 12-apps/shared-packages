@@ -1,9 +1,8 @@
 import type { Components, CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
-import { themeContrast, themeHoverFill } from './contrast';
 import { alpha } from './color';
-import { tintOf } from './hover-fill';
-import { opaqueRole } from './palette-role';
+import { tintOf } from './declared-role';
+import { solidRole } from './palette-role';
 
 /** What MUI hands a theme variant's `props` matcher: the component's own props, read loosely. */
 interface PaintProps {
@@ -17,27 +16,22 @@ const roleOf = (theme: Theme, color: string | undefined): PaletteColor | undefin
   return typeof role === 'object' && role !== null && 'contrastText' in role ? (role as PaletteColor) : undefined;
 };
 
-/** The role as {@link opaqueRole} paints it: a see-through one brings its own ink, a solid one is itself. */
-const painted = (theme: Theme, role: PaletteColor): PaletteColor =>
-  opaqueRole({ palette: theme.palette, contrast: { text: themeContrast(theme).text } }, role);
-
 type Paint = (fill: string, ink: string) => CSSObject;
 
 /** `paint(fill)` for the role's hover; nothing where it is the `dark` MUI already paints. */
 const onHoverFill = (theme: Theme, color: string | undefined, paint: Paint): CSSObject => {
   const role = roleOf(theme, color);
   if (!role) return {};
-  const own = painted(theme, role);
-  const fill = themeHoverFill(theme, own);
-  return fill === role.dark ? {} : paint(fill, own.contrastText);
+  const { hover, contrastText } = solidRole(theme, role);
+  return hover === role.dark ? {} : paint(hover, contrastText);
 };
 
-/** `paint(fill)` for a see-through role at rest, as {@link opaqueRole} shows it; nothing for a solid one. */
+/** `paint(fill)` for a role at rest that {@link solidRole} does not paint as the palette states it. */
 const onRestFill = (theme: Theme, color: string | undefined, paint: Paint): CSSObject => {
   const role = roleOf(theme, color);
   if (!role) return {};
-  const { main, contrastText } = painted(theme, role);
-  return main === role.main ? {} : paint(main, contrastText);
+  const { main, contrastText } = solidRole(theme, role);
+  return main === role.main && contrastText === role.contrastText ? {} : paint(main, contrastText);
 };
 
 type VariantStyle = (args: { theme: Theme; ownerState?: PaintProps } & PaintProps) => CSSObject;

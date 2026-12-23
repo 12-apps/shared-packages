@@ -6,7 +6,7 @@ import { Blockquote, blockquoteHue, blockquoteStyle, blockquoteTextStyle } from 
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme } from '../../../tokens/theme';
 

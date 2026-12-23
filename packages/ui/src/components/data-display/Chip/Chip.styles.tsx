@@ -26,10 +26,9 @@ import {
 import { softInk } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { filledPair, tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { shadowInk } from '../../../tokens/ink';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
 /**
@@ -157,24 +156,24 @@ const accentedStates = (
 });
 
 /**
- * `filled`: MUI's own chip, except where its ink misses the theme's `contrast.text` on
- * the fill ({@link filledPair}). A see-through brand is painted as it shows on the paper
- * ({@link opaqueRole}): in a dark bubble its ink read 2.33 where white read 9.01. A plain letter as the avatar takes the fill's ink, where
- * MUI's grey read under 3; only primary and secondary give the avatar a ground of its own.
+ * `filled`: MUI's own chip, except where the calculated pair ({@link solidRole}) differs from
+ * the one MUI paints. A plain letter as the avatar takes the fill's ink, where MUI's grey read
+ * under 3; only primary and secondary give the avatar a ground of its own.
  */
 const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme): object => {
   const key = paletteKey(color);
   if (!key) return {};
-  const { text } = themeContrast(theme);
-  const role = opaqueRole({ palette: theme.palette, contrast: { text } }, theme.palette[key]);
-  const { ink, hover } = filledPair(role, text, pageGrounds(theme));
+  const painted = theme.palette[key];
+  const { main, contrastText: ink, hover } = solidRole(theme, painted);
   const ownGround = key === 'primary' || key === 'secondary';
   return {
-    ...(role.main !== theme.palette[key].main && { backgroundColor: role.main }),
+    ...(main !== painted.main && { backgroundColor: main }),
     ...(!ownGround && { '& .MuiChip-avatar:not(.MuiAvatar-root)': { color: ink } }),
-    ...(ink !== theme.palette[key].contrastText && {
+    ...(ink !== painted.contrastText && {
       color: ink,
       '& .MuiChip-deleteIcon': { color: alpha(ink, DELETE_ICON_ON_COLOR_ALPHA), '&:hover': { color: ink } },
+    }),
+    ...(hover !== painted.dark && {
       '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': { backgroundColor: hover },
     }),
   };

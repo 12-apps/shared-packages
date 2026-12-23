@@ -1,9 +1,9 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
-import { themeHoverFill } from '../../../tokens/contrast';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 /** The close affordance's class, so the strip can ink it for the ground of its variant. */
@@ -30,6 +30,23 @@ const sizeStyles = (theme: Theme, size?: string): CSSObject => ({
 
 });
 
+/** The selected pill: a solid fill, its hover, and the ink of the label and the close glyph. */
+const selectedPill = (theme: Theme): CSSObject => {
+  const { main, contrastText: ink, hover } = solidRole(theme, theme.palette.primary);
+  return {
+    backgroundColor: main,
+    color: ink,
+    boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(main, PILL_TAB.shadow.opacity)}`,
+    '&:hover': { backgroundColor: hover },
+    // On the solid pill the page's grey and the error hue have no ground
+    // of their own: the glyph takes the fill's ink, as `closeLook` does.
+    [`& .${TAB_CLOSE_CLASS}`]: {
+      color: ink,
+      '&:hover': { color: ink, backgroundColor: alpha(ink, TAB_CLOSE.hoverWash) },
+    },
+  };
+};
+
 const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
     ...(customVariant === 'default' && {
       '& .MuiTabs-indicator': {
@@ -53,23 +70,7 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
           backgroundColor: alpha(tintOf(theme.palette.primary), PILL_TAB.hoverWash),
           transform: `translateY(${rem(theme, -1)})`,
         },
-        '&.Mui-selected': {
-          backgroundColor: theme.palette.primary.main,
-          color: theme.palette.primary.contrastText,
-          boxShadow: `0 ${rems(theme, PILL_TAB.shadow.y, PILL_TAB.shadow.blur)} ${alpha(theme.palette.primary.main, PILL_TAB.shadow.opacity)}`,
-          '&:hover': {
-            backgroundColor: themeHoverFill(theme, theme.palette.primary),
-          },
-          // On the solid pill the page's grey and the error hue have no ground
-          // of their own: the glyph takes the fill's ink, as `closeLook` does.
-          [`& .${TAB_CLOSE_CLASS}`]: {
-            color: theme.palette.primary.contrastText,
-            '&:hover': {
-              color: theme.palette.primary.contrastText,
-              backgroundColor: alpha(theme.palette.primary.contrastText, TAB_CLOSE.hoverWash),
-            },
-          },
-        },
+        '&.Mui-selected': selectedPill(theme),
       },
     }),
 

@@ -13,7 +13,7 @@ import React from 'react';
 
 import { ACTIVE_ROW_OPACITY, GROUP, ROW, SELECTED_ROW_OPACITY } from './SettingsLayout.metrics';
 import { atLeastRail, openInk, TOUCH_TARGET } from './SettingsLayout.styles';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { SettingsStatusMarker, SettingsStatusWord, visibleStatusWord } from './SettingsStatusMarker';
 import type {

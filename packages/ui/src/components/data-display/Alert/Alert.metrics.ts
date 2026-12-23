@@ -1,6 +1,6 @@
 import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
 import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
@@ -290,21 +290,15 @@ export function gradientStops(palette: AlertPalette): { from: string; to: string
  * web's shimmer and tint, which native does not draw — a stricter bar than
  * native needs, so one derivation serves both. Native has no hover or press on
  * the alert itself (only its close button presses), so rest is its only state.
- * Without a theme it paints the hue's `light` end under `contrastText`, as
- * before.
  */
-export function gradientSurface(palette: AlertPalette, theme?: UiTheme): AlertSurface {
-  if (theme === undefined) {
-    const ink = contrastText(palette.main);
-    return { backgroundColor: gradientStops(palette).from, color: ink, iconColor: ink };
-  }
+export function gradientSurface(palette: AlertPalette, theme: UiTheme): AlertSurface {
   const { ink, from } = deriveGradient(
     gradientBasis(theme.mode, {
       paper: theme.palette.background.paper,
       textPrimary: theme.palette.text.primary,
       white: ABSOLUTE_INK.white,
       black: ABSOLUTE_INK.black,
-    }),
+    }, theme.contrast.text),
     GRADIENT_MODEL,
     palette.light || palette.main,
     palette.dark || palette.main,

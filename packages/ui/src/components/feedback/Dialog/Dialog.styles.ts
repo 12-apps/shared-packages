@@ -15,7 +15,7 @@ import {
   DIALOG_SHEET,
   DIALOG_WIDTH_PERCENT,
 } from './Dialog.metrics';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { scrim, shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import { dynamicViewportHeight } from '../../../utils/viewport';

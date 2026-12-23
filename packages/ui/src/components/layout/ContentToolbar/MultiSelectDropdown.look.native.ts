@@ -40,7 +40,7 @@ export function pillLook(theme: UiTheme, active: boolean): { ground: string; edg
     : [background.paper];
   return {
     ground: active ? action.selected : background.paper,
-    edge: active ? primary.main : resolveFieldEdge(divider, background.paper),
+    edge: active ? primary.main : resolveFieldEdge(divider, background.paper, theme.contrast.nonText),
     text: label(theme, text.primary, grounds),
     cross: holdContrast(primary.main, grounds, theme.contrast.nonText, ABSOLUTE_INK),
   };

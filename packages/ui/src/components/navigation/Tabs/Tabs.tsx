@@ -22,7 +22,7 @@ import { TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
 

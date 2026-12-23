@@ -1,7 +1,7 @@
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { rem, sxRem } from '../../../tokens/relative';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { inkOnPrimaryWash } from '../../../tokens/wash-ink';
 
 import { RAIL } from './SettingsLayout.metrics';

@@ -4,7 +4,9 @@ import type { SliderBaseProps } from './Slider.base';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { inkOver, type UiTheme } from '../../../tokens/theme';
+import { pageGrounds } from '../../../tokens/hold-contrast';
+import { type HeldStops, heldStops } from '../../../tokens/pair';
+import type { UiTheme } from '../../../tokens/theme';
 
 /**
  * WHAT A NATIVE `Slider` PAINTS.
@@ -208,9 +210,9 @@ export function markLabelStyle(look: SliderLook, active: boolean): TextStyle {
   };
 }
 
-/** The bubble's fill: the accent, or the gradient's first stop. */
-function bubbleFill({ flags, main, light }: SliderLook): string {
-  return flags.gradient ? light : main;
+/** The bubble's fill (the accent, or the gradient's first stop) and the ink on it. */
+function bubblePaint({ theme, flags, main, light, contrastText }: SliderLook): HeldStops {
+  return heldStops([flags.gradient ? light : main], contrastText, pageGrounds(theme), theme.contrast);
 }
 
 /** The room a bubble may be drawn in, and where in it the thumb's middle is. */
@@ -274,7 +276,7 @@ export function bubbleStyle(look: SliderLook, room: BubbleRoom, width: number): 
       borderBottomLeftRadius: cornerNear(boxPx / 2, toLeft),
       borderBottomRightRadius: cornerNear(boxPx / 2, width - toLeft),
     }),
-    backgroundColor: bubbleFill(look),
+    backgroundColor: bubblePaint(look).fills[0],
     boxShadow: `${ELEVATION_SHADOWS[2]}, 0 0 10px ${alpha(main, 0.2)}`,
     // On the whole, or the point would show through the disc it overlaps.
     ...(flags.glass && !flags.gradient && { opacity: 0.9 }),
@@ -293,16 +295,16 @@ export function bubblePointStyle(look: SliderLook, room: BubbleRoom, width: numb
     top: radius * (0.5 + Math.SQRT1_2),
     width: radius,
     height: radius,
-    backgroundColor: bubbleFill(look),
+    backgroundColor: bubblePaint(look).fills[0],
     transform: [{ rotate: '45deg' }],
   };
 }
 
 export function bubbleTextStyle(look: SliderLook): TextStyle {
-  const { theme, flags, main, light, contrastText } = look;
+  const { theme, flags } = look;
   const { fontPx } = labelScaleFor(flags.size);
   return {
-    color: inkOver([flags.gradient ? light : main], contrastText),
+    color: bubblePaint(look).ink,
     fontFamily: theme.typography.fontFamily,
     fontSize: fontPx,
     lineHeight: fontPx * 1.2,

@@ -3,7 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { NavigationMenuBaseProps } from './NavigationMenu.base';
 import { RAIL_WIDTH } from './NavigationMenu.metrics';
 import { alpha, blend } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { ATTENTION_INK } from '../../../tokens/ink.core';
 import { inkOver } from '../../../tokens/ink-over';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -191,7 +191,7 @@ export const badgeTextStyle = (theme: UiTheme): TextStyle => ({
   fontWeight: '600',
   textAlign: 'center',
   maxWidth: '100%',
-  color: inkOver([ATTENTION_INK.from, ATTENTION_INK.to], WHITE),
+  color: inkOver([ATTENTION_INK.from, ATTENTION_INK.to], WHITE, theme.contrast.text),
 });
 
 /** The rule between two items: across a column, upright in a bar. */

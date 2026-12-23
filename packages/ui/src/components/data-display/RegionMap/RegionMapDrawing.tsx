@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, remPx } from '../../../tokens/relative';
 
 import type { AreaGeometry, DrawnRegion, PlaneBox } from './RegionMap.helpers';

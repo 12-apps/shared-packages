@@ -8,8 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createTheme, ThemeProvider } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { alpha, getContrastRatio, hexToRgb } from '../../../../tokens/color';
-import { pageGrounds } from '../../../../tokens/hold-contrast';
-import { filledPair } from '../../../../tokens/hover-fill';
+import { solidRole } from '../../../../tokens/palette-role';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Avatar } from '../../Avatar';
 import { Chip } from '../Chip';
@@ -36,7 +35,7 @@ describe('the one ink of a filled chip', () => {
     ['dark', 'danger'],
   ] as const)('%s %s holds the declared ratio', (mode, color) => {
     const { own, chip, colorOf } = show(mode, color);
-    const ink = filledPair(own.palette[color], own.contrast.text, pageGrounds(own)).ink;
+    const ink = solidRole(own, own.palette[color]).contrastText;
     const { color: painted, backgroundColor } = getComputedStyle(chip);
     expect(getContrastRatio(painted, backgroundColor)).toBeGreaterThanOrEqual(4.5);
     expect(painted).toBe(css(ink));

@@ -19,7 +19,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 
 const theme = createUiTheme();
-const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 
 /**
  * The field box the border is drawn on. It carries no test id of its own — the

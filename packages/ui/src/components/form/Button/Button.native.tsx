@@ -43,8 +43,8 @@ import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { tintOf } from '../../../tokens/declared-role';
+import { pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
@@ -52,14 +52,16 @@ import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 /** MUI's `min-width` for a button that carries a label. */
 const MIN_WIDTH = 64;
 
-/** A coloured outline: its colour for the border, its label held at AA, washed when pressed. */
+/** A coloured outline: its colour for the border, its label held at `text`, washed when pressed. */
 function outlineOf(palette: UiPaletteColor, wash: string, theme: UiTheme): Paint {
-  const paper = theme.palette.background.paper;
+  const { nonText } = theme.contrast;
+  const under = theme.grounds ?? [theme.palette.background.paper];
+  const washed = under.map((ground) => blend(ground, tintOf(palette), BUTTON_WASH_ALPHA));
   return {
-    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: palette.main },
+    container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edgeOnSurfaces(palette.main, pageGrounds(theme), ABSOLUTE_INK, nonText) },
     pressed: {
       backgroundColor: wash,
-      borderColor: edgeOnSurfaces(palette.dark, [paper, blend(paper, tintOf(palette), BUTTON_WASH_ALPHA)], ABSOLUTE_INK, theme.contrast.nonText),
+      borderColor: edgeOnSurfaces(palette.dark, [...under, ...washed], ABSOLUTE_INK, nonText),
     },
     label: { color: groundInk(palette, theme) },
     pressedInk: washedInk(groundInk(palette, theme), palette, theme),
@@ -77,7 +79,7 @@ function neutralOutline(theme: UiTheme): Paint {
     container: {
       backgroundColor: 'transparent',
       borderWidth: FIELD_BORDER_WIDTH,
-      borderColor: resolveFieldEdge(theme.palette.divider, theme.palette.background.paper),
+      borderColor: resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText),
     },
     pressed: { backgroundColor: alpha(ink, BUTTON_WASH_ALPHA), borderColor: theme.palette.text.secondary },
     label: { color: ink },
@@ -123,7 +125,7 @@ export function paintFor(
     case 'gradient':
       return gradientPaint(gradientStops(theme, color, palette), palette, theme);
     default:
-      return solidPaint(opaqueRole(theme, palette), theme);
+      return solidPaint(palette, theme);
   }
 }
 

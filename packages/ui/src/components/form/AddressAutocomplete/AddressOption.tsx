@@ -5,7 +5,7 @@ import type { FC, HTMLAttributes } from 'react';
 import React from 'react';
 
 import type { AddressOptionValue } from './AddressAutocomplete.types';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 
 // Module-local: styled() components cannot be exported across a module boundary

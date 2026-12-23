@@ -1,7 +1,7 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { modeInk, shadowInk, sheen, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 import {

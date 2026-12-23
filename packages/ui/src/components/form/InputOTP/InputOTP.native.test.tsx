@@ -10,7 +10,7 @@ import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 
 const theme = createUiTheme();
-const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 const box = (index: number): HTMLInputElement => screen.getByTestId(`otp-slot-${index}`) as HTMLInputElement;
 const type = (index: number, text: string): void => {
   fireEvent.change(box(index), { target: { value: text } });

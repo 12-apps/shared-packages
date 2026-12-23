@@ -14,7 +14,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { blend } from '../../../tokens/color';
 import { inkOn } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { Chip } from '../../data-display/Chip';
 import { Tooltip } from '../../data-display/Tooltip';

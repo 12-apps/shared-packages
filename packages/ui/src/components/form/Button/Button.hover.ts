@@ -1,23 +1,16 @@
 import { recomposeColor } from '../../../tokens/color';
-import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { exactRatio, type Rgb } from '../../../tokens/exact-luminance';
-import { readsOnGrounds, rgbaValues } from '../../../tokens/hold-contrast';
+import { rgbaValues, worstRatio } from '../../../tokens/hold-contrast';
+import type { PairContrast } from '../../../tokens/pair';
 
 // The walk moved to `tokens/` (FUT-8028); this path keeps every name it had.
 export {
   edgeOnSurfaces,
-  fillUnderInk,
   holdContrast,
   inkOn,
   inkOverWash,
-  solidAtRest,
-  stopsUnderInk,
 } from '../../../tokens/hold-contrast';
 export type { Absolutes } from '../../../tokens/hold-contrast';
-
-/** The defaults of the theme's `contrast.text` and `contrast.nonText`; a component with a theme reads the theme. */
-export const LABEL_MIN_CONTRAST = DEFAULT_CONTRAST.text;
-export const BOUNDARY_MIN_CONTRAST = DEFAULT_CONTRAST.nonText;
 
 /** The factor of a hovered gradient, where its label holds on it. */
 const HOVER_LOOK = 1.1;
@@ -58,30 +51,29 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
  * paints white as #e6e6e6, and measuring it unscaled let a hovered light
  * primary read 4.32:1. With a white label near AA every factor but 1 loses
  * contrast, so when no rung holds the filter is 1: the held stops hold there
- * by construction. A rung that sinks a stop into the `grounds` is skipped; where every rung
- * does (a stop darker than a dark page), the look stays. Only a pair that fails even at 1 gets the best rung seen.
+ * by construction. A rung that leaves a stop under `nonText` on one of the `grounds` is
+ * skipped. Only a pair that fails even at 1 gets the best rung seen.
  */
 export function gradientHoverBrightness(
   ink: string,
   stops: readonly string[],
-  min: number,
+  { text, nonText }: PairContrast,
   grounds: readonly string[],
 ): number {
   let best = 1;
   let bestRatio = -1;
-  const stands = (factor: number): boolean => stops.every((stop) => readsOnGrounds(recomposeColor({ type: 'rgb', values: litOver(stop, factor, [0, 0, 0]) }), stop, grounds));
+  const stands = (factor: number): boolean => stops.every((stop) => worstRatio(recomposeColor({ type: 'rgb', values: litOver(stop, factor, [0, 0, 0]) }), grounds, nonText) >= nonText);
   try {
-    const standing = BRIGHTNESS_LADDER.filter(stands);
-    for (const factor of [...(standing.length ? standing : [HOVER_LOOK]), 1]) {
+    for (const factor of [...BRIGHTNESS_LADDER.filter(stands), 1]) {
       const ratio = worstUnderFilter(ink, stops, stops, factor);
-      if (ratio >= min) return factor;
+      if (ratio >= text) return factor;
       if (ratio > bestRatio) {
         best = factor;
         bestRatio = ratio;
       }
     }
   } catch {
-    return 1.1;
+    return HOVER_LOOK;
   }
   return best;
 }
@@ -115,7 +107,7 @@ export function glowBrightness(
   ink: string,
   fills: readonly string[],
   grounds: readonly string[],
-  min: number = LABEL_MIN_CONTRAST,
+  min: number,
 ): number {
   let best = look;
   let bestRatio = -1;

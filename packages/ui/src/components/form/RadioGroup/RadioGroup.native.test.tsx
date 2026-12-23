@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { RadioGroup } from './RadioGroup.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 const theme = createUiTheme();
 const OPTIONS = [

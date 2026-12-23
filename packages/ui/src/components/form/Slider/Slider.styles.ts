@@ -4,7 +4,8 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { themeContrast } from '../../../tokens/contrast';
-import { fillUnderInk } from '../../../tokens/hold-contrast';
+import { pageGrounds } from '../../../tokens/hold-contrast';
+import { type HeldStops, heldStops } from '../../../tokens/pair';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
@@ -190,6 +191,9 @@ const bubbleTransformFor = (gradient: boolean) => {
  * with one square corner — so its contents are counter-rotated; the gradient
  * look is a plain rounded box and needs neither rotation.
  */
+const bubbleGradient = (theme: Theme, palette: ColorPalette): HeldStops =>
+  heldStops([palette.light ?? palette.main, palette.main], palette.contrastText ?? absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), theme.palette.common);
+
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
   const { gradient, glass, customSize } = flags;
   const scale = labelScaleFor(customSize);
@@ -204,9 +208,9 @@ const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
     borderRadius: gradient ? rem(theme, 8) : '50% 50% 50% 0',
     backgroundColor: bubbleBackground(palette, Boolean(gradient), Boolean(glass)),
     background: gradient
-      ? `linear-gradient(135deg, ${fillUnderInk(palette.light ?? palette.main, String(palette.contrastText), absoluteInk(theme), themeContrast(theme).text)}, ${palette.main})`
+      ? `linear-gradient(135deg, ${bubbleGradient(theme, palette).fills.join(', ')})`
       : 'unset',
-    color: gradient ? palette.contrastText : undefined,
+    color: gradient ? bubbleGradient(theme, palette).ink : undefined,
     backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
     transformOrigin: 'bottom left',
     transform: bubbleTransform.hidden,

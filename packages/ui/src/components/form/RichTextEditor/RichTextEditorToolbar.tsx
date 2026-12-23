@@ -23,7 +23,7 @@ import { LimitCounter } from './RichTextEditor.counter';
 import { limitWordsOf } from './RichTextEditor.limit';
 import type { ToolbarConfig } from './RichTextEditor.types';
 
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 
 type ResolvedToolbar = Required<Omit<ToolbarConfig, 'customItems'>> &

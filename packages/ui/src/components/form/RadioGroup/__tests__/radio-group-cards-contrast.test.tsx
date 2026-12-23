@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { blend, decomposeColor, getContrastRatio } from '../../../../tokens/color';
 import { RadioGroup } from '../RadioGroup';
-import { tintOf } from '../../../../tokens/hover-fill';
+import { tintOf } from '../../../../tokens/declared-role';
 
 afterEach(cleanup);
 

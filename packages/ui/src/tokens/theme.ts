@@ -1,5 +1,5 @@
 import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
-import { augmentColor, paletteRole, stockRole, withHover } from './palette-role';
+import { augmentColor, paletteRole } from './palette-role';
 
 /*
   RE-EXPORTED rather than moved out of the public surface. These were published
@@ -40,8 +40,8 @@ export type { DensityLevel, ResolvedDensity, UiContrast, UiContrastOptions };
  * This is that somewhere. `UiTheme` is a plain object of numbers and colour
  * strings. `createUiTheme` derives it the way MUI's `createPalette` derives its
  * own: a `light` shade is `lighten(main, 0.2)`, a `dark` shade `darken(main,
- * 0.3)`, `contrastText` flips at a 3:1 ratio against `rgba(0, 0, 0, 0.87)`;
- * then each seeded pair is held at the theme's `contrast.text` (`paletteRole`).
+ * 0.3)`, `contrastText` is white wherever white reads at `contrast.large`; then
+ * each pair is calculated from the theme's own `contrast` (`paletteRole`).
  * Same seeds in, same shades out, on both sides — that is the whole basis for
  * a native button being the web button's colour and not a near miss.
  *
@@ -153,6 +153,8 @@ export interface UiTheme {
   density: ResolvedDensity;
   /** The contrast the theme declares, every key resolved (see `./contrast.core`). */
   contrast: UiContrast;
+  /** The colours really behind what is drawn, where they are not the page and the paper: a gradient Card's stops. */
+  grounds?: readonly string[];
   typography: UiTypography;
   zIndex: { appBar: number; drawer: number; modal: number; snackbar: number; tooltip: number };
   /** MUI's `breakpoints.values`, in px (see `./breakpoints`). */
@@ -284,15 +286,6 @@ const MODE_DEFAULTS: Record<
   },
 };
 
-const semantic = (
-  mode: UiThemeMode,
-  key: 'success' | 'warning' | 'info' | 'danger',
-  seed: UiPaletteSeed | undefined,
-  min: number,
-  ground: UiPalette['background'],
-): UiPaletteColor =>
-  seed === undefined ? stockRole(SEMANTIC_DEFAULTS[mode][key], min, ground.default, ground.paper) : paletteRole(seed, min, ground.default, ground.paper);
-
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
   main: GREY[600],
@@ -349,15 +342,18 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
   const density = resolveDensityFactor(options.density, options.densityFactors);
   const spacingUnit = options.spacingUnit ?? densitySpacingUnit(density.factor);
 
+  const role = (seed: UiPaletteSeed): UiPaletteColor => paletteRole(seed, contrast, background.default, background.paper);
+  const stock = SEMANTIC_DEFAULTS[mode];
+
   const palette: UiPalette = {
     mode,
-    primary: paletteRole(seeds.primary ?? brand.primary, contrast.text, background.default, background.paper),
-    secondary: paletteRole(seeds.secondary ?? brand.secondary, contrast.text, background.default, background.paper),
-    success: semantic(mode, 'success', seeds.success, contrast.text, background),
-    warning: semantic(mode, 'warning', seeds.warning, contrast.text, background),
-    info: semantic(mode, 'info', seeds.info, contrast.text, background),
-    danger: semantic(mode, 'danger', seeds.danger, contrast.text, background),
-    neutral: withHover(NEUTRAL, contrast.text, [background.default, background.paper]),
+    primary: role(seeds.primary ?? brand.primary),
+    secondary: role(seeds.secondary ?? brand.secondary),
+    success: role(seeds.success ?? stock.success),
+    warning: role(seeds.warning ?? stock.warning),
+    info: role(seeds.info ?? stock.info),
+    danger: role(seeds.danger ?? stock.danger),
+    neutral: role(NEUTRAL),
     text: defaults.text,
     background,
     divider: defaults.divider,

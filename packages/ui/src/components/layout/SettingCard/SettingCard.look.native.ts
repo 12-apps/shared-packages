@@ -91,13 +91,13 @@ export const dependentsLook = (theme: UiTheme, active: boolean): ViewStyle => ({
 
 /**
  * What a setting changes on the `Switch` it draws, as the web's
- * `settingSwitchStyles` does: a resting track at 3:1 on both grounds a setting
+ * `settingSwitchStyles` does: a resting track at the theme's `nonText` on both grounds a setting
  * sits on, and an ink ring round the track while the keyboard is on it.
  */
 export function settingSwitchInternals(theme: UiTheme, focused: boolean): SwitchInternals {
   const { divider, background, text } = theme.palette;
   return {
-    restingTrack: resolveFieldEdgeOnAll(divider, [background.paper, background.default]),
+    restingTrack: resolveFieldEdgeOnAll(divider, [background.paper, background.default], theme.contrast.nonText),
     ...(focused
       ? {
           controlStyle: {

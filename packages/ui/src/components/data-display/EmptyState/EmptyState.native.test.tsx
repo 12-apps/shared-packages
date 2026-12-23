@@ -13,8 +13,8 @@ import {
   titleStyle,
 } from './EmptyState.native';
 import { MUI_CONTAINED_SHADOW } from './EmptyState.metrics';
-import { fillUnderInk } from '../../form/Button/Button.hover';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { solidRole } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -27,7 +27,7 @@ const theme = createUiTheme();
 
 const action = (label: string) => ({ label, onClick: vi.fn() });
 
-const held = (main: string): string => fillUnderInk(main, '#fff', { white: '#fff', black: '#000' });
+const held = (role: 'primary'): string => solidRole(theme, theme.palette[role]).main;
 
 describe('EmptyState (native)', () => {
   it('is a region labelled by its level-3 heading, under the default test id', () => {
@@ -99,7 +99,7 @@ describe('EmptyState (native)', () => {
     expect(contained.style.paddingLeft).toBe('16px');
     expect(contained.style.borderTopLeftRadius).toBe('4px');
     // FUT-4894: the contained action is a solid Button, whose rest fill is held under its white label.
-    expect(contained).toHaveStyle({ backgroundColor: held(theme.palette.primary.main) });
+    expect(contained).toHaveStyle({ backgroundColor: held('primary') });
     expect(actionStyle(theme, 'contained')).toMatchObject({ boxShadow: MUI_CONTAINED_SHADOW, overflow: 'visible' });
     expect(contained.getAttribute('style')).toContain('box-shadow');
     const outlined = screen.getByTestId('empty-state-secondary-action');

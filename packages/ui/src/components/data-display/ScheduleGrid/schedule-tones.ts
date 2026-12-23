@@ -7,7 +7,7 @@ import { softSignal, surfaces } from '../../../tokens/surfaces';
 import { blockTonePaint, type ScheduleToneGrounds } from './schedule-tones.base';
 import type { ScheduleBlockTone } from './ScheduleGrid.types';
 
-export { actualBarColor, cellGround, dashedLabelGround, readableInk, signalInk, TONE_TEXT_CONTRAST } from './schedule-tones.base';
+export { actualBarColor, cellGround, dashedLabelGround, readableInk, signalInk } from './schedule-tones.base';
 
 /** The grounds this web theme states for itself, or the package's defaults. */
 const groundsOf = (theme: Theme): ScheduleToneGrounds => ({

@@ -268,7 +268,7 @@ describe('Toggle (native): paint', () => {
   it('rests transparent in the field hairline and fills the colour when selected', () => {
     const { divider, background, text, primary } = theme.palette;
     expect(paintOf(theme, {})).toEqual({
-      frame: { backgroundColor: 'transparent', borderWidth: 1, borderColor: resolveFieldEdge(divider, background.paper) },
+      frame: { backgroundColor: 'transparent', borderWidth: 1, borderColor: resolveFieldEdge(divider, background.paper, theme.contrast.nonText) },
       ink: text.primary,
     });
     expect(paintOf(theme, { selected: true })).toEqual({

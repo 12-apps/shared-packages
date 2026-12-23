@@ -12,7 +12,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralTones } from '../../../tokens/ink';
 import { useStyleAboveHeldSheets } from '../Sheet/use-style-above-held-sheets';
 

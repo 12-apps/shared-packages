@@ -4,10 +4,11 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { oppositeAbsolute } from './Button.ripple';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { fillUnderInk, holdContrast, inkOn, pageGrounds, worstRatio } from '../../../tokens/hold-contrast';
-import { filledPair, tintOf } from '../../../tokens/hover-fill';
+import { holdContrast, inkOn, pageGrounds, worstRatio } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { heldStops } from '../../../tokens/pair';
+import { solidRole } from '../../../tokens/palette-role';
 import { accentFor } from '../../../tokens/scales';
 import { COLOR_VALUES, type ColorValue } from '../../../tokens/vocabulary';
 import { SOFT_GROUND_ALPHA, SOFT_HOVER_ALPHA } from '../../data-display/Chip/Chip.metrics';
@@ -127,13 +128,16 @@ interface FilledGround {
 
 /**
  * A ground filled with a role, held as a filled chip's is: what it paints, or where its `gradient`
- * starts (on that shade), the `hover` it ends on, and the one ink of what sits on it.
+ * starts, the `hover` it ends on, and the one ink of what sits on it. From `light` the two ends are
+ * held together.
  */
 export const filledGround = (theme: Theme, color: ColorValue, within: string, gradient?: 'main' | 'light'): FilledGround => {
-  const min = themeContrast(theme).text;
-  const { main, light, ...role } = opaqueRole(theme, accentFor(theme, color));
-  const { ink, hover } = filledPair({ main, ...role }, min, pageGrounds(theme));
-  const from = gradient === 'light' ? fillUnderInk(light, ink, absoluteInk(theme), min) : main;
+  const { main, light, hover: end, contrastText } = solidRole(theme, accentFor(theme, color));
+  const ends =
+    gradient === 'light'
+      ? heldStops([light, end], contrastText, pageGrounds(theme), themeContrast(theme), theme.palette.common)
+      : { ink: contrastText, fills: [main, end] };
+  const [ink, [from = main, hover = end]] = [ends.ink, ends.fills];
   return { from, hover, ink, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };
 };
 

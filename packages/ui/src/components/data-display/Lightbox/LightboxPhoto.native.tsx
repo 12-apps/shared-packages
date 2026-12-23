@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 
 import { PANEL, PHOTO_BOX } from './Lightbox.metrics';
-import { WORDS_INK } from './Lightbox.paint.native';
+import { wordsInk } from './Lightbox.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/paths.generated';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -162,8 +162,8 @@ function StandIn({ glyph, label, testID }: { glyph: IconName; label: string; tes
   const theme = useUiTheme();
   return (
     <View testID={testID} role="img" accessible aria-label={label} style={styles.standIn}>
-      <Icon name={glyph} size={STAND_IN_GLYPH} color={WORDS_INK} />
-      <Text style={[muiTypeStyle(theme, 'body1'), styles.standInWords]}>{label}</Text>
+      <Icon name={glyph} size={STAND_IN_GLYPH} color={wordsInk(theme)} />
+      <Text style={[muiTypeStyle(theme, 'body1'), styles.standInWords, { color: wordsInk(theme) }]}>{label}</Text>
     </View>
   );
 }
@@ -188,6 +188,7 @@ export interface LightboxPhotoProps {
 /** One photo, from its spinner to what is said when it does not come. A new photo is a new one of these. */
 export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap, onFailedChange }: LightboxPhotoProps): React.JSX.Element {
   const [status, setStatus] = React.useState<'loading' | 'loaded' | 'failed'>('loading');
+  const theme = useUiTheme();
   const { style, at, panTo, onLayout, onSize } = useZoomAndPan(zoom, duration);
   const touch = usePhotoTouch({ onDoubleTap, at, panTo });
 
@@ -228,7 +229,7 @@ export function LightboxPhoto({ src, label, zoom, duration, testId, onDoubleTap,
       </View>
       {status === 'loading' && (
         <View pointerEvents="none" aria-hidden style={[StyleSheet.absoluteFill, styles.loading]}>
-          <ActivityIndicator testID={testId('loading')} size={Platform.OS === 'ios' ? 'large' : 40} color={WORDS_INK} />
+          <ActivityIndicator testID={testId('loading')} size={Platform.OS === 'ios' ? 'large' : 40} color={wordsInk(theme)} />
         </View>
       )}
     </>
@@ -240,5 +241,5 @@ const styles = StyleSheet.create({
   fill: { width: '100%', height: '100%' },
   loading: { alignItems: 'center', justifyContent: 'center' },
   standIn: { maxWidth: PANEL.captionMaxWidth, alignItems: 'center', gap: PANEL.stripGap },
-  standInWords: { color: WORDS_INK, textAlign: 'center' },
+  standInWords: { textAlign: 'center' },
 });

@@ -9,7 +9,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { FormHoldProvider, useFormHold } from '../FormHold';
 import { FormContainer, SubmitButton } from '../total-form';
 import { Button } from './Button';
-import { HELD_LABEL_MIN_CONTRAST, heldColors } from './Button.held';
+import { heldColors } from './Button.held';
 
 function Uploading(): null {
   useFormHold('photo', true);
@@ -115,7 +115,7 @@ describe('the held look reads (3:1) on the disabled tokens', () => {
     ['MUI default, dark', createTheme({ palette: { mode: 'dark' } })],
   ])('%s', (_name, theme) => {
     const { color, backgroundColor } = heldColors(theme);
-    expect(getContrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(HELD_LABEL_MIN_CONTRAST);
+    expect(getContrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(createUiTheme().contrast.text);
     // Visibly unlike the live button, whose background is the primary colour.
     expect(backgroundColor).not.toBe(theme.palette.primary.main);
   });

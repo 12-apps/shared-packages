@@ -71,7 +71,7 @@ function edgeOf(theme: UiTheme, color: ColorValue, state: TextareaState): string
   if (state.disabled) return theme.palette.action.disabled;
   if (state.error) return theme.palette.danger.main;
   if (state.focused) return accentOf(theme, color);
-  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 }
 
 /**

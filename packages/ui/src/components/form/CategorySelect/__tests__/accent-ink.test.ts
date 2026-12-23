@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { blend } from '../../../../tokens/color';
-import { tintOf } from '../../../../tokens/hover-fill';
+import { tintOf } from '../../../../tokens/declared-role';
 import { createUiTheme } from '../../../../tokens/theme';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { chipSx, pinnedLabelSx, triggerChevronSx, triggerClearSx, triggerSx } from '../CategorySelect.styles';

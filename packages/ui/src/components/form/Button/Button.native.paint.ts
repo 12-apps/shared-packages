@@ -1,11 +1,13 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { holdContrast, solidAtRest } from './Button.hover';
+import { holdContrast } from './Button.hover';
 import { BUTTON_WASH_ALPHA } from './Button.metrics';
 import { blend } from '../../../tokens/color';
-import { heldPair, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { solidHover, tintOf } from '../../../tokens/hover-fill';
+import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { heldStops } from '../../../tokens/pair';
+import { solidRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -33,10 +35,10 @@ export const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
 export const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string =>
   holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, tintOf(palette), BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
 
-/** As the web's `gradientInk` + `heldStops` (FUT-7096): one ink over both stops, each stop held under it. */
+/** As the web's `gradientPair` (FUT-7096): one ink over both stops, each stop held under it. */
 export function gradientPaint(stops: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
   const shown = stops.map((stop) => inkOn(stop, theme.palette.background.paper));
-  const { ink, fills } = heldPair(shown, palette.contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, theme.contrast.text, pageGrounds(theme), stops);
+  const { ink, fills } = heldStops(shown, declaredPair(palette).contrastText || ABSOLUTE_INK.white, pageGrounds(theme), theme.contrast);
   return {
     container: { backgroundColor: fills[0] },
     pressed: { backgroundColor: fills[1] },
@@ -44,13 +46,12 @@ export function gradientPaint(stops: readonly [string, string], palette: UiPalet
   };
 }
 
-/** A solid fill: its rest pair held at AA too, not only the pressed one (FUT-4894). */
+/** A solid fill: {@link solidRole}'s rest, press and one ink. */
 export function solidPaint(palette: UiPaletteColor, theme: UiTheme): Paint {
-  const [min, grounds] = [theme.contrast.text, pageGrounds(theme)];
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTE_INK, undefined, min, grounds);
+  const { main, contrastText, hover } = solidRole(theme, palette);
   return {
-    container: { backgroundColor: fill },
-    pressed: { backgroundColor: solidHover(palette, { ink, fill }, min, grounds) },
-    label: { color: ink },
+    container: { backgroundColor: main },
+    pressed: { backgroundColor: hover },
+    label: { color: contrastText },
   };
 }

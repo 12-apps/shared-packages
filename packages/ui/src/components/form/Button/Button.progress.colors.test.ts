@@ -2,17 +2,20 @@ import { createTheme } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { getContrastRatio } from '../../../tokens/color';
+import { resolveContrast } from '../../../tokens/contrast.core';
 import { createUiTheme } from '../../../tokens/theme';
 import {
-  BUTTON_PROGRESS_MIN_CONTRAST,
   BUTTON_PROGRESS_MIN_SEPARATION,
   buttonProgressColors,
   drawnInk,
 } from './Button.progress.colors';
 
+/** What the default theme asks of a label. */
+const { text: LABEL } = resolveContrast();
+
 /** The label sits on the track AND on the fill: both must read at AA. */
 function contrasts(main: string, ink: string): { track: number; fill: number } {
-  const { track, fill } = buttonProgressColors(main, ink);
+  const { track, fill } = buttonProgressColors(main, ink, LABEL);
   return { track: getContrastRatio(ink, track), fill: getContrastRatio(ink, fill) };
 }
 
@@ -20,28 +23,28 @@ describe('Button progress colours keep the label readable (4.5:1)', () => {
   it('on the default theme primary', () => {
     const { main, contrastText } = createTheme().palette.primary;
     const ratio = contrasts(main, contrastText);
-    expect(ratio.track).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
-    expect(ratio.fill).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
+    expect(ratio.track).toBeGreaterThanOrEqual(LABEL);
+    expect(ratio.fill).toBeGreaterThanOrEqual(LABEL);
   });
 
   it("on this package's own default theme primary", () => {
     const { main, contrastText } = createUiTheme().palette.primary;
     const ratio = contrasts(main, contrastText);
-    expect(ratio.track).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
-    expect(ratio.fill).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
+    expect(ratio.track).toBeGreaterThanOrEqual(LABEL);
+    expect(ratio.fill).toBeGreaterThanOrEqual(LABEL);
   });
 
   it('on a light brand primary, whose ink is dark', () => {
     const { main, contrastText } = createTheme({ palette: { primary: { main: '#ffd54f' } } }).palette.primary;
     const ratio = contrasts(main, contrastText);
-    expect(ratio.track).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
-    expect(ratio.fill).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
+    expect(ratio.track).toBeGreaterThanOrEqual(LABEL);
+    expect(ratio.fill).toBeGreaterThanOrEqual(LABEL);
   });
 
   it('on a mid brand colour with light ink, which needs shading', () => {
     const ratio = contrasts('#e57373', '#fff');
-    expect(ratio.track).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
-    expect(ratio.fill).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
+    expect(ratio.track).toBeGreaterThanOrEqual(LABEL);
+    expect(ratio.fill).toBeGreaterThanOrEqual(LABEL);
   });
 
   it.each(['warning', 'info', 'primary'] as const)('holds a declared 7 on %s, light and dark (FUT-8028)', (role) => {
@@ -54,13 +57,16 @@ describe('Button progress colours keep the label readable (4.5:1)', () => {
     }
   });
 
-  it('never goes under 4.5 for a theme that declares less (FUT-8028)', () => {
-    expect(buttonProgressColors('#e57373', '#fff', 3)).toEqual(buttonProgressColors('#e57373', '#fff'));
+  it('takes a theme that declares less at its word (FUT-8028)', () => {
+    const { track, fill } = buttonProgressColors('#e57373', '#fff', 3);
+    expect(getContrastRatio('#fff', track)).toBeGreaterThanOrEqual(3);
+    expect(getContrastRatio('#fff', fill)).toBeGreaterThanOrEqual(3);
+    expect(track).not.toBe(buttonProgressColors('#e57373', '#fff', LABEL).track);
   });
 
   it('keeps the fill apart from the track, so the bar is visible', () => {
     const { main, contrastText } = createTheme().palette.primary;
-    const { track, fill } = buttonProgressColors(main, contrastText);
+    const { track, fill } = buttonProgressColors(main, contrastText, LABEL);
     expect(fill).not.toBe(track);
     expect(getContrastRatio(track, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_SEPARATION);
   });
@@ -103,17 +109,17 @@ describe('the label as drawn', () => {
 describe('Button progress colours for ANY brand, extremes included', () => {
   it.each(MAINS)('%s: label on track and on fill ≥ 4.5, fill apart from track ≥ 1.3', (main) => {
     const ink = createTheme({ palette: { primary: { main } } }).palette.primary.contrastText;
-    const { track, fill } = buttonProgressColors(main, ink);
-    expect(getContrastRatio(ink, track)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
-    expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
+    const { track, fill } = buttonProgressColors(main, ink, LABEL);
+    expect(getContrastRatio(ink, track)).toBeGreaterThanOrEqual(LABEL);
+    expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(LABEL);
     expect(getContrastRatio(track, fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_SEPARATION);
   });
 
   it.each(MAINS)('%s: the label AS DRAWN (alpha-blended) reads ≥ 4.5 on the track and on the fill', (main) => {
     const ink = createTheme({ palette: { primary: { main } } }).palette.primary.contrastText;
-    const { track, fill } = buttonProgressColors(main, ink);
-    expect(getContrastRatio(drawn(ink, track), track)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
-    expect(getContrastRatio(drawn(ink, fill), fill)).toBeGreaterThanOrEqual(BUTTON_PROGRESS_MIN_CONTRAST);
+    const { track, fill } = buttonProgressColors(main, ink, LABEL);
+    expect(getContrastRatio(drawn(ink, track), track)).toBeGreaterThanOrEqual(LABEL);
+    expect(getContrastRatio(drawn(ink, fill), fill)).toBeGreaterThanOrEqual(LABEL);
   });
 });
 

@@ -30,7 +30,7 @@ import {
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 

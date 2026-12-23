@@ -5,7 +5,7 @@ import type { CommandProps } from './Command.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
 import { filledGround } from '../Button/Button.on-ground';

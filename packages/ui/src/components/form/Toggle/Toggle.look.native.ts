@@ -1,8 +1,8 @@
 /**
  * The paint of the native `Toggle`, read from the web's styles (`Toggle.styles`)
- * as plain values. Every ink holds 4.5:1 on what it is painted over, all but
- * the primary token's own pair (white on it, or it on the bare page); the
- * differences from the web are in `NATIVE-NOTES.md`.
+ * as plain values. Every ink holds the theme's `contrast.text` on what it is
+ * painted over, all but the primary token on the bare page; the differences
+ * from the web are in `NATIVE-NOTES.md`.
  */
 import type { TextStyle, ViewStyle } from 'react-native';
 
@@ -16,12 +16,12 @@ import {
 import { alpha, blend } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
-import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { holdContrast } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { solidRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { LABEL_MIN_CONTRAST } from '../Button/Button.hover';
 import { fieldDisabledOf } from '../ToggleGroup/ToggleGroup.tones';
 
 export interface ToggleState {
@@ -44,8 +44,8 @@ export function togglePalette(theme: UiTheme, color: ColorValue): UiPaletteColor
 }
 
 /** `ink` where it reads on every ground, else stepped until it does; the primary token is the brand's own. */
-function readable(ink: string, grounds: readonly string[], color: ColorValue): string {
-  return color === 'primary' ? ink : holdContrast(ink, grounds, LABEL_MIN_CONTRAST, ABSOLUTE_INK);
+function readable(theme: UiTheme, ink: string, grounds: readonly string[], color: ColorValue): string {
+  return color === 'primary' ? ink : holdContrast(ink, grounds, theme.contrast.text, ABSOLUTE_INK);
 }
 
 /** The page and the paper a see-through toggle may stand on, each under the soft wash when there is one. */
@@ -60,7 +60,7 @@ function softInk(theme: UiTheme, tone: UiPaletteColor, wash: number): string {
 }
 
 function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
-  const { variant, color } = state;
+  const { variant } = state;
   if (variant === 'soft') {
     const wash = TOGGLE_SOFT_WASH.selected;
     return {
@@ -68,16 +68,17 @@ function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor)
       ink: softInk(theme, tone, wash),
     };
   }
+  const { main, contrastText } = solidRole(theme, tone);
   const { y, blur, alpha: shade } = TOGGLE_SELECTED_SHADOW;
-  const lifted = variant === 'default' ? { boxShadow: `0px ${y}px ${blur}px ${alpha(tone.main, shade)}` } : {};
+  const lifted = variant === 'default' ? { boxShadow: `0px ${y}px ${blur}px ${alpha(main, shade)}` } : {};
   return {
     frame: {
-      backgroundColor: tone.main,
-      borderColor: tone.main,
+      backgroundColor: main,
+      borderColor: main,
       borderWidth: variant === 'outline' ? TOGGLE_OUTLINE_BORDER_PX : FIELD_BORDER_WIDTH,
       ...lifted,
     },
-    ink: color === 'primary' ? tone.contrastText : holdContrast(tone.contrastText, paintedOver([tone.main], pageGrounds(theme)), theme.contrast.text, ABSOLUTE_INK),
+    ink: contrastText,
   };
 }
 
@@ -88,7 +89,7 @@ function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): To
   const backgroundColor = soft ? alpha(tintOf(tone), TOGGLE_SOFT_WASH.rest) : 'transparent';
   if (variant === 'default') {
     return {
-      frame: { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: resolveFieldEdge(divider, background.paper) },
+      frame: { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: resolveFieldEdge(divider, background.paper, theme.contrast.nonText) },
       ink: text.primary,
     };
   }
@@ -96,7 +97,7 @@ function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): To
     frame: soft
       ? { backgroundColor, borderWidth: 0 }
       : { backgroundColor, borderWidth: TOGGLE_OUTLINE_BORDER_PX, borderColor: tone.main },
-    ink: soft ? softInk(theme, tone, TOGGLE_SOFT_WASH.rest) : readable(tone.main, seeThroughGrounds(theme, tone, 0), color),
+    ink: soft ? softInk(theme, tone, TOGGLE_SOFT_WASH.rest) : readable(theme, tone.main, seeThroughGrounds(theme, tone, 0), color),
   };
 }
 
@@ -113,7 +114,7 @@ function disabledPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor)
     ink: holdContrast(
       fieldDisabledOf(theme.palette).ink,
       seeThroughGrounds(theme, tone, wash),
-      LABEL_MIN_CONTRAST,
+      theme.contrast.text,
       ABSOLUTE_INK,
     ),
   };

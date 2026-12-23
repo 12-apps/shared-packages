@@ -1,14 +1,5 @@
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
-
-/**
- * A button that cannot act RIGHT NOW but stays in the tab order (`aria-disabled`):
- * a submit held while its form waits on an upload, a settings card's Save
- * while its logo uploads. It must look unavailable — the theme's disabled
- * background — and still be read: its label keeps at least 3:1 against that
- * background (a disabled control's label is exempt from WCAG, but a person
- * still has to read WHAT is held).
- */
-export const HELD_LABEL_MIN_CONTRAST = 3;
+import { resolveContrast, type UiContrastOptions } from '../../../tokens/contrast.core';
 
 /** `color` at its own alpha over `surface`, flattened to what the eye sees. */
 function flatten(color: string, surface: string): string {
@@ -24,6 +15,7 @@ export interface HeldTokens {
     background: { paper: string };
     text: { primary: string; secondary: string; disabled: string };
   };
+  contrast?: UiContrastOptions;
 }
 
 export interface HeldColors {
@@ -32,15 +24,21 @@ export interface HeldColors {
 }
 
 /**
- * The held look, from the theme's disabled tokens: `action.disabledBackground`
- * over the page, and the first of `text.disabled`, `text.secondary`,
- * `text.primary` that reads at {@link HELD_LABEL_MIN_CONTRAST} on it.
+ * A button that cannot act RIGHT NOW but stays in the tab order (`aria-disabled`):
+ * a submit held while its form waits on an upload, a settings card's Save
+ * while its logo uploads. It must look unavailable, the theme's disabled
+ * background, and still be read: a disabled control's label is exempt from
+ * WCAG, but a person still has to read WHAT is held.
+ *
+ * So: `action.disabledBackground` over the page, and the first of `text.disabled`,
+ * `text.secondary`, `text.primary` that reads at the theme's `contrast.nonText` on it.
  */
 export function heldColors(theme: HeldTokens): HeldColors {
   const backgroundColor = flatten(theme.palette.action.disabledBackground, theme.palette.background.paper);
   const inks = [theme.palette.text.disabled, theme.palette.text.secondary, theme.palette.text.primary];
+  const { nonText } = resolveContrast(theme.contrast);
   const color =
-    inks.find((ink) => getContrastRatio(flatten(ink, backgroundColor), backgroundColor) >= HELD_LABEL_MIN_CONTRAST) ??
+    inks.find((ink) => getContrastRatio(flatten(ink, backgroundColor), backgroundColor) >= nonText) ??
     theme.palette.text.primary;
   return { backgroundColor, color: flatten(color, backgroundColor) };
 }

@@ -11,10 +11,13 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend, getContrastRatio } from '../../../tokens/color';
+import { heldSolid } from '../../../tokens/pair';
 import { createUiTheme } from '../../../tokens/theme';
-import { fillUnderInk, gradientHoverBrightness, inkOverWash, inkOn } from './Button.hover';
+import { gradientHoverBrightness, inkOverWash, inkOn } from './Button.hover';
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 
+const AA = 4.5;
+const RATIOS = { text: AA, nonText: 3 };
 const ABS = { white: '#fff', black: '#000' };
 const INK = 'rgba(0, 0, 0, 0.87)';
 /** The dark danger paint measured in a browser on 6.128.4: fill rgb(222,137,124), hover rgb(163,107,99). */
@@ -33,14 +36,14 @@ describe('translucent ink', () => {
     expect(inkOn('hsla(0, 100%, 50%, 0.5)', 'hsl(0, 0%, 0%)')).toBe('rgb(128, 0, 0)');
   });
 
-  it('fillUnderInk steps until the COMPOSITED ink holds 4.5:1', () => {
-    const fill = fillUnderInk('rgb(163, 107, 99)', INK, ABS);
-    expect(getContrastRatio(inkOn(INK, fill), fill)).toBeGreaterThanOrEqual(4.5);
+  it('heldSolid measures the COMPOSITED ink', () => {
+    const { main, contrastText } = heldSolid({ main: 'rgb(163, 107, 99)', dark: '#a36b63', contrastText: INK }, ['#fff'], RATIOS);
+    expect(getContrastRatio(inkOn(contrastText, main), main)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('inkOverWash composites a translucent ink over the washed surface', () => {
     const wash = blend('#ffffff', '#777777', 0.1);
-    const ink = inkOverWash('rgba(150, 150, 150, 0.9)', '#777777', '#ffffff', 0.1, ABS);
+    const ink = inkOverWash('rgba(150, 150, 150, 0.9)', '#777777', '#ffffff', 0.1, ABS, AA);
     expect(getContrastRatio(inkOn(ink, wash), wash)).toBeGreaterThanOrEqual(4.5);
   });
 
@@ -50,18 +53,16 @@ describe('translucent ink', () => {
     const rest = buttonVariantStyles(theme, 'solid', palette, 'danger') as Record<string, Record<string, string>>;
     const ink = String(rest.color);
     const hover = String(rest['&:hover']?.backgroundColor);
-    expect(ink).toBe(INK);
     expect(getContrastRatio(inkOn(ink, hover), hover)).toBeGreaterThanOrEqual(4.5);
   });
 
   it('an unparseable colour still counts as passing', () => {
-    expect(fillUnderInk('var(--x)', INK, ABS)).toBe('var(--x)');
-    expect(fillUnderInk('#a36b63', 'var(--ink)', ABS)).toBe('#a36b63');
+    expect(heldSolid({ main: 'var(--x)', dark: 'var(--y)', contrastText: INK }, ['#fff'], RATIOS).main).toBe('var(--x)');
   });
 
   it('gradientHoverBrightness brightens an hsl stop as the rgb it paints', () => {
-    const fromRgb = gradientHoverBrightness('#ffffff', ['rgb(130, 130, 130)'], 4.5, ['#fff']);
+    const fromRgb = gradientHoverBrightness('#ffffff', ['rgb(130, 130, 130)'], RATIOS, ['#fff']);
     expect(fromRgb).not.toBe(1.1);
-    expect(gradientHoverBrightness('#ffffff', ['hsl(0, 0%, 51%)'], 4.5, ['#fff'])).toBe(fromRgb);
+    expect(gradientHoverBrightness('#ffffff', ['hsl(0, 0%, 51%)'], RATIOS, ['#fff'])).toBe(fromRgb);
   });
 });

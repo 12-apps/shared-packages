@@ -17,7 +17,7 @@ import { createTheme, ThemeProvider, type Theme } from '../../mui/styles';
 import { exactSeen } from '../../tokens/__tests__/measure';
 import { blend } from '../../tokens/color';
 import { inkOn, pageGrounds, paintedOver } from '../../tokens/hold-contrast';
-import { tintOf } from '../../tokens/hover-fill';
+import { tintOf } from '../../tokens/declared-role';
 import { themeHoverFill } from '../../tokens/scales';
 import { createUiTheme } from '../../tokens/theme';
 import { muiThemeOptionsFrom } from '../mui-bridge';

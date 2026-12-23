@@ -16,7 +16,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme } from '../../../tokens/theme';
 

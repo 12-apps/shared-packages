@@ -11,7 +11,8 @@ import { Text } from '../components/typography/Text';
 import { Separator } from '../components/layout/Separator';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_UI_LABELS } from '../en-US.labels';
-import { BOUNDARY_MIN_CONTRAST, holdContrast } from '../components/form/Button/Button.hover';
+import { themeContrast } from '../tokens/contrast';
+import { holdContrast } from '../tokens/hold-contrast';
 import { blend } from '../tokens/color';
 import { absoluteInk, uiInk, type UiInk } from '../tokens/ink';
 import { rem, sxRem } from '../tokens/relative';
@@ -114,13 +115,13 @@ const GOOGLE_LOGO_WHEN_DISABLED_SX = {
  * MUI's disabled ink is the theme's: in dark it is white at 30%, which on
  * Google's white fill read 1.03:1, a blank box with neither label nor spinner
  * (FUT-7869). Google's own text faded by the theme's `disabledOpacity`, held
- * at 3:1 on the fill (stepped darker until it does), reads the same in light
+ * at the theme's `contrast.nonText` on the fill (stepped darker until it does), reads the same in light
  * and dark: still visibly inactive, never invisible.
  */
 const googleInactiveInk = (theme: Theme): string => {
   const { background, text } = uiInk(theme).socialBrand.google;
   const faded = blend(background, text, theme.palette.action.disabledOpacity);
-  return holdContrast(faded, [background], BOUNDARY_MIN_CONTRAST, absoluteInk(theme));
+  return holdContrast(faded, [background], themeContrast(theme).nonText, absoluteInk(theme));
 };
 
 const GOOGLE_INK_WHEN_DISABLED_SX = {

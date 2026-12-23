@@ -8,7 +8,7 @@ import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 
-import { themeHoverFill } from '../../../tokens/contrast';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, remPx, sxRem } from '../../../tokens/relative';
 
 import type { ResolvedScrollAreaProps } from './ScrollArea.helpers';
@@ -174,6 +174,7 @@ const ScrollToTopFab: FC<{
   scrollToTopLabel,
   onClick }) => {
   const theme = useTheme();
+  const { main, contrastText, hover } = solidRole(theme, theme.palette.primary);
 
   return (
     <Zoom in={visible}>
@@ -188,14 +189,14 @@ const ScrollToTopFab: FC<{
           zIndex: 1,
           backgroundColor: glass
             ? alpha(theme.palette.primary.main, SCROLL_AREA.glass.rest)
-            : theme.palette.primary.main,
+            : main,
           // The Fab's own ink is solved against its grey, not against this fill.
-          ...(glass ? {} : { color: theme.palette.primary.contrastText }),
+          ...(glass ? {} : { color: contrastText }),
           backdropFilter: glass ? `blur(${rem(theme, 10)})` : 'none',
           '&:hover': {
             backgroundColor: glass
               ? alpha(theme.palette.primary.main, SCROLL_AREA.glass.hover)
-              : themeHoverFill(theme, theme.palette.primary) } }}
+              : hover } }}
       >
         <KeyboardArrowUp />
       </Fab>

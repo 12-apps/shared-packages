@@ -18,7 +18,6 @@ import { getContrastRatio } from '../../../../tokens/color';
 import { createUiTheme } from '../../../../tokens/theme';
 import {
   SettingsStatusMarker,
-  STATUS_WORD_MIN_CONTRAST,
   statusWordColor,
   statusWordSurfaces,
   visibleStatusWord,
@@ -302,7 +301,7 @@ describe('the word’s contrast', () => {
     it(`reads at 4.5:1 or more on every surface it sits on, in ${name}`, () => {
       const ink = statusWordColor(subject);
       for (const surface of statusWordSurfaces(subject)) {
-        expect(getContrastRatio(ink, surface)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
+        expect(getContrastRatio(ink, surface)).toBeGreaterThanOrEqual(createUiTheme().contrast.text);
       }
     });
   }

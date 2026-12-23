@@ -24,7 +24,7 @@ const IMPLIED_TONE: Record<StatCardDeltaDirection, StatCardDeltaTone> = {
 /**
  * A fall's ink (FUT-145): the WARNING role, never `error`. Red beside green on a
  * staff screen reads as a failure, and a figure that moved the wrong way has
- * not failed. The role's own shade for the mode where it reads at 4.5:1 on the
+ * not failed. The role's own shade for the mode where it reads at the theme's `contrast.text` on the
  * card, else a deeper step of it, else the palette's contrast text; the arrow
  * beside it carries the direction either way, so colour is never the only signal.
  */

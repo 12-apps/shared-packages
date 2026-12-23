@@ -8,12 +8,14 @@ import {
   TOGGLE_SIZES,
   TOGGLE_SOFT_WASH,
 } from './Toggle.metrics';
-import { themeContrast, themeHoverFill } from '../../../tokens/contrast';
+import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { stopsUnderInk } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { pageGrounds } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
+import { heldStops } from '../../../tokens/pair';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 const glowAnimation = (theme: Theme) => keyframes`
@@ -33,7 +35,7 @@ interface TogglePalette {
   light: string;
   contrastText: string;
   hover?: string;
-  declared?: { main: string };
+  declared?: { main: string; contrastText: string };
 }
 
 const neutralPalette = (theme: Theme): TogglePalette => controlNeutral(theme);
@@ -74,6 +76,12 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
 const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
   const size = TOGGLE_SIZES[asFieldSize(customSize)];
   return { padding: rems(theme, ...size.paddingPx), fontSize: rem(theme, size.fontPx) };
+};
+
+/** The selected fill and the ink on it, calculated for this theme's grounds. */
+const selectedFill = (theme: Theme, palette: TogglePalette): CSSObject => {
+  const { main, contrastText } = solidRole(theme, palette);
+  return { backgroundColor: main, color: contrastText };
 };
 
 export const baseStyles = (
@@ -123,10 +131,9 @@ export const baseStyles = (
   },
 
   '&.Mui-selected': {
-    backgroundColor: colorPalette.main,
-    color: colorPalette.contrastText || absoluteInk(theme).white,
-    borderColor: colorPalette.main,
-    boxShadow: `0 ${rems(theme, TOGGLE_SELECTED_SHADOW.y, TOGGLE_SELECTED_SHADOW.blur)} ${alpha(colorPalette.main, TOGGLE_SELECTED_SHADOW.alpha)}`,
+    ...selectedFill(theme, colorPalette),
+    borderColor: solidRole(theme, colorPalette).main,
+    boxShadow: `0 ${rems(theme, TOGGLE_SELECTED_SHADOW.y, TOGGLE_SELECTED_SHADOW.blur)} ${alpha(solidRole(theme, colorPalette).main, TOGGLE_SELECTED_SHADOW.alpha)}`,
 
     '&::after': {
       content: '""',
@@ -140,7 +147,7 @@ export const baseStyles = (
     },
 
     '&:hover': {
-      backgroundColor: themeHoverFill(theme, colorPalette),
+      backgroundColor: solidRole(theme, colorPalette).hover,
       transform: `translateY(${rem(theme, -2)}) scale(1.02)`,
       boxShadow: `0 ${rems(theme, 6, 20)} ${alpha(colorPalette.main, 0.4)}`,
     },
@@ -167,11 +174,10 @@ export const variantStyles = (
         color: colorPalette.main,
 
         '&.Mui-selected': {
-          backgroundColor: colorPalette.main,
-          color: colorPalette.contrastText || absoluteInk(theme).white,
+          ...selectedFill(theme, colorPalette),
           // This block replaces the base's, its hover included: without one, MUI's
           // grey wash took the place of the fill under the fill's ink.
-          '&:hover': { backgroundColor: themeHoverFill(theme, colorPalette) },
+          '&:hover': { backgroundColor: solidRole(theme, colorPalette).hover },
         },
       };
     case 'soft':
@@ -196,9 +202,12 @@ interface ToggleEffects {
   glow?: boolean;
 }
 
-/** The gradient's three stops, each held under the fill's own ink. */
-const selectedStops = (theme: Theme, palette: TogglePalette): string[] =>
-  stopsUnderInk([palette.light, palette.main, themeHoverFill(theme, palette)], palette.contrastText, absoluteInk(theme), themeContrast(theme).text);
+/** The gradient's three stops, and the one ink that reads on all of them. */
+const selectedStops = (theme: Theme, palette: TogglePalette): CSSObject => {
+  const { main, contrastText, hover } = solidRole(theme, palette);
+  const { ink, fills } = heldStops([palette.light, main, hover], contrastText, pageGrounds(theme), themeContrast(theme), theme.palette.common);
+  return { background: `linear-gradient(135deg, ${fills.join(', ')})`, color: ink };
+};
 
 // gradient and glow both target `.Mui-selected`; with both on, the later spread
 // wins, so glow's animation replaces gradient's.
@@ -215,8 +224,7 @@ export const effectStyles = (
 
   ...(gradient && {
     '&.Mui-selected': {
-      background: `linear-gradient(135deg, ${selectedStops(theme, colorPalette).join(', ')})`,
-      color: colorPalette.contrastText,
+      ...selectedStops(theme, colorPalette),
       backgroundSize: '200% 200%',
       animation: `${floatAnimation(theme)} 3s ease-in-out infinite`,
       border: 'none',

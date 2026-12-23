@@ -18,8 +18,8 @@ import {
   type PaginationItemSize,
   type SelectedLift,
 } from './Pagination.metrics';
-import { themeHoverFill } from '../../../tokens/contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
+import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
@@ -35,13 +35,16 @@ const ITEM_SIZE_STYLES: Record<string, (theme: Theme) => CSSObject> = {
 const selectedShadow = (theme: Theme, { offsetY, blur, alpha: strength }: SelectedLift): string =>
   `0 ${rems(theme, offsetY, blur)} ${alpha(theme.palette.primary.main, strength)}`;
 
+/** The selected page's fill, the ink on it, and the fill under the pointer. */
+const selectedFill = (theme: Theme) => solidRole(theme, theme.palette.primary);
+
 /**
  * A selected page under keyboard focus keeps its fill: MUI's grey focus wash
  * took the ground from under the fill's ink. The focus shows as a ring instead.
  */
 const focusedFill = (theme: Theme): CSSObject => ({
   '&.Mui-focusVisible': {
-    backgroundColor: theme.palette.primary.main,
+    backgroundColor: selectedFill(theme).main,
     outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
     outlineOffset: rem(theme, 2) } });
 
@@ -55,12 +58,12 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         transform: `translateY(${rem(theme, -1)})`,
         boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.primary.main, 0.15)}` },
       '&.Mui-selected': {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.primary.contrastText,
+        backgroundColor: selectedFill(theme).main,
+        color: selectedFill(theme).contrastText,
         ...focusedFill(theme),
         boxShadow: selectedShadow(theme, SELECTED_LIFT.default),
         '&:hover': {
-          backgroundColor: themeHoverFill(theme, theme.palette.primary),
+          backgroundColor: selectedFill(theme).hover,
           transform: `translateY(${rem(theme, -2)})` } } }),
   rounded: (theme, customSize) => ({
       borderRadius: '50%',
@@ -71,13 +74,13 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         transform: 'scale(1.1)',
         boxShadow: `0 ${rems(theme, 4, 16)} ${alpha(theme.palette.primary.main, 0.2)}` },
       '&.Mui-selected': {
-        backgroundColor: theme.palette.primary.main,
-        color: theme.palette.primary.contrastText,
+        backgroundColor: selectedFill(theme).main,
+        color: selectedFill(theme).contrastText,
         ...focusedFill(theme),
         transform: `scale(${SELECTED_LIFT.rounded.scale})`,
         boxShadow: selectedShadow(theme, SELECTED_LIFT.rounded),
         '&:hover': {
-          backgroundColor: themeHoverFill(theme, theme.palette.primary),
+          backgroundColor: selectedFill(theme).hover,
           transform: 'scale(1.15)' } } }),
   dots: (theme, customSize) => ({
       borderRadius: '50%',
@@ -90,10 +93,10 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
         backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.dots),
         transform: 'scale(1.3)' },
       '&.Mui-selected': {
-        backgroundColor: theme.palette.primary.main,
+        backgroundColor: selectedFill(theme).main,
         transform: `scale(${DOT_SELECTED_SCALE})`,
         '&:hover': {
-          backgroundColor: themeHoverFill(theme, theme.palette.primary),
+          backgroundColor: selectedFill(theme).hover,
           transform: 'scale(1.4)' } },
       '&.MuiPaginationItem-previousNext, &.MuiPaginationItem-firstLast': {
         display: 'none' } }),

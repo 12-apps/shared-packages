@@ -16,7 +16,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { NavigationProvider } from '../Link/navigation-context';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 const pressables: Array<Record<string, unknown>> = [];
 const recorded = (testID: string) => pressables.filter((props) => props.testID === testID).at(-1);

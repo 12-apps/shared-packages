@@ -1,4 +1,5 @@
-import { blend, darken, decomposeColor, getContrastRatio, lighten } from '../../../tokens/color';
+import { alpha, blend, darken, decomposeColor, lighten } from '../../../tokens/color';
+import { worstRatio } from '../../../tokens/hold-contrast';
 
 /**
  * THE GRADIENT'S DERIVATION, RENDERER-FREE (FUT-4516).
@@ -13,14 +14,9 @@ import { blend, darken, decomposeColor, getContrastRatio, lighten } from '../../
  * description (its own opacity) over the stop painted at its alpha on the paper,
  * with and without the shimmer's white wash UNDER the words (the web paints the
  * words above the `::before`, see `gradientStyles`), at rest, hovered and
- * pressed. Rest keeps a margin over AA, and so does the pointer floor, because
- * the sweep's interior is not its ends.
+ * pressed, each at the theme's `contrast.text` ({@link GradientBasis.min}).
  */
 
-/** AA is 4.5:1; the extra tenth is the margin the 1% steps and the colour parser's rounding eat. */
-export const GRADIENT_TARGET_CONTRAST = 4.6;
-/** What hover and press must hold: AA with a small margin, since the interior of the sweep dips below its ends. */
-export const GRADIENT_POINTER_CONTRAST = 4.55;
 /** How many equal parts of the sweep are judged: t = 0, 0.05 … 1. */
 const SWEEP_PARTS = 20;
 /** How finely an end is mixed toward its absolute: 1% per try. */
@@ -51,6 +47,8 @@ export interface GradientBasis {
   absolute: string;
   /** Which way the ends move: toward white in light mode, toward black in dark. */
   toward: 'white' | 'black';
+  /** The ratio the words hold: the theme's `contrast.text`. */
+  min: number;
 }
 
 const channelAlpha = (colour: string): number => decomposeColor(colour).values[3] ?? 1;
@@ -63,6 +61,7 @@ const channelAlpha = (colour: string): number => decomposeColor(colour).values[3
 export function gradientBasis(
   mode: 'light' | 'dark',
   colours: { paper: string; textPrimary: string; white: string; black: string },
+  min: number,
 ): GradientBasis {
   const dark = mode === 'dark';
   return {
@@ -73,6 +72,7 @@ export function gradientBasis(
     absolute: colours.black,
     side: dark ? null : 'black',
     toward: dark ? 'black' : 'white',
+    min,
   };
 }
 
@@ -90,17 +90,14 @@ export function gradientWorstContrast(stop: string, basis: GradientBasis, model:
   const inkRgb = blend(basis.ink, basis.absolute, step);
   const inkAlpha = channelAlpha(basis.ink) * (1 - step) + step;
   const ratios = surfaces.flatMap((surface) =>
-    [1, model.descriptionOpacity].map((opacity) => getContrastRatio(blend(surface, inkRgb, inkAlpha * opacity), surface)),
+    [1, model.descriptionOpacity].map((opacity) => worstRatio(alpha(inkRgb, inkAlpha * opacity), [surface], basis.min)),
   );
   return Math.min(...ratios);
 }
 
-/** Whether `stop` holds in every state: the target at rest, the margin floor under the pointer. */
+/** Whether `stop` holds in every state. */
 export function holdsInEveryState(stop: string, basis: GradientBasis, model: GradientModel): boolean {
-  return (
-    gradientWorstContrast(stop, basis, model, 'rest') >= GRADIENT_TARGET_CONTRAST &&
-    (['hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= GRADIENT_POINTER_CONTRAST)
-  );
+  return (['rest', 'hover', 'press'] as const).every((state) => gradientWorstContrast(stop, basis, model, state) >= basis.min);
 }
 
 /**
@@ -121,13 +118,9 @@ export function sweepPoints(from: string, to: string): string[] {
   return Array.from({ length: SWEEP_PARTS + 1 }, (_, i) => blend(from, to, i / SWEEP_PARTS));
 }
 
-/** Whether every point of the sweep holds the pointer floor in every state. */
+/** Whether every point of the sweep holds in every state. */
 export function sweepHolds(from: string, to: string, basis: GradientBasis, model: GradientModel): boolean {
-  return sweepPoints(from, to).every((point) =>
-    (['rest', 'hover', 'press'] as const).every(
-      (state) => gradientWorstContrast(point, basis, model, state) >= GRADIENT_POINTER_CONTRAST,
-    ),
-  );
+  return sweepPoints(from, to).every((point) => holdsInEveryState(point, basis, model));
 }
 
 export interface GradientLook {
@@ -159,7 +152,7 @@ export const setGradientCacheLimit = (limit: number = DEFAULT_CACHE_LIMIT): void
 /** Everything the derivation reads, as one key: the two hue ends, the basis and the model's numbers. */
 const keyOf = (basis: GradientBasis, model: GradientModel, light: string, dark: string): string =>
   [
-    light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward,
+    light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward, basis.min,
     model.stopAlpha, model.shimmerAlpha, model.descriptionOpacity,
     model.states.hover.tintAlpha, model.states.hover.inkStep.black, model.states.hover.inkStep.white,
     model.states.press.tintAlpha, model.states.press.inkStep.black, model.states.press.inkStep.white,

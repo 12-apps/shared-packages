@@ -11,7 +11,7 @@ import { revealOffset, useRevealSelected } from './use-reveal-selected.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Text as UiText } from '../../typography/Text/Text.native';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 const items: TabItem[] = [
   { id: 'a', label: 'Itens', content: <Text>corpo a</Text>, count: { value: 2 } },

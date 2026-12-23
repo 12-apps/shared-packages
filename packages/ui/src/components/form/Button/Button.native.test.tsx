@@ -5,9 +5,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { Button } from './Button.native';
 import { paintFor } from './Button.native';
 import { BUTTON_SIZES } from './Button.metrics';
-import { fillUnderInk } from './Button.hover';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { solidRole } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
 
@@ -17,7 +17,7 @@ const theme = createUiTheme();
 const labelOf = (testId: string): HTMLElement =>
   screen.getByTestId(testId).querySelector('div, span') as HTMLElement;
 
-const held = (main: string): string => fillUnderInk(main, '#fff', { white: '#fff', black: '#000' });
+const held = (role: 'primary'): string => solidRole(theme, theme.palette[role]).main;
 
 describe('Button (native)', () => {
   it('renders a button role with its label under the default test id', () => {
@@ -167,11 +167,11 @@ describe('Button (native)', () => {
       </>,
     );
     // FUT-4894: white on #6366F1 is 4.47:1, so the rest fill is main stepped under its label to AA.
-    expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: held('#6366F1') });
+    expect(screen.getByTestId('solid')).toHaveStyle({ backgroundColor: held('primary') });
     expect(labelOf('solid')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
     // FUT-8028: the theme's own `main` is now that held fill, so the border follows it.
     // react-native-web writes the longhands.
-    expect(screen.getByTestId('outline')).toHaveStyle({ borderTopColor: held('#6366F1'), borderTopWidth: '1px' });
+    expect(screen.getByTestId('outline')).toHaveStyle({ borderTopColor: held('primary'), borderTopWidth: '1px' });
     // quietInk: darken(the declared main, 0.3) -> rgb(69, 71, 168)
     expect(labelOf('ghost')).toHaveStyle({ color: 'rgb(69, 71, 168)' });
     expect(screen.getByTestId('danger')).toHaveStyle({ backgroundColor: theme.palette.danger.main });
@@ -225,9 +225,10 @@ describe('Button (native)', () => {
         <Button dataTestId="t">x</Button>
       </UiProvider>,
     );
+    const own = createUiTheme({ palette: { primary: '#00897b' } });
     // White on #00897b is under 4.5:1. The theme keeps white on a light page and darkens the
     // fill to AA (FUT-8028), so the label does not turn dark on a brand that reads as text too.
-    expect(screen.getByTestId('t')).toHaveStyle({ backgroundColor: held('#00897b') });
+    expect(screen.getByTestId('t')).toHaveStyle({ backgroundColor: solidRole(own, own.palette.primary).main });
     expect(labelOf('t')).toHaveStyle({ color: 'rgb(255, 255, 255)' });
   });
 

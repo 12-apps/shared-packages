@@ -10,7 +10,7 @@ import type { RegionMapDot, RegionMapGhost } from './RegionMap.types';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 const FIXED_STROKE = { vectorEffect: 'non-scaling-stroke' } as const;

@@ -14,7 +14,7 @@ import {
 } from './SettingsLayout.metrics';
 import { alpha, blend } from '../../../tokens/color';
 import { holdContrast, pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';

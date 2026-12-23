@@ -98,7 +98,7 @@ function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState
   if (variant === 'filled') {
     return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
   }
-  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */

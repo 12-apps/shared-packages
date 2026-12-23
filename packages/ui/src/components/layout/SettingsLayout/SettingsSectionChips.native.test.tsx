@@ -18,7 +18,7 @@ import { inkOn } from '../../../tokens/hold-contrast';
 import { createUiTheme } from '../../../tokens/theme';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 interface Recorded {
   testID?: string;

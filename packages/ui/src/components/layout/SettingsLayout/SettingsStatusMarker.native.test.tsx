@@ -4,11 +4,10 @@ import { describe, expect, it } from 'vitest';
 
 import { SettingsStatusMarker, SettingsStatusWord } from './SettingsStatusMarker.native';
 import { statusWordStyle } from './SettingsLayout.look.native';
-import { STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 const MODES = ['light', 'dark'] as const;
 type Mode = (typeof MODES)[number];
@@ -57,11 +56,11 @@ describe.each(MODES)('SettingsStatusMarker (native, %s)', (mode) => {
 
   it('inks the word at 4.5:1 or better on the panel, the attention chip and the selected row', () => {
     draw(<SettingsStatusWord text="Pendente" testId="w" />, mode);
-    const { palette } = createUiTheme({ mode });
+    const { palette, contrast } = createUiTheme({ mode });
     const { paper } = palette.background;
     const ink = getComputedStyle(screen.getByTestId('w')).color;
     for (const ground of [paper, blend(paper, palette.warning.main, 0.08), blend(paper, tintOf(palette.primary), 0.18)]) {
-      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(STATUS_WORD_MIN_CONTRAST);
+      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(contrast.text);
     }
   });
 });

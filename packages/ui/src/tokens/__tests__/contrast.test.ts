@@ -8,7 +8,7 @@ import { inkOn } from '../../components/form/Button/Button.hover';
 import { buttonVariantStyles, getColorFromTheme } from '../../components/form/Button/Button.styles';
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { getContrastRatio } from '../color';
-import { DEFAULT_CONTRAST, resolveContrast, themeContrast } from '../contrast';
+import { resolveContrast, themeContrast } from '../contrast';
 import { augmentColor, createUiTheme, DEFAULT_BRAND, paletteRole, type UiThemeMode } from '../theme';
 import { shades } from './measure';
 
@@ -32,7 +32,7 @@ const seen = (ink: string, fill: string): number => getContrastRatio(inkOn(ink, 
 describe('the contrast a theme declares', () => {
   it('is WCAG AA when the host states none', () => {
     expect(createUiTheme().contrast).toEqual({ text: 4.5, large: 3, nonText: 3 });
-    expect(resolveContrast()).toEqual(DEFAULT_CONTRAST);
+    expect(resolveContrast()).toEqual({ text: 4.5, large: 3, nonText: 3 });
   });
 
   it('takes any subset, the rest keeping their default', () => {
@@ -41,8 +41,24 @@ describe('the contrast a theme declares', () => {
     expect(resolveContrast({ text: 1, large: 21 })).toEqual({ text: 1, large: 21, nonText: 3 });
   });
 
-  it.each([0, 0.99, -3, 21.01, Number.NaN, Number.POSITIVE_INFINITY])('%s is no ratio: each key falls back', (bad) => {
-    expect(resolveContrast({ text: bad, large: bad, nonText: bad })).toEqual(DEFAULT_CONTRAST);
+  it.each([
+    [111, 21],
+    [22, 21],
+    [Number.POSITIVE_INFINITY, 21],
+    [0.99, 1],
+    [0, 1],
+    [-3, 1],
+  ])('%s is held to the end of the scale, %s', (declared, held) => {
+    expect(resolveContrast({ text: declared, large: declared, nonText: declared })).toEqual({ text: held, large: held, nonText: held });
+  });
+
+  it('only a number that is none takes the default', () => {
+    const none = Number.NaN;
+    expect(resolveContrast({ text: none, large: none, nonText: none })).toEqual({ text: 4.5, large: 3, nonText: 3 });
+  });
+
+  it('111 paints what 21 paints', () => {
+    expect(createUiTheme({ contrast: { text: 111 } }).palette).toEqual(createUiTheme({ contrast: { text: 21 } }).palette);
   });
 
   it('crosses the MUI bridge both ways, and a bare MUI theme reads as the defaults', () => {
@@ -50,7 +66,7 @@ describe('the contrast a theme declares', () => {
     const mui = createTheme(muiThemeOptionsFrom(ui));
     expect(themeContrast(mui)).toEqual(ui.contrast);
     expect(uiThemeFromMui(mui).contrast).toEqual(ui.contrast);
-    expect(uiThemeFromMui(createTheme()).contrast).toEqual(DEFAULT_CONTRAST);
+    expect(uiThemeFromMui(createTheme()).contrast).toEqual({ text: 4.5, large: 3, nonText: 3 });
     expect(themeContrast(createTheme({ contrast: { text: 7 } }))).toEqual({ text: 7, large: 3, nonText: 3 });
   });
 });
@@ -90,9 +106,11 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
 });
 
 describe('paletteRole', () => {
-  it('keeps a pair whose ink the seed states, even one under the floor', () => {
+  it('calculates a pair whose ink the seed states, when it reads under the number', () => {
     const seed = { main: '#6366F1', contrastText: '#ffffff' };
-    expect(shades(paletteRole(seed, 7, '#FAFAFA', '#fff'))).toEqual(augmentColor(seed));
+    const role = paletteRole(seed, { text: 7 }, '#FAFAFA', '#fff');
+    expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(7);
+    expect(seen(role.contrastText, role.hover ?? '')).toBeGreaterThanOrEqual(7);
   });
 });
 

@@ -14,7 +14,7 @@ import { SettingsRailItem } from '../SettingsLayout.items';
 import { openInk } from '../SettingsLayout.styles';
 import { SettingsSectionChips } from '../SettingsSectionChips';
 import type { SettingsNavItem } from '../SettingsLayout.types';
-import { tintOf } from '../../../../tokens/hover-fill';
+import { tintOf } from '../../../../tokens/declared-role';
 
 const ITEMS: SettingsNavItem[] = [
   { id: 'branding', label: 'Perfil e marca', href: '#/config/branding' },

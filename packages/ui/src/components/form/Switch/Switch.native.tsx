@@ -18,7 +18,7 @@ import {
   descriptionTextStyle,
   helperTextStyle,
   labelTextStyle,
-  checkedInk,
+  checkedPaint,
   switchPalette,
   thumbStyle,
   trackStyle,
@@ -228,7 +228,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
           onText={onText}
           offText={offText}
           checked={checked}
-          contrastText={checkedInk(paint, palette)}
+          contrastText={checkedPaint(theme, paint, palette).ink}
         />
       ) : null}
       {onIcon == null ? null : (

@@ -6,15 +6,13 @@ import { blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten 
  * palette so a store's brand colour wins.
  *
  * The label sits on both, in the palette's `contrastText`, so BOTH must keep
- * WCAG AA text contrast (4.5:1) with it AS DRAWN (alpha-blended, `drawnInk`)
+ * the theme's `contrast.text` with it AS DRAWN (alpha-blended, `drawnInk`)
  * — for any palette, not just the default
  * one. A washed-out track (the button's colour at some alpha) cannot promise
  * that: `#1976d2` at 65 % over white gave 2.6:1. So the track is the button's
  * colour pushed AWAY from the ink until it reads, and the fill is the track
  * pushed further the same way, so the two stay apart and both stay readable.
  */
-export const BUTTON_PROGRESS_MIN_CONTRAST = 4.5;
-
 /** The least contrast between fill and track: the bar must show at a glance. */
 export const BUTTON_PROGRESS_MIN_SEPARATION = 1.3;
 
@@ -45,7 +43,7 @@ function awayFromInk(color: string, ink: string, coefficient: number): string {
 }
 
 /** The nearest shade of `color`, away from `ink`, that keeps `minimum` contrast with it. */
-export function withContrast(color: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): string {
+export function withContrast(color: string, ink: string, minimum: number): string {
   for (let coefficient = 0; coefficient <= 1; coefficient += STEP) {
     const shade = awayFromInk(color, ink, coefficient);
     if (labelContrast(ink, shade) >= minimum) return shade;
@@ -68,7 +66,7 @@ function towardInk(color: string, ink: string, coefficient: number): string {
  * it — for a colour already at the far end (black under white ink), the only
  * room left to put a second shade in.
  */
-function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROGRESS_MIN_CONTRAST): string {
+function lastReadableTowardInk(color: string, ink: string, minimum: number): string {
   for (let coefficient = 1; coefficient > 0; coefficient -= STEP / 2) {
     const shade = towardInk(color, ink, coefficient);
     if (labelContrast(ink, shade) >= minimum) return shade;
@@ -84,10 +82,9 @@ function lastReadableTowardInk(color: string, ink: string, minimum = BUTTON_PROG
  * the far-end colour becomes the fill. Either way the label reads on both and
  * the two stay {@link BUTTON_PROGRESS_MIN_SEPARATION} apart.
  *
- * `declared` is the theme's `contrast.text`. It raises the minimum, never lowers it.
+ * `minimum` is the theme's `contrast.text`.
  */
-export function buttonProgressColors(main: string, ink: string, declared = BUTTON_PROGRESS_MIN_CONTRAST): ButtonProgressColors {
-  const minimum = Math.max(declared, BUTTON_PROGRESS_MIN_CONTRAST);
+export function buttonProgressColors(main: string, ink: string, minimum: number): ButtonProgressColors {
   const readable = withContrast(main, ink, minimum);
   const pushed = awayFromInk(readable, ink, FILL_SHIFT);
   if (getContrastRatio(readable, pushed) >= BUTTON_PROGRESS_MIN_SEPARATION) {

@@ -91,7 +91,7 @@ export function WaterfallView({ phases, data, animated, showLabels, showTooltips
             barHeight={barHeight}
             boxHeight={boxHeight}
             showLabels={showLabels}
-            textStyle={barTextStyle(theme, M.waterfall.fontSize, '500', contrastText(color))}
+            textStyle={barTextStyle(theme, M.waterfall.fontSize, '500', contrastText(color, theme.contrast.large))}
             onExplain={showTooltips ? show : undefined}
             dataSet={{ animated: String(animated) }}
             style={{

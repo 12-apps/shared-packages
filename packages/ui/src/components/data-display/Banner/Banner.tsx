@@ -15,7 +15,8 @@ import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bann
 import { FOCUS } from '../Alert/Alert.metrics';
 import { BANNER_ACTION_FONT_SIZE, BANNER_CONTROL_MIN, bannerAnnouncement, bannerTestId } from './Banner.metrics';
 import type { BannerProps, BannerVariant } from './Banner.types';
-import { tintOf } from '../../../tokens/hover-fill';
+import { themeContrast } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/declared-role';
 import { inkOver } from '../../../tokens/ink-over';
 import { rem } from '../../../tokens/relative';
 
@@ -148,14 +149,14 @@ const buildActionSx = (
       // keeps white wherever it clears 3:1, and white on the info blue is
       // 3.86:1. The fills stay the variant's hues; the label is chosen per
       // fill, so the hover declares its own.
-      color: inkOver([palette.main], theme.palette.getContrastText(palette.main)),
+      color: inkOver([palette.main], theme.palette.getContrastText(palette.main), themeContrast(theme).text),
 
       // Colour only. The banner itself moves nothing under a pointer, and an
       // action that lifts inside one that does not is the inconsistency a
       // reader notices without being able to name it (FUT-1458).
       '&:hover': {
         backgroundColor: palette.dark || palette.main,
-        color: inkOver([palette.dark || palette.main], theme.palette.getContrastText(palette.dark || palette.main)),
+        color: inkOver([palette.dark || palette.main], theme.palette.getContrastText(palette.dark || palette.main), themeContrast(theme).text),
       },
     }),
 

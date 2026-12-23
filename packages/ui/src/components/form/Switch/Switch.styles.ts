@@ -39,10 +39,10 @@ import {
 import type { SwitchVariant } from './Switch.base';
 
 import { themeContrast } from '../../../tokens/contrast';
-import { stopsUnderInk } from '../../../tokens/hold-contrast';
-import { absoluteInk, controlNeutral, inkPair, neutralTones } from '../../../tokens/ink';
+import { pageGrounds } from '../../../tokens/hold-contrast';
+import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { type HeldStops, heldStops } from '../../../tokens/pair';
 import { rem } from '../../../tokens/relative';
-import { inkOver } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
 // Every number below comes from `./Switch.metrics`, which the native renderer
@@ -128,7 +128,7 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
 });
 
 /**
- * The ink on the CHECKED track — the thumb, the `on` wording and any on-icon
+ * The CHECKED track's fills and the ink on them — the thumb, the `on` wording and any on-icon
  * (FUT-1924).
  *
  * All three stated `#fff`, and the checked track is `palette.main`: the one
@@ -138,23 +138,21 @@ const rippleOverlay = (palette: ColorPalette): CSSObject => ({
  * than a colour they dislike.
  *
  * The `gradient` flag paints the track `light → main → dark`, so the fills the
- * thumb travels over are handed over together and {@link inkOver} takes the
- * worst of them.
+ * thumb travels over are handed over together and one ink reads on them all.
  *
  * The RESTING track is not here on purpose: it is `theme.palette.action.disabled`
  * washed over the page, which no tenant chooses, and a white thumb on it is the
  * conventional look in both modes.
  */
-const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => {
+const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): HeldStops => {
   const fills = flags.gradient
     ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
     : [palette.main];
 
-  return inkOver(fills, palette.contrastText || absoluteInk(theme).white, inkPair(theme));
+  return heldStops(fills, palette.contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), theme.palette.common);
 };
 
-const heldStops = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string[] =>
-  stopsUnderInk([palette.light || palette.main, palette.main, palette.dark || palette.main], checkedInk(theme, flags, palette), absoluteInk(theme), themeContrast(theme).text);
+const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => checkedPaint(theme, flags, palette).ink;
 
 /** The CHECKED words: `on` in the ink of the fill, and no `off`, whose grey is for the resting track. */
 const checkedWords = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
@@ -168,7 +166,7 @@ const checkedWords = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): 
 
 /** The checked track: the filled bar behind the thumb once the switch is on. */
 const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): CSSObject => ({
-  backgroundColor: palette.main,
+  backgroundColor: checkedPaint(theme, flags, palette).fills[0],
   opacity: 1,
   border: 0,
   position: 'relative',
@@ -178,7 +176,7 @@ const checkedTrack = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): 
     boxShadow: `0 0 ${rem(theme, SWITCH_GLOW.blur)} ${alpha(palette.main, SWITCH_GLOW.alpha)}, inset 0 0 ${rem(theme, SWITCH_GLOW.insetBlur)} ${alpha(palette.main, SWITCH_GLOW.insetAlpha)}`,
   }),
   ...(flags.gradient && {
-    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${heldStops(theme, flags, palette).map((stop, at) => `${stop} ${SWITCH_GRADIENT.checked.stops[at]}%`).join(', ')})`,
+    background: `linear-gradient(${SWITCH_GRADIENT.checked.angleDeg}deg, ${checkedPaint(theme, flags, palette).fills.map((stop, at) => `${stop} ${SWITCH_GRADIENT.checked.stops[at]}%`).join(', ')})`,
     backgroundSize: '200% 100%',
     animation: `${shimmerAnimation} ${seconds(SWITCH_GRADIENT.shimmerMs)} ease infinite`,
   }),

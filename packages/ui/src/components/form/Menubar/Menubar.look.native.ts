@@ -4,9 +4,8 @@ import { BAR_ELEVATION, GLOW, MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types.native';
 import { alpha, blend } from '../../../tokens/color';
 import { holdContrast, pageGrounds } from '../../../tokens/hold-contrast';
-import { filledPair } from '../../../tokens/hover-fill';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { opaqueRole } from '../../../tokens/palette-role';
+import { solidRole } from '../../../tokens/palette-role';
 import { halo } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { gradientPaint } from '../Button/Button.native.paint';
@@ -44,9 +43,8 @@ function filledLook(theme: UiTheme, accent: UiPaletteColor, blended = false): Ba
     const { container, pressed, label } = gradientPaint([accent.light, accent.dark], accent, theme);
     return { bar: container, ink: String(label.color), pressed: String(pressed.backgroundColor) };
   }
-  const role = opaqueRole(theme, accent);
-  const { ink, hover } = filledPair(role, theme.contrast.text, pageGrounds(theme));
-  return { bar: { backgroundColor: role.main }, ink, pressed: hover };
+  const { main, contrastText, hover } = solidRole(theme, accent);
+  return { bar: { backgroundColor: main }, ink: contrastText, pressed: hover };
 }
 
 /** A bar with no fill of a role: a pressed button washes it with the ink, as the web's hover does. */

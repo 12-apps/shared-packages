@@ -19,9 +19,9 @@ import {
   SELECTED_LIFT,
 } from './Pagination.metrics';
 import { alpha } from '../../../tokens/color';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { hoverFill, tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { muiTypeStyle } from '../../../tokens/mui-type';
+import { solidRole } from '../../../tokens/palette-role';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -145,12 +145,13 @@ function restGround(theme: UiTheme, variant: PaginationVariant, pressed: boolean
 function selectedPaint(theme: UiTheme, variant: PaginationVariant, pressed: boolean): ViewStyle {
   const { primary } = theme.palette;
   if (variant === 'minimal') return { backgroundColor: pressed ? alpha(tintOf(primary), POINTER_WASH.minimal) : 'transparent' };
-  const backgroundColor = pressed ? hoverFill(primary, theme.contrast.text, pageGrounds(theme)) : primary.main;
+  const { main, hover } = solidRole(theme, primary);
+  const backgroundColor = pressed ? hover : main;
   if (variant === 'dots') return { backgroundColor, transform: [{ scale: DOT_SELECTED_SCALE }] };
   const lift = SELECTED_LIFT[variant];
   return {
     backgroundColor,
-    boxShadow: drop(lift.offsetY, lift.blur, alpha(primary.main, lift.alpha)),
+    boxShadow: drop(lift.offsetY, lift.blur, alpha(main, lift.alpha)),
     ...(lift.scale === 1 ? {} : { transform: [{ scale: lift.scale }] }),
   };
 }
@@ -182,7 +183,7 @@ export function itemInk(theme: UiTheme, variant: PaginationVariant, { selected, 
   const { palette } = theme;
   if (selected && disabled) return palette.action.disabled;
   if (variant === 'minimal') return selected || pressed ? palette.primary.main : palette.text.secondary;
-  return selected ? palette.primary.contrastText : palette.text.primary;
+  return selected ? solidRole(theme, palette.primary).contrastText : palette.text.primary;
 }
 
 export function itemTextStyle(theme: UiTheme, { variant, size }: ItemLook, state: ItemState): TextStyle {

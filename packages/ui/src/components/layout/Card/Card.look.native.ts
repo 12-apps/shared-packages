@@ -15,7 +15,7 @@ import {
   neumorphicShadows,
 } from './Card.metrics';
 import { alpha } from '../../../tokens/color';
-import { declaredPair } from '../../../tokens/hover-fill';
+import { declaredPair } from '../../../tokens/declared-role';
 import { BLACK, WHITE, drop, halo, type UiShadow } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';
 

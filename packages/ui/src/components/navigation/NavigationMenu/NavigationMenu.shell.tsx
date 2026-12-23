@@ -8,7 +8,7 @@ import React from 'react';
 
 import { RAIL_WIDTH } from './NavigationMenu.metrics';
 import { slideIn } from './NavigationMenu.styles';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 

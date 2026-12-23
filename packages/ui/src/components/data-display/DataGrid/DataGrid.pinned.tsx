@@ -24,7 +24,7 @@ import { alpha, type Theme } from '@mui/material/styles/index.js';
 import type React from 'react';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem } from '../../../tokens/relative';
 
 /** The light-mode fill's opacity at rest. */

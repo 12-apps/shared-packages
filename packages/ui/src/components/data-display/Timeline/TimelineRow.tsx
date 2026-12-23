@@ -17,7 +17,7 @@ import React from 'react';
 import { areDetailsOpen, hasToggle, isMirrored, metadataLines, type TimelineOrientation, type TimelineVariant } from './timeline-model';
 import { TIMELINE_METRICS as M } from './Timeline.metrics';
 import type { TimelineItem } from './Timeline.types';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { onMedia, uiInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 

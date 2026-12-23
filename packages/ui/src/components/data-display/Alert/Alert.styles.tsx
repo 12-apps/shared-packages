@@ -7,7 +7,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { sheen, softNeutral } from '../../../tokens/ink';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 
 import type { AlertVariant } from './Alert.base';
 import { gradientLook } from './Alert.gradient';

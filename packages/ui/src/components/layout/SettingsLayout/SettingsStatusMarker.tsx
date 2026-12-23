@@ -21,12 +21,11 @@ import {
 import { SR_ONLY_SX, STATUS_COLOR } from './SettingsLayout.styles';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { tintOf } from '../../../tokens/hover-fill';
+import { tintOf } from '../../../tokens/declared-role';
 import { rem, sxRem } from '../../../tokens/relative';
 import { softSignal } from '../../../tokens/surfaces';
 
 export { visibleStatusWord } from './SettingsLayout.base';
-export { STATUS_WORD_MIN_CONTRAST } from './SettingsLayout.metrics';
 
 export type SettingsStatusMarkerProps = SettingsStatusMarkerBaseProps;
 

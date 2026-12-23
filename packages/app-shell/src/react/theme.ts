@@ -13,7 +13,7 @@ import {
   type UiPaletteColor,
 } from '@12-apps/ui/tokens';
 
-import { brandHex, DEFAULT_SURFACES as CORE_SURFACES, MIN_TEXT_CONTRAST, readableInk, separateFromBrand } from '../core/brand-palette';
+import { brandHex, DEFAULT_SURFACES as CORE_SURFACES, readableInk, separateFromBrand } from '../core/brand-palette';
 
 // `AppThemeOptions` and its supporting types live in `./theme-options` — see
 // that module's own docblock for why. The publicly re-exported ones (this
@@ -91,12 +91,11 @@ function brandRole(
   seed: string | null | undefined,
   fallback: string,
   { page, paper }: Grounds,
-  min: number,
+  contrast: UiContrast,
 ): UiPaletteColor {
   const hex = brandHex(seed);
-  if (!hex) return paletteRole(fallback, min, page, paper);
-  // The page floor follows a stricter theme and never goes under AA for a looser one.
-  return paletteRole({ main: readableInk(hex, page, Math.max(MIN_TEXT_CONTRAST, min)), light: hex }, min, page, paper);
+  if (!hex) return paletteRole(fallback, contrast, page, paper);
+  return paletteRole({ main: readableInk(hex, page, contrast.text), light: hex }, contrast, page, paper);
 }
 
 /** What a role is read on. The paper a host leaves out is the one MUI paints for the mode, never missing. */
@@ -157,12 +156,12 @@ type SemanticRoles = Record<keyof typeof SEMANTIC_ANCHORS, SemanticRole>;
 function semantics(
   brand: string | null | undefined,
   stated: SemanticTokens | undefined,
-  min: number,
+  contrast: UiContrast,
   { page, paper }: Grounds,
 ): SemanticRoles {
   const role = (key: keyof typeof SEMANTIC_ANCHORS): SemanticRole => {
     const own = stated?.[key];
-    return own ? paletteRole(own, min, page, paper) : { main: separateFromBrand(SEMANTIC_ANCHORS[key], brand) };
+    return own ? paletteRole(own, contrast, page, paper) : { main: separateFromBrand(SEMANTIC_ANCHORS[key], brand) };
   };
   return {
     success: role('success'),
@@ -206,11 +205,11 @@ function brandRoles(
   override: PaletteOverride | null | undefined,
   tokens: ModeTokens,
   grounds: Grounds,
-  min: number,
+  contrast: UiContrast,
 ): BrandRoles {
   return {
-    primary: brandRole(override?.primary, tokens.primary, grounds, min),
-    secondary: brandRole(override?.secondary, tokens.secondary, grounds, min),
+    primary: brandRole(override?.primary, tokens.primary, grounds, contrast),
+    secondary: brandRole(override?.secondary, tokens.secondary, grounds, contrast),
   };
 }
 
@@ -254,12 +253,12 @@ function themePalette(
   const tokens = options.tokens?.[mode] ?? DEFAULT_TOKENS[mode];
   const background = options.background?.[mode];
   const { override } = options;
-  const { text } = resolveContrast(options.contrast);
+  const contrast = resolveContrast(options.contrast);
   const grounds = { page: readingSurface(mode, options, background), paper: background?.paper ?? CORE_SURFACES[mode] };
 
   return {
     mode,
-    ...brandRoles(override, tokens, grounds, text),
+    ...brandRoles(override, tokens, grounds, contrast),
     // The EFFECTIVE primary, not just the tenant's — see {@link semantics}.
     ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode], text, grounds),
     ...statedGrounds(background, options.divider?.[mode]),
