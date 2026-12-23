@@ -5,6 +5,7 @@ import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { HeaderButton } from './HeaderButton.native';
+import { Button } from '../Button/Button.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -75,6 +76,36 @@ describe('HeaderButton (native)', () => {
 
     rerender(<HeaderButton text="Voltar" icon={icon} color="error" />);
     expect(styleOf(button()).backgroundColor).not.toBe(primary);
+  });
+
+  it.each([
+    ['primary', 'primary'],
+    ['secondary', 'secondary'],
+    ['success', 'success'],
+    ['error', 'danger'],
+    ['info', 'info'],
+    ['warning', 'warning'],
+  ] as const)('fills a %s button as the %s Button', (color, house) => {
+    render(
+      <>
+        <HeaderButton text="Voltar" icon={icon} color={color} />
+        <Button color={house}>Outro</Button>
+      </>,
+    );
+
+    expect(styleOf(button()).backgroundColor).toBe(styleOf(screen.getByRole('button', { name: 'Outro' })).backgroundColor);
+  });
+
+  it('keeps the 40 target where the theme’s fields are shorter', () => {
+    atWidth(320);
+    render(
+      <UiProvider theme={{ fieldHeight: 1.75 }}>
+        <HeaderButton text="Voltar" icon={icon} />
+      </UiProvider>,
+    );
+
+    expect(Number.parseFloat(styleOf(button()).minHeight)).toBe(40);
+    expect(Number.parseFloat(styleOf(button()).minWidth)).toBe(40);
   });
 
   it('draws outlined with a border and text without one', () => {
