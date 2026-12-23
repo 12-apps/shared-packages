@@ -277,6 +277,12 @@ describe.each(NATIVE_ENTRIES)("@12-apps/payments-frontend $subpath under react-n
   });
 });
 
+it("the web build of ./tender-split reaches its own card and panel, and no native file", () => {
+  const { files } = graph("tender-split");
+  expect(files).toEqual(expect.arrayContaining(["tender-split/tender-card.tsx", "tender-split/tender-split.tsx"]));
+  expect(files.filter((file) => file.includes(".native."))).toEqual([]);
+});
+
 it("the native walk refuses an entry that does reach a screen", () => {
   const root = nativeGraph(".");
   expect(root.external).toContain("@mui/material");
