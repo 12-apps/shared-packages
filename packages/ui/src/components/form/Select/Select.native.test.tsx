@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import { BackHandler, Platform } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Select } from './Select.native';
@@ -68,10 +69,36 @@ describe('Select (native)', () => {
   it('closes on Escape and opens on the arrow keys', async () => {
     render(<Select options={OPTIONS} />);
     openList();
+    // The whole key: the list is a `Modal`, which react-native-web closes as the key comes up.
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    fireEvent.keyUp(screen.getByRole('combobox'), { key: 'Escape' });
     await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it("closes on Android's Back, which its Modal takes: the screen under it never hears of it", async () => {
+    const add = vi.spyOn(BackHandler, 'addEventListener');
+    const platform = vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    try {
+      const onClose = vi.fn();
+      render(<Select options={OPTIONS} onClose={onClose} />);
+      const back = (): unknown => fireEvent.keyUp(document.body, { key: 'Escape' });
+      back();
+      expect(onClose).not.toHaveBeenCalled();
+      openList();
+      expect(screen.getByRole('listbox')).toBeInTheDocument();
+      // Android hands Back to the `Modal` alone, as `onRequestClose`: what react-native-web makes of Escape's key-up.
+      back();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+      back();
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(add).not.toHaveBeenCalled();
+    } finally {
+      platform.mockRestore();
+      add.mockRestore();
+    }
   });
 
   it('reports a pick as MUI does — a target-shaped event and the option itself', async () => {
@@ -232,13 +259,12 @@ describe('Select (native)', () => {
     expect(screen.getByTestId('t-select')).toHaveStyle({ borderTopColor: 'rgb(0, 137, 123)' });
   });
 
-  it('lifts the whole field while open, so the next field down cannot cover the list', () => {
-    // react-native-web gives every View `z-index: 0`, so a z-index on the
-    // list's own anchor stays inside the field; the field itself must rise.
+  it('draws the open list outside the field, so nothing on the page can cover or clip it', () => {
     render(<Select dataTestId="z" options={OPTIONS} />);
-    expect(screen.getByTestId('z')).not.toHaveStyle({ zIndex: String(theme.zIndex.modal) });
+    const page = screen.getByTestId('z').parentElement as HTMLElement;
     openList('z-select');
-    expect(screen.getByTestId('z')).toHaveStyle({ zIndex: String(theme.zIndex.modal) });
+    expect(page).not.toContainElement(screen.getByRole('listbox'));
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('listbox'));
   });
 
   it('renders the pulse bar only while pulsing', async () => {

@@ -31,6 +31,7 @@ import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 
 const PALETTE_KEYS: readonly UiPaletteKey[] = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'];
 
@@ -214,6 +215,8 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
   );
 });
 
+/** A `masked` code is never read. */
+(InputOTP as NoPressRuled<InputOTPProps>).readsWhenOffAs = ({ variant, value }) => (variant === 'masked' ? {} : readsValue(value));
 InputOTP.displayName = 'InputOTP';
 (InputOTP as InlineLevel).inlineLevel = false;
 

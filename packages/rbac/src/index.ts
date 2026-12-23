@@ -124,6 +124,28 @@ export {
   type ValidateGrantResult,
 } from './governance';
 
+// Role levels (pure): where a role exists, who writes it, which names collide.
+export {
+  DEFAULT_ROLE_LEVEL,
+  ROLE_LEVELS,
+  checkRoleWriteAuthority,
+  holdersOutsideLevel,
+  isRoleLevel,
+  levelFitsPlace,
+  placeWithin,
+  roleNameTaken,
+  validatePlaceGrant,
+  type GrantPlace,
+  type NamedRole,
+  type PlaceGrantInput,
+  type PlaceGrantResult,
+  type RoleHolder,
+  type RoleLevel,
+  type RoleWriteAuthorityInput,
+  type RoleWriteRefusal,
+  type RoleWriter,
+} from './role-levels';
+
 // The per-tenant seed ROW shape. The projection itself is reached through
 // `catalog.tenantRoleSeeds` — bound to the host's role policy, so it cannot be
 // called against a different role matrix than the one the engine resolves.

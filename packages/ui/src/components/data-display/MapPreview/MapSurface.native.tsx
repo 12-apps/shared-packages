@@ -5,12 +5,12 @@ import Svg, { Path } from 'react-native-svg';
 import { surfaceGround, tileGround } from './mapGround';
 import { GroundFill } from './GroundFill.native';
 import { getTileCoordinates, TILE_WORLD_UNITS } from './mapProjection';
-import { monoFamily } from './mapType.native';
 import { DECORATIVE_PINS, ROADS, TILES } from './MapPreview.metrics';
 import type { LatLng, MapType } from './MapPreview.types';
 import { Icon } from '../../../icons/Icon.native';
 import LocationOn from '../../../icons/glyphs/LocationOn';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { alpha } from '../../../tokens/color';
 import { MAP_SURFACE } from '../../../tokens/ink.core';
 

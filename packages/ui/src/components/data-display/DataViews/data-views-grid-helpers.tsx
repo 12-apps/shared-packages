@@ -181,12 +181,14 @@ export function renderBulkActions<T extends Record<string, unknown>>({
  *
  * Below `sm` this is a single column, and no target changes that. That is why
  * the density control hides itself there rather than offering three settings
- * that all draw the same thing.
+ * that all draw the same thing. Its minimum is 0, not the content's: a bare
+ * `1fr` grew to the longest unbroken title, so the title never reached its own
+ * ellipsis and the column ran past the screen.
  */
 export function cardGridTracks(targetWidth: number) {
   return {
     gridTemplateColumns: (theme: Theme) => ({
-      xs: "1fr",
+      xs: "minmax(0, 1fr)",
       sm: `repeat(auto-fill, minmax(${rem(theme, targetWidth)}, 1fr))`,
     }),
   };

@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — Modal, StackedModal, UsableModal,
- * Drawer, TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * Drawer, TopLayer, Popover, Tooltip, MultiSelectDropdown, ContentToolbar and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -308,6 +308,17 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
   });
 
+  test('Tooltip shows its hint on a tap, under the portal, and closes on the second one', async ({ page }) => {
+    await openOverlays(page, 320);
+    await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
+    await page.getByTestId('tooltip-trigger').click();
+    await expect(page.getByTestId('tooltip-content')).toHaveText('Esta mesa não tem itens para imprimir.');
+    const box = await page.getByTestId('tooltip-content').boundingBox();
+    expect((box?.x ?? -1) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+    await page.getByTestId('tooltip-trigger').click();
+    await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
+  });
+
   test('Popover opens under its button, wraps at maxWidth, and closes from outside and from Escape', async ({ page }) => {
     await openOverlays(page, 320);
     const paper = page.getByTestId('popover-paper');
@@ -353,6 +364,75 @@ test.describe('the overlays of the native build', () => {
 
   test.describe('by touch', () => {
     test.use({ hasTouch: true });
+
+    // A disabled `<button>` sends no mouse events from what is inside it, so the label is aimed at by its place.
+    for (const [state, label, hint] of [
+      ['disabled', 'Fechar conta', 'Lance um pedido antes de fechar.'],
+      ['loading', 'Enviar pedido', 'Aguarde o envio terminar.'],
+    ] as const) {
+      test(`Tooltip opens from the label of a ${state} Button, by tap and by long press`, async ({ page }) => {
+        await openOverlays(page, 320);
+        const text = page.getByTestId(`tooltip-${state}-button`).getByText(label);
+        // A tap and a mouse press are aimed at the window: what stands under its foot takes neither.
+        await text.scrollIntoViewIfNeeded();
+        const box = await text.boundingBox();
+        const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+        const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+        const bubble = page.getByTestId(`tooltip-${state}-content`);
+        await page.touchscreen.tap(x, y);
+        await expect(bubble).toHaveText(hint);
+        await page.touchscreen.tap(x, y);
+        await expect(bubble).toHaveCount(0);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await expect(bubble).toHaveText(hint);
+        await page.mouse.up();
+        await expect(bubble).toHaveText(hint);
+      });
+    }
+
+    test('a Tooltip over a Chip with no onClick opens on a tap on the chip', async ({ page }) => {
+      await openOverlays(page, 320);
+      const chip = page.getByTestId('tooltip-chip-trigger').getByText('Salão');
+      const bubble = page.getByTestId('tooltip-chip-content');
+      await chip.tap();
+      await expect(bubble).toHaveText('Pedidos feitos no salão.');
+      await chip.tap();
+      await expect(bubble).toHaveCount(0);
+    });
+
+    test('a loading Avatar opens its Tooltip by pointer and keeps its keyboard press', async ({ page }) => {
+      await openOverlays(page, 320);
+      const face = page.getByTestId('tooltip-avatar-face');
+      const bubble = page.getByTestId('tooltip-avatar-content');
+      const count = page.getByTestId('tooltip-avatar-count');
+      await face.scrollIntoViewIfNeeded();
+      await expect(face).toBeEnabled();
+      await face.press('Enter');
+      await face.press('Space');
+      await expect(count).toHaveText('Aberturas: 2');
+      await expect(bubble).toHaveCount(0);
+      // The spinner lies over the avatar, so the pointer is aimed at the place and not at the element.
+      const box = await face.boundingBox();
+      await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+      await expect(bubble).toHaveText('Enviando a foto.');
+      await expect(count).toHaveText('Aberturas: 2');
+      await expect(page.getByTestId('tooltip-avatar-trigger')).not.toHaveAttribute('aria-disabled');
+      await expect(page.getByTestId('tooltip-avatar-trigger')).not.toHaveAttribute('tabindex');
+    });
+
+    test('a Tooltip with an empty title leaves the tap and the long press to the pressable around it', async ({ page }) => {
+      await openOverlays(page, 320);
+      const count = page.getByTestId('tooltip-around-count');
+      const row = page.getByText('Mesa 9, sem aviso');
+      await row.tap();
+      await expect(count).toHaveText('Toques: 1 · Longos: 0');
+      await row.hover();
+      await page.mouse.down();
+      await expect(count).toHaveText('Toques: 1 · Longos: 1');
+      await page.mouse.up();
+      await expect(count).toHaveText('Toques: 1 · Longos: 1');
+    });
 
     test('a tap outside a Popover closes it and does not press what is under the tap', async ({ page }) => {
       await openOverlays(page, 390);
@@ -406,5 +486,75 @@ test.describe('the overlays of the native build', () => {
     await page.mouse.click(315, 890);
     await expect(paper).toHaveCount(0);
     await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
+  });
+  test('ContentToolbar: a partial checkbox below md, the text button from md, and the filter trigger', async ({ page }) => {
+    await openOverlays(page, 360);
+    const section = page.getByTestId('section-content-toolbar');
+    const box = section.getByTestId('toolbar-select-all-checkbox');
+    await expect(box).toHaveAttribute('aria-label', 'Selecionar todos os aparelhos');
+    await expect(box).toHaveAttribute('aria-checked', 'false');
+    await section.getByTestId('toolbar-pick-one').click();
+    await expect(box).toHaveAttribute('aria-checked', 'mixed');
+    await expect(section.getByTestId('selected-count-indicator')).toHaveText('1 selecionado');
+    await box.click();
+    await expect(box).toHaveAttribute('aria-checked', 'true');
+    await expect(section.getByTestId('selected-count-indicator')).toHaveText('3 selecionados');
+    await section.getByTestId('toolbar-clear-all').click();
+    await expect(section.getByTestId('selected-count-indicator')).toHaveCount(0);
+    // Nothing of the bar ends past the 360 width: its own box and the filters at its right edge.
+    for (const id of ['content-toolbar', 'toolbar-filters']) {
+      const edge = await section.getByTestId(id).boundingBox();
+      expect(edge).not.toBeNull();
+      expect((edge?.x ?? 0) + (edge?.width ?? 0)).toBeLessThanOrEqual(360);
+    }
+
+    const filters = section.getByTestId('toolbar-filters');
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(section.getByTestId('toolbar-filters-count')).toHaveText('2');
+    await filters.click();
+    await expect(filters).toHaveAttribute('aria-expanded', 'true');
+
+    await openOverlays(page, 1280);
+    await expect(page.getByTestId('toolbar-select-all-checkbox')).toHaveCount(0);
+    await expect(page.getByTestId('toolbar-select-all')).toHaveText('Selecionar todos nesta página');
+  });
+
+  test('ContentToolbar on a 320 phone: Clear All and the count stay clear of four leading controls, in whole words', async ({ page }) => {
+    await openOverlays(page, 320);
+    const section = page.getByTestId('section-content-toolbar-leading');
+    const clear = await section.getByTestId('leading-clear-all').boundingBox();
+    const count = await section.getByTestId('selected-count-indicator').boundingBox();
+    const leading = await section.getByTestId('content-toolbar-leading').boundingBox();
+    expect(clear).not.toBeNull();
+    expect(count).not.toBeNull();
+    expect(leading).not.toBeNull();
+    // The selection's boxes end before the leading group starts: nothing is drawn over it.
+    for (const own of [clear, count]) {
+      expect((own?.x ?? 0) + (own?.width ?? 0)).toBeLessThanOrEqual(leading?.x ?? 0);
+    }
+    // The count is read whole: one line with an ellipsis is how a cut shows.
+    const cut = await section.getByTestId('selected-count-indicator').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.whiteSpace === 'nowrap' || style.textOverflow === 'ellipsis';
+    });
+    expect(cut).toBe(false);
+    // Squeezed by four leading controls, each label wraps by whole words, as the web's does: no word spans two lines.
+    for (const id of ['leading-clear-all', 'selected-count-indicator']) {
+      const broken = await section.getByTestId(id).evaluate((el) => {
+        const split: string[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const lines = new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top)));
+            if (lines.size > 1) split.push(word[0]);
+          }
+        }
+        return split;
+      });
+      expect(broken).toEqual([]);
+    }
   });
 });
