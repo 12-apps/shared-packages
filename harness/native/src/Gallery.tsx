@@ -18,6 +18,7 @@ import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
+import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { RecordSections } from './RecordSections';
@@ -32,6 +33,7 @@ import {
   ModalSection,
   PopoverSection,
   StackedModalSection,
+  TooltipSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
@@ -236,6 +238,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <NavigationMenuSection />
       <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />
@@ -266,6 +269,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
+      <TooltipSection />
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
