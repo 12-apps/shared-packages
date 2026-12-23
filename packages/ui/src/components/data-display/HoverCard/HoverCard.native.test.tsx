@@ -311,19 +311,24 @@ describe('HoverCard (native): its place', () => {
     expect(card().style.maxWidth).toBe('160px');
   });
 
-  it('draws no arrow it was not asked for', async () => {
-    open();
-    await landsAt(20, 228);
-    await layout.settle();
-    expect(screen.queryAllByTestId('hover-card-arrow')).toHaveLength(0);
-  });
-
   it('points an arrow at the trigger from the side it went to', async () => {
     open({ showArrow: true });
     const arrow = await screen.findByTestId('hover-card-arrow');
     expect(arrow.style.top).toBe('-8px');
     // The middle of the trigger is 120 across; the card starts at 20.
     expect(arrow.style.left).toBe('92px');
+  });
+
+  it('draws the arrow only while it is asked for', async () => {
+    const at = (showArrow: boolean) => (
+      <Card showArrow={showArrow} trigger={<Button>Mesa 4</Button>}>Dois pedidos</Card>
+    );
+    const { rerender } = renderBare(at(true));
+    standAt('hover-card-trigger', 100, 200);
+    fireEvent.click(trigger());
+    expect(await screen.findByTestId('hover-card-arrow')).toBeTruthy();
+    rerender(at(false));
+    expect(screen.queryAllByTestId('hover-card-arrow')).toHaveLength(0);
   });
 });
 
