@@ -139,7 +139,7 @@ export function CommandSeparator({ style }: CommandSeparatorProps): React.JSX.El
 function Shortcut({ keys }: { keys: string }): React.JSX.Element {
   const { theme, inks } = useCommandInks();
   return (
-    <View style={[styles.shortcut, { marginLeft: theme.spacing(1) }, shortcutBoxStyle(theme, inks)]}>
+    <View style={[styles.shortcut, shortcutBoxStyle(theme, inks)]}>
       <RNText style={shortcutTextStyle(theme, inks)}>{keys}</RNText>
     </View>
   );
@@ -223,9 +223,10 @@ export function CommandList({ items = [], emptyMessage, showCategories, loading,
 
 const styles = StyleSheet.create({
   icon: { minWidth: 40, alignItems: 'flex-start' },
-  words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 8 },
   text: { flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },
-  shortcut: { maxWidth: '100%' },
+  /** The auto margin keeps it at the row's end on a line of its own too. */
+  shortcut: { maxWidth: '100%', marginLeft: 'auto' },
 });
 
 CommandInput.displayName = 'CommandInput';
