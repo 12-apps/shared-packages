@@ -316,6 +316,35 @@ export const NothingCoveredOnAPhone: Story = {
   },
 };
 
+// Wide and low: the scale stands at the far end, where the column of controls
+// comes down. From 260 px up it has room under them and keeps that end.
+const LOW_MAPS = [200, 220, 240, 260].flatMap((height) => [600, 1280].map((width) => ({ width, height })));
+
+export const ScaleClearOfTheControls: Story = {
+  render: (args) => (
+    <>
+      {LOW_MAPS.map(({ width, height }) => (
+        <div key={`${width}-${height}`} data-testid={`map-${width}-${height}`} style={{ width }}>
+          <MapPreview {...args} center={defaultCenter} height={`${height}px`} showControls showSearch animated={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const { width, height } of LOW_MAPS) {
+      const map = await canvas.findByTestId(`map-${width}-${height}`);
+      await waitFor(() => expect({ width, height, overlaps: overlapsIn(map) }).toEqual({ width, height, overlaps: [] }));
+      const scale = within(map).getByTestId('map-scale').getBoundingClientRect();
+      const control = within(map).getByTestId('map-type-button').getBoundingClientRect();
+      // A finger's column is taller: on native the scale is beside it on all four.
+      const native = within(map).queryByTestId('map-chrome') !== null;
+      const beside = scale.right <= control.left;
+      expect({ width, height, beside }).toEqual({ width, height, beside: native || height < 260 });
+    }
+  },
+};
+
 // The heat covers the whole map, and the route crosses it: both pass behind the
 // words at the bottom, and every control still answers.
 const DRAWN_ON = [

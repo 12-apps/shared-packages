@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box/index.js';
 import Paper from '@mui/material/Paper/index.js';
+import type { Theme } from '@mui/material/styles/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
 import type { FC } from 'react';
 import React from 'react';
@@ -33,6 +34,11 @@ const MapWrapper = styled(Box)<{ height: string }>(({ height }) => ({
   container: 'map-preview / size',
 }));
 
+const tightMap = (theme: Theme): string => {
+  const { height, narrow } = TIGHT_MAP;
+  return `(height < ${rem(theme, height)}) or ((width < ${rem(theme, narrow.width)}) and (height < ${rem(theme, narrow.height)}))`;
+};
+
 // The coordinates and the scale. Where both do not fit side by side, the scale
 // goes above. A press between them, or on the scale, is the map's. It comes after
 // the route and the heatmap, at their level, so they pass behind its words.
@@ -50,7 +56,7 @@ const BottomRow = styled(Box, {
   gap: theme.spacing(1),
   pointerEvents: 'none',
   zIndex: 1,
-  [`@container map-preview (width < ${rem(theme, TIGHT_MAP.width)}) and (height < ${rem(theme, TIGHT_MAP.height)})`]:
+  [`@container map-preview ${tightMap(theme)}`]:
     besideControls ? { right: clearOfControls(theme) } : {},
 }));
 
