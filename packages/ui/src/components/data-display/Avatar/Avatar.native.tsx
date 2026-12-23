@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 
 import type { AvatarSize, AvatarVariant } from './Avatar.base';
 import {
@@ -19,6 +19,8 @@ import {
   type SurfaceArgs,
 } from './Avatar.parts.native';
 import type { AvatarGroupProps, AvatarProps } from './Avatar.types.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { TakesTooltipPress, TooltipPress } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
@@ -60,8 +62,9 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
     dataTestId,
     testID,
     style,
+    tooltipPress,
     ...rest
-  } = { ...AVATAR_DEFAULTS, ...raw };
+  } = { ...AVATAR_DEFAULTS, ...(raw as AvatarProps & TakesTooltipPress) };
   const theme = useUiTheme();
   const opacity = useFadeIn(animationDelay);
   const { imageError, imageLoading, handleError, handleLoad } = useImageState(src, onError);
@@ -73,6 +76,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
     showFallbackOnError,
   });
   const avatarId = testID ?? dataTestId;
+  const clickable = interactive || Boolean(onClick ?? onPress);
   const idFor = avatarTestId(avatarId);
 
   return {
@@ -89,7 +93,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       color,
       glow,
       bordered,
-      clickable: interactive || Boolean(onClick ?? onPress),
+      clickable,
       imageError,
       showSpinner: loading || imageLoading,
       imgSrc: imageError ? undefined : src,
@@ -106,15 +110,28 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
       testID: avatarId,
       idFor,
       style,
-      onPress: (event) => {
-        onClick?.();
-        onPress?.(event);
-      },
+      onPress: pressOf(onClick, onPress, tooltipPress),
       onImageError: handleError,
       onImageLoad: handleLoad,
-      rest,
+      rest: withTooltipPress(rest, tooltipPress, clickable),
     },
   };
+}
+
+/** A press on the box: its own handlers, then a `Tooltip`'s, when one hands it over. */
+function pressOf(onClick: AvatarProps['onClick'], onPress: AvatarProps['onPress'], handed: TooltipPress | undefined) {
+  return (event: GestureResponderEvent): void => {
+    onClick?.();
+    onPress?.(event);
+    handed?.onPress();
+  };
+}
+
+/** What the box is given past its own props: a `Tooltip`'s press, when one hands it over. */
+function withTooltipPress(rest: object, handed: TooltipPress | undefined, clickable: boolean): object {
+  if (!handed) return rest;
+  // A box that acts has its `onPress` already, which calls the handed one.
+  return { ...rest, onLongPress: handed.onLongPress, ...(!clickable && { onPress: handed.onPress }) };
 }
 
 /**
@@ -144,6 +161,12 @@ export const Avatar = React.forwardRef<View, AvatarProps>((raw, ref) => {
   );
 });
 
+/**
+ * A loading avatar draws its spinner over the whole box, so a pointer never
+ * reaches its `Pressable`. A keyboard still does.
+ */
+(Avatar as NoPressRuled<AvatarProps>).coversPointerWith = ({ loading, onClick, onPress, onLongPress }) =>
+  Boolean(loading && (onClick || onPress || onLongPress));
 Avatar.displayName = 'Avatar';
 (Avatar as InlineLevel).inlineLevel = true;
 

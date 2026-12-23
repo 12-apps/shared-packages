@@ -13,8 +13,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 
-import { NavigationMenu } from '../NavigationMenu';
-import type { NavigationMenuItem } from '../NavigationMenu.types';
+import { NavigationMenu } from './NavigationMenu';
+import type { NavigationMenuItem } from './NavigationMenu.types';
 
 const meta: Meta<typeof NavigationMenu> = {
   title: 'Navigation/NavigationMenu/Tests',
@@ -28,6 +28,11 @@ const meta: Meta<typeof NavigationMenu> = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+// The same part under either renderer: a row is an anchor or MUI's `div` on the web, and an anchor, a
+// `button` or, disabled, an element with the link's role on native. Each icon set has its own test id.
+const ROW = 'a, button, [role="button"], [role="link"]';
+const MENU_ICON = /^(MenuIcon|icon-Menu)$/;
 
 // Test data
 const testItems: NavigationMenuItem[] = [
@@ -110,11 +115,11 @@ export const BasicInteraction: Story = {
     const canvas = within(canvasElement);
 
     // Test clicking on menu items
-    const ordersItem = canvas.getByText('Orders').closest('a, a, div[role="button"]');
+    const ordersItem = canvas.getByText('Orders').closest(ROW);
     await userEvent.click(ordersItem!);
 
     // Test expandable items
-    const analyticsItem = canvas.getByText('Analytics').closest('a, a, div[role="button"]');
+    const analyticsItem = canvas.getByText('Analytics').closest(ROW);
     await userEvent.click(analyticsItem!);
 
     // Wait for submenu to appear
@@ -124,12 +129,12 @@ export const BasicInteraction: Story = {
     });
 
     // Test clicking submenu item
-    const overviewItem = canvas.getByText('Overview').closest('a, a, div[role="button"]');
+    const overviewItem = canvas.getByText('Overview').closest(ROW);
     await userEvent.click(overviewItem!);
 
     // Test disabled item (should not be clickable)
     const customersItem = canvas.getByText('Customers');
-    const customersButton = customersItem.closest('a, div[role="button"]');
+    const customersButton = customersItem.closest(ROW);
     expect(customersButton).toHaveAttribute('aria-disabled', 'true');
 
     // Test badge display
@@ -184,7 +189,7 @@ export const CollapsibleMenuInteraction: Story = {
       await waitFor(
         () => {
           // Just verify the component doesn't crash
-          expect(canvas.getByTestId('MenuIcon')).toBeInTheDocument();
+          expect(canvas.getByTestId(MENU_ICON)).toBeInTheDocument();
         },
         { timeout: 1000 },
       );
@@ -276,11 +281,11 @@ export const ScreenReaderAccessibility: Story = {
     const canvas = within(canvasElement);
 
     // Check ARIA attributes
-    const dashboardButton = canvas.getByText('Dashboard').closest('a, div[role="button"]');
+    const dashboardButton = canvas.getByText('Dashboard').closest(ROW);
     expect(dashboardButton).toBeTruthy();
 
     // Check disabled item has proper ARIA
-    const customersButton = canvas.getByText('Customers').closest('a, div[role="button"]');
+    const customersButton = canvas.getByText('Customers').closest(ROW);
     expect(customersButton).toHaveAttribute('aria-disabled', 'true');
 
     // Check list structure
@@ -315,7 +320,7 @@ export const FocusManagement: Story = {
     const canvas = within(canvasElement);
 
     // Test focus ring visibility
-    const dashboardItem = canvas.getByText('Dashboard').closest('a, div[role="button"]') as HTMLElement;
+    const dashboardItem = canvas.getByText('Dashboard').closest(ROW) as HTMLElement;
     // Dashboard is the first focusable item in the menu.
     await userEvent.tab();
 
@@ -335,7 +340,7 @@ export const FocusManagement: Story = {
     // version called .focus() itself and then checked the element was focused,
     // which proved only that the DOM honours focus(), never that the component
     // moved it.
-    const overviewItem = canvas.getByText('Overview').closest('a, div[role="button"]') as HTMLElement;
+    const overviewItem = canvas.getByText('Overview').closest(ROW) as HTMLElement;
     // Wait for the submenu's enter transition to settle before asserting
     // visibility — mid-transition it measures 0 height at opacity 0.
     await waitFor(() => {
@@ -397,7 +402,7 @@ export const ThemeVariations: Story = {
 
     // Check size variations are applied
     const dashboardText = canvas.getByText('Dashboard');
-    const dashboardButton = dashboardText.closest('a, div[role="button"]');
+    const dashboardButton = dashboardText.closest(ROW);
 
     // Large size should have more padding
     const styles = window.getComputedStyle(dashboardButton!);
@@ -441,13 +446,13 @@ export const VisualStates: Story = {
     await userEvent.hover(hoverItem);
 
     // Test active state is visible
-    const activeItem = canvas.getByText('Active Item').closest('a, div[role="button"]');
+    const activeItem = canvas.getByText('Active Item').closest(ROW);
     expect(activeItem).toHaveStyle({
       backgroundColor: expect.stringContaining('rgba'),
     });
 
     // Test disabled state
-    const disabledItem = canvas.getByText('Disabled Item').closest('a, div[role="button"]');
+    const disabledItem = canvas.getByText('Disabled Item').closest(ROW);
     expect(disabledItem).toHaveAttribute('aria-disabled', 'true');
 
     // Test badge display
@@ -861,7 +866,7 @@ export const AccessibilityCompliance: Story = {
     expect(totalInteractiveElements).toBeGreaterThan(0);
 
     // Test disabled item has proper attributes
-    const disabledButton = canvas.getByText('Customers').closest('[role="button"], button, a');
+    const disabledButton = canvas.getByText('Customers').closest(ROW);
     expect(disabledButton).toBeTruthy();
     if (disabledButton) {
       expect(disabledButton).toHaveAttribute('aria-disabled', 'true');
@@ -912,7 +917,7 @@ export const AdvancedKeyboardNavigation: Story = {
     // Focus first menu item. Items with an href render as <a>; the ones
     // that only expand a submenu (no href), like Analytics below, render as
     // a div[role="button"] instead — not a <button>.
-    const firstMenuItem = canvas.getByText('Dashboard').closest('a, div[role="button"]') as HTMLElement;
+    const firstMenuItem = canvas.getByText('Dashboard').closest(ROW) as HTMLElement;
     expect(firstMenuItem).toBeInTheDocument();
 
     // Test Enter key activation - click the focused item directly
@@ -928,7 +933,7 @@ export const AdvancedKeyboardNavigation: Story = {
     await userEvent.keyboard('{ArrowDown}');
 
     // Test expanding submenu with Enter
-    const analyticsItem = canvas.getByText('Analytics').closest('a, div[role="button"]') as HTMLElement;
+    const analyticsItem = canvas.getByText('Analytics').closest(ROW) as HTMLElement;
     expect(analyticsItem).toBeInTheDocument();
     await userEvent.click(analyticsItem);
     await waitFor(() => {
