@@ -6,6 +6,7 @@ import { PickerSheetHead, PickerSheetList, PickerSheetSearch } from './PickerShe
 import { usePickerSheetState } from './PickerSheet.state';
 import type { PickerSheetProps } from './PickerSheet.types';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { dialogBackdrop } from '../../feedback/Dialog/Dialog.look.native';
@@ -40,7 +41,7 @@ export function PickerSheet(props: PickerSheetProps): React.JSX.Element {
       onRequestClose={close}
       aria-label={title}
     >
-      <View style={look.overlay} onLayout={keyboard.onLayout}>
+      <View style={look.overlay} onFocus={claimFocus} onLayout={keyboard.onLayout}>
         <Pressable
           aria-hidden
           tabIndex={-1}
