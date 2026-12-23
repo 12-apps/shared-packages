@@ -270,6 +270,10 @@
       "default": "./dist/data-display/RegionMap.js"
     },
     "./data-display/ScheduleGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/ScheduleGrid/index.native.d.ts",
+        "default": "./dist/native/data-display/ScheduleGrid.js"
+      },
       "types": "./dist/types/components/data-display/ScheduleGrid/index.d.ts",
       "default": "./dist/data-display/ScheduleGrid.js"
     },
@@ -1062,6 +1066,10 @@
       "default": "./dist/utility/Transition.js"
     },
     "./utility/VirtualList": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/VirtualList/index.native.d.ts",
+        "default": "./dist/native/utility/VirtualList.js"
+      },
       "types": "./dist/types/components/utility/VirtualList/index.d.ts",
       "default": "./dist/utility/VirtualList.js"
     },

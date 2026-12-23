@@ -34,6 +34,7 @@ import {
 import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleGridSection } from './ScheduleSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
 import {
@@ -47,6 +48,7 @@ import {
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
+import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -221,11 +223,13 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
+      <ScheduleGridSection />
       <ChartSection />
       <ResizeAndScrollSection />
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />

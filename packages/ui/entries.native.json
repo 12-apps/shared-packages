@@ -23,6 +23,7 @@
   "data-display/Progress": "src/components/data-display/Progress/index.native.ts",
   "data-display/QRCode": "src/components/data-display/QRCode/index.native.ts",
   "data-display/RegionMap": "src/components/data-display/RegionMap/index.native.ts",
+  "data-display/ScheduleGrid": "src/components/data-display/ScheduleGrid/index.native.ts",
   "data-display/ShareBar": "src/components/data-display/ShareBar/index.native.ts",
   "data-display/StatCard": "src/components/data-display/StatCard/index.native.ts",
   "data-display/StatusMark": "src/components/data-display/StatusMark/index.native.ts",
@@ -105,6 +106,7 @@
   "utility/Portal": "src/components/utility/Portal/index.native.ts",
   "utility/Storage": "src/components/utility/Storage/index.native.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
+  "utility/VirtualList": "src/components/utility/VirtualList/index.native.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "utils": "src/utils/index.native.ts"
