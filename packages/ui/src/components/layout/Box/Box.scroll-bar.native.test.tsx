@@ -10,7 +10,7 @@ import { Box } from './Box.native';
 const page = { width: 505 };
 const own = new Map<Element, number>();
 const widthOf = (node: Element) => own.get(node) ?? page.width;
-const observers = new Set<{ tick: () => void }>();
+const observers = new Set<Observer>();
 class Observer {
   seen = new Map<Element, number>();
   constructor(private readonly report: (entries: Array<{ target: Element }>) => void) { observers.add(this); }
