@@ -17,12 +17,14 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RegionMapSection } from './RegionMapSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
 import {
   DashboardSection,
   DrawerSection,
+  ModalSection,
   MultiSelectSection,
   PopoverSection,
   StackedModalSection,
@@ -213,6 +215,7 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ChartSection />
       <ShareBarSection />
+      <RegionMapSection />
       <SidebarSection />
       <MapPreviewSection />
       <TimingDiagramSection />
@@ -233,6 +236,7 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      <ModalSection />
       {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
       <PopoverSection />
       <OverlayFocusSection />
