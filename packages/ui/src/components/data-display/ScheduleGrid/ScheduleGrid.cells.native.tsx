@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, Text, View, type AccessibilityActionInfo, type GestureResponderEvent } from 'react-native';
+import { Pressable, Text, View, type AccessibilityActionInfo, type FocusEvent, type GestureResponderEvent } from 'react-native';
 
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import {
@@ -30,6 +30,7 @@ import addGlyph from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
 import { showsFocusRing, useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
+import { webKeyDownCapture, type WebKeyEvent } from '../../../platform/web-keys';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
 /** What every cell of one grid shares. */
@@ -61,13 +62,20 @@ interface CellProps {
   context: CellContext;
 }
 
-/** The ring a cell's button shows, and its day out from past the days' edge while it shows one. */
+/**
+ * The ring a cell's button shows, and its day out from past the days' edge while it shows one.
+ * A button a mouse focused shows it from the first key on, as the browser's `:focus-visible` does.
+ */
 function useCellFocus(day: number, { bringOut }: CellContext): ReturnType<typeof useFocusRing> {
   const { focused, handlers } = useFocusRing();
+  const lookAgain = (event: WebKeyEvent): void => handlers.onFocus(event as unknown as FocusEvent);
   return {
     focused,
     handlers: {
       ...handlers,
+      ...webKeyDownCapture(lookAgain),
+      // The Escape that ends a drag stops at the window: only its release reaches the button.
+      ...{ onKeyUp: lookAgain },
       onFocus: (event) => {
         handlers.onFocus(event);
         if (showsFocusRing(event)) bringOut(day);

@@ -222,7 +222,8 @@ export function blockReach({ scale }: GridLook, first: boolean, last: boolean): 
 
 /** A keyboard's focus ring, as the web's; none otherwise, so no browser draws a second. */
 export function focusRingStyle({ theme, scale }: Pick<GridLook, 'theme' | 'scale'>, focused: boolean, offset: number): ViewStyle {
-  if (!focused) return { outlineWidth: 0 };
+  // `solid` too: a browser draws its own `auto` outline whatever its width.
+  if (!focused) return { outlineWidth: 0, outlineStyle: 'solid' };
   return {
     outlineWidth: scale(M.ring),
     outlineStyle: 'solid',

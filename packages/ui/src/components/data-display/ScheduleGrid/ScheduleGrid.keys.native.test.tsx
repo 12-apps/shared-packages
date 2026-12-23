@@ -123,6 +123,22 @@ describe('ScheduleGrid (native) without a drag', () => {
       expect(at('block-s1')).toHaveAttribute('aria-keyshortcuts', 'Alt+ArrowLeft Alt+ArrowRight Shift+ArrowLeft Shift+ArrowRight');
     });
 
+    it('rings a block a mouse focused from the first key on, pressed or let go', () => {
+      const { props } = host();
+      draw(props);
+      const visible = vi.spyOn(Element.prototype, 'matches');
+      for (const event of [fireEvent.keyDown, fireEvent.keyUp]) {
+        visible.mockReturnValue(false);
+        fireEvent.focusIn(at('block-s1'));
+        expect(at('block-s1').style.outlineWidth).toBe('0px');
+        expect(at('block-s1').style.outlineStyle).toBe('solid');
+        visible.mockReturnValue(true);
+        event(at('block-s1'), { key: 'Shift' });
+        expect(at('block-s1').style.outlineWidth).toBe('2px');
+        fireEvent.focusOut(at('block-s1'));
+      }
+    });
+
     it('takes the focus along with a moved block, and to the block a "+" made', () => {
       const { props } = host();
       const { again } = draw(props);
