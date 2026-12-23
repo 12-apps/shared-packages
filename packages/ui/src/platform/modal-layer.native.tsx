@@ -21,6 +21,12 @@ export interface ModalLayerProps
    * caller's comes through with the rest of `Modal`'s props.
    */
   onRequestDismiss?: () => void;
+  /**
+   * Back and Escape alone, where they must not follow the backdrop: a
+   * persistent overlay that still closes on them, as the web's does when it
+   * puts Escape back itself. Left out, they follow `onRequestDismiss`.
+   */
+  onRequestBack?: () => void;
   /** `null` draws none, so only Back and Escape dismiss. */
   backdrop: ModalLayerBackdrop | null;
   /** Where the paper sits in the window. */
@@ -48,6 +54,7 @@ export interface ModalLayerProps
 export function ModalLayer({
   open,
   onRequestDismiss,
+  onRequestBack,
   backdrop,
   layerStyle,
   liftStyle,
@@ -56,7 +63,7 @@ export function ModalLayer({
   ...modalProps
 }: ModalLayerProps): React.JSX.Element {
   const keyboard = useKeyboardOverlap();
-  const portals = useModalPortals(onRequestDismiss);
+  const portals = useModalPortals(onRequestBack ?? onRequestDismiss);
   return (
     <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
       {/* A field in here is not in whatever renders this layer, a drawer say. */}
