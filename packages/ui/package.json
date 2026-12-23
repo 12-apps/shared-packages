@@ -1038,6 +1038,10 @@
       "default": "./dist/utility/AspectRatio.js"
     },
     "./utility/InfiniteScroll": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/InfiniteScroll/index.native.d.ts",
+        "default": "./dist/native/utility/InfiniteScroll.js"
+      },
       "types": "./dist/types/components/utility/InfiniteScroll/index.d.ts",
       "default": "./dist/utility/InfiniteScroll.js"
     },

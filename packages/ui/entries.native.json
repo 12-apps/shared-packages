@@ -102,6 +102,7 @@
   "typography/Text": "src/components/typography/Text/index.native.ts",
   "utility/AspectRatio": "src/components/utility/AspectRatio/index.native.ts",
   "utility/FixedLayer": "src/components/utility/FixedLayer/index.native.ts",
+  "utility/InfiniteScroll": "src/components/utility/InfiniteScroll/index.native.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.native.ts",
   "utility/Portal": "src/components/utility/Portal/index.native.ts",
   "utility/Storage": "src/components/utility/Storage/index.native.ts",

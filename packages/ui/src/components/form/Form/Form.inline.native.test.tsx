@@ -122,6 +122,7 @@ const WEB: Record<string, Row[]> = {
   HtmlFrame: [...line, [{ width: 320, height: 200 }, 'line']],
   Icon: shares,
   Image: line,
+  InfiniteScroll: [...line, [{ variant: 'horizontal', width: 0.5 }, 'line']],
   InlineConfirm: [[{ open: true }, 'line'], [{ open: false }, 'shares']],
   Input: fieldLike,
   InputOTP: line,
