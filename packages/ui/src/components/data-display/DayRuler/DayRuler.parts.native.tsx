@@ -101,7 +101,8 @@ function Actual({ row, ctx }: { row: DayRulerRow; ctx: RulerContext }): React.JS
 function useBarFits(ctx: RulerContext): { fitOf: (bar: DrawnBar) => BlockTextFit; ruler: () => React.JSX.Element } {
   const { look } = ctx;
   const { fontScale } = useWindowDimensions();
-  const { measure, ruler } = useTextWidths(barTextStyle(look, look.theme.palette.text.primary), look.theme.density.factor * fontScale * M.block.font);
+  const fontPx = look.theme.density.factor * M.block.font;
+  const { measure, ruler } = useTextWidths(barTextStyle(look, look.theme.palette.text.primary), { fontPx, em: fontPx * fontScale });
   return {
     fitOf: ({ block, span, text }) => textFitOf(measure(text), measure(block.shortLabel ?? text), barRoom(look, span.share)),
     ruler,
