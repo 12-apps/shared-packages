@@ -336,6 +336,20 @@ describe('AlertDialog (native) buttons', () => {
       expect(taken()).toBe(before);
     });
 
+    it('has the paper leave room for the spinner before it comes', () => {
+      // A paper on a wide window is as wide as its buttons: what they take is what it leaves.
+      setWindowWidth(1280);
+      const { rerender } = ask();
+      expect(styleOf('actions').paddingLeft).toBe('20px');
+      const before = taken();
+      rerender(tree({ loading: true }));
+      const busy = styleOf('confirm-button');
+      expect(part('loading-spinner')).toBeInTheDocument();
+      // The spinner's 16 px and its 4 px gap, over the button's own padding.
+      expect(before - px(busy.paddingLeft) - px(busy.paddingRight)).toBe(20);
+      expect(taken()).toBe(before);
+    });
+
     it('is as wide for the shortest label before the spinner as with it', () => {
       setWindowWidth(390);
       ask({ confirmText: 'Ok' });
