@@ -687,3 +687,73 @@ describe('a style with an attribute beside it', () => {
     expect({ ...given, style: {} }).toStrictEqual({ ...handed('rect', attributes), style: {} });
   });
 });
+
+/**
+ * Where Chromium draws an element differently for a property in its `style` and
+ * the library reads it there, measured for every tag and property together.
+ * Written out, so a tag or a property lost from the reader's lists is seen.
+ */
+const SHAPES = 'circle ellipse path polygon polyline rect';
+const RUNS = 'text textPath tspan';
+const FONTS = 'g svg text tspan';
+const STROKED = `${SHAPES} ${RUNS} g line mask svg use`;
+const FILLED = `${SHAPES} ${RUNS} g mask svg use`;
+const SHOWN = `${SHAPES} ${RUNS} foreignObject g image line svg use`;
+const MARKED = 'g mask path polygon polyline svg use';
+const TAKEN: [property: string, attribute: string, style: string, tags: string][] = [
+  ['alignment-baseline', 'middle', 'hanging', 'text tspan'],
+  ['baseline-shift', 'sub', 'super', 'text tspan'],
+  ['clip-path', 'url(#a)', 'url(#b)', `${SHOWN} clipPath`],
+  ['clip-rule', 'nonzero', 'evenodd', 'clipPath path polygon polyline use'],
+  ['color', 'red', 'blue', `${SHAPES} ${RUNS} foreignObject g line mask svg use`],
+  // A nested `<svg>` takes no `display` but `none`, in a `style` as in an attribute, so it stays hidden.
+  ['display', 'none', 'inline', `${SHOWN.replace(' svg', '')} clipPath mask`],
+  ['fill', 'red', 'blue', FILLED],
+  ['fill-opacity', '0.2', '0.4', FILLED],
+  ['fill-rule', 'nonzero', 'evenodd', 'g mask path polygon polyline svg use'],
+  ['filter', 'url(#a)', 'url(#b)', SHOWN],
+  ['font-family', 'serif', 'monospace', FONTS],
+  ['font-feature-settings', 'normal', '"liga" 0', FONTS],
+  ['font-size', '10', '20', FONTS],
+  ['font-style', 'normal', 'italic', FONTS],
+  ['font-variant-ligatures', 'normal', 'none', FONTS],
+  ['font-variation-settings', 'normal', '"wght" 500', FONTS],
+  ['font-weight', 'normal', 'bold', FONTS],
+  ['letter-spacing', '1', '2', FONTS],
+  ['marker', 'url(#a)', 'url(#b)', `${MARKED} line`],
+  ['marker-end', 'url(#a)', 'url(#b)', `${MARKED} line`],
+  ['marker-mid', 'url(#a)', 'url(#b)', MARKED],
+  ['marker-start', 'url(#a)', 'url(#b)', `${MARKED} line`],
+  ['mask', 'url(#a)', 'url(#b)', SHOWN],
+  ['mask-type', 'luminance', 'alpha', 'mask'],
+  ['opacity', '0.2', '0.4', SHOWN],
+  ['stop-color', 'red', 'blue', 'stop'],
+  ['stop-opacity', '0.2', '0.4', 'stop'],
+  ['stroke', 'red', 'blue', STROKED],
+  ['stroke-dasharray', '1', '2', STROKED],
+  ['stroke-dashoffset', '1', '2', STROKED],
+  ['stroke-linecap', 'butt', 'round', STROKED],
+  ['stroke-linejoin', 'miter', 'round', `g mask path polygon polyline rect ${RUNS} svg use`],
+  ['stroke-miterlimit', '2', '3', `g mask path polygon polyline rect ${RUNS} svg use`],
+  ['stroke-opacity', '0.2', '0.4', STROKED],
+  ['stroke-width', '1', '2', STROKED],
+  ['text-anchor', 'start', 'middle', FONTS],
+  ['text-decoration', 'none', 'underline', FONTS],
+  ['transform', 'scale(2)', 'scale(3)', `${SHAPES} clipPath foreignObject g image line svg text use`],
+  ['vector-effect', 'none', 'non-scaling-stroke', `${SHAPES} line textPath`],
+  ['word-spacing', '1', '2', FONTS],
+];
+const TAGS =
+  'circle clipPath ellipse foreignObject g image line mask path polygon polyline rect stop svg text textPath tspan use';
+
+describe('which element takes which property from its style', () => {
+  it.each(TAKEN)('%s', (property, attribute, style, tags) => {
+    const key = property.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    const written = `${property}='${attribute}'`;
+    const taken = TAGS.split(' ').filter((tag) => {
+      // A nested `<svg>` keeps only what its view takes, so there is nothing of the rest to give way.
+      return key in handed(tag, written) && !(key in handed(tag, `${written} style='${property}:${style}'`));
+    });
+    expect(taken).toStrictEqual(TAGS.split(' ').filter((tag) => tags.split(' ').includes(tag)));
+  });
+});
