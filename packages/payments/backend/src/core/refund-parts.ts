@@ -1,7 +1,7 @@
 import { PaymentsError } from './errors';
 import type { ChargeStore } from './ports';
 import { reportProviderFailure, type ProviderFailureReporter } from './provider-failure';
-import type { RefundPart, RefundStanding } from './refund-part';
+import type { RefundPart, RefundStanding, ReturnedAtLeast } from './refund-part';
 import { isForwardTransition } from './status';
 import type { ChargeSnapshot, MerchantRef, RefundInput, RefundSnapshot } from './types';
 import type { NormalizedWebhookEvent } from './webhook-event-types';
@@ -46,6 +46,35 @@ function isSamePart(part: RefundPart, id: string | null, cents: number): boolean
 }
 
 const refundedCents = (stored: ChargeSnapshot): number => stored.refundedAmount?.amountCents ?? 0;
+
+/**
+ * A recorded figure raised to what a read of the charge shows gone: a cancel
+ * asks for what the figure leaves, and one too low asks for more than the bank
+ * holds. So a part still on its way counts here, and the refund the read names
+ * adds to the parts, for the reading where the provider's own figure is the
+ * last refund alone.
+ * A row with no figure gets none. What the notices prove is kept: the host is
+ * told from it.
+ */
+export function raisedByRead(stored: ChargeSnapshot, gone: ReturnedAtLeast | undefined): Partial<ChargeSnapshot> {
+  if (!stored.refundedAmount || !gone) return {};
+  const others = (stored.refundParts ?? []).filter((part) => part.id !== gone.refund?.id);
+  const leaving = others.map((part) => ({ ...part, state: 'RETURNED' as const }));
+  const cents = Math.max(gone.cents, returnedPartsCents(leaving) + (gone.refund?.cents ?? 0));
+  if (cents <= refundedCents(stored)) return {};
+  const amountCents = Math.min(cents, stored.amount.amountCents);
+  return {
+    refundedAmount: { ...stored.refundedAmount, amountCents },
+    noticedCents: stored.noticedCents ?? refundedCents(stored),
+  };
+}
+
+/** An adapter's answer without its floor: the merge uses it, and no one else may take it for a total. */
+export function withoutFloor(answer: ChargeSnapshot): ChargeSnapshot {
+  const seen = { ...answer };
+  delete seen.returnedAtLeast;
+  return seen;
+}
 
 /** Can a part never seen before be read as money that is already counted? */
 function isAmbiguous(stored: ChargeSnapshot, refund: RefundSnapshot, id: string | null): boolean {
@@ -106,6 +135,9 @@ function setsFigure(stored: ChargeSnapshot, status: ChargeSnapshot['status'], ce
   return leavesPaid || cents > refundedCents(stored);
 }
 
+/** Everything on the row that a refund can change. */
+const RECORDED = ['status', 'refundedAmount', 'noticedCents', 'refundParts'] as const;
+
 /** The row with `cents` back on it, or the SAME object when it already says so. */
 function withReturned(
   stored: ChargeSnapshot,
@@ -118,11 +150,8 @@ function withReturned(
   if (cents > 0 && isForwardTransition(stored.status, reached)) next.status = reached;
   if (setsFigure(stored, next.status, cents)) next.refundedAmount = { ...stored.amount, amountCents: cents };
   if (!samePartsIn(stored, parts)) next.refundParts = parts;
-  const changed =
-    next.status !== stored.status ||
-    next.refundedAmount !== stored.refundedAmount ||
-    next.refundParts !== stored.refundParts;
-  return changed ? next : stored;
+  if (cents > (stored.noticedCents ?? cents)) next.noticedCents = cents;
+  return RECORDED.every((field) => next[field] === stored[field]) ? stored : next;
 }
 
 interface AppliedRefund {
@@ -154,9 +183,9 @@ function isWhole(stored: ChargeSnapshot, captured: number, proven: number): bool
   return stored.status === 'REFUNDED' || (captured > 0 && proven >= captured);
 }
 
-/** The total to tell the host: the figure the row now holds, unless the refund names the exact one. */
+/** The total to tell the host: what the notices prove on the row, unless the refund names the exact one. */
 function partialTotal(snapshot: ChargeSnapshot, refund: RefundSnapshot, proven: number): number {
-  return refund.returnedSoFarCents === undefined ? refundedCents(snapshot) : proven;
+  return refund.returnedSoFarCents === undefined ? (snapshot.noticedCents ?? refundedCents(snapshot)) : proven;
 }
 
 /** A refund over the row it belongs to: what to store, and where the charge then stands. */

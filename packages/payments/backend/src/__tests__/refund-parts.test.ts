@@ -8,7 +8,7 @@ import { mergeRefreshedSnapshot } from '../core/snapshot-merge';
 import type { ChargeSnapshot, RefundSnapshot } from '../core/types';
 import type { NormalizedWebhookEvent } from '../core/webhook-event-types';
 import { createWebhookReactor, type WebhookReactorPorts } from '../core/webhook-reactor';
-import { partCoverage, partNotice, refundOperation, wholeCoverage } from '../providers/stone-refund-part';
+import { goneOnRead, partCoverage, partNotice, refundOperation, wholeCoverage } from '../providers/stone-refund-part';
 import { TENANT } from './fixtures';
 
 /** The rules that count a part refund, one by one (FUT-8477). The wire cases are in `partial-refund-notice`. */
@@ -404,6 +404,21 @@ describe('the refund operation on a Pagar.me charge', () => {
     const withOp = { ...charge, last_transaction: op };
     expect(partNotice(withOp)).toMatchObject({ providerRefundId: 'tran_1', amount: brl(1_000) });
     expect(partNotice({ ...withOp, currency: 'usd' }).amount).toEqual({ amountCents: 1_000, currency: 'USD' });
+  });
+
+  it.each(['refunded', 'pending', 'processing'])('a read names the refund that is %s', (status) => {
+    expect(goneOnRead({ ...charge, last_transaction: { ...op, status } })).toEqual({
+      returnedAtLeast: { cents: 1_000, refund: { id: 'tran_1', cents: 1_000 } },
+    });
+  });
+
+  it.each(['failed', 'not_authorized', 'with_error'])('a read does not name a refund that is %s', (status) => {
+    expect(goneOnRead({ ...charge, last_transaction: { ...op, status } })).toEqual({ returnedAtLeast: { cents: 1_000 } });
+  });
+
+  it('a read of a charge with nothing returned says nothing', () => {
+    expect(goneOnRead({ ...charge, canceled_amount: 0, last_transaction: op })).toEqual({});
+    expect(goneOnRead(undefined)).toEqual({});
   });
 
   it('says only the figures the charge names', () => {

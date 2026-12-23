@@ -1,4 +1,4 @@
-import { returnedPartsCents } from './refund-parts';
+import { raisedByRead, returnedPartsCents, withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
 import type { ChargeSnapshot } from './types';
 
@@ -50,8 +50,9 @@ import type { ChargeSnapshot } from './types';
  */
 export function mergeRefreshedSnapshot(
   stored: ChargeSnapshot,
-  refreshed: ChargeSnapshot,
+  answer: ChargeSnapshot,
 ): ChargeSnapshot {
+  const refreshed = withoutFloor(answer);
   const settled = isTerminal(refreshed.status);
   return {
     ...stored,
@@ -68,6 +69,7 @@ export function mergeRefreshedSnapshot(
       : {}),
     ...accumulatedTransaction(stored, refreshed),
     ...recordedRefunds(stored, refreshed),
+    ...raisedByRead(stored, answer.returnedAtLeast),
   };
 }
 

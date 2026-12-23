@@ -13,6 +13,7 @@ import { withExchangeContext } from './exchange-log';
 import { AmbiguousChargeError, CredentialsError, NoProviderSucceededError } from './errors';
 import type { StoredCharge } from './ports';
 import { firstTaking } from './method-head';
+import { withoutFloor } from './refund-parts';
 import { isTerminal } from './status';
 import type { ChargeInput, MerchantRef, ProviderName } from './types';
 import type { WalkFailure } from './walk-failure';
@@ -224,19 +225,14 @@ async function recoverUnfinished(
   if ('skip' in resolved) {
     // The provider is unusable, so its charge cannot be fetched — but it
     // still exists. Refuse to charge anywhere else.
-    throw new AmbiguousChargeError(
-      unfinished.provider,
-      ctx.input.reference,
-      'PROBE_FAILED',
-      true,
-    );
+    throw new AmbiguousChargeError(unfinished.provider, ctx.input.reference, 'PROBE_FAILED', true);
   }
   // A store-confirmed provider's read knows nothing (PENDING, no amount, no
   // code): rebuild through `createCharge` instead, which is local and
   // deterministic for it — the same code, the same id.
   const snapshot = resolved.adapter.capabilities.confirmation === 'MANUAL'
     ? await resolved.adapter.createCharge(ctx.input, resolved.creds)
-    : await resolved.adapter.getCharge(unfinished.providerChargeId, resolved.creds);
+    : withoutFloor(await resolved.adapter.getCharge(unfinished.providerChargeId, resolved.creds));
   // `recorded: true` — reaching here means a durable ledger row already names
   // this charge, so if the store fails again the evidence still survives.
   return persistCreated(deps, ctx, unfinished.provider, snapshot, true);

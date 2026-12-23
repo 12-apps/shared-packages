@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createPaymentsGateway } from '../core/gateway';
 import type { NormalizedWebhookEvent } from '../core/webhook-event-types';
+import { refundableCents } from '../core/refundable';
 import { defineProviders } from '../core/registry';
 import type { MerchantRef, RefundSnapshot } from '../core/types';
 import { createWebhookReactor, type WebhookReactorPorts } from '../core/webhook-reactor';
@@ -54,6 +55,7 @@ interface Payable {
 
 interface Harness {
   payable: Payable;
+  gateway: ReturnType<typeof createPaymentsGateway>;
   charges: MemoryChargeStore;
   /** What the package keeps on the stored charge. */
   stored(): { status: string; refunded: number };
@@ -120,6 +122,7 @@ async function harness(setup: Setup): Promise<Harness> {
   });
   return {
     payable,
+    gateway,
     charges,
     stored() {
       const snapshot = charges.all()[0]?.snapshot;
@@ -296,6 +299,44 @@ describe('Stone: a second part with no operation can be read two ways', () => {
     expect(row.payable).toMatchObject(untouched);
     expect(row.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: canceled });
     expect(row.payable.parts.at(-1)).toMatchObject({ totalRefundedCents: canceled, uncertain: true });
+  });
+});
+
+describe('Stone: a part whose notice was lost, then a read of the charge', () => {
+  const lost = { id: 'tran_2', amount: PART };
+  const read = async (h: Harness, status: string) => {
+    answerStoneRefund(lost, 3_000, status);
+    return h.gateway.refreshCharge(MERCHANT, 'stone', STONE_CHARGE);
+  };
+  const noticed = async () => {
+    const row = await stone();
+    await tellStone(row, { hook: 'h1', canceled: 2_000, op: { id: 'tran_1', amount: 2_000 } });
+    return row;
+  };
+
+  it('the row takes what the charge shows gone, and the host hears nothing', async () => {
+    const h = await noticed();
+    await read(h, 'partial_canceled');
+    expect(h.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: 3_000 });
+    expect(h.payable).toMatchObject(untouched);
+    expect(h.payable.parts).toHaveLength(1);
+  });
+
+  it('the reader is given no refunded total: a refund in doubt is still not proven', async () => {
+    const h = await noticed();
+    const seen = await read(h, 'partial_canceled');
+    expect(seen).not.toHaveProperty('refundedAmount');
+    expect(seen).not.toHaveProperty('returnedAtLeast');
+    expect(refundableCents(seen)).toBeNull();
+  });
+
+  it('its late notice is told once, at the right total', async () => {
+    const h = await noticed();
+    await read(h, 'partial_canceled');
+    await tellStone(h, { hook: 'h2', canceled: 3_000, op: lost });
+    await tellStone(h, { hook: 'h3', canceled: 3_000, op: lost });
+    expect(h.payable.parts.map((part) => part.totalRefundedCents)).toEqual([2_000, 3_000]);
+    expect(h.stored().refunded).toBe(3_000);
   });
 });
 

@@ -17,10 +17,21 @@ export interface RefundPart {
   uncertain?: true;
 }
 
+/** What a READ of a charge shows gone, when the provider gives no exact total. */
+export interface ReturnedAtLeast {
+  cents: number;
+  /** The one refund the read names, back or on its way; a failed one is not named. */
+  refund?: { id: string; cents: number };
+}
+
 /** What a stored charge gains. JSON inside the snapshot: no migration. */
 export interface ChargeRefundParts {
   /** Set by this package only; no provider reports it. */
   refundParts?: readonly RefundPart[];
+  /** Set by this package only: the total the notices prove, once a read raised `refundedAmount` above it. */
+  noticedCents?: number;
+  /** On an adapter's answer only, never stored: a floor for a recorded `refundedAmount`, not a total. */
+  returnedAtLeast?: ReturnedAtLeast;
 }
 
 /** What an adapter says about how much of the charge a refund covers. */

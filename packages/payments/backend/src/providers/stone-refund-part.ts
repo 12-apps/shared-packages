@@ -1,4 +1,4 @@
-import type { RefundSnapshot } from '../core/types';
+import type { ChargeSnapshot, RefundSnapshot } from '../core/types';
 import { positiveCents, type StoneCharge } from './stone-orders';
 
 /**
@@ -32,6 +32,19 @@ export function refundOperation(charge: StoneCharge | undefined): StoneRefundOpe
   // No `canceled_amount` is nothing returned: no operation fits under it.
   if (cents === null || cents > (positiveCents(charge?.canceled_amount) ?? 0)) return null;
   return { id: operation.id, cents, settled: SETTLED_OPERATIONS.has(operation.status ?? '') };
+}
+
+const FAILED_OPERATIONS = new Set(['failed', 'not_authorized', 'with_error']);
+
+/**
+ * What a status read shows gone. Never a `refundedAmount`: that one is an exact
+ * total, and a refund would be read back as landed or not on a guess.
+ */
+export function goneOnRead(charge: StoneCharge | undefined): Pick<ChargeSnapshot, 'returnedAtLeast'> {
+  const cents = positiveCents(charge?.canceled_amount);
+  if (cents === null) return {};
+  const operation = FAILED_OPERATIONS.has(charge?.last_transaction?.status ?? '') ? null : refundOperation(charge);
+  return { returnedAtLeast: { cents, ...(operation ? { refund: { id: operation.id, cents: operation.cents } } : {}) } };
 }
 
 /** What the charge says about how much of it a part covers. */

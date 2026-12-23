@@ -72,6 +72,9 @@ async function paidCharge(build: () => ChargeStore) {
   return {
     store: charges,
     record: (refund: RefundSnapshot, told?: boolean) => charges.recordRefundPart!(TENANT, refund, { told }),
+    /** A status read of the charge that names no exact total, only what is gone at least. */
+    read: (status: ChargeSnapshot['status'], returnedAtLeast: ChargeSnapshot['returnedAtLeast']) =>
+      charges.upsertByProviderChargeId(TENANT, { ...PAID, status, returnedAtLeast }),
     snapshot: async () => (await charges.findByProviderChargeId('stone', 'ch_1'))?.snapshot,
   };
 }
@@ -160,6 +163,82 @@ describe.each(Object.entries(stores))('recordRefundPart in the %s store', (_name
     expect(await snapshot()).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: { amountCents: 1_000 } });
     await read('PAID', 0);
     expect(await snapshot()).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: { amountCents: 1_000 } });
+  });
+
+  describe('a read that shows money gone', () => {
+    const own = part('own', 1_500, { status: 'PENDING' });
+    type Case = [string, RefundSnapshot[], NonNullable<ChargeSnapshot['returnedAtLeast']>, number];
+
+    it.each<Case>([
+      ['raises the figure to it', [part('r1', 2_000)], { cents: 3_000 }, 3_000],
+      ['adds the refund it names to the parts', [part('r1', 2_000)], { cents: 1_000, refund: { id: 'r2', cents: 1_000 } }, 3_000],
+      ['adds nothing for a part already stored', [part('r1', 2_000), part('r2', 1_000)], { cents: 1_000, refund: { id: 'r2', cents: 1_000 } }, 3_000],
+      ['counts our own part still on its way', [part('r1', 2_000), own], { cents: 2_000 }, 3_500],
+      ['never lowers it', [part('r1', 1_000, { returnedAtLeastCents: 2_000 })], { cents: 500 }, 2_000],
+      ['never passes the charge', [part('r1', 2_000)], { cents: TOTAL + 1 }, TOTAL],
+    ])('%s', async (_name, parts, gone, expected) => {
+      const row = await paidCharge(build);
+      for (const each of parts) await row.record(each);
+      await row.read('PARTIALLY_REFUNDED', gone);
+      const stored = await row.snapshot();
+      expect(stored).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: { amountCents: expected } });
+      expect(stored?.refundParts).toHaveLength(parts.length);
+    });
+
+    it('gives no figure to a row with no part back, and is never stored', async () => {
+      const h = await paidCharge(build);
+      await h.record(own);
+      await h.read('PARTIALLY_REFUNDED', { cents: 3_000 });
+      const stored = await h.snapshot();
+      expect(stored?.status).toBe('PARTIALLY_REFUNDED');
+      expect(stored).not.toHaveProperty('refundedAmount');
+      expect(stored).not.toHaveProperty('returnedAtLeast');
+    });
+
+    it('that still reads PAID changes nothing', async () => {
+      const h = await paidCharge(build);
+      await h.record(part('r1', 2_000));
+      const before = await h.snapshot();
+      await h.read('PAID', { cents: 3_000 });
+      expect(await h.snapshot()).toEqual(before);
+    });
+
+    it('leaves what the host is told to the notices: the lost part is told late, at the right total', async () => {
+      const h = await paidCharge(build);
+      await h.record(part('r1', 2_000), true);
+      await h.read('PARTIALLY_REFUNDED', { cents: 4_000 });
+      expect((await h.record(part('r2', 500)))?.standing).toMatchObject({ told: false, totalCents: 2_500 });
+      expect((await h.record(part('r3', 1_500)))?.standing).toMatchObject({ told: false, totalCents: 4_000 });
+      expect((await h.record(part('r3', 1_500), true))?.standing.totalCents).toBe(4_000);
+      expect((await h.record(part('r3', 1_500)))?.standing.told).toBe(true);
+      expect((await h.snapshot())?.refundedAmount?.amountCents).toBe(4_000);
+    });
+
+    it('twice keeps the total the notices proved before the first', async () => {
+      const h = await paidCharge(build);
+      await h.record(part('r1', 2_000));
+      await h.read('PARTIALLY_REFUNDED', { cents: 3_000 });
+      await h.read('PARTIALLY_REFUNDED', { cents: 4_000 });
+      expect((await h.record(part('r1', 2_000)))?.standing.totalCents).toBe(2_000);
+    });
+
+    it('does not hide a larger total that a known part comes back with', async () => {
+      const h = await paidCharge(build);
+      await h.record(part('r1', 2_000));
+      await h.read('PARTIALLY_REFUNDED', { cents: 4_000 });
+      await h.record(part('r1', 2_000, { returnedAtLeastCents: 3_000 }));
+      expect((await h.record(part('r1', 2_000)))?.standing.totalCents).toBe(3_000);
+    });
+
+    it('never makes the charge whole by itself: only parts proven back do', async () => {
+      const h = await paidCharge(build);
+      await h.record(part('r1', 2_000));
+      await h.read('PARTIALLY_REFUNDED', { cents: TOTAL });
+      expect((await h.record(part('r2', 100)))?.standing).toMatchObject({ whole: false, totalCents: 2_100 });
+      expect((await h.snapshot())?.status).toBe('PARTIALLY_REFUNDED');
+      expect((await h.record(part('r3', 5_000)))?.standing).toMatchObject({ whole: true, totalCents: TOTAL });
+      expect((await h.snapshot())?.status).toBe('REFUNDED');
+    });
   });
 
   it('two different parts at once: both are counted', async () => {
