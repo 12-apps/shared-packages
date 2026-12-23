@@ -61,3 +61,10 @@ export function useKeptNode<T>(kept: React.RefObject<T | null>, also: React.Ref<
 export function useControlPress(handed: React.Ref<ControlPress> | undefined, press: ControlPress['press'], part?: React.RefObject<View | null>): void {
   React.useImperativeHandle(handed, () => ({ node: () => part?.current ?? null, press }));
 }
+
+/** The same for a control whose own ref is a wider box: one ref for the part that is pressed, which gives it to `also` too. */
+export function useControlPressOn(also: React.Ref<View> | undefined, handed: React.Ref<ControlPress> | undefined, press: ControlPress['press']): React.RefCallback<View> {
+  const part = React.useRef<View | null>(null);
+  useControlPress(handed, press, part);
+  return useKeptNode(part, also);
+}
