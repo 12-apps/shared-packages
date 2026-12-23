@@ -15,6 +15,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
 import { NavigationProvider } from '../../navigation/Link/navigation-context';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
+import { FormField } from '../Form/index.native';
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -335,6 +336,19 @@ describe('several', () => {
 });
 
 describe('what a screen reader is told', () => {
+  it.each([false, true])('is the name its FormLabel gives the field, unless the field has its own; disabled: %s', (disabled) => {
+    const inForm = (inputAriaLabel?: string) =>
+      page(
+        <FormField name="origin" label="Origem">
+          <Subject id="origin" inputAriaLabel={inputAriaLabel} disabled={disabled} />
+        </FormField>,
+      );
+    const { rerender } = render(inForm());
+    expect(field('Origem')).toHaveAttribute('aria-label', 'Origem');
+    rerender(inForm('Destino'));
+    expect(field('Destino')).toHaveAttribute('aria-label', 'Destino');
+  });
+
   it('is which chip a remove button takes away', () => {
     draw({ multiple: true, selectedItems: [option('Abacate')], removeLabel: (label) => `Remover ${label}` });
     expect(screen.getByRole('button', { name: 'Remover Abacate' })).toBeInTheDocument();
