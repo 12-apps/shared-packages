@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import type { View } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
 import { cardMaxWidth, SocialLoginButton, SocialLoginContainer } from './social-login-button.native';
@@ -94,6 +95,12 @@ describe('SocialLoginButton (native)', () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it('hands its ref to the pressable', () => {
+    const ref = React.createRef<View>();
+    render(<SocialLoginButton ref={ref} provider="google" dataTestId="b" />);
+    expect(ref.current).toBe(screen.getByTestId('b'));
+  });
+
   it('shows the logo alone, centred, still named by the label', () => {
     render(<SocialLoginButton provider="apple" copy={PT} iconOnly fullWidth={false} dataTestId="a" />);
     const button = screen.getByRole('button', { name: PT.apple });
@@ -162,6 +169,23 @@ describe('SocialLoginContainer (native)', () => {
     expect(cardMaxWidth('80%')).toBe('80%');
     expect(cardMaxWidth('480px')).toBe(480);
     expect(cardMaxWidth('30rem')).toBe(SOCIAL_CARD_MAX_WIDTH);
+  });
+
+  it('puts the cap and the host style on the card', () => {
+    const cardOf = (container: HTMLElement): HTMLElement => container.firstElementChild as HTMLElement;
+    const { container, rerender } = render(
+      <SocialLoginContainer>
+        <SocialLoginButton provider="google" />
+      </SocialLoginContainer>,
+    );
+    expect(cardOf(container)).toContainElement(screen.getByRole('button'));
+    expect(cardOf(container)).toHaveStyle({ maxWidth: `${SOCIAL_CARD_MAX_WIDTH}px`, width: '100%' });
+    rerender(
+      <SocialLoginContainer maxWidth={480} style={{ marginTop: 9 }}>
+        <SocialLoginButton provider="google" />
+      </SocialLoginContainer>,
+    );
+    expect(cardOf(container)).toHaveStyle({ maxWidth: '480px', marginTop: '9px' });
   });
 
   it('draws in the dark theme, the divider in its rule colour', () => {
