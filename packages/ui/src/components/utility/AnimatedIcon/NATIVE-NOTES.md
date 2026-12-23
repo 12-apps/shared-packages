@@ -4,7 +4,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - Glass has no backdrop blur: React Native cannot blur what lies behind a view, so the glass wash is drawn over a sharp background.
 - The inset sheens of glass and metallic (`inset` box-shadows) are not drawn: a native `boxShadow` here carries only outer shadows.
-- Holographic text is not clipped to the gradient (`background-clip: text`), and its halo is not blurred: the gradient sits behind the glyph at half opacity.
+- Holographic text is not clipped to the gradient (`background-clip: text`), and its halo is not blurred: the gradient sits behind the glyph at half opacity, and a glyph with no `color` of its own takes the ink that reads on it (the web's stays the primary).
 - Neon has no `text-shadow` on the glyph and no `brightness`/`contrast` filter: it flickers through opacity only.
 - The `breathe` and `neonFlicker` brightness filters and the glow's `drop-shadow` filter are not drawn; their motion (scale, opacity) is.
 - The glow's pulse is a crossfade between a calm and a wide shadow, not one shadow whose blur grows.

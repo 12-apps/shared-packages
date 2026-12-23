@@ -1,16 +1,16 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, Text } from 'react-native';
 import Svg from 'react-native-svg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { metallicGreys } from './AnimatedIcon.base';
-import { ANIMATED_ICON_SIZES, MS_PER_SECOND, SURFACE_MOTIONS } from './AnimatedIcon.metrics';
+import { ANIMATED_ICON_SIZES, HOLOGRAPHIC, MS_PER_SECOND, SURFACE_MOTIONS } from './AnimatedIcon.metrics';
 import { AnimatedIcon } from './AnimatedIcon.native';
 import type { AnimatedIconProps } from './AnimatedIcon.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
-import { getContrastRatio } from '../../../tokens/color';
+import { blend, getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 
 const moveLess = (asked: boolean): void => void vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(asked);
@@ -18,6 +18,16 @@ const moveLess = (asked: boolean): void => void vi.spyOn(AccessibilityInfo, 'isR
 type Run = [value: Animated.Value, config: Animated.TimingAnimationConfig];
 const runs = (): Run[] => vi.mocked(Animated.timing).mock.calls as unknown as Run[];
 const durations = (): number[] => runs().map(([, config]) => config.duration as number);
+const drivers = (): Array<boolean | undefined> => runs().map(([, config]) => config.useNativeDriver);
+
+/** The renderer's own platform, put back after each test; a test may stand on a device's, where the native driver runs. */
+const RENDERER_OS = Platform.OS;
+const setOs = (os: typeof Platform.OS): void => void Object.defineProperty(Platform, 'OS', { value: os, configurable: true, writable: true });
+const onDevice = (os: 'ios' | 'android'): void => setOs(os);
+/** Every face whose own motion runs beside the chosen one, on each device. */
+const DEVICE_FACES = (['ios', 'android'] as const).flatMap((os) =>
+  [{ gradient: true }, { metallic: true }, { neon: true }, { holographic: true }].map((face) => [os, face] as const),
+);
 
 type Mode = 'light' | 'dark';
 
@@ -69,6 +79,7 @@ describe('AnimatedIcon (native)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    setOs(RENDERER_OS);
   });
 
   it('is an image named for its motion, with no test id unless given one', async () => {
@@ -179,6 +190,16 @@ describe('AnimatedIcon (native)', () => {
     expect(await fillOf({ gradient: true, color: '#123456' })).toBe('#123456');
   });
 
+  it.each(['light', 'dark'] as const)('draws the glyph in an ink that reads on the holographic face behind it, %s', async (mode) => {
+    const { palette } = createUiTheme({ mode });
+    await draw({ mode, holographic: true, children: <Icon name="ArrowUpward" /> });
+    const ink = screen.getByTestId('icon-ArrowUpward').getAttribute('fill') as string;
+    const holographic = [palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main];
+    for (const ground of [palette.background.default, palette.background.paper]) {
+      for (const stop of holographic) expect(getContrastRatio(ink, blend(ground, stop, HOLOGRAPHIC.opacity))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('runs the motion over its duration after its delay', async () => {
     const delay = vi.spyOn(Animated, 'delay');
     await draw({ variant: 'rotate', duration: 2, delay: 0.5 });
@@ -231,6 +252,18 @@ describe('AnimatedIcon (native)', () => {
     await draw({ variant: 'none', holographic: true });
     expect(durations()).toEqual([SURFACE_MOTIONS.float.seconds * MS_PER_SECOND]);
     expect(screen.getByTestId('animated-icon-holographic')).toBeTruthy();
+  });
+
+  it.each(DEVICE_FACES)('on %s, drives morph and the motion of a %o face on one driver, the JavaScript one', async (os, face) => {
+    onDevice(os);
+    await draw({ variant: 'morph', ...face });
+    expect(drivers()).toEqual([false, false]);
+  });
+
+  it.each(DEVICE_FACES)('on %s, keeps the native driver for a motion with no corner and the motion of a %o face', async (os, face) => {
+    onDevice(os);
+    await draw({ variant: 'pulse', ...face });
+    expect(drivers()).toEqual([true, true]);
   });
 
   it('draws the glow, the ripple and the surfaces it is asked for', async () => {

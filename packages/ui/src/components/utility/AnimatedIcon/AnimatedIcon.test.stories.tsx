@@ -33,14 +33,20 @@ export const BasicInteraction: Story = {
     onClick: fn(),
     dataTestId: 'animated-icon-basic',
   },
+  // The web icon is an img even when it answers a click; the native one is a
+  // button then, asserted by AnimatedIcon.native.stories.tsx's BasicInteraction.
+  tags: ['native-skip'],
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    // A pressable icon is a button on native and still an img on the web.
-    const animatedIcon = canvas.getByTestId('animated-icon-basic');
+    const animatedIcon = canvas.getByRole('img');
 
-    // Test that component renders, under a role a screen reader announces
+    // Test that component renders
     await expect(animatedIcon).toBeInTheDocument();
-    await expect(['img', 'button']).toContain(animatedIcon.getAttribute('role'));
+
+    // Test data-testid attribute
+    await expect(animatedIcon).toHaveAttribute('data-testid', 'animated-icon-basic');
+    const iconByTestId = canvas.getByTestId('animated-icon-basic');
+    await expect(iconByTestId).toBeInTheDocument();
 
     // Test click functionality
     await userEvent.click(animatedIcon);

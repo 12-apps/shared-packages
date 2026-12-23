@@ -61,6 +61,13 @@ function glyph(children: React.ReactNode, edge: number, color: string): React.Re
   return renderTextChildren(children, { color } satisfies TextStyle);
 }
 
+/** The holographic face's stops, as the web's gradient names them (its `error` is the danger here). */
+const holographicStops = ({ palette }: UiTheme): string[] => [palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main, palette.primary.main];
+
+/** The glyph's default ink. The holographic face sits behind the glyph here, not clipped to it as on the web. */
+const glyphInk = (flags: Flags, theme: UiTheme): string =>
+  defaultGlyphColor(flags, theme, flags.holographic ? { stops: holographicStops(theme), opacity: HOLOGRAPHIC.opacity } : undefined);
+
 /** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic. */
 function surfaces(theme: UiTheme, flags: Flags): React.ReactNode[] {
   const { palette } = theme;
@@ -78,7 +85,7 @@ function surfaces(theme: UiTheme, flags: Flags): React.ReactNode[] {
       <Surface
         key="holographic"
         testID="animated-icon-holographic"
-        colors={[palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main, palette.primary.main]}
+        colors={holographicStops(theme)}
         offsets={FIFTHS}
         angle={HOLOGRAPHIC.angle}
         span={HOLOGRAPHIC.span}
@@ -138,14 +145,19 @@ function surfaceRun(flags: Flags): { keyframes: Keyframes | null; seconds: numbe
 function useMotions(flags: Flags & Pick<AnimatedIconBaseProps, 'variant'>, moving: boolean): Motions {
   const mainFrames = framesOf(flags.variant);
   const own = surfaceRun(flags);
+  // Both runs draw on the one ring view, and a view takes one driver: a value
+  // on it moved to the native driver drags the other along, and its next
+  // JavaScript lap then throws on a device. A corner radius only runs on
+  // JavaScript, so a motion that moves it takes the surface's run along.
+  const nativeDriver = !mainFrames?.tracks.radius;
   const main = useKeyframeRun(moving && mainFrames !== null, {
     restartOn: flags.variant,
     durationMs: flags.duration * (mainFrames?.scale ?? 1) * MS_PER_SECOND,
     delayMs: flags.delay * MS_PER_SECOND,
     loop: flags.loop,
-    nativeDriver: !mainFrames?.tracks.radius,
+    nativeDriver,
   });
-  const surface = useKeyframeRun(moving && own.keyframes !== null, { durationMs: own.seconds * MS_PER_SECOND, loop: true });
+  const surface = useKeyframeRun(moving && own.keyframes !== null, { durationMs: own.seconds * MS_PER_SECOND, loop: true, nativeDriver });
   return {
     main: { keyframes: mainFrames, ...main },
     surface: { keyframes: moving ? own.keyframes : null, progress: surface.progress },
@@ -177,7 +189,7 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
   const color = ownColor || theme.palette.primary.main;
-  const glyphColor = ownColor || defaultGlyphColor(flags, theme);
+  const glyphColor = ownColor || glyphInk(flags, theme);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);
