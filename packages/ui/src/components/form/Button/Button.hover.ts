@@ -1,3 +1,4 @@
+import { recomposeColor } from '../../../tokens/color';
 import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { exactRatio, type Rgb } from '../../../tokens/exact-luminance';
 import { readsOnGrounds, rgbaValues } from '../../../tokens/hold-contrast';
@@ -68,7 +69,7 @@ export function gradientHoverBrightness(
 ): number {
   let best = 1;
   let bestRatio = -1;
-  const stands = (factor: number): boolean => stops.every((stop) => readsOnGrounds(`rgb(${litOver(stop, factor, [0, 0, 0]).join(', ')})`, stop, grounds));
+  const stands = (factor: number): boolean => stops.every((stop) => readsOnGrounds(recomposeColor({ type: 'rgb', values: litOver(stop, factor, [0, 0, 0]) }), stop, grounds));
   try {
     const standing = BRIGHTNESS_LADDER.filter(stands);
     for (const factor of [...(standing.length ? standing : [HOVER_LOOK]), 1]) {
