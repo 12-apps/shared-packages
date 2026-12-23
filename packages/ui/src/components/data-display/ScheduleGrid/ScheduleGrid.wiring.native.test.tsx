@@ -113,6 +113,13 @@ describe('ScheduleGrid (native) hands a device', () => {
     const untouched = [at('break-k1'), at('cell-bia-3').firstElementChild, screen.getByText('Cozinha').parentElement];
     expect(untouched.map((element) => element && getComputedStyle(element).pointerEvents)).toEqual(['none', 'none', 'none']);
   });
+
+  it('the "+" is never what a press lands on: a mouse takes it away, and its click with it', () => {
+    draw({ onCreate: vi.fn() });
+    const plus = screen.getAllByTestId('icon-Add').map((icon) => getComputedStyle(icon).pointerEvents);
+    expect(plus.length).toBeGreaterThan(0);
+    expect(new Set(plus)).toEqual(new Set(['none']));
+  });
 });
 
 describe('ScheduleGrid (native) draws', () => {

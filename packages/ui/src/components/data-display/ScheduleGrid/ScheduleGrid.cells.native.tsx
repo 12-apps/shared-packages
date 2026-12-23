@@ -246,7 +246,13 @@ function PlusButton({ row, day, column, context, ghost }: FillProps): React.JSX.
     >
       {({ pressed }) =>
         ghost === null ? (
-          <Icon glyph={addGlyph} size={look.scale(M.plusIcon)} color={pressed ? text.secondary : text.disabled} />
+          <Icon
+            glyph={addGlyph}
+            size={look.scale(M.plusIcon)}
+            color={pressed ? text.secondary : text.disabled}
+            // A mouse's press swaps it for the hours: were it the press's target, the browser would drop the click.
+            style={{ pointerEvents: 'none' }}
+          />
         ) : (
           <Ghost text={ghost} look={look} />
         )

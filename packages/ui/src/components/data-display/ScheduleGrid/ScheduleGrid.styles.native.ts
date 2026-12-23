@@ -126,6 +126,7 @@ export function cellStyle(look: GridLook, state: CellLook): ViewStyle {
 /** The hours a create or copy will put in a cell, top left. */
 export const ghostTextStyle = ({ theme }: GridLook): TextStyle => ({
   ...textStyle(theme, { size: M.blockFont, weight: 'medium', color: theme.palette.primary.main }),
+  pointerEvents: 'none',
   paddingHorizontal: theme.spacing(0.75),
   paddingVertical: theme.spacing(0.5),
 });
