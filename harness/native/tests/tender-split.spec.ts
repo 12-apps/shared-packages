@@ -51,3 +51,25 @@ test('on a 320px phone the figure on the confirm stays whole and the cards of a 
     .toBeGreaterThan(0);
   expect((await box('tender-split-confirm')).width).toBeCloseTo((await box('tender-split')).width, 0);
 });
+
+/** The amounts the web card shows whole at each width: a phone of 320px, and one of 288px with a figure less. */
+const WHOLE = [
+  { width: 320, amounts: ['1.234,56', '11.728,39', '99.999,99'] },
+  { width: 288, amounts: ['444,40', '1.234,56'] },
+];
+
+for (const { width, amounts } of WHOLE) {
+  test(`on a ${width}px phone the amount typed is drawn whole, focused or not`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/');
+    await page.getByTestId('tender-split-option-CASH').click();
+    const amount = page.getByTestId('tender-split-picked-CASH-amount');
+    const cut = () => amount.evaluate((field) => field.scrollWidth - field.clientWidth);
+    for (const typed of amounts) {
+      await amount.fill(typed);
+      await expect.poll(cut, { message: `${typed}, focused` }).toBe(0);
+      await amount.blur();
+      await expect.poll(cut, { message: `${typed}, not focused` }).toBe(0);
+    }
+  });
+}
