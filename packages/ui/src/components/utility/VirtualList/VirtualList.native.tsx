@@ -16,10 +16,9 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 
 import {
-  DEFAULT_ITEM_HEIGHT,
   DEFAULT_OVERSCAN,
   designHeights,
-  FALLBACK_GRID_WIDTH,
+  gridDesignWidth,
   shareColumnWidth,
   type VirtualListItem,
 } from './VirtualList.base';
@@ -92,13 +91,7 @@ export function VirtualList(props: VirtualListProps): React.JSX.Element {
   } = props;
   const { fontScale } = useWindowDimensions();
   const design = React.useMemo(
-    () =>
-      designHeights(
-        items,
-        variant,
-        itemHeight ?? DEFAULT_ITEM_HEIGHT,
-        estimatedItemHeight ?? DEFAULT_ITEM_HEIGHT,
-      ),
+    () => designHeights(items, variant, itemHeight, estimatedItemHeight),
     [items, variant, itemHeight, estimatedItemHeight],
   );
 
@@ -123,7 +116,7 @@ export function VirtualList(props: VirtualListProps): React.JSX.Element {
     [onScroll],
   );
 
-  const average = items.length > 0 ? design.total / items.length : DEFAULT_ITEM_HEIGHT;
+  const average = items.length > 0 ? design.total / items.length : design.size(0);
   const windowing = windowFor(height, rowsStartingIn(items.length, height, design.offset), average, overscan);
 
   return (
@@ -144,34 +137,18 @@ export function VirtualList(props: VirtualListProps): React.JSX.Element {
 }
 
 /**
- * The native `VirtualGrid`: `FlatList` with `columnCount` columns. `gap` is the
- * space between two columns (the row's own gap) and between two rows (a
- * separator of that height). An unset `columnWidth` is shared out of the
- * grid's measured width; before the first layout, out of a design-px `width`
- * or the web's 300 fallback.
+ * The grid's cells: their size in px, the row layout `FlatList` skips measuring
+ * with, and the cell renderer. An unset `columnWidth` is shared out of the
+ * measured width, or before the first layout out of a design-px `width`.
  */
-export function VirtualGrid(props: VirtualGridProps): React.JSX.Element {
-  const {
-    items,
-    height,
-    width = '100%',
-    columnCount,
-    rowHeight,
-    columnWidth,
-    gap = 0,
-    overscan = DEFAULT_OVERSCAN,
-    renderItem,
-    onScroll,
-    style,
-    'aria-label': ariaLabel,
-  } = props;
-  const { fontScale } = useWindowDimensions();
+function useGridCells(props: VirtualGridProps, fontScale: number) {
+  const { items, width = '100%', columnCount, rowHeight, columnWidth, gap = 0, renderItem } = props;
   const [measured, setMeasured] = React.useState<number | null>(null);
 
   const rowPx = rowHeight * fontScale;
   const gapPx = gap * fontScale;
   const rowCount = Math.ceil(items.length / columnCount);
-  const designWidth = typeof width === 'number' && width > 1 ? width : FALLBACK_GRID_WIDTH;
+  const designWidth = gridDesignWidth(typeof width === 'number' && width > 1 ? width : undefined);
   const columnPx = columnWidth
     ? columnWidth * fontScale
     : shareColumnWidth(measured ?? designWidth * fontScale, columnCount, gapPx);
@@ -200,6 +177,36 @@ export function VirtualGrid(props: VirtualGridProps): React.JSX.Element {
     [renderItem, columnCount, columnPx, rowPx],
   );
 
+  const handleLayout = React.useCallback((event: LayoutChangeEvent) => {
+    setMeasured(event.nativeEvent.layout.width);
+  }, []);
+
+  return { rowCount, rowPx, gapPx, getItemLayout, drawCell, handleLayout };
+}
+
+/**
+ * The native `VirtualGrid`: `FlatList` with `columnCount` columns. `gap` is the
+ * space between two columns (the row's own gap) and between two rows (a
+ * separator of that height). An unset `columnWidth` is shared out of the
+ * grid's measured width; before the first layout, out of a design-px `width`
+ * or the web's 300 fallback.
+ */
+export function VirtualGrid(props: VirtualGridProps): React.JSX.Element {
+  const {
+    items,
+    height,
+    width = '100%',
+    columnCount,
+    rowHeight,
+    gap = 0,
+    overscan = DEFAULT_OVERSCAN,
+    onScroll,
+    style,
+    'aria-label': ariaLabel,
+  } = props;
+  const { fontScale } = useWindowDimensions();
+  const { rowCount, gapPx, getItemLayout, drawCell, handleLayout } = useGridCells(props, fontScale);
+
   const RowGap = React.useCallback(() => <View style={{ height: gapPx }} />, [gapPx]);
 
   const handleScroll = React.useCallback(
@@ -209,10 +216,6 @@ export function VirtualGrid(props: VirtualGridProps): React.JSX.Element {
     },
     [onScroll],
   );
-
-  const handleLayout = React.useCallback((event: LayoutChangeEvent) => {
-    setMeasured(event.nativeEvent.layout.width);
-  }, []);
 
   const pitch = rowHeight + gap;
   const rowsInView = rowsStartingIn(rowCount, height, (row) => row * pitch);

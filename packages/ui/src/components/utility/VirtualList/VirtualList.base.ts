@@ -16,12 +16,8 @@ export interface VirtualListItem {
   data?: unknown;
 }
 
-/** The height of a row nobody sized, in design px. */
-export const DEFAULT_ITEM_HEIGHT = 40;
 /** The rows drawn past each edge of the viewport when the caller sets none. */
 export const DEFAULT_OVERSCAN = 5;
-/** What an unset `columnWidth` is shared out of when the width is not a design-px number. */
-export const FALLBACK_GRID_WIDTH = 300;
 
 export interface VirtualListBaseProps<Style> {
   items: VirtualListItem[];
@@ -86,14 +82,17 @@ export interface DesignHeights {
 /**
  * Fixed lists know every height up front; variable ones take the item's own
  * declared height and otherwise the estimate. Offsets are running sums, so an
- * offset is a lookup rather than a walk from the top.
+ * offset is a lookup rather than a walk from the top. A row nobody sized is
+ * 40 design px, whether fixed or estimated.
  */
 export function designHeights(
   items: readonly VirtualListItem[],
   variant: VirtualListVariant,
-  fixed: number,
-  estimated: number,
+  itemSize: number | undefined,
+  estimate: number | undefined,
 ): DesignHeights {
+  const fixed = itemSize ?? 40;
+  const estimated = estimate ?? 40;
   if (variant !== 'variable') {
     return { size: () => fixed, offset: (index) => index * fixed, total: items.length * fixed };
   }
@@ -104,6 +103,11 @@ export function designHeights(
     starts.push((starts[i] ?? 0) + size(i));
   }
   return { size, offset: (index) => starts[index] ?? 0, total: starts[items.length] ?? 0 };
+}
+
+/** What an unset `columnWidth` is shared out of: the design-px width, else 300 design px. */
+export function gridDesignWidth(width: number | undefined): number {
+  return width ?? 300;
 }
 
 /** One column's width when `columnCount` columns and their gaps share `containerWidth`. */

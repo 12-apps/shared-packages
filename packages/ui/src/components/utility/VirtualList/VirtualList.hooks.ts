@@ -4,10 +4,9 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { rem, remPx } from '../../../tokens/relative';
 
 import {
-  DEFAULT_ITEM_HEIGHT,
   DEFAULT_OVERSCAN,
   designHeights,
-  FALLBACK_GRID_WIDTH,
+  gridDesignWidth,
   shareColumnWidth,
   type DesignHeights,
 } from './VirtualList.base';
@@ -93,8 +92,8 @@ export const widthCss = (theme: Theme, width: number | string): string => {
 const useDesignHeights = (
   items: ListItems,
   variant: ListVariant,
-  fixed: number,
-  estimated: number,
+  fixed: number | undefined,
+  estimated: number | undefined,
 ): DesignHeights =>
   useMemo(() => designHeights(items, variant, fixed, estimated), [items, variant, fixed, estimated]);
 
@@ -162,13 +161,7 @@ export const useVirtualList = ({
   scrollContainerRef,
 }: VirtualListProps) => {
   const theme = useTheme();
-  // 40 design px when the caller does not size a row.
-  const design = useDesignHeights(
-    items,
-    variant,
-    itemHeight ?? DEFAULT_ITEM_HEIGHT,
-    estimatedItemHeight ?? DEFAULT_ITEM_HEIGHT,
-  );
+  const design = useDesignHeights(items, variant, itemHeight, estimatedItemHeight);
 
   const report = useCallback((top: number) => onScroll?.(top), [onScroll]);
   const { scrollTop, handleScroll } = useScrollTop(scrollContainerRef, report);
@@ -223,7 +216,7 @@ const useColumnWidth = (
   useMemo(() => {
     if (columnWidth) return columnWidth;
 
-    const containerWidth = typeof width === 'number' ? width : FALLBACK_GRID_WIDTH;
+    const containerWidth = gridDesignWidth(typeof width === 'number' ? width : undefined);
     return shareColumnWidth(containerWidth, columnCount, gap);
   }, [columnWidth, width, columnCount, gap]);
 
