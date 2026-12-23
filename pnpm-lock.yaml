@@ -2625,6 +2625,9 @@ importers:
       '@mui/material':
         specifier: ^6.5.0
         version: 6.5.0(@emotion/react@11.14.0(@types/react@19.2.2)(react@19.2.0))(@emotion/styled@11.14.1(@emotion/react@11.14.0(@types/react@19.2.2)(react@19.2.0))(@types/react@19.2.2)(react@19.2.0))(@types/react@19.2.2)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)
+      '@playwright/test':
+        specifier: ^1.61.1
+        version: 1.61.1
       '@tanstack/react-query':
         specifier: ^5.62.0
         version: 5.101.4(react@19.2.0)
@@ -2652,6 +2655,9 @@ importers:
       jsdom:
         specifier: ^25.0.1
         version: 25.0.1
+      playwright-bdd:
+        specifier: ^9.2.0
+        version: 9.2.0(@playwright/test@1.61.1)
       react:
         specifier: ^19.2.0
         version: 19.2.0
