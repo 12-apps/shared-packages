@@ -1,5 +1,13 @@
 import * as React from 'react';
-import { Pressable, Text, View, type AccessibilityActionInfo, type FocusEvent, type GestureResponderEvent } from 'react-native';
+import {
+  Pressable,
+  Text,
+  View,
+  type AccessibilityActionInfo,
+  type AccessibilityProps,
+  type FocusEvent,
+  type GestureResponderEvent,
+} from 'react-native';
 
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import {
@@ -291,15 +299,19 @@ function dragIn({ row, day, cell, context }: CellProps): { ghost: string | null;
   return { ghost: ghostOf(place, context.createPreview), over: holding || isOver(place) };
 }
 
+/** A blocked day with nothing in it is one stop for a screen reader: the cell is all there is to read there. */
+function stopOf({ row, column, cell, context }: CellProps): AccessibilityProps & { 'aria-label'?: string } {
+  if (!cell.blocked || cell.blocks.length > 0) return {};
+  return { accessible: true, 'aria-label': cell.blockedLabel ?? context.labels.blockedCell(row.label, column.label) };
+}
+
 /** One day of one row: its blocks, a "+" when it is empty, the hatch when it is blocked. */
 export function GridCell(props: CellProps): React.JSX.Element {
   const { row, day, column, cell, context } = props;
-  const { look, labels, testId } = context;
+  const { look, testId } = context;
   const { action } = look.theme.palette;
   const blocked = Boolean(cell.blocked);
   const empty = cell.blocks.length === 0;
-  // One stop for a screen reader, only where the cell is all there is to read.
-  const alone = blocked && empty;
   const stripe = look.scale(M.hatch);
   const { ghost, over } = dragIn(props);
   const open = context.can.create && isOpen(cell);
@@ -307,8 +319,7 @@ export function GridCell(props: CellProps): React.JSX.Element {
     <View
       {...webData({ sgCell: '', sgRow: row.id, sgDay: String(day) })}
       role="cell"
-      accessible={alone ? true : undefined}
-      aria-label={alone ? (cell.blockedLabel ?? labels.blockedCell(row.label, column.label)) : undefined}
+      {...stopOf(props)}
       testID={`${testId}-cell-${row.id}-${day}`}
       style={cellStyle(look, { today: Boolean(column.today), blocked, closed: Boolean(cell.closed), target: ghost !== null, over, open })}
     >
