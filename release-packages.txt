@@ -60,9 +60,11 @@ packages/product-research
 packages/rbac
 packages/realtime
 packages/shift
+packages/ui
+# payments/frontend peers on ui (the native half of its ./tender-split is built
+# from ui's primitives), so it is released after it; payments/e2e follows it.
 packages/payments/frontend
 packages/payments/e2e
-packages/ui
 # `@12-apps/chat` peers on ui (its thread screen is built from ui's primitives,
 # web and native) and on wiring, so it is released after both.
 packages/chat
