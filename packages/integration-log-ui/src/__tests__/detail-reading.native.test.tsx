@@ -52,4 +52,16 @@ describe('reading the detail on a phone', () => {
     expect(box.minWidth).toBe('64px');
     expect(box.width).not.toBe('64px');
   });
+
+  it("gives a timeline row's name a floor, so the chip wraps beside large text", async () => {
+    await openDetail();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('integration-tab-timeline'));
+    });
+    const row = await screen.findByTestId('integration-timeline-row');
+    expect(getComputedStyle(row).flexWrap).toBe('wrap');
+    const name = within(row).getByText(PT.time(attempt().startedAt)).parentElement?.nextElementSibling;
+    expect(name?.textContent).toContain('charge.create');
+    expect(getComputedStyle(name as HTMLElement).minWidth).toBe('55px');
+  });
 });

@@ -63,7 +63,8 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
           {messages.time(item.startedAt)}
         </Text>
       </Box>
-      <Box flex={1} minWidth={0}>
+      {/* Its room beside the widest chip at 320px: when larger text leaves less, the chip goes to its own line. */}
+      <Box flex={1} minWidth={55}>
         <Text weight={weight} align="start" wrapAnywhere>
           <Text weight="bold">
             <Breakable text={integrationName(item.integration)} />

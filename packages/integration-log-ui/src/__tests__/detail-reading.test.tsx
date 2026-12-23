@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { IntegrationDiagnosticsScreen } from '../diagnostics-screen';
@@ -39,5 +39,16 @@ describe('reading the detail', () => {
       expect(getComputedStyle(screen.getByText(tab.textContent ?? '')).whiteSpace).not.toBe('nowrap');
     }
     expect(getComputedStyle(screen.getByText('24 h')).whiteSpace).toBe('nowrap');
+  });
+
+  it("gives a timeline row's name a floor, so the chip wraps beside large text", async () => {
+    await openDetail();
+    fireEvent.click(screen.getByTestId('integration-tab-timeline'));
+    const row = await screen.findByTestId('integration-timeline-row');
+    expect(getComputedStyle(row).flexWrap).toBe('wrap');
+    const name = within(row).getByText(PT.time(attempt().startedAt)).parentElement?.nextElementSibling;
+    expect(name?.textContent).toContain('charge.create');
+    // Follows the reader's root font size: 55px at 16px text, 82px at 24px.
+    expect(getComputedStyle(name as HTMLElement).minWidth).toBe('3.4375rem');
   });
 });
