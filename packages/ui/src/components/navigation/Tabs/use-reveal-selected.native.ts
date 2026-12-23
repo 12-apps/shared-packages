@@ -42,7 +42,8 @@ export interface RevealSelected {
  * nothing selected it stays where it is.
  *
  * A new scroller starts at 0 and lays its tabs out again, so nothing known of
- * the one before it counts.
+ * the one before it counts. Compared with the last one seen, because React runs
+ * layout effects again when a Suspense boundary shows the same scroller again.
  */
 export function useRevealSelected({ enabled, value, vertical }: RevealArgs): RevealSelected {
   const scrollRef = React.useRef<ScrollView | null>(null);
@@ -50,10 +51,13 @@ export function useRevealSelected({ enabled, value, vertical }: RevealArgs): Rev
   const offset = React.useRef(0);
   const viewport = React.useRef(0);
   const revealed = React.useRef(false);
+  const seen = React.useRef({ enabled, vertical });
   const [viewportWidth, setViewportWidth] = React.useState<number>();
 
   // Before the new scroller says where anything is.
   React.useLayoutEffect(() => {
+    if (seen.current.enabled === enabled && seen.current.vertical === vertical) return;
+    seen.current = { enabled, vertical };
     spans.current.clear();
     offset.current = 0;
     viewport.current = 0;

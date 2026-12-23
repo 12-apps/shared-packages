@@ -37,7 +37,9 @@ export const newGeometry = (): RosterGeometry => ({ rows: new Map(), offset: 0, 
  *
  * A first load (`waiting`) takes the scroller away, and the one after it starts
  * at 0. The returned function is for its layouts: it shows the selected row
- * once, as soon as both are measured, and later layouts move nothing.
+ * once, as soon as both are measured, and later layouts move nothing. `waiting`
+ * is compared with the last one seen, because React runs layout effects again
+ * when a Suspense boundary shows the same scroller again.
  */
 export function useKeptInView(
   scroll: React.RefObject<ScrollView | null>,
@@ -46,7 +48,10 @@ export function useKeptInView(
   position: number,
   waiting: boolean,
 ): () => void {
+  const seen = React.useRef(waiting);
   React.useLayoutEffect(() => {
+    if (seen.current === waiting) return;
+    seen.current = waiting;
     geometry.current = newGeometry();
   }, [geometry, waiting]);
 

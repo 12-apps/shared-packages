@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type { LayoutRectangle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -52,15 +52,44 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
 });
 
+/** Suspends while it is given a promise that has not settled, as a sibling that loads. */
+function Loads({ until }: { until: Promise<void> | null }): null {
+  if (until) React.use(until);
+  return null;
+}
+
+/** A promise and what settles it. */
+function deferred(): { until: Promise<void>; settle: () => void } {
+  const waiting: Array<() => void> = [];
+  const until = new Promise<void>((resolve) => {
+    waiting.push(resolve);
+  });
+  return { until, settle: () => waiting.forEach((resolve) => resolve()) };
+}
+
+/** Lays the roster out and swipes it. */
+function swipe(scrollTop: number): void {
+  layRows();
+  layRoster();
+  fireEvent.scroll(roster(), { target: { scrollTop } });
+  scroll.mockClear();
+}
+
 /** A roster laid out and swiped to `offset`. At 350, `e` is in view, away from both edges. */
 function swiped(offset: number) {
   const view = render(board());
-  layRows();
-  layRoster();
-  fireEvent.scroll(roster(), { target: { scrollTop: offset } });
-  scroll.mockClear();
+  swipe(offset);
   return view;
 }
+
+describe('FleetMap (native): the roster on its first mount', () => {
+  it('brings a row that is already selected into view', () => {
+    render(board());
+    layRows();
+    layRoster();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 300, behavior: 'auto' });
+  });
+});
 
 describe('FleetMap (native): the roster after a first load', () => {
   it.each([
@@ -81,6 +110,28 @@ describe('FleetMap (native): the roster after a first load', () => {
     const { rerender } = swiped(0);
     rerender(board({ loading: true }));
     rerender(board({ units: [...FLEET] }));
+    layRows();
+    layRoster();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('is not pulled back from a swipe when a Suspense boundary hides it and shows it again', async () => {
+    const page = (until: Promise<void> | null, props = {}): React.JSX.Element => (
+      <React.Suspense fallback={null}>
+        {board(props)}
+        <Loads until={until} />
+      </React.Suspense>
+    );
+    const { rerender } = render(page(null, { units: [], loading: true }));
+    rerender(page(null));
+    swipe(0);
+    const kept = roster();
+    const { until, settle } = deferred();
+    await act(async () => rerender(page(until)));
+    await waitFor(() => expect(kept).not.toBeVisible());
+    await act(async () => settle());
+    expect(roster()).toBe(kept);
+    expect(kept).toBeVisible();
     layRows();
     layRoster();
     expect(scroll).not.toHaveBeenCalled();

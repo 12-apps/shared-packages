@@ -48,7 +48,21 @@ function tabStop(items: TabItem[], value: string | false): string | undefined {
 function useTabKeys(items: TabItem[], value: string | false, vertical: boolean, select: (event: GestureResponderEvent, item: TabItem) => void) {
   const nodes = React.useRef(new Map<string, View>());
   const focused = React.useRef<string | null>(null);
+  const focusedNode = React.useRef<View | undefined>(undefined);
+  const axis = React.useRef(vertical);
   const stop = tabStop(items, value);
+
+  // A strip that turns has new tabs, and the one that had the focus took it along.
+  React.useLayoutEffect(() => {
+    const turned = axis.current !== vertical;
+    axis.current = vertical;
+    if (focused.current === null) return;
+    const node = nodes.current.get(focused.current);
+    if (node === focusedNode.current) return;
+    focused.current = null;
+    // A browser scrolls the page to what it focuses. A device takes no options.
+    if (turned) (node as { focus: (options: { preventScroll: boolean }) => void } | undefined)?.focus({ preventScroll: true });
+  });
 
   const onKeyDown = (event: WebKeyEvent): void => {
     const from = items.findIndex((item) => item.id === focused.current);
@@ -73,6 +87,7 @@ function useTabKeys(items: TabItem[], value: string | false, vertical: boolean, 
     },
     onFocus: () => {
       focused.current = item.id;
+      focusedNode.current = nodes.current.get(item.id);
     },
     onBlur: () => {
       focused.current = null;
@@ -143,7 +158,7 @@ function Track({ scrollable, vertical, reveal, paint, children }: { scrollable: 
   if (!scrollable) return <View style={[paint.list, styles.clipped]}>{children}</View>;
   return (
     <ScrollView
-      // A scroller per axis: one that turned would keep its offset, and say nothing of a tab that did not move.
+      // A scroller per axis: a kept one says nothing of a tab that moved and kept its size.
       key={vertical ? 'vertical' : 'horizontal'}
       ref={reveal.scrollRef}
       horizontal={!vertical}

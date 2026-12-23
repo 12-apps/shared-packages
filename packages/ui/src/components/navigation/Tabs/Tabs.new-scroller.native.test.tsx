@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import type { LayoutRectangle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,13 +53,33 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
 });
 
+/** Suspends while it is given a promise that has not settled, as a sibling that loads. */
+function Loads({ until }: { until: Promise<void> | null }): null {
+  if (until) React.use(until);
+  return null;
+}
+
+/** A promise and what settles it. */
+function deferred(): { until: Promise<void>; settle: () => void } {
+  const waiting: Array<() => void> = [];
+  const until = new Promise<void>((resolve) => {
+    waiting.push(resolve);
+  });
+  return { until, settle: () => waiting.forEach((resolve) => resolve()) };
+}
+
+/** Lays the strip out and swipes it. */
+function swipe(scrollLeft: number): void {
+  layTabs(ROW);
+  layStrip();
+  fireEvent.scroll(scroller(), { target: { scrollLeft } });
+  scroll.mockClear();
+}
+
 /** A strip laid out and swiped to 500, where `z` is in view, away from both edges. */
 function swiped() {
   const view = render(strip());
-  layTabs(ROW);
-  layStrip();
-  fireEvent.scroll(scroller(), { target: { scrollLeft: 500 } });
-  scroll.mockClear();
+  swipe(500);
   return view;
 }
 
@@ -127,6 +147,45 @@ describe('Tabs (native): turned to the other orientation', () => {
   });
 });
 
+describe('Tabs (native): the keyboard focus when the strip turns', () => {
+  const tab = (index: number): HTMLElement => screen.getByTestId(`strip-tab-${index}`);
+  /** Through the prototype, as in Tabs.native.test.tsx: the flakiness lint crashes on `act(() => x.focus())`. */
+  const focusOn = (index: number): void =>
+    act(() => HTMLElement.prototype.focus.call(tab(index)));
+
+  it.each([
+    ['the selected tab', 2],
+    ['another tab', 1],
+  ])('stays on %s, both ways, and does not scroll the page', async (_name, index) => {
+    const { rerender } = swiped();
+    focusOn(index);
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
+    rerender(strip({ orientation: 'vertical' }));
+    await waitFor(() => expect(tab(index)).toHaveFocus());
+    rerender(strip());
+    await waitFor(() => expect(tab(index)).toHaveFocus());
+    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
+    focus.mockRestore();
+  });
+
+  it('is not taken when no tab has it', async () => {
+    const { rerender } = swiped();
+    focusOn(2);
+    act(() => tab(2).blur());
+    rerender(strip({ orientation: 'vertical' }));
+    await waitFor(() => expect(document.body).toHaveFocus());
+  });
+
+  it('is not taken for a tab that lost it with an earlier scroller', async () => {
+    const { rerender } = swiped();
+    focusOn(2);
+    rerender(strip({ scrollable: false }));
+    await waitFor(() => expect(document.body).toHaveFocus());
+    rerender(strip({ scrollable: false, orientation: 'vertical' }));
+    await waitFor(() => expect(document.body).toHaveFocus());
+  });
+});
+
 describe('Tabs (native): the same scroller', () => {
   it('is not pulled back from a swipe by a new render or the same layout again', () => {
     const { rerender } = swiped();
@@ -134,6 +193,27 @@ describe('Tabs (native): the same scroller', () => {
     rerender(strip({ variant: 'underline', items: [...items] }));
     layTabs(ROW, tell);
     tell(scroller(), WINDOW);
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('is not pulled back from a swipe when a Suspense boundary hides it and shows it again', async () => {
+    const page = (until: Promise<void> | null): React.JSX.Element => (
+      <React.Suspense fallback={null}>
+        {strip()}
+        <Loads until={until} />
+      </React.Suspense>
+    );
+    const { rerender } = render(page(null));
+    swipe(0);
+    const kept = scroller();
+    const { until, settle } = deferred();
+    await act(async () => rerender(page(until)));
+    await waitFor(() => expect(kept).not.toBeVisible());
+    await act(async () => settle());
+    expect(scroller()).toBe(kept);
+    expect(kept).toBeVisible();
+    layTabs(ROW, tell);
+    tell(kept, WINDOW);
     expect(scroll).not.toHaveBeenCalled();
   });
 });
