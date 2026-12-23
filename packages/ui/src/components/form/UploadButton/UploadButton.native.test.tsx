@@ -54,6 +54,27 @@ function setup(over: Partial<UploadButtonProps> = {}) {
   return { ...render(<UploadButton {...props} />), props };
 }
 
+interface GoesProps {
+  how: 'disabled' | 'removed';
+  picker: ReturnType<typeof deferred<PickedFile[]>>;
+  turn: { off?: () => void };
+  onSelect: UploadButtonProps['onSelect'];
+}
+
+/** A button whose picker answers in the commit that disables or removes it. */
+function GoesInOneCommit({ how, picker, turn, onSelect }: GoesProps) {
+  const [off, setOff] = React.useState(false);
+  React.useLayoutEffect(() => {
+    turn.off = () => setOff(true);
+    if (!off) return;
+    picker.resolve([PHOTO]);
+    // React's scheduler reads this clock: past its frame, it leaves the passive effects for a later turn.
+    vi.advanceTimersByTime(50);
+  }, [off, picker, turn]);
+  if (off && how === 'removed') return null;
+  return <UploadButton copy={COPY} onSelect={onSelect} pickFiles={() => picker.promise} disabled={off} />;
+}
+
 // A test that ends in `waitFor` goes back to the real clock first: it polls that one.
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
@@ -164,27 +185,15 @@ describe('UploadButton (native): asking the host for files', () => {
   });
 
   it.each(['disabled', 'removed'] as const)('drops an answer that lands in the very commit that %s it', async (how) => {
-    const answer = deferred<PickedFile[]>();
+    const picker = deferred<PickedFile[]>();
     const onSelect = vi.fn();
     const turn: { off?: () => void } = {};
-    function Host() {
-      const [off, setOff] = React.useState(false);
-      React.useLayoutEffect(() => {
-        turn.off = () => setOff(true);
-        if (!off) return;
-        answer.resolve([PHOTO]);
-        // React's scheduler reads this clock: past its frame, it leaves the passive effects for a later turn.
-        vi.advanceTimersByTime(50);
-      }, [off]);
-      if (off && how === 'removed') return null;
-      return <UploadButton copy={COPY} onSelect={onSelect} pickFiles={() => answer.promise} disabled={off} />;
-    }
-    render(<Host />);
+    render(<GoesInOneCommit how={how} picker={picker} turn={turn} onSelect={onSelect} />);
     await press();
     // Outside `act`, which would run the passive effects before the answer.
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
     turn.off?.();
-    await answer.promise;
+    await picker.promise;
     vi.unstubAllGlobals();
     await settle(() => undefined);
     expect(onSelect).not.toHaveBeenCalled();
