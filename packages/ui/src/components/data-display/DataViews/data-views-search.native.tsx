@@ -87,7 +87,12 @@ export function InlineKeyword({
               onPress={() => setDraft('')}
               hitSlop={CLEAR_REACH}
             >
-              <Icon name="Close" size={14} color="neutral" />
+              {({ pressed }) => (
+                // The library's pressed ground behind the X, as a pressed icon button's.
+                <Box p={0.25} radius="full" bg={pressed ? 'hover' : 'transparent'}>
+                  <Icon name="Close" size={14} color="neutral" />
+                </Box>
+              )}
             </Pressable>
           ) : undefined
         }
@@ -105,6 +110,12 @@ export interface CollapsedSearchProps {
   testId?: string;
 }
 
+/** Pressed, the theme's `action.hover`, the library Chip's pressed ground; at rest, selected while a search is applied. */
+function magnifierGround(active: boolean, pressed: boolean): 'hover' | 'selected' | 'paper' {
+  if (pressed) return 'hover';
+  return active ? 'selected' : 'paper';
+}
+
 /** The search as a magnifier, a field-height square, carrying a dot while a search is applied. */
 export function CollapsedSearch({ active, onOpen, testId }: CollapsedSearchProps): React.JSX.Element {
   const copy = useDataViewsCopy();
@@ -119,30 +130,32 @@ export function CollapsedSearch({ active, onOpen, testId }: CollapsedSearchProps
       testID={testId ? `${testId}-collapsed` : undefined}
       onPress={onOpen}
     >
-      <Box
-        width={side}
-        height={side}
-        align="center"
-        justify="center"
-        radius="field"
-        bordered
-        borderColor={active ? 'primary' : 'field'}
-        bg={active ? 'selected' : 'paper'}
-      >
-        <Icon name="Search" size={18} color={active ? 'primary' : 'neutral'} />
-        {active ? (
-          <Box
-            testID={testId ? `${testId}-dot` : undefined}
-            position="absolute"
-            top={2}
-            right={2}
-            width={6}
-            height={6}
-            radius="full"
-            bg="primary"
-          />
-        ) : null}
-      </Box>
+      {({ pressed }) => (
+        <Box
+          width={side}
+          height={side}
+          align="center"
+          justify="center"
+          radius="field"
+          bordered
+          borderColor={active ? 'primary' : 'field'}
+          bg={magnifierGround(active, pressed)}
+        >
+          <Icon name="Search" size={18} color={active ? 'primary' : 'neutral'} />
+          {active ? (
+            <Box
+              testID={testId ? `${testId}-dot` : undefined}
+              position="absolute"
+              top={2}
+              right={2}
+              width={6}
+              height={6}
+              radius="full"
+              bg="primary"
+            />
+          ) : null}
+        </Box>
+      )}
     </Pressable>
   );
 }

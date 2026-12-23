@@ -44,7 +44,15 @@ export {
   type InlineKeywordProps,
 } from "./data-views-search.native";
 export { SEARCH_DEBOUNCE_MS, useKeywordDraft } from "./data-views-search-draft";
-export { QuickChip, QuickRow, quickToneColor, type QuickFilterProps } from "./data-views-quick-chip.native";
+export {
+  QuickChip,
+  QuickRail,
+  QuickRow,
+  chipGround,
+  quickToneColor,
+  type QuickFilterProps,
+  type QuickRailProps,
+} from "./data-views-quick-chip.native";
 export type { QuickFilterConfig } from "./data-views-quick-types";
 export { NumberBoundInput } from "./data-views-number-input.native";
 export {

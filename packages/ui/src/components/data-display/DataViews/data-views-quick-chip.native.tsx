@@ -4,7 +4,7 @@
  * filter value; what a quick filter is lives in `data-views-quick-types.ts`.
  */
 import * as React from 'react';
-import { Pressable } from 'react-native';
+import { Pressable, ScrollView } from 'react-native';
 
 import type { QuickFilterConfig } from './data-views-quick-types';
 import { Icon } from '../../../icons/Icon.native';
@@ -31,6 +31,16 @@ export interface QuickFilterProps {
 }
 
 /**
+ * The chip's ground under the finger, the library Chip's pressed paint as Box
+ * grounds: off, the outlined chip's `action.hover`; on, the body ink a shade
+ * lighter, as a filled chip moves off its ground while pressed.
+ */
+export function chipGround(active: boolean, pressed: boolean): 'inverse' | 'inverse-opaque' | 'hover' | 'paper' {
+  if (active) return pressed ? 'inverse-opaque' : 'inverse';
+  return pressed ? 'hover' : 'paper';
+}
+
+/**
  * The pill on the bar: a button that says whether it is pressed. On, it is
  * drawn in the body ink with the surface's colour on it, as the web's is.
  */
@@ -45,29 +55,31 @@ export function QuickChip({ quick, active, onToggle, testIdPrefix }: QuickFilter
       testID={`${testIdPrefix}-quick-${quick.id}`}
       onPress={onToggle}
     >
-      <Box
-        direction="row"
-        align="center"
-        gap={0.75}
-        minHeight={fieldHeightPx(theme.fieldHeight)}
-        px={1.5}
-        radius="full"
-        bordered
-        borderColor={active ? 'text' : 'field'}
-        bg={active ? 'inverse' : 'paper'}
-      >
-        <Text size={13} weight="medium" color="neutral" ink={active ? 'inverse' : 'main'}>
-          {quick.label}
-        </Text>
-        {quick.count === undefined ? null : (
-          // On, the count is the label's ink dimmed, as the web's `inherit` at 0.75 is.
-          <Box opacity={active ? 0.75 : 1}>
-            <Text size={13} tabularNums color={quickToneColor(quick.tone)} ink={active ? 'inverse' : 'main'}>
-              {quick.count}
-            </Text>
-          </Box>
-        )}
-      </Box>
+      {({ pressed }) => (
+        <Box
+          direction="row"
+          align="center"
+          gap={0.75}
+          minHeight={fieldHeightPx(theme.fieldHeight)}
+          px={1.5}
+          radius="full"
+          bordered
+          borderColor={active ? 'text' : 'field'}
+          bg={chipGround(active, pressed)}
+        >
+          <Text size={13} weight="medium" color="neutral" ink={active ? 'inverse' : 'main'}>
+            {quick.label}
+          </Text>
+          {quick.count === undefined ? null : (
+            // On, the count is the label's ink dimmed, as the web's `inherit` at 0.75 is.
+            <Box opacity={active ? 0.75 : 1}>
+              <Text size={13} tabularNums color={quickToneColor(quick.tone)} ink={active ? 'inverse' : 'main'}>
+                {quick.count}
+              </Text>
+            </Box>
+          )}
+        </Box>
+      )}
     </Pressable>
   );
 }
@@ -87,27 +99,60 @@ export function QuickRow({ quick, active, onToggle, testIdPrefix }: QuickFilterP
       testID={`${testIdPrefix}-more-quick-${quick.id}`}
       onPress={onToggle}
     >
-      <Box direction="row" align="center" gap={0.25} pr={1} minHeight={fieldHeightPx(theme.fieldHeight)}>
-        {/* The native Checkbox's own glyph and inks: primary when on, the muted ink when off. */}
-        <Box p={1.125}>
-          <Icon
-            name={active ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
-            size={glyphSize('small')}
-            color={active ? 'primary' : 'neutral'}
-          />
+      {({ pressed }) => (
+        <Box
+          direction="row"
+          align="center"
+          gap={0.25}
+          pr={1}
+          minHeight={fieldHeightPx(theme.fieldHeight)}
+          bg={pressed ? 'hover' : 'transparent'}
+        >
+          {/* The native Checkbox's own glyph and inks: primary when on, the muted ink when off. */}
+          <Box p={1.125}>
+            <Icon
+              name={active ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
+              size={glyphSize('small')}
+              color={active ? 'primary' : 'neutral'}
+            />
+          </Box>
+          <Box grow={1} shrink={1}>
+            <Text size={13} color={active ? 'primary' : 'neutral'}>
+              {quick.label}
+            </Text>
+          </Box>
+          {quick.count === undefined ? null : (
+            <Text size={13} tabularNums color={quickToneColor(quick.tone)}>
+              {quick.count}
+            </Text>
+          )}
         </Box>
-        <Box grow={1} shrink={1}>
-          <Text size={13} color={active ? 'primary' : 'neutral'}>
-            {quick.label}
-          </Text>
-        </Box>
-        {quick.count === undefined ? null : (
-          <Text size={13} tabularNums color={quickToneColor(quick.tone)}>
-            {quick.count}
-          </Text>
-        )}
-      </Box>
+      )}
     </Pressable>
   );
 }
 (QuickRow as InlineLevel).inlineLevel = false;
+
+/** Props of {@link QuickRail}. */
+export interface QuickRailProps {
+  /** The bar's chips, in order. */
+  children: React.ReactNode;
+  testId?: string;
+}
+
+/**
+ * The bar the chips sit on: one line that scrolls sideways, never a second
+ * line, so the next chip shows cut at the edge and the row reads as
+ * scrollable (ADR 0190). The web's bar keeps one line too, sending the rest
+ * to "Mais".
+ */
+export function QuickRail({ children, testId }: QuickRailProps): React.JSX.Element {
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} testID={testId}>
+      <Box direction="row" align="center" gap={1}>
+        {children}
+      </Box>
+    </ScrollView>
+  );
+}
+(QuickRail as InlineLevel).inlineLevel = false;

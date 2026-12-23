@@ -4,7 +4,7 @@ import { expect, userEvent, within } from 'storybook/test';
 
 import { DataViewsCopyProvider } from './data-views-copy-context';
 import { NumberBoundInput } from './data-views-number-input.native';
-import { QuickChip, QuickRow } from './data-views-quick-chip.native';
+import { QuickChip, QuickRail, QuickRow } from './data-views-quick-chip.native';
 import type { QuickFilterConfig } from './data-views-quick-types';
 import { CollapsedSearch, InlineKeyword } from './data-views-search.native';
 import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
@@ -50,11 +50,11 @@ function ToolbarDemo(): React.JSX.Element {
         <InlineKeyword value={term} onChange={setTerm} testId="busca" />
         <CollapsedSearch active onOpen={() => undefined} testId="lupa" />
       </Box>
-      <Box direction="row" wrap gap={1}>
+      <QuickRail testId="pedidos-quick-rail">
         {QUICK.map((quick) => (
           <QuickChip key={quick.id} quick={quick} active={on.includes(quick.id)} onToggle={() => toggle(quick.id)} testIdPrefix="pedidos" />
         ))}
-      </Box>
+      </QuickRail>
       <Box bg="paper" bordered radius="md" p={1}>
         {QUICK.map((quick) => (
           <QuickRow key={quick.id} quick={quick} active={on.includes(quick.id)} onToggle={() => toggle(quick.id)} testIdPrefix="pedidos" />
