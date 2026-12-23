@@ -7,6 +7,7 @@ import { ElsewhereForm } from '../elsewhere-form';
 import { OverCaptureChoice, ReceivedTwiceBand } from '../money-choices';
 import { RecoveredCaptures } from '../recovered-captures';
 import { TerminalWait } from '../terminal-wait';
+import { deferred } from './deferred';
 import { fakeTerminal, settle } from './fake-port';
 import { CONFIRM, ELSEWHERE, OVER, RECOVERED, TWICE, WAIT, money, tenderName } from './screen-copy';
 
@@ -35,15 +36,15 @@ describe('the confirm step on native', () => {
   });
 
   it('sends the reason and the PIN once, however often it is pressed', async () => {
-    let answer: (value: { ok: true }) => void = () => undefined;
-    const onSend = vi.fn(() => new Promise<{ ok: true }>((resolve) => { answer = resolve; }));
+    const sent = deferred<{ ok: true }>();
+    const onSend = vi.fn(() => sent.promise);
     const { onDone } = mount(onSend);
     type('terminal-act-reason', 'x'.repeat(250));
     type('terminal-act-pin', '1234');
 
     fireEvent.click(screen.getByTestId('terminal-act-confirm'));
     fireEvent.click(screen.getByTestId('terminal-act-confirm'));
-    await act(async () => answer({ ok: true }));
+    await act(async () => sent.resolve({ ok: true }));
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     expect(onSend).toHaveBeenCalledTimes(1);
@@ -58,7 +59,7 @@ describe('the confirm step on native', () => {
 
     expect(await screen.findByText('Wrong PIN')).toBeTruthy();
     // It holds nothing to press, so the focus passes it by.
-    expect(screen.getByTestId('terminal-act-problem').getAttribute('tabindex')).toBe('-1');
+    await waitFor(() => expect(screen.getByTestId('terminal-act-problem').getAttribute('tabindex')).toBe('-1'));
     expect(onDone).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('terminal-act-back'));
     expect(onBack).toHaveBeenCalledTimes(1);

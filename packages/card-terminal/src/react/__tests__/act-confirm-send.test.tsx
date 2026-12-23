@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { ActConfirm } from '../act-confirm';
+import { deferred } from './deferred';
 import { CONFIRM } from './screen-copy';
 
 /**
@@ -15,13 +16,16 @@ afterEach(cleanup);
 const type = (id: string, value: string): void => void fireEvent.change(screen.getByTestId(id), { target: { value } });
 
 function filled() {
-  let answer: (value: { ok: true }) => void = () => undefined;
-  const onSend = vi.fn(() => new Promise<{ ok: true }>((resolve) => { answer = resolve; }));
+  const sent = deferred<{ ok: true }>();
+  const onSend = vi.fn(() => sent.promise);
   const onDone = vi.fn();
   render(<ActConfirm title="Refund the card" copy={CONFIRM} onSend={onSend} onDone={onDone} onBack={vi.fn()} />);
   type('terminal-act-reason', 'paid twice');
   type('terminal-act-pin', '1234');
-  return { onSend, onDone, answer: () => act(async () => answer({ ok: true })) };
+  const answer = async (): Promise<void> => {
+    await act(async () => sent.resolve({ ok: true }));
+  };
+  return { onSend, onDone, answer };
 }
 
 describe('Given a reason and a PIN typed in the confirm step', () => {
@@ -54,5 +58,5 @@ describe('Given a reason and a PIN typed in the confirm step', () => {
 it('a message holds nothing to press, so Tab passes it by', async () => {
   render(<ActConfirm title="Refund the card" copy={CONFIRM} onSend={vi.fn()} onDone={vi.fn()} onBack={vi.fn()} />);
   fireEvent.click(screen.getByTestId('terminal-act-confirm'));
-  expect((await screen.findByTestId('terminal-act-problem')).getAttribute('tabindex')).toBe('-1');
+  await waitFor(() => expect(screen.getByTestId('terminal-act-problem').getAttribute('tabindex')).toBe('-1'));
 });
