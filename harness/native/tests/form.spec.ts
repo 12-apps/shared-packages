@@ -247,7 +247,7 @@ test.describe('the form components of the native build', () => {
     });
   }
 
-  /** At 320 `Complemento` is wider than its field and the gap together, so only its lines are looked at there. */
+  /** At 320 `Complemento` runs over the words beside it, so only its lines are looked at there. */
   for (const { width, clear } of [{ width: 320, clear: ['Vencimento'] }, { width: 390, clear: ['Complemento', 'Vencimento'] }]) {
     test(`a Label of one word is whole over a field narrower than it, three in a row, at ${width}`, async ({ page }) => {
       await openAt(page, width);
@@ -255,8 +255,20 @@ test.describe('the form components of the native build', () => {
         const heightOf = async (name: string): Promise<number> => (await boxOf(page, `label-field-${name}`)).height;
         await expect.poll(async () => (await heightOf(long)) - (await heightOf(next)), long).toBe(0);
         if (!clear.includes(long)) continue;
-        const [drawn, beside] = [await boxOf(page, `label-field-${long}`), await boxOf(page, `label-field-${next}`)];
-        expect(drawn.x + drawn.width, `${long} is clear of ${next}`).toBeLessThanOrEqual(beside.x);
+        // The words, not the boxes: a label's padding may lie over the gap.
+        const wordsOf = (name: string): Promise<{ left: number; right: number }> =>
+          page
+            .getByTestId(`label-field-${name}`)
+            .locator(':not([aria-hidden] *)')
+            .getByText(name)
+            .last()
+            .evaluate((words) => {
+              const range = document.createRange();
+              range.selectNodeContents(words);
+              const { left, right } = range.getBoundingClientRect();
+              return { left, right };
+            });
+        expect((await wordsOf(long)).right, `${long} is clear of ${next}`).toBeLessThan((await wordsOf(next)).left);
       }
     });
   }
