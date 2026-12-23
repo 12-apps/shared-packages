@@ -11,3 +11,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The navigation row always wraps (Back and Next go under Skip and Start over when they do not fit); the web wraps it only below its `sm` breakpoint.
 - Next's "complete the required action first" is its accessibility hint; the web shows it as a `title` tooltip on hover.
 - The step dots change size and colour at once; the web eases them over 0.3s.
+- The card stands still, with no float, when the device asks for less motion; the web floats it whatever the setting.

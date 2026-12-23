@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { Animated, BackHandler, Text } from 'react-native';
+import { AccessibilityInfo, Animated, BackHandler, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { TutorialOverlay, TutorialTarget } from './index.native';
@@ -88,6 +88,7 @@ beforeEach(() => {
   });
   vi.stubGlobal('cancelAnimationFrame', (id: number) => void frames.delete(id));
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+  vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     return this.dataset.testid === 'tutorial-overlay' ? new DOMRect(LAYER.x, LAYER.y, LAYER.width, LAYER.height) : new DOMRect(0, 0, 0, 0);
   });
@@ -294,7 +295,7 @@ describe('TutorialOverlay (native)', () => {
       expect(frames.size).toBe(0);
     });
 
-    it('starts the float only with animated on, and stops it and the fade once closed', () => {
+    it('starts the float only with animated on, and stops it and the fade once closed', async () => {
       const stopped = vi.fn();
       const watch = (made: Animated.CompositeAnimation): Animated.CompositeAnimation => {
         const stop = made.stop.bind(made);
@@ -312,11 +313,23 @@ describe('TutorialOverlay (native)', () => {
       expect(stopped).toHaveBeenCalledTimes(1);
       stopped.mockClear();
       const moving = draw();
+      // The reduced-motion answer arrives a tick after mount.
+      await act(async () => undefined);
       settle();
       expect(loop).toHaveBeenCalledTimes(1);
       moving.rerender({ active: false });
       // The fade, and the float.
       expect(stopped).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps the card still for a person who asked for less motion', async () => {
+      vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
+      const loop = vi.spyOn(Animated, 'loop');
+      draw();
+      await act(async () => undefined);
+      settle();
+      expect(card().getAttribute('aria-hidden')).toBeNull();
+      expect(loop).not.toHaveBeenCalled();
     });
   });
 });

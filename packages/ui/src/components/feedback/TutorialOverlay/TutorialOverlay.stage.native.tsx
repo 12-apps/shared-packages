@@ -10,6 +10,7 @@ import { tutorialTargetOf } from './TutorialTarget.native';
 import { webAria } from '../../../platform/aria';
 import { CSS_EASINGS } from '../../../platform/css-easing.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import type { MeasurableNode } from '../../../platform/use-anchored-panel.native';
 import { useFollowedBoxes } from '../../../platform/use-followed-boxes.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -46,6 +47,8 @@ function useStepTarget(step: TutorialStep): React.RefObject<MeasurableNode | nul
 function useCardMotion(placed: boolean, animated: boolean): { opacity: Animated.Value; lift: Animated.AnimatedInterpolation<number> } {
   const opacity = React.useRef(new Animated.Value(0)).current;
   const float = React.useRef(new Animated.Value(0)).current;
+  // The float is decoration: a person who asked the device for less motion gets a card that stands still.
+  const floats = animated && !useReducedMotion();
   React.useEffect(() => {
     if (!placed) return undefined;
     const fade = Animated.timing(opacity, { toValue: 1, duration: M.fadeMs, easing: FADE_EASING, useNativeDriver: NATIVE_DRIVER });
@@ -53,7 +56,7 @@ function useCardMotion(placed: boolean, animated: boolean): { opacity: Animated.
     return () => fade.stop();
   }, [placed, opacity]);
   React.useEffect(() => {
-    if (!placed || !animated) return undefined;
+    if (!placed || !floats) return undefined;
     const half = (toValue: number) =>
       Animated.timing(float, { toValue, duration: M.float.durationMs / 2, easing: CSS_EASINGS['ease-in-out'], useNativeDriver: NATIVE_DRIVER });
     const loop = Animated.loop(Animated.sequence([half(1), half(0)]));
@@ -62,7 +65,7 @@ function useCardMotion(placed: boolean, animated: boolean): { opacity: Animated.
       loop.stop();
       float.setValue(0);
     };
-  }, [placed, animated, float]);
+  }, [placed, floats, float]);
   const lift = React.useMemo(() => float.interpolate({ inputRange: [0, 1], outputRange: [0, M.float.lift] }), [float]);
   return { opacity, lift };
 }
