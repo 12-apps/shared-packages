@@ -43,4 +43,17 @@ describe('Button label lines (native)', () => {
     expect(screen.getByText('Cobrar agora no terminal')).not.toHaveStyle({ whiteSpace: 'nowrap' });
     expect(screen.getByTestId('b-busy-label')).toHaveStyle({ flexShrink: '1', minWidth: '0px', opacity: '0' });
   });
+
+  it('wraps a long label inside its width when asked, loading too', () => {
+    render(
+      <Button dataTestId="b" wrapLabel loading>
+        Ligar notificações neste aparelho
+      </Button>,
+    );
+    const label = screen.getByText('Ligar notificações neste aparelho');
+    expect(label).not.toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(label).not.toHaveStyle({ textOverflow: 'ellipsis' });
+    expect(screen.getByTestId('b-busy-label')).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+    expect(button().outerHTML.toLowerCase()).not.toContain('wraplabel');
+  });
 });
