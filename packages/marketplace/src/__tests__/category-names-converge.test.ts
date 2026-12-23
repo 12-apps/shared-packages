@@ -1,0 +1,245 @@
+import { describe, expect, it } from "vitest";
+
+import type { MarketplaceHttpRequest } from "../core/adapter";
+import type { CatalogueJobPayload } from "../core/catalogue-job";
+import type { CatalogueItem } from "../core/catalogue-port";
+import type { CategorySyncJobPayload } from "../core/category-sync";
+import type { HostCategory } from "../core/category-sync-port";
+import { BURGER, MERCHANT, ask, mount } from "./category-sync-fixture";
+import { TENANT, type Harness } from "./harness";
+
+/**
+ * FUT-7684: whatever the order, iFood ends with ONE category per category of
+ * the store, under the store's name. Every pair of steps (every three too),
+ * from a store that never sent and from one that did, one after the other and
+ * the second inside each iFood call of the first; then the connection is on,
+ * the queue is drained and the sweep has passed.
+ */
+
+type Store = Awaited<ReturnType<typeof open>>;
+type Step = (store: Store) => Promise<unknown>;
+type Job = Harness["enqueued"][number];
+
+const JOBS = new Set(["marketplace.catalogue", "marketplace.categories"]);
+const BACKOFF_MS = 5000;
+const SWEEP_EVERY_MS = 11 * 60_000;
+
+const isRename = (request: MarketplaceHttpRequest) => request.method === "PATCH" && request.url.includes("/categories/");
+const nameIn = (request: MarketplaceHttpRequest) => (JSON.parse(request.body!) as { name: string }).name;
+
+/** One attempt of a queued job, as the host's worker makes it. */
+const attemptOf = (h: Harness, job: Job, attempt: number) =>
+  job.name === "marketplace.categories"
+    ? h.engine.runCategorySync(job.payload as unknown as CategorySyncJobPayload, { attempt, maxAttempts: 3 })
+    : h.engine.runCatalogue(job.payload as unknown as CatalogueJobPayload, { attempt, maxAttempts: 3 });
+
+/** The host's queue: `work` makes one attempt of every job waiting, and says whether there was one. */
+function workerOf(h: Harness) {
+  const tries = new Map<Job, number>();
+  const running = new Set<Job>();
+  return async (): Promise<boolean> => {
+    const waiting = h.enqueued.filter((job) => JOBS.has(job.name) && (tries.get(job) ?? 0) < 3 && !running.has(job));
+    for (const job of waiting) {
+      const attempt = (tries.get(job) ?? 0) + 1;
+      tries.set(job, attempt);
+      running.add(job);
+      const finished = await attemptOf(h, job, attempt).then(() => true, () => false);
+      running.delete(job);
+      if (finished) tries.set(job, 3);
+    }
+    return waiting.length > 0;
+  };
+}
+
+async function open(sent: boolean) {
+  const host: HostCategory[] = [{ id: "hc-1", name: "Burgers" }, { id: "hc-2", name: "Drinks" }];
+  const items: Record<string, CatalogueItem> = {
+    "p-1": { ...BURGER },
+    "p-2": { ...BURGER, name: "Cheeseburger" },
+    "p-3": { ...BURGER, name: "Juice", categoryName: "Drinks", hostCategoryId: "hc-2" },
+  };
+  /** What becomes of the next rename's answer: lost after iFood took the name, or before. */
+  const lose: { next: "taken" | "not taken" | null } = { next: null };
+  /** Another step, fired inside the `at`-th iFood call from now. */
+  const inside: { at: number; step: (() => Promise<unknown>) | null } = { at: 0, step: null };
+  let created = 0;
+  const { h, ifood } = await mount({
+    host,
+    items,
+    held: [],
+    answer: async (request) => {
+      const step = inside.at === 0 ? inside.step : null;
+      if (step) inside.step = null;
+      inside.at -= 1;
+      await step?.();
+      const held = ifood.merchants[MERCHANT]!;
+      if (request.method === "POST" && request.url.endsWith("/categories")) {
+        // An id iFood never gives twice, also after a category was deleted.
+        created += 1;
+        held.push({ id: `cat-${created}`, name: nameIn(request) });
+        return { status: 201, body: JSON.stringify(held.at(-1)) };
+      }
+      if (request.method === "PUT" && request.url.endsWith("/items")) {
+        const { categoryId } = (JSON.parse(request.body!) as { item: { categoryId: string } }).item;
+        return held.some(({ id }) => id === categoryId) ? null : { status: 400, body: `{"message":"category ${categoryId} not found"}` };
+      }
+      if (!isRename(request) || lose.next === null) return null;
+      const category = held.find(({ id }) => request.url.endsWith(`/${id}`));
+      if (category && lose.next === "taken") category.name = nameIn(request);
+      lose.next = null;
+      throw new Error("timeout");
+    },
+  });
+  const tick = (ms: number) => {
+    h.clock.at = new Date(h.clock.at.getTime() + ms);
+  };
+  const store = { h, ifood, host, items, lose, inside, tick, work: workerOf(h) };
+  if (sent) {
+    for (const productId of ["p-1", "p-3"]) await send(store, productId);
+    await drain(store);
+  }
+  return store;
+}
+
+const send = ({ h }: Pick<Store, "h">, productId: string) => h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId });
+
+async function drain({ work, tick }: Pick<Store, "work" | "tick">) {
+  while (await work()) tick(BACKOFF_MS);
+}
+
+/** The store saves the category: its products read the new name, and the host asks, as ADOPTING says. */
+const rename = (name: string): Step => async ({ h, host, items }) => {
+  host[0] = { id: "hc-1", name };
+  for (const productId of ["p-1", "p-2"]) items[productId] = { ...items[productId]!, categoryName: name };
+  await ask(h);
+};
+
+const save = (enabled: boolean): Step => ({ h }) =>
+  h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled, externalMerchantId: MERCHANT, autoAccept: false });
+
+/** Sends the product and takes one attempt of whatever waits. */
+const publish = (productId: string): Step => async (store) => {
+  await send(store, productId);
+  await store.work();
+};
+
+const STEPS: Record<string, Step> = {
+  rename: rename("Lanches"),
+  "rename back": rename("Burgers"),
+  publish: publish("p-1"),
+  "first publish": publish("p-2"),
+  "sync run": async (store) => {
+    await ask(store.h);
+    await store.work();
+  },
+  "answer lost, name taken": async ({ lose }) => {
+    lose.next = "taken";
+  },
+  "answer lost, name not taken": async ({ lose }) => {
+    lose.next = "not taken";
+  },
+  "connection off": save(false),
+  "connection on": save(true),
+  "deleted on iFood": async ({ ifood, h }) => {
+    const row = h.memory.tables.marketplaceCatalogueCategory.rows.find(({ hostCategoryId }) => hostCategoryId === "hc-1");
+    ifood.merchants[MERCHANT] = ifood.merchants[MERCHANT]!.filter(({ id }) => id !== row?.externalId);
+  },
+};
+const NAMES = Object.keys(STEPS);
+
+/** Steps whose iFood calls another step falls into. */
+const CALLING: Record<string, Step> = {
+  publish: STEPS.publish!,
+  "first publish": STEPS["first publish"]!,
+  "a rename and its sync": async (store) => {
+    await STEPS.rename!(store);
+    await store.work();
+  },
+  "a rename and a publish": async (store) => {
+    await STEPS.rename!(store);
+    await STEPS.publish!(store);
+  },
+};
+
+/** The connection on, every job done, and three passes of the sweep. */
+async function settle(store: Store) {
+  store.tick(1000);
+  await save(true)(store);
+  await drain(store);
+  for (let pass = 0; pass < 3; pass += 1) {
+    store.tick(SWEEP_EVERY_MS);
+    await store.h.engine.sweepOutbound();
+    await drain(store);
+  }
+}
+
+/** Lets everything settle, then publishes once more: what iFood ended with that is wrong, or null. */
+async function wrongIn(store: Store): Promise<string | null> {
+  const held = () => store.ifood.merchants[MERCHANT]!.map(({ name }) => name).sort();
+  const wanted = store.host.map(({ name }) => name).sort();
+  await settle(store);
+  const settled = held();
+  if (settled.some((name) => !wanted.includes(name)) || new Set(settled).size < settled.length) return `settled as ${settled.join(", ")}`;
+  store.tick(1000);
+  for (const productId of ["p-1", "p-3"]) await send(store, productId);
+  await drain(store);
+  return held().join() === wanted.join() ? null : `after a publish: ${held().join(", ")}, not ${wanted.join(", ")}`;
+}
+
+async function afterSteps(sent: boolean, steps: string[]): Promise<string[]> {
+  const store = await open(sent);
+  for (const name of steps) {
+    store.tick(1000);
+    await STEPS[name]!(store);
+  }
+  const wrong = await wrongIn(store);
+  return wrong ? [`${steps.join(" > ")}: ${wrong}`] : [];
+}
+
+/** `second` inside each iFood call `first` makes: how many there were, and what went wrong. */
+async function insideEach(sent: boolean, first: string, second: string) {
+  const wrong: string[] = [];
+  for (let call = 0; ; call += 1) {
+    const store = await open(sent);
+    store.tick(1000);
+    const step = () => {
+      store.tick(1000);
+      return STEPS[second]!(store);
+    };
+    Object.assign(store.inside, { at: call, step });
+    await CALLING[first]!(store);
+    if (store.inside.step) return { calls: call, wrong };
+    const found = await wrongIn(store);
+    if (found) wrong.push(`${second} inside call ${call} of ${first}: ${found}`);
+  }
+}
+
+describe.each([
+  ["never sent", false],
+  ["sent", true],
+])("a store that %s its menu ends with one category per category, under the store's name", (_label, sent) => {
+  it("after every two steps", async () => {
+    const wrong: string[] = [];
+    for (const steps of NAMES.flatMap((a) => NAMES.map((b) => [a, b]))) wrong.push(...(await afterSteps(sent, steps)));
+    expect(wrong).toEqual([]);
+  });
+
+  it("after every three steps", async () => {
+    const wrong: string[] = [];
+    for (const steps of NAMES.flatMap((a) => NAMES.flatMap((b) => NAMES.map((c) => [a, b, c])))) wrong.push(...(await afterSteps(sent, steps)));
+    expect(wrong).toEqual([]);
+  }, 60_000);
+
+  it.each(Object.keys(CALLING))("with a step inside any iFood call of %s", async (first) => {
+    const wrong: string[] = [];
+    let moments = 0;
+    for (const second of NAMES) {
+      const found = await insideEach(sent, first, second);
+      moments += found.calls;
+      wrong.push(...found.wrong);
+    }
+    expect(wrong).toEqual([]);
+    // A store with nothing there has no name to send: its sync makes no call.
+    expect(moments > 0).toBe(sent || first !== "a rename and its sync");
+  });
+});
