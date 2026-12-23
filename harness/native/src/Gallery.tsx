@@ -65,6 +65,7 @@ import {
   LayoutSection as SpacingSection,
   ParagraphSection,
 } from './TypographySections';
+import { UploadSection } from './UploadSection';
 import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -272,6 +273,7 @@ export function Gallery(): React.JSX.Element {
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <SliderSection />
+      <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
       <OverlaySections />

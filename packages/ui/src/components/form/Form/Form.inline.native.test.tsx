@@ -266,6 +266,9 @@ const WEB: Record<string, Row[]> = {
   Tooltip: asItHolds,
   TopLayer: nothingInPlace,
   UiProvider: asItHolds,
+  // The web's button sits in a block of its own, as the drop area does.
+  UploadButton: [...line, ...['outline', 'ghost', 'dropzone'].map((variant): Row => [{ variant }, 'line'])],
+  UploadProgress: [[{ progress: null }, 'line'], [{ progress: { stage: 'sending' } }, 'line']],
   UsableModal: nothingInPlace,
   UserAvatar: shares,
   UserMenu: line,
