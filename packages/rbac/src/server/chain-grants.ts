@@ -17,9 +17,8 @@ import type { RoleAssignment } from '../core/types';
 import { isRoleLevel, levelFitsPlace, placeWithin } from '../role-levels';
 
 import {
-  CHAIN_ASSIGNMENT_SELECT,
-  CHAIN_MEMBERSHIP_ROLE_SELECT,
   CHAIN_ROLE_SELECT,
+  type ChainAssignmentRow,
   type ChainMembershipRoleRow,
   type ChainRoleRow,
 } from './chain-db';
@@ -33,7 +32,7 @@ const NOTHING: readonly string[] = [];
  * edges). A cold edge stops its walk early: the root then reads as the place
  * itself, which only narrows what a grant may name (deny-safe).
  */
-export async function chainRootsOf(scopes: Iterable<string>, deps: ChainDeps): Promise<Map<string, string>> {
+async function chainRootsOf(scopes: Iterable<string>, deps: ChainDeps): Promise<Map<string, string>> {
   const unique = [...new Set(scopes)];
   const roots = await Promise.all(unique.map((scope) => chainRootOf(scope, deps)));
   return new Map(unique.map((scope, index) => [scope, roots[index] as string]));
@@ -59,29 +58,31 @@ function orgGrantPermissions(
     : NOTHING;
 }
 
-/** The subject's `org:` grants, read through `roleClientId`. */
-export async function chainOrgAssignments(deps: ChainDeps, actorId: string): Promise<RoleAssignment[]> {
-  const client = await deps.chainDb();
-  const grants = await client.roleAssignment.findMany({
-    where: { userId: actorId, scope: { startsWith: 'org:' } },
-    select: CHAIN_ASSIGNMENT_SELECT,
-  });
+/**
+ * The subject's `org:` grants, as the engine read them with their stored
+ * owner: each reads the role its `roleClientId` names (one role read for all
+ * of them, the scopes' roots walked at once beside it).
+ */
+export async function chainOrgAssignments(
+  deps: ChainDeps,
+  grants: readonly ChainAssignmentRow[],
+): Promise<RoleAssignment[]> {
   const owned = grants.filter((grant) => grant.roleClientId !== null);
+  if (owned.length === 0) return grants.map((grant) => ({ role: grant.roleName, scope: grant.scope }));
+  const client = await deps.chainDb();
   const [roots, roles] = await Promise.all([
     chainRootsOf(
       owned.map((grant) => grant.scope),
       deps,
     ),
-    owned.length === 0
-      ? Promise.resolve([])
-      : client.role.findMany({
-          where: {
-            clientId: { in: [...new Set(owned.map((grant) => grant.roleClientId as string))] },
-            name: { in: [...new Set(owned.map((grant) => grant.roleName))] },
-            archivedAt: null,
-          },
-          select: CHAIN_ROLE_SELECT,
-        }),
+    client.role.findMany({
+      where: {
+        clientId: { in: [...new Set(owned.map((grant) => grant.roleClientId as string))] },
+        name: { in: [...new Set(owned.map((grant) => grant.roleName))] },
+        archivedAt: null,
+      },
+      select: CHAIN_ROLE_SELECT,
+    }),
   ]);
   return grants.map((grant) => {
     if (grant.roleClientId === null) return { role: grant.roleName, scope: grant.scope };
@@ -100,23 +101,20 @@ function membershipRoleGrants(row: ChainMembershipRoleRow, deps: ChainDeps): boo
 }
 
 /**
- * The roles of the subject's ACTIVE memberships, each judged by where its owner
- * sits. Each store is warmed before its chain is walked.
+ * The roles of the subject's ACTIVE memberships, as the engine read them with
+ * their level, each judged by where its owner sits. The stores' chains are
+ * walked at once first: the walk warms every edge `placeWithin` reads below.
  */
 export async function chainMembershipAssignments(
   deps: ChainDeps,
-  actorId: string,
+  links: readonly ChainMembershipRoleRow[],
   activeTenants: ReadonlySet<string>,
 ): Promise<RoleAssignment[]> {
-  const client = await deps.chainDb();
-  const rows = (
-    await client.membershipRole.findMany({
-      where: { membership: { userId: actorId } },
-      select: CHAIN_MEMBERSHIP_ROLE_SELECT,
-    })
-  ).filter((row) => row.membership.active && activeTenants.has(row.membership.clientId));
-  // Walking to the root warms every edge `placeWithin` reads below.
-  for (const store of new Set(rows.map((row) => row.membership.clientId))) await chainRootOf(store, deps);
+  const rows = links.filter((row) => row.membership.active && activeTenants.has(row.membership.clientId));
+  await chainRootsOf(
+    rows.map((row) => row.membership.clientId),
+    deps,
+  );
   return rows
     .filter((row) => membershipRoleGrants(row, deps))
     .map((row) => ({

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { createRbac } from '../../core/engine';
 import { DEMO_CATALOG, type DemoPermission } from '../../__tests__/demo-catalog';
 import { loadSubjectGrants } from '../engine';
+import type { RbacChainDb } from '../chain-db';
 import type { RbacLevelsPort } from '../levels';
 import { PT_BR_RBAC_LEVEL_MESSAGES } from '../pt-BR';
 
@@ -22,14 +23,14 @@ function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientI
   return { permissions: '["titles:write"]', level: 'every_store', archivedAt: null, ...over };
 }
 
-function world(roles: FakeChainRole[], opts: { levels?: boolean } = {}) {
+function world(roles: FakeChainRole[], opts: { levels?: boolean; warmScope?: (scope: string) => Promise<void> } = {}) {
   const main = createFakeRbacDb();
   const chain = createFakeChainDb(roles);
   const levels: RbacLevelsPort = { db: () => Promise.resolve(chain.db), messages: PT_BR_RBAC_LEVEL_MESSAGES };
   const config = {
     db: () => Promise.resolve(main.db),
     scopeParent,
-    warmScope: () => Promise.resolve(),
+    warmScope: opts.warmScope ?? (() => Promise.resolve()),
     ...(opts.levels === false ? {} : { levels }),
   };
   const rbac = createRbac<DemoPermission>({
@@ -49,7 +50,7 @@ function world(roles: FakeChainRole[], opts: { levels?: boolean } = {}) {
     enrolMember(main.state, clientId, userId, 'none', { active });
     chain.memberships.push({ userId, clientId, active, roleId });
   };
-  return { rbac, chain, grantAt, member };
+  return { rbac, chain, main, config, grantAt, member };
 }
 
 describe('org: grants read through roleClientId', () => {
@@ -140,5 +141,51 @@ describe('standalone, the port unbound', () => {
     });
     w.grantAt('u1', 'DIRECTOR', 'org:G', 'G');
     await expect(w.rbac.can('u1', 'config:write', null, { scope: 'S1' })).resolves.toBe(true);
+  });
+});
+
+describe('what a grants read costs with the port bound (R1-code-3)', () => {
+  /** The chain seam's statements, by `model.method`, as the read issues them. */
+  function countChain(db: RbacChainDb): string[] {
+    const ops: string[] = [];
+    for (const [model, delegate] of Object.entries(db)) {
+      for (const [method, fn] of Object.entries(delegate as Record<string, (args: unknown) => unknown>)) {
+        (delegate as Record<string, unknown>)[method] = (args: unknown) => {
+          ops.push(`${model}.${method}`);
+          return fn(args);
+        };
+      }
+    }
+    return ops;
+  }
+
+  it('reads the links and the assignments once, through the chain seam only, and one role batch', async () => {
+    const w = world([role({ id: 'r-root', clientId: 'R', name: 'Caixa' })]);
+    w.member('u1', 'S1', 'r-root');
+    w.grantAt('u1', 'Caixa', 'org:G', 'R');
+    w.grantAt('u1', 'Caixa', 'org:R', 'R');
+    const chainOps = countChain(w.chain.db);
+    await loadSubjectGrants(w.config, 'u1');
+    expect(chainOps.sort()).toEqual(['membershipRole.findMany', 'role.findMany', 'roleAssignment.findMany']);
+    // The five-model seam reads the memberships and the resource claims only:
+    // no second link or assignment read, and no tenant-role lookup for a row
+    // the chain judges.
+    expect(w.main.calls.map((call) => call.op).sort()).toEqual(['membership.findMany', 'resourceAssignment.findMany']);
+  });
+
+  it("walks the stores' chains at once, not one store after another", async () => {
+    const inFlight = { now: 0, max: 0 };
+    const warmScope = async (): Promise<void> => {
+      inFlight.now += 1;
+      inFlight.max = Math.max(inFlight.max, inFlight.now);
+      // One turn of the microtask queue: every walk started before it overlaps.
+      await Promise.resolve();
+      inFlight.now -= 1;
+    };
+    const w = world([role({ id: 'r-root', clientId: 'R', name: 'Caixa' })], { warmScope });
+    w.member('u1', 'S1', 'r-root');
+    w.member('u1', 'S2', 'r-root');
+    await expect(w.rbac.can('u1', 'titles:write', null, { scope: 'S2' })).resolves.toBe(true);
+    expect(inFlight.max).toBeGreaterThanOrEqual(2);
   });
 });
