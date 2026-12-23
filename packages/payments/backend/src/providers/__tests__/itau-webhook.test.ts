@@ -207,7 +207,7 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
   credentials.set(MERCHANT, NAME, SANDBOX_CREDS);
   const webhooks = createMemoryWebhookInbox();
   const told: (number | string)[] = [];
-  const reactor = createWebhookReactor({
+  const reactor = vi.fn(createWebhookReactor({
     settlePayable: async () => undefined,
     payableIsOpen: async () => false,
     recordDispute: async () => undefined,
@@ -215,23 +215,19 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
       (await charges.findByProviderChargeId(provider, id))?.reference ?? null,
     parkReversal: async () => void told.push('PARKED'),
     recordPartialRefund: async ({ refundedCents }) => void told.push(refundedCents),
-  });
-  let reactions = 0;
+  }));
   const gateway = createPaymentsGateway({
     providers: defineProviders({ itau: itauProvider(PT_BR_ITAU_COPY) }),
     credentials,
     charges,
     webhooks,
     attempts: createMemoryAttemptLedger(),
-    onWebhookEvent: async (...args) => {
-      reactions += 1;
-      await reactor(...args);
-    },
+    onWebhookEvent: reactor,
   });
   return {
     webhooks,
     told,
-    reactions: () => reactions,
+    reactions: () => reactor.mock.calls.length,
     row() {
       const snapshot = charges.all()[0]?.snapshot;
       return [snapshot?.status, snapshot?.refundedAmount?.amountCents ?? 0];
