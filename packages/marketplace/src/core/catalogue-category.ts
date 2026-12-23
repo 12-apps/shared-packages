@@ -136,14 +136,19 @@ const NONE_HELD: ReadonlySet<string> = new Set();
 /**
  * The marketplace ids the connection's categories hold, for a find by name to
  * skip (FUT-7684): one renamed here and not there yet still has its old name on
- * the marketplace, and a new category of that name is not it. Empty where
- * nothing is renamed in place.
+ * the marketplace, and a new category of that name is not it. A row under this
+ * same name with no host category is not another category's: it was stored
+ * before the host stated ids (FUT-7680), and its id is adopted, unless a host
+ * category holds it too. Empty where nothing is renamed in place.
  */
-async function heldIds(ctx: EngineContext, db: MarketplaceDb, { clientId, provider }: { clientId: string; provider: MarketplaceProvider }) {
+async function heldIds(ctx: EngineContext, db: MarketplaceDb, { clientId, provider }: { clientId: string; provider: MarketplaceProvider }, name: string) {
   const host = renamesInPlace(ctx, db, provider) ? categorySyncHost(ctx, db) : null;
   if (!host) return NONE_HELD;
-  const rows = (await host.rows.findMany({ where: { clientId, provider, externalId: { not: null } }, select: { externalId: true } })) as { externalId: string }[];
-  return new Set(rows.map(({ externalId }) => externalId));
+  const rows = (await host.rows.findMany({
+    where: { clientId, provider, externalId: { not: null } },
+    select: { externalId: true, hostCategoryId: true, name: true },
+  })) as { externalId: string; hostCategoryId: string | null; name: string }[];
+  return new Set(rows.filter((row) => row.hostCategoryId !== null || row.name !== name).map(({ externalId }) => externalId));
 }
 
 /**
@@ -178,7 +183,7 @@ export async function resolveCategory(
   }
   let result: { id: string } | CatalogueFailure = { kind: "retry", reason: "the category was not resolved" };
   try {
-    result = await resolve(await heldIds(ctx, db, connection));
+    result = await resolve(await heldIds(ctx, db, connection, trimmed));
   } catch (error) {
     // A call that never got an answer (a timeout) is a retry, like every outbound call.
     result = { kind: "retry", reason: error instanceof Error ? error.message : String(error) };

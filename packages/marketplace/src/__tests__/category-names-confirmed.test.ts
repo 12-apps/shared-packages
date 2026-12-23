@@ -35,3 +35,45 @@ describe("a publish holding an older name than the row", () => {
     expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
   });
 });
+
+describe("a category stored by name, from before the host stated ids", () => {
+  it("is adopted by the host category of that name: no second one on iFood", async () => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Burgers" }], held: [{ id: "cat-1", name: "Burgers" }] });
+    stored(h, { hostCategoryId: null, name: "Burgers", externalId: "cat-1" });
+
+    await publish(h);
+
+    expect(ifood.posts()).toEqual([]);
+    expect(categoryRows(h)[1]).toMatchObject({ hostCategoryId: "hc-1", externalId: "cat-1" });
+  });
+
+  it("is adopted once: a second host category of the same name gets its own", async () => {
+    const items = { "p-1": BURGER, "p-2": { ...BURGER, hostCategoryId: "hc-2" } };
+    const host = [{ id: "hc-1", name: "Burgers" }, { id: "hc-2", name: "Burgers" }];
+    const { h, ifood } = await mount({ host, held: [{ id: "cat-1", name: "Burgers" }], items });
+    stored(h, { hostCategoryId: null, name: "Burgers", externalId: "cat-1" });
+
+    await publish(h, "p-1");
+    h.clock.at = new Date(NOW.getTime() + 1000);
+    await publish(h, "p-2");
+
+    expect(ifood.posts()).toHaveLength(1);
+    expect(categoryRows(h).slice(1).map(({ externalId }) => externalId)).toEqual(["cat-1", "cat-created-2"]);
+  });
+
+  it("is not adopted under a name another category has now", async () => {
+    // hc-1 held the legacy category as "Burgers" and is "Lanches" here; hc-2 is a new "Burgers".
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Burgers" }],
+      held: [{ id: "cat-1", name: "Burgers" }],
+      items: { "p-1": { ...BURGER, hostCategoryId: "hc-2" } },
+    });
+    stored(h, { hostCategoryId: null, name: "Burgers", externalId: "cat-1" });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+
+    await publish(h);
+
+    expect(ifood.posts()).toHaveLength(1);
+    expect(categoryRows(h)[2]).toMatchObject({ hostCategoryId: "hc-2", externalId: "cat-created-2" });
+  });
+});
