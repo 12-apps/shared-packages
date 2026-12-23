@@ -10,6 +10,7 @@ import {
 
 import {
   cardCompleteButCvv,
+  cvvInputLimit,
   cvvLength,
   formatCardNumber,
   formatCvv,
@@ -205,7 +206,7 @@ function ExpiryCvvFields({
         size="md"
         fullWidth
         autoComplete="cc-csc"
-        maxLength={cvvLength(brand)}
+        maxLength={cvvInputLimit(brand)}
         value={card.cvv}
         error={Boolean(fieldErrors.cvv)}
         helperText={fieldErrors.cvv}
