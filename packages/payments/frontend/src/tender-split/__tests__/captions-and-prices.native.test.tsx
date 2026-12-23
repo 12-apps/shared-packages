@@ -52,7 +52,7 @@ describe('the small text on native', () => {
 describe('a price of zero on native', () => {
   it('is no price: the card names none and the tender pays the full bill', () => {
     const { onConfirm } = mount([{ ...CASH, priceCents: 0 }, CREDIT]);
-    expect(screen.queryByTestId('tender-split-option-CASH-price')).toBeNull();
+    expect(at('option-CASH').textContent).toBe('Dinheiro');
     pick('CASH');
     expect((at('confirm').textContent ?? '').replace(/\s/gu, ' ')).toBe('Confirmar R$ 444,40');
     fireEvent.click(at('confirm'));

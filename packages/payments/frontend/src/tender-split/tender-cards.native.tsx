@@ -3,7 +3,7 @@ import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useEffect, useRef, type ComponentRef } from 'react';
+import { useEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 
 import type { TenderSplitCopy } from './copy';
 import type { TenderOption } from './tender-split.base';
@@ -117,37 +117,45 @@ export function PickedTender<T extends string>({
       >
         <Icon name="Close" size="sm" color="neutral" />
       </BoxButton>
-      <Box container="tender-amount" minWidth={0}>
-        {/* The sign is beside the field rather than in it: on a narrow card it goes over, and the amount gets the whole width. */}
-        <Box direction="row" gap={0.5} minWidth={0} below={{ width: NARROW_CARD, container: 'tender-amount', direction: 'column' }}>
-          <Box direction="column" justify="center" shrink={0}>
-            <Text variant="caption" fade={false} color="secondary">
-              {currencySign}
-            </Text>
-          </Box>
-          <Box grow={1} shrink={1} minWidth={0}>
-            <Input
-              value={value}
-              onChangeText={onType}
-              autoFocus={autoFocus}
-              selectTextOnFocus
-              inputMode="decimal"
-              variant="underline"
-              align="end"
-              weight="medium"
-              tabularNums
-              fullWidth
-              aria-label={copy.amountLabel(tender.label)}
-              testID={`${testId}-amount`}
-            />
-          </Box>
-        </Box>
-      </Box>
+      <AmountRow sign={currencySign}>
+        <Input
+          value={value}
+          onChangeText={onType}
+          autoFocus={autoFocus}
+          selectTextOnFocus
+          inputMode="decimal"
+          variant="underline"
+          align="end"
+          weight="medium"
+          tabularNums
+          fullWidth
+          aria-label={copy.amountLabel(tender.label)}
+          testID={`${testId}-amount`}
+        />
+      </AmountRow>
       {shared ? (
         <Text variant="caption" fade={false} color="secondary">
           {copy.sharedHint}
         </Text>
       ) : null}
+    </Box>
+  );
+}
+
+/** The sign beside the field rather than in it: on a narrow card it goes over, and the amount gets the whole width. */
+function AmountRow({ sign, children }: { sign: string; children: ReactNode }) {
+  return (
+    <Box container="tender-amount" minWidth={0}>
+      <Box direction="row" gap={0.5} minWidth={0} below={{ width: NARROW_CARD, container: 'tender-amount', direction: 'column' }}>
+        <Box direction="column" justify="center" shrink={0}>
+          <Text variant="caption" fade={false} color="secondary">
+            {sign}
+          </Text>
+        </Box>
+        <Box grow={1} shrink={1} minWidth={0}>
+          {children}
+        </Box>
+      </Box>
     </Box>
   );
 }

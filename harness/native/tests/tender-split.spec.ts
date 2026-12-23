@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 /**
  * `@12-apps/payments-frontend/tender-split` (FUT-7240), from the PUBLISHED
@@ -64,6 +64,10 @@ const WHOLE = [
   { panel: 214, amounts: ['444,40', '1.234,56'] },
 ];
 
+const drawnWhole = (field: Locator) =>
+  // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: the amount fits the width under test, which the test itself sets.
+  field.evaluate((input) => input.scrollWidth <= input.clientWidth);
+
 for (const { panel, amounts } of WHOLE) {
   test(`on a ${panel}px panel the amount typed is drawn whole, focused or not`, async ({ page }) => {
     await page.setViewportSize({ width: panel + GALLERY_PADDING, height: 844 });
@@ -71,12 +75,12 @@ for (const { panel, amounts } of WHOLE) {
     await page.getByTestId('tender-split-option-CASH').click();
     await expect.poll(async () => (await page.getByTestId('tender-split').boundingBox())?.width).toBe(panel);
     const amount = page.getByTestId('tender-split-picked-CASH-amount');
-    const cut = () => amount.evaluate((field) => field.scrollWidth - field.clientWidth);
+    const whole = () => drawnWhole(amount);
     for (const typed of amounts) {
       await amount.fill(typed);
-      await expect.poll(cut, { message: `${typed}, focused` }).toBe(0);
+      await expect.poll(whole, { message: `${typed}, focused` }).toBe(true);
       await amount.blur();
-      await expect.poll(cut, { message: `${typed}, not focused` }).toBe(0);
+      await expect.poll(whole, { message: `${typed}, not focused` }).toBe(true);
     }
   });
 }
