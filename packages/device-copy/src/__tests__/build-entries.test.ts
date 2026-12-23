@@ -51,17 +51,19 @@ function emitted(): Map<string, string[]> {
 }
 
 describe('the build emits one module per source file', () => {
-  const modules = sourceModules();
-
   beforeAll(async () => {
     const configPath = join(root, 'tsup.config.ts');
     const { default: config } = (await import(/* @vite-ignore */ configPath)) as { default: Options };
     await build({ ...config, config: false, outDir: out, dts: false, metafile: true, silent: true });
   }, 60_000);
 
+  // The temporary directory this file made for the build.
+  // eslint-disable-next-line test-flakiness/no-unmocked-fs
   afterAll(() => rmSync(out, { recursive: true, force: true }));
 
   it('gives every source module its own output file', () => {
+    const modules = sourceModules();
+
     expect(modules).toContain('index.ts');
     expect([...emitted().keys()].sort()).toEqual(modules.map(outputOf).sort());
   });
