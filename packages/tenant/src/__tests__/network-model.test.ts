@@ -13,7 +13,7 @@ import {
   parentChoices,
   problemSpot,
 } from '../network/screen/model';
-import { PLACES } from './network-fixtures';
+import { PLACES } from './network-screen-fixtures';
 
 const tree = () => buildTree(PLACES);
 const node = (id: string) => {

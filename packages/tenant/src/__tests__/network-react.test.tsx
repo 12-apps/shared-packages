@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
 import { TenantConfigError } from '../validate';
-import { PACK, config, fakeClient } from './network-fixtures';
+import { PACK, config, fakeClient } from './network-screen-fixtures';
 
 afterEach(cleanup);
 

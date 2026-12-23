@@ -1,150 +1,176 @@
 /**
- * The network screens' fixtures: an invented pack (no language the package
- * was written in, so every word on screen is provably config), a demo tree,
- * and a client that answers from memory and records each call.
+ * The network's in-memory host, shared by the places domain tests and the
+ * route tests: a places port with real transaction semantics, and one small
+ * network to act on.
  */
-import { vi } from 'vitest';
-
-import type {
-  TenantNetworkAnswer,
-  TenantNetworkClient,
-  TenantNetworkCopy,
-  TenantNetworkDeleteResult,
-  TenantNetworkTree,
-  TenantNetworkTreePlace,
-  TenantNetworkWebConfig,
-  TenantNetworkWriteResult,
-} from '../network/react';
-
-const say = (key: string): string => `«${key}»`;
-
-export const PACK: TenantNetworkCopy = {
-  heading: say('heading'),
-  unitCount: (count) => `«${count} units»`,
-  toggle: (name) => `«toggle ${name}»`,
-  edit: say('edit'),
-  editLabel: (name) => `«edit ${name}»`,
-  newGroup: say('newGroup'),
-  loading: say('loading'),
-  readFailed: say('readFailed'),
-  readForbidden: say('readForbidden'),
-  retry: say('retry'),
-  emptyTitle: say('emptyTitle'),
-  emptyBody: say('emptyBody'),
-  truncated: say('truncated'),
-  close: say('close'),
-  name: say('name'),
-  networkName: say('networkName'),
-  nameRequired: say('nameRequired'),
-  parent: say('parent'),
-  atNetwork: (name) => `«straight in ${name}»`,
-  groupHint: say('groupHint'),
-  create: say('create'),
-  moveHint: say('moveHint'),
-  deleteBlocked: say('deleteBlocked'),
-  deleteGroup: say('deleteGroup'),
-  deleteQuestion: (name) => `«delete ${name}?»`,
-  deleteBody: (name, groups) => `«${name} goes with ${groups} groups»`,
-  deleteIrreversible: say('deleteIrreversible'),
-  deleteConfirm: say('deleteConfirm'),
-  deleteCancel: say('deleteCancel'),
-  save: say('save'),
-  refusals: {
-    forbidden: say('r.forbidden'),
-    gone: say('r.gone'),
-    nameTaken: say('r.nameTaken'),
-    codeTaken: say('r.codeTaken'),
-    badParent: say('r.badParent'),
-    changed: say('r.changed'),
-    hasUnits: say('r.hasUnits'),
-    invalid: say('r.invalid'),
-    failed: say('r.failed'),
-    lost: say('r.lost'),
-  },
-  done: { created: say('d.created'), moved: say('d.moved'), deleted: say('d.deleted'), saved: say('d.saved') },
-};
-
-const place = (
-  id: string,
-  parentId: string | null,
-  kind: TenantNetworkTreePlace['kind'],
-  name: string,
-  extra: Partial<TenantNetworkTreePlace> = {},
-): TenantNetworkTreePlace => ({
-  id,
-  parentId,
-  kind,
-  name,
-  address: `addr-${id}`,
-  code: null,
-  canManage: true,
-  ...extra,
-});
+import type { TenantPlace, TenantPlacesPort } from '../network';
 
 /**
- * net
- * ├─ north (group, 2 units: u1, u2 via north-a)
- * │  ├─ u1
- * │  └─ north-a (group)
- * │     └─ u2 (code 014)
- * ├─ empty (group)
- * │  └─ empty-in (group)
- * ├─ leaf (group)
- * └─ u3
+ * An in-memory host with REAL transaction semantics: an act runs on a copy of
+ * the rows and the copy replaces the committed rows only when the act
+ * resolves. A throw anywhere (a refusal, a host hook) leaves the committed
+ * rows as they were, the way a database rolls the caller's transaction back.
+ * Every port call is counted, so "one call" is asserted, not assumed.
  */
-export const PLACES: readonly TenantNetworkTreePlace[] = [
-  place('net', null, 'network', 'Net'),
-  place('north', 'net', 'group', 'North'),
-  place('empty', 'net', 'group', 'Empty'),
-  place('leaf', 'net', 'group', 'Leaf'),
-  place('u3', 'net', 'unit', 'Unit three'),
-  place('u1', 'north', 'unit', 'Unit one'),
-  place('north-a', 'north', 'group', 'North A'),
-  place('empty-in', 'empty', 'group', 'Empty inside'),
-  place('u2', 'north-a', 'unit', 'Unit two', { code: '014' }),
-];
-
-type Fail = Extract<TenantNetworkAnswer<unknown>, { ok: false }>;
-
-export interface FakeClient extends TenantNetworkClient {
-  readTree: ReturnType<typeof vi.fn<TenantNetworkClient['readTree']>>;
-  writePlaces: ReturnType<typeof vi.fn<TenantNetworkClient['writePlaces']>>;
-  deletePlace: ReturnType<typeof vi.fn<TenantNetworkClient['deletePlace']>>;
+export interface FakeTx {
+  rows: Map<string, TenantPlace>;
 }
 
-/** A client answering from `tree`; a write creates `new-1` or echoes the id. */
-export function fakeClient(tree: TenantNetworkTree = { places: PLACES, truncated: false }): FakeClient {
-  const ok = <T>(data: T): Promise<TenantNetworkAnswer<T>> => Promise.resolve({ ok: true, data });
+export type AddressScope = 'platform' | 'parent';
+
+export function place(
+  id: string,
+  kind: TenantPlace['kind'],
+  parent: TenantPlace | null,
+  extra: Partial<Pick<TenantPlace, 'name' | 'address' | 'code'>> = {},
+): TenantPlace {
   return {
-    readTree: vi.fn(() => ok(tree)),
-    writePlaces: vi.fn((body) =>
-      ok<TenantNetworkWriteResult>({
-        validateOnly: false,
-        results: body.rows.map((row, index) => ({
-          index,
-          id: 'id' in row ? row.id : 'new-1',
-          action: 'id' in row ? ('updated' as const) : ('created' as const),
-        })),
-      }),
-    ),
-    deletePlace: vi.fn((id) => {
-      const below = tree.places.filter((each) => each.parentId === id).map((each) => each.id);
-      return ok<TenantNetworkDeleteResult>({ deleted: [id, ...below] });
-    }),
+    id,
+    kind,
+    parentId: parent?.id ?? null,
+    path: `${parent?.path ?? '/'}${id}/`,
+    name: extra.name ?? `Name ${id}`,
+    address: extra.address ?? `addr-${id}`,
+    code: extra.code ?? null,
   };
 }
 
-export const refuse = (status: number, problems: Fail['problems'] = []): Promise<Fail> =>
-  Promise.resolve({ ok: false, status, problems });
-
-export function config(client: TenantNetworkClient, overrides: Partial<TenantNetworkWebConfig> = {}): TenantNetworkWebConfig {
-  return {
-    isEnabled: () => true,
-    copy: PACK,
-    client,
-    notify: vi.fn(),
-    addressFor: ({ name, parent }) => `${parent.address}/${name.toLowerCase()}`,
-    onError: vi.fn(),
-    ...overrides,
+export function memoryHost(initial: TenantPlace[], scope: AddressScope = 'platform') {
+  // One state object, mutated by property: the commit and the id sequence live here.
+  const state = { committed: new Map(initial.map((row) => [row.id, { ...row }])), next: 0 };
+  const callLog: string[] = [];
+  const rowsOf = (tx: FakeTx | undefined) => tx?.rows ?? state.committed;
+  const copy = (row: TenantPlace): TenantPlace => ({ ...row });
+  const port: TenantPlacesPort<FakeTx> = {
+    treeNode: async (id, tx) => {
+      callLog.push('treeNode');
+      const row = rowsOf(tx).get(id);
+      return row ? { id: row.id, parentId: row.parentId, path: row.path } : null;
+    },
+    treeAncestors: async (id, tx) => {
+      callLog.push('treeAncestors');
+      const row = rowsOf(tx).get(id);
+      if (!row) return [];
+      const ids = new Set(row.path.slice(1, -1).split('/'));
+      return [...rowsOf(tx).values()].filter((node) => ids.has(node.id)).map(copy);
+    },
+    treeDescendants: async (id, tx) => {
+      callLog.push('treeDescendants');
+      const row = rowsOf(tx).get(id);
+      if (!row) return [];
+      return [...rowsOf(tx).values()].filter((node) => node.path.startsWith(row.path)).map(copy);
+    },
+    moveSubtree: async (move, tx) => {
+      callLog.push('moveSubtree');
+      const rows = tx.rows;
+      const top = rows.get(move.id);
+      if (!top || top.path !== move.fromPath) return 0;
+      const moving = [...rows.values()].filter((row) => row.path.startsWith(move.fromPath));
+      for (const row of moving) {
+        row.path = move.toPath + row.path.slice(move.fromPath.length);
+        if (row.id === move.id) row.parentId = move.parentId;
+      }
+      return moving.length;
+    },
+    place: async (id, tx) => {
+      callLog.push('place');
+      const row = rowsOf(tx).get(id);
+      return row ? copy(row) : null;
+    },
+    placesBelow: async (id, tx) => {
+      callLog.push('placesBelow');
+      const row = rowsOf(tx).get(id);
+      if (!row) return [];
+      return [...rowsOf(tx).values()].filter((node) => node.path.startsWith(row.path)).map(copy);
+    },
+    placeChildren: async (parentId, tx) => {
+      callLog.push('placeChildren');
+      return [...rowsOf(tx).values()].filter((node) => node.parentId === parentId).map(copy);
+    },
+    addressTaken: async (address, at, tx) => {
+      callLog.push('addressTaken');
+      return [...tx.rows.values()].some(
+        (row) =>
+          row.id !== at.exceptId &&
+          row.address === address &&
+          (scope === 'platform' || row.parentId === at.parentId),
+      );
+    },
+    createPlace: async (draft, tx) => {
+      callLog.push('createPlace');
+      // The port contract: the parent must still exist on tx (a foreign key would refuse).
+      if (draft.parentId !== null && !tx.rows.has(draft.parentId)) throw new Error('parent is gone');
+      state.next += 1;
+      const id = `new${state.next}`;
+      const row: TenantPlace = {
+        id,
+        kind: draft.kind,
+        parentId: draft.parentId,
+        path: `${draft.parentPath ?? '/'}${id}/`,
+        name: draft.name,
+        address: draft.address,
+        code: draft.code,
+      };
+      tx.rows.set(id, row);
+      return copy(row);
+    },
+    renamePlace: async (id, name, tx) => {
+      callLog.push('renamePlace');
+      const row = tx.rows.get(id);
+      if (!row) return 0;
+      row.name = name;
+      return 1;
+    },
+    setPlaceCode: async (id, code, tx) => {
+      callLog.push('setPlaceCode');
+      const row = tx.rows.get(id);
+      if (!row) return 0;
+      row.code = code;
+      return 1;
+    },
+    deletePlaces: async (ids, tx) => {
+      callLog.push('deletePlaces');
+      // The port contract: delete NOTHING when a place outside `ids` sits under one of them.
+      const named = new Set(ids);
+      if ([...tx.rows.values()].some((row) => !named.has(row.id) && row.parentId !== null && named.has(row.parentId))) {
+        return 0;
+      }
+      return ids.filter((id) => tx.rows.delete(id)).length;
+    },
   };
+  /** Run an act in a transaction: committed only when it resolves. */
+  async function inTx<T>(act: (tx: FakeTx) => Promise<T>): Promise<T> {
+    const tx: FakeTx = { rows: new Map([...state.committed].map(([id, row]) => [id, { ...row }])) };
+    const result = await act(tx);
+    state.committed = tx.rows;
+    return result;
+  }
+  return {
+    port,
+    calls: callLog,
+    inTx,
+    rows: () => state.committed,
+  };
+}
+
+/**
+ *   net
+ *   ├── north (group, code N1)
+ *   │   ├── shop1 (unit, code A1)
+ *   │   └── shop2 (unit)
+ *   ├── south (group)
+ *   │   └── inner (group)
+ *   │       └── deep (group)
+ *   └── empty (group)
+ */
+export function network() {
+  const net = place('net', 'network', null);
+  const north = place('north', 'group', net, { code: 'N1' });
+  const shop1 = place('shop1', 'unit', north, { code: 'A1', address: 'shop-one' });
+  const shop2 = place('shop2', 'unit', north);
+  const south = place('south', 'group', net);
+  const inner = place('inner', 'group', south);
+  const deep = place('deep', 'group', inner);
+  const empty = place('empty', 'group', net);
+  return [net, north, shop1, shop2, south, inner, deep, empty];
 }

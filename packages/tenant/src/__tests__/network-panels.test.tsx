@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
-import { config, fakeClient, refuse, type FakeClient } from './network-fixtures';
+import { config, fakeClient, refuse, type FakeClient } from './network-screen-fixtures';
 
 afterEach(cleanup);
 
