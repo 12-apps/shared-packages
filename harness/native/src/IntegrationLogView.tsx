@@ -8,9 +8,10 @@ import * as React from 'react';
 /**
  * The diagnostics screen of `@12-apps/integration-log-ui` as Metro resolves it
  * from the PUBLISHED tarball (FUT-7303): both entries through their
- * `react-native` condition, with each browser-only service on its `.native`
- * twin. The android export bundling it is the proof that no MUI, emotion or
- * react-dom comes along; the spec walks it on the react-native-web render.
+ * `react-native` condition. The android export bundling it is the proof that
+ * no MUI, emotion or react-dom comes along, and it takes the `.native` twin of
+ * each browser-only service. The spec walks the same screen on the web export,
+ * where Metro picks the browser's own services.
  */
 type Attempt = Awaited<ReturnType<IntegrationDiagnosticsClient['list']>>['items'][number];
 

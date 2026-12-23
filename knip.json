@@ -234,6 +234,11 @@
         "// The published manifest subpaths, each reached only by a consumer import.",
         "src/manifest/index.ts",
         "src/manifest/web.ts"
+      ],
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
       ]
     },
     "packages/media-player": {
