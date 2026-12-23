@@ -1,6 +1,6 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST, resolveContrast, type UiContrastOptions } from './contrast.core';
-import { fillUnderInk, holdContrast, inkOn, isTranslucent, pageGrounds, roleAtRest, worstRatio } from './hold-contrast';
+import { fillUnderInk, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, roleAtRest, worstRatio } from './hold-contrast';
 import { hoverFill, hoverUnderInk, tintOf } from './hover-fill';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from './ink.core';
 import { contrastText } from './ink-over';
@@ -97,16 +97,33 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
   return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
 
+/** The white MUI lays over a dark surface at elevation 1 (`getOverlayAlpha(1)`): a card, and what an outlined Button is read on. */
+const DARK_LIFT = 'rgba(255, 255, 255, 0.051)';
+
+/** The page and the paper, and in a dark theme both under {@link DARK_LIFT} too. */
+const wordGrounds = (background: UiPalette['background']): string[] => {
+  const grounds = pageGrounds({ palette: { background } });
+  const dark = worstRatio(ABSOLUTE_INK.white, grounds, 0) > worstRatio(ABSOLUTE_INK.black, grounds, 0);
+  return dark ? [...grounds, ...grounds.map((ground) => inkOn(DARK_LIFT, ground))] : grounds;
+};
+
 /**
  * A STOCK ROLE, WHOSE SHADES ARE DECLARED AND NOT SEEDED (FUT-8225). It is kept as
  * declared where black or white reads on it at `min`: the component picks between
  * them. Where neither does (a declared 7), the fill moves as a seeded role's does.
  * One of the two always makes 4.58:1, so at the default 4.5 no stock fill moves.
+ *
+ * A fill that moves goes on until it reads as a word as well: an outlined Button writes
+ * its label in `main`. Stopped at its own ink, it left that label a finer step to stop
+ * at, and the dark danger label read lower than from the stock red (6.71 for 6.99).
  */
-export const stockRole = <T extends Omit<UiPaletteColor, 'hover' | 'ink'>>(stock: T, min: number, { default: page, paper }: UiPalette['background']): T | UiPaletteColor => {
+export const stockRole = <T extends Omit<UiPaletteColor, 'hover' | 'ink'>>(stock: T, min: number, background: UiPalette['background']): T | UiPaletteColor => {
   const { main, light, dark } = stock;
-  const reads = Object.values(ABSOLUTE_INK).some((ink) => worstRatio(ink, [main], min) >= min);
-  return reads ? stock : paletteRole({ main, light, dark }, min, page, paper);
+  if (Object.values(ABSOLUTE_INK).some((ink) => holdsAt(main, ink, min))) return stock;
+  const role = paletteRole({ main, light, dark }, min, background.default, background.paper);
+  const word = holdContrast(main, wordGrounds(background), min, ABSOLUTE_INK);
+  if (word === role.main || !holdsAt(word, role.contrastText, min)) return role;
+  return { ...role, main: word, hover: hoverUnderInk(word, dark, role.contrastText, min) };
 };
 
 /** `neutral` as the grey ramp draws it: three greys, and white, which grey 600 carries in both modes. */
