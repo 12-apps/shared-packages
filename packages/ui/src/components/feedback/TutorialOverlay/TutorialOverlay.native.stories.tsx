@@ -16,6 +16,7 @@ const meta: Meta<typeof TutorialOverlay> = {
   title: 'Overlays/TutorialOverlay (native)',
   component: TutorialOverlay,
   parameters: { layout: 'fullscreen' },
+  tags: ['component:TutorialOverlay'],
 };
 
 export default meta;
@@ -85,6 +86,8 @@ function App(props: Partial<TutorialOverlayProps>) {
 const shown = async (canvasElement: HTMLElement, step = 0): Promise<HTMLElement> => {
   const card = await within(canvasElement.ownerDocument.body).findByTestId(`tutorial-step-${step}`);
   await waitFor(() => expect(card.getAttribute('aria-hidden')).toBeNull());
+  // Then it fades in, over the 300ms the web's `Fade` takes.
+  await waitFor(() => expect(card).toBeVisible());
   return card;
 };
 

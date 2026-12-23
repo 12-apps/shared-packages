@@ -61,7 +61,7 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
         testID="tutorial-overlay"
         collapsable={false}
         pointerEvents={allowClickThrough ? 'box-none' : 'auto'}
-        style={[StyleSheet.absoluteFill, { zIndex: theme.zIndex.modal + M.zAbove.overlay }]}
+        style={[StyleSheet.absoluteFill, LAYER_CLIP, { zIndex: theme.zIndex.modal + M.zAbove.overlay }]}
       >
         {dimsThePage(variant) ? <View pointerEvents="none" style={[scrimStyle, StyleSheet.absoluteFill]} /> : null}
         <TutorialStage
@@ -99,6 +99,9 @@ export function TutorialOverlay(componentProps: TutorialOverlayProps): React.JSX
 
 /** It draws nothing in place: the tour is drawn over the app, at the `PortalHost`. */
 (TutorialOverlay as InlineLevel).inlineLevel = true;
+
+/** The pulse grows past the target; clipped here so it never widens the page. */
+const LAYER_CLIP = { overflow: 'hidden' } as const;
 
 const styles = StyleSheet.create({
   progress: { position: 'absolute', top: 0, left: 0, right: 0 },
