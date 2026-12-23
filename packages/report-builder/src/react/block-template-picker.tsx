@@ -81,8 +81,8 @@ const ICON_TILE_SX = {
   placeItems: "center",
   borderRadius: `${CONTROL_RADIUS_PX}px`,
   color: "primary.main",
-  bgcolor: (theme: { palette: { primary: { main: string } } }) =>
-    alpha(theme.palette.primary.main, 0.12),
+  bgcolor: ({ palette: { primary } }: { palette: { primary: { main: string; declared?: { main: string } } } }) =>
+    alpha(primary.declared?.main ?? primary.main, 0.12),
 } as const;
 
 /** Bars — "this template draws you something". */

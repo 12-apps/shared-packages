@@ -36,7 +36,8 @@ const FLAGGED_TINT = 0.12;
 
 /** A flagged row's fill: the warning role washed over the card, as one opaque colour. */
 export function flaggedRowTint(theme: Theme): string {
-  return tintOver(theme, theme.palette.warning.main, FLAGGED_TINT);
+  const { main, declared } = theme.palette.warning;
+  return tintOver(theme, declared?.main ?? main, FLAGGED_TINT);
 }
 
 /**

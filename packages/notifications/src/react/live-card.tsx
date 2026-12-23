@@ -42,7 +42,7 @@ const cardSx = {
   position: 'relative',
   border: '1px solid',
   borderColor: (t: Theme) => alpha(t.palette.primary.main, 0.35),
-  bgcolor: (t: Theme) => alpha(t.palette.primary.main, 0.06),
+  bgcolor: ({ palette: { primary } }: Theme) => alpha(primary.declared?.main ?? primary.main, 0.06),
   borderRadius: 1.5,
   p: 1.25,
   mb: 1,

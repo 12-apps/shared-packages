@@ -15,5 +15,6 @@ import { alpha, type UiTheme } from "@12-apps/ui/tokens";
 const OWN_TINT_STRENGTH = { light: 0.08, dark: 0.16 } as const;
 
 export function ownBubbleTint(theme: UiTheme): string {
-  return alpha(theme.palette.primary.main, OWN_TINT_STRENGTH[theme.mode]);
+  const { main, declared } = theme.palette.primary;
+  return alpha(declared?.main ?? main, OWN_TINT_STRENGTH[theme.mode]);
 }

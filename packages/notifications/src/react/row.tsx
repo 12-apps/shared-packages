@@ -65,7 +65,7 @@ export function NotificationRow({
         px: 1,
         borderBottom: '1px solid',
         borderColor: 'divider',
-        bgcolor: unread ? (t: Theme) => alpha(t.palette.primary.main, 0.06) : 'transparent',
+        bgcolor: unread ? ({ palette: { primary } }: Theme) => alpha(primary.declared?.main ?? primary.main, 0.06) : 'transparent',
       }}
     >
       <Box

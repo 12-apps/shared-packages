@@ -13,6 +13,7 @@ import { Breakable } from './breakable';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
 import { BUTTON_FOCUS_RING, SELECT_FIELD_SX } from './segmented';
 import { StateMessage } from './state-message';
+import { tintOf } from './tint-of';
 import { useTimeline, type TimelineState } from './use-diagnostics-data';
 
 interface TimelineViewProps {
@@ -51,7 +52,7 @@ function TimelineRow({ item, current, messages, integrationName }: RowProps): JS
         borderBottomColor: 'divider',
         borderLeft: refused ? 4 : 0,
         borderLeftColor: 'warning.main',
-        bgcolor: (theme) => (refused ? alpha(theme.palette.warning.main, 0.12) : 'transparent'),
+        bgcolor: (theme) => (refused ? alpha(tintOf(theme.palette.warning), 0.12) : 'transparent'),
         fontWeight: current ? 700 : 400,
       }}
     >
