@@ -300,6 +300,12 @@ describe("BaseListCard (native) standalone and its behaviour", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("does not navigate when a link row is disabled", () => {
+    render(withUi(<BaseListCard testId="a" title="Pão" state="disabled" href="/comandas/1" />));
+    fireEvent.click(screen.getByTestId("a"));
+    expect(moved).not.toHaveBeenCalled();
+  });
+
   it("selects with its checkbox", () => {
     const onToggleSelect = vi.fn();
     render(withUi(<BaseListCard testId="a" title="Pão" onToggleSelect={onToggleSelect} />));
