@@ -115,8 +115,8 @@ function Progress<T extends string>({
       />
       <Box direction="row" justify="between" gap={1}>
         <Box shrink={1} minWidth={0}>
-          <Text variant="caption" color="secondary" tabularNums testID={`${testId}-launched`}>
-            {copy.launchedLabel} <Text variant="caption" weight="bold" tabularNums>{money.full(state.launchedCents)}</Text>
+          <Text variant="caption" fade={false} color="secondary" tabularNums testID={`${testId}-launched`}>
+            {copy.launchedLabel} <Text variant="caption" fade={false} weight="bold" tabularNums>{money.full(state.launchedCents)}</Text>
           </Text>
         </Box>
         <Box shrink={1} minWidth={0}>
@@ -141,21 +141,21 @@ function Rest<T extends string>({
 }) {
   if (state.outcome === 'READY') {
     return (
-      <Text variant="caption" color="success" weight="medium" testID={testId}>
+      <Text variant="caption" fade={false} color="success" weight="medium" testID={testId}>
         {copy.coveredLabel}
       </Text>
     );
   }
   if (state.restCents < 0) {
     return (
-      <Text variant="caption" color="danger" align="end" tabularNums testID={testId}>
+      <Text variant="caption" fade={false} color="danger" align="end" tabularNums testID={testId}>
         {copy.over(money.full(-state.restCents))}
       </Text>
     );
   }
   return (
-    <Text variant="caption" color="secondary" align="end" tabularNums testID={testId}>
-      {copy.missingLabel} <Text variant="caption" weight="bold" tabularNums>{money.full(state.restCents)}</Text>
+    <Text variant="caption" fade={false} color="secondary" align="end" tabularNums testID={testId}>
+      {copy.missingLabel} <Text variant="caption" fade={false} weight="bold" tabularNums>{money.full(state.restCents)}</Text>
     </Text>
   );
 }

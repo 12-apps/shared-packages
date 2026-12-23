@@ -11,7 +11,7 @@ import type { TenderOption } from './tender-split.base';
 /** The card's corner, in px, and the least it is tall: the web card's. */
 const CARD_RADIUS = 6;
 const CARD_MIN_HEIGHT = 74;
-/** Under this inner width the glyph goes over the name: two cards across a 320px phone. */
+/** Under this inner width the glyph goes over the name, and the currency sign over the amount: two cards across a 320px phone. */
 const NARROW_CARD = 120;
 /** What the remove control is short of a fingertip on each side, in dp. */
 const REMOVE_REACH = 8;
@@ -57,7 +57,7 @@ export function TenderChoice<T extends string>({
     >
       <TenderHeading tender={tender} />
       {price === null ? null : (
-        <Text variant="caption" color="secondary" tabularNums testID={`${testId}-price`}>
+        <Text variant="caption" fade={false} color="secondary" tabularNums testID={`${testId}-price`}>
           {price}
         </Text>
       )}
@@ -117,27 +117,34 @@ export function PickedTender<T extends string>({
       >
         <Icon name="Close" size="sm" color="neutral" />
       </BoxButton>
-      <Input
-        value={value}
-        onChangeText={onType}
-        autoFocus={autoFocus}
-        selectTextOnFocus
-        inputMode="decimal"
-        variant="underline"
-        align="end"
-        weight="medium"
-        tabularNums
-        fullWidth
-        aria-label={copy.amountLabel(tender.label)}
-        testID={`${testId}-amount`}
-        startAdornment={
-          <Text variant="caption" color="secondary">
-            {currencySign}
-          </Text>
-        }
-      />
+      <Box container="tender-amount" minWidth={0}>
+        {/* The sign is beside the field rather than in it: on a narrow card it goes over, and the amount gets the whole width. */}
+        <Box direction="row" gap={0.5} minWidth={0} below={{ width: NARROW_CARD, container: 'tender-amount', direction: 'column' }}>
+          <Box direction="column" justify="center" shrink={0}>
+            <Text variant="caption" fade={false} color="secondary">
+              {currencySign}
+            </Text>
+          </Box>
+          <Box grow={1} shrink={1} minWidth={0}>
+            <Input
+              value={value}
+              onChangeText={onType}
+              autoFocus={autoFocus}
+              selectTextOnFocus
+              inputMode="decimal"
+              variant="underline"
+              align="end"
+              weight="medium"
+              tabularNums
+              fullWidth
+              aria-label={copy.amountLabel(tender.label)}
+              testID={`${testId}-amount`}
+            />
+          </Box>
+        </Box>
+      </Box>
       {shared ? (
-        <Text variant="caption" color="secondary">
+        <Text variant="caption" fade={false} color="secondary">
           {copy.sharedHint}
         </Text>
       ) : null}
