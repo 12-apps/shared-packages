@@ -20,24 +20,35 @@ describe('a ruler that stops taking changes while a mouse drags', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(LOCKS)('reports nothing once it is %s, nor when it is back before the release', (_, lock) => {
-    const on = { onCreate: vi.fn(), onMove: vi.fn(), onResize: vi.fn(), onBlockClick: vi.fn() };
-    const props: DayRulerProps = {
-      ...on,
-      rows: [{ id: 'ana', label: 'Ana', blocks: [{ id: 'p1', start: 8, end: 14, label: '08:00–14:00', tone: 'plan', movable: true }] }],
-      'aria-label': 'Day',
-      dataTestId: 'dr',
-    };
-    const { rerender } = render(<DayRuler {...props} />);
-    fireEvent(screen.getByTestId('dr-block-p1'), pointer('pointerdown', { button: 0, buttons: 1, clientX: x(10) }));
-    fireEvent(window, pointer('pointermove', { buttons: 1, clientX: x(12) }));
-    expect(screen.getByTestId('dr-block-p1')).toHaveTextContent('10:00–16:00');
+  describe.each([
+    ['create', 'dr-track-bia', 10],
+    ['move', 'dr-block-p1', 10],
+    ['resize', 'dr-handle-r-p1', 14],
+  ])('to %s', (_mode, pressed, hour) => {
+    it.each(LOCKS)('reports nothing once it is %s, nor when it is back before the release', (_, lock) => {
+      const on = { onCreate: vi.fn(), onMove: vi.fn(), onResize: vi.fn(), onBlockClick: vi.fn() };
+      const props: DayRulerProps = {
+        ...on,
+        rows: [
+          { id: 'ana', label: 'Ana', blocks: [{ id: 'p1', start: 8, end: 14, label: '08:00–14:00', tone: 'plan', movable: true, resizable: true }] },
+          { id: 'bia', label: 'Bia', blocks: [] },
+        ],
+        'aria-label': 'Day',
+        dataTestId: 'dr',
+      };
+      const looksLike = (before: Node): boolean => screen.getByTestId('dr').isEqualNode(before);
+      const { rerender } = render(<DayRuler {...props} />);
+      const before = screen.getByTestId('dr').cloneNode(true);
+      fireEvent(screen.getByTestId(pressed), pointer('pointerdown', { button: 0, buttons: 1, clientX: x(hour) }));
+      fireEvent(window, pointer('pointermove', { buttons: 1, clientX: x(hour + 2) }));
+      expect(looksLike(before)).toBe(false);
 
-    rerender(<DayRuler {...props} {...lock} />);
-    rerender(<DayRuler {...props} />);
-    expect(screen.getByTestId('dr-block-p1')).toHaveTextContent('08:00–14:00');
-    fireEvent(window, pointer('pointerup', { clientX: x(12) }));
-    fireEvent.click(screen.getByTestId('dr-block-p1'));
-    for (const report of Object.values(on)) expect(report).not.toHaveBeenCalled();
+      rerender(<DayRuler {...props} {...lock} />);
+      rerender(<DayRuler {...props} />);
+      expect(looksLike(before)).toBe(true);
+      fireEvent(window, pointer('pointerup', { clientX: x(hour + 2) }));
+      fireEvent.click(screen.getByTestId('dr-block-p1'));
+      for (const report of Object.values(on)) expect(report).not.toHaveBeenCalled();
+    });
   });
 });
