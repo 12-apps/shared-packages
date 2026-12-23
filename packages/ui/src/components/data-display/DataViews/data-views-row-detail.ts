@@ -1,6 +1,6 @@
 import type React from "react";
 
-import type { GridRowExpansion } from "../DataGrid";
+import type { GridRowExpansion } from "../DataGrid/DataGrid.types";
 import type { DataViewsCopy } from "./data-views-copy";
 
 /**
