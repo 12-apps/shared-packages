@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import type { LayoutChangeEvent, ScrollView } from 'react-native';
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { DropdownMenu } from './DropdownMenu.native';
-import { middleOffset } from './DropdownMenu.scroll.native';
+import { middleOffset, useOpensOnSelected } from './DropdownMenu.scroll.native';
 import type { DropdownMenuItem } from './DropdownMenu.types.native';
 import { layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { Button } from '../../form/Button/Button.native';
@@ -61,6 +62,18 @@ describe('DropdownMenu (native), the selected item', () => {
     }
   });
 
+  it('is drawn as any pressed row while it is pressed', async () => {
+    await open(items('br'));
+    const washed = wash('br');
+    fireEvent.mouseDown(screen.getByTestId('ar'));
+    await waitFor(() => expect(wash('ar')).not.toBe(wash('cl')));
+    const pressedGround = wash('ar');
+    fireEvent.mouseUp(screen.getByTestId('ar'));
+    fireEvent.mouseDown(screen.getByTestId('br'));
+    await waitFor(() => expect(wash('br')).toBe(pressedGround));
+    expect(pressedGround).not.toBe(washed);
+  });
+
   it('takes the focus as the menu opens', async () => {
     await open(items('br'));
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('br')));
@@ -99,7 +112,7 @@ describe('DropdownMenu (native), the selected item', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
-  it('is not scrolled to in a submenu, which opens at its top', async () => {
+  it('is not scrolled to in a submenu', async () => {
     const layout = await open([{ id: 'more', label: 'Países', dataTestId: 'more', children: items('cl') }]);
     await layout.settle();
     fireEvent.click(screen.getByTestId('more'));
@@ -112,6 +125,27 @@ describe('DropdownMenu (native), the selected item', () => {
     await open([{ id: 'br', label: 'Brasil', shortcut: '+55', accessibilityLabel: 'Brasil +55' }, { id: 'cl', label: 'Chile' }]);
     expect(screen.getByRole('menuitem', { name: 'Brasil +55' })).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: 'Chile' })).toBeTruthy();
+  });
+});
+
+describe('useOpensOnSelected', () => {
+  it('waits for the sizes of this opening, not those of the last one', () => {
+    const laid = (y: number, height: number) => ({ nativeEvent: { layout: { x: 0, y, width: 200, height } } }) as LayoutChangeEvent;
+    const { result, rerender } = renderHook(({ shown }) => useOpensOnSelected(shown), { initialProps: { shown: true } });
+    result.current.scroll.current = { scrollTo } as unknown as ScrollView;
+    const layList = (): void => {
+      result.current.onView(laid(0, 400));
+      result.current.onContent(200, 1000);
+    };
+    layList();
+    result.current.onRow(laid(500, 40));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 320, animated: false });
+    rerender({ shown: false });
+    rerender({ shown: true });
+    layList();
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+    result.current.onRow(laid(960, 40));
+    expect(scrollTo).toHaveBeenLastCalledWith({ y: 600, animated: false });
   });
 });
 
