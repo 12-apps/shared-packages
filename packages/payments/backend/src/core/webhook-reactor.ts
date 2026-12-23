@@ -304,9 +304,6 @@ async function applyPaid(
   charge: StoredCharge | null,
   merchant: MerchantRef,
 ): Promise<void> {
-  // A refund's notice may bring the charge to correct the stored row; that
-  // payment settles under its own event, never again under the refund's.
-  if (event.type === 'REFUND_UPDATED') return;
   const paid = event.charge;
   if (paid?.status !== 'PAID') return;
 

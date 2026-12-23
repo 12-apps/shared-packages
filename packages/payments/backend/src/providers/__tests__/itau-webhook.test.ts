@@ -174,11 +174,11 @@ describe('itau webhook event ids', () => {
     ]);
     expect(await eventsOf(part('B', '20.00', 'NAO_REALIZADO'))).toEqual([
       [`${E2E}:PAID`, 0],
-      [`${E2E}:B:FAILED`, 0],
+      [`${E2E}:B:FAILED`, null],
     ]);
   });
 
-  it('brings the charge with a devolução only when none of the Pix is pending', async () => {
+  it('never brings the charge with a devolução', async () => {
     expect(await eventsOf(A, part('B', '20.00', 'EM_PROCESSAMENTO'))).toEqual([
       [`${E2E}:PARTIALLY_REFUNDED`, 30_00],
       [`${E2E}:A:REFUNDED`, null],
@@ -186,8 +186,8 @@ describe('itau webhook event ids', () => {
     ]);
     expect(await eventsOf(A, part('B', '20.00', 'NAO_REALIZADO'))).toEqual([
       [`${E2E}:PARTIALLY_REFUNDED`, 10_00],
-      [`${E2E}:A:REFUNDED`, 10_00],
-      [`${E2E}:B:FAILED`, 10_00],
+      [`${E2E}:A:REFUNDED`, null],
+      [`${E2E}:B:FAILED`, null],
     ]);
   });
 
@@ -201,8 +201,18 @@ describe('itau webhook event ids', () => {
 
 const MERCHANT: MerchantRef = { kind: 'TENANT', id: 'store_1' };
 
-/** The stored charge of a paid R$ 71,00 Pix, moved only by the bank's notices. */
-async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
+/** The adapter with its devolução events emptied: they keep their place, and only the charge events speak. */
+function chargeEventsAlone(): ReturnType<typeof itauProvider> {
+  const itau = itauProvider(PT_BR_ITAU_COPY);
+  const parse: typeof itau.webhook.parse = async (...args) =>
+    (await itau.webhook.parse(...args)).map(({ charge, refund, ...event }) =>
+      event.type === 'REFUND_UPDATED' ? event : { ...event, charge, refund },
+    );
+  return { ...itau, webhook: { ...itau.webhook, parse } };
+}
+
+/** The stored charge of a paid R$ 71,00 Pix, moved only by the bank's notices and status reads. */
+async function storedCharge(before: Partial<ChargeSnapshot> = {}, itau = itauProvider(PT_BR_ITAU_COPY)) {
   const charges = createMemoryChargeStore();
   await charges.create({
     merchant: MERCHANT,
@@ -230,7 +240,7 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
     recordPartialRefund: async ({ refundedCents }) => void told.push(refundedCents),
   }));
   const gateway = createPaymentsGateway({
-    providers: defineProviders({ itau: itauProvider(PT_BR_ITAU_COPY) }),
+    providers: defineProviders({ itau }),
     credentials,
     charges,
     webhooks: {
@@ -250,6 +260,11 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
     stubItauFetch(() => ({ body: paidCob('71.00', parts) }));
     await gateway.handleWebhook(MERCHANT, delivery(GENUINE));
   };
+  /** A status read, storing what the bank says now. */
+  const read = async (...parts: ReturnType<typeof part>[]) => {
+    stubItauFetch(() => ({ body: paidCob('71.00', parts) }));
+    await gateway.refreshCharge(MERCHANT, NAME, TXID);
+  };
   return {
     webhooks,
     told,
@@ -262,9 +277,10 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
       return [snapshot?.status, snapshot?.refundedAmount?.amountCents ?? 0];
     },
     notify,
-    /** The `older` notice is read, stalls before storing `eventId`, and stores it after the whole `newer` one. */
-    async notifyLate(eventId: string, older: ReturnType<typeof part>[], newer: ReturnType<typeof part>[]) {
-      stalls.set(`${E2E}:${eventId}`, () => notify(...newer));
+    read,
+    /** The `older` notice is read, stalls before storing `eventId`, and stores it after `meanwhile` is done. */
+    async notifyLate(eventId: string, older: ReturnType<typeof part>[], meanwhile: () => Promise<void>) {
+      stalls.set(`${E2E}:${eventId}`, meanwhile);
       await notify(...older);
       expect(stalls.size).toBe(0);
     },
@@ -287,13 +303,15 @@ describe('itau webhook: a devolução that is pending and then fails', () => {
     expect(h.told).toEqual([10_00]);
   });
 
-  it('leaves no refunded total when it was the only one', async () => {
+  it('stays counted until the next status read when the first notice already carried it', async () => {
     const h = await storedCharge();
     await h.notify(pending);
     expect(h.row()).toEqual(['PAID', 20_00]);
     await h.notify(failed);
-    expect(h.row()).toEqual(['PAID', 0]);
+    expect(h.row()).toEqual(['PAID', 20_00]);
     expect(h.told).toEqual([]);
+    await h.read(failed);
+    expect(h.row()).toEqual(['PAID', 0]);
   });
 
   it('adds no event when any step is delivered again', async () => {
@@ -334,26 +352,109 @@ describe('itau webhook: a notice stored after a newer one', () => {
   it.each([
     { name: 'the only devolução, pending then failed', before: [], at: 'B:PENDING', older: [pending], newer: [failed], row: ['PAID', 0] },
     { name: 'a second devolução, pending then failed', before: [A], at: 'B:PENDING', older: [A, pending], newer: [A, failed], row: ['PARTIALLY_REFUNDED', 10_00] },
-    { name: 'a returned part read while another was pending', before: [], at: 'A:REFUNDED', older: [A, pending], newer: [A, failed], row: ['PARTIALLY_REFUNDED', 10_00] },
     { name: 'a lower total, true when it was read', before: [], at: 'B:FAILED', older: [A, failed], newer: [A, failed, C], row: ['PARTIALLY_REFUNDED', 15_00] },
   ])('leaves only what went back: $name', async ({ before, at, older, newer, row }) => {
     const pix = await storedCharge();
     await pix.notify(...before);
-    await pix.notifyLate(at, older, newer);
+    await pix.notifyLate(at, older, () => pix.notify(...newer));
     expect(pix.row()).toEqual(row);
     await pix.notify(...newer);
     expect(pix.row()).toEqual(row);
   });
 
+  it('leaves a returned part and one counted while pending as they were, until the next status read', async () => {
+    const h = await storedCharge();
+    await h.notifyLate('A:REFUNDED', [A, pending], () => h.notify(A, failed));
+    expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 30_00]);
+    await h.read(A, failed);
+    expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
+  });
+
   it.each([
-    { name: 'fails', last: failed, total: 10_00 },
-    { name: 'returns', last: part('B', '20.00'), total: 30_00 },
-  ])('ends right in order too, when the pending devolução $name', async ({ last, total }) => {
+    { name: 'fails', last: failed, read: 10_00 },
+    { name: 'returns', last: part('B', '20.00'), read: 30_00 },
+  ])('ends right after a status read, in order too, when the pending devolução $name', async ({ last, read }) => {
     const pix = await storedCharge();
     await pix.notify();
     await pix.notify(A, pending);
     await pix.notify(A, last);
-    expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', total]);
+    expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', 30_00]);
+    await pix.read(A, last);
+    expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', read]);
+  });
+});
+
+describe('itau webhook: a notice stored after a newer status read', () => {
+  const A = part('A', '10.00');
+  const failed = part('B', '20.00', 'NAO_REALIZADO');
+
+  it.each([
+    { name: 'a returned part', at: 'A:REFUNDED', older: [A], now: [A, part('B', '20.00')], row: ['PARTIALLY_REFUNDED', 30_00] },
+    { name: 'a refused part', at: 'B:FAILED', older: [failed], now: [part('A', '10.00', 'EM_PROCESSAMENTO'), failed], row: ['PAID', 10_00] },
+  ])('never lowers the refunded total: $name', async ({ at, older, now, row }) => {
+    const pix = await storedCharge();
+    await pix.notifyLate(at, older, () => pix.read(...now));
+    expect(pix.row()).toEqual(row);
+    await pix.notify(...now);
+    expect(pix.row()).toEqual(row);
+  });
+});
+
+describe('itau webhook: two devoluções, in every order of their notices and a status read', () => {
+  type Parts = ReturnType<typeof part>[];
+  type Step = { reads: boolean; parts: Parts };
+  const A = part('A', '10.00');
+  const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
+
+  const ordersOf = <T>(items: T[]): T[][] =>
+    items.length === 0 ? [[]] : items.flatMap((item, at) => ordersOf(items.toSpliced(at, 1)).map((rest) => [item, ...rest]));
+
+  /** The row after `steps`; with `stalledAt`, the first one stalls there while all the others are stored. */
+  async function rowAfter(steps: Step[], stalledAt: string | null, itau = itauProvider(PT_BR_ITAU_COPY)) {
+    const pix = await storedCharge({}, itau);
+    const run = async (rest: Step[]) => {
+      for (const { reads, parts } of rest) await (reads ? pix.read(...parts) : pix.notify(...parts));
+    };
+    const [first, ...others] = steps;
+    if (stalledAt === null || !first) await run(steps);
+    else await pix.notifyLate(stalledAt, first.parts, () => run(others));
+    return pix.row();
+  }
+
+  async function stallsOf(first: Step | undefined) {
+    if (!first || first.reads) return [null];
+    return [null, ...(await eventsOf(...first.parts)).map(([id]) => String(id).slice(E2E.length + 1))];
+  }
+
+  const histories = [part('B', '20.00'), part('B', '20.00', 'NAO_REALIZADO')].flatMap((last) => {
+    const name = last.status === 'DEVOLVIDO' ? 'returns' : 'fails';
+    return [
+      { name: `A returns, B is pending, B ${name}`, states: [[A], [A, pending], [A, last]] },
+      { name: `B is pending, A returns, B ${name}`, states: [[pending], [A, pending], [A, last]] },
+      { name: `B is pending, B ${name}, A returns`, states: [[pending], [last], [A, last]] },
+    ];
+  });
+
+  it.each(histories)('is never below the charge events alone, nor above them and the truth: $name', async ({ states }) => {
+    const returned = states.at(-1)!.filter(({ status }) => status === 'DEVOLVIDO');
+    const truth = returned.reduce((sum, { valor }) => sum + Number(valor) * 100, 0);
+    const notices = states.map((parts) => ({ reads: false, parts }));
+    const wrong: unknown[] = [];
+    let runs = 0;
+    for (const parts of states) {
+      for (const steps of ordersOf<Step>([...notices, { reads: true, parts }])) {
+        for (const stalledAt of await stallsOf(steps[0])) {
+          const [, alone] = await rowAfter(steps, stalledAt, chargeEventsAlone());
+          const [, total] = await rowAfter(steps, stalledAt);
+          runs += 1;
+          if (Number(total) < Number(alone) || Number(total) > Math.max(Number(alone), truth)) {
+            wrong.push({ steps, stalledAt, alone, total });
+          }
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+    expect(runs).toBeGreaterThan(150);
   });
 });
 
@@ -385,9 +486,9 @@ describe('itau webhook: a paid Pix settles its payable once', () => {
   );
 
   it.each([
-    ['the same notice again', []],
-    ['a later notice, with a devolução', [pending]],
-  ])('when the delivery died before settling and the bank sends %s', async (_name, later) => {
+    ['the same notice again', [], 0],
+    ['a later notice, with a devolução', [pending], 20_00],
+  ])('when the delivery died before settling and the bank sends %s', async (_name, later, refunded) => {
     const pix = await storedCharge(unpaid);
     pix.settlePayable.mockRejectedValueOnce(new Error('died'));
     await expect(pix.notify()).rejects.toThrow('died');
@@ -396,7 +497,7 @@ describe('itau webhook: a paid Pix settles its payable once', () => {
     await pix.notify(failed);
     await pix.replay();
     expect(pix.settled).toEqual(['order_1']);
-    expect(pix.row()).toEqual(['PAID', 0]);
+    expect(pix.row()).toEqual(['PAID', refunded]);
   });
 
   it('when the delivery died before settling and the sweep replays it', async () => {

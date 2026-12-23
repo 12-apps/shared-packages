@@ -44,11 +44,7 @@ export interface NormalizedWebhookEvent {
    * predate the member fall through their default branch, like `UNKNOWN`.
    */
   type: 'CHARGE_UPDATED' | 'REFUND_UPDATED' | 'DISPUTE_UPDATED' | 'UNKNOWN';
-  /**
-   * Present when the event carries a charge state change. On a `REFUND_UPDATED`
-   * it is the charge as that refund left it: it updates the stored row and
-   * settles nothing (FUT-8477).
-   */
+  /** Present when the event carries a charge state change. */
   charge?: ChargeSnapshot;
   /** Present when the event carries a refund state change. */
   refund?: RefundSnapshot;
