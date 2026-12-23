@@ -5,6 +5,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { CalendarSection } from './CalendarSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { OverlayFocusSection } from './FocusSections';
@@ -16,6 +17,8 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RegionMapSection } from './RegionMapSection';
+import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
@@ -31,12 +34,21 @@ import {
 } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleGridSection } from './ScheduleSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
-import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import {
+  AlertSection,
+  AsyncStateSection,
+  EmptySection,
+  ErrorSection,
+  LoadingSection,
+  NotificationStatusNoticeSection,
+} from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
+import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -192,6 +204,7 @@ export function Gallery(): React.JSX.Element {
       <LayoutSection />
       <SpacingSection />
       <AlertSection onCount={onCount} />
+      <NotificationStatusNoticeSection />
       <LoadingSection />
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
@@ -210,9 +223,13 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
+      <ScheduleGridSection />
       <ChartSection />
+      <ResizeAndScrollSection />
       <ShareBarSection />
+      <RegionMapSection />
       <SidebarSection />
+      <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
@@ -222,6 +239,7 @@ export function Gallery(): React.JSX.Element {
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
+      <CalendarSection />
       <OverlaySections />
     </Stack>
   );

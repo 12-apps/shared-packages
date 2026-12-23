@@ -5,7 +5,7 @@ const MONTHS_PER_YEAR = 12;
 
 interface NavigationContext {
   firstDayOfWeek: number;
-  shiftKey: boolean;
+  shiftKey?: boolean;
 }
 
 // A lookup rather than a switch: each entry is one move, and adding a key does
@@ -23,6 +23,15 @@ const NAVIGATION: Record<string, (date: Date, context: NavigationContext) => Dat
 };
 
 export const ACTIVATION_KEYS = ['Enter', ' '];
+
+/**
+ * On a slot the host fills (header, footer): the keys the days answer stay with
+ * the host's control, so Enter presses its button and never picks a day. Every
+ * other key goes on, so a sheet around the calendar still hears Escape and Tab.
+ */
+export const keepDayKeys = (event: { key: string; stopPropagation: () => void }): void => {
+  if (event.key in NAVIGATION || ACTIVATION_KEYS.includes(event.key)) event.stopPropagation();
+};
 
 // Returns where focus moves for a navigation key, or null if the key is not one.
 export const navigateFocus = (

@@ -151,6 +151,16 @@ export interface ButtonBaseProps {
    */
   labelAlign?: 'start' | 'center';
 
+  /**
+   * A label that does not fit breaks onto more lines inside the button, so a
+   * long pt-BR action is read whole. Web: what the label already does, so it
+   * changes nothing there. Native: the label gives way to the button's width
+   * and wraps, where it is otherwise one line ending in an ellipsis. The
+   * button needs a width to wrap in: give it one (`fullWidth`, or a parent
+   * that caps it).
+   */
+  wrapLabel?: boolean;
+
   children?: React.ReactNode;
 
   /**

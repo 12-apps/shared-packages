@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 
 import { AppShellPage } from './app-shell';
 import { AuditLogPage } from './audit-log';
+import { BillingPlanPage } from './billing-plan';
 import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
@@ -25,6 +26,7 @@ import { PostalCodePage } from './postal-code';
 import { ProductResearchPage } from './product-research';
 import { PwaManifestPage } from './pwa-manifest';
 import { RbacAdminPage } from './rbac-admin';
+import { RbacNetworkTeamPage } from './rbac-network-team';
 import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
@@ -198,6 +200,15 @@ export const PAGES: readonly HarnessPage[] = [
 
   // --- Backoffice: what the STORE sees ------------------------------------
   ...PAYMENTS_ADMIN_PAGES,
+  // @12-apps/billing/react: the plan-and-billing screen, adopted through the
+  // wiring consumer with this host's words, figures and callbacks.
+  {
+    slug: 'billing-plan',
+    title: 'Plan & billing',
+    pkg: '@12-apps/billing',
+    group: 'backoffice',
+    Component: BillingPlanPage,
+  },
   AUTH_SETTINGS_PAGE,
   {
     slug: 'report-builder',
@@ -254,6 +265,13 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/rbac',
     group: 'backoffice',
     Component: RbacAdminPage,
+  },
+  {
+    slug: 'rbac-network-team',
+    title: 'Equipe da rede',
+    pkg: '@12-apps/rbac',
+    group: 'backoffice',
+    Component: RbacNetworkTeamPage,
   },
   {
     slug: 'onboarding-guided',
