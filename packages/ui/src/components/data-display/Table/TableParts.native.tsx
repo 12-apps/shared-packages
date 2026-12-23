@@ -170,7 +170,7 @@ interface RowProps {
   onRowClick?: TableProps['onRowClick'];
   renderCell?: TableProps['renderCell'];
   /** An even row's stripe (`variant="striped"`); a selected row keeps its own fill. */
-  stripe?: { bg?: BoxBackground; tint?: BoxTint };
+  stripeFill?: { bg?: BoxBackground; tint?: BoxTint };
   /** A virtual row's fixed height in dp, in place of the density's minimum. */
   height?: number;
   testID: string;
@@ -235,7 +235,7 @@ const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => 
 /** A row's fill: the selected ink, else its stripe, else the plain row ink. */
 const rowFill = (props: RowProps): { bg: BoxBackground; tint?: BoxTint } => {
   if (props.selected) return { bg: TABLE_INK.selectedRowBg };
-  return { bg: props.stripe?.bg ?? TABLE_INK.rowBg, tint: props.stripe?.tint };
+  return { bg: props.stripeFill?.bg ?? TABLE_INK.rowBg, tint: props.stripeFill?.tint };
 };
 
 /** A row's height: a virtual row is held to its fixed height and clips; any other grows from the density's minimum. */

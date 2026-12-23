@@ -40,7 +40,7 @@ interface Drawn {
   leading: number;
   testID: string;
   /** `variant="striped"`'s ink for the even rows. */
-  stripe?: ReturnType<typeof stripeInk>;
+  stripeFill?: ReturnType<typeof stripeInk>;
   /** A virtual row's fixed height in dp. */
   rowHeight?: number;
 }
@@ -71,7 +71,7 @@ const rowAt = (props: TableProps, drawn: Drawn, rowData: Record<string, unknown>
       onSelect={next => onSelectionChange?.(toggleSelection(selectedRows, key, next))}
       onRowClick={props.onRowClick}
       renderCell={props.renderCell}
-      stripe={index % 2 === 1 ? drawn.stripe : undefined}
+      stripeFill={index % 2 === 1 ? drawn.stripeFill : undefined}
       height={drawn.rowHeight}
       testID={`${drawn.testID}-row-${index}`}
     />
@@ -132,7 +132,7 @@ const showsToggle = (props: TableProps, responsive: ReturnType<typeof useRespons
   props.responsive === true && responsive.mobile && props.showColumnToggle !== false && responsive.hidden.length > 0;
 
 /** The variant's stripe ink for the even rows, or none. */
-const stripeFor = (props: TableProps): Drawn['stripe'] =>
+const stripeFor = (props: TableProps): Drawn['stripeFill'] =>
   props.variant === 'striped' ? stripeInk(props.stripeColor ?? 'neutral') : undefined;
 
 /** The test id the table and its parts are named from. */
@@ -156,7 +156,7 @@ const useDrawn = (props: TableProps) => {
     widths: layout.widths,
     leading: layout.leading,
     testID: tableTestID(props),
-    stripe: stripeFor(props),
+    stripeFill: stripeFor(props),
     rowHeight: windowHeight === undefined ? undefined : pitch,
   };
   return { drawn, responsive, layout, windowHeight, pitch, factor };
