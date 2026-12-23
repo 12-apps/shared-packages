@@ -20,6 +20,7 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
@@ -200,6 +201,7 @@ export function Gallery(): React.JSX.Element {
       <HtmlFrameSection />
       <ListPaneSection />
       <PortableEntriesSection />
+      <RecordSections />
       <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
