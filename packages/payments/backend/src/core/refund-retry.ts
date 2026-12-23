@@ -102,9 +102,11 @@ export interface RefundRetryState {
   /** No automatic attempt is left: out of attempts, or the provider refused for good. */
   exhausted: boolean;
   /**
-   * What is known of the last ask. UNKNOWN means one thing: a send may have started and its answer is
-   * not known. A part's row says it from the write just before its send until the answer replaces it; an
-   * attempt that sent nothing leaves what the row said before it. Null: no ask is known of.
+   * What is known of the asks that were made. UNKNOWN means one thing: a send may have started, its answer
+   * is not known, and nothing read since proved what became of it. A part's row says it from the write just
+   * before its send until the answer replaces it; a whole charge's marks no send, so a claim nobody answered
+   * reads UNKNOWN ({@link refusalLeft}). An attempt that sent nothing leaves what the row said before it.
+   * Null: no ask is known of. Which pause comes next is `of` and `nextAt`, never this.
    */
   refusal: RefundRefusal | null;
   /** When an attempt claimed the right to send its cancel, while it has not answered. */
@@ -129,6 +131,27 @@ export const attemptsOf = (state: Pick<RefundRetryState, 'of'>): number => state
 /** The claim is in force: its attempt may still be running. */
 export function claimHeld(state: Pick<RefundRetryState, 'claimedAt'>, now: Date): boolean {
   return state.claimedAt !== null && now.getTime() < new Date(state.claimedAt).getTime() + REFUND_CLAIM_TTL_MS;
+}
+
+/** What a row says of its asks, and what decides how to read it. */
+type Asked = Pick<RefundRetryState, 'claimedAt' | 'refusal'> & { amountCents: number | null };
+
+/**
+ * What the row says once its claim is let go by anyone but the attempt that holds it. A whole charge's row
+ * marks no send, so while there is a claim that attempt may have been sent and its answer lost: UNKNOWN
+ * (FUT-8058). A part's row is marked before its send (FUT-5306): what it says stands, claim or none.
+ */
+export const refusalLeft = (row: Asked): RefundRefusal | null => (row.amountCents === null && row.claimedAt !== null ? 'UNKNOWN' : row.refusal);
+
+/**
+ * What a NEW series of a whole charge says until its attempt 1 answers: the live series' refusal or, over any
+ * other row of the charge, only an answer that one lost, unless its money came back. Without it, a series ended
+ * before sending anything would read "never sent" over that lost attempt.
+ */
+export function refusalBefore(stored: (Asked & { settledHow: string | null }) | null, current: Asked | null): RefundRefusal | null {
+  if (current) return refusalLeft(current);
+  if (!stored || stored.settledHow === 'REFUNDED' || stored.settledHow === 'ADOPTED') return null;
+  return refusalLeft(stored) === 'UNKNOWN' ? 'UNKNOWN' : null;
 }
 
 /** A new series' state: attempt 1 claimed now, the previous series' refusal kept for the screen. */

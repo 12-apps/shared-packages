@@ -1,4 +1,4 @@
-import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
+import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, refusalBefore, refusalLeft, type RefundRetryState } from './refund-retry';
 import type { RefundSeriesView } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
 import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
@@ -32,12 +32,14 @@ function rowFields(key: RefundSeriesKey) {
   };
 }
 
+const isPartKey = (key: Pick<RefundSeriesKey, 'amountCents'>): boolean => (key.amountCents ?? null) !== null;
+
 /** A row about to be stored for the first time: of a part, no send was made through it yet. */
 const newRow = (key: RefundSeriesKey, state: RefundRetryState) => ({
   ...rowFields(key),
   ...state,
   of: state.of,
-  ...((key.amountCents ?? null) === null ? {} : { lastSentCents: NEVER_SENT }),
+  ...(isPartKey(key) ? { lastSentCents: NEVER_SENT } : {}),
 });
 
 /** The stored row, when it was stored for this claim. */
@@ -52,7 +54,10 @@ export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: Refu
   const inserted = await ctx.store.insert(newRow(key, state));
   if (inserted) return inserted;
   const stored = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
-  return stored && taken(stored) ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: state.of, ...baselineFor(stored, key) }, stored.version) : null;
+  if (!stored || !taken(stored)) return null;
+  // An older ask of this whole charge whose answer was lost: nothing was read since, so its doubt outlives this answer (FUT-8058).
+  const refusal = (isPartKey(key) ? null : refusalBefore(stored, null)) ?? state.refusal;
+  return ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, refusal, of: state.of, ...baselineFor(stored, key) }, stored.version);
 }
 
 /** The series is out of attempts, for a person; a part no attempt of which got to its send keeps saying so, and a press may send it. */
@@ -88,8 +93,8 @@ async function runRow(ctx: SeriesContext, row: RefundSeriesRow): Promise<void> {
   const blockers = blockersOf(row, siblings, now);
   if (blockers.length > 0) return void (await ctx.store.saveIf({ ...row, nextAt: deferredUntil(blockers, now) }, row.version));
   const state = due === 'CLOSE' ? { ...row, claimedAt: now.toISOString() } : nextClaim(now, row);
-  // The claim's expiry is its `nextAt`, so the sweep finds a dead claimant.
-  const claimed = await ctx.store.saveIf(withState(row, { ...state, nextAt: claimExpiry(now) }), row.version);
+  // The claim's expiry is its `nextAt`, so the sweep finds a dead claimant; a claim taken over one lost its answer.
+  const claimed = await ctx.store.saveIf(withState(row, { ...state, refusal: refusalLeft(row), nextAt: claimExpiry(now) }), row.version);
   if (!claimed) return;
   return due === 'CLOSE' ? close(ctx, claimed) : attempt(ctx, claimed, { siblings, before: row, stored: row });
 }
@@ -141,7 +146,7 @@ export async function lookAt(ctx: SeriesContext, key: RefundSeriesKey) {
 
 /** A part's siblings, found by its key: a first ask has no row of its own yet (FUT-5306). */
 export async function startOf(ctx: SeriesContext, key: RefundSeriesKey, { stored, current }: Pick<SeriesStart, 'stored' | 'current'>): Promise<SeriesStart> {
-  const siblings = (key.amountCents ?? null) === null ? [] : await siblingsOf(ctx.store, key);
+  const siblings = isPartKey(key) ? await siblingsOf(ctx.store, key) : [];
   return { stored, current, siblings, blockers: blockersOf(current, siblings, ctx.clock()) };
 }
 
@@ -191,13 +196,13 @@ export async function startSeries(ctx: SeriesContext, key: RefundSeriesKey, star
 const running = (current: RefundSeriesRow | null, now: Date): boolean => current !== null && (!current.exhausted || claimHeld(current, now));
 
 /**
- * What is known of a pressed part before its read: its own last answer, whatever claim it was asked
+ * What is known of a pressed refund before its read. Of a part: its own last answer, whatever claim it was asked
  * under, or, with nothing stored, "it may have been asked" (a release that kept no row of a first
  * attempt; FUT-5306 O2).
  */
 function pressedRefusal(key: RefundSeriesKey, { stored, current }: Pick<SeriesStart, 'stored' | 'current'>): RefundRetryState['refusal'] {
-  if (current || (key.amountCents ?? null) === null) return current?.refusal ?? null;
-  return lastAnswer(stored, 'UNKNOWN');
+  if (!isPartKey(key)) return refusalBefore(stored, current);
+  return current ? current.refusal : lastAnswer(stored, 'UNKNOWN');
 }
 
 /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs (C21, C22). */
@@ -219,14 +224,14 @@ export async function settleSeriesByHand(ctx: SeriesContext, key: RefundSeriesKe
   const row = await findLive(ctx, key);
   if (!row) return true;
   if (claimHeld(row, ctx.clock())) return false;
-  return (await settle(ctx, row, 'BY_HAND')) !== null;
+  return (await settle(ctx, row, 'BY_HAND', { refusal: refusalLeft(row) })) !== null;
 }
 
 /** The pedido moved on (an undo): the series ends, whatever runs (C29). */
 export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<void> {
   for (let tries = 0; tries < 3; tries += 1) {
     const row = await findLive(ctx, key);
-    if (!row || (await settle(ctx, row, 'ENDED'))) return;
+    if (!row || (await settle(ctx, row, 'ENDED', { refusal: refusalLeft(row) }))) return;
   }
 }
 

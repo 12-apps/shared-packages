@@ -1,4 +1,4 @@
-import { claimHeld } from './refund-retry';
+import { claimHeld, refusalLeft } from './refund-retry';
 import type { RefundRetryStore } from './refund-series-store';
 import type { MerchantRef } from './types';
 
@@ -27,7 +27,10 @@ export async function endRefundSeriesFor(
     const inFlight = claimHeld(row, now);
     const unconsulted = row.attempt <= 1 && row.refusal === 'UNKNOWN';
     if (inFlight || unconsulted) clearClaim = false;
-    const saved = await store.saveIf({ ...row, settledAt: now.toISOString(), settledHow: 'ENDED', nextAt: null, claimedAt: null }, row.version);
+    const saved = await store.saveIf(
+      { ...row, refusal: refusalLeft(row), settledAt: now.toISOString(), settledHow: 'ENDED', nextAt: null, claimedAt: null },
+      row.version,
+    );
     if (saved) ended = true;
     else clearClaim = false;
   }
