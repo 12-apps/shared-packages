@@ -3,6 +3,7 @@ import * as React from 'react';
 import { Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { holdFrames, type Frames } from './__tests__/frames';
 import { usePageLock } from './page-lock.native';
 
 /** THE PAGE UNDER AN OPEN LIST: in a browser its window stands still, and gets every style back as it was. */
@@ -21,20 +22,27 @@ function computed(style: { overflowX?: string; overflowY?: string; scrollbarGutt
   );
 }
 
-/** A window this much wider than the page in it: the room of a scrollbar. */
-function scrollbarOf(width: number): void {
-  vi.spyOn(html, 'clientWidth', 'get').mockReturnValue(1000 - width);
-}
+/** The room the page's scrollbar takes from here on; hiding the overflow gives it back, as in a browser. */
+let bar = 0;
+const windowWidth = (): number => 1000 - ([html, body].some(({ style }) => style.overflowY === 'hidden') ? 0 : bar);
 
 /** A browser's visual viewport: its width is the prototype's to answer, the gutter of a hidden bar included. */
-class Viewport {
-  constructor(
-    private readonly drawn: number,
-    readonly scale: number,
-  ) {}
-  get width(): number {
-    return this.drawn;
+class Viewport extends EventTarget {
+  constructor(readonly scale = 1) {
+    super();
   }
+  get width(): number {
+    return windowWidth() / this.scale;
+  }
+}
+
+/** The viewport of the window, and every width react-native-web is told of: it reads one on each `resize`. */
+function viewportAt(scale = 1): { viewport: Viewport; told: number[] } {
+  const viewport = new Viewport(scale);
+  const told: number[] = [];
+  viewport.addEventListener('resize', () => told.push(viewport.width));
+  vi.stubGlobal('visualViewport', viewport);
+  return { viewport, told };
 }
 
 /** The inline value and priority of one property. */
@@ -44,7 +52,8 @@ const inline = (element: HTMLElement, name: string): string =>
 beforeEach(() => {
   vi.stubGlobal('innerWidth', 1000);
   computed({});
-  scrollbarOf(0);
+  bar = 0;
+  vi.spyOn(html, 'clientWidth', 'get').mockImplementation(windowWidth);
 });
 
 afterEach(() => {
@@ -76,8 +85,10 @@ describe('usePageLock (native, in a browser): what it holds', () => {
 
   it('does nothing on a device', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const frames = holdFrames();
     render(<List />);
     expect(body.style.cssText).toBe('');
+    expect(frames.asked()).toBe(0);
   });
 });
 
@@ -125,7 +136,7 @@ describe('usePageLock (native, in a browser): the room of a scrollbar', () => {
   });
 
   it('stays, as a gutter, until the list closes, and pads nothing', () => {
-    scrollbarOf(15);
+    bar = 15;
     const { unmount } = render(<List />);
     expect(gutters()).toEqual([['scrollbar-gutter', 'stable', 'important']]);
     expect(html.style.padding + body.style.padding).toBe('');
@@ -143,7 +154,7 @@ describe('usePageLock (native, in a browser): the room of a scrollbar', () => {
     'is left to a page that keeps it itself, and to a browser that cannot, %o',
     (style) => {
       computed(style);
-      scrollbarOf(15);
+      bar = 15;
       render(<List />);
       expect(gutters()).toEqual([]);
     },
@@ -152,16 +163,101 @@ describe('usePageLock (native, in a browser): the room of a scrollbar', () => {
   it.each([
     ['auto', 1, 985],
     ['stable', 1, 985],
-    ['auto', 2, 992.5],
+    ['auto', 2, 492.5],
     [undefined, 1, 1000],
   ])('is not in the width react-native-web reads, while a gutter keeps it: %s at scale %i', (scrollbarGutter, scale, width) => {
     computed({ scrollbarGutter });
-    scrollbarOf(15);
-    const viewport = new Viewport(1000, scale);
-    vi.stubGlobal('visualViewport', viewport);
+    bar = 15;
+    const { viewport } = viewportAt(scale);
     const { unmount } = render(<List />);
     expect(viewport.width).toBe(width);
     unmount();
+    expect(viewport.width).toBe(985 / scale);
+  });
+
+  it('is not taken from a page wider than its screen, which a phone counts in `innerWidth`', () => {
+    vi.stubGlobal('innerWidth', 1210);
+    const { viewport } = viewportAt();
+    render(<List />);
+    expect(gutters()).toEqual([]);
     expect(viewport.width).toBe(1000);
+  });
+});
+
+describe('usePageLock (native, in a browser): the window changes under the list', () => {
+  let frames: Frames;
+  /** The sizes a scrollbar depends on, as the browser answers them. */
+  const sizes = { clientHeight: 700, scrollWidth: 1000, scrollHeight: 2400 };
+
+  beforeEach(() => {
+    frames = holdFrames();
+    Object.assign(sizes, { clientHeight: 700, scrollWidth: 1000, scrollHeight: 2400 });
+    for (const name of ['clientHeight', 'scrollWidth', 'scrollHeight'] as const) {
+      vi.spyOn(html, name, 'get').mockImplementation(() => sizes[name]);
+    }
+  });
+
+  it('tells react-native-web the whole width when the bar went while the list was open', () => {
+    bar = 15;
+    const { viewport, told } = viewportAt();
+    const { unmount } = render(<List />);
+    expect(told).toEqual([]);
+    bar = 0;
+    unmount();
+    expect(viewport.width).toBe(1000);
+    expect(told).toEqual([1000]);
+  });
+
+  it('tells it nothing when the bar comes back with the page', () => {
+    bar = 15;
+    const { told } = viewportAt();
+    render(<List />).unmount();
+    expect(told).toEqual([]);
+  });
+
+  it.each([
+    ['window is taller', { clientHeight: 3000 }],
+    ['content is shorter', { scrollHeight: 700 }],
+    ['content is wider', { scrollWidth: 1600 }],
+  ])('measures the bar again when the %s, and the page stays held', (_, next) => {
+    bar = 15;
+    const { viewport, told } = viewportAt();
+    render(<List />);
+    bar = 0;
+    Object.assign(sizes, next);
+    frames.draw();
+    expect([viewport.width, ...told]).toEqual([1000, 1000]);
+    bar = 12;
+    Object.assign(sizes, { scrollHeight: 5000 });
+    frames.draw();
+    expect([viewport.width, ...told]).toEqual([988, 1000, 988]);
+    expect(inline(body, 'overflow')).toBe('hidden!important');
+  });
+
+  it('measures it again when the window is wider', () => {
+    bar = 15;
+    const { viewport } = viewportAt();
+    render(<List />);
+    bar = 0;
+    vi.spyOn(html, 'clientWidth', 'get').mockReturnValue(1400);
+    frames.draw();
+    expect(viewport.width).toBe(1000);
+  });
+
+  it('does not touch the page on a frame where nothing changed size', () => {
+    bar = 15;
+    render(<List />);
+    vi.spyOn(body.style, 'setProperty');
+    frames.draw();
+    frames.draw();
+    expect(body.style.setProperty).not.toHaveBeenCalled();
+  });
+
+  it('is watched no more once the list closes', () => {
+    const { unmount } = render(<List />);
+    expect(frames.asked()).toBe(1);
+    unmount();
+    expect(frames.asked()).toBe(0);
+    expect(body.style.cssText).toBe('');
   });
 });
