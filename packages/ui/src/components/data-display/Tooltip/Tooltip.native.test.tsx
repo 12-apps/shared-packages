@@ -261,10 +261,12 @@ describe('Tooltip (native)', () => {
         </FormControl>,
       ),
     );
-    pressed(screen.getByText('CEP'), 600);
+    // Kept: the mock lays every box out higher than one line, so the Label draws an unseen copy of its word later.
+    const words = screen.getByText('CEP');
+    pressed(words, 600);
     expect(bubble()?.textContent).toBe(HINT);
     expect(onFocus).not.toHaveBeenCalled();
-    pressed(screen.getByText('CEP'), 50);
+    pressed(words, 50);
     elapse(100);
     expect(onFocus).toHaveBeenCalledTimes(1);
   });
