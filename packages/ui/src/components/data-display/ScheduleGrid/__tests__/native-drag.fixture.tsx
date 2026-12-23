@@ -60,12 +60,8 @@ export const targetIn = (rowId: string, day: number): Element => {
 
 export type Place = readonly [rowId: 'ana' | 'bia', day: number];
 
-/** Whether a test's finger is on the screen now. */
-let down = false;
-
 /** A finger that rests on `from` until it holds, then goes over `through` without lifting. */
 export function holdAndMove(from: Place, through: readonly Place[], on: Element = targetIn(...from)): void {
-  down = true;
   touch(on, 'touchstart', middleOf(...from), 1000);
   act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
   through.forEach((place, index) => touch(on, 'touchmove', middleOf(...place), 1500 + index * 50));
@@ -73,7 +69,6 @@ export function holdAndMove(from: Place, through: readonly Place[], on: Element 
 
 /** The finger lifts over `last`, from the element it landed on. */
 export function liftFrom(on: Element, last: Place): void {
-  down = false;
   touch(on, 'touchend', middleOf(...last), 2500);
 }
 
@@ -89,8 +84,9 @@ export const givePointers = (): void => void vi.stubGlobal('PointerEvent', Point
 
 /** For `afterEach`: no test leaves a finger on the screen for the next one. */
 export function liftAll(): void {
-  if (down) touch(document.body, 'touchend', [0, 0], 9000);
-  down = false;
+  // The same finger again: it takes the place of one still down, and one already up has something to lift.
+  touch(document.body, 'touchstart', [0, 0], 9000);
+  touch(document.body, 'touchend', [0, 0], 9001);
 }
 
 /** A mouse pressed on `from` and moved over `through`, the button still down. */
