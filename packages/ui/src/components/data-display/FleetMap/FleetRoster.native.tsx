@@ -109,6 +109,8 @@ interface RowProps {
   selected: boolean;
   onSelect: (id: string) => void;
   onMeasured: (id: string, y: number, height: number) => void;
+  /** Given to the selected row only. */
+  rowRef: React.RefObject<View | null> | undefined;
   /** The row's own DOM id, which `aria-activedescendant` points at. */
   optionId: string;
   testId: string;
@@ -130,6 +132,7 @@ function FleetRow({
   selected,
   onSelect,
   onMeasured,
+  rowRef,
   optionId,
   testId,
 }: RowProps): React.JSX.Element {
@@ -145,6 +148,7 @@ function FleetRow({
 
   return (
     <Pressable
+      ref={rowRef}
       {...webRole('option')}
       {...webDataFreshness(freshness)}
       // Without this the roster's `aria-activedescendant` names an element that
@@ -272,12 +276,7 @@ export function FleetRoster({
   const position = active === null ? -1 : units.findIndex((unit) => unit.id === active);
 
   const waiting = loading && units.length === 0;
-  const onLaidOut = useKeptInView(scroll, geometry, active, position, waiting);
-
-  const onMeasured = (id: string, y: number, height: number): void => {
-    geometry.current.rows.set(id, { y, height });
-    onLaidOut();
-  };
+  const { selectedRow, onMeasured, onLaidOut } = useKeptInView(scroll, geometry, active, position, waiting);
 
   if (waiting) return <FirstLoad testId={testId} />;
 
@@ -316,6 +315,7 @@ export function FleetRoster({
           selected={unit.id === active}
           onSelect={onSelect}
           onMeasured={onMeasured}
+          rowRef={unit.id === active ? selectedRow : undefined}
           optionId={`${rowIdPrefix}-${unit.id}`}
           testId={`${testId}-${unit.id}`}
         />

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { ScrollView } from 'react-native';
+import type { ScrollView, View } from 'react-native';
 
 /** Where each row sits inside the scrolling content, and what is on screen. */
 export interface RosterGeometry {
@@ -8,6 +8,15 @@ export interface RosterGeometry {
   viewport: number;
   /** Whether this scroller has shown a selected row yet. */
   revealed: boolean;
+}
+
+export interface KeptInView {
+  /** For the selected row, which is asked where it is. */
+  selectedRow: React.RefObject<View | null>;
+  /** For the layout of each row. */
+  onMeasured: (id: string, y: number, height: number) => void;
+  /** For the layout of the scroller. */
+  onLaidOut: () => void;
 }
 
 /** What is known of a scroller that has just mounted. */
@@ -34,9 +43,11 @@ export const newGeometry = (): RosterGeometry => ({ rows: new Map(), offset: 0, 
  * Watches `position` as well as the id, because the roster re-sorts on every
  * poll: a rider who stays selected while their staleness moves them down the
  * list would otherwise slide out of view with the effect never re-running.
+ * It then ASKS the row where it is. The last layout is the place it left, and a
+ * browser reports no new one for a row that moved and kept its size.
  *
  * A first load (`waiting`) takes the scroller away, and the one after it starts
- * at 0. The returned function is for its layouts: it shows the selected row
+ * at 0. `onMeasured` and `onLaidOut` are for its layouts: they show the selected row
  * once, as soon as both are measured, and later layouts move nothing. `waiting`
  * is compared with the last one seen, because React runs layout effects again
  * when a Suspense boundary shows the same scroller again.
@@ -47,7 +58,8 @@ export function useKeptInView(
   activeId: string | null,
   position: number,
   waiting: boolean,
-): () => void {
+): KeptInView {
+  const selectedRow = React.useRef<View>(null);
   const seen = React.useRef(waiting);
   React.useLayoutEffect(() => {
     if (seen.current === waiting) return;
@@ -69,9 +81,26 @@ export function useKeptInView(
     }
   }, [scroll, geometry, activeId]);
 
-  React.useEffect(reveal, [reveal, position]);
+  React.useEffect(() => {
+    if (activeId === null) return;
+    let asked = true;
+    selectedRow.current?.measure((_x, y, _width, height) => {
+      // No height is a row that is not drawn, so it has no place to show.
+      if (!asked || height === 0) return;
+      geometry.current.rows.set(activeId, { y, height });
+      reveal();
+    });
+    return () => {
+      asked = false;
+    };
+  }, [geometry, activeId, reveal, position]);
 
-  return () => {
+  const onLaidOut = (): void => {
     if (!geometry.current.revealed) reveal();
   };
+  const onMeasured = (id: string, y: number, height: number): void => {
+    geometry.current.rows.set(id, { y, height });
+    onLaidOut();
+  };
+  return { selectedRow, onMeasured, onLaidOut };
 }

@@ -52,6 +52,15 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
 });
 
+/** Puts the rows where a re-sort drew them: what a row answers when it is asked for its place. */
+function draw(units: FleetUnit[]): void {
+  units.forEach(({ id }, index) => {
+    const row = screen.getByTestId(`fleet-${id}`);
+    Object.defineProperty(row, 'offsetTop', { configurable: true, value: index * 100 });
+    Object.defineProperty(row, 'offsetHeight', { configurable: true, value: 100 });
+  });
+}
+
 /** Suspends while it is given a promise that has not settled, as a sibling that loads. */
 function Loads({ until }: { until: Promise<void> | null }): null {
   if (until) React.use(until);
@@ -134,6 +143,100 @@ describe('FleetMap (native): the roster after a first load', () => {
     expect(kept).toBeVisible();
     layRows();
     layRoster();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('still knows where every row is after a Suspense boundary shows it again', async () => {
+    const page = (until: Promise<void> | null, selectedId = 'e'): React.JSX.Element => (
+      <React.Suspense fallback={null}>
+        {board({ selectedId })}
+        <Loads until={until} />
+      </React.Suspense>
+    );
+    const { rerender } = render(page(null));
+    swipe(350);
+    draw(FLEET);
+    const { until, settle } = deferred();
+    await act(async () => rerender(page(until)));
+    await act(async () => settle());
+    rerender(page(null, 'b'));
+    await waitFor(() => expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 100, behavior: 'auto' }));
+  });
+});
+
+describe('FleetMap (native): the roster re-sorted by a poll', () => {
+  const by = (ids: string): FleetUnit[] => [...ids].map((id) => FLEET.find((unit) => unit.id === id) as FleetUnit);
+  /** `FleetMap` sorts by age, so the ages are what a poll changes. */
+  const aged = (ids: string): FleetUnit[] => by(ids).map((unit, index) => ({ ...unit, staleSeconds: index }));
+  const settled = (): void => act(() => void vi.runAllTimers());
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** `e` is cut by the top edge at 450, then a poll moves it to `ids`' order. */
+  function resorted(ids: string, offset = 450) {
+    const view = swiped(offset);
+    settled();
+    rerenderTo(view, ids);
+    return view;
+  }
+  function rerenderTo({ rerender }: ReturnType<typeof render>, ids: string, selectedId = 'e'): void {
+    rerender(board({ units: aged(ids), selectedId }));
+    draw(aged(ids));
+  }
+
+  it.each([
+    ['a browser, which reports no layout of a row that kept its size', () => {}],
+    ['a device, which reports each row that moved', () => [...'aebcdf'].forEach((id, index) => layOut(screen.getByTestId(`fleet-${id}`), index * 100, 100))],
+  ])('shows the selected row where it is now, in %s', (_name, report) => {
+    resorted('aebcdf');
+    report();
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 100, behavior: 'auto' });
+  });
+
+  it('leaves nothing waiting when the row is in view where it is now', () => {
+    resorted('abcedf', 250);
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+    swipe(0);
+    [...'abcedf'].forEach((id, index) => layOut(screen.getByTestId(`fleet-${id}`), index * 100, 120));
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('moves nothing for a poll that leaves the selected row in its place', () => {
+    resorted('bacdef', 0);
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('shows only the last selection when it moves before the row has answered', () => {
+    const poll = resorted('aebcdf');
+    rerenderTo(poll, 'aebcdf', 'a');
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 0, behavior: 'auto' });
+  });
+
+  it('shows a row selected later where the re-sort left it', () => {
+    const poll = resorted('febcda', 0);
+    settled();
+    rerenderTo(poll, 'febcda', 'a');
+    settled();
+    // `e`, second now, is in view at 0, so only `a` moved the list.
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 400, behavior: 'auto' });
+  });
+
+  it('moves nothing for a row that is not drawn', () => {
+    const { rerender } = swiped(450);
+    settled();
+    rerender(board({ units: aged('aebcdf') }));
+    settled();
     expect(scroll).not.toHaveBeenCalled();
   });
 });

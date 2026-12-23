@@ -216,4 +216,20 @@ describe('Tabs (native): the same scroller', () => {
     tell(kept, WINDOW);
     expect(scroll).not.toHaveBeenCalled();
   });
+
+  it('still knows where every tab is after a Suspense boundary shows it again', async () => {
+    const page = (until: Promise<void> | null, value: string): React.JSX.Element => (
+      <React.Suspense fallback={null}>
+        {strip({ value })}
+        <Loads until={until} />
+      </React.Suspense>
+    );
+    const { rerender } = render(page(null, 'a'));
+    swipe(500);
+    const { until, settle } = deferred();
+    await act(async () => rerender(page(until, 'a')));
+    await act(async () => settle());
+    rerender(page(null, 'b'));
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 300, top: 0, behavior: 'smooth' });
+  });
 });
