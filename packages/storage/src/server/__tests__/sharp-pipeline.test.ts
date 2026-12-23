@@ -182,27 +182,30 @@ describe('cut', () => {
     );
   });
 
-  it('refuses a decompression bomb from the HEADER, before anything is decoded', async () => {
-    // The regression for an adversarial finding. `process` enforced the ceiling and
-    // the writer runs the two halves under one `Promise.all`, so the refusal arrived
-    // AFTER this path had read the corner pixel, trimmed the full image and encoded
-    // five crops — a probe on a 30000×30000 declared source reached `extract`, `trim`
-    // and five `webp`s before the 413. The ceiling bounded the status code, not the
-    // memory.
-    const stub = sharpStub({ metadata: { width: 30_000, height: 30_000, pages: 1 } });
+  it.each([undefined, 6])(
+    'refuses a decompression bomb (tag %s) from the HEADER, before anything is decoded',
+    async (orientation) => {
+      // The regression for an adversarial finding. `process` enforced the ceiling and
+      // the writer runs the two halves under one `Promise.all`, so the refusal arrived
+      // AFTER this path had read the corner pixel, trimmed the full image and encoded
+      // five crops — a probe on a 30000×30000 declared source reached `extract`, `trim`
+      // and five `webp`s before the 413. The ceiling bounded the status code, not the
+      // memory.
+      const stub = sharpStub({ metadata: { width: 30_000, height: 30_000, pages: 1, orientation } });
 
-    const outputs = await createSharpImagePipeline({ sharp: stub.sharp }).cut(
-      SOURCE,
-      CATALOG_RENDITIONS,
-    );
+      const outputs = await createSharpImagePipeline({ sharp: stub.sharp }).cut(
+        SOURCE,
+        CATALOG_RENDITIONS,
+      );
 
-    expect(outputs).toEqual([]);
-    const ops = stub.calls.map((call) => call.op);
-    expect(ops).toEqual(['metadata']);
-    for (const forbidden of ['extract', 'trim', 'resize', 'webp']) {
-      expect(ops, forbidden).not.toContain(forbidden);
-    }
-  });
+      expect(outputs).toEqual([]);
+      const ops = stub.calls.map((call) => call.op);
+      expect(ops).toEqual(['metadata']);
+      for (const forbidden of ['extract', 'trim', 'resize', 'webp']) {
+        expect(ops, forbidden).not.toContain(forbidden);
+      }
+    },
+  );
 
   it('measures the budget against the ceiling it was handed, not a constant', async () => {
     const stub = sharpStub({ metadata: { width: 8_000, height: 8_000, pages: 1 } });
@@ -314,6 +317,113 @@ describe('cut', () => {
       [],
     );
   });
+});
+
+describe('EXIF orientation', () => {
+  /** A portrait shot as a phone stores it: landscape pixels and a tag. */
+  const TAGGED = { width: 2000, height: 1500, pages: 1, orientation: 6 };
+  const ANIMATED = { width: 400, height: 400, pages: 12, orientation: 6 };
+
+  /** The ops of every chain that does more than read the header. */
+  const chainsOf = (stub: ReturnType<typeof sharpStub>): string[][] =>
+    stub.chains.map((chain) => chain.ops).filter((ops) => ops[0] !== 'metadata');
+
+  it('turns a still upright before it is resized', async () => {
+    const stub = sharpStub({ metadata: TAGGED, outputLength: 8 });
+
+    await createSharpImagePipeline({ sharp: stub.sharp }).process(SOURCE, 'image/jpeg');
+
+    expect(chainsOf(stub)).toEqual([['rotate', 'resize', 'webp', 'toBuffer']]);
+  });
+
+  it('turns a tagged source once, before the backdrop probe, the trim and the crops', async () => {
+    const stub = sharpStub({ metadata: TAGGED });
+
+    await createSharpImagePipeline({ sharp: stub.sharp }).cut(SOURCE, CATALOG_RENDITIONS);
+
+    const [turn, ...rest] = chainsOf(stub);
+    expect(turn).toEqual(['rotate', 'png', 'toBuffer']);
+    expect(rest.map((ops) => ops[0])).toEqual([
+      'extract',
+      'trim',
+      ...CATALOG_RENDITIONS.map(() => 'resize'),
+    ]);
+    // Nothing after the turn reads the sideways bytes again.
+    const readers = stub.chains.filter((chain) => ['extract', 'trim'].includes(chain.ops[0] ?? ''));
+    expect(readers.map((chain) => chain.input === SOURCE)).toEqual([false, false]);
+  });
+
+  it('cuts from the UPRIGHT bytes when the trim is refused', async () => {
+    const stub = sharpStub({ metadata: TAGGED, failOn: ['trim'] });
+
+    await createSharpImagePipeline({ sharp: stub.sharp }).cut(SOURCE, CATALOG_RENDITIONS);
+
+    const crops = stub.chains.filter((chain) => chain.ops[0] === 'resize');
+    expect(crops.map((chain) => chain.input === SOURCE)).toEqual(CATALOG_RENDITIONS.map(() => false));
+  });
+
+  it.each([undefined, 1])('cuts an upright source (tag %s) as it arrived', async (orientation) => {
+    const stub = sharpStub({ metadata: { width: 2000, height: 1500, pages: 1, orientation } });
+
+    await createSharpImagePipeline({ sharp: stub.sharp }).cut(SOURCE, CATALOG_RENDITIONS);
+
+    expect(stub.calls.map((call) => call.op)).not.toContain('rotate');
+  });
+
+  it('yields no crops when the codec refuses to turn the source', async () => {
+    const stub = sharpStub({ metadata: TAGGED, failOn: ['rotate'] });
+    const pipeline = createSharpImagePipeline({ sharp: stub.sharp });
+
+    expect(await pipeline.cut(SOURCE, CATALOG_RENDITIONS)).toEqual([]);
+    expect(await pipeline.process(SOURCE, 'image/jpeg')).toEqual({
+      ok: false,
+      problem: 'image_unreadable',
+    });
+  });
+
+  it('never turns an animation, and keeps its original when that is smaller', async () => {
+    // Longer than SOURCE, so a re-encode could not pass for the original.
+    const stub = sharpStub({ metadata: ANIMATED, outputLength: SOURCE.byteLength + 1 });
+    const pipeline = createSharpImagePipeline({ sharp: stub.sharp });
+
+    expect(await pipeline.process(SOURCE, 'image/webp')).toEqual({
+      ok: true,
+      image: { bytes: SOURCE, contentType: 'image/webp' },
+    });
+    await pipeline.cut(SOURCE, CATALOG_RENDITIONS);
+    expect(stub.calls.map((call) => call.op)).not.toContain('rotate');
+  });
+
+  it.each([2, 3, 4, 5, 6, 7, 8])(
+    'stores the turned encode, not a smaller original tagged %s',
+    async (orientation) => {
+      const stub = sharpStub({
+        metadata: { width: 2000, height: 1500, pages: 1, orientation },
+        outputLength: SOURCE.byteLength + 1,
+      });
+
+      const result = await createSharpImagePipeline({ sharp: stub.sharp }).process(SOURCE, 'image/jpeg');
+
+      expect(result).toEqual({
+        ok: true,
+        image: { bytes: new Uint8Array(SOURCE.byteLength + 1), contentType: 'image/webp' },
+      });
+    },
+  );
+
+  it.each([undefined, 1])(
+    'keeps an original that is already upright (tag %s) when the encode is not smaller',
+    async (orientation) => {
+      const stub = sharpStub({
+        metadata: { width: 2000, height: 1500, pages: 1, orientation },
+        outputLength: SOURCE.byteLength,
+      });
+
+      expect(
+        await createSharpImagePipeline({ sharp: stub.sharp }).process(SOURCE, 'image/jpeg'),
+      ).toEqual({ ok: true, image: { bytes: SOURCE, contentType: 'image/jpeg' } });
+    },
+  );
 });
 
 describe('passthroughImagePipeline', () => {

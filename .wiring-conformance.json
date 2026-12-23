@@ -923,6 +923,10 @@
     "kind": "exempt",
     "why": "a leaf presentational library: a source in, a muted looping picture and one failure signal out. It mounts nothing, owns no models, reads no env, calls no route and schedules no work (the host owns the slide timer), so there is no seam for a host to wire and a manifest here would be noise."
   },
+  "@12-apps/device-copy": {
+    "kind": "exempt",
+    "why": "a leaf client library: a device keeps its own copy of a document the host reads. It mounts nothing, owns no models, reads no env and calls no route: the read, the blob download, the hint subscription and the timer are all handed in, so there is no seam for a host to wire and a manifest here would be noise."
+  },
   "@12-apps/pdf": {
     "kind": "exempt",
     "why": "a leaf library: drawing calls in, PDF bytes out. It mounts nothing, owns no models, reads no env and schedules no work; the bundled font is read from its own files. There is no seam for a host to wire, so a manifest here would be noise."
