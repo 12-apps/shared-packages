@@ -59,6 +59,11 @@ function standBody(node: Element, { top, height, length }: { top: number; height
   return body;
 }
 
+/** A person scrolls the body to `y`. */
+const scrollByHand = (body: Body, y: number): void => {
+  body.offset = y;
+};
+
 /** Stands a field 40 tall, `y` down the content of `body`. */
 function standField(label: string, body: Body, y: number): HTMLElement {
   const field = screen.getByLabelText(label);
@@ -239,7 +244,7 @@ describe('Dialog (native): the focused field when the keyboard takes the room', 
     expect(isInside(other, body)).toBe(true);
 
     await roomIs(body, 640, CONTENT);
-    body.offset = 0;
+    scrollByHand(body, 0);
     await roomIs(body, 120, CONTENT);
     expect(isInside(other, body)).toBe(true);
   });
@@ -248,7 +253,7 @@ describe('Dialog (native): the focused field when the keyboard takes the room', 
 describe('Dialog (native): what does not move when the room changes', () => {
   it('a field in view already', async () => {
     const { body } = await openWithField(<Dialog open><DialogContent>{field}</DialogContent></Dialog>, CONTENT);
-    body.offset = 450;
+    scrollByHand(body, 450);
     await roomIs(body, 150, CONTENT);
     expect(body.offset).toBe(450);
   });
@@ -256,7 +261,7 @@ describe('Dialog (native): what does not move when the room changes', () => {
   it('a body with no field', async () => {
     render(<Dialog open><DialogContent>corpo</DialogContent></Dialog>);
     const body = standBody(screen.getByTestId(CONTENT), { top: 64, height: 640, length: 1000 });
-    body.offset = 200;
+    scrollByHand(body, 200);
     await roomIs(body, 640, CONTENT);
     await roomIs(body, 150, CONTENT);
     expect(body.offset).toBe(200);
@@ -265,7 +270,7 @@ describe('Dialog (native): what does not move when the room changes', () => {
   it('a place scrolled to by hand, when the keyboard goes away', async () => {
     const { body } = await openWithField(<Dialog open><DialogContent>{field}</DialogContent></Dialog>, CONTENT);
     await roomIs(body, 150, CONTENT);
-    body.offset = 0;
+    scrollByHand(body, 0);
     await roomIs(body, 300, CONTENT);
     expect(body.offset).toBe(0);
   });
