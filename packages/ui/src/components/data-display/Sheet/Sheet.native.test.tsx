@@ -103,7 +103,7 @@ describe('Sheet (native)', () => {
     expect(within(paper()).getByText('corpo')).toBeInTheDocument();
   });
 
-  it('keeps the focus and the field under new inline handlers and nodes', () => {
+  it('keeps the focus and the field under new inline handlers and nodes', async () => {
     const sheet = (n: number): React.ReactElement => (
       <Sheet open onOpenChange={() => undefined} title="Observação" footer={<>Salvar {n}</>} style={{ maxHeight: 300 }}>
         <TextInput aria-label="Nota" />
@@ -111,10 +111,14 @@ describe('Sheet (native)', () => {
     );
     const { rerender } = render(sheet(1));
     const field = screen.getByRole('textbox', { name: 'Nota' });
-    act(() => field.focus());
+    // The sheet takes the focus to itself as it opens; only then does the field keep it.
+    await waitFor(() => {
+      act(() => TextInput.State.focusTextInput(field as never));
+      expect(document.activeElement).toBe(field);
+    });
     rerender(sheet(2));
     expect(screen.getByRole('textbox', { name: 'Nota' })).toBe(field);
-    expect(field).toHaveFocus();
+    await waitFor(() => expect(document.activeElement).toBe(field));
     expect(screen.getByTestId('sheet-footer')).toHaveTextContent('Salvar 2');
   });
 

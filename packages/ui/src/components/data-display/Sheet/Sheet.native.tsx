@@ -42,6 +42,8 @@ type Frame = Pick<React.ComponentProps<typeof EdgePanel>, 'anchor' | 'width' | '
 
 type FrameProps = Required<Pick<SheetProps, 'size' | 'fullHeight' | 'style'>>;
 
+const isSide = (position: SheetProps['position']): boolean => position === 'right';
+
 function sideFrame(theme: UiTheme, window: number, { size, style }: FrameProps): Frame {
   const { width, maxWidth, maxHeight, ...own } = style;
   const { floor, vw = 0 } = SHEET_SIDE_WIDTH[size] ?? SHEET_SIDE_WIDTH.md;
@@ -70,6 +72,15 @@ function bottomFrame(theme: UiTheme, { size, fullHeight, style }: FrameProps): F
       maxHeight: lengthOr(maxHeight, SHEET_MAX_HEIGHT[size] ?? SHEET_MAX_HEIGHT.md),
     },
   };
+}
+
+function frameOf(
+  theme: UiTheme,
+  window: number,
+  { position, size = 'md', fullHeight = false, style = {} }: Pick<SheetProps, 'position' | keyof FrameProps>,
+): Frame {
+  const frame = { size, fullHeight, style };
+  return isSide(position) ? sideFrame(theme, window, frame) : bottomFrame(theme, frame);
 }
 
 interface HeaderProps extends Pick<SheetProps, 'title' | 'description'> {
@@ -135,6 +146,22 @@ function Header({ title, description, handle, closeLabel, onClose, testID }: Hea
   );
 }
 
+type HeaderSlotProps = Pick<HeaderProps, 'title' | 'description' | 'onClose' | 'testID'> &
+  Pick<SheetProps, 'position' | 'showHandle' | 'showCloseButton' | 'closeLabel'>;
+
+/** The header, or nothing for a sheet that has none of its parts. */
+function HeaderSlot({
+  position,
+  showHandle = true,
+  showCloseButton = true,
+  closeLabel = EN_US_UI_LABELS.common.close,
+  ...header
+}: HeaderSlotProps): React.JSX.Element | null {
+  const handle = showHandle && !isSide(position);
+  if (!(handle || header.title || header.description || showCloseButton)) return null;
+  return <Header {...header} handle={handle} closeLabel={showCloseButton ? closeLabel : null} />;
+}
+
 function Footer({ children, testID }: { children: React.ReactNode; testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
@@ -161,14 +188,14 @@ export function Sheet({
   children,
   title,
   description,
-  position = 'bottom',
-  size = 'md',
-  fullHeight = false,
-  showCloseButton = true,
-  closeLabel = EN_US_UI_LABELS.common.close,
-  showHandle = true,
+  position,
+  size,
+  fullHeight,
+  showCloseButton,
+  closeLabel,
+  showHandle,
   footer,
-  style = {},
+  style,
   // `asDialog`, `zIndex` and whatever a caller shared with the web still passes:
   // read for the test id, and never forwarded.
   ...others
@@ -176,29 +203,26 @@ export function Sheet({
   const theme = useUiTheme();
   const { width: window } = useWindowDimensions();
   const testID = resolveTestId(others) ?? 'sheet';
-  const side = position === 'right';
-  const frame = { size, fullHeight, style };
-  const handle = showHandle && !side;
   const close = (): void => onOpenChange?.(false);
   return (
     <EdgePanel
       open={open}
       onClose={close}
-      {...(side ? sideFrame(theme, window, frame) : bottomFrame(theme, frame))}
+      {...frameOf(theme, window, { position, size, fullHeight, style })}
       testID={testID}
       aria-label={title || undefined}
     >
-      <DrawerBody hug={!side}>
-        {handle || title || description || showCloseButton ? (
-          <Header
-            title={title}
-            description={description}
-            handle={handle}
-            closeLabel={showCloseButton ? closeLabel : null}
-            onClose={close}
-            testID={`${testID}-header`}
-          />
-        ) : null}
+      <DrawerBody hug={!isSide(position)}>
+        <HeaderSlot
+          title={title}
+          description={description}
+          position={position}
+          showHandle={showHandle}
+          showCloseButton={showCloseButton}
+          closeLabel={closeLabel}
+          onClose={close}
+          testID={`${testID}-header`}
+        />
         <DrawerContent dataTestId={`${testID}-content`}>{children}</DrawerContent>
         {footer ? <Footer testID={`${testID}-footer`}>{footer}</Footer> : null}
       </DrawerBody>
