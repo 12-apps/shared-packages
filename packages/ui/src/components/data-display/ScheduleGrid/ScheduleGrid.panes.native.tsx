@@ -28,6 +28,8 @@ interface PanesProps {
   /** The grid's own width: a group's title crosses the whole of it. */
   across: number;
   scroll: ReturnType<typeof useScrollToDay>;
+  /** On the names and the days together: what shows of the days is its part past the names. */
+  frame: React.RefObject<View | null>;
 }
 
 /** One person in one group: the same person may be in two. */
@@ -66,13 +68,26 @@ function PinnedTitle({ title, line, draw, across }: { title: string; line: strin
   );
 }
 
+/** A person's line of days: a finger that drags finds its cell by where this line is. */
+function PersonLine({ row, line, draw }: { row: ScheduleGridRow; line: string; draw: GridDraw }): React.JSX.Element {
+  const { look, places, testId } = draw;
+  const { reach, measureProps } = useRowHalf(draw.heights, line, 'days');
+  const { ref } = measureProps;
+  React.useEffect(() => places.add(ref, row.id), [places, ref, row.id]);
+  return (
+    <View {...measureProps} role="row" aria-label={row.label} testID={`${testId}-row-${row.id}`} style={[personLineStyle(look), { minHeight: reach }]}>
+      <PersonDays row={row} draw={draw} />
+    </View>
+  );
+}
+
 /** One line inside the scroller, at least as tall as what is pinned beside it plus its own padding. */
 function ScrolledLine({ line, draw, pad = 0, children, ...view }: {
   line: string;
   draw: GridDraw;
   pad?: number;
   children?: React.ReactNode;
-} & Pick<React.ComponentProps<typeof View>, 'role' | 'aria-label' | 'testID' | 'style'>): React.JSX.Element {
+} & Pick<React.ComponentProps<typeof View>, 'role' | 'testID' | 'style'>): React.JSX.Element {
   const { reach, measureProps } = useRowHalf(draw.heights, line, 'days');
   return (
     <View {...view} {...measureProps} style={[view.style, { minHeight: reach === undefined ? undefined : reach + pad }]}>
@@ -88,12 +103,12 @@ function ScrolledLine({ line, draw, pad = 0, children, ...view }: {
  * can be the taller one, or its blocks. While the days fit, the same two panes
  * do not scroll, so a turned device keeps what is focused, pressed and scrolled.
  */
-export function GridPanes({ draw, corner, groups, lines, across, scroll }: PanesProps): React.JSX.Element {
+export function GridPanes({ draw, corner, groups, lines, across, scroll, frame }: PanesProps): React.JSX.Element {
   const { look, testId } = draw;
   const { scrolls, name } = look.layout;
   const rows = lines === 'rows' ? groups : [];
   return (
-    <View style={{ flexDirection: 'row', gap: look.scale(M.gap) }}>
+    <View ref={frame} style={{ flexDirection: 'row', gap: look.scale(M.gap) }}>
       <View style={{ width: look.scale(name), zIndex: 1 }}>
         <PinnedCorner draw={draw} corner={corner} />
         {lines === 'loading' ? <SkeletonLines draw={draw} part="names" /> : null}
@@ -109,7 +124,7 @@ export function GridPanes({ draw, corner, groups, lines, across, scroll }: Panes
       <ScrollView
         {...webData({ sgScroll: '' })}
         horizontal
-        scrollEnabled={scrolls}
+        scrollEnabled={scrolls && !draw.context.gestures.touch.held}
         ref={scroll.ref}
         onLayout={scroll.onLayout}
         onContentSizeChange={scroll.onContentSizeChange}
@@ -127,17 +142,7 @@ export function GridPanes({ draw, corner, groups, lines, across, scroll }: Panes
           <View role="rowgroup" key={groupKey(group, index)} aria-label={group.title}>
             {group.title ? <ScrolledLine line={titleLineOf(index)} draw={draw} /> : null}
             {group.rows.map((row) => (
-              <ScrolledLine
-                key={row.id}
-                line={lineOf(index, row)}
-                draw={draw}
-                role="row"
-                aria-label={row.label}
-                testID={`${testId}-row-${row.id}`}
-                style={personLineStyle(look)}
-              >
-                <PersonDays row={row} draw={draw} />
-              </ScrolledLine>
+              <PersonLine key={row.id} row={row} line={lineOf(index, row)} draw={draw} />
             ))}
           </View>
         ))}

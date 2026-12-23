@@ -1,4 +1,4 @@
-import type { Insets, TextStyle, ViewStyle } from 'react-native';
+import { Platform, type Insets, type TextStyle, type ViewStyle } from 'react-native';
 
 import type { ScheduleGridLayout } from './schedule-grid-layout';
 import { SCHEDULE_GRID_METRICS as M, SCHEDULE_NAME_METRICS as NAME } from './ScheduleGrid.metrics';
@@ -13,6 +13,9 @@ export interface GridLook {
   scale: (px: number) => number;
   layout: ScheduleGridLayout;
 }
+
+/** The least a finger is given to press, in px (the platforms' floor; it does not scale). */
+const TAP_FLOOR = 44;
 
 interface TextLook {
   size: number;
@@ -76,7 +79,30 @@ export function groupTitleStyle({ theme }: GridLook): TextStyle {
   };
 }
 
-export function cellStyle(look: GridLook, state: { today: boolean; blocked: boolean; closed: boolean }): ViewStyle {
+/** How a cell is drawn right now. */
+export interface CellLook {
+  today: boolean;
+  blocked: boolean;
+  closed: boolean;
+  /** A create or copy will land here: dashed, with the hours as ghost text. */
+  target: boolean;
+  /** A block is being moved over it, or is held in it. */
+  over: boolean;
+  /** Its "+" can be pressed. */
+  open: boolean;
+}
+
+/** A mouse's cursor, in a browser: React Native's own type knows two of them. */
+const cursorOf = (cursor: string): ViewStyle => (Platform.OS === 'web' ? ({ cursor } as unknown as ViewStyle) : {});
+
+/** What a drag draws on the cell it is over; a blocked or gone day takes none. */
+function dragStyle({ theme, scale }: GridLook, state: CellLook): ViewStyle | null {
+  if (state.blocked || state.closed || !(state.target || state.over)) return null;
+  const lit: ViewStyle = { borderColor: theme.palette.primary.main, backgroundColor: theme.palette.action.selected };
+  return state.target ? { ...lit, borderWidth: scale(M.targetBorder), borderStyle: 'dashed' } : lit;
+}
+
+export function cellStyle(look: GridLook, state: CellLook): ViewStyle {
   const { theme, scale } = look;
   const { divider, primary, action } = theme.palette;
   const quiet = state.blocked || state.closed;
@@ -91,8 +117,53 @@ export function cellStyle(look: GridLook, state: { today: boolean; blocked: bool
     padding: scale(M.cellPadding),
     gap: scale(M.blockGap),
     overflow: 'hidden',
+    ...(state.open ? cursorOf('cell') : null),
+    ...(state.blocked ? cursorOf('not-allowed') : null),
+    ...dragStyle(look, state),
   };
 }
+
+/** The hours a create or copy will put in a cell, top left. */
+export const ghostTextStyle = ({ theme }: GridLook): TextStyle => ({
+  ...textStyle(theme, { size: M.blockFont, weight: 'medium', color: theme.palette.primary.main }),
+  paddingHorizontal: theme.spacing(0.75),
+  paddingVertical: theme.spacing(0.5),
+});
+
+/** Over a block's edge, where a finger takes it to copy: it leaves the middle for a move. */
+export const gripReachStyle = (side: 'l' | 'r'): ViewStyle => ({
+  position: 'absolute',
+  top: 0,
+  bottom: 0,
+  [side === 'l' ? 'left' : 'right']: 0,
+  width: '33%',
+  maxWidth: TAP_FLOOR,
+  alignItems: side === 'l' ? 'flex-start' : 'flex-end',
+});
+
+/** The edge itself, where a mouse takes it. The bar keeps off the hours where the block's padding gave way to them. */
+export function gripStyle({ scale, layout }: GridLook, side: 'l' | 'r'): ViewStyle {
+  const { width, barWidth } = M.grip;
+  const pad = side === 'l' ? layout.blockStart : layout.blockEnd;
+  const edge = scale(Math.min((width - barWidth) / 2, Math.max(0, pad - barWidth - 0.5)));
+  return {
+    flex: 1,
+    width: scale(width),
+    justifyContent: 'center',
+    alignItems: side === 'l' ? 'flex-start' : 'flex-end',
+    paddingLeft: side === 'l' ? edge : 0,
+    paddingRight: side === 'r' ? edge : 0,
+    ...cursorOf('ew-resize'),
+  };
+}
+
+export const gripBarStyle = ({ scale }: GridLook, ink: string): ViewStyle => ({
+  width: scale(M.grip.barWidth),
+  height: scale(M.grip.barHeight),
+  borderRadius: scale(M.grip.barRadius),
+  backgroundColor: ink,
+  opacity: 0.5,
+});
 
 export const skeletonStyle = ({ theme, scale }: GridLook): ViewStyle => ({
   minHeight: scale(M.cellMinHeight),
@@ -107,8 +178,9 @@ export const blockedLabelStyle = ({ theme }: GridLook): TextStyle => ({
 });
 
 /** The block's box, its border and its padding; the tone's colours are the caller's. */
-export function blockBoxStyle({ scale, layout }: GridLook): ViewStyle {
+export function blockBoxStyle({ scale, layout }: GridLook, movable: boolean): ViewStyle {
   return {
+    ...cursorOf(movable ? 'grab' : 'pointer'),
     borderRadius: scale(M.blockRadius),
     borderWidth: 1,
     paddingVertical: scale(M.blockPadding.y),
@@ -177,9 +249,6 @@ export const nameButtonStyle = (scale: GridLook['scale']): ViewStyle => ({
   justifyContent: 'center',
   borderRadius: scale(NAME.button.radius),
 });
-
-/** The least a finger is given to press, in px (the platforms' floor; it does not scale). */
-const TAP_FLOOR = 44;
 
 export const nameButtonReach = (scale: GridLook['scale']): number => Math.max(0, (TAP_FLOOR - scale(NAME.button.minHeight)) / 2);
 

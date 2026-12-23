@@ -1,7 +1,6 @@
 import * as React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View, type AccessibilityActionInfo, type GestureResponderEvent } from 'react-native';
 
-import type { ScheduleGridLabels } from './ScheduleGrid.labels';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import {
   blockBoxStyle,
@@ -10,14 +9,23 @@ import {
   blockTextStyle,
   cellStyle,
   focusRingStyle,
+  ghostTextStyle,
+  gripBarStyle,
+  gripReachStyle,
+  gripStyle,
   selectedRingStyle,
   type GridLook,
 } from './ScheduleGrid.styles.native';
-import type { ScheduleBlockBreak, ScheduleGridBlock, ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './ScheduleGrid.types';
+import type { ScheduleBlockBreak, ScheduleGridCell, ScheduleGridColumn, ScheduleGridRow } from './ScheduleGrid.types';
+import { copyDrag, createDrag, ghostOf, isOver, moveDrag, shortcutsOf, type CellAbilities } from './schedule-grid-drag';
 import { isOpen } from './schedule-grid-model';
 import { breakInside, titleOf } from './schedule-grid-text';
+import type { ScheduleGridLabels } from './schedule-grid-words.native';
+import type { GridPlace } from './ScheduleGrid.keyboard';
 import { nativeBlockPaint } from './block-paint.native';
 import { ScheduleHatch } from './ScheduleHatch.native';
+import type { GridFocus } from './useGridFocus.native';
+import type { GridGestures } from './useGridGestures.native';
 import addGlyph from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
@@ -28,8 +36,16 @@ import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.nati
 export interface CellContext {
   look: GridLook;
   labels: ScheduleGridLabels;
-  /** The host takes a create: an open cell shows its "+". */
-  canCreate: boolean;
+  can: CellAbilities;
+  gestures: GridGestures;
+  /** A block's edges can be taken to copy it: not in a phone-sized pane, as on the web. */
+  grips: boolean;
+  focus: GridFocus;
+  /** One day back or on, said aloud: what a key does in a browser. */
+  step: (place: GridPlace, gesture: 'copy' | 'move', days: -1 | 1) => void;
+  /** Lets go of what a finger holds, and says so. */
+  cancelDrag: () => void;
+  createPreview?: (rowId: string) => string;
   onCreate?: (rowId: string, days: number[]) => void;
   onBlockClick?: (blockId: string) => void;
   testId: string;
@@ -77,33 +93,85 @@ function BreakBand({ span, look, testId }: { span: ScheduleBlockBreak; look: Gri
   );
 }
 
-interface BlockProps {
-  block: ScheduleGridBlock;
+/** Both of a block's edges, under a finger or a mouse. They take no room from the hours. */
+function Grips({ block, row, day, ink, context }: GridPlace & { ink: string; context: CellContext }): React.JSX.Element {
+  const { look, gestures, testId } = context;
+  const copy = copyDrag(block.id, row.id, day, block.label);
+  return (
+    <>
+      {(['l', 'r'] as const).map((side) => (
+        <View key={side} aria-hidden {...gestures.byFinger(copy)} style={gripReachStyle(side)}>
+          <View {...gestures.byMouse(copy)} {...webData({ sgGrip: '' })} testID={`${testId}-grip-${side}-${block.id}`} style={gripStyle(look, side)}>
+            <View style={gripBarStyle(look, ink)} />
+          </View>
+        </View>
+      ))}
+    </>
+  );
+}
+
+/** What a screen reader can do to a block besides opening it, by the name it hears. */
+const STEPS = {
+  moveBack: ['move', -1],
+  moveOn: ['move', 1],
+  copyBack: ['copy', -1],
+  copyOn: ['copy', 1],
+} as const;
+type StepName = keyof typeof STEPS;
+const STEP_NAMES = Object.keys(STEPS) as StepName[];
+
+function blockActions(place: GridPlace, able: Pick<CellAbilities, 'copy' | 'move'>, context: CellContext) {
+  const { labels, gestures, step, cancelDrag } = context;
+  const names: (StepName | 'cancelDrag')[] = gestures.touch.held ? ['cancelDrag'] : STEP_NAMES.filter((name) => able[STEPS[name][0]]);
+  if (names.length === 0) return null;
+  return {
+    accessibilityActions: names.map((name): AccessibilityActionInfo => ({ name, label: labels[name] })),
+    onAccessibilityAction: ({ nativeEvent }: { nativeEvent: { actionName: string } }): void => {
+      const name = names.find((known) => known === nativeEvent.actionName);
+      if (name === 'cancelDrag') cancelDrag();
+      else if (name) step(place, STEPS[name][0], STEPS[name][1]);
+    },
+  };
+}
+
+interface BlockProps extends GridPlace {
   /** Whose block it is, and when: a device has no table to read them from. */
-  place: string;
+  where: string;
   first: boolean;
   last: boolean;
   context: CellContext;
 }
 
-function Block({ block, place, first, last, context }: BlockProps): React.JSX.Element {
-  const { look, onBlockClick, testId } = context;
+function Block({ block, row, day, where, first, last, context }: BlockProps): React.JSX.Element {
+  const { look, can, gestures, focus, onBlockClick, testId } = context;
   const { focused, handlers } = useFocusRing();
+  const ref = React.useRef<View | null>(null);
+  const arrived = React.useRef(() => focus.arrived(ref.current, { id: block.id, rowId: row.id, day }));
+  React.useEffect(() => arrived.current(), []);
   const paint = nativeBlockPaint(look.theme, block.tone);
+  const move = can.move && Boolean(block.movable);
+  const copy = can.copy && Boolean(block.copyable);
+  const middle = moveDrag(block.id, row.id, day);
   return (
     <Pressable
       {...handlers}
-      {...webData({ tone: block.tone })}
+      {...(move ? { ...gestures.byMouse(middle), ...gestures.byFinger(middle) } : null)}
+      {...blockActions({ block, row, day }, { copy, move }, context)}
+      {...webData({ tone: block.tone, sgFocus: '', sgRow: row.id, sgDay: String(day), sgBlock: block.id })}
+      ref={ref}
       role="button"
-      aria-label={`${place}, ${titleOf(block)}`}
+      aria-label={`${where}, ${titleOf(block)}`}
+      {...{ 'aria-keyshortcuts': shortcutsOf(move, copy) }}
       aria-current={block.selected ? 'true' : undefined}
       // `aria-current` is the browser's; a device says "selected" from this one.
       accessibilityState={{ selected: Boolean(block.selected) }}
       testID={`${testId}-block-${block.id}`}
-      onPress={() => onBlockClick?.(block.id)}
+      onPress={() => {
+        if (!gestures.takeClick()) onBlockClick?.(block.id);
+      }}
       hitSlop={blockReach(look, first, last)}
       style={({ pressed }) => [
-        blockBoxStyle(look),
+        blockBoxStyle(look, move),
         { backgroundColor: paint.background, borderColor: paint.border, borderStyle: paint.dashed ? 'dashed' : 'solid' },
         focusRingStyle(look, focused, M.ringOffset),
         pressed ? { opacity: PRESSED_OPACITY } : null,
@@ -115,42 +183,81 @@ function Block({ block, place, first, last, context }: BlockProps): React.JSX.El
       </Text>
       {block.note ? <Text {...webData({ sgLine: 'note' })} style={blockTextStyle(look, paint.ink, 'normal')}>{block.note}</Text> : null}
       {block.selected ? <View style={selectedRingStyle(look)} /> : null}
+      {copy && context.grips ? <Grips block={block} row={row} day={day} ink={paint.ink} context={context} /> : null}
     </Pressable>
   );
 }
 
-/** The empty cell's button: the whole cell, a quiet "+" in its middle. */
-function PlusButton({ row, day, column, context }: CellProps): React.JSX.Element {
-  const { look, labels, onCreate } = context;
+function Ghost({ text, look }: { text: string; look: GridLook }): React.JSX.Element {
+  return (
+    <Text aria-hidden numberOfLines={1} style={ghostTextStyle(look)}>
+      {text}
+    </Text>
+  );
+}
+
+interface FillProps extends CellProps {
+  /** The hours a create or copy will put here. */
+  ghost: string | null;
+}
+
+/** The empty cell's button: the whole cell, a quiet "+" in its middle. It stays while a drag shows its hours in it. */
+function PlusButton({ row, day, column, context, ghost }: FillProps): React.JSX.Element {
+  const { look, labels, gestures, focus, onCreate } = context;
   const { focused, handlers } = useFocusRing();
   const { text } = look.theme.palette;
+  const middle = ghost === null ? 'center' : 'flex-start';
+  const drag = createDrag(row.id, day);
   return (
     <Pressable
       {...handlers}
+      {...gestures.byMouse(drag)}
+      {...gestures.byFinger(drag)}
+      {...webData({ sgFocus: '', sgRow: row.id, sgDay: String(day) })}
       role="button"
       aria-label={labels.createCell(row.label, column.label)}
-      onPress={() => onCreate?.(row.id, [day])}
+      onPress={(event: GestureResponderEvent) => {
+        if (gestures.takeClick()) return;
+        focus.created(event, row.id, day);
+        onCreate?.(row.id, [day]);
+      }}
       hitSlop={look.scale(M.cellPadding)}
       style={[
-        { flex: 1, alignItems: 'center', justifyContent: 'center', borderRadius: look.scale(M.cellRadius - M.cellPadding) },
+        { flex: 1, alignItems: middle, justifyContent: middle, borderRadius: look.scale(M.cellRadius - M.cellPadding) },
         focusRingStyle(look, focused, 0),
       ]}
     >
-      {({ pressed }) => <Icon glyph={addGlyph} size={look.scale(M.plusIcon)} color={pressed ? text.secondary : text.disabled} />}
+      {({ pressed }) =>
+        ghost === null ? (
+          <Icon glyph={addGlyph} size={look.scale(M.plusIcon)} color={pressed ? text.secondary : text.disabled} />
+        ) : (
+          <Ghost text={ghost} look={look} />
+        )
+      }
     </Pressable>
   );
 }
 
-/** What a cell with no blocks says: its "+", a blocked day's word, or a gone day's hidden words. */
-function EmptyFill(props: CellProps): React.JSX.Element | null {
-  const { cell, context } = props;
-  if (context.canCreate && isOpen(cell)) return <PlusButton {...props} />;
+/** What a cell with no blocks says: its "+", a drag's hours, a blocked day's word, or a gone day's hidden words. */
+function EmptyFill(props: FillProps): React.JSX.Element | null {
+  const { cell, context, ghost } = props;
+  if (context.can.create && isOpen(cell)) return <PlusButton {...props} />;
+  if (ghost !== null) return <Ghost text={ghost} look={context.look} />;
   if (!cell.blocked || !cell.blockedLabel) return null;
   return (
     <Text aria-hidden numberOfLines={1} style={blockedLabelStyle(context.look)}>
       {cell.blockedLabel}
     </Text>
   );
+}
+
+/** What the drag does to one cell: the hours it will take, and whether it is lit. */
+function dragIn({ row, day, cell, context }: CellProps): { ghost: string | null; over: boolean } {
+  const { drag, touch } = context.gestures;
+  const place = { drag, rowId: row.id, day, cell };
+  // A finger that holds a block and has not moved: its own cell says it was taken.
+  const holding = touch.held && drag !== null && drag.mode !== 'create' && !drag.moved && drag.rowId === row.id && drag.day === day;
+  return { ghost: ghostOf(place, context.createPreview), over: holding || isOver(place) };
 }
 
 /** One day of one row: its blocks, a "+" when it is empty, the hatch when it is blocked. */
@@ -163,13 +270,16 @@ export function GridCell(props: CellProps): React.JSX.Element {
   // One stop for a screen reader, only where the cell is all there is to read.
   const alone = blocked && empty;
   const stripe = look.scale(M.hatch);
+  const { ghost, over } = dragIn(props);
+  const open = context.can.create && isOpen(cell);
   return (
     <View
+      {...webData({ sgCell: '', sgRow: row.id, sgDay: String(day) })}
       role="cell"
       accessible={alone ? true : undefined}
       aria-label={alone ? (cell.blockedLabel ?? labels.blockedCell(row.label, column.label)) : undefined}
       testID={`${testId}-cell-${row.id}-${day}`}
-      style={cellStyle(look, { today: Boolean(column.today), blocked, closed: Boolean(cell.closed) })}
+      style={cellStyle(look, { today: Boolean(column.today), blocked, closed: Boolean(cell.closed), target: ghost !== null, over, open })}
     >
       {blocked ? (
         <ScheduleHatch stripes={[{ color: action.hover, width: stripe }, { color: action.selected, width: stripe }]} />
@@ -178,13 +288,15 @@ export function GridCell(props: CellProps): React.JSX.Element {
         <Block
           key={block.id}
           block={block}
-          place={`${row.label}, ${column.label}`}
+          row={row}
+          day={day}
+          where={`${row.label}, ${column.label}`}
           first={index === 0}
           last={index === cell.blocks.length - 1}
           context={context}
         />
       ))}
-      {empty ? <EmptyFill {...props} /> : null}
+      {empty ? <EmptyFill {...props} ghost={ghost} /> : null}
       {cell.closed && !blocked && cell.closedLabel ? <VisuallyHidden>{cell.closedLabel}</VisuallyHidden> : null}
     </View>
   );

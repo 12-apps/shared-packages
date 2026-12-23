@@ -9,5 +9,6 @@ export type {
   ScheduleGridProps,
   ScheduleGridRow,
 } from './ScheduleGrid.types.native';
-export { SCHEDULE_GRID_LABELS } from './ScheduleGrid.labels';
-export type { ScheduleGridLabels } from './ScheduleGrid.labels';
+export { SCHEDULE_GRID_LABELS } from './schedule-grid-words.native';
+export type { ScheduleGridLabels } from './schedule-grid-words.native';
+export type { TouchDrag } from '../../../platform/touch-drag';
