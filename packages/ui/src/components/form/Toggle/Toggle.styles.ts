@@ -11,7 +11,7 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { softOnGrounds, pageGrounds } from '../../../tokens/hold-contrast';
+import { softOnGrounds, pageGrounds, washAway } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { heldStops } from '../../../tokens/pair';
@@ -86,6 +86,13 @@ const softLook = (theme: Theme, palette: TogglePalette, share: number): CSSObjec
   return { backgroundColor: washes.map((wash) => alpha(wash.color, wash.share))[0], color: ink };
 };
 
+/** The hover wash of a toggle that is off: the role's tint on the page, and away from the words in `ink` on other grounds. */
+const hoverWash = (theme: Theme, palette: TogglePalette, ink: string): string => {
+  const typed = { color: tintOf(palette), share: 0.08 };
+  const { color, share } = theme.heldOn ? washAway(ink, typed, theme.heldOn, absoluteInk(theme)) : typed;
+  return alpha(color, share);
+};
+
 /** The selected fill and the ink on it, calculated for this theme's grounds. */
 const selectedFill = (theme: Theme, palette: TogglePalette): CSSObject => {
   const { main, contrastText } = solidRole(theme, palette);
@@ -96,6 +103,7 @@ export const baseStyles = (
   theme: Theme,
   colorPalette: TogglePalette,
   customSize: string,
+  ink: string = theme.palette.text.primary,
 ): CSSObject => ({
   textTransform: 'none',
   fontWeight: TOGGLE_FONT_WEIGHT,
@@ -122,7 +130,7 @@ export const baseStyles = (
   },
 
   '&:hover': {
-    backgroundColor: alpha(tintOf(colorPalette), 0.08),
+    backgroundColor: hoverWash(theme, colorPalette, ink),
     borderColor: colorPalette.main,
     transform: `translateY(${rem(theme, -1)})`,
     boxShadow: `0 ${rems(theme, 4, 8)} ${alpha(colorPalette.main, 0.15)}`,

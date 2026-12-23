@@ -114,9 +114,15 @@ const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unk
 
 const hasInks = (palette: object): palette is { text: Inks; action: Record<string, unknown> } => 'text' in palette && 'action' in palette;
 
+/** A role on the grounds of `theme`, with the pair as typed kept where it moves: a tint is a wash of the typed colour. */
+const movedRole = <T extends SolidShades>(theme: SolidTheme, role: T): T => {
+  const held = solidRole(theme, role);
+  return held === role ? role : { ...held, declared: declaredPair(role) };
+};
+
 /** The palette of a theme calculated on grounds that are not its page: every role, a host's own included, and the text inks. */
 const rolesOnGrounds = <P extends SolidTheme['palette']>(theme: Omit<SolidTheme, 'palette'> & { palette: P }): P => ({
-  ...(Object.fromEntries(Object.entries(theme.palette).map(([key, value]) => [key, isRole(value) ? solidRole(theme, value) : value])) as P),
+  ...(Object.fromEntries(Object.entries(theme.palette).map(([key, value]) => [key, isRole(value) ? movedRole(theme, value) : value])) as P),
   ...(hasInks(theme.palette) ? inksOnGrounds(theme, theme.palette.text, theme.palette.action) : {}),
 });
 

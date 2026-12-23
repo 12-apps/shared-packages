@@ -36,10 +36,11 @@ const StyledToggle = styled(ToggleButton, {
   gradient,
 }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
+  const look = variantStyles(theme, customVariant, colorPalette);
 
   return {
-    ...baseStyles(theme, colorPalette, customSize),
-    ...variantStyles(theme, customVariant, colorPalette),
+    ...baseStyles(theme, colorPalette, customSize, typeof look.color === 'string' ? look.color : undefined),
+    ...look,
     ...effectStyles(theme, colorPalette, { glass, gradient, glow }),
   };
 });

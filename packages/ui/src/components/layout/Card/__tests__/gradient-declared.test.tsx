@@ -153,6 +153,30 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     }
   });
 
+  const ROLES = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
+  it.each(Object.keys(THEMES).flatMap((name) => ROLES.map((color) => [name, color] as const)))('holds the words of a hovered Toggle that is off, on a gradient Card, %s, %s', (name, color) => {
+    const ui = createUiTheme(THEMES[name]);
+    const page = createTheme(muiThemeOptionsFrom(ui));
+    const seen: { grounds?: readonly string[] } = {};
+    const Probe = () => { seen.grounds = useTheme().grounds; return null; };
+    const VARIANTS = ['default', 'outline', 'soft'] as const;
+    render(
+      <ThemeProvider theme={page}>
+        <Card variant="gradient">
+          <Probe />
+          {VARIANTS.map((variant) => <Toggle key={variant} value="a" variant={variant} color={color} dataTestId={variant}>a</Toggle>)}
+        </Card>
+      </ThemeProvider>,
+    );
+    for (const variant of VARIANTS) {
+      const off = screen.getByTestId(variant);
+      const wash = written(off, ':hover', 'background-color');
+      for (const ground of seen.grounds ?? []) {
+        expect(exactSeen(window.getComputedStyle(off).color, inkOn(wash, ground)), `${variant}, ${wash} on ${ground}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      }
+    }
+  });
+
   it('gives a plain Card and a dialog inside it the theme of the page', () => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme()));
     const seen: Record<string, readonly string[] | undefined> = {};
