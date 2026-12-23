@@ -102,6 +102,25 @@ describe('AppHeaderDetails (native)', () => {
     expect(styleOf(label).whiteSpace).toBe('pre-wrap');
   });
 
+  it.each(['sheet', 'dialog'] as const)('breaks a long word inside its side of the row, and inside the %s', (presentation) => {
+    const long = (what: string): string => `https://example.com/${what}/${'a'.repeat(120)}`;
+    show({
+      presentation,
+      title: long('title'),
+      subtitle: long('subtitle'),
+      rows: [{ label: long('label'), value: long('value') }],
+      children: long('child'),
+    });
+    const text = (what: string): HTMLElement => screen.getByText(long(what));
+    // The value ends its row at the right, so nothing but its own cap holds it to its side.
+    expect(styleOf(text('value')).maxWidth).toBe('100%');
+    expect(styleOf(text('label')).maxWidth).toBe('50%');
+    for (const what of ['title', 'subtitle', 'label', 'value', 'child']) {
+      expect(styleOf(text(what)).wordWrap).toBe('break-word');
+      expect(styleOf(text(what)).whiteSpace).toBe('pre-wrap');
+    }
+  });
+
   it.each(['light', 'dark'] as const)('writes every tone at 4.5:1 on the %s panel', (mode) => {
     const tones = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'] as const;
     show({ rows: tones.map((tone) => ({ label: `l-${tone}`, value: `v-${tone}`, tone })) }, mode);

@@ -43,6 +43,8 @@ function DetailRow({ row, last, testID }: { row: AppHeaderDetailRow; last: boole
         {renderTextChildren(row.value, {
           ...body,
           textAlign: 'right',
+          // Held to its side of the row, so a word with no space in it breaks there.
+          maxWidth: '100%',
           fontWeight: row.tone ? '700' : '500',
           color: row.tone ? toneInk(theme, row.tone) : theme.palette.text.primary,
         })}
