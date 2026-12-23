@@ -8,7 +8,7 @@
  * because the fault was one prop the screen did not pass, which no test of the
  * dialog on its own could see.
  */
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 
@@ -113,6 +113,28 @@ function shown(testId: string): boolean {
   return screen.queryAllByTestId(testId).length > 0;
 }
 
+/**
+ * Do what closes the role dialog, then run its exit on a fake clock and read
+ * it gone. MUI unmounts the dialog only when its exit transition's timer
+ * fires: on a loaded runner that timer, and the render after it, outran the
+ * 1 s `waitFor` (FUT-8444). Whatever answers in between (a held save, the
+ * list re-read) is a promise, so it settles inside `act` with no timer at all.
+ */
+async function closesTheDialog(close: () => void): Promise<void> {
+  vi.useFakeTimers();
+  try {
+    await act(async () => {
+      close();
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+  } finally {
+    vi.useRealTimers();
+  }
+  expect(shown('role-edit-dialog')).toBe(false);
+}
+
 /** A grant whose answer the test gives when it chooses to. */
 function heldGrant(): {
   grant: () => Promise<RbacResult<unknown>>;
@@ -172,8 +194,7 @@ describe('a refused role save', () => {
     await openEditor();
     tickAndSave();
     await screen.findByTestId('role-edit-error');
-    fireEvent.click(screen.getByText(copy.teamRoleDialog.cancelAction));
-    await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+    await closesTheDialog(() => fireEvent.click(screen.getByText(copy.teamRoleDialog.cancelAction)));
 
     await openEditor('u-bia');
     expect(shown('role-edit-error')).toBe(false);
@@ -213,8 +234,7 @@ describe('a refused role save', () => {
     mountScreen(apiAnswering(held.grant));
     await openEditor();
     tickAndSave();
-    fireEvent.keyDown(screen.getByTestId('role-edit-dialog'), { key: 'Escape' });
-    await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+    await closesTheDialog(() => fireEvent.keyDown(screen.getByTestId('role-edit-dialog'), { key: 'Escape' }));
     await openEditor('u-bia');
     held.answer();
 
@@ -246,8 +266,7 @@ async function saveThenClose() {
 }
 
 async function closeDialog(): Promise<void> {
-  fireEvent.keyDown(screen.getByTestId('role-edit-dialog'), { key: 'Escape' });
-  await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+  await closesTheDialog(() => fireEvent.keyDown(screen.getByTestId('role-edit-dialog'), { key: 'Escape' }));
 }
 
 /** How many times the list was read since this was called. */
@@ -267,9 +286,8 @@ describe('a role save that goes through', () => {
     mountScreen(api);
     await openEditor();
     const listReads = readsOf(api);
-    tickAndSave();
 
-    await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+    await closesTheDialog(tickAndSave);
     await waitFor(() => expect(listReads()).toBe(1));
   });
 
@@ -286,9 +304,8 @@ describe('a role save that goes through', () => {
     const { answer, listReads } = await saveThenClose();
     await openEditor('u-ana');
     expect(isTicked('HEAD_LIBRARIAN')).toBe(false);
-    answer(GRANTED);
 
-    await waitFor(() => expect(shown('role-edit-dialog')).toBe(false));
+    await closesTheDialog(() => answer(GRANTED));
     await waitFor(() => expect(listReads()).toBe(1));
   });
 

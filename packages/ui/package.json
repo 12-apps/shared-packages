@@ -262,6 +262,10 @@
       "default": "./dist/data-display/FleetMap.js"
     },
     "./data-display/RegionMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/RegionMap/index.native.d.ts",
+        "default": "./dist/native/data-display/RegionMap.js"
+      },
       "types": "./dist/types/components/data-display/RegionMap/index.d.ts",
       "default": "./dist/data-display/RegionMap.js"
     },
@@ -442,6 +446,10 @@
       "default": "./dist/feedback/InlineConfirm.js"
     },
     "./feedback/Modal": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Modal/index.native.d.ts",
+        "default": "./dist/native/feedback/Modal.js"
+      },
       "types": "./dist/types/components/feedback/Modal/index.d.ts",
       "default": "./dist/feedback/Modal.js"
     },

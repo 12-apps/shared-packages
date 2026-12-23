@@ -22,7 +22,10 @@ const meta: Meta<typeof RegionMap> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// Skipped on native: there the drawing takes the tap, not each area's path
+// (`RegionMap.finger.native.test.tsx` taps it).
 export const TapAnArea: Story = {
+  tags: ['native-skip'],
   name: '🧪 A tap on an area reports its id',
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -56,7 +59,9 @@ export const ListIsTheKeyboardWay: Story = {
   },
 };
 
+// Skipped on native: it clicks an area's path, as `TapAnArea` does.
 export const InspectSmallArea: Story = {
+  tags: ['native-skip'],
   name: '🧪 Zoom into a small area and select it',
   args: { viewport: VILA_JARDIM_LEBLON_VIEW, labelMode: 'visible' },
   play: async ({ args, canvasElement }) => {
