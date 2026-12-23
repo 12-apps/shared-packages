@@ -1,0 +1,18 @@
+{
+ "modals": 1,
+ "elements": 25,
+ "focus": "DIV[||]",
+ "boxes": [
+  "DIV[||] 0,0,1280,800",
+  "BUTTON[button||close] 528,16.5,30,30",
+  "svg[img|icon-Close|] 533,21.5,20,20",
+  "path[||] 537.17,25.67,11.67,11.67",
+  "H2[heading||Basic Modal] 566,15.5,117.92,32",
+  "BUTTON[||Save Changes] 1137.92,16.13,126.08,30.75",
+  "H5[||Welcome to StackedModal] 536,88,720,32.02",
+  "P[||This is a basic implementation] 536,128.41,720,48",
+  "LABEL[||Enter your name] 550,224.41,120.55,23",
+  "INPUT[||] 536,208.41,720,56",
+  "SPAN[||Enter your name] 545,203.41,100.97,23"
+ ]
+}

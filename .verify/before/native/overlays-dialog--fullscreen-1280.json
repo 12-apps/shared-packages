@@ -1,0 +1,19 @@
+{
+ "modals": 1,
+ "elements": 17,
+ "focus": "DIV[|dialog-backdrop|]",
+ "boxes": [
+  "DIV[|dialog-backdrop|] 0,0,1280,800",
+  "DIV[|dialog|Fullscreen DialogImmersive ful] 0,0,1280,800",
+  "DIV[|dialog-title|Fullscreen DialogImmersive ful] 0,0,1280,80.02",
+  "H2[heading||Fullscreen Dialog] 24,16,219.75,32",
+  "DIV[||Immersive fullscreen experienc] 24,52,219.75,20.02",
+  "DIV[|dialog-content|Fullscreen ContentThis fullscr] 0,80.02,1280,651.48",
+  "H4[||Fullscreen Content] 24,124.02,1232,41.98",
+  "P[||This fullscreen dialog provide] 24,177.89,1232,24",
+  "P[||The fullscreen variant automat] 24,217.89,1232,24",
+  "DIV[|dialog-actions|CancelSave] 0,731.5,1280,68.5",
+  "BUTTON[||Cancel] 1110.88,747.5,75.2,36.5",
+  "BUTTON[||Save] 1194.08,747.5,69.92,36.5"
+ ]
+}
