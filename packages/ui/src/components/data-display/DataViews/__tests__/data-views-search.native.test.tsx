@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +7,7 @@ import type { InlineLevel } from "../../../../platform/inline-level";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { createUiTheme } from "../../../../tokens/theme";
 import { resolveFieldEdge } from "../../../../tokens/field-edge.core";
+import { Box } from "../../../layout/Box/Box.native";
 import { CollapsedSearch, DataViewsCopyProvider, InlineKeyword, SEARCH_DEBOUNCE_MS } from "../data-views-core.native";
 
 /** FUT-7934: the native keyword box and magnifier, on the web's draft and commit rule. */
@@ -93,6 +94,45 @@ describe("InlineKeyword (native)", () => {
   });
 });
 
+describe("InlineKeyword box (native)", () => {
+  /** The box that sizes the field: the nearest ancestor of the input that sets a minimum width. */
+  function sizer(): HTMLElement {
+    let box = screen.getByTestId("busca").parentElement;
+    while (box && !box.style.minWidth) box = box.parentElement;
+    if (!box) throw new Error("no sizing box around the keyword field");
+    return box;
+  }
+
+  it("keeps a toolbar's box between 200 and 384 points, and lets a full-width host take it whole", () => {
+    const { unmount } = render(withUi(<InlineKeyword value="" onChange={vi.fn()} testId="busca" />));
+    expect(sizer()).toHaveStyle({ minWidth: "200px", maxWidth: "384px" });
+    unmount();
+    render(withUi(<InlineKeyword value="" onChange={vi.fn()} fill testId="busca" />));
+    expect(sizer()).toHaveStyle({ minWidth: "0px", maxWidth: "100%" });
+  });
+
+  it("asks for the focus on mount only when told to", () => {
+    const focus = vi.spyOn(HTMLElement.prototype, "focus");
+    const { unmount } = render(withUi(<InlineKeyword value="" onChange={vi.fn()} testId="busca" />));
+    expect(focus.mock.contexts).not.toContain(screen.getByTestId("busca"));
+    unmount();
+    render(withUi(<InlineKeyword value="" onChange={vi.fn()} autoFocus testId="busca" />));
+    expect(focus.mock.contexts).toContain(screen.getByTestId("busca"));
+    focus.mockRestore();
+  });
+
+  it("grounds the X in the theme's hover while pressed", async () => {
+    const hover = boxGround("hover");
+    render(withUi(<InlineKeyword value="" onChange={vi.fn()} testId="busca" />));
+    fireEvent.change(screen.getByTestId("busca"), { target: { value: "ana" } });
+    const clear = screen.getByTestId("busca-clear");
+    const face = clear.firstElementChild as HTMLElement;
+    expect(face.style.backgroundColor).not.toBe(hover);
+    fireEvent.mouseDown(clear);
+    await waitFor(() => expect(face.style.backgroundColor).toBe(hover));
+  });
+});
+
 describe("CollapsedSearch (native)", () => {
   it("opens on press, named and collapsed", () => {
     const onOpen = vi.fn();
@@ -115,6 +155,16 @@ describe("CollapsedSearch (native)", () => {
     expect(screen.getByTestId("busca-dot")).toHaveStyle({ position: "absolute", width: "6px", height: "6px" });
     expect((CollapsedSearch as InlineLevel).inlineLevel).toBe(true);
   });
+
+  it("grounds the magnifier in the theme's hover while pressed", async () => {
+    const hover = boxGround("hover");
+    render(withUi(<CollapsedSearch active={false} onOpen={vi.fn()} testId="busca" />));
+    const button = screen.getByTestId("busca-collapsed");
+    const square = button.firstElementChild as HTMLElement;
+    expect(square.style.backgroundColor).not.toBe(hover);
+    fireEvent.mouseDown(button);
+    await waitFor(() => expect(square.style.backgroundColor).toBe(hover));
+  });
 });
 
 /** The colour as jsdom writes it back, so a theme string compares with an element's style. */
@@ -125,4 +175,12 @@ function toRgb(colour: string, scope: HTMLElement): string {
   const written = probe.style.color;
   probe.remove();
   return written;
+}
+
+/** The ground a library Box paints for `bg`, read back from the page, so a press compares with the theme's own paint. */
+function boxGround(bg: "hover"): string {
+  const { unmount } = render(withUi(<Box bg={bg} testID={`ground-${bg}`} />));
+  const ground = screen.getByTestId(`ground-${bg}`).style.backgroundColor;
+  unmount();
+  return ground;
 }

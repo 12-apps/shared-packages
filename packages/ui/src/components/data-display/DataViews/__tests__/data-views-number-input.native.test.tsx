@@ -83,4 +83,11 @@ describe("NumberBoundInput (native)", () => {
     expect(box?.style.flexShrink).toBe("1");
     expect(box?.style.minWidth).toBe("0px");
   });
+  it("lays the bare field straight into a full-width host, with no fixed-width box around it", () => {
+    render(withUi(<NumberBoundInput label="Mínimo" value={undefined} unit="R$" onChange={vi.fn()} fill testId="min" />));
+    const widths: string[] = [];
+    for (let box = screen.getByTestId("min").parentElement; box; box = box.parentElement) widths.push(box.style.width);
+    expect(widths).not.toContain("140px");
+    expect((NumberBoundInput as InlineLevel).inlineLevel).toBeInstanceOf(Function);
+  });
 });

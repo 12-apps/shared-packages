@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -6,7 +6,8 @@ import { UiProvider } from "../../../../provider/UiProvider.native";
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { createUiTheme } from "../../../../tokens/theme";
 import { resolveFieldEdge } from "../../../../tokens/field-edge.core";
-import { QuickChip, QuickRow, quickToneColor, type QuickFilterConfig } from "../data-views-core.native";
+import { Box } from "../../../layout/Box/Box.native";
+import { QuickChip, QuickRail, QuickRow, quickToneColor, type QuickFilterConfig } from "../data-views-core.native";
 
 /** FUT-7934: the native quick filter, as the bar's pill and as the "Mais" row. */
 
@@ -83,5 +84,67 @@ describe("quickToneColor", () => {
     expect(quickToneColor("info")).toBe("info");
     expect(quickToneColor("success")).toBe("success");
     expect(quickToneColor(undefined)).toBe("secondary");
+  });
+});
+
+/** The ground a library Box paints for `bg`, read back from the page, so a press compares with the theme's own paint. */
+function boxGround(bg: "hover" | "inverse-opaque" | "inverse" | "paper"): string {
+  const { unmount } = render(withUi(<Box bg={bg} testID={`ground-${bg}`} />));
+  const ground = screen.getByTestId(`ground-${bg}`).style.backgroundColor;
+  unmount();
+  return ground;
+}
+
+/** The face a pressable draws: its first child, the Box that carries the ground. */
+const face = (id: string): HTMLElement => screen.getByTestId(id).firstElementChild as HTMLElement;
+
+describe("Quick filters under the finger (native)", () => {
+  it("grounds an off chip in the theme's hover while pressed, and lets go back to paper", async () => {
+    render(withUi(<QuickChip quick={late} active={false} onToggle={vi.fn()} testIdPrefix="p" />));
+    const [hover, paper] = [boxGround("hover"), boxGround("paper")];
+    expect(face("p-quick-late").style.backgroundColor).toBe(paper);
+    fireEvent.mouseDown(screen.getByTestId("p-quick-late"));
+    await waitFor(() => expect(face("p-quick-late").style.backgroundColor).toBe(hover));
+    fireEvent.mouseUp(screen.getByTestId("p-quick-late"));
+    await waitFor(() => expect(face("p-quick-late").style.backgroundColor).toBe(paper));
+  });
+
+  it("moves an on chip off its inverse ground while pressed", async () => {
+    render(withUi(<QuickChip quick={late} active onToggle={vi.fn()} testIdPrefix="p" />));
+    const [pressed, rest] = [boxGround("inverse-opaque"), boxGround("inverse")];
+    expect(pressed).not.toBe(rest);
+    expect(face("p-quick-late").style.backgroundColor).toBe(rest);
+    fireEvent.mouseDown(screen.getByTestId("p-quick-late"));
+    await waitFor(() => expect(face("p-quick-late").style.backgroundColor).toBe(pressed));
+  });
+
+  it("grounds the \"Mais\" row in the theme's hover while pressed", async () => {
+    render(withUi(<QuickRow quick={late} active={false} onToggle={vi.fn()} testIdPrefix="p" />));
+    const hover = boxGround("hover");
+    expect(face("p-more-quick-late").style.backgroundColor).not.toBe(hover);
+    fireEvent.mouseDown(screen.getByTestId("p-more-quick-late"));
+    await waitFor(() => expect(face("p-more-quick-late").style.backgroundColor).toBe(hover));
+  });
+});
+
+describe("QuickRail (native)", () => {
+  it("keeps the chips on one line that scrolls sideways, never wrapping", () => {
+    const paid: QuickFilterConfig = { id: "paid", label: "Pagos", fieldId: "status", value: "paid", count: 214 };
+    render(
+      withUi(
+        <QuickRail testId="rail">
+          <QuickChip quick={late} active onToggle={vi.fn()} testIdPrefix="p" />
+          <QuickChip quick={paid} active={false} onToggle={vi.fn()} testIdPrefix="p" />
+        </QuickRail>,
+      ),
+    );
+    const rail = screen.getByTestId("rail");
+    // react-native-web draws a horizontal ScrollView as a box that scrolls on x.
+    expect(getComputedStyle(rail).overflowX).toBe("auto");
+    const row = screen.getByTestId("p-quick-late").parentElement as HTMLElement;
+    expect(row.contains(screen.getByTestId("p-quick-paid"))).toBe(true);
+    expect(row.style.flexDirection).toBe("row");
+    expect(row.style.flexWrap).not.toBe("wrap");
+    expect((QuickRail as InlineLevel).inlineLevel).toBe(false);
   });
 });
