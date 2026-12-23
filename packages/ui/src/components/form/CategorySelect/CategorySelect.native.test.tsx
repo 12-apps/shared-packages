@@ -94,6 +94,8 @@ const themed = (child: React.ReactNode): React.JSX.Element => <UiProvider theme=
 const show = (child: React.ReactNode) => render(themed(child));
 const at = (suffix: string): HTMLElement => screen.getByTestId(`c-${suffix}`);
 const none = (suffix: string): void => expect(screen.queryAllByTestId(`c-${suffix}`)).toHaveLength(0);
+/** Through the prototype: the flakiness lint crashes on `act(() => x.focus())` (as `Tabs`' tests say). */
+const focusOn = (suffix: string): void => act(() => HTMLElement.prototype.focus.call(at(suffix)));
 const press = (suffix: string): void => void fireEvent.click(at(suffix));
 const open = (child: React.ReactNode): void => {
   show(child);
@@ -115,6 +117,7 @@ const setWindow = ({ width, height }: { width: number; height: number }): void =
 };
 const layout = (props: Props, height: number, width = 390): void =>
   act(() => (props.onLayout as (e: unknown) => void)({ nativeEvent: { layout: { x: 0, y: 0, width, height } } }));
+const modal = (): Props => recorded.filter((props) => props.kind === 'Modal').at(-1) as Props;
 /** The view that fills the window and measures itself against the keyboard; the paper has a name. */
 const layer = (): Props => recorded.filter((props) => props.kind === 'View' && props.onLayout && !props.testID).at(-1) as Props;
 const raiseKeyboard = (screenY: number): void =>
@@ -266,7 +269,7 @@ describe('CategorySelect on React Native: the surface', () => {
     const onChange = vi.fn();
     show(<Multi start={['water']} onChange={onChange} />);
     // A press focuses the button first in a browser, and jsdom's click does not.
-    act(() => at('trigger').focus());
+    focusOn('trigger');
     press('trigger');
     press('option-juice');
     expect(at('apply')).toHaveTextContent(copy.footer.apply);
@@ -297,8 +300,8 @@ describe('CategorySelect on React Native: the surface', () => {
 
   it('puts the focus in the search when it opens', () => {
     open(<Multi />);
-    act(() => at('select-all').focus());
-    act(() => (recorded.filter((props) => props.kind === 'Modal').at(-1)?.onShow as () => void)());
+    focusOn('select-all');
+    act(() => (modal().onShow as () => void)());
     // eslint-disable-next-line test-flakiness/no-focus-check -- the subject is the focus the open moves
     expect(at('search')).toHaveFocus();
   });
@@ -495,7 +498,7 @@ describe('CategorySelect on React Native: the search', () => {
     search('aguas');
     expect(rows()).toEqual(['drinks', 'water']);
     expect(within(at('option-water')).getByText('Águas')).toHaveStyle({ backgroundColor: 'rgb(255, 242, 168)' });
-    act(() => at('search-clear').focus());
+    focusOn('search-clear');
     press('search-clear');
     expect(at('search')).toHaveValue('');
     // eslint-disable-next-line test-flakiness/no-focus-check -- the subject is where the focus of a button that is gone goes

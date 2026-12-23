@@ -12,7 +12,6 @@ import {
   chipTextStyle,
   chipWrapStyle,
   headStyle,
-  px,
   quickDotStyle,
   quickRowStyle,
   quickTextStyle,
@@ -24,7 +23,8 @@ import {
   trayLabelStyle,
   trayScrollStyle,
   trayStyle,
-} from './CategorySelect.look.native';
+} from './CategoryPanel.look.native';
+import { px } from './CategorySelect.look.native';
 import type { CategorySelectionChip } from './CategorySelect.types';
 import { GlyphButton } from './GlyphButton.native';
 import type { CategorySelectState } from './useCategorySelect';

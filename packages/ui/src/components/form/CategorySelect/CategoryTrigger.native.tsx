@@ -1,12 +1,12 @@
 import * as React from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 
+import { px } from './CategorySelect.look.native';
 import {
   caretGlyphSize,
   caretStyle,
   countPillStyle,
   countTextStyle,
-  px,
   triggerBoxStyle,
   triggerClearPictureStyle,
   triggerClearSize,
@@ -15,7 +15,7 @@ import {
   triggerLabelStyle,
   triggerStyle,
   type TriggerState,
-} from './CategorySelect.look.native';
+} from './CategoryTrigger.look.native';
 import { GlyphButton } from './GlyphButton.native';
 import type { CategorySelectCopy } from '../../../copy';
 import { Icon } from '../../../icons/Icon.native';

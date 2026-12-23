@@ -3,16 +3,9 @@ import { FlatList, ScrollView, Text, View, type ListRenderItemInfo } from 'react
 
 import { categoryCheckState, flattenRows, isLeafCategory, leavesOf, type CategoryRowRef } from './category-tree';
 import { CategorySectionHeading, CategoryTreeRow } from './CategoryRows.native';
-import {
-  buttonRowStyle,
-  emptyBodyStyle,
-  emptyStyle,
-  emptyTitleStyle,
-  listContentStyle,
-  listStyle,
-  px,
-  skeletonsStyle,
-} from './CategorySelect.look.native';
+import { buttonRowStyle, emptyBodyStyle, emptyStyle, emptyTitleStyle } from './CategoryPanel.look.native';
+import { listContentStyle, listStyle, skeletonsStyle } from './CategoryRows.look.native';
+import { px } from './CategorySelect.look.native';
 import { METRICS } from './CategorySelect.metrics';
 import type { CategoryGroup } from './CategorySelect.types';
 import type { CategoryActions } from './useCategoryCommit';

@@ -14,12 +14,12 @@ import {
   markStyle,
   metaStyle,
   nameStyle,
-  px,
   radioStyle,
   rowStyle,
   sectionHeadStyle,
   sectionHeadTextStyle,
-} from './CategorySelect.look.native';
+} from './CategoryRows.look.native';
+import { px } from './CategorySelect.look.native';
 import { CHECK_MARK, CHEVRON } from './CategorySelect.metrics';
 import type { CategorySelectOption } from './CategorySelect.types';
 import { GlyphButton } from './GlyphButton.native';

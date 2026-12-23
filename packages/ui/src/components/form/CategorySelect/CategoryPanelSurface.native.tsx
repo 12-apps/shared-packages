@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { View, useWindowDimensions, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 
-import { gripStyle, panelStyle, sheetLook } from './CategorySelect.look.native';
+import { gripStyle, panelStyle, sheetLook } from './CategoryPanel.look.native';
 import { ModalLayer } from '../../../platform/modal-layer.native';
 import { useAnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';

@@ -7,7 +7,7 @@ import {
   footerEndStyle,
   footerHintStyle,
   footerStyle,
-} from './CategorySelect.look.native';
+} from './CategoryPanel.look.native';
 import type { CategorySelectCopy } from '../../../copy';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Button } from '../Button/Button.native';
