@@ -6,8 +6,10 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { CalendarSection } from './CalendarSections';
+import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
@@ -48,6 +50,7 @@ import {
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
+import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
 const COLORS = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
@@ -224,10 +227,12 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ScheduleGridSection />
       <ChartSection />
+      <ChartRoundSection />
       <ResizeAndScrollSection />
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
@@ -239,6 +244,7 @@ export function Gallery(): React.JSX.Element {
       <ToggleSection onCount={onCount} />
       <SliderSection />
       <CalendarSection />
+      <DateRangePickerSection />
       <OverlaySections />
     </Stack>
   );

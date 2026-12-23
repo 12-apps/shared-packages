@@ -1,0 +1,6 @@
+- The native DataViews is not a public subpath yet: `data-views-core.native.ts` is a helper barrel the native entry (FUT-7943) builds on, so `entries.native.json` has no `DataViews` line and `index.ts` stays web only.
+- `useDataViewsStateCore` takes the column builders from the host (`DataViewsColumnBuilders`): the web binds the MUI ones in `use-data-views-state.ts`; a native host hands in its own, so the actions column and a clickable cell are drawn by whatever renders the native grid.
+- `DragHandle`'s `gated` changes the web's cursor (`grab`, `grabbing`) only: a touch screen has no cursor, so native draws the same handle either way. The web's hover ink (`text.secondary`) has no native equivalent either.
+- The grip's dots are the body ink at 38% (`tint`), the web's `text.disabled`, since the native `Box` paints no text-role background; the two match where the theme's disabled text is the body ink at that alpha.
+- `DropIndicator` passes `pointerEvents="none"` as a `View` prop, as the other native components here do; react-native-web logs that the prop is deprecated in favour of the style key, and React Native 0.83 still honours it.
+- Checked under react-native-web in jsdom (`__tests__/*.native.test.tsx`); no Android or iOS device was used.

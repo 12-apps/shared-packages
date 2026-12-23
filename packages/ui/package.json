@@ -5,8 +5,7 @@
   "packageManager": "pnpm@10.34.5",
   "type": "module",
   "sideEffects": [
-    "**/chart-spec-registry.*",
-    "**/spec-kinds.native.*"
+    "**/chart-spec-registry.*"
   ],
   "engines": {
     "node": ">=18.0.0",
@@ -562,6 +561,10 @@
       "default": "./dist/form/CreatableSelect.js"
     },
     "./form/DateRangePicker": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/DateRangePicker/index.native.d.ts",
+        "default": "./dist/native/form/DateRangePicker.js"
+      },
       "types": "./dist/types/components/form/DateRangePicker/index.d.ts",
       "default": "./dist/form/DateRangePicker.js"
     },
@@ -1042,6 +1045,10 @@
       "default": "./dist/utility/AspectRatio.js"
     },
     "./utility/InfiniteScroll": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/InfiniteScroll/index.native.d.ts",
+        "default": "./dist/native/utility/InfiniteScroll.js"
+      },
       "types": "./dist/types/components/utility/InfiniteScroll/index.d.ts",
       "default": "./dist/utility/InfiniteScroll.js"
     },
@@ -1070,6 +1077,10 @@
       "default": "./dist/utility/Transition.js"
     },
     "./utility/VirtualList": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/VirtualList/index.native.d.ts",
+        "default": "./dist/native/utility/VirtualList.js"
+      },
       "types": "./dist/types/components/utility/VirtualList/index.d.ts",
       "default": "./dist/utility/VirtualList.js"
     },
