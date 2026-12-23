@@ -49,12 +49,12 @@ function LabelRows(): React.JSX.Element {
         </Stack>
       ))}
       <Stack align="start">
-        <Label dataTestId="label-alone">CEP</Label>
+        <Label dataTestId="label-alone">Rua</Label>
       </Stack>
       <Stack direction="row" gap={1} dataTestId="label-short-row">
-        <Label dataTestId="label-short">CEP</Label>
+        <Label dataTestId="label-short">Rua</Label>
         <FormControl dataTestId="label-short-field">
-          <Input fullWidth aria-label="CEP" />
+          <Input fullWidth aria-label="Rua" />
         </FormControl>
       </Stack>
     </>
