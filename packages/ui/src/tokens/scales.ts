@@ -1,5 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { themeContrast } from './contrast';
+import { neutralRole } from './palette-role';
 import type { ColorValue, MuiColor } from './vocabulary';
 
 /**
@@ -56,6 +58,8 @@ export {
 // (FUT-8028); `UiContrast` is already exported above, through `./theme`.
 export { DEFAULT_CONTRAST, resolveContrast, themeContrast, themeHoverFill } from './contrast';
 export { holdContrast, pageGrounds, solidAtRest, type Absolutes } from './hold-contrast';
+// The one place a readable ink is picked (FUT-8225).
+export { inkFor, paintFill, type FillRequest, type InkLayer, type InkRequest, type InkTheme, type InkUse, type InkWish } from './ink-for';
 // The fill of a hovered solid (FUT-8028), and MUI's own solids put on it.
 export { hoverFill, type HoverRole } from './hover-fill';
 export { hoverFillOverrides } from './hover-overrides';
@@ -86,20 +90,13 @@ export interface Accent {
   hover?: string;
   /** The pair as the host typed it; read it with `tintOf`. */
   declared?: { main: string; contrastText: string };
+  /** The accent as a word on the page; `inkFor` computes it where a theme states none. */
+  ink?: string;
 }
 
 export function accentFor(theme: Theme, color: ColorValue): Accent {
   if (color === 'neutral') {
-    const grey = theme.palette.grey;
-    return {
-      // Explicit fallbacks: the ramp is indexed, and under
-      // `noUncheckedIndexedAccess` every stop is `string | undefined`.
-      main: grey[600] ?? '#757575',
-      light: grey[400] ?? '#bdbdbd',
-      dark: grey[800] ?? '#424242',
-      // Grey 600 carries white text in both themes.
-      contrastText: '#fff',
-    };
+    return neutralRole(theme.palette.grey, themeContrast(theme).text, theme.palette.background);
   }
   // Past the `neutral` return, `paletteKey` can only produce a `MuiColor` — but
   // its signature still admits `'grey'`, and TS cannot narrow a return type by

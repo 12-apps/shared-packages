@@ -25,12 +25,16 @@ declare module '@mui/material/styles' {
     hover?: string;
     /** The pair before `contrast.text` moved it; left out where nothing moved, kept for a see-through one. */
     declared?: { main: string; contrastText: string };
+    /** The role as a word on the page, held at `contrast.text`. */
+    ink?: string;
   }
   interface SimplePaletteColorOptions {
     /** The fill of a hovered solid under `contrastText`; computed at `contrast.text` when left out. */
     hover?: string;
     /** The pair before `contrast.text` moved it; left out where nothing moved, kept for a see-through one. */
     declared?: { main: string; contrastText: string };
+    /** The role as a word on the page, held at `contrast.text`. */
+    ink?: string;
   }
 }
 

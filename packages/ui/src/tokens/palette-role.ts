@@ -1,10 +1,10 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST, resolveContrast, type UiContrastOptions } from './contrast.core';
-import { fillUnderInk, heldPair, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, readsOnGrounds, roleAtRest } from './hold-contrast';
+import { fillUnderInk, heldPair, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, readsOnGrounds, roleAtRest, worstRatio } from './hold-contrast';
 import { hoverFill, hoverUnderInk, solidHover, tintOf } from './hover-fill';
-import { ABSOLUTE_INK } from './ink.core';
+import { ABSOLUTE_INK, NEUTRAL_RAMP } from './ink.core';
 import { contrastText } from './ink-over';
-import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
+import type { UiPalette, UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
 
 /**
  * ONE PALETTE ROLE FROM ITS SEED. Split out of `theme.ts` at its 400-line cap
@@ -103,6 +103,43 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
   return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
 
+/** The white MUI lays over a dark surface at elevation 1 (`getOverlayAlpha(1)`): a card, and what an outlined Button is read on. */
+const DARK_LIFT = 'rgba(255, 255, 255, 0.051)';
+
+/** The page and the paper, and in a dark theme both under {@link DARK_LIFT} too. */
+const wordGrounds = (background: UiPalette['background']): string[] => {
+  const grounds = pageGrounds({ palette: { background } });
+  const dark = worstRatio(ABSOLUTE_INK.white, grounds, 0) > worstRatio(ABSOLUTE_INK.black, grounds, 0);
+  return dark ? [...grounds, ...grounds.map((ground) => inkOn(DARK_LIFT, ground))] : grounds;
+};
+
+/**
+ * A STOCK ROLE ON WHOSE FILL SOME INK READS (FUT-8225). It is kept as declared
+ * where black or white reads on it at `min`: the component picks between them.
+ * Where neither does (a declared 7), the fill moves as a seeded role's does. One
+ * of the two always makes 4.58:1, so at the default 4.5 no stock fill moves.
+ *
+ * A fill that moves goes on until it reads as a word as well: an outlined Button writes
+ * its label in `main`. Stopped at its own ink, it left that label a finer step to stop
+ * at, and the dark danger label read lower than from the stock red (6.71 for 6.99).
+ */
+export const readableStock = (stock: UiPaletteColor, min: number, background: UiPalette['background']): UiPaletteColor => {
+  const { main, light, dark } = stock;
+  if (Object.values(ABSOLUTE_INK).some((ink) => holdsAt(main, ink, min))) return stock;
+  const role = paletteRole({ main, light, dark }, min, background.default, background.paper);
+  const word = holdContrast(main, wordGrounds(background), min, ABSOLUTE_INK);
+  if (word === role.main || !holdsAt(word, role.contrastText, min)) return role;
+  return { ...role, main: word, hover: hoverUnderInk(word, dark, role.contrastText, min, pageGrounds({ palette: { background } })) };
+};
+
+/** `neutral` as the grey ramp draws it: three greys, and white, which grey 600 carries in both modes. */
+export const neutralRole = (grey: Partial<Record<400 | 600 | 800, string>>, min: number, background: UiPalette['background']): UiPaletteColor =>
+  readableStock(
+    { main: grey[600] ?? NEUTRAL_RAMP[600], light: grey[400] ?? NEUTRAL_RAMP[400], dark: grey[800] ?? NEUTRAL_RAMP[800], contrastText: ABSOLUTE_INK.white },
+    min,
+    background,
+  );
+
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
 export const withHover = (role: UiPaletteColor, min: number, grounds: readonly string[]): UiPaletteColor => ({ ...role, hover: hoverFill(role, min, grounds) });
 
@@ -110,8 +147,12 @@ export const withHover = (role: UiPaletteColor, min: number, grounds: readonly s
  * A stock semantic keeps MUI's own pair, held only by whoever writes on it, for as long as the ink
  * of that pair also holds a hover that stands on the page. White on the dark `danger` does not above
  * AA (its hover at 7 sinks to 2.6 there), so that role is paired like a seeded one, whose ink holds both.
+ * One no ink reads on moves first ({@link readableStock}).
  */
-export function stockRole({ contrastText: ink, ...shades }: UiPaletteColor, min: number, page: string, paper: string): UiPaletteColor {
+export function stockRole(stock: UiPaletteColor, min: number, page: string, paper: string): UiPaletteColor {
+  const readable = readableStock(stock, min, { default: page, paper });
+  if (readable !== stock) return readable;
+  const { contrastText: ink, ...shades } = stock;
   const role = withHover({ ...shades, contrastText: ink }, min, [page, paper]);
   const { main, hover = main } = role;
   const holds = min <= DEFAULT_CONTRAST.text || (holdsAt(hover, ink, min) && readsOnGrounds(hover, main, [page, paper]));

@@ -24,8 +24,28 @@ has no condition — under Metro it resolves to the web file and fails at import
 | **Props** | `X.base.ts` holds `XBaseProps`, the platform-neutral contract, and imports neither MUI nor react-native (it ships in both declaration outputs). `X.types.ts` builds the web `XProps` on it (MUI extras); `X.types.native.ts` builds the native `XProps` on it (the react-native element's own props). Handler names stay the web's (`onClick`); their event types are the renderer's. `sx` is web-only, `style` is native-only. |
 | **Numbers** | `X.metrics.ts` beside a component: px, ratios and alphas both renderers read. The web derives its `rem` strings from it (`px()` in `src/tokens/theme.ts`); native uses the numbers. |
 | **Theme** | `src/tokens/theme.ts` — `UiTheme`, a plain object. `createUiTheme` derives shades with the SAME arithmetic as MUI's `createPalette` (`src/tokens/color.ts` is a port of MUI's colour manipulator, asserted equal to it in `src/tokens/__tests__`). On the web `useUiTheme()` READS the host's MUI theme (`src/provider/mui-bridge.ts`); on native it reads `UiProvider`. |
+| **Ink** | `src/tokens/ink-for.ts` — the one place a readable ink is picked, web and native, at the contrast the THEME declares (`theme.contrast`); a component never passes a ratio and never moves a fill. See "A readable ink" below. |
 | **Icons** | `@12-apps/ui/icons` — `<Icon name="Close" />`, or `<Icon glyph={…} />` with a glyph from `@12-apps/ui/icons/glyphs/<Name>`, on both sides. The path data is generated from the installed `@mui/icons-material` (`pnpm icons:generate`), so the native glyph is the web glyph. |
 | **Layout** | `@12-apps/ui/layout/Box` and `layout/Stack`: the neutral layout props (`p`, `gap`, `direction`, `align`, `bg`, `radius`…) on the spacing scale, one resolver (`box-layout.ts`) feeding `sx` on the web and `style` on native. `@12-apps/ui/mui/Box` and `mui/Stack` are raw MUI and stay **web-only**. |
+
+## A readable ink
+
+```ts
+import { inkFor, paintFill } from '@12-apps/ui/tokens'; // or '@12-apps/ui/tokens/ink-for', with no MUI behind it
+
+// What do I write in, here? `ink` is a role, 'text.secondary' or a colour of your own.
+const ink = inkFor(theme, { ink: 'danger', on: [theme.palette.background.paper, wash] });
+
+// What do I write on this fill? A role, a colour, or a gradient's stops.
+const { fill, ink } = paintFill(theme, { fill: 'success' });
+```
+
+- `theme` is `useUiTheme()`'s or MUI's. The ratio is the theme's own, never an argument.
+- `on` is the layers as painted, lowest first, over the page. An array inside it is a gradient's stops. Left out: the page and the paper.
+- `as` is `'text'` (the default), `'large'` or `'nonText'` (an icon, a border).
+- The ink is kept where it reads; else the nearest shade of the same colour that does; else black or white.
+- `theme.palette.<role>.ink` is the role as a word on the page, already computed by `createUiTheme` and `useUiTheme()`.
+- A colour no ratio can be read from (`var(--x)`) is reported in development and answered with black or white.
 
 ## How a component is ported
 
