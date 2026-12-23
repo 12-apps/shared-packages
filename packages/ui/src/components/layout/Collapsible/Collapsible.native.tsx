@@ -113,15 +113,9 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
 
   useToggleReport(open, disabled, onToggle);
 
-  const measure = React.useCallback(
-    (event: LayoutChangeEvent) => {
-      const { height } = event.nativeEvent.layout;
-      // Zero from a shown panel is its content emptied; from a hidden one it is
-      // the box being out of layout, and the next close still needs the height.
-      if (height > 0 || shown) setMeasured(height);
-    },
-    [shown],
-  );
+  // Every report counts, the hidden box's zero included: React Native reports only a change, so
+  // content emptied while closed says nothing on reopening, and content still there reports again.
+  const measure = React.useCallback((event: LayoutChangeEvent) => setMeasured(event.nativeEvent.layout.height), []);
 
   return (
     <Animated.View
