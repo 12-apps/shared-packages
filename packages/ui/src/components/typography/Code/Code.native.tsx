@@ -130,6 +130,8 @@ export function blockCodePadding(theme: UiTheme, a: BlockCodeArgs): ViewStyle {
     paddingBottom: vertical,
     paddingLeft: horizontal,
     paddingRight: a.copyable ? COPYABLE_PADDING_RIGHT : horizontal,
+    // Tall enough for the copy button and a spacing unit above and below it.
+    ...(a.copyable ? { minHeight: COPY_BUTTON_SIZE + theme.spacing(2) } : null),
   };
 }
 

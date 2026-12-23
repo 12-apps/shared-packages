@@ -108,6 +108,8 @@ const StyledCodeContainer = styled(Box, {
       ...(copyable && {
         paddingTop: blockSizeMap[customSize as keyof typeof blockSizeMap].padding.split(' ')[0],
         paddingRight: rem(theme, COPYABLE_PADDING_RIGHT),
+        boxSizing: 'border-box' as const,
+        minHeight: `calc(${rem(theme, COPY_BUTTON_SIZE)} + ${theme.spacing(2)})`,
       }),
     },
     highlight: {
@@ -123,6 +125,8 @@ const StyledCodeContainer = styled(Box, {
       ...(copyable && {
         paddingTop: blockSizeMap[customSize as keyof typeof blockSizeMap].padding.split(' ')[0],
         paddingRight: rem(theme, COPYABLE_PADDING_RIGHT),
+        boxSizing: 'border-box' as const,
+        minHeight: `calc(${rem(theme, COPY_BUTTON_SIZE)} + ${theme.spacing(2)})`,
       }),
     },
   };

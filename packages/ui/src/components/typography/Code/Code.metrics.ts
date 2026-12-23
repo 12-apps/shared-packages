@@ -55,8 +55,12 @@ export const HIGHLIGHT_RULE_WIDTH = 4;
 /** Room on the right of a copyable block for the button. */
 export const COPYABLE_PADDING_RIGHT = 60;
 
-/** The copy button: a 32px square holding a 16px glyph. */
-export const COPY_BUTTON_SIZE = 32;
+/**
+ * The copy button: a 40px touch target holding the same 16px glyph. A copyable
+ * block is at least the button plus a spacing unit above and below it tall, so
+ * a one-line `xs` or `sm` block does not clip it.
+ */
+export const COPY_BUTTON_SIZE = 40;
 export const COPY_ICON_SIZE = 16;
 /** How long the button reads "copied" after a copy, in ms. */
 export const COPIED_FLASH_MS = 2000;

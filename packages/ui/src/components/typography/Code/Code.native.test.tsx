@@ -110,6 +110,23 @@ describe('Code (native)', () => {
     expect(blockCodePadding(ui, { variant: 'block', size: 'xl', copyable: false, labelled: false }).paddingTop).toBe(0);
   });
 
+  it('gives the copy button a 40px target, the 16px glyph, and a copyable block the room for it', () => {
+    const ui = createUiTheme();
+    expect(blockCodePadding(ui, { variant: 'block', size: 'xs', copyable: true, labelled: false }).minHeight).toBe(
+      40 + ui.spacing(2),
+    );
+    expect(blockCodePadding(ui, { variant: 'block', size: 'xs', copyable: false, labelled: false }).minHeight).toBeUndefined();
+    render(
+      <Code variant="block" size="xs" copyable>
+        x
+      </Code>,
+    );
+    const button = screen.getByTestId('code-copy-button');
+    expect(button).toHaveStyle({ width: '40px', height: '40px' });
+    const glyph = button.querySelector('svg');
+    expect(glyph).toHaveAttribute('width', '16');
+  });
+
   it('shows the language and numbers each line', () => {
     render(
       <Code variant="block" language="ts" lineNumbers testID="c">
