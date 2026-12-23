@@ -112,7 +112,7 @@ function StrengthHeading({
     );
   }
   return (
-    <View style={[styles.heading, { columnGap: theme.spacing(1) }]}>
+    <View style={[styles.heading, { gap: theme.spacing(1) }]}>
       <Text style={[muiTypeStyle(theme, 'body2'), styles.shrink, { color: theme.palette.text.secondary }]}>{heading}</Text>
       <View role="status" aria-live="polite" testID="strength-status" style={styles.status}>
         {word ? <StrengthPill word={word} {...pill} /> : null}
@@ -174,6 +174,7 @@ function RequirementItem({
         name={met ? 'Check' : 'Close'}
         size={REQUIREMENT.iconSize * fontScale}
         color={met ? success.main : text.disabled}
+        style={styles.whole}
         testID={met ? 'check-icon' : 'close-icon'}
       />
       <Text style={[muiTypeStyle(theme, 'caption'), styles.shrink, { color: text.primary }]}>{label}</Text>
@@ -309,5 +310,7 @@ const styles = StyleSheet.create({
   status: { maxWidth: '100%' },
   pill: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, maxWidth: '100%' },
   shrink: { flexShrink: 1 },
+  /** Beside words that wrap, react-native-web would shrink the icon. */
+  whole: { flexShrink: 0 },
   requirement: { flexDirection: 'row', alignItems: 'center' },
 });
