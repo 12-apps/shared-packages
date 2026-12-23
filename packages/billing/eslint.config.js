@@ -11,7 +11,7 @@ import testFlakiness from 'eslint-plugin-test-flakiness';
 export default [
   ...baseConfig,
   {
-    files: ['**/__tests__/**', '**/*.test.ts'],
+    files: ['**/__tests__/**', '**/*.test.ts', '**/*.test.tsx'],
     plugins: { 'test-flakiness': testFlakiness },
     linterOptions: { reportUnusedDisableDirectives: 'off' },
   },
