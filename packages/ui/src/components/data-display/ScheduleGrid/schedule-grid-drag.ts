@@ -30,25 +30,11 @@ export interface DragHandlers {
 
 export const createDrag = (rowId: string, day: number): GridDrag => ({ mode: 'create', rowId, anchor: day, day, moved: false });
 
-export const copyDrag = (blockId: string, rowId: string, day: number, preview: string): GridDrag => ({
-  mode: 'copy',
-  rowId,
-  blockId,
-  preview,
-  anchor: day,
-  day,
-  moved: false,
-});
+export const copyDrag = (blockId: string, rowId: string, day: number, preview: string): GridDrag =>
+  ({ mode: 'copy', rowId, blockId, preview, anchor: day, day, moved: false });
 
-export const moveDrag = (blockId: string, rowId: string, day: number): GridDrag => ({
-  mode: 'move',
-  blockId,
-  fromRow: rowId,
-  fromDay: day,
-  rowId,
-  day,
-  moved: false,
-});
+export const moveDrag = (blockId: string, rowId: string, day: number): GridDrag =>
+  ({ mode: 'move', blockId, fromRow: rowId, fromDay: day, rowId, day, moved: false });
 
 /** The drag with the pointer over (`under.rowId`, `under.day`): only a move leaves its row. The same drag when nothing changed. */
 export function dragOver(drag: GridDrag, under: { rowId: string; day: number }): GridDrag {

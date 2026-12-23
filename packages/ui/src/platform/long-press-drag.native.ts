@@ -36,7 +36,10 @@ export interface LongPressDrag<Source> {
   surfaceStyle: ViewStyle | undefined;
   /** Something is held: a scroller inside must not scroll. */
   held: boolean;
+  /** Lets go of it: what is left of that touch does nothing. */
   cancel: () => void;
+  /** Whether a press arriving now is the lift of a finger that held, or was let go of: a device presses before the touch ends. */
+  takesPress: () => boolean;
 }
 
 interface Touch<Source> extends TouchPoint {
@@ -45,6 +48,14 @@ interface Touch<Source> extends TouchPoint {
   landed: boolean;
   held: boolean;
   dragging: boolean;
+}
+
+interface Hand<Source = unknown> {
+  touch: Touch<Source> | null;
+  /** What the finger held was let go of under it: its lift is no press. */
+  spent: boolean;
+  /** Whether another finger has landed since this one. */
+  others: () => boolean;
 }
 
 const IS_WEB = Platform.OS === 'web';
@@ -63,96 +74,111 @@ const pointOf = ({ nativeEvent }: GestureResponderEvent): TouchPoint => {
 const movedBy = ({ x, y }: TouchPoint, { dx, dy }: DragOffset): TouchPoint => ({ x: x + dx, y: y + dy });
 
 /**
- * What a browser needs told: that a held finger does not scroll the page (its
- * own `touchmove` must be refused, which React's passive listener cannot), that
- * a held finger's lift is not a click (the click would land on whatever is
- * there by then), and that a long press opens no menu.
+ * Whether another finger has landed since this event, off the view too: the history a responder
+ * event carries is one live record of every finger (react-native's types leave it out).
  */
-function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null>, escaped: React.RefObject<boolean>): () => void {
-  const refuse = (when: () => boolean | undefined) => (event: WebEvent) => {
-    if (when()) event.preventDefault();
+function hearOthers(event: GestureResponderEvent): () => boolean {
+  const { touchBank } = (event as unknown as { touchHistory: { touchBank: ({ startTimeStamp: number } | undefined)[] } }).touchHistory;
+  const starts = touchBank.map((finger) => finger?.startTimeStamp);
+  return () => touchBank.some((finger, index) => finger?.startTimeStamp !== starts[index]);
+}
+
+/**
+ * What a browser needs told: a held finger does not scroll (React's passive listener cannot refuse a `touchmove`),
+ * its lift is no click on whatever is there by then, and it opens no menu. What it tells: a second finger anywhere.
+ */
+function holdBrowser(node: WebNode, hand: Hand, cancel: () => void): () => void {
+  const refuse = (when: () => boolean | undefined) => (event: WebEvent & { cancelable?: boolean }) => {
+    if (event.cancelable && when()) event.preventDefault();
   };
   const listeners = {
-    touchmove: refuse(() => touch.current?.held),
-    touchstart: () => void (escaped.current = false),
-    touchend: refuse(() => escaped.current || touch.current?.held),
-    contextmenu: refuse(() => touch.current !== null),
+    touchmove: refuse(() => hand.touch?.held),
+    touchend: refuse(() => hand.spent || hand.touch?.held),
+    contextmenu: refuse(() => hand.touch !== null),
   };
   const types = Object.keys(listeners) as (keyof typeof listeners)[];
   types.forEach((type) => node.addEventListener(type, listeners[type], { passive: false }));
   const stopHearing = hearLostTouchEnd(node);
+  const page = globalThis as unknown as WebNode;
+  const second = ({ touches }: WebEvent): void => void (touches.length > 1 && cancel());
+  page.addEventListener('touchstart', second, true);
   return () => {
     types.forEach((type) => node.removeEventListener(type, listeners[type]));
     stopHearing();
+    page.removeEventListener('touchstart', second, true);
   };
 }
 
-/** What the surface hears of a finger until the drag: a second one lets go, a move before the hold ends the wait. */
-function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: () => void, drop: (point: TouchPoint) => void): ViewProps {
-  // Once it drags, the responder is the one that hears the finger.
-  const letGo = (): void => {
-    if (!touch.current?.dragging) cancel();
-  };
+/** What the surface hears of a finger: a second one lets go, a move before the hold ends the wait. */
+function surfaceTouches(hand: Hand, cancel: () => void, release: () => void, drop: (point: TouchPoint) => void): ViewProps {
   return {
     onTouchStart: (event) => {
-      if (fingers(event) > 1) letGo();
-      else if (touch.current) touch.current.landed = true;
+      if (fingers(event) > 1) return cancel();
+      hand.spent = false;
+      if (hand.touch) hand.touch.landed = true;
     },
     onTouchMove: (event) => {
-      const current = touch.current;
-      if (fingers(event) > 1) cancel();
+      const current = hand.touch;
+      if (hand.others()) cancel();
       if (!current || current.held) return;
       const { x, y } = pointOf(event);
-      if (Math.max(Math.abs(x - current.x), Math.abs(y - current.y)) > DRAG_SLOP) cancel();
+      if (Math.max(Math.abs(x - current.x), Math.abs(y - current.y)) > DRAG_SLOP) release();
     },
+    // Once it drags, the responder is the one that hears the finger lift.
     onTouchEnd: (event) => {
-      if (!touch.current?.dragging) drop(pointOf(event));
+      if (!hand.touch?.dragging) drop(pointOf(event));
+      if (fingers(event) === 0) hand.spent = false;
     },
-    onTouchCancel: letGo,
+    onTouchCancel: release,
   };
 }
 
 /**
  * A DRAG THAT STARTS WITH A LONG PRESS, over the shared responder.
  *
- * The scroll comes first: a finger that moves before the time is up is the
- * scroll's. Once held, the thing follows the finger until it lifts. A second
- * finger anywhere, or Escape in a browser, ends it with nothing to report. The
- * lift of a held finger is the caller's alone: no press may answer it as well.
+ * A finger that moves before the time is up is the scroll's. Once held, the thing follows it until it lifts,
+ * and no press may answer that lift as well. A second finger anywhere, or Escape in a browser, ends it with
+ * nothing to report. An iPhone tells of a finger off the surface only when the held one moves or lifts: what
+ * is held stays lit until then.
  */
 export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>): LongPressDrag<Source> {
   const { enabled, surface } = options;
   const latest = React.useRef(options);
   latest.current = options;
-  const touch = React.useRef<Touch<Source> | null>(null);
   const timer = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  /** Escape let go of what this finger held: its lift is not a click. */
-  const escaped = React.useRef(false);
+  const { current: hand } = React.useRef<Hand<Source>>({ touch: null, spent: false, others: () => false });
   const [held, setHeld] = React.useState(false);
 
   /** The touch is over; returns what it was. */
   const finish = React.useCallback((): Touch<Source> | null => {
-    const was = touch.current;
+    const was = hand.touch;
     clearTimeout(timer.current);
-    touch.current = null;
+    hand.touch = null;
     setHeld(false);
     return was;
-  }, []);
-  const cancel = React.useCallback((): void => {
+  }, [hand]);
+  const release = React.useCallback((): void => {
     if (finish()?.held) latest.current.onCancel();
   }, [finish]);
+  const cancel = React.useCallback((): void => {
+    hand.spent ||= hand.touch !== null;
+    release();
+  }, [hand, release]);
 
   const drop = (point: TouchPoint): void => {
+    if (hand.others()) release();
     const was = finish();
     if (was?.held) latest.current.onDrop(point, was.source);
   };
 
   const land = (event: GestureResponderEvent, source: Source): void => {
-    if (!enabled || fingers(event) > 1 || touch.current?.landed === false) return;
-    cancel();
+    // React Native before 0.82 cannot say where a view is, so nothing could tell what a finger drags over.
+    if (!enabled || !surface.current?.getBoundingClientRect || fingers(event) > 1 || hand.touch?.landed === false) return;
+    release();
     const landing: Touch<Source> = { ...pointOf(event), source, landed: false, held: false, dragging: false };
-    touch.current = landing;
+    hand.touch = landing;
     timer.current = setTimeout(() => {
+      if (hand.others()) return cancel();
       landing.held = true;
       setHeld(true);
       latest.current.onHold(source);
@@ -160,43 +186,36 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
   };
 
   const follow = (offset: DragOffset): void => {
-    const current = touch.current;
-    if (!current) return;
-    current.dragging = true;
-    latest.current.onMove(movedBy(current, offset));
+    if (!hand.touch) return;
+    hand.touch.dragging = true;
+    latest.current.onMove(movedBy(hand.touch, offset));
   };
-  const end = (offset: DragOffset): void => {
-    if (touch.current) drop(movedBy(touch.current, offset));
-  };
-  const responder = useDragResponder({ enabled: held, onStart: follow, onMove: follow, onEnd: end, onCancel: cancel });
+  const end = (offset: DragOffset): void => void (hand.touch && drop(movedBy(hand.touch, offset)));
+  const responder = useDragResponder({ enabled: held, onStart: follow, onMove: follow, onEnd: end, onCancel: release });
 
   React.useLayoutEffect(() => {
     if (!enabled) return undefined;
-    const release = IS_WEB && surface.current ? holdBrowser(surface.current as unknown as WebNode, touch, escaped) : undefined;
+    const letBrowserGo = IS_WEB && surface.current ? holdBrowser(surface.current as unknown as WebNode, hand, cancel) : undefined;
     return () => {
-      release?.();
-      cancel();
+      letBrowserGo?.();
+      release();
     };
-  }, [enabled, surface, cancel]);
-  const escape = React.useCallback((): void => {
-    escaped.current = true;
-    cancel();
-  }, [cancel]);
-  React.useLayoutEffect(() => (IS_WEB && held ? hearEscape(escape) : undefined), [held, escape]);
+  }, [enabled, surface, hand, cancel, release]);
+  React.useLayoutEffect(() => (IS_WEB && held ? hearEscape(cancel) : undefined), [held, cancel]);
 
   return {
     land,
     held,
     cancel,
+    takesPress: () => held || (!IS_WEB && (hand.spent || (hand.touch !== null && hand.others()))),
     surfaceStyle: IS_WEB && enabled ? SURFACE : undefined,
     surfaceProps: {
       ...responder,
-      // Heard for a finger that lands off the surface too. The responder itself follows its first finger past a second.
-      onResponderStart: (event) => {
-        responder.onResponderStart?.(event);
-        if (fingers(event) > 1) cancel();
+      onStartShouldSetResponderCapture: (event) => {
+        if (fingers(event) === 1) hand.others = hearOthers(event);
+        return responder.onStartShouldSetResponderCapture?.(event) ?? false;
       },
-      ...surfaceTouches(touch, cancel, drop),
+      ...surfaceTouches(hand, cancel, release, drop),
     },
   };
 }

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent } from '@testing-library/react';
+import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { at, draw, LayoutObserver, layOut, windowOf } from './__tests__/native-grid.native';
@@ -60,5 +60,12 @@ describe('ScheduleGrid (native): the day the keyboard reaches', () => {
     await settle(1280, 1080);
     reach(6);
     expect(scrolled()).toBe(100);
+  });
+
+  it('the "+" is never what a press lands on: a mouse takes it away, and its click with it', () => {
+    draw({ onCreate: vi.fn() });
+    const plus = screen.getAllByTestId('icon-Add').map((icon) => getComputedStyle(icon).pointerEvents);
+    expect(plus.length).toBeGreaterThan(0);
+    expect(new Set(plus)).toEqual(new Set(['none']));
   });
 });

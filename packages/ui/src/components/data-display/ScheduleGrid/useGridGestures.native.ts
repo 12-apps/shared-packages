@@ -98,6 +98,6 @@ export function useGridGestures({ root, frame, handlers, onTap, touchOn, places,
     },
     touch,
     touchOn,
-    takeClick: () => touch.held || api.takeClick(),
+    takeClick: () => touch.takesPress() || api.takeClick(),
   };
 }
