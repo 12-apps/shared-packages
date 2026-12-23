@@ -1,8 +1,11 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { BORDER_ALPHA, GLOW, PULSE, SHADOWS } from './InteractiveTooltip.metrics';
+import type { InteractiveTooltipVariant } from './InteractiveTooltip.base';
 import { absoluteInk, neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems, sxRem } from '../../../tokens/relative';
+import { TOOLTIP_MAX_WIDTH, tooltipSize } from '../Tooltip/Tooltip.metrics';
 import { pageInksInBubble } from '../../form/Button/Button.on-ground';
 
 const pulseAnimation = keyframes`
@@ -10,9 +13,9 @@ const pulseAnimation = keyframes`
     transform: scale(1);
     opacity: 1;
   }
-  70% {
-    transform: scale(1.05);
-    opacity: 0.8;
+  ${PULSE.peakAt * 100}% {
+    transform: scale(${PULSE.scale});
+    opacity: ${PULSE.opacity};
   }
   100% {
     transform: scale(1);
@@ -20,16 +23,17 @@ const pulseAnimation = keyframes`
   }
 `;
 
-const SIZE_MAP = {
-  sm: { fontSize: sxRem(12), padding: (theme: Theme) => rems(theme, 4, 8) },
-  md: { fontSize: sxRem(14), padding: (theme: Theme) => rems(theme, 6, 12) },
-  lg: { fontSize: sxRem(16), padding: (theme: Theme) => rems(theme, 8, 16) },
-} as const;
-
 export const getSizeStyles = (
   size?: string,
-): { fontSize: (theme: Theme) => string; padding: (theme: Theme) => string } =>
-  SIZE_MAP[size as keyof typeof SIZE_MAP] || SIZE_MAP.md;
+): { fontSize: (theme: Theme) => string; padding: (theme: Theme) => string } => {
+  const { fontSize, paddingY, paddingX } = tooltipSize(size);
+  return { fontSize: sxRem(fontSize), padding: (theme) => rems(theme, paddingY, paddingX) };
+};
+
+const dropped = (theme: Theme, variant: InteractiveTooltipVariant): string => {
+  const { y, blur, alpha: share } = SHADOWS[variant];
+  return `${rems(theme, 0, y, blur)} ${shadowInk(theme, share)}`;
+};
 
 export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
   switch (variant) {
@@ -38,32 +42,32 @@ export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
         backgroundColor: neutralTones(theme).inverseSurface,
         color: absoluteInk(theme).white,
         ...pageInksInBubble(theme, neutralTones(theme).inverseSurface, absoluteInk(theme).white),
-        boxShadow: `${rems(theme, 0, 4, 12)} ${shadowInk(theme, 0.3)}`,
+        boxShadow: dropped(theme, 'default'),
       };
     case 'dark':
       return {
         backgroundColor: absoluteInk(theme).black,
         color: absoluteInk(theme).white,
         ...pageInksInBubble(theme, absoluteInk(theme).black, absoluteInk(theme).white),
-        boxShadow: `${rems(theme, 0, 6, 16)} ${shadowInk(theme, 0.5)}`,
-        border: `1px solid ${sheen(theme, 0.1)}`,
+        boxShadow: dropped(theme, 'dark'),
+        border: `1px solid ${sheen(theme, BORDER_ALPHA.dark)}`,
       };
     case 'light':
       return {
         backgroundColor: absoluteInk(theme).white,
         color: neutralTones(theme).inverseSurface,
         ...pageInksInBubble(theme, absoluteInk(theme).white, neutralTones(theme).inverseSurface),
-        border: `1px solid ${alpha(neutralTones(theme).subtle, 0.4)}`,
-        boxShadow: `${rems(theme, 0, 4, 16)} ${shadowInk(theme, 0.15)}`,
+        border: `1px solid ${alpha(neutralTones(theme).subtle, BORDER_ALPHA.light)}`,
+        boxShadow: dropped(theme, 'light'),
       };
     case 'glass':
       return {
         backgroundColor: alpha(theme.palette.background.paper, 0.75),
         backdropFilter: `blur(${rem(theme, 24)}) saturate(180%)`,
         WebkitBackdropFilter: `blur(${rem(theme, 24)}) saturate(180%)`,
-        border: `1px solid ${alpha(theme.palette.divider, 0.3)}`,
+        border: `1px solid ${alpha(theme.palette.divider, BORDER_ALPHA.glass)}`,
         color: theme.palette.text.primary,
-        boxShadow: `${rems(theme, 0, 8, 32)} ${shadowInk(theme, 0.12)}`,
+        boxShadow: dropped(theme, 'glass'),
       };
     default:
       return {};
@@ -74,11 +78,11 @@ export const variantStyles = (theme: Theme, variant?: string): CSSObject => {
 // out one by one, but each is just the union of whichever flags are set.
 export const emphasisStyles = (theme: Theme, glow?: boolean, pulse?: boolean): CSSObject => ({
   ...(glow && {
-    boxShadow: `${rems(theme, 0, 0, 15, 3)} ${alpha(theme.palette.primary.main, 0.4)} !important`,
+    boxShadow: `${rems(theme, 0, 0, GLOW.blur, GLOW.spread)} ${alpha(theme.palette.primary.main, GLOW.alpha)} !important`,
     filter: 'brightness(1.05)',
   }),
   ...(pulse && {
-    animation: `${pulseAnimation} 2s infinite`,
+    animation: `${pulseAnimation} ${PULSE.durationMs / 1000}s infinite`,
   }),
 });
 
@@ -89,7 +93,7 @@ export const emphasisStyles = (theme: Theme, glow?: boolean, pulse?: boolean): C
 export const tooltipCap =
   (maxWidth: number | undefined) =>
   (theme: Theme): string => {
-    const cap = maxWidth ?? 300;
+    const cap = maxWidth ?? TOOLTIP_MAX_WIDTH;
     return cap <= 1 && cap !== 0 ? `${cap * 100}%` : rem(theme, cap);
   };
 

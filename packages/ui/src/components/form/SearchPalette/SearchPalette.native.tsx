@@ -5,6 +5,7 @@ import { cardStyle } from './SearchPalette.look.native';
 import { FilterChips, PaletteBody, PaletteInput } from './SearchPalette.parts.native';
 import { PALETTE_TEST_ID, usePaletteState } from './SearchPalette.state';
 import type { SearchPaletteProps } from './SearchPalette.types.native';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -36,6 +37,7 @@ export function SearchPalette<T>(props: SearchPaletteProps<T>): React.JSX.Elemen
   );
 }
 
+(SearchPalette as KeepsTouch).keepsItsTouch = true;
 SearchPalette.displayName = 'SearchPalette';
 (SearchPalette as InlineLevel).inlineLevel = false;
 

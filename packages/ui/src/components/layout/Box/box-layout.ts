@@ -18,6 +18,7 @@ import { isSurface, SURFACE_SLOT } from './box-paper';
 import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -136,10 +137,7 @@ type SpacingKey = keyof Pick<
   | 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft'
 >;
 
-/**
- * Each side reads the most specific prop that is set: the side, then its axis,
- * then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`.
- */
+/** Each side reads the most specific prop that is set: the side, then its axis, then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`. */
 const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProps>]> = [
   ['paddingTop', ['pt', 'py', 'p']],
   ['paddingRight', ['pr', 'px', 'p']],
@@ -228,6 +226,7 @@ const BORDER_SIDE_WIDTH = {
 /** A border or ring colour: the divider, the body ink, none (`transparent`), or a palette slot's step (`main` unless named). */
 function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main'): string {
   if (color === 'divider') return theme.palette.divider;
+  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
   if (color === 'transparent') return 'transparent';
   return color === 'text' ? theme.palette.text.primary : theme.palette[color][step];
 }

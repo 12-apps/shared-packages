@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Pressable, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, type GestureResponderEvent, type LayoutChangeEvent, type ViewProps } from 'react-native';
 
 import { toggleFrame, toggleLabel, togglePaint } from './Toggle.look.native';
 import { TOGGLE_ICON_GAP_PX, TOGGLE_TOUCH_PX } from './Toggle.metrics';
 import type { ToggleProps } from './Toggle.types.native';
 import { webAria } from '../../../platform/aria';
+import { useControlPress, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useHeldTheme } from '../../../provider/PageTheme.native';
@@ -57,6 +58,10 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
   const paint = togglePaint(theme, { variant, color, disabled, selected: Boolean(selected) });
   const touch = useTouchArea(fieldHeightPx(theme.fieldHeight, size));
   const ids = testIds(props);
+  const press = pressHandler(props);
+  // A trigger writes these two on the toggle it is given.
+  const { controlPress, 'aria-expanded': expanded } = props as TakesControlPress & Pick<ViewProps, 'aria-expanded'>;
+  useControlPress(controlPress, press);
 
   return (
     <Pressable
@@ -67,10 +72,11 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
       aria-pressed={selected}
       accessibilityState={{ selected }}
       aria-label={props['aria-label']}
+      aria-expanded={expanded}
       {...webAria({ 'aria-describedby': props['aria-describedby'] })}
       aria-disabled={disabled}
       disabled={disabled}
-      onPress={pressHandler(props)}
+      onPress={press}
       onFocus={props.onFocus}
       onBlur={props.onBlur}
       hitSlop={touch.hitSlop}
@@ -89,5 +95,6 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
 });
 
 (Toggle as NoPressRuled<ToggleProps>).readsWhenOffAs = ({ selected }) => (selected === undefined ? {} : { 'aria-selected': selected });
+(Toggle as PressOperated).changesByPress = true;
 Toggle.displayName = 'Toggle';
 (Toggle as InlineLevel).inlineLevel = true;

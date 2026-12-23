@@ -30,6 +30,7 @@ import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -217,6 +218,7 @@ export const InputOTP = React.forwardRef<View, InputOTPProps>((props, ref) => {
 
 /** A `masked` code is never read. */
 (InputOTP as NoPressRuled<InputOTPProps>).readsWhenOffAs = ({ variant, value }) => (variant === 'masked' ? {} : readsValue(value));
+(InputOTP as KeepsTouch).keepsItsTouch = true;
 InputOTP.displayName = 'InputOTP';
 (InputOTP as InlineLevel).inlineLevel = false;
 

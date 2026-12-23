@@ -15,6 +15,7 @@ import { FRAMED_FRAME, groupedSizing, SEGMENT_FRAME, segmentPart, type GroupedSi
 import { fieldDisabledOf, fieldGroundOf, fieldLineOf, surfaceDisabledOf } from './ToggleGroup.tones';
 import type { ToggleGroupProps } from './ToggleGroup.types.native';
 import { webAria } from '../../../platform/aria';
+import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -305,5 +306,6 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
 /** The group is read as one while it is off, so it says what is chosen in it. */
 (ToggleGroup as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
   readsValue(options.filter((option) => isChosen(value, option.value)).map((option) => option.ariaLabel ?? option.label).join(', '));
+(ToggleGroup as PressOperated).changesByPress = true;
 ToggleGroup.displayName = 'ToggleGroup';
 (ToggleGroup as { inlineLevel?: (props: ToggleGroupProps) => boolean }).inlineLevel = ({ fullWidth }) => fullWidth !== true;

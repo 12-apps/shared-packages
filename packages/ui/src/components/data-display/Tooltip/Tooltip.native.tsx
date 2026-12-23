@@ -17,6 +17,14 @@ import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level'
 import { useLabelledBy } from '../../../platform/field-focus.native';
 import { describingText, describingTextIsHint, ownHint } from '../../../platform/own-hint';
 import { HolderLayer, useHolderLayer } from '../../../platform/raised-layer.native';
+import {
+  asNoStop,
+  isPressable,
+  operatesItself,
+  placeOnly,
+  useUnmarkedOnWeb,
+  type PressChildProps,
+} from '../../../platform/press-holder.native';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import type { TakesTooltipPress } from '../../../platform/tooltip-press';
@@ -30,28 +38,9 @@ import { Popover } from '../Popover/Popover.native';
 type Press = (event: GestureResponderEvent) => void;
 
 /** What the tooltip reads from its child and adds to it. */
-interface ChildProps extends TakesTooltipPress {
-  disabled?: boolean;
-  loading?: boolean;
-  onClick?: unknown;
-  onPress?: unknown;
-  onChange?: unknown;
-  onValueChange?: unknown;
-  onChangeText?: unknown;
-  onComplete?: unknown;
-  checked?: unknown;
-  defaultChecked?: unknown;
-  defaultValue?: unknown;
+interface ChildProps extends PressChildProps, TakesTooltipPress {
   onPressIn?: Press;
-  onLongPress?: Press;
-  accessibilityHint?: string;
   'aria-describedby'?: string;
-  testID?: string;
-  'data-testid'?: string;
-  role?: PressableProps['role'];
-  accessibilityRole?: PressableProps['accessibilityRole'];
-  'aria-label'?: string;
-  accessibilityLabel?: string;
   'aria-selected'?: boolean;
   'aria-pressed'?: PressableProps['aria-checked'];
   'aria-expanded'?: boolean;
@@ -88,56 +77,6 @@ function useBubble(title: React.ReactNode): { open: boolean; show: () => void; h
   // react-native-web has no Back button and logs an error for a subscription.
   useEscapeKey(hide, { active: open && Platform.OS !== 'web' });
   return { open, show, hide, toggle };
-}
-
-/** A child with a tap of its own keeps it; the tooltip takes its long press. */
-const isPressable = (child: React.ReactElement<ChildProps>): boolean => {
-  const { onClick, onPress, onLongPress } = child.props;
-  const reachable = !takesNoPress(child) && !coversPointer(child);
-  return reachable && [onClick, onPress, onLongPress].some((handler) => handler !== undefined);
-};
-
-/**
- * A child operated in its own right, told by its props, so a control added later
- * or a host's own needs no list: a change handler, or a held value. `value` and
- * `selected` are not read: a `StatCard` or a `Chip` shows one and is no control.
- */
-const operatesItself = (child: React.ReactElement<ChildProps>): boolean => {
-  const { onChange, onValueChange, onChangeText, onComplete, checked, defaultChecked, defaultValue } = child.props;
-  const own = [onChange, onValueChange, onChangeText, onComplete, checked, defaultChecked, defaultValue];
-  return !takesNoPress(child) && own.some((prop) => prop !== undefined);
-};
-
-/**
- * Around such a child the wrapper is neither a tab stop nor one accessibility
- * element, which on a device would cover the control inside it. It keeps the
- * tap and the long press.
- */
-function asNoStop(): PressableProps {
-  if (Platform.OS !== 'web') return { accessible: false, focusable: false };
-  return { accessible: false, tabIndex: null as unknown as undefined };
-}
-
-/**
- * The wrapper while it only holds the child's place: no press of its own, no tab
- * stop, nothing read. `disabled` is what keeps it from claiming a touch, so the
- * pressable around it keeps its tap and its long press.
- */
-function placeOnly(): PressableProps {
-  if (Platform.OS !== 'web') return { accessible: false, focusable: false, disabled: true };
-  // `null`, so react-native-web writes no `tabindex` at all.
-  return { accessible: false, disabled: true, tabIndex: null as unknown as undefined, style: { cursor: 'auto' } };
-}
-
-/**
- * react-native-web also marks a disabled wrapper `aria-disabled`, which a screen
- * reader takes to cover the child inside it, and no prop says otherwise: the
- * attribute comes off the element itself.
- */
-function useUnmarkedOnWeb(node: View | null, placing: boolean): void {
-  React.useLayoutEffect(() => {
-    if (placing && Platform.OS === 'web') (node as unknown as { removeAttribute(name: string): void } | null)?.removeAttribute('aria-disabled');
-  });
 }
 
 /** A pressable child as given, plus the long press that opens the bubble. */

@@ -15,11 +15,13 @@ import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { CommandSection } from './CommandSection';
 import { DataGridSection } from './DataGridSection';
+import { DayRulerSection } from './DayRulerSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { CodeEditorSection } from './CodeEditorSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
+import { HoverCardSection, InteractiveTooltipSection } from './HoverCardSections';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
@@ -218,6 +220,17 @@ function IconSection(): React.JSX.Element {
   );
 }
 
+/** The week grid and the day ruler, at rest and under a finger. */
+function ScheduleSections(): React.JSX.Element {
+  return (
+    <>
+      <ScheduleGridSection />
+      <ScheduleDragSection />
+      <DayRulerSection />
+    </>
+  );
+}
+
 /** The data grid, the native menus and the table, kept in their gallery order. */
 function GridAndMenuSections(): React.JSX.Element {
   return (
@@ -280,8 +293,7 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
-      <ScheduleGridSection />
-      <ScheduleDragSection />
+      <ScheduleSections />
       <ChartSection />
       <ChartRoundSection />
       <ResizeAndScrollSection />
@@ -336,6 +348,8 @@ export function OverlaySections(): React.JSX.Element {
       <DrawerSection />
       <TopLayerSection />
       <TooltipSection />
+      <HoverCardSection />
+      <InteractiveTooltipSection />
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
