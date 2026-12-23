@@ -8,6 +8,7 @@ import {
   View,
   type GestureResponderEvent,
   type TextStyle,
+  type ViewStyle,
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
@@ -73,7 +74,7 @@ interface LabelWordsProps {
   text: LabelTextStyle;
   gap: number;
   numberOfLines: number | undefined;
-  floorOf: (at: number) => TextStyle;
+  floorOf: (at: number) => ViewStyle;
   measure: LabelMeasure;
 }
 
@@ -85,11 +86,19 @@ function LabelWords({ items, text, gap, numberOfLines, floorOf, measure }: Label
     if (item.kind === 'run') {
       return <RNText key={`text-${at}`} style={[text, floorOf(at)]} numberOfLines={numberOfLines}>{item.words}</RNText>;
     }
-    if (item.kind === 'text') {
-      return React.cloneElement(item.element, { style: [styles.shrinks, floorOf(at), item.element.props.style] });
-    }
-    if (item.kind !== 'fixed' || items.length === 1) return item.element;
-    return <View key={item.element.key} style={styles.fixed} onLayout={measure({ width: `fixed${at}` })}>{item.element}</View>;
+    if (item.kind === 'unseen') return item.element;
+    const { element } = item;
+    const { alignSelf } = StyleSheet.flatten(element.props.style) ?? {};
+    // The same box round every element, whatever it holds now: a component inside keeps its state when that changes.
+    return (
+      <View
+        key={element.key}
+        style={[item.kind === 'fixed' && items.length > 1 ? styles.fixed : styles.shrinks, floorOf(at), { alignSelf }]}
+        onLayout={measure({ width: `drawn${element.key}` })}
+      >
+        {element}
+      </View>
+    );
   };
   return (
     // One box round whatever the words are, an element too, so that they have a height to hold.

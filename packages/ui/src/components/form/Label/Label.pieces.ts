@@ -42,29 +42,39 @@ function breaksAfter(piece: string[], after: string): boolean {
  * a word. So `a/b` is one piece.
  */
 export function wholePieces(text: string): string[] {
-  const pieces: string[] = [];
+  return pieceRanges(text).map(([start, end]) => text.slice(start, end));
+}
+
+/** Where in the text each of them starts and ends. */
+function pieceRanges(text: string): Array<[start: number, end: number]> {
+  const ranges: Array<[number, number]> = [];
   let piece: string[] = [];
+  let at = 0;
   const end = (): void => {
-    if (piece.length > 0) pieces.push(piece.join(''));
+    if (piece.length > 0) ranges.push([at - piece.join('').length, at]);
     piece = [];
   };
   // By character, not by unit: a rare Chinese one takes two.
   for (const sign of Array.from(text)) {
-    if (SPACE.test(sign)) {
-      end();
-      continue;
-    }
-    if (breaksAfter(piece, sign)) end();
-    piece.push(sign);
+    if (SPACE.test(sign) || breaksAfter(piece, sign)) end();
+    if (!SPACE.test(sign)) piece.push(sign);
+    at += sign.length;
   }
   end();
-  return pieces;
+  return ranges;
 }
 
-/** The same, each once, and only the start of one too long to hold. */
+/** The same, only the start of one too long to hold. */
+export function heldRanges(text: string): Array<[start: number, end: number]> {
+  return pieceRanges(text).map(([start, end]) => {
+    const held = Array.from(text.slice(start, end)).slice(0, UNBROKEN_LETTERS).join('');
+    return [start, start + held.length];
+  });
+}
+
+/** The words of them, each once. */
 export function heldPieces(text: string): string[] {
-  const held = wholePieces(text).map((piece) => Array.from(piece).slice(0, UNBROKEN_LETTERS).join(''));
-  return Array.from(new Set(held));
+  return Array.from(new Set(heldRanges(text).map(([start, end]) => text.slice(start, end))));
 }
 
 /** Whether the text can be drawn narrower than on one line. */

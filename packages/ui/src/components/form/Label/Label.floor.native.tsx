@@ -7,14 +7,12 @@ import {
   View,
   type LayoutChangeEvent,
   type StyleProp,
-  type TextStyle,
   type ViewStyle,
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
-import { piecesOf, type LabelItem } from './Label.items.native';
+import { heldWords, type LabelItem } from './Label.items.native';
 import { LABEL_GAP_UNITS } from './Label.metrics';
-import { heldPieces } from './Label.pieces';
 import type { LabelTextStyle } from './Label.styles.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -29,10 +27,11 @@ const spinnerWidth = (fontSize: number): number => (Platform.OS === 'ios' ? 20 :
 
 /**
  * What was laid out: the unseen label's `width` and the height of its `insets`,
- * the height of the drawn `words`, the drawn `mark` and `icon`, and by the item's place the
- * widest piece of its words (`text0`) or its own width (`fixed0`).
+ * the height of the drawn `words`, the drawn `mark` and `icon`, the
+ * widest piece of each item's words by its place (`text0`), and the drawn width of
+ * each element by its key (`drawn.0`): an element keeps its key when words come before it.
  */
-type MeasuredKey = 'width' | 'insets' | 'words' | 'mark' | 'icon' | `text${number}` | `fixed${number}`;
+type MeasuredKey = 'width' | 'insets' | 'words' | 'mark' | 'icon' | `text${number}` | `drawn${string}`;
 type Measured = Readonly<Partial<Record<MeasuredKey, number>>>;
 type OnLayout = (event: LayoutChangeEvent) => void;
 export type LabelMeasure = (noted: { width?: MeasuredKey; height?: MeasuredKey }) => OnLayout;
@@ -83,20 +82,11 @@ interface HeldLabelProps extends LabelParts {
   measure: LabelMeasure;
 }
 
-/** The unbroken pieces of an item, in the type it is drawn in. */
-function heldWords(item: LabelItem, theme: UiTheme, text: LabelTextStyle): React.ReactNode[] {
-  if (item.kind === 'text') return piecesOf(item.element);
-  if (item.kind !== 'run' && item.kind !== 'other') return [];
-  const body = muiTypeStyle(theme, 'body1');
-  // An element of another kind mostly draws body text: measured in the larger of the two.
-  const larger = item.kind === 'other' && (body.fontSize ?? 0) > text.fontSize ? body : null;
-  return heldPieces(item.words).map((piece) => <RNText key={piece} style={[text, styles.whole, larger]}>{piece}</RNText>);
-}
-
 /**
  * THE LABEL ONCE MORE, UNSEEN AND AS NARROW AS IT MAY BE: the same insets and
  * gaps, the caller's included, round each item's pieces one a line. So its width
- * is one measured number, with nothing added up from styles. Its parts have no
+ * is one measured number, with nothing added up from styles. It is heard from a
+ * plain box round the padded one: a browser tells of a new content size, not of new padding. Its parts have no
  * height, so its height is that of the insets alone. The icon and a `fixed` item
  * are not drawn twice, nor is the mark, which a reader or a test looks for by its
  * one sign: they hold their gap here and are measured where they are drawn. It is out of the flow, clipped to nothing, takes no touch, is not read,
@@ -108,19 +98,21 @@ export function HeldLabel({ items, required, loading, hasIcon, theme, text, box,
     // iOS reads a hidden view's words into the name of a pressable around it, unless the view has a name: a blank one.
     <View aria-hidden accessibilityLabel={Platform.OS === 'ios' ? ' ' : undefined} style={styles.unseen}>
       <View style={styles.unwrapped}>
-        <View style={[styles.row, insetsOf(box)]} onLayout={measure({ width: 'width', height: 'insets' })}>
-          <View style={[styles.row, styles.flat, { gap: margin }]}>
-            {items.map((item, at) =>
-              item.kind === 'unseen' ? null : (
-                <View key={`${at}`} style={styles.flat} onLayout={measure({ width: `text${at}` })}>
-                  {heldWords(item, theme, text)}
-                </View>
-              ),
-            )}
+        <View onLayout={measure({ width: 'width', height: 'insets' })}>
+          <View style={[styles.row, insetsOf(box)]}>
+            <View style={[styles.row, styles.flat, { gap: margin }]}>
+              {items.map((item, at) =>
+                item.kind === 'unseen' ? null : (
+                  <View key={`${at}`} style={styles.flat} onLayout={measure({ width: `text${at}` })}>
+                    {heldWords(item, text, muiTypeStyle(theme, 'body1'))}
+                  </View>
+                ),
+              )}
+            </View>
+            {required ? <View style={{ marginLeft: margin }} /> : null}
+            {hasIcon ? <View /> : null}
+            {loading ? <View style={{ width: spinnerWidth(text.fontSize), marginLeft: margin }} /> : null}
           </View>
-          {required ? <View style={{ marginLeft: margin }} /> : null}
-          {hasIcon ? <View /> : null}
-          {loading ? <View style={{ width: spinnerWidth(text.fontSize), marginLeft: margin }} /> : null}
         </View>
       </View>
     </View>
@@ -132,7 +124,6 @@ const styles = StyleSheet.create({
   unwrapped: { width: UNWRAPPED_WIDTH, alignItems: 'flex-start' },
   row: { flexDirection: 'row' },
   flat: { height: 0, alignItems: 'flex-start' },
-  whole: { flexShrink: 0 },
 });
 
 /** A floor wins over a size in Yoga, as in CSS, so it stops at the caller's, and is left out for one it cannot compare with. */
@@ -144,7 +135,7 @@ function floorUnder(floor: number, sizes: unknown[]): number | undefined {
 
 /** The widths measured where they are drawn, or `null` while one is missing. */
 function drawnWidths(measured: Measured, { items, required, hasIcon }: LabelParts): number[] | null {
-  const own = items.map((item, at) => (item.kind === 'fixed' ? measured[`fixed${at}`] : 0));
+  const own = items.map((item) => (item.kind === 'fixed' ? measured[`drawn${item.element.key}`] : 0));
   const widths = [...own, ...(required ? [measured.mark] : []), ...(hasIcon ? [measured.icon] : [])];
   return widths.every((width) => width !== undefined) ? (widths as number[]).filter((width) => width > 0) : null;
 }
@@ -178,7 +169,7 @@ export function labelFloor(measured: Measured, parts: LabelParts, style: StylePr
 }
 
 /** What one item is never narrower than beside another. Alone, the label's own minimum holds it, or the caller's width does. */
-export function itemFloor(measured: Measured, items: LabelItem[], at: number): TextStyle {
+export function itemFloor(measured: Measured, items: LabelItem[], at: number): ViewStyle {
   const width = measured[`text${at}`];
   return items.length < 2 || !width ? {} : { minWidth: width + 0.5 };
 }

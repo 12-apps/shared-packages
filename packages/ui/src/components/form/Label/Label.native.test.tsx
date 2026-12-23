@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Platform, type View, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Platform, Text as RNText, type View, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
@@ -10,6 +10,7 @@ import { createUiTheme } from '../../../tokens/theme';
 import { Chip } from '../../data-display/Chip/index.native';
 import { Dialog, DialogContent } from '../../feedback/Dialog/index.native';
 import { Link, NavigationProvider, type NavigationBinding } from '../../navigation/Link/index.native';
+import { Stack } from '../../layout/Stack/index.native';
 import { Text } from '../../typography/Text/Text.native';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 import { FormControl, FormField } from '../Form/index.native';
@@ -73,9 +74,10 @@ function drawn(color: string): string {
 }
 
 const label = (): HTMLElement => screen.getByTestId('label');
-/** The unseen copy of the label, the box in it that is as narrow as the label may be, and the pieces it holds, item by item. */
+/** The unseen copy of the label, the plain box in it that is listened to, the one with the insets, as narrow as the label may be, and the pieces it holds, item by item. */
 const unseen = (): HTMLElement => label().querySelector<HTMLElement>('[aria-hidden="true"]')!;
-const narrowest = (): Element => unseen().firstElementChild!.firstElementChild!;
+const heard = (): Element => unseen().firstElementChild!.firstElementChild!;
+const narrowest = (): Element => heard().firstElementChild!;
 const heldItems = (): Element[] => [...narrowest().firstElementChild!.children];
 const measuredWords = (): string[] => heldItems().flatMap((item) => [...item.children].map((word) => word.textContent!));
 /** The box round the drawn words: the first the label listens to, its mark and its icon aside. */
@@ -83,7 +85,7 @@ const drawnWords = (): Element =>
   [...label().children].find((part) => layout.observed.has(part) && !/^[*#]$/.test(part.textContent!))!;
 /** The label laid out: its narrowest copy at `width`, with `insets` above and below, and its drawn words at `height`. */
 const layOutWords = async (width: number, height = 24, insets = 0): Promise<void> => {
-  await layOut(narrowest(), width, insets);
+  await layOut(heard(), width, insets);
   await layOut(drawnWords(), width, height);
 };
 const binding: NavigationBinding = {
@@ -463,8 +465,60 @@ describe('Label (native): how it is drawn', () => {
     await layOut(price!, 40);
     await layOutWords(120);
     expect(words('Total do pedido')).toHaveStyle({ flexShrink: '1', minWidth: '52.5px' });
-    expect(words('R$ 89,90')).toHaveStyle({ flexShrink: '1', minWidth: '40.5px' });
+    expect(words('R$ 89,90').parentElement).toHaveStyle({ flexShrink: '1', minWidth: '40.5px' });
     expect(label()).toHaveStyle({ minWidth: '122px' });
+  });
+
+  it('gives no minimum of its own to the only words, which the label\'s holds', async () => {
+    draw({ children: 'Rua e número', style: { width: 40 } });
+    await layOut(heldItems()[0]!, 52);
+    await layOutWords(60);
+    expect(words('Rua e número')).toHaveStyle({ minWidth: '0px' });
+    expect(label()).toHaveStyle({ minWidth: '40px' });
+  });
+
+  it.each<[string, React.ReactNode, string[], string]>([
+    ['from a text into the one inside it', <Text key="a">Total R$<Text weight="bold">1.234,56</Text></Text>, ['Total', 'R$1.234,56'], '1.234,56'],
+    ['out of it again', <Text key="a">Paga<Text weight="bold">men</Text>to do dia</Text>, ['Pagamento', 'do', 'dia'], 'men'],
+    ['through three', <Text key="a">Cód<Text>igo<Text weight="bold">12</Text></Text></Text>, ['Código12'], '12'],
+  ])('holds a piece whole that crosses %s', (_case, children, unbroken, bold) => {
+    draw({ children: <>Nome do local {children}</> });
+    expect(measuredWords().slice(3)).toEqual(unbroken);
+    const crossing = [...heldItems()[1]!.querySelectorAll<HTMLElement>('*')].filter(({ textContent }) => textContent === bold);
+    expect(crossing[0]!.style.fontWeight).toBe('700');
+  });
+
+  it('measures a text in the letters its own style gives it', () => {
+    draw({ children: <Text style={{ fontSize: 24, letterSpacing: 2 }}>Rua e número</Text> });
+    const pieces = [...heldItems()[0]!.children] as HTMLElement[];
+    expect(pieces.map(({ style }) => [style.fontSize, style.letterSpacing])).toEqual(Array(3).fill(['24px', '2px']));
+  });
+
+  it.each<[string, ViewStyle, Record<string, string>]>([
+    ['margins', { marginLeft: 24, marginRight: 6 }, { marginLeft: '24px', marginRight: '6px' }],
+    ['width', { width: 90 }, { width: '90px' }],
+    ['minWidth', { minWidth: 120 }, { minWidth: '120px' }],
+    ['maxWidth', { maxWidth: 50 }, { maxWidth: '50px' }],
+  ])('measures the %s of a text with its words', (_case, style, measured) => {
+    draw({ children: <Text style={style}>Nome do local</Text> });
+    expect(heldItems()[0]!.firstElementChild).toHaveStyle(measured);
+  });
+
+  const Money = (): React.JSX.Element => <Text>R$ 1.234,56</Text>;
+  it.each<[string, React.ReactNode]>([
+    ['a text round a component', <Text key="a">Por <Money /></Text>],
+    ['a text round a text round a component', <Text key="a">Por <Text><Money /></Text></Text>],
+    ['an element of another kind round a component', <Link key="a" to="/termos">Termos de uso por <Money /></Link>],
+    ['a row of texts', <Stack key="a" direction="row"><Text>Nome completo</Text><Text>do dono</Text></Stack>],
+  ])('keeps as wide as it is drawn: %s', async (_case, children) => {
+    render(<NavigationProvider binding={binding}><Label dataTestId="label">Total do pedido {children}</Label></NavigationProvider>);
+    expect(measuredWords()).toEqual(['Total', 'do', 'pedido']);
+    const [, element] = [...drawnWords().children];
+    expect(element).toHaveStyle({ flexShrink: '0', maxWidth: '100%' });
+    await layOutWords(130);
+    expect(label()).toHaveStyle({ flexShrink: '0' });
+    await layOut(element!, 60);
+    expect(label()).toHaveStyle({ flexShrink: '1', minWidth: '192px' });
   });
 
   it('measures a text inside a text in the type of both', () => {
@@ -478,8 +532,9 @@ describe('Label (native): how it is drawn', () => {
   it('measures the words of a link in the larger of the label\'s type and the body\'s', () => {
     const children = <Link to="/termos">Termos de uso</Link>;
     render(<NavigationProvider binding={binding}><Label dataTestId="label" size="xs">{children}</Label></NavigationProvider>);
-    expect(measuredWords()).toEqual(['Termos', 'de', 'uso']);
-    expect(words('uso').style.fontSize).toBe('16px');
+    // Once in each type: the wider of the two is what the box measures.
+    expect(measuredWords()).toEqual(['Termos', 'de', 'uso', 'Termos', 'de', 'uso']);
+    expect(screen.getAllByText('uso').map(({ style }) => style.fontSize)).toEqual(['', '16px']);
   });
 
   it('keeps an element that is no text as wide as it is drawn', async () => {
@@ -490,6 +545,51 @@ describe('Label (native): how it is drawn', () => {
     expect(label()).toHaveStyle({ flexShrink: '0' });
     await layOut(chip, 60);
     expect(label()).toHaveStyle({ flexShrink: '1', minWidth: '192px' });
+  });
+
+  /** A child with a state of its own, and what became of it. */
+  const life = vi.fn();
+  const Counter = (_props: { children?: string }): React.JSX.Element => {
+    const [count, setCount] = React.useState(0);
+    React.useEffect(() => {
+      life('mounted');
+      return () => { life('unmounted'); };
+    }, []);
+    return <RNText testID="counter" onPress={() => setCount((last) => last + 1)}>{`n${count}`}</RNText>;
+  };
+  it.each<[string, LabelProps, LabelProps]>([
+    ['words come before it', { children: <>{null}<Counter /></> }, { children: <>{'Erro '}<Counter /></> }],
+    ['its own words grow', { children: <Counter>termos</Counter> }, { children: <Counter>termos de uso da loja</Counter> }],
+    ['another element comes after it', { children: <><Counter />{null}</> }, { children: <><Counter /><Text>do local</Text></> }],
+    ['words come into the text round it', { children: <Text>{null}<Counter>a</Counter></Text> }, { children: <Text>Por <Counter>a</Counter></Text> }],
+    ['a component comes into the text round it', { children: <Text><Counter>a b</Counter>{null}</Text> }, { children: <Text><Counter>a b</Counter><Money /></Text> }],
+    ['the mark, the icon and the spinner come', { children: <Counter /> }, { children: <Counter />, required: true, icon: '#', loading: true }],
+  ])('keeps the state of a child when %s, and when they go', (_case, before, after) => {
+    life.mockClear();
+    const { rerender } = render(<Label {...before} />);
+    fireEvent.click(screen.getByTestId('counter'));
+    for (const props of [after, before]) {
+      rerender(<Label {...props} />);
+      expect(screen.getByTestId('counter')).toHaveTextContent('n1');
+    }
+    expect(life.mock.calls).toEqual([['mounted']]);
+  });
+
+  it('still knows the drawn width of a child when words come before it', async () => {
+    const chip = <Chip key="chip" label="Novo" />;
+    const { rerender } = render(<Label dataTestId="label">{null}{chip}{'do local'}</Label>);
+    await layOutWords(130);
+    await layOut(drawnWords().firstElementChild!, 60);
+    expect(label()).toHaveStyle({ minWidth: '192px' });
+    rerender(<Label dataTestId="label">{'Loja '}{chip}{'do local'}</Label>);
+    expect(label()).toHaveStyle({ minWidth: '193px' });
+  });
+
+  it('listens to a plain box round its insets, whose size changes with them', () => {
+    draw({ children: 'Rua e número', style: { paddingLeft: 24 } });
+    expect(layout.observed.has(heard())).toBe(true);
+    expect(layout.observed.has(narrowest())).toBe(false);
+    expect(heard()).toHaveStyle({ paddingLeft: '0px' });
   });
 
   it('counts nothing for words it only says', () => {
