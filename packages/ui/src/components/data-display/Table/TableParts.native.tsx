@@ -8,6 +8,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
 import { Box } from '../../layout/Box/Box.native';
+import { TEXT_NUMERIC_LINE_HEIGHT } from '../../typography/Text/Text.metrics';
 import { Text } from '../../typography/Text/Text.native';
 
 import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
@@ -176,20 +177,47 @@ export const cellTextStyle = (theme: UiTheme, density: TableDensity): TextStyle 
  * A caller's cell or row output, safe for a View: React Native throws on a bare string or
  * number there, so text runs are wrapped in a Text and elements render as given.
  */
-export const callerContent = (content: React.ReactNode, theme: UiTheme, density: TableDensity): React.ReactNode => {
+export const callerContent = (
+  content: React.ReactNode,
+  theme: UiTheme,
+  density: TableDensity,
+  lines?: number,
+): React.ReactNode => {
   if (content === null || content === undefined || typeof content === 'boolean') return null;
   const text = plainText(content);
-  if (text !== null) return <Text size={TABLE_DENSITY_METRICS[density].fontSize}>{text}</Text>;
+  if (text !== null) {
+    return (
+      <Text size={TABLE_DENSITY_METRICS[density].fontSize} lines={lines}>
+        {text}
+      </Text>
+    );
+  }
   return renderTextChildren(content, cellTextStyle(theme, density));
+};
+
+/**
+ * How many lines of a cell's text fit a virtual row's fixed height, inside the
+ * cell's padding and the row's bottom rule; at least one. A row of no fixed
+ * height wraps freely. The text ends its last line with an ellipsis instead
+ * of being cut mid-glyph by the row's clip.
+ */
+export const cellLines = (theme: UiTheme, density: TableDensity, height: number | undefined): number | undefined => {
+  if (height === undefined) return undefined;
+  const { cellPadding, fontSize } = TABLE_DENSITY_METRICS[density];
+  const room = height - 2 * dp(theme, cellPadding[0]) - 1;
+  return Math.max(1, Math.floor(room / (fontSize * TEXT_NUMERIC_LINE_HEIGHT)));
 };
 
 /** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
 const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => {
   const value = props.rowData[column.key];
-  if (props.renderCell) return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density);
-  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density);
+  const lines = cellLines(props.theme, props.density, props.height);
+  if (props.renderCell) {
+    return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines);
+  }
+  if (column.render) return callerContent(column.render(value, props.rowData), props.theme, props.density, lines);
   return (
-    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize}>
+    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize} lines={lines}>
       {value === undefined || value === null ? '' : String(value as string)}
     </Text>
   );

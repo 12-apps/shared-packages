@@ -12,6 +12,7 @@ import { Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
 import { TABLE_VIRTUAL_ROW_HEIGHT } from './Table.metrics';
 import { TABLE_OVERSCAN, virtualHeight } from './Table.virtual';
+import { cellLines } from './TableParts.native';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
@@ -19,6 +20,7 @@ import { createUiTheme } from '../../../tokens/theme';
 type Row = Record<string, unknown>;
 const flatLists = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 const scrollers = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const texts = vi.hoisted(() => [] as Array<Record<string, unknown>>);
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -28,6 +30,10 @@ vi.mock('react-native', async (importOriginal) => {
     FlatList: forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
       flatLists.push(props);
       return createElement(actual.FlatList as React.ElementType, { ...props, ref });
+    }),
+    Text: forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
+      texts.push(props);
+      return createElement(actual.Text as React.ElementType, { ...props, ref });
     }),
     ScrollView: forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
       if (!props.horizontal) scrollers.push(props);
@@ -39,11 +45,16 @@ vi.mock('react-native', async (importOriginal) => {
 afterEach(() => {
   flatLists.length = 0;
   scrollers.length = 0;
+  texts.length = 0;
 });
 
 const factor = createUiTheme().density.factor;
 /** `overflow: 'hidden'` as react-native-web writes it on the element. */
 const CLIPS = { overflowX: 'hidden', overflowY: 'hidden' };
+/** A name that wraps to several lines in a narrow column. */
+const LONG = 'Maria Aparecida dos Santos Oliveira';
+/** The props the last drawn Text holding `LONG` got. */
+const cellText = () => texts.filter((props) => props.children === LONG).pop();
 const lastList = () => flatLists[flatLists.length - 1] as unknown as FlatListProps<Row>;
 
 const columns: TableProps['columns'] = [
@@ -109,6 +120,23 @@ describe('native Table, virtual rows', () => {
     const row = screen.getByTestId('table-row-0');
     expect(row).toHaveStyle({ height: `${40 * factor}px`, ...CLIPS });
     expect(row.parentElement).toHaveStyle({ height: `${40 * factor}px`, ...CLIPS });
+  });
+
+  it('ends a long cell in an ellipsis on the lines that fit the row, never cut mid-line', () => {
+    const long = rows(3).map((row) => ({ ...row, name: LONG }));
+    const { unmount } = draw({ data: long });
+    expect(cellText()).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
+    unmount();
+    texts.length = 0;
+    draw({ data: long, rowHeight: 120 });
+    const lines = cellLines(createUiTheme(), 'normal', 120 * factor);
+    expect(lines).toBeGreaterThan(1);
+    expect(cellText()).toMatchObject({ numberOfLines: lines, ellipsizeMode: 'tail' });
+  });
+
+  it('wraps a cell freely in a row that is not virtual', () => {
+    draw({ data: rows(3).map((row) => ({ ...row, name: LONG })), virtualScrolling: false });
+    expect(cellText()?.numberOfLines).toBeUndefined();
   });
 
   it('lets a row with no virtual window grow from the density’s minimum, unclipped', () => {
