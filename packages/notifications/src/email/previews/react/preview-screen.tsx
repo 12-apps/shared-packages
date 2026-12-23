@@ -65,7 +65,7 @@ function CoverageNotice({
   if (coverage.missing.length === 0 && coverage.orphan.length === 0) return null;
   return (
     <Alert variant="warning" testID="email-preview-coverage">
-      <Box direction="column">
+      <Box direction="column" gap={1}>
         <Text size="sm" weight="medium">
           {copy.coverageTitle}
         </Text>
@@ -187,7 +187,7 @@ function CatalogueColumn({
         fullWidth
       />
       {/* Only the ROWS scroll — the filter field stays reachable. */}
-      <Box scroll grow={1} shrink={1} basis="auto" minHeight={0} pr={0.5}>
+      <Box direction="column" scroll grow={1} shrink={1} basis="auto" minHeight={0} pr={0.5}>
         <MessageList rows={visible} selectedId={selectedId} copy={copy} onSelect={onSelect} />
       </Box>
     </Box>

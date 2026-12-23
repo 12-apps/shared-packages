@@ -24,7 +24,7 @@ sweep — endpoints and screens included.
 | **Toast** | `@12-apps/notifications/toast` + `/toast/react` | Mount `<ToastHost dismissLabel={…} moreLabel={(n) => …} />` once at the app root; raise with `toast(…)` from anywhere. A toast whose state the host owns renders `<Toast>` / `<ToastPortal>` and lands in the same column. Framework-free queue; the React half draws it top-centre on the inverse surface. A toast raised with `placement: 'bottom'` is drawn above the host's bottom bar instead: pass the bar's height as `<ToastHost bottomOffset="var(--bottom-bar-height, 0px)" …>`. A host rule that moves the top column targets `[data-ui-toast-column=""]`; the bottom lane's marker is `"bottom"`. |
 | **Web Push** | `@12-apps/notifications/web-push` | `sender: vapidPushSender({ subject, publicKey, privateKey })` on the `WEB_PUSH` declaration. Its own subpath because it is the only piece that needs `web-push` — an OPTIONAL peer a host that never enables the channel never installs. |
 | **Mail layout** | `@12-apps/notifications/email` | `renderEmail(document)` → `{ subject, html, text }`. Framework-free and dependency-free. Turn it on for the EMAIL transport by declaring `layout`; the copy packs are `@12-apps/notifications/email/locales`. |
-| **Previews** | `@12-apps/notifications/email/previews` | The preview catalogue and its two route descriptors. `@12-apps/notifications/email/previews/hono` is the one-call mount; `.../previews/react` is the operator screen. A SECOND wiring manifest — see "The mail layout and its preview console". |
+| **Previews** | `@12-apps/notifications/email/previews` | The preview catalogue and its two route descriptors. `@12-apps/notifications/email/previews/hono` is the one-call mount; `.../previews/react` is the operator screen, for the web and React Native. A SECOND wiring manifest — see "The mail layout and its preview console". |
 | **Prisma** | `prisma/notifications.prisma` + `prisma/migrations/*` | Run `pnpm --filter @12-apps/notifications prisma:sync -- <host schema dir>`: the partial is **COPIED** into the host's multi-file schema folder — never symlinked (a symlinked migration is silently skipped by Prisma; a symlinked partial dangles under `turbo prune`). Migrations are discovered structurally from the installed package's `prisma/migrations` by the host's plugin-migration sync. |
 
 ## Host wiring rules (the ones that bite)
@@ -587,6 +587,27 @@ host.adoptServer({
 The web half binds `{ apiBase, copy }`, with `copy` a pack passed by name —
 `EN_US_EMAIL_PREVIEW_COPY` or `PT_BR_EMAIL_PREVIEW_COPY` from
 `@12-apps/notifications/email/previews/react`.
+
+**Your frame scrolls the page.** The page draws no scroll container of its own:
+mount it inside the part of your shell that scrolls (on a device, `Screen` from
+`@12-apps/ui/layout/Screen`). Beside the message the list stays put while you
+read. Where there is no room for both (under about 704 px) the message goes
+below the list, and the list scrolls away with the page.
+
+**On React Native** the same import gives the same page. Three things are yours:
+
+- `react-native-webview` (13.3.0 or later), a native module you install. The
+  mail is drawn by `HtmlFrame` from `@12-apps/ui` (`>=6.187.0`), which needs it, and Metro
+  cannot bundle the page without it.
+- `UiProvider` from `@12-apps/ui/provider` around the page, for the theme.
+- An absolute `apiBase` (`https://…/api/platform/email-previews`): a device has
+  no origin for `/api/…` to be relative to.
+
+**Where the choice is kept.** On the web the open message and its language are
+`?id=` and `?locale=` in the address, so a link opens the same mail, and the
+hash and your other parameters are left alone. With no address, as on a device,
+the page keeps both itself: they last while the page is mounted and start again
+when it is mounted anew.
 
 ### 6. Nothing can be sent from the console
 

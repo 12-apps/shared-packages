@@ -75,7 +75,7 @@ export function Failure({
   return (
     <Box testID="email-preview-error" direction="column" gap={1} align="start">
       <Alert variant="danger">
-        <Box direction="column">
+        <Box direction="column" gap={1}>
           <Text size="sm">{copy.loadError}</Text>
           <Text size="sm">{message}</Text>
         </Box>

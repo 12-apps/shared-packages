@@ -82,23 +82,21 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
     });
 
     it('shows a refused catalogue and asks again on retry', async () => {
-      let refused = false;
-      const asked = open({
-        index: () => {
-          if (refused) return json({ data: { locale: 'en-US', locales: ['en-US'], items: ROWS, coverage: { missing: [], orphan: [] } } });
-          refused = true;
-          return json({ error: 'Forbidden.' }, 403);
-        },
-      });
+      const whole = { locale: 'en-US', locales: ['en-US'], items: ROWS, coverage: { missing: [], orphan: [] } };
+      const index = vi
+        .fn<() => Promise<Response>>()
+        .mockReturnValueOnce(json({ error: 'Forbidden.' }, 403))
+        .mockReturnValueOnce(json({ data: whole }));
+      const asked = open({ index });
       const failure = await screen.findByTestId('email-preview-error');
       expect(failure.textContent).toContain(COPY.loadError);
       expect(failure.textContent).toContain('Forbidden.');
       fireEvent.click(screen.getByText(COPY.retry));
       await screen.findByTestId('email-preview-row-order.paid');
-      expect(screen.queryByTestId('email-preview-error')).toBeNull();
+      await waitFor(() => expect(screen.queryByTestId('email-preview-error')).toBeNull());
       expect(asked()).toHaveLength(2);
       // Nothing missing and nothing orphaned: no notice.
-      expect(screen.queryByTestId('email-preview-coverage')).toBeNull();
+      await waitFor(() => expect(screen.queryByTestId('email-preview-coverage')).toBeNull());
     });
 
     it('names both halves of the coverage gap', async () => {
@@ -112,12 +110,12 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
     it('groups the rows by owner, each one named by its three lines', async () => {
       open();
       const group = await screen.findByTestId('email-preview-owner-@acme/auth');
-      const row = screen.getByTestId('email-preview-row-auth:verification');
-      expect(group.contains(row)).toBe(true);
+      const verification = screen.getByTestId('email-preview-row-auth:verification');
+      expect(group.contains(verification)).toBe(true);
       expect(group.textContent).toContain('@acme/auth');
       expect(group.contains(screen.getByTestId('email-preview-row-order.paid'))).toBe(false);
-      expect(row.getAttribute('aria-label')).toBe('Confirm your email account access verification');
-      for (const part of ['Confirm your email', 'account access', 'verification']) expect(row.textContent).toContain(part);
+      expect(verification.getAttribute('aria-label')).toBe('Confirm your email account access verification');
+      for (const part of ['Confirm your email', 'account access', 'verification']) expect(verification.textContent).toContain(part);
     });
 
     it('filters the rows, and says so when none is left', async () => {
@@ -174,8 +172,8 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       await press('email-preview-width-item-mobile');
       await press('email-preview-tabs-item-text');
       expect((await screen.findByTestId('email-preview-text')).textContent).toBe(TEXT);
-      expect(screen.queryByTestId('email-preview-width')).toBeNull();
-      expect(screen.queryByTestId('email-preview-frame')).toBeNull();
+      await waitFor(() => expect(screen.queryByTestId('email-preview-width')).toBeNull());
+      await waitFor(() => expect(screen.queryByTestId('email-preview-frame')).toBeNull());
       await press('email-preview-tabs-item-source');
       expect((await screen.findByTestId('email-preview-source')).textContent).toBe(HTML);
     });
