@@ -22,7 +22,6 @@ import {
   GLOW,
   GRADIENT,
   ICON_SLOT,
-  ICON_SPIN,
   MESSAGE_BUTTON,
   MESSAGE_FONT_SIZE,
   MESSAGE_GAP_UNITS,
@@ -104,18 +103,6 @@ export const fadeInScale = (theme: Theme) => keyframes`
   }
 `;
 
-export const iconRotate = keyframes`
-  0% {
-    transform: rotate(0deg) scale(${ICON_SPIN.from});
-  }
-  50% {
-    transform: rotate(180deg) scale(${ICON_SPIN.mid});
-  }
-  100% {
-    transform: rotate(360deg) scale(1);
-  }
-`;
-
 // The MUI-themed twin of `alertPalette` in `Alert.metrics.ts`: same names,
 // same three greys for `neutral`, same fallback to `info`.
 export const getColorFromTheme = (theme: Theme, variant: string): AlertPalette => {
@@ -159,7 +146,6 @@ export const getVariantIcon = (variant: string): React.ReactNode => {
 export const alertLayoutStyles = (
   theme: Theme,
   colorPalette: AlertPalette,
-  animate: boolean | undefined,
 ): CSSObject => ({
   // ROOM TO READ.
   //
@@ -215,7 +201,14 @@ export const alertLayoutStyles = (
     alignSelf: 'flex-start',
     marginRight: theme.spacing(ICON_SLOT.marginRightUnits),
     paddingTop: theme.spacing(ICON_SLOT.paddingTopUnits),
-    animation: animate ? `${iconRotate} ${seconds(ICON_SPIN.ms)} ease-out` : 'none',
+    // No `animation`: on the web the icon arrives with its alert and stays
+    // still. A spin was declared here once and never ran, so turning it on
+    // would set every host's alert icon rotating on mount (FUT-7302). The
+    // native renderer keeps its own.
+
+    // The glyph alone sets the slot's height. An inline span would add a line
+    // box of 1.5 and drop the glyph below its first line.
+    '& > span': { display: 'flex' },
   },
 
   // The close button, kept off the text it sits beside.
