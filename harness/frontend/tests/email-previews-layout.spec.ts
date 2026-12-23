@@ -83,3 +83,11 @@ for (const width of [320, 390]) {
     expect(frame.right).toBeLessThanOrEqual(frame.box.right);
   });
 }
+
+for (const textSize of [16, 20, 24]) {
+  test(`the Mobile frame is 390 px wide at a text size of ${textSize}`, async ({ page }) => {
+    await openMessage(page, 1280);
+    await page.addStyleTag({ content: `html { font-size: ${textSize}px }` });
+    expect((await mobileFrame(page)).width).toBe(390);
+  });
+}

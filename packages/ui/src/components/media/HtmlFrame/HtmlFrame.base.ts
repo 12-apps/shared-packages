@@ -11,8 +11,13 @@
  * outputs.
  */
 
-/** Design px, as `Box`'s `width` (dp on native), or a percentage of the parent. */
-export type HtmlFrameSize = number | `${number}%`;
+import type { BoxPx } from '../../layout/Box/box-px';
+
+/**
+ * Design px, as `Box`'s `width` (dp on native), a percentage of the parent, or
+ * `'px(390)'`: that very px at any text size, for a screen the document is tried at.
+ */
+export type HtmlFrameSize = number | `${number}%` | BoxPx;
 
 export interface HtmlFrameBaseProps {
   /** The whole document, `<!doctype html>` to `</html>`. */

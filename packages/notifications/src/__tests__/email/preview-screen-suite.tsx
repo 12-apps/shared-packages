@@ -190,7 +190,7 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       const width = (): string => getComputedStyle(screen.getByTestId('email-preview-frame')).width;
       expect(width()).toBe('100%');
       await press('email-preview-width-item-mobile');
-      await waitFor(() => expect(width()).toBe(platform === 'web' ? `${390 / 16}rem` : '390px'));
+      await waitFor(() => expect(width()).toBe('390px'));
     });
 
     it('shows the three views, the widths on the first alone', async () => {

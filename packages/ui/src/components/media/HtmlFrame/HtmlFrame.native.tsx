@@ -7,6 +7,7 @@ import type { HtmlFrameProps } from './HtmlFrame.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { DOCUMENT_PAPER } from '../../../tokens/ink.core';
+import { pxAsDp } from '../../layout/Box/box-px';
 
 /** Where the web view puts a document it is handed as a string. */
 const OWN_DOCUMENT = 'about:blank';
@@ -35,7 +36,7 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
   return (
     <View
       testID={resolveTestId(ids, HTML_FRAME_TEST_ID)}
-      style={{ width, maxWidth: '100%', height, backgroundColor: DOCUMENT_PAPER }}
+      style={{ width: pxAsDp(width), maxWidth: '100%', height: pxAsDp(height), backgroundColor: DOCUMENT_PAPER }}
     >
       <WebView
         source={source}

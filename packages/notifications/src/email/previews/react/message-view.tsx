@@ -44,8 +44,12 @@ export type PreviewWidth = 'desktop' | 'mobile';
 /** Which of the three views is showing. */
 export type PreviewTab = 'html' | 'text' | 'source';
 
-/** A phone. 390px is a common iPhone CSS width, and among the narrowest. */
-const MOBILE_WIDTH = 390;
+/**
+ * A phone. 390px is a common iPhone CSS width, and among the narrowest. In real
+ * px, not design px: at a large text size those grow, and a mail tried at 585px
+ * is no longer the one a phone shows.
+ */
+const MOBILE_WIDTH = 'px(390)';
 
 /** Text exactly as it was written: its own lines kept, long ones wrapped, in a pane that scrolls by itself. */
 function Monospace({ children, testId }: { children: string; testId: string }): JSX.Element {

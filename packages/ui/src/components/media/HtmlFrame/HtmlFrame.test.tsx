@@ -39,8 +39,13 @@ describe('HtmlFrame (web)', () => {
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '20rem', height: '50%' });
   });
 
+  it('writes px(N) as that very px on both sides, so it does not grow with the text size', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(390)" height="px(760.5)" />);
+    expect(screen.getByTestId('html-frame')).toHaveStyle({ width: '390px', height: '760.5px' });
+  });
+
   it('is never wider than its parent', () => {
-    render(<HtmlFrame html={HTML} title="Welcome" width={390} height={640} />);
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(390)" height={640} />);
     expect(screen.getByTestId('html-frame')).toHaveStyle({ maxWidth: '100%' });
   });
 });

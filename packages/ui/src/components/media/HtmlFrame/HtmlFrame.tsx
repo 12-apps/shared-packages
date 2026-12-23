@@ -7,8 +7,13 @@ import type { HtmlFrameProps } from './HtmlFrame.types';
 import { resolveTestId } from '../../../platform/test-id';
 import { DOCUMENT_PAPER } from '../../../tokens/ink.core';
 import { rem } from '../../../tokens/relative';
+import { parsePx } from '../../layout/Box/box-px';
 
-const cssSize = (theme: Theme, size: HtmlFrameSize): string => (typeof size === 'number' ? rem(theme, size) : size);
+function cssSize(theme: Theme, size: HtmlFrameSize): string {
+  const px = parsePx(size);
+  if (px !== null) return `${px}px`;
+  return typeof size === 'number' ? rem(theme, size) : size;
+}
 
 /** One HTML document, shown and nothing more. See HtmlFrame.md. */
 export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...ids }: HtmlFrameProps): JSX.Element {

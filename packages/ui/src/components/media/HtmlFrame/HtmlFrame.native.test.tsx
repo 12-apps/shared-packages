@@ -77,8 +77,13 @@ describe('HtmlFrame (native)', () => {
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '320px', height: '50%' });
   });
 
+  it('draws px(N) as the same number of dp on both sides', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(390)" height="px(760.5)" testID="phone" />);
+    expect(screen.getByTestId('phone')).toHaveStyle({ width: '390px', height: '760.5px' });
+  });
+
   it('is never wider than its parent', () => {
-    render(<HtmlFrame html={HTML} title="Welcome" width={390} height={640} testID="phone" />);
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(390)" height={640} testID="phone" />);
     expect(screen.getByTestId('phone')).toHaveStyle({ maxWidth: '100%' });
   });
 

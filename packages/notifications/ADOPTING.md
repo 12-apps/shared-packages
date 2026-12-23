@@ -599,8 +599,9 @@ below the list, and the list scrolls away with the page.
 - `react-native-svg` (15.0.0 or later), a native module you install. It draws
   the icons of `@12-apps/ui`, and Metro cannot bundle the page without it.
 - `react-native-webview` (13.3.0 or later), a native module you install. The
-  mail is drawn by `HtmlFrame` from `@12-apps/ui` (`>=6.187.0`), which needs it, and Metro
-  cannot bundle the page without it.
+  mail is drawn by `HtmlFrame` from `@12-apps/ui`, which needs it, and Metro
+  cannot bundle the page without it. Keep the `@12-apps/ui` this package brings, or a
+  later one: an older `HtmlFrame` cannot draw the Mobile width.
 - `UiProvider` from `@12-apps/ui/provider` around the page, for the theme.
 - An absolute `apiBase` (`https://…/api/platform/email-previews`): a device has
   no origin for `/api/…` to be relative to.
