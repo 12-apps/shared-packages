@@ -99,10 +99,10 @@ function brandRole(
   return paletteRole({ main: readableInk(hex, page, Math.max(MIN_TEXT_CONTRAST, min)), light: hex }, min, page, paper);
 }
 
-/** What a role is read on; the paper matters to a translucent role alone, and only where the host states one. */
+/** What a role is read on. The paper a host leaves out is the one MUI paints for the mode, never missing. */
 interface Grounds {
   page: string;
-  paper?: string;
+  paper: string;
 }
 
 /** MUI's default semantic hexes, restated so they can be reasoned about. */
@@ -255,7 +255,7 @@ function themePalette(
   const background = options.background?.[mode];
   const { override } = options;
   const { text } = resolveContrast(options.contrast);
-  const grounds = { page: readingSurface(mode, options, background), paper: background?.paper };
+  const grounds = { page: readingSurface(mode, options, background), paper: background?.paper ?? CORE_SURFACES[mode] };
 
   return {
     mode,
