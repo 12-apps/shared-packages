@@ -52,6 +52,9 @@ const MUST_CONTAIN = [
   // `react-native-webview` registers its native view under this name: the
   // native HtmlFrame reached Metro with the web view, not the web's iframe.
   ['react-native-webview\'s native view (the native HtmlFrame)', 'RNCWebView'],
+  // The default test id of the wait's screen: the charge screens of
+  // `@12-apps/card-terminal/react` were bundled, from their one set of files.
+  ['the charge screens of @12-apps/card-terminal/react', 'terminal-wait'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],

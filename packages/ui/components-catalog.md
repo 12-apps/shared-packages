@@ -1057,6 +1057,7 @@ Components for site and app navigation.
 - Mega menu layout variant
 - Progressive indentation for deep hierarchies
 **Variants**: `horizontal`, `vertical`, `mega`
+**Native**: yes (a bar's submenus open by press, never by hover)
 **Location**: `src/components/navigation/NavigationMenu`
 **Docs**: `src/components/navigation/NavigationMenu/NavigationMenu.md`
 

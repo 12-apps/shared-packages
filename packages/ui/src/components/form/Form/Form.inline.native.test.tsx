@@ -147,6 +147,7 @@ const WEB: Record<string, Row[]> = {
   ModalContent: line,
   ModalStackProvider: asItHolds,
   MultiSelectDropdown: [[{}, 'line'], [{ layout: 'inline' }, 'line'], [{ layout: 'stacked' }, 'line'], [{ layout: 'pill' }, 'shares']],
+  NavigationMenu: line,
   NavigationProvider: asItHolds,
   NotificationStatusNotice: line,
   NumberField: fieldLike,
@@ -224,6 +225,7 @@ const WEB: Record<string, Row[]> = {
   // A full-width one is `width: '100%'` itself: it takes the line with no box round it.
   Toggle: [[{ children: 'Ver' }, 'shares'], [{ children: <Button /> }, 'shares'], [{ fullWidth: true, children: 'Ver' }, 'shares']],
   ToggleGroup: sharesUnlessFull,
+  Tooltip: asItHolds,
   TopLayer: nothingInPlace,
   UiProvider: asItHolds,
   UsableModal: nothingInPlace,

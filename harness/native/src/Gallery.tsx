@@ -6,6 +6,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { CalendarSection } from './CalendarSections';
+import { CardTerminalSection } from './CardTerminalSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
@@ -17,6 +18,7 @@ import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
+import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { RecordSections } from './RecordSections';
@@ -31,6 +33,7 @@ import {
   ModalSection,
   PopoverSection,
   StackedModalSection,
+  TooltipSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
@@ -200,6 +203,7 @@ export function Gallery(): React.JSX.Element {
       <HtmlFrameSection />
       <ListPaneSection />
       <PortableEntriesSection />
+      <CardTerminalSection />
       <RecordSections />
       <TableFilterSection />
       <HeadingSection />
@@ -234,6 +238,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <NavigationMenuSection />
       <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />
@@ -264,6 +269,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
+      <TooltipSection />
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
