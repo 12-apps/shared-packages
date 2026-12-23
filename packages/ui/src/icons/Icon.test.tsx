@@ -125,7 +125,7 @@ const GLYPH_FILES = GLYPHS.map(({ file }) => file);
 
 describe('Icon glyph={…} (web)', () => {
   it('has a module for every listed glyph, named after it, and no other', () => {
-    expect(IMPORTABLE_NAMES).toHaveLength(244);
+    expect(IMPORTABLE_NAMES).toHaveLength(246);
     expect(GLYPH_FILES).toHaveLength(LOOKUP_NAMES.length + IMPORTABLE_NAMES.length);
     expect(new Set(GLYPH_FILES)).toEqual(
       new Set([...LOOKUP_NAMES, ...IMPORTABLE_NAMES].map((name) => `./glyphs/${name}.ts`)),
@@ -134,8 +134,8 @@ describe('Icon glyph={…} (web)', () => {
   });
 
   // `ICON_PATHS` reaches every page that draws any Icon: a new glyph goes in importable-glyphs.json.
-  it('keeps the by-name table at its 86 glyphs', () => {
-    expect(ICON_NAMES).toHaveLength(86);
+  it('keeps the by-name table at its 84 glyphs', () => {
+    expect(ICON_NAMES).toHaveLength(84);
     expect(ICON_NAMES.filter((name) => IMPORTABLE_NAMES.includes(name))).toEqual([]);
   });
 

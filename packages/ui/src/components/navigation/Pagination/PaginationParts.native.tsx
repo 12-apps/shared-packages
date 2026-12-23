@@ -15,8 +15,12 @@ import {
 } from './Pagination.look.native';
 import { ITEMS_PER_PAGE_MIN_WIDTH, MUI_PAGINATION_ITEM, PAGE_INFO_FONT, scaleFor } from './Pagination.metrics';
 import type { PaginationItemModel, PaginationItemType } from './Pagination.range';
+import FirstPage from '../../../icons/glyphs/FirstPage';
+import LastPage from '../../../icons/glyphs/LastPage';
+import NavigateBefore from '../../../icons/glyphs/NavigateBefore';
+import NavigateNext from '../../../icons/glyphs/NavigateNext';
 import { Icon } from '../../../icons/Icon.native';
-import type { IconName } from '../../../icons/Icon.types';
+import type { IconGlyph } from '../../../icons/Icon.types';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -24,11 +28,11 @@ import { Select } from '../../form/Select/Select.native';
 
 export type StepIcons = Pick<PaginationBaseProps, 'firstIcon' | 'lastIcon' | 'previousIcon' | 'nextIcon'>;
 
-const STEP_ICON: Partial<Record<PaginationItemType, { slot: keyof StepIcons; glyph: IconName }>> = {
-  first: { slot: 'firstIcon', glyph: 'FirstPage' },
-  last: { slot: 'lastIcon', glyph: 'LastPage' },
-  previous: { slot: 'previousIcon', glyph: 'NavigateBefore' },
-  next: { slot: 'nextIcon', glyph: 'NavigateNext' },
+const STEP_ICON: Partial<Record<PaginationItemType, { slot: keyof StepIcons; glyph: IconGlyph }>> = {
+  first: { slot: 'firstIcon', glyph: FirstPage },
+  last: { slot: 'lastIcon', glyph: LastPage },
+  previous: { slot: 'previousIcon', glyph: NavigateBefore },
+  next: { slot: 'nextIcon', glyph: NavigateNext },
 };
 
 interface ItemProps {
@@ -47,7 +51,7 @@ function ItemContent({ item, look, icons, state }: Pick<ItemProps, 'item' | 'loo
   if (step) {
     const icon = icons[step.slot];
     if (icon) return renderTextChildren(icon, itemTextStyle(theme, look, state));
-    return <Icon name={step.glyph} size={MUI_PAGINATION_ITEM.icon} color={itemInk(theme, look.variant, state)} />;
+    return <Icon glyph={step.glyph} size={MUI_PAGINATION_ITEM.icon} color={itemInk(theme, look.variant, state)} />;
   }
   if (look.variant === 'dots') return null;
   return (
