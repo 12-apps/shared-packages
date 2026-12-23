@@ -26,6 +26,8 @@ import { FixedLayer, fixedLayerRoom } from '@12-apps/ui/utility/FixedLayer';
 | `surface` | `'default' \| 'paper' \| 'raised' \| 'sunken'` | | The colour it paints edge to edge, the safe-area strip included; the colour `Box`'s `bg` gives. None: see-through, for a lone floating button. |
 | `edge` | `'bottom' \| 'top'` | `'bottom'` | The edge it is held to; that edge's safe-area inset pads it. |
 | `width` | `'column' \| 'screen'` | `'column'` | `column`: the content box of the element it is written in. `screen`: the whole viewport, padded by the side insets. |
+| `layer` | `'appBar' \| 'modal'` | `'appBar'` | How high it is drawn. `appBar`: under every Drawer, Dialog and toast. `modal`: level with a Dialog. |
+| `disablePortal` | `boolean` | `false` | Web: drawn where it is written, from the first render, not in `document.body`. An ancestor's `transform`, `filter` or container query then holds it instead of the screen. Changes nothing on a device. |
 | `onHeightChange` | `(height: number) => void` | | Its height in px whenever it changes, and `0` when it unmounts. |
 | `label` | `string` | | Makes it a named `region`. |
 | `dataTestId` | `string` | | On the layer. |
