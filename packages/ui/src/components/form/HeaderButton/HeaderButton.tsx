@@ -7,14 +7,17 @@ import type { ReactNode } from 'react';
 
 import { sxRem } from '../../../tokens/relative';
 import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
+import type { HeaderButtonBaseProps } from './HeaderButton.base';
+import {
+  HEADER_BUTTON_COLLAPSE_BELOW,
+  HEADER_BUTTON_FONT_SIZE,
+  HEADER_BUTTON_GAP_UNITS,
+  HEADER_BUTTON_PADDING_UNITS,
+} from './HeaderButton.metrics';
 
 type Breakpoint = 'sm' | 'md' | 'lg';
 
-export interface HeaderButtonProps {
-  /** The label — shown next to the icon on wide screens, hidden (icon-only) below `collapseBelow`. */
-  text: ReactNode;
-  /** Leading icon/image — always visible. */
-  icon: ReactNode;
+export interface HeaderButtonProps extends HeaderButtonBaseProps {
   /** Optional trailing icon (e.g. a dropdown chevron) — always visible. */
   endIcon?: ReactNode;
   onClick?: ButtonProps['onClick'];
@@ -22,7 +25,6 @@ export interface HeaderButtonProps {
   variant?: ButtonProps['variant'];
   /** MUI color. @default 'primary' */
   color?: ButtonProps['color'];
-  disabled?: boolean;
   /** Width below which the button collapses to icon-only. @default 'md' */
   collapseBelow?: Breakpoint;
   fullWidth?: boolean;
@@ -33,7 +35,6 @@ export interface HeaderButtonProps {
    * `StackedModal` panel it then gets no first focus. See `PANEL_DISMISS_ATTRIBUTE`.
    */
   'data-panel-dismiss'?: boolean;
-  dataTestId?: string;
 }
 
 /**
@@ -50,7 +51,7 @@ export function HeaderButton({
   variant = 'contained',
   color = 'primary',
   disabled,
-  collapseBelow = 'md',
+  collapseBelow = HEADER_BUTTON_COLLAPSE_BELOW,
   fullWidth,
   dataTestId,
   [PANEL_DISMISS_ATTRIBUTE]: panelDismiss,
@@ -59,7 +60,7 @@ export function HeaderButton({
   // Hide the label below the breakpoint; keep the icon(s). `gap` collapses around
   // the display:none label, so on mobile it reads as a compact icon button.
   const labelDisplay = { xs: 'none', [collapseBelow]: 'inline' };
-  const horizontalPad = { xs: 1, [collapseBelow]: 2 };
+  const horizontalPad = { xs: HEADER_BUTTON_PADDING_UNITS.collapsed, [collapseBelow]: HEADER_BUTTON_PADDING_UNITS.expanded };
   return (
     <Button
       variant={variant}
@@ -74,7 +75,14 @@ export function HeaderButton({
       data-testid={dataTestId}
       // `false` must drop the attribute: React writes `data-*="false"`, and the focus reads presence.
       {...{ [PANEL_DISMISS_ATTRIBUTE]: panelDismiss || undefined }}
-      sx={{ minWidth: 0, gap: 0.75, px: horizontalPad, py: 1, fontSize: sxRem(16), textTransform: 'none' }}
+      sx={{
+        minWidth: 0,
+        gap: HEADER_BUTTON_GAP_UNITS,
+        px: horizontalPad,
+        py: 1,
+        fontSize: sxRem(HEADER_BUTTON_FONT_SIZE),
+        textTransform: 'none',
+      }}
     >
       <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
         {icon}

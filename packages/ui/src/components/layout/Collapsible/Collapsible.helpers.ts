@@ -2,6 +2,8 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { rem } from '../../../tokens/relative';
 
+import { COLLAPSIBLE_DISABLED_OPACITY } from './Collapsible.metrics';
+
 import type { CollapsibleVariant } from './Collapsible.types';
 
 /**
@@ -46,7 +48,7 @@ export const regionAttrs = ({ open, disabled, dataTestId, id }: RegionState) => 
 });
 
 export const dimmedStyles = (disabled: boolean) => ({
-  opacity: disabled ? 0.6 : 1,
+  opacity: disabled ? COLLAPSIBLE_DISABLED_OPACITY : 1,
   pointerEvents: (disabled ? 'none' : 'auto') as 'none' | 'auto',
 });
 
