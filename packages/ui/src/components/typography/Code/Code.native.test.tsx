@@ -3,7 +3,8 @@ import * as React from 'react';
 import { Clipboard } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Code, blockCodePadding, blockCodeStyle, codeTextStyle, copyCode, inlineCodeStyle } from './Code.native';
+import { copyCode } from './Code.copy.native';
+import { Code, blockCodePadding, blockCodeStyle, codeTextStyle, inlineCodeStyle } from './Code.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
