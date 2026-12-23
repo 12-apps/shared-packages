@@ -41,9 +41,12 @@ const holdAnimations = (): (() => void) => {
   return () => act(() => start.mock.lastCall?.[0]?.({ finished: true }));
 };
 
-/** Tells the box around the content how tall it now is, as the device's layout would. */
+/** The window that slides over the content: the box's only child. */
+const slider = (): HTMLElement => region().firstElementChild as HTMLElement;
+
+/** Tells the view around the content how tall it now is, as the device's layout would. */
 const layOut = (height: number): void => {
-  const box = region().firstElementChild as HTMLElement & { __reactLayoutHandler?: (event: object) => void };
+  const box = slider().firstElementChild as HTMLElement & { __reactLayoutHandler?: (event: object) => void };
   act(() => box.__reactLayoutHandler?.({ nativeEvent: { layout: { height } } }));
 };
 
@@ -157,24 +160,30 @@ describe('Collapsible (native)', () => {
 
     rerender(panel(true, { duration: 40 }));
     expect(screen.getByTestId('counter')).toBeTruthy();
-    expect(styleOf(region()).overflowY).toBe('hidden');
+    expect(styleOf(slider()).overflowY).toBe('scroll');
     finish();
-    expect(styleOf(region()).overflowY).not.toBe('hidden');
+    expect(styleOf(slider()).overflowY).not.toBe('scroll');
   });
 
-  it('slides between nothing and the height of its content', async () => {
+  // Inside a box that only hides, Yoga gives the content the box's height: a box at 0 measures 0,
+  // and the slide never starts. A scroll container leaves it its own height.
+  it('slides a window that does not squeeze its content, from the first report', async () => {
     allowMotion();
     holdAnimations();
-    const { rerender } = render(panel(true, { duration: 40 }));
+    const { rerender } = render(panel(false, { duration: 40 }));
     await settle();
-    layOut(200);
 
-    rerender(panel(false, { duration: 40 }));
-    expect(styleOf(region()).height).toBe('200px');
+    rerender(panel(true, { duration: 40 }));
+    expect(styleOf(slider()).overflowY).toBe('scroll');
+    expect(styleOf(slider()).height).toBe('0px');
+    expect(styleOf(region()).height).toBe('');
+
+    // Halfway through, the first report: the slide is where the clock is.
     moveTo(0.5);
-    expect(styleOf(region()).height).toBe('100px');
-    moveTo(0);
-    expect(styleOf(region()).height).toBe('0px');
+    layOut(54);
+    expect(styleOf(slider()).height).toBe('27px');
+    moveTo(1);
+    expect(styleOf(slider()).height).toBe('54px');
   });
 
   it('closes from nothing when its content was emptied while open', async () => {
@@ -186,7 +195,7 @@ describe('Collapsible (native)', () => {
     layOut(0);
 
     rerender(panel(false, { duration: 40 }));
-    expect(styleOf(region()).height).toBe('0px');
+    expect(styleOf(slider()).height).toBe('0px');
   });
 
   /** Opens at 120px, closes, and leaves the box out of layout. Returns how to render it next. */
@@ -213,7 +222,7 @@ describe('Collapsible (native)', () => {
     rerender(next(true));
     layOut(80);
     moveTo(0.5);
-    expect(styleOf(region()).height).toBe('40px');
+    expect(styleOf(slider()).height).toBe('40px');
   });
 
   it.each([true, false])('stays at nothing when emptied while closed (keepMounted %s)', async (keepMounted) => {
@@ -224,7 +233,7 @@ describe('Collapsible (native)', () => {
     rerender(next(false, null));
     rerender(next(true, null));
     moveTo(0.5);
-    expect(styleOf(region()).height).toBe('0px');
+    expect(styleOf(slider()).height).toBe('0px');
   });
 
   it.each([true, false])('keeps its height where a hidden box reports nothing (keepMounted %s)', async (keepMounted) => {
@@ -232,7 +241,7 @@ describe('Collapsible (native)', () => {
 
     rerender(next(true));
     moveTo(0.5);
-    expect(styleOf(region()).height).toBe('60px');
+    expect(styleOf(slider()).height).toBe('60px');
   });
 
   it.each([

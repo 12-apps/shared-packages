@@ -66,24 +66,23 @@ function ceiling(maxHeight: number | undefined): ViewStyle | null {
 /** A bare string is set as the web's body text. */
 const textStyle = (theme: UiTheme): TextStyle => ({ ...muiTypeStyle(theme, 'body1'), color: theme.palette.text.primary });
 
-/** The box the content sits in: its ceiling, and the open, moving, closed or disabled look. */
-function boxStyle(
-  { shown, moving, progress }: { shown: boolean; moving: boolean; progress: Animated.Value },
-  measured: number,
-  disabled: boolean,
-  maxHeight: number | undefined,
-) {
-  const sliding = {
-    height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, measured] }),
-    overflow: 'hidden' as const,
-  };
+/** The box the content sits in: its ceiling, and the moving, closed or disabled look. */
+function boxStyle(shown: boolean, moving: boolean, disabled: boolean, maxHeight: number | undefined) {
   return [
     ceiling(maxHeight),
     disabled ? DISABLED : null,
-    moving ? sliding : null,
     moving && !shown ? UNTOUCHABLE : null,
     shown || moving ? null : HIDDEN,
   ];
+}
+
+/**
+ * The window that slides over the content, inside the box and its padding.
+ * `scroll`, not `hidden`: Yoga squeezes content to the height of a box that only
+ * hides, so a window still at 0 would measure 0. Both cut off what is outside.
+ */
+function slidingStyle(progress: Animated.Value, measured: number) {
+  return { height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, measured] }), overflow: 'scroll' as const };
 }
 
 /**
@@ -118,19 +117,21 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
   const measure = React.useCallback((event: LayoutChangeEvent) => setMeasured(event.nativeEvent.layout.height), []);
 
   return (
-    <Animated.View
+    <View
       ref={ref}
       {...others}
       id={id}
       role="region"
       aria-expanded={shown}
       {...reach(shown)}
-      style={[...boxStyle({ shown, moving, progress }, measured, disabled, maxHeight), style]}
+      style={[...boxStyle(shown, moving, disabled, maxHeight), style]}
     >
-      <View onLayout={measure}>
-        {keepMounted || shown || moving ? renderTextChildren(children, textStyle(theme)) : null}
-      </View>
-    </Animated.View>
+      <Animated.View style={moving ? slidingStyle(progress, measured) : null}>
+        <View onLayout={measure}>
+          {keepMounted || shown || moving ? renderTextChildren(children, textStyle(theme)) : null}
+        </View>
+      </Animated.View>
+    </View>
   );
 });
 
