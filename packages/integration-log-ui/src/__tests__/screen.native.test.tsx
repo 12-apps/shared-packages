@@ -42,11 +42,20 @@ async function pick(label: string, option: string): Promise<void> {
   });
 }
 
-/** The layer of the box that holds the field and not what is drawn after it, where an open list paints. */
-function layerOver(field: HTMLElement, after: HTMLElement): number {
-  let box = field;
-  while (box.parentElement && !box.parentElement.contains(after)) box = box.parentElement;
-  return Number(getComputedStyle(box).zIndex);
+/** Opens a select, checks its list is drawn in a modal over the page that holds `row`, and closes it. */
+async function expectOpensOver(label: string, row: HTMLElement): Promise<void> {
+  fireEvent.click(screen.getByRole('combobox', { name: label }));
+  const modal = (await screen.findByRole('listbox')).closest<HTMLElement>('[role="dialog"]');
+  if (!modal) throw new Error(`the list of "${label}" is drawn in the page, not in a modal`);
+  expect(modal.contains(row)).toBe(false);
+  const layers: number[] = [];
+  for (let box: HTMLElement | null = modal; box && !box.contains(row); box = box.parentElement) {
+    layers.push(Number(getComputedStyle(box).zIndex));
+  }
+  expect(layers.some((layer) => layer > 0)).toBe(true);
+
+  fireEvent.keyUp(document, { key: 'Escape' });
+  await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
 }
 
 describe('the native entry', () => {
@@ -170,7 +179,7 @@ describe('the screen on a phone', () => {
     await screen.findByTestId('integration-filter-tenant');
     const row = await screen.findByTestId('integration-failure-group');
     for (const label of [PT.tenantFilterLabel, PT.integrationFilterLabel]) {
-      expect(layerOver(screen.getByRole('combobox', { name: label }), row)).toBeGreaterThan(0);
+      await expectOpensOver(label, row);
     }
   });
 
@@ -182,6 +191,6 @@ describe('the screen on a phone', () => {
       fireEvent.click(screen.getByTestId('integration-tab-timeline'));
     });
     const row = await screen.findByTestId('integration-timeline-row');
-    expect(layerOver(screen.getByRole('combobox', { name: PT.correlationLabel }), row)).toBeGreaterThan(0);
+    await expectOpensOver(PT.correlationLabel, row);
   });
 });
