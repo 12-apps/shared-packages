@@ -35,7 +35,7 @@ const ADMIN: ChainGranter = {
   reaches: true,
   isOwner: true,
 };
-const NOW = new Date('2026-12-23T12:00:00Z');
+const NOW_MS = Date.parse('2026-12-23T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
 const ACTOR = { tenantId: 'R', userId: 'boss' };
 
@@ -65,8 +65,8 @@ function memoryInvites() {
           id,
           clientId: plan.actor.tenantId,
           email: send.email,
-          sentAt: NOW,
-          expiresAt: new Date(NOW.getTime() + 7 * DAY),
+          sentAt: new Date(NOW_MS),
+          expiresAt: new Date(NOW_MS + 7 * DAY),
           invitedBy: plan.actor.userId,
           role: null,
           customRoles: [],
@@ -81,7 +81,7 @@ function memoryInvites() {
       }
       for (const resend of plan.resend) {
         const row = rows.get(resend.inviteId);
-        if (row) rows.set(resend.inviteId, { ...row, sentAt: NOW, expiresAt: new Date(NOW.getTime() + 7 * DAY) });
+        if (row) rows.set(resend.inviteId, { ...row, sentAt: new Date(NOW_MS), expiresAt: new Date(NOW_MS + 7 * DAY) });
       }
       for (const cancel of plan.cancel) rows.delete(cancel.inviteId);
       return Promise.resolve({ sent });
@@ -90,12 +90,12 @@ function memoryInvites() {
       calls.accept += 1;
       accepted.push(write);
       const row = rows.get(write.inviteId);
-      if (row) row.acceptedAt = NOW;
+      if (row) row.acceptedAt = new Date(NOW_MS);
       return Promise.resolve();
     },
   };
   /** An invite as a host release before FUT-8307 wrote it: no access row. */
-  const legacy = (id: string, clientId: string, role: string | null, customRoles: string[], sentAt = NOW): void => {
+  const legacy = (id: string, clientId: string, role: string | null, customRoles: string[], sentAt = new Date(NOW_MS)): void => {
     rows.set(id, {
       id,
       clientId,
@@ -117,7 +117,7 @@ function world() {
   const chain = stateChainDb(fake.state);
   const invites = memoryInvites();
   const audit: RbacAuditEntry[] = [];
-  let roleReads = 0;
+  const reads = { role: 0 };
   const deps = {
     chainDb: () => {
       const db = chain.db;
@@ -126,7 +126,7 @@ function world() {
         role: {
           ...db.role,
           findMany: (args: Parameters<typeof db.role.findMany>[0]) => {
-            roleReads += 1;
+            reads.role += 1;
             return db.role.findMany(args);
           },
         },
@@ -139,7 +139,7 @@ function world() {
     audit: (entry: RbacAuditEntry) => {
       audit.push(entry);
     },
-    now: () => NOW,
+    now: () => new Date(NOW_MS),
   };
   const role = (clientId: string, name: string, level: Level, permissions: readonly string[] = ['titles:write']) => {
     const id = seedRole(fake.state, { clientId, name, permissions });
@@ -162,7 +162,13 @@ function world() {
     });
   const accept = (inviteId: string, granter: ChainGranter = ADMIN, reach: readonly string[] | 'all' = 'all') =>
     acceptNetworkInvite(deps, { inviteId, userId: 'nina', granterAt: granterAt(reach, granter) });
-  return { fake, invites, audit, role, upsert, accept, roleReads: () => roleReads };
+  /** A role that exists at the place but is archived: the chain never resolves it. */
+  const archivedRole = (clientId: string, name: string) => {
+    const id = seedRole(fake.state, { clientId, name, permissions: ['titles:write'], archivedAt: new Date(0) });
+    chain.levels.set(id, 'every_store');
+    return id;
+  };
+  return { fake, invites, audit, role, archivedRole, upsert, accept, roleReads: () => reads.role };
 }
 
 describe('send — an invite over several places', () => {
@@ -431,10 +437,8 @@ describe('accept — every access in one act, judged at acceptance time', () => 
 
   it('a role archived or gone since the send refuses the acceptance', async () => {
     const w = world();
-    const id = w.role('R', 'Gerente', 'every_store');
+    w.archivedRole('R', 'Gerente');
     w.invites.legacy('old', 'S1', null, ['Gerente']);
-    const row = w.fake.state.roles.find((r) => r.id === id);
-    if (row) row.archivedAt = new Date(0);
     await expect(w.accept('old')).resolves.toMatchObject({ ok: false, code: 'UNKNOWN_ROLE' });
     expect(w.invites.calls.accept).toBe(0);
   });
@@ -442,7 +446,7 @@ describe('accept — every access in one act, judged at acceptance time', () => 
   it('an expired invite is refused', async () => {
     const w = world();
     w.role('R', 'Gerente', 'every_store');
-    w.invites.legacy('old', 'S1', null, ['Gerente'], new Date(NOW.getTime() - 30 * DAY));
+    w.invites.legacy('old', 'S1', null, ['Gerente'], new Date(NOW_MS - 30 * DAY));
     await expect(w.accept('old')).resolves.toMatchObject({ ok: false, code: 'EXPIRED' });
   });
 
@@ -467,7 +471,7 @@ describe('R2-1 — the deploy window: an invite with no access row reads at its 
     const w = world();
     w.invites.legacy('old', 'S1', 'ADMIN', ['Gerente', 'ADMIN']);
     const records = [...w.invites.rows.values()];
-    expect(readNetworkInvites(records, { now: NOW })).toMatchObject([
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS) })).toMatchObject([
       { id: 'old', expired: false, accesses: [{ scope: 'S1', roles: ['ADMIN', 'Gerente'] }] },
     ]);
     expect(networkInviteHolders(records)).toEqual([

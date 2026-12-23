@@ -142,28 +142,38 @@ async function judgeAccesses(
   const problems: NetworkInviteProblem[] = [];
   const grants = new Map<number, NetworkInviteAcceptedGrant[]>();
   for (const item of items) {
-    const rowGrants: NetworkInviteAcceptedGrant[] = [];
-    for (const request of requestsOf(item.accesses)) {
-      const role = resolved.get(chainRoleKey(request)) ?? null;
-      if (role === null) {
-        problems.push({
+    const judged = judgeRow(deps, item, resolved, granters);
+    if ('problem' in judged) problems.push(judged.problem);
+    else grants.set(item.index, judged.grants);
+  }
+  return { problems, grants };
+}
+
+/** One row's accesses, in order: the first refusal is the row's problem, else every grant it makes. */
+function judgeRow(
+  deps: NetworkInviteDeps,
+  item: { index: number; accesses: readonly NetworkInviteAccess[] },
+  resolved: Awaited<ReturnType<typeof resolveChainRoles>>,
+  granters: ReadonlyMap<string, ChainGranter>,
+): { problem: NetworkInviteProblem } | { grants: NetworkInviteAcceptedGrant[] } {
+  const rowGrants: NetworkInviteAcceptedGrant[] = [];
+  for (const request of requestsOf(item.accesses)) {
+    const role = resolved.get(chainRoleKey(request)) ?? null;
+    if (role === null) {
+      return {
+        problem: {
           index: item.index,
           code: 'UNKNOWN_ROLE',
           reason: `UNKNOWN_ROLE: no live role "${request.name}" at ${request.scope} or its root`,
-        });
-        break;
-      }
-      const granter = granters.get(request.scope) ?? NO_REACH;
-      const refusal = judgePlacedGrant({ scope: request.scope, granter, catalog: deps.catalog }, role);
-      if (refusal) {
-        problems.push({ index: item.index, code: codeOf(refusal.reason), reason: refusal.reason });
-        break;
-      }
-      rowGrants.push({ scope: request.scope, roleName: role.name, roleId: role.id, roleClientId: role.clientId });
+        },
+      };
     }
-    grants.set(item.index, rowGrants);
+    const granter = granters.get(request.scope) ?? NO_REACH;
+    const refusal = judgePlacedGrant({ scope: request.scope, granter, catalog: deps.catalog }, role);
+    if (refusal) return { problem: { index: item.index, code: codeOf(refusal.reason), reason: refusal.reason } };
+    rowGrants.push({ scope: request.scope, roleName: role.name, roleId: role.id, roleClientId: role.clientId });
   }
-  return { problems, grants };
+  return { grants: rowGrants };
 }
 
 /** The rows' own shape: e-mail, accesses, one row per invite and per address. */

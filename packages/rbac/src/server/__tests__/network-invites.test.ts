@@ -8,15 +8,15 @@ import {
   type NetworkInviteRecord,
 } from '../network-invites';
 
-const NOW = new Date('2026-12-23T12:00:00Z');
+const NOW_MS = Date.parse('2026-12-23T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
 
 function invite(over: Partial<NetworkInviteRecord> & { id: string }): NetworkInviteRecord {
   return {
     clientId: 'S1',
     email: `${over.id}@example.com`,
-    sentAt: NOW,
-    expiresAt: new Date(NOW.getTime() + 7 * DAY),
+    sentAt: new Date(NOW_MS),
+    expiresAt: new Date(NOW_MS + 7 * DAY),
     invitedBy: null,
     role: null,
     customRoles: [],
@@ -55,19 +55,19 @@ describe('inviteAccesses — the access rows, else the invite at its own store (
 
 describe('readNetworkInvites — state, order (E-Q3) and search', () => {
   it('an invite past its term is expired; one with no term never expires', () => {
-    expect(inviteExpired({ expiresAt: NOW }, NOW)).toBe(true);
-    expect(inviteExpired({ expiresAt: new Date(NOW.getTime() + 1) }, NOW)).toBe(false);
-    expect(inviteExpired({ expiresAt: null }, NOW)).toBe(false);
+    expect(inviteExpired({ expiresAt: new Date(NOW_MS) }, new Date(NOW_MS))).toBe(true);
+    expect(inviteExpired({ expiresAt: new Date(NOW_MS + 1) }, new Date(NOW_MS))).toBe(false);
+    expect(inviteExpired({ expiresAt: null }, new Date(NOW_MS))).toBe(false);
   });
 
   it('lists expired first, then the newest sent, then the e-mail A-Z', () => {
     const records = [
-      invite({ id: 'old', sentAt: new Date(NOW.getTime() - 3 * DAY) }),
+      invite({ id: 'old', sentAt: new Date(NOW_MS - 3 * DAY) }),
       invite({ id: 'b', email: 'b@example.com' }),
       invite({ id: 'a', email: 'a@example.com' }),
-      invite({ id: 'gone', sentAt: new Date(NOW.getTime() - 9 * DAY), expiresAt: new Date(NOW.getTime() - 2 * DAY) }),
+      invite({ id: 'gone', sentAt: new Date(NOW_MS - 9 * DAY), expiresAt: new Date(NOW_MS - 2 * DAY) }),
     ];
-    const views = readNetworkInvites(records, { now: NOW });
+    const views = readNetworkInvites(records, { now: new Date(NOW_MS) });
     expect(views.map((view) => [view.id, view.expired])).toEqual([
       ['gone', true],
       ['a', false],
@@ -78,8 +78,8 @@ describe('readNetworkInvites — state, order (E-Q3) and search', () => {
 
   it('keeps the invites whose e-mail holds the search, case-insensitive (FUT-8314)', () => {
     const records = [invite({ id: 'x', email: 'Nina@Example.com' }), invite({ id: 'y', email: 'joao@example.com' })];
-    expect(readNetworkInvites(records, { now: NOW, search: ' NINA ' }).map((view) => view.id)).toEqual(['x']);
-    expect(readNetworkInvites(records, { now: NOW, search: '' })).toHaveLength(2);
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS), search: ' NINA ' }).map((view) => view.id)).toEqual(['x']);
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS), search: '' })).toHaveLength(2);
   });
 });
 
