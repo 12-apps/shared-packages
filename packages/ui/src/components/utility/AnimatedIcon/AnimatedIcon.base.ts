@@ -137,14 +137,14 @@ export interface GlyphTheme extends GreyTheme {
   palette: GreyTheme['palette'] & {
     primary: { main: string; contrastText: string };
     secondary: { main: string };
-    background: { default: string; paper: string };
+    background: { paper: string };
   };
 }
 
 /**
  * A see-through face painted BEHIND the glyph: its stops, and the opacity they
  * are laid at. Native draws the holographic gradient so, at half opacity; the
- * web clips that gradient to the glyph itself, so it passes none.
+ * web clips that gradient to the glyph itself, and paints none.
  */
 export interface Wash {
   stops: readonly string[];
@@ -152,19 +152,23 @@ export interface Wash {
 }
 
 /**
- * THE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE. The primary, except on the
+ * THE NATIVE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE (the web keeps the
+ * primary on every face, as it always has). The primary, except on the
  * surfaces that paint themselves in a colour the primary does not read on
  * (it measured 1.01:1 on the gradient): the gradient (primary to secondary)
  * takes the ink that reads on both its ends, the metallic greys the ink that
  * reads on all of them. The gradient is painted over the metallic, so it wins.
  * A wash over all of that (the native holographic face, 2.40:1 under the
  * primary) takes the ink that reads on each of its stops as it shows over what
- * lies under it, keeping the ink below where that one still reads.
+ * lies under it, keeping the ink below where that one still reads. Under a
+ * plain face that is the paper: native paints an opaque paper disc there (or,
+ * under glass, a paper outline round the glyph), so the ground the ink is
+ * picked for is the one drawn, whatever the screen puts behind the icon.
  * Only the glyph: the glow and the ripple keep the primary.
  */
 export function defaultGlyphColor(flags: Pick<AnimatedIconBaseProps, 'gradient' | 'metallic'>, theme: GlyphTheme, wash?: Wash): string {
   const { primary, secondary, background } = theme.palette;
-  const under = flags.gradient ? [primary.main, secondary.main] : flags.metallic ? metallicGreys(theme) : [background.default, background.paper];
+  const under = flags.gradient ? [primary.main, secondary.main] : flags.metallic ? metallicGreys(theme) : [background.paper];
   const ink = flags.gradient
     ? inkOver(under, primary.contrastText)
     : flags.metallic

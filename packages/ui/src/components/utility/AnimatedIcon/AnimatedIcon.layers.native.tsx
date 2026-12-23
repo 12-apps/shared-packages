@@ -54,6 +54,37 @@ export function Surface({ colors, offsets, angle, span, outset = 0, opacity = 1,
 }
 
 /**
+ * The opaque paper under a plain holographic face: the wash is drawn over a
+ * ground the glyph's ink is picked for, not over whatever the screen puts
+ * behind the icon. It is painted over the glow, so it covers the halo's centre.
+ */
+export function PaperDisc({ color, ring }: { color: string; ring: number }): React.JSX.Element {
+  return <View testID="animated-icon-paper" style={[StyleSheet.absoluteFill, NO_TOUCH, { borderRadius: ring / 2, backgroundColor: color }]} />;
+}
+
+/** One px round the glyph, in the eight directions. */
+const OUTLINE_STEPS = [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((y) => [x, y] as const)).filter(([x, y]) => x !== 0 || y !== 0);
+
+/**
+ * The glyph drawn eight more times, one px off each way, in the colour it is
+ * given: an outline the glyph's ink reads on whatever lies behind it. Hidden
+ * from assistive tech: the glyph itself is announced once.
+ */
+export function GlyphOutline({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <View testID="animated-icon-glyph-outline" aria-hidden importantForAccessibility="no-hide-descendants" style={[StyleSheet.absoluteFill, NO_TOUCH]}>
+      {OUTLINE_STEPS.map(([x, y]) => (
+        <View key={`${x}:${y}`} style={[StyleSheet.absoluteFill, CENTRED, { transform: [{ translateX: x }, { translateY: y }] }]}>
+          {children}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const CENTRED = { alignItems: 'center', justifyContent: 'center' } as const;
+
+/**
  * The glow's `::before`: a radial halo of `color` past the ring, and the
  * `glowPulse` blur around it, drawn as a calm shadow and a wide one the lap
  * fades in and out (React Native cannot animate a shadow's blur).

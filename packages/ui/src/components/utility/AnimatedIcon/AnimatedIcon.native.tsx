@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle }
 import Svg from 'react-native-svg';
 
 import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
-import { Glow, Ripple, Surface } from './AnimatedIcon.layers.native';
+import { GlyphOutline, Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
   ANIMATED_ICON_SHADOWS,
@@ -68,10 +68,34 @@ const holographicStops = ({ palette }: UiTheme): string[] => [palette.primary.ma
 const glyphInk = (flags: Flags, theme: UiTheme): string =>
   defaultGlyphColor(flags, theme, flags.holographic ? { stops: holographicStops(theme), opacity: HOLOGRAPHIC.opacity } : undefined);
 
-/** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic. */
-function surfaces(theme: UiTheme, flags: Flags): React.ReactNode[] {
+/**
+ * What keeps the holographic wash's ground known when no opaque face (gradient,
+ * metallic) lies under it: an opaque paper disc, or under glass, whose wash is
+ * there to show the backdrop, a paper outline round the glyph instead.
+ */
+function holographicGround(flags: Pick<Flags, 'holographic' | 'gradient' | 'metallic' | 'glass'>): 'disc' | 'outline' | null {
+  if (!flags.holographic || flags.gradient || flags.metallic) return null;
+  return flags.glass ? 'outline' : 'disc';
+}
+
+/** The glyph in the colour it is given or its default ink, over a paper outline where its ground is not drawn. */
+function inkedGlyph(children: React.ReactNode, edge: number, theme: UiTheme, flags: Flags, ownColor: string | undefined): React.ReactNode {
+  if (ownColor) return glyph(children, edge, ownColor);
+  const inked = glyph(children, edge, glyphInk(flags, theme));
+  if (holographicGround(flags) !== 'outline') return inked;
+  return (
+    <>
+      <GlyphOutline>{glyph(children, edge, theme.palette.background.paper)}</GlyphOutline>
+      {inked}
+    </>
+  );
+}
+
+/** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic; the paper disc first of all. */
+function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[] {
   const { palette } = theme;
   return [
+    holographicGround(flags) === 'disc' && <PaperDisc key="paper" color={palette.background.paper} ring={ring} />,
     flags.glass && (
       <Surface key="glass" testID="animated-icon-glass" colors={[alpha(palette.background.paper, GLASS.washFrom), alpha(palette.background.paper, GLASS.washTo)]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
     ),
@@ -189,7 +213,6 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
   const color = ownColor || theme.palette.primary.main;
-  const glyphColor = ownColor || glyphInk(flags, theme);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
   const control = pressProps(props, ring);
@@ -201,9 +224,9 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const face = (
     <Animated.View style={[ringStyle(theme, flags, ring), motionStyle(motions, ring)]}>
       {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
-      {surfaces(theme, flags)}
+      {surfaces(theme, flags, ring)}
       {/* Its own view, so it is drawn over the surfaces before it. */}
-      <View style={styles.glyph}>{glyph(children, edge, glyphColor)}</View>
+      <View style={styles.glyph}>{inkedGlyph(children, edge, theme, flags, ownColor)}</View>
       {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
     </Animated.View>
   );

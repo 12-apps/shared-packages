@@ -1,9 +1,8 @@
 /**
- * The web glyph's default ink: on the gradient or the metallic face, with no
- * `color` given, the glyph takes the ink that reads on that face (3:1 or more
- * against every stop), in light and dark; elsewhere it keeps the primary. And
- * the rule both builds share, for a wash painted behind the glyph (native's
- * holographic face), which the web does not paint.
+ * The web glyph's default ink is main's: the primary on every face, the
+ * gradient and the metallic included (the web's look does not change with the
+ * native port). And the rule the native build draws its glyph by, for a wash
+ * painted behind the glyph (its holographic face), which the web does not paint.
  */
 import { createTheme, ThemeProvider, type Theme } from '@mui/material/styles/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
@@ -30,17 +29,10 @@ function inkOf(theme: Theme, props: Partial<AnimatedIconProps>): string {
 }
 
 describe('AnimatedIcon glyph ink (web)', () => {
-  it.each(['light', 'dark'] as const)('reads at 3:1 or more on every stop of the gradient and the metallic face, %s', (mode) => {
-    const theme = createTheme({ palette: { mode } });
-    const { primary, secondary } = theme.palette;
-    const faces = [
-      [{ gradient: true }, [primary.main, secondary.main]],
-      [{ metallic: true }, metallicGreys(theme)],
-      [{ gradient: true, metallic: true }, [primary.main, secondary.main]],
-    ] as const;
-    for (const [flags, fills] of faces) {
-      const ink = inkOf(theme, flags);
-      for (const fill of fills) expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(3);
+  it.each(['light', 'dark'] as const)('keeps the primary on the gradient and the metallic face, as main draws them, %s', (mode) => {
+    const theme = createTheme({ palette: { mode, primary: { main: 'rgb(10, 20, 30)' } } });
+    for (const flags of [{ gradient: true }, { metallic: true }, { gradient: true, metallic: true }]) {
+      expect(inkOf(theme, flags)).toBe('rgb(10, 20, 30)');
     }
   });
 
@@ -50,12 +42,12 @@ describe('AnimatedIcon glyph ink (web)', () => {
     expect(inkOf(theme, { gradient: true, color: 'rgb(1, 2, 3)' })).toBe('rgb(1, 2, 3)');
   });
 
-  it.each(['light', 'dark'] as const)('reads at 3:1 or more on every stop of a wash behind the glyph, over every face under it, %s', (mode) => {
+  it.each(['light', 'dark'] as const)('picks an ink that reads at 3:1 or more on every stop of a wash behind the glyph, over every face under it, %s', (mode) => {
     const theme = createTheme({ palette: { mode } });
     const { primary, secondary, error, warning, background } = theme.palette;
     const wash = { stops: [primary.main, secondary.main, error.main, warning.main, primary.main], opacity: 0.5 };
     const faces = [
-      [{}, [background.default, background.paper]],
+      [{}, [background.paper]],
       [{ gradient: true }, [primary.main, secondary.main]],
       [{ metallic: true }, metallicGreys(theme)],
     ] as const;
