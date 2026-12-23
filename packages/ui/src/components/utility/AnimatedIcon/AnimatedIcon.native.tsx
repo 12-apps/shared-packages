@@ -112,7 +112,11 @@ function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[]
 function ringStyle(theme: UiTheme, flags: Flags, ring: number): ViewStyle {
   const shadow = flags.metallic ? METALLIC.shadows : flags.glass ? GLASS.shadows : flags.shadow === 'none' ? undefined : ANIMATED_ICON_SHADOWS[flags.shadow];
   return {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: ring / 2,
