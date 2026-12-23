@@ -1,10 +1,9 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
-import { blend } from './color';
 import { themeContrast } from './contrast';
-import { holdContrast, inkOn, pageGrounds, worstRatio } from './hold-contrast';
 import { absoluteInk } from './ink';
 import { onGrounds } from './palette-role';
+import { inkOnWashes } from './wash-ink.core';
 
 /**
  * `ink` held at the theme's `contrast.text` on every wash of `primary.main` it
@@ -19,11 +18,7 @@ import { onGrounds } from './palette-role';
  * one alpha that adds them up rounds once and reads up to 0.05 high.
  */
 export function inkOnPrimaryWash(theme: Theme, ink: string, washes: readonly (readonly number[])[], tint = theme.palette.primary.main): string {
-  const behind = pageGrounds(onGrounds(theme));
-  const grounds = washes.flatMap((layers) =>
-    behind.map((page) => layers.reduce((ground, alpha) => blend(ground, tint, alpha), page)),
-  );
   const { text } = themeContrast(theme);
-  const shown = worstRatio(ink, grounds, text) >= text ? ink : inkOn(ink, theme.palette.background.paper);
-  return holdContrast(shown, grounds, text, absoluteInk(theme));
+  const page = { page: onGrounds(theme), paper: theme.palette.background.paper, text, ends: absoluteInk(theme) };
+  return inkOnWashes(page, ink, washes, tint);
 }

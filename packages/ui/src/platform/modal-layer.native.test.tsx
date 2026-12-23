@@ -71,6 +71,29 @@ describe('ModalLayer (native), where the focus goes on react-native-web', () => 
     rerender(page(false));
     await holdsFocus('opener');
   });
+
+  it('gives the focus back to what opened it when the paper takes focus in its own mount effect', async () => {
+    function TakesFocus(): React.JSX.Element {
+      const ref = React.useRef<View | null>(null);
+      React.useEffect(() => {
+        // eslint-disable-next-line test-flakiness/no-focus-check, test-flakiness/await-async-events -- the paper under test moves focus itself, as the SequenceResolver's title does.
+        (ref.current as unknown as HTMLElement | null)?.focus();
+      }, []);
+      return <View ref={ref} testID="own-title" {...({ tabIndex: -1 } as object)} />;
+    }
+    const page = (open: boolean): React.ReactElement => (
+      <>
+        <Pressable testID="opener"><Text>Abrir</Text></Pressable>
+        <Layer open={open}><TakesFocus />{BUTTONS}</Layer>
+      </>
+    );
+    const { rerender } = render(page(false));
+    moveFocusTo(screen.getByTestId('opener'));
+    rerender(page(true));
+    await holdsFocus('own-title');
+    rerender(page(false));
+    await holdsFocus('opener');
+  });
 });
 
 describe('ModalLayer (native), a press outside the paper', () => {
