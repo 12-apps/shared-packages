@@ -14,6 +14,7 @@ import type {
   RoleDef,
   RolePermissionEntry,
 } from './core/types';
+import { levelFitsPlace, type RoleLevel } from './role-levels';
 
 /** A mutually-exclusive permission pair (separation of duties). */
 export type SodPair = readonly [string, string];
@@ -50,7 +51,17 @@ export interface ValidateGrantInput {
   targetScope: {
     /** Is this a leaf scope (one site), or an org/parent scope? */
     isLeaf: boolean;
+    /** The place owns the role (a store's own role at that store). Read with `level`. */
+    ownerIsPlace?: boolean;
   };
+  /**
+   * The role's level (FUT-8301). Given, the scope ceiling is the level's: the
+   * role must exist at the place (see `levelFitsPlace`), and an `instance`
+   * permission is no longer refused above a store, since the engine never
+   * widens one past the place's stores. Leaf-only roles stay refused above a
+   * store. Omitted, the ceiling is exactly what it was.
+   */
+  level?: RoleLevel;
   catalog: GovernanceCatalog;
   /**
    * When true, `roleBeingGranted` is a CURATED catalog template being re-tuned
@@ -255,9 +266,11 @@ function checkEscalation(
 function checkScopeCeiling(
   role: RoleDef,
   perms: readonly string[],
-  targetScope: { isLeaf: boolean },
+  targetScope: ValidateGrantInput['targetScope'],
   catalog: GovernanceCatalog,
+  level?: RoleLevel,
 ): ValidateGrantResult {
+  if (level !== undefined) return checkLevelCeiling(role, targetScope, catalog, level);
   if (targetScope.isLeaf) return { ok: true };
   if (catalog.leafOnlyRoles.includes(role.name)) {
     return fail(
@@ -271,6 +284,25 @@ function checkScopeCeiling(
     return fail(
       `SCOPE_CEILING: instance permission "${instancePerm}" cannot be assigned at an org/parent scope`,
     );
+  }
+  return { ok: true };
+}
+
+/** 3b. The scope ceiling of a role with a level: it must exist at the place. */
+function checkLevelCeiling(
+  role: RoleDef,
+  targetScope: ValidateGrantInput['targetScope'],
+  catalog: GovernanceCatalog,
+  level: RoleLevel,
+): ValidateGrantResult {
+  if (!targetScope.isLeaf && catalog.leafOnlyRoles.includes(role.name)) {
+    return fail(
+      `SCOPE_CEILING: role "${role.name}" is leaf-only and cannot be assigned at an org/parent scope`,
+    );
+  }
+  const place = { isLeaf: targetScope.isLeaf, ownerIsPlace: targetScope.ownerIsPlace === true };
+  if (!levelFitsPlace(level, place)) {
+    return fail(`SCOPE_CEILING: a "${level}" role "${role.name}" does not exist at this place`);
   }
   return { ok: true };
 }
@@ -338,7 +370,7 @@ export function validateGrant(
   const escalation = checkEscalation(granterPermissions, perms);
   if (!escalation.ok) return escalation;
 
-  const scope = checkScopeCeiling(role, perms, targetScope, catalog);
+  const scope = checkScopeCeiling(role, perms, targetScope, catalog, input.level);
   if (!scope.ok) return scope;
 
   // SoD is a role-COMPOSITION guard (like the owner-marker check): it vets INLINE

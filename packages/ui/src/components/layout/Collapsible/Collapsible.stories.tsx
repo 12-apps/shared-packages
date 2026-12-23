@@ -5,7 +5,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { fn } from 'storybook/test';
 
-import { Collapsible, CollapsibleContent,CollapsibleTrigger } from './Collapsible';
+import { Collapsible, CollapsibleContent } from './Collapsible';
+import { CollapsibleTrigger } from './Collapsible.trigger';
 
 const meta: Meta<typeof Collapsible> = {
   title: 'Layout/Collapsible',

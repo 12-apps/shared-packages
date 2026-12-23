@@ -1,3 +1,4 @@
+import type { RoleLevel } from '../role-levels';
 import type { TenantRoleSeed } from '../tenant-role-seeds';
 
 import {
@@ -19,6 +20,7 @@ import {
 import { parseRolePermissions, serializeRolePermissions } from './permissions-format';
 import { createRoleDisplay, type RoleDisplay, type RoleDisplayWords } from './role-display';
 import { listRolesPage } from './roles-list';
+import { roleUndoWrites, withRoleLevels, type RoleLevelsConfig } from './roles-store-levels';
 import { resetTemplateRole, templateSeedFor, upsertTemplateOverride } from './template-store';
 
 /**
@@ -57,6 +59,8 @@ export interface RoleWriteInput {
   name: string;
   description: string | null;
   permissions: readonly string[] | '*';
+  /** The role's level (FUT-8301); read only when the host binds `levels`. */
+  level?: string;
 }
 
 /** The roles list query the wire accepts. */
@@ -145,6 +149,7 @@ async function createTenantRole(
   ctx: RolesStoreCtx,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord> {
   assertNotTemplateName(ctx, input.name);
   assertNotTierName(ctx, input.name);
@@ -157,6 +162,9 @@ async function createTenantRole(
         description: input.description,
         permissions: serializeRolePermissions(input.permissions),
         isTemplate: false,
+        // The judged level rides the INSERT itself (R1-code-2); `input.level`
+        // is the wire's ask and is never written as is.
+        ...(level === undefined ? {} : { level }),
       },
       select: ROLE_SELECT,
     });
@@ -178,6 +186,7 @@ async function updateTenantRole(
   id: string,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord | null> {
   assertNotTemplateName(ctx, input.name);
   const db = await ctx.db();
@@ -198,6 +207,7 @@ async function updateTenantRole(
           name: input.name,
           description: input.description,
           permissions: serializeRolePermissions(input.permissions),
+          ...(level === undefined ? {} : { level }),
         },
       });
       return result.count > 0 && before ? { before } : null;
@@ -314,7 +324,8 @@ type RolesStoreConfig<P extends string> = Pick<
   'db' | 'audit' | 'messages' | 'catalog'
 > &
   // Optional: a host that builds this store only to read reserves nothing.
-  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>>;
+  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>> &
+  RoleLevelsConfig;
 
 function tierNamesOf(
   config: Partial<Pick<RbacServerConfig, 'customerRole' | 'reservedRoleNames'>>,
@@ -358,6 +369,12 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
     locale,
   });
   const ctx = ctxFor();
+  const writes = withRoleLevels(config, {
+    create: (tenantId, input, locale, level) => createTenantRole(ctxFor(locale), tenantId, input, level),
+    update: (id, tenantId, input, locale, level) => updateTenantRole(ctxFor(locale), id, tenantId, input, level),
+    remove: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    ...roleUndoWrites(ctx),
+  });
   return {
     listRolesPage: (tenantId, query, locale) => listRolesPage(ctxFor(locale), tenantId, query),
     getTenantRoleById: async (id, tenantId) => getById(await ctx.db(), id, tenantId),
@@ -365,11 +382,9 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
       (await assignableRolesOf(await ctx.db(), tenantId)).map((row) => row.name),
     listAssignableRoles: async (tenantId) =>
       (await assignableRolesOf(await ctx.db(), tenantId)).map(({ name, kind }) => ({ name, kind })),
-    createTenantRole: (tenantId, input, locale) =>
-      createTenantRole(ctxFor(locale), tenantId, input),
-    updateTenantRole: (id, tenantId, input, locale) =>
-      updateTenantRole(ctxFor(locale), id, tenantId, input),
-    deleteTenantRole: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    createTenantRole: writes.create,
+    updateTenantRole: writes.update,
+    deleteTenantRole: writes.remove,
     upsertTemplateOverride: (tenantId, name, input, locale) =>
       upsertTemplateOverride(ctxFor(locale), tenantId, name, {
         description: input.description,

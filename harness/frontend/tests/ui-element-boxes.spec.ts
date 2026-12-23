@@ -35,3 +35,25 @@ test('a file input takes a file, and the image is drawn at its size', async ({ p
   const box = await page.getByRole('img', { name: 'A pizza' }).boundingBox();
   expect([box?.width, box?.height]).toEqual([80, 60]);
 });
+
+test('a link is an anchor: Enter and a click go to the router, a modified click to a new tab', async ({ page, context }) => {
+  await page.goto('/#/ui-element-boxes');
+  const row = page.getByRole('link', { name: 'Order 7 Table 4' });
+  const last = page.getByTestId('element-link-last');
+  await expect(row).toHaveAttribute('href', '#/ui-element-boxes?at=/orders/7');
+  await expect(row).toHaveCSS('flex-direction', 'row');
+
+  await page.getByTestId('element-file').press('Tab');
+  await expect(row).toHaveCSS('outline-width', '3px');
+  await page.keyboard.press('Enter');
+  await expect(last).toHaveText('Pushed /orders/7');
+  await page.getByRole('link', { name: 'This screen' }).click();
+  await expect(last).toHaveText('Replaced /orders');
+
+  const [tab] = await Promise.all([context.waitForEvent('page'), row.click({ modifiers: ['ControlOrMeta'] })]);
+  expect(tab.url()).toContain('#/ui-element-boxes?at=/orders/7');
+  await expect(last).toHaveText('Replaced /orders');
+  await expect(page).toHaveURL(/#\/ui-element-boxes$/);
+  await page.getByRole('link', { name: 'Help' }).click();
+  await expect(page).toHaveURL(/at=help$/);
+});
