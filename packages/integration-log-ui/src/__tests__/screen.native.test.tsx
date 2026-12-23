@@ -42,6 +42,13 @@ async function pick(label: string, option: string): Promise<void> {
   });
 }
 
+/** The layer of the box that holds the field and not what is drawn after it, where an open list paints. */
+function layerOver(field: HTMLElement, after: HTMLElement): number {
+  let box = field;
+  while (box.parentElement && !box.parentElement.contains(after)) box = box.parentElement;
+  return Number(getComputedStyle(box).zIndex);
+}
+
 describe('the native entry', () => {
   it('is what the react-native condition resolves to, for the screen and for its manifest', () => {
     expect(packageJson.exports['.']['react-native']).toBe('./src/index.native.ts');
@@ -156,5 +163,25 @@ describe('the screen on a phone', () => {
 
     await pick(PT.correlationLabel, 'payment pay_7Hq1');
     await waitFor(() => expect(timeline.mock.lastCall?.[0]).toEqual({ kind: 'payment', value: 'pay_7Hq1' }));
+  });
+
+  it('opens each filter over the failures drawn after it', async () => {
+    renderSurface({ ...FAILING, listTenants: () => Promise.resolve([{ id: 't_1', name: 'Entrega Sul' }]) });
+    await screen.findByTestId('integration-filter-tenant');
+    const row = await screen.findByTestId('integration-failure-group');
+    for (const label of [PT.tenantFilterLabel, PT.integrationFilterLabel]) {
+      expect(layerOver(screen.getByRole('combobox', { name: label }), row)).toBeGreaterThan(0);
+    }
+  });
+
+  it('opens the timeline picker over the rows drawn after it', async () => {
+    const read = { correlation: { kind: 'order', value: '1841' }, attempts: [attempt()], truncated: false, nextCursor: null };
+    renderSurface({ ...FAILING, timeline: () => Promise.resolve(read) });
+    await openDetail();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('integration-tab-timeline'));
+    });
+    const row = await screen.findByTestId('integration-timeline-row');
+    expect(layerOver(screen.getByRole('combobox', { name: PT.correlationLabel }), row)).toBeGreaterThan(0);
   });
 });
