@@ -113,13 +113,21 @@ function recording(ctx: SeriesContext, out: FirstOutcome, input: FirstInput): Se
   };
 }
 
+/** Out of attempts on the provider's own "no" or "not yet", with no attempt in flight: nothing of it left, and only a person asks it again. */
+const gaveUpOnNo = (row: RefundSeriesRow): boolean => row.exhausted && row.claimedAt === null && (row.refusal === 'REFUSED' || row.refusal === 'NOT_YET');
+
+/** Another claim's series that may still move money, by itself or by an ask nobody answered. */
+const openElsewhere = ({ stored, current }: Pick<Awaited<ReturnType<typeof lookAt>>, 'stored' | 'current'>): boolean =>
+  stored?.settledAt === null && !current && !gaveUpOnNo(stored);
+
 /** What the stored row answers by itself, with nothing sent and nothing written. */
-function alreadyKnown(key: RefundSeriesKey, { stored, current, settled, running }: Awaited<ReturnType<typeof lookAt>>): FirstAttemptResult | null {
-  if (settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
-  if (running) return { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: current };
-  // An undo ends its series before a new claim opens one: a live row of another claim is a newer claim's, or one
-  // an undo failed to end. Never sent over from here; a press still can (FUT-5306).
-  if (stored?.settledAt === null && !current) return { kind: 'UNKNOWN', error: new Error('another refund of this part has an open series'), row: null };
+function alreadyKnown(key: RefundSeriesKey, seen: Awaited<ReturnType<typeof lookAt>>): FirstAttemptResult | null {
+  if (seen.settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
+  if (seen.running) return { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: seen.current };
+  // Never sent over from here; a press still can (FUT-5306). It is a newer claim's series, or one its undo did not
+  // end. An undo ends nothing once its host has freed the claim, as a host does on a "no": a series that gave up on
+  // one stays open, and is no reason to hold the refund of the cancel that follows.
+  if (openElsewhere(seen)) return { kind: 'UNKNOWN', error: new Error('another refund of this part has an open series'), row: null };
   return null;
 }
 

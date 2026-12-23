@@ -469,3 +469,74 @@ describe('a part held under a new claim, then read with no refunded total', () =
     expect(w.provider.landed).toEqual([700]);
   });
 });
+
+/** Attempts enough for any schedule to run out. */
+const EVERY_TIME = 40;
+/** "claim-2" sent by the sweep, answered `answer` every time, until it asks no more: its row stays open, for a person. */
+async function answeredNo(w: World, answer: 'REFUSED' | 'NOT_YET'): Promise<void> {
+  w.provider.script = Array.from({ length: EVERY_TIME }, () => answer);
+  await ask(w, 'sweep', AGAIN);
+  await w.sweepFor(24 * 60);
+  expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', exhausted: true, claimedAt: null, refusal: answer, settledAt: null });
+  expect(w.provider.landed).toEqual([]);
+  w.provider.script = [];
+}
+
+describe('a first attempt that finds the refund of another claim answered "no", its series still open', () => {
+  const answers = cross(...(['REFUSED', 'NOT_YET'] as const).flatMap((answer) => [true, false].map((readBack) => ({ answer, readBack }))));
+
+  // The host freed its claim when the provider refused, so the undo had no series to end (I1).
+  it.each(answers)('$answer: it is sent at once, and only once (read back: $readBack, $kept)', async ({ kept, answer, readBack }) => {
+    const w = world({ readBack, kept });
+    await answeredNo(w, answer);
+    const sent = w.provider.sent.length;
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind: 'REFUNDED' });
+    expect(w.provider.sent.slice(sent)).toEqual([700]);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-3', settledHow: 'REFUNDED' });
+    await insist(w, THIRD);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(answers)('$answer, and refused again: the host hears it, and a press pays once (read back: $readBack, $kept)', async ({ kept, answer, readBack }) => {
+    const w = world({ readBack, kept });
+    await answeredNo(w, answer);
+    w.provider.script = ['REFUSED'];
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind: 'REFUSED' });
+    expect(w.provider.landed).toEqual([]);
+    await insist(w, THIRD);
+    expect(w.provider.landed).toEqual([700]);
+  });
+
+  it.each(answers)('$answer, but an attempt holds its claim: nothing is sent (read back: $readBack, $kept)', async ({ kept, answer, readBack }) => {
+    const w = world({ readBack, kept });
+    await w.store.insert({ ...inDoubtRow(AGAIN, w.clock.at), exhausted: true, nextAt: null, refusal: answer, claimedAt: new Date(w.clock.at).toISOString() });
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    expect(w.provider.sent).toEqual([]);
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', refusal: answer });
+  });
+
+  const unanswered = cross(...(['LOST', 'DOWN'] as const).flatMap((answer) => [true, false].map((readBack) => ({ answer, readBack }))));
+  it.each(unanswered)('$answer, out of attempts: no answer is not a "no", and nothing is sent (read back: $readBack, $kept)', async ({ kept, answer, readBack }) => {
+    const w = world({ readBack, kept });
+    await w.ranOut(AGAIN, answer);
+    const [row, sent] = [await w.row(B), [...w.provider.sent]];
+    expect(row).toMatchObject({ refusal: 'UNKNOWN' });
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    expect(w.provider.sent).toEqual(sent);
+    expect(await w.row(B)).toEqual(row);
+  });
+
+  const unsent = [{ still: 'to be tried again', times: 1, minutes: 0, exhausted: false }, { still: 'out of attempts', times: EVERY_TIME, minutes: 24 * 60, exhausted: true }];
+  it.each(cross(...unsent.flatMap((one) => [true, false].map((readBack) => ({ ...one, readBack })))))('not connected, never sent, $still: nothing is sent until a press, which pays once (read back: $readBack, $kept)', async ({ kept, readBack, times, minutes, exhausted }) => {
+    const w = world({ readBack, kept });
+    w.provider.script = Array.from({ length: times }, () => 'CREDENTIALS' as const);
+    await ask(w, 'sweep', AGAIN);
+    await w.sweepFor(minutes);
+    w.provider.script = [];
+    expect(await w.row(B)).toMatchObject({ boundTo: 'claim-2', exhausted, refusal: null, settledAt: null });
+    expect(await w.retrier.firstAttempt(THIRD)).toMatchObject({ kind: 'UNKNOWN', row: null });
+    expect(w.provider.sent).toEqual([]);
+    await insist(w, THIRD);
+    expect(w.provider.landed).toEqual([700]);
+  });
+});
