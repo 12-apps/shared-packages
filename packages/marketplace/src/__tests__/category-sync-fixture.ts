@@ -63,6 +63,7 @@ export function stored(h: Harness, row: Record<string, unknown>) {
     hostCategoryId: null,
     externalId: null,
     claimedAt: null,
+    renameSentAt: null,
     ...row,
   });
 }

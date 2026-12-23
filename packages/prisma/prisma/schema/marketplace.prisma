@@ -383,9 +383,12 @@ model MarketplaceCatalogueCategory {
   hostCategoryId String? @map("host_category_id")
 
   /// The marketplace's id for it; NULL while it is being found or created.
-  externalId String?   @map("external_id")
+  externalId   String?   @map("external_id")
   /// When a publish claimed the creation; a claim past its staleness is taken over.
-  claimedAt  DateTime? @map("claimed_at")
+  claimedAt    DateTime? @map("claimed_at")
+  /// When a rename of it went out with no answer read since (FUT-7684): until
+  /// one is, the marketplace may have either name. NULL: `name` is its name.
+  renameSentAt DateTime? @map("rename_sent_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

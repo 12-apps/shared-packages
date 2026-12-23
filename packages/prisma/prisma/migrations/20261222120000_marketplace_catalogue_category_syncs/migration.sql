@@ -1,8 +1,8 @@
 -- @domains: marketplace
 -- @12-apps/marketplace: a store's category names on each marketplace (FUT-7684).
 -- Additive and replay-safe, like the engine's earlier migrations: one new
--- table, its CHECKs, its unique key and the sweep's index. No foreign key into
--- a host table.
+-- table, its CHECKs, its unique key and the sweep's index, and one nullable
+-- column with no default on the category rows. No foreign key into a host table.
 --
 -- One row per (store, marketplace): the last ask to bring the marketplace's
 -- categories to the host's names and how it ended. The names themselves are
@@ -46,3 +46,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS "marketplace_catalogue_category_syncs_client_i
 -- The sweep's read: the asks still owed, by age.
 CREATE INDEX IF NOT EXISTS "marketplace_catalogue_category_syncs_state_requested_at_idx"
     ON "marketplace_catalogue_category_syncs"("state", "requested_at");
+
+-- When a rename of the category went out with no answer read since. NULL, as
+-- on every row of today: the marketplace answered to the row's name.
+ALTER TABLE "marketplace_catalogue_categories" ADD COLUMN IF NOT EXISTS "rename_sent_at" TIMESTAMP(3);

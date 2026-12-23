@@ -1,4 +1,4 @@
-import type { HostCategory } from "./category-sync-port";
+import { renamesOwed, storedCategories, type Rename, type StoredCategory } from "./category-behind";
 import { categorySyncHost, categoryUpdateOf, type CategorySyncHost } from "./category-updates";
 import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
@@ -17,7 +17,8 @@ import type { MarketplaceProvider } from "./types";
  *
  * `marketplace_catalogue_categories.name` is the name the MARKETPLACE has: it
  * moves only once the marketplace accepted the new one, so a rename that did
- * not land is still seen by the next run.
+ * not land is still seen by the next run. While an answer is awaited the row
+ * says so (`rename_sent_at`): its name is then nobody's word.
  *
  * One ask row per (store, marketplace): `state` SENDING → SENT | FAILED.
  * `requestedAt` is the last ask; every write of a run is predicated on it, so
@@ -191,56 +192,17 @@ async function notHeld(run: Run): Promise<CategorySyncRunOutcome> {
   throw new CategorySyncRetryError("another run is renaming this store's categories");
 }
 
-/** A stored category: the host's id, the marketplace's (null until a publish found or created it), and the name the marketplace has. */
-interface StoredCategory {
-  id: string;
-  hostCategoryId: string | null;
-  externalId: string | null;
-  name: string;
-  claimedAt: Date | null;
-}
-
-interface Rename {
-  row: StoredCategory;
-  name: string;
-  /** Another row of the connection holds the same marketplace id. */
-  shared: boolean;
-}
-
-/** The categories whose marketplace name is behind the host's, in the menu's order. */
-function renamesOwed(categories: readonly HostCategory[], stored: readonly StoredCategory[]): Rename[] {
-  const shared = sharedIds(stored);
-  const byHostId = new Map(stored.map((row) => [row.hostCategoryId, row]));
-  return categories.flatMap((category) => {
-    const row = byHostId.get(category.id);
-    const name = category.name.trim();
-    return row && name !== "" && row.name !== name ? [{ row, name, shared: row.externalId !== null && shared.has(row.externalId) }] : [];
-  });
-}
-
-/**
- * The marketplace ids more than one row of the connection holds (possible
- * since before FUT-7684: a new category adopted another's by its name).
- * Renaming one would rename the other host category's too.
- */
-function sharedIds(stored: readonly StoredCategory[]): Set<string> {
-  const ids = stored.flatMap(({ externalId }) => (externalId === null ? [] : [externalId]));
-  return new Set(ids.filter((id, index) => ids.indexOf(id) !== index));
-}
-
-async function storedCategories(run: Run): Promise<StoredCategory[]> {
-  const { clientId, provider } = run.payload;
-  return (await run.host.rows.findMany({
-    where: { clientId, provider },
-    select: { id: true, hostCategoryId: true, externalId: true, name: true, claimedAt: true },
-  })) as StoredCategory[];
-}
-
 /** What one category's rename came to; a marketplace that did not answer is a throw. */
 type RenameOutcome = { kind: "renamed" | "gone" | "unsent" } | { kind: "refused"; message: string };
 
 type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { problem: unknown }>;
 type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
+
+/** What is known of a category's name on the marketplace, written only while the row is still the one that was read. */
+async function writeName({ host }: Run, read: StoredCategory, { name, renameSentAt }: Pick<StoredCategory, "name" | "renameSentAt">): Promise<boolean> {
+  const where = { id: read.id, externalId: read.externalId, name: read.name, renameSentAt: read.renameSentAt };
+  return (await host.rows.updateMany({ where, data: { name, renameSentAt } })).count > 0;
+}
 
 /** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
 async function renameOne(run: Run, update: Update, connection: Connection, { row, name, shared }: Rename): Promise<RenameOutcome> {
@@ -255,15 +217,22 @@ async function renameOne(run: Run, update: Update, connection: Connection, { row
     await connection.forgetCategory(row.name, row.hostCategoryId, row.externalId);
     return { kind: "unsent" };
   }
+  // Before the call: an answer that never comes must not leave the old name standing as the marketplace's.
+  const sent = { ...row, renameSentAt: now };
+  if (!(await writeName(run, row, sent))) throw new CategorySyncRetryError(`the category "${row.name}" changed meanwhile`);
   const result = await update({ ...connection, now }, row.externalId, { name });
   if (result.kind === "retry") throw new CategorySyncRetryError(`${row.name}: ${result.reason}`, result.retryAfterMs);
-  if (result.kind === "refused") return { kind: "refused", message: result.message };
+  if (result.kind === "refused") {
+    // It kept the name it had: what was known of it before this call still is.
+    await writeName(run, sent, row);
+    return { kind: "refused", message: result.message };
+  }
   if (result.kind === "gone") {
     // Its next publish finds or creates it, under the name the host has by then.
     await connection.forgetCategory(row.name, row.hostCategoryId, row.externalId);
     return { kind: "gone" };
   }
-  await run.host.rows.updateMany({ where: { id: row.id, externalId: row.externalId, name: row.name }, data: { name } });
+  await writeName(run, sent, { name, renameSentAt: null });
   return { kind: "renamed" };
 }
 
@@ -281,7 +250,7 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   if ("problem" in connection) return settleFailed(run, connection.problem, null);
   let renamed = 0;
   let refusal: string | null = null;
-  for (const rename of renamesOwed(await run.host.port.list(payload.clientId), await storedCategories(run))) {
+  for (const rename of renamesOwed(await run.host.port.list(payload.clientId), await storedCategories(run.host.rows, payload))) {
     if (!(await hold(run))) return notHeld(run);
     const outcome = await renameOne(run, update, connection, rename);
     if (outcome.kind === "renamed") renamed += 1;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CatalogueItem } from "../core/catalogue-port";
-import { BURGER, categoryRows, mount, publish, stored } from "./category-sync-fixture";
+import { BURGER, FIRST, LAST, MERCHANT, ask, categoryRows, mount, publish, run, stored } from "./category-sync-fixture";
 import { NOW } from "./harness";
 
 /**
@@ -33,6 +33,85 @@ describe("a publish holding an older name than the row", () => {
 
     expect(ifood.posts()).toEqual([]);
     expect(categoryRows(h)).toMatchObject([{ externalId: "cat-1" }]);
+  });
+});
+
+describe("a rename whose answer was lost", () => {
+  it("leaves the old name unconfirmed: renamed back, the next sync still sends it", async () => {
+    let lost = 0;
+    const host = [{ id: "hc-1", name: "Lanches" }];
+    const { h, ifood } = await mount({
+      host,
+      held: [{ id: "cat-1", name: "Burgers" }],
+      answer: (request) => {
+        if (request.method !== "PATCH" || lost > 0) return null;
+        lost += 1;
+        // iFood took the name, and its answer never came.
+        ifood.merchants[MERCHANT]![0]!.name = "Lanches";
+        throw new Error("timeout");
+      },
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+    expect(await run(h, LAST)).toMatchObject({ kind: "owed" });
+
+    h.clock.at = new Date(NOW.getTime() + 60_000);
+    host[0] = { id: "hc-1", name: "Burgers" };
+    await ask(h);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Burgers" }]);
+    // Confirmed now: one more sync has nothing to send.
+    h.clock.at = new Date(NOW.getTime() + 120_000);
+    await ask(h);
+    expect(await run(h)).toEqual({ kind: "done", renamed: 0 });
+  });
+
+  it("stays unconfirmed through a refusal of the next name", async () => {
+    let patches = 0;
+    const host = [{ id: "hc-1", name: "Lanches" }];
+    const { h, ifood } = await mount({
+      host,
+      held: [{ id: "cat-1", name: "Burgers" }],
+      answer: (request) => {
+        if (request.method !== "PATCH") return null;
+        patches += 1;
+        if (patches === 1) throw new Error("timeout");
+        return patches === 2 ? { status: 400, body: '{"message":"no"}' } : null;
+      },
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+    expect(await run(h, LAST)).toMatchObject({ kind: "owed" });
+    expect(await run(h, LAST)).toMatchObject({ kind: "failed", code: "REFUSED" });
+
+    host[0] = { id: "hc-1", name: "Burgers" };
+    h.clock.at = new Date(NOW.getTime() + 60_000);
+    await ask(h);
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.patches()).toHaveLength(3);
+  });
+});
+
+describe("a category whose id was dropped while the sync was on its way to it", () => {
+  it("is not renamed by the id that was read: the job retries", async () => {
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Bebidas" }],
+      held: [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }],
+      answer: (request) => {
+        // A publish finds the second category gone while the first is renamed.
+        if (request.method === "PATCH") categoryRows(h)[1]!.externalId = null;
+        return null;
+      },
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    stored(h, { hostCategoryId: "hc-2", name: "Drinks", externalId: "cat-2" });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toThrow('"Drinks" changed meanwhile');
+    expect(ifood.patches()).toHaveLength(1);
+
+    expect(await run(h, LAST)).toEqual({ kind: "done", renamed: 0 });
   });
 });
 

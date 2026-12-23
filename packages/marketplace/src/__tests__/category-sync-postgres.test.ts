@@ -49,9 +49,27 @@ describe("the category sync on real Postgres", () => {
 
     expect(ifood.posts()).toEqual([]);
     expect(ifood.merchants["merchant-IFOOD"]).toEqual([{ id: "cat-1", name: "Lanches" }]);
-    const rows = await pg.query("SELECT name, external_id FROM marketplace_catalogue_categories");
-    expect(rows.rows).toEqual([{ name: "Lanches", external_id: "cat-1" }]);
+    const rows = await pg.query("SELECT name, external_id, rename_sent_at FROM marketplace_catalogue_categories");
+    expect(rows.rows).toEqual([{ name: "Lanches", external_id: "cat-1", rename_sent_at: null }]);
     expect(await h.engine.categorySyncState(TENANT)).toMatchObject([{ provider: "IFOOD", state: "SENT", sentAt: NOW }]);
+  });
+
+  it("keeps on the row that a rename went out, until iFood answers", async () => {
+    let calls = 0;
+    const { pg, h, runLatest } = await mounted((request) => {
+      if (request.method !== "PATCH") return null;
+      calls += 1;
+      if (calls === 1) throw new Error("timeout");
+      return null;
+    });
+    const row = async () => (await pg.query<{ name: string; sent: boolean }>("SELECT name, rename_sent_at IS NOT NULL AS sent FROM marketplace_catalogue_categories")).rows;
+
+    await h.engine.syncCategories({ clientId: TENANT });
+    expect(await runLatest()).toMatchObject({ kind: "owed" });
+    expect(await row()).toEqual([{ name: "Burgers", sent: true }]);
+
+    expect(await runLatest()).toEqual({ kind: "done", renamed: 1 });
+    expect(await row()).toEqual([{ name: "Lanches", sent: false }]);
   });
 
   // PGlite serves one connection, so this shows the claim's SQL and its millisecond stamps, not two backends racing on a row lock.

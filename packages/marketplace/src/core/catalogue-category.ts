@@ -81,10 +81,17 @@ async function claim(table: CategoryTable, key: CategoryKey, name: string, row: 
  * publish's own claim (`claimedAt` it set) is released: one taken over
  * meanwhile stays its new holder's.
  */
-async function release(table: CategoryTable, key: CategoryKey, name: string, claimedAt: Date, id: string | null): Promise<void> {
+async function release(
+  table: CategoryTable,
+  key: CategoryKey,
+  { name, claimedAt, keepsId }: { name: string; claimedAt: Date; keepsId: boolean },
+  id: string | null,
+): Promise<void> {
   if (id !== null) {
+    // The category was just found or created under this name, so no earlier rename's answer is awaited any more.
+    const confirmed = keepsId ? { renameSentAt: null } : {};
     // Under this name only: a row renamed meanwhile never takes this name's id (FUT-7680).
-    await table.updateMany({ where: { ...key, name, externalId: null }, data: { externalId: id, claimedAt: null } });
+    await table.updateMany({ where: { ...key, name, externalId: null }, data: { externalId: id, claimedAt: null, ...confirmed } });
     return;
   }
   await table.updateMany({ where: { ...key, name, externalId: null, claimedAt }, data: { claimedAt: null } });
@@ -170,7 +177,8 @@ export async function resolveCategory(
   const key = keyOf(connection, name, hostCategoryId);
   const trimmed = name.trim();
   const now = ctx.ports.clock.now();
-  const row = await storedRow(table, key, trimmed, now, renamesInPlace(ctx, db, connection.provider));
+  const keepsId = renamesInPlace(ctx, db, connection.provider);
+  const row = await storedRow(table, key, trimmed, now, keepsId);
   if (row === RENAMED_MEANWHILE) {
     // It waits for another publish, like a lost claim: its last attempt is left to the sweep, not failed.
     state.waited = true;
@@ -190,7 +198,7 @@ export async function resolveCategory(
   } finally {
     // The claim is released whatever happened, so the next attempt (this
     // publish's or another's) goes on at once instead of waiting it out.
-    await release(table, key, trimmed, now, "id" in result ? result.id : null);
+    await release(table, key, { name: trimmed, claimedAt: now, keepsId }, "id" in result ? result.id : null);
   }
   return result;
 }
