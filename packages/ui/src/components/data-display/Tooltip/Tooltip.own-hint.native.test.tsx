@@ -122,7 +122,9 @@ describe('a Select, whose helper text is its hint', () => {
   ])('reads it, then the message, then the title, while %s', (_name, disabled) => {
     // A browser names it by ids and takes no hint: the words are a device's.
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
-    render(described(<Select options={[]} onChange={noop} disabled={disabled} helperText={HELP} aria-describedby="status" />));
+    // Off, the wrapper needs a name of its own to stand in for the helper text.
+    const name = disabled ? { 'aria-label': 'Mesa' } : {};
+    render(described(<Select options={[]} onChange={noop} disabled={disabled} helperText={HELP} aria-describedby="status" {...name} />));
     expect(handed.get(disabled ? 'tip-trigger' : 'select')).toBe(`${HELP} Escolha uma ${TITLE}`);
   });
 });

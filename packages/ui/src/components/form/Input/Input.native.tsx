@@ -21,7 +21,8 @@ import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { HintRuled } from '../../../platform/own-hint';
+import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
@@ -204,6 +205,26 @@ const inputTakesNoPress = ({ loading, disabled }: Pick<InputProps, 'loading' | '
   Boolean(loading || disabled);
 
 /**
+ * The value a field that is off is read with: the one it is held at, or its
+ * placeholder while that is empty. A field that keeps its own says none, since
+ * `defaultValue` says where it started and not where it is. A password or a
+ * masked field never says what is typed in it.
+ */
+export function fieldValueRead({ value, placeholder, type, secureTextEntry }: Pick<InputProps, 'value' | 'placeholder' | 'type' | 'secureTextEntry'>): ReadWhenOff {
+  if (value === undefined) return {};
+  if (value === '') return readsValue(placeholder);
+  return type === 'password' || secureTextEntry === true ? {} : readsValue(value);
+}
+
+/** A string or a number is drawn as text; anything else says its own. */
+const wordOf = (node: unknown): string | number | undefined => (typeof node === 'string' || typeof node === 'number' ? node : undefined);
+
+/** The text drawn around the value: the adornments that are words, then the helper text. */
+export const fieldDescribingText = ({ startAdornment, endAdornment, loading, helperText }: Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading' | 'helperText'>): string | undefined =>
+  // The spinner of a loading field stands where its end adornment would.
+  [wordOf(startAdornment), loading ? undefined : wordOf(endAdornment), helperText].filter((word) => word !== undefined && word !== '').join(' ') || undefined;
+
+/**
  * The native `Input`.
  *
  * The label sits ABOVE the field rather than floating into a notch in its
@@ -290,6 +311,8 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 });
 
 (Input as NoPressRuled<InputProps>).takesNoPressWith = inputTakesNoPress;
+(Input as NoPressRuled<InputProps>).readsWhenOffAs = fieldValueRead;
+(Input as HintRuled<InputProps>).describingTextWith = fieldDescribingText;
 Input.displayName = 'Input';
 (Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 

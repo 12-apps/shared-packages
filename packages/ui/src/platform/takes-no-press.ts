@@ -14,14 +14,21 @@
 import type * as React from 'react';
 import type { PressableProps } from 'react-native';
 
+/** What a control that is off is read with, besides its name and hint. */
+export type ReadWhenOff = Pick<PressableProps, 'role' | 'aria-checked' | 'aria-selected' | 'aria-busy' | 'accessibilityValue'>;
+
+/** The value a control is read with; none for no words. */
+export const readsValue = (text: string | undefined): ReadWhenOff => (text ? { accessibilityValue: { text } } : {});
+
 /** A control's own answer to "do these props turn you off?". */
 export interface NoPressRuled<P> {
   takesNoPressWith?: (props: P) => boolean;
   /**
-   * The role and state the control is read with, for a wrapper that is read in
-   * its place while it is off. Only a control that is more than a button has one.
+   * The role, state and value the control is read with, for a wrapper that is
+   * read in its place while it is off. Only a control that has more than a
+   * button's words has one.
    */
-  readsWhenOffAs?: (props: P) => Pick<PressableProps, 'role' | 'aria-checked'>;
+  readsWhenOffAs?: (props: P) => ReadWhenOff;
   /**
    * For a control that is not off but lays something over itself, which takes
    * every pointer. A keyboard still presses it, so it is never marked as off.
@@ -34,7 +41,7 @@ export function takesNoPress(element: React.ReactElement<{ disabled?: boolean }>
   return element.props.disabled === true || takesNoPressWith?.(element.props) === true;
 }
 
-export function readsWhenOffAs(element: React.ReactElement): Pick<PressableProps, 'role' | 'aria-checked'> | undefined {
+export function readsWhenOffAs(element: React.ReactElement): ReadWhenOff | undefined {
   const ruled = element.type as unknown as NoPressRuled<object>;
   return ruled.readsWhenOffAs?.(element.props as object);
 }

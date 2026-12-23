@@ -29,6 +29,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
+import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -239,6 +240,8 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   role: 'checkbox',
   'aria-checked': indeterminate ? 'mixed' : checked,
 });
+/** Drawn only beside a label. */
+(Checkbox as HintRuled<CheckboxProps>).describingTextWith = ({ label, helperText }) => (label === undefined ? undefined : helperText);
 Checkbox.displayName = 'Checkbox';
 (Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 

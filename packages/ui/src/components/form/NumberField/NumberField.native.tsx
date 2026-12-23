@@ -8,7 +8,7 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 
-import { Input } from '../Input/Input.native';
+import { Input, fieldDescribingText, fieldValueRead } from '../Input/Input.native';
 import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
@@ -95,6 +95,11 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
 
 /** Its `Input` turns off while loading, and a rule on `Input` is not inherited. */
 (NumberField as NoPressRuled<NumberFieldProps>).takesNoPressWith = ({ loading }) => loading === true;
+(NumberField as NoPressRuled<NumberFieldProps>).readsWhenOffAs = ({ value, placeholder, secureTextEntry }) =>
+  fieldValueRead({ value: formatValue(value), placeholder, secureTextEntry });
+(NumberField as HintRuled<NumberFieldProps>).describingTextWith = ({ startAdornment, suffix, helperText }) =>
+  // The suffix is drawn while the field loads too.
+  fieldDescribingText({ startAdornment, endAdornment: suffix, loading: false, helperText });
 (NumberField as HintRuled<NumberFieldProps>).ownHintWith = ({ hint, accessibilityHint }) => hintOf(hint, accessibilityHint);
 NumberField.displayName = 'NumberField';
 (NumberField as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;

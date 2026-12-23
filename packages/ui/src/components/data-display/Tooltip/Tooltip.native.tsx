@@ -14,7 +14,7 @@ import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { useLabelledBy } from '../../../platform/field-focus.native';
-import { describingText, ownHint } from '../../../platform/own-hint';
+import { describingText, describingTextIsHint, ownHint } from '../../../platform/own-hint';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import type { TakesTooltipPress } from '../../../platform/tooltip-press';
@@ -50,6 +50,10 @@ interface ChildProps extends TakesTooltipPress {
   accessibilityRole?: PressableProps['accessibilityRole'];
   'aria-label'?: string;
   accessibilityLabel?: string;
+  'aria-selected'?: boolean;
+  'aria-pressed'?: PressableProps['aria-checked'];
+  'aria-expanded'?: boolean;
+  accessibilityValue?: PressableProps['accessibilityValue'];
 }
 
 /** One bubble at a time: the open one's way to close, so the next can use it. */
@@ -156,16 +160,31 @@ function withLongPress(
   });
 }
 
+/** The states and the value the child element itself is given, as a `BoxButton` is. */
+function givenState(props: ChildProps): PressableProps {
+  const { 'aria-selected': selected, 'aria-pressed': pressed, 'aria-expanded': expanded, accessibilityValue } = props;
+  return defined({
+    'aria-selected': selected ?? (typeof pressed === 'boolean' ? pressed : undefined),
+    'aria-expanded': expanded,
+    accessibilityValue,
+  });
+}
+
+/** A state nobody gave is left off the wrapper, not handed to it empty. */
+function defined(state: PressableProps): PressableProps {
+  return Object.fromEntries(Object.entries(state).filter(([, value]) => value !== undefined));
+}
+
 /**
- * The role and checked state: what the child element is given, else what its
+ * The role, state and value: what the child element is given, else what its
  * component rules, else a button.
  */
 function offRole(child: React.ReactElement<ChildProps>): PressableProps {
   const { role, accessibilityRole } = child.props;
-  const ruled = readsWhenOffAs(child);
-  const state = ruled?.['aria-checked'] === undefined ? {} : { 'aria-checked': ruled['aria-checked'] };
+  const { role: ruledRole, ...ruled } = readsWhenOffAs(child) ?? {};
+  const state = { ...defined(ruled), ...givenState(child.props) };
   if (accessibilityRole !== undefined) return { ...state, accessibilityRole, role };
-  return { ...state, role: role ?? ruled?.role ?? 'button' };
+  return { ...state, role: role ?? ruledRole ?? 'button' };
 }
 
 /**
@@ -285,17 +304,26 @@ function useSide(open: boolean, anchor: View | null) {
   } as const;
 }
 
+const joinWords = (...words: (string | undefined)[]): string | undefined => words.filter(Boolean).join(' ') || undefined;
+
 /**
  * What is read as the hint, by the control and by the wrapper that stands in for
- * it: the control's own; else what describes it (a `Select`'s helper text, then
- * the `FormMessage`s) and then the title. Handed on as a hint, the title would
- * otherwise stand in the place of a field's own words.
+ * it: the control's own; else the `FormMessage`s it lists and then the title.
+ * Handed on as a hint, the title would otherwise stand in the place of a field's
+ * own words. Ahead of it comes the text that describes the control, where that
+ * text is not read by itself: under a wrapper with a name of its own, which is
+ * read in place of everything inside it, and on a control that is on whose hint
+ * that text is (a `Select`).
  */
 function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode): string | undefined {
-  const describedBy = child.props['aria-describedby'];
+  const { 'aria-describedby': describedBy, 'aria-label': ariaLabel, accessibilityLabel } = child.props;
   const { hint: message } = useLabelledBy({ id: undefined, describedBy, focus: undefined });
-  const joined = [describingText(child), message, plainText(title)].filter(Boolean).join(' ') || undefined;
-  return ownHint(child) ?? joined;
+  const own = ownHint(child);
+  const said = own ?? joinWords(message, plainText(title) ?? undefined);
+  const unread = takesNoPress(child)
+    ? (ariaLabel ?? accessibilityLabel) !== undefined
+    : own === undefined && describingTextIsHint(child);
+  return unread ? joinWords(describingText(child), said) : said;
 }
 
 /**
