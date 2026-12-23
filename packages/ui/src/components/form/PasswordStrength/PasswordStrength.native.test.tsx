@@ -7,8 +7,10 @@ import { PasswordStrength } from './PasswordStrength.native';
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
 import { EN_US_PASSWORD_STRENGTH_COPY } from '../../../en-US.form';
 import { PT_BR_PASSWORD_STRENGTH_COPY as copy } from '../../../pt-BR.form';
+import { CSS_EASE, easeEachHalf } from '../../../platform/entrance.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { drop } from '../../../tokens/shadow';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -73,11 +75,21 @@ const words = () => BANDS.filter((band) => screen.queryAllByText(band).length > 
 const rows = () => within(screen.getByRole('list')).getAllByRole('listitem').map((row) => row.textContent);
 /** The props of every row drawn so far. */
 const rowProps = () => handed.filter((props) => props.role === 'listitem');
+/** The props of the figure in the dial. */
+const figureProps = () => handed.find((props) => Array.isArray(props.children) && props.children[1] === '%');
 /** The last style a part was given, as a device gets it. */
 const styleOf = (testID: string) => {
   const props = handed.filter((each) => each.testID === testID).at(-1);
   return StyleSheet.flatten(props?.style as object) as Record<string, unknown>;
 };
+/** A colour as the DOM writes it. */
+const paint = (hex: string): string => {
+  const probe = document.createElement('i');
+  probe.style.color = hex;
+  return probe.style.color;
+};
+/** An svg shape's attribute, as a number. */
+const drawn = (shape: Element | null | undefined, attribute: string): number => Number(shape?.getAttribute(attribute));
 const textSize = (scale: number): void => void fontScaleOf.mockReturnValue(scale);
 const moveLess = (asked: boolean): void => void vi.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(asked);
 
@@ -132,6 +144,55 @@ describe('PasswordStrength (native): the meter', () => {
     expect(screen.getByText('79%')).toBeTruthy();
   });
 
+  it.each([
+    [WEAK, 35],
+    [GOOD, 79],
+    ['Abcdefghijkl1!xyz', 100],
+  ])('draws as much of the circle as %s scores', async (value, score) => {
+    await draw({ variant: 'circular', value });
+    const arc = screen.getByTestId('strength-arc').querySelector('circle');
+    const whole = 2 * Math.PI * drawn(arc, 'r');
+    expect(drawn(arc, 'stroke-dasharray')).toBeCloseTo(whole, 2);
+    expect(drawn(arc, 'stroke-dashoffset')).toBeCloseTo(whole * (1 - score / 100), 1);
+    expect(arc?.getAttribute('stroke')).toBe(theme.palette.success.main);
+    // From the top, clockwise.
+    expect(screen.getByTestId('strength-arc').style.transform).toBe('rotate(-90deg)');
+  });
+
+  it('keeps a pale ring behind the arc, as thick as the centre leaves, and glows with the score', async () => {
+    await draw({ variant: 'circular', value: GOOD });
+    const [ring, arc] = [...meter().querySelectorAll('circle')];
+    expect(ring?.getAttribute('stroke')).toBe(alpha(theme.palette.action.disabled, 0.1));
+    expect(ring?.hasAttribute('stroke-dashoffset')).toBe(false);
+    // 8 of 80 pixels, in MUI's box of 44.
+    for (const circle of [ring, arc]) expect(drawn(circle, 'stroke-width')).toBeCloseTo(4.4);
+    const dial = meter().firstElementChild as HTMLElement;
+    expect(dial.style.boxShadow).toBe(`0px 4px 12px 0px ${alpha(theme.palette.success.main, 0.4).replaceAll(', ', ',').replace('0.4', '0.40')}`);
+  });
+
+  it.each([
+    ['', 0, theme.palette.danger.main],
+    [VERY_WEAK, 19, theme.palette.danger.main],
+    [WEAK, 35, theme.palette.warning.main],
+    [FAIR, 54, theme.palette.info.main],
+    [GOOD, 79, theme.palette.success.light],
+    [STRONG, 94, theme.palette.success.main],
+  ])('fills the bar as far as %j scores, in the colour of its band', async (value, score, color) => {
+    await draw({ value });
+    const fill = screen.getByTestId('strength-bar-fill');
+    expect(parseFloat(fill.style.left)).toBeCloseTo(score - 100);
+    expect(fill.style.width).toBe('100%');
+    const stops = [...fill.querySelectorAll('stop')];
+    expect(stops.map((stop) => stop.getAttribute('stop-color'))).toEqual([color, color]);
+    expect(stops.map((stop) => stop.getAttribute('stop-opacity'))).toEqual(['1', '0.8']);
+  });
+
+  it('moves the bar when the password changes', async () => {
+    const { now } = await draw({ value: STRONG });
+    await now({ value: WEAK });
+    expect(parseFloat(screen.getByTestId('strength-bar-fill').style.left)).toBeCloseTo(-65);
+  });
+
   it('draws five steps, filled up to the band', async () => {
     await draw({ variant: 'steps', value: FAIR });
     expect(screen.getAllByTestId(/^strength-step-/).map((step) => step.dataset.testid?.replace('strength-step-', ''))).toEqual([
@@ -152,10 +213,60 @@ describe('PasswordStrength (native): the meter', () => {
     expect(within(screen.getByTestId('strength-pill')).getByTestId(icon)).toBeTruthy();
   });
 
-  it('grows with the reader’s text size', async () => {
-    textSize(2);
-    await draw({ value: GOOD });
-    expect(styleOf('strength-pill').minHeight).toBe(48);
+  it('paints each step for what it says', async () => {
+    await draw({ variant: 'steps', value: FAIR });
+    const stops = (state: string) =>
+      [...(screen.getAllByTestId(`strength-step-${state}`)[0]?.querySelectorAll('stop') ?? [])].map((stop) => stop.getAttribute('stop-color'));
+    const { success, warning, action } = theme.palette;
+    expect(stops('completed')).toEqual([success.main, success.light]);
+    expect(stops('active')).toEqual([warning.main, warning.light]);
+    expect(stops('idle')).toEqual([]);
+    expect(styleOf('strength-step-completed').boxShadow).toEqual(drop(2, 8, alpha(success.main, 0.3)));
+    expect(styleOf('strength-step-active').boxShadow).toBeUndefined();
+    expect(styleOf('strength-step-idle').backgroundColor).toBe(alpha(action.disabled, 0.2));
+  });
+
+  it.each([
+    [VERY_WEAK, theme.palette.danger.main],
+    [WEAK, theme.palette.warning.main],
+    [FAIR, theme.palette.info.main],
+    [GOOD, theme.palette.success.main],
+  ])('names the band of %s in its tone', async (value, ink) => {
+    await draw({ value });
+    expect(styleOf('strength-pill')).toMatchObject({ backgroundColor: alpha(ink, 0.1), borderColor: alpha(ink, 0.3) });
+    expect(within(screen.getByTestId('strength-pill')).getByText(String(words()[0])).style.color).toBe(paint(ink));
+  });
+
+  describe('grows with the reader’s text size', () => {
+    beforeEach(() => textSize(2));
+    const size = (element: Element | undefined) => [drawn(element, 'width'), drawn(element, 'height')];
+
+    it('in the pill and the checklist', async () => {
+      await draw({ value: GOOD });
+      expect(styleOf('strength-pill').minHeight).toBe(48);
+      expect(size(screen.getByTestId('icon-Security'))).toEqual([36, 36]);
+      expect(size(screen.getAllByTestId('check-icon')[0])).toEqual([32, 32]);
+    });
+
+    it('in the bar', async () => {
+      await draw({ value: GOOD });
+      expect(meter().firstElementChild).toHaveStyle({ height: '16px', borderTopLeftRadius: '8px' });
+      expect(styleOf('strength-bar-fill').borderRadius).toBe(8);
+    });
+
+    it('in the steps', async () => {
+      await draw({ value: GOOD, variant: 'steps' });
+      expect(styleOf('strength-step-completed')).toMatchObject({ height: 12, borderRadius: 6 });
+    });
+
+    it('in the dial, with the figure on one line in its centre', async () => {
+      await draw({ value: GOOD, variant: 'circular' });
+      const dial = meter().firstElementChild as HTMLElement;
+      expect(dial).toHaveStyle({ width: '160px', height: '160px', borderTopLeftRadius: '80px' });
+      for (const svg of meter().querySelectorAll('svg')) expect(size(svg)).toEqual([160, 160]);
+      expect(dial.lastElementChild).toHaveStyle({ width: '128px', height: '128px', borderTopLeftRadius: '64px' });
+      expect(figureProps()?.numberOfLines).toBe(1);
+    });
   });
 });
 
@@ -239,6 +350,7 @@ describe('PasswordStrength (native): what is heard', () => {
     await draw({ value: GOOD, showStrengthLabel: false });
     expect(screen.queryAllByText(copy.strengthHeading)).toHaveLength(0);
     expect(region().textContent).toBe(copy.bands.good);
+    expect(region().getAttribute('role')).toBe('status');
     expect(region().getAttribute('aria-live')).toBe('polite');
     expect(styleOf('strength-status')).toMatchObject({ position: 'absolute', width: 1, height: 1 });
   });
@@ -248,13 +360,40 @@ describe('PasswordStrength (native): what is heard', () => {
     const { now } = await draw({ value: '' });
     for (const value of ['a', 'ab', 'abc', 'abcd', 'abcde', 'abcdef']) await now({ value });
     expect(announce.mock.calls.map(([said]) => said)).toEqual([copy.bands.veryWeak, copy.bands.weak]);
+    // Politely: it waits for what is being said.
+    expect(announce.mock.calls.map(([, how]) => how)).toEqual([{ queue: true }, { queue: true }]);
+  });
+
+  it.each([
+    ['once', React.Fragment],
+    ['twice, in StrictMode', React.StrictMode],
+  ])('says nothing on iOS of the band it opened with, mounted %s, then each new one', async (_how, Mode) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const shown = (value: string) => <Mode>{ui({ value })}</Mode>;
+    const { rerender } = render(shown(WEAK));
+    await act(async () => {});
+    expect(announce).not.toHaveBeenCalled();
+    for (const value of ['Senhas', STRONG, '', WEAK]) {
+      rerender(shown(value));
+      await act(async () => {});
+    }
+    expect(announce.mock.calls.map(([said]) => said)).toEqual([copy.bands.strong, copy.bands.weak]);
+  });
+
+  it('leaves it to the live region where there is one', async () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android');
+    const { now } = await draw({ value: WEAK });
+    await now({ value: STRONG });
+    expect(announce).not.toHaveBeenCalled();
+    expect(region().textContent).toBe(copy.bands.strong);
   });
 
   it.each(['linear', 'steps', 'circular'] as const)('never hands the password to anything, in the %s shape', async (variant) => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) => vi.spyOn(console, level));
     const secret = 'Zq7!correto';
-    const { container } = await draw({ value: secret, variant, showSuggestions: true });
+    const { container, now } = await draw({ variant, showSuggestions: true });
+    await now({ value: secret, variant, showSuggestions: true });
     const seen = new Set<unknown>();
     const strings = (value: unknown): string[] => {
       if (typeof value === 'string') return [value];
@@ -286,8 +425,42 @@ describe('PasswordStrength (native): motion', () => {
     moveLess(false);
     const { now } = await draw({ value: WEAK });
     await now({ value: GOOD });
-    expect(barMoves().at(-1)).toMatchObject({ toValue: 79, duration: 300 });
+    // `left` is layout, which the native driver cannot move.
+    expect(barMoves().at(-1)).toMatchObject({ toValue: 79, duration: 300, easing: CSS_EASE, useNativeDriver: false });
     expect(Animated.loop).toHaveBeenCalled();
+    expect(timed()).toContainEqual(expect.objectContaining({ toValue: 1, duration: 2000, easing: easeEachHalf }));
+  });
+
+  it('starts at the strength it opened with, and drops an ease that a newer one replaces', async () => {
+    moveLess(false);
+    const eases: { from: unknown; to: unknown; stop: ReturnType<typeof vi.fn> }[] = [];
+    vi.mocked(Animated.timing).mockImplementation((value, { toValue }) => {
+      const stop = vi.fn();
+      eases.push({ from: JSON.parse(JSON.stringify(value)), to: toValue, stop });
+      return { start: vi.fn(), stop, reset: vi.fn() };
+    });
+    const { now, unmount } = await draw({ value: WEAK, showStrengthLabel: false, showRequirements: false });
+    expect(eases[0]).toMatchObject({ from: 35, to: 35 });
+    await now({ value: GOOD, showStrengthLabel: false, showRequirements: false });
+    const [last, previous] = [eases.at(-1), eases.at(-2)];
+    expect(last?.to).toBe(79);
+    expect(previous?.stop).toHaveBeenCalled();
+    expect(last?.stop).not.toHaveBeenCalled();
+    unmount();
+    expect(last?.stop).toHaveBeenCalled();
+  });
+
+  it('breathes the band down to 0.7 and back', async () => {
+    moveLess(false);
+    // Held where it is, so the lap can be put at any point.
+    vi.mocked(Animated.loop).mockReturnValue({ start: vi.fn(), stop: vi.fn(), reset: vi.fn() });
+    await draw({ value: WEAK });
+    const lap = vi.mocked(Animated.timing).mock.calls.find(([, config]) => config.easing === easeEachHalf)?.[0] as Animated.Value;
+    const at = (point: number): string => {
+      act(() => lap.setValue(point));
+      return screen.getByTestId('strength-pill').style.opacity;
+    };
+    expect([0, 0.5, 1].map(at)).toEqual(['1', '0.7', '1']);
   });
 
   it.each([
@@ -303,7 +476,44 @@ describe('PasswordStrength (native): motion', () => {
   });
 });
 
+describe('PasswordStrength (native): the checklist’s entrance', () => {
+  const first = () => screen.getAllByRole('listitem')[0];
+
+  it('starts to the left, unseen, and ends in place', async () => {
+    moveLess(false);
+    vi.spyOn(Animated, 'timing');
+    render(ui({}));
+    expect(vi.mocked(Animated.timing).mock.calls.at(-1)?.[1]).toMatchObject({ toValue: 1, duration: 300 });
+    expect(first()).toHaveStyle({ opacity: '0', transform: 'translateX(-10px)' });
+    await act(async () => {});
+    expect(first()).toHaveStyle({ opacity: '1', transform: 'translateX(0px)' });
+  });
+
+  it('is in place from the first frame when `animated` is false', async () => {
+    moveLess(false);
+    render(ui({ animated: false }));
+    expect(first()).toHaveStyle({ opacity: '1', transform: 'translateX(0px)' });
+    await act(async () => {});
+  });
+});
+
 describe('PasswordStrength (native): the box', () => {
+  it('shows the bar, the band and the whole list, and no tips, when told nothing', async () => {
+    // `value` is required by the type; a form with no value yet can still leave it out.
+    const told = { copy } as PasswordStrengthProps;
+    render(
+      <UiProvider theme={{ mode: 'light' }}>
+        <PasswordStrength {...told} />
+      </UiProvider>,
+    );
+    await act(async () => {});
+    expect(meter().getAttribute('aria-valuenow')).toBe('0');
+    expect(screen.getByTestId('strength-bar-fill')).toBeTruthy();
+    expect(screen.getByText(copy.strengthHeading)).toBeTruthy();
+    expect(rows()).toHaveLength(5);
+    expect(screen.queryAllByText(copy.suggestionsHeading)).toHaveLength(0);
+  });
+
   it('takes the caller’s test id and style', async () => {
     await draw({ 'data-testid': 'senha', style: { marginTop: 12 } });
     expect(styleOf('senha')).toMatchObject({ marginTop: 12, padding: 16, borderRadius: 8 });

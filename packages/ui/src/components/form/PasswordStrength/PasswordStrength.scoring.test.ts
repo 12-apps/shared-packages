@@ -21,6 +21,13 @@ describe('PasswordStrength scoring', () => {
     ['Abcdefg1', 79],
     ['Abcdef1!', 94],
     ['Abcdefghijkl1!xyz', 100],
+    // Three points a character up to ten, ten more past 12 and ten more past 16.
+    ['a'.repeat(9), 57],
+    ['a'.repeat(10), 60],
+    ['a'.repeat(12), 60],
+    ['a'.repeat(13), 70],
+    ['a'.repeat(16), 70],
+    ['a'.repeat(17), 80],
   ])('scores %j as %i', (password, score) => {
     expect(calculatePasswordStrength(password, defaultRequirements)).toBe(score);
   });
@@ -55,7 +62,35 @@ describe('PasswordStrength scoring', () => {
       numbers: true,
       special: true,
     });
+    expect(evaluateRequirements('ABCDEF', { minLength: 6 }).lowercase).toBe(true);
     expect(requirementRows(letters, copy.requirements).map(({ check }) => check)).toEqual(['length', 'lowercase']);
+  });
+
+  it('takes these characters as special, and no other', () => {
+    const ascii = Array.from({ length: 95 }, (_, index) => String.fromCharCode(32 + index));
+    const special = ascii.filter((character) => evaluateRequirements(character, defaultRequirements).special);
+    expect(special.join('')).toBe('!"#$%&()*,.:<>?@^{|}');
+  });
+
+  it('knows the first and the last of the letters and of the digits', () => {
+    const met = (character: string) =>
+      Object.entries(evaluateRequirements(character, defaultRequirements)).flatMap(([check, ok]) => (ok ? [check] : []));
+    expect(['A', 'Z', 'a', 'z', '0', '9'].map(met)).toEqual([
+      ['uppercase'], ['uppercase'], ['lowercase'], ['lowercase'], ['numbers'], ['numbers'],
+    ]);
+  });
+
+  it('enforces eight when the caller set no minimum, or none', () => {
+    for (const requirements of [{}, { minLength: 0 }]) {
+      expect(evaluateRequirements('abcdefg', requirements).length).toBe(false);
+      expect(evaluateRequirements('abcdefgh', requirements).length).toBe(true);
+    }
+  });
+
+  it('writes the minimum the caller asked for in its line', () => {
+    expect(requirementRows({ minLength: 6 }, copy.requirements)).toEqual([
+      { check: 'length', label: copy.requirements.minLength(6) },
+    ]);
   });
 
   it('gives one tip for each requirement not met, in the order of the list', () => {

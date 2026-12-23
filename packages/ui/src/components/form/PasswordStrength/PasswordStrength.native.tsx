@@ -21,6 +21,7 @@ import Warning from '../../../icons/glyphs/Warning';
 import { Icon } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { useAnnouncement } from '../../../platform/announce.native';
+import { useChangedText } from '../../../platform/changed-text.native';
 import { easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -263,8 +264,8 @@ export function PasswordStrength({
   const theme = useUiTheme();
   const strength = calculatePasswordStrength(value, requirements);
   const word = bandWord(value, strength, copy.bands);
-  // iOS has no live region, so there the band is spoken outright.
-  useAnnouncement(word, 'polite');
+  // iOS has no live region, so there a new band is spoken outright; the one it opened with is not news.
+  useAnnouncement(useChangedText(word), 'polite');
   const paper = theme.palette.background.paper;
   return (
     <View
