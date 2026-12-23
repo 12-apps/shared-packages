@@ -2,23 +2,29 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { NetworkRolesPort, NetworkRolesSnapshot } from './roles-types';
 import { buildPlaceTree, type PlaceTree } from './tree';
+import type { NetworkPlace } from './types';
 
 /**
- * The Papéis tab's one read, read again after a write: the port's answer is
- * the truth. A read that fails after the first one keeps what is on screen.
+ * A network screen's one read, over any port that loads places. After a write
+ * it reads again: the port's answer is the truth, never a guess of what the
+ * server did. A read that fails after the first one keeps what is on screen.
  */
-type NetworkRolesData =
+export type NetworkData<Snapshot> =
   | { status: 'loading' }
   | { status: 'failed' }
-  | { status: 'ready'; snapshot: NetworkRolesSnapshot; tree: PlaceTree };
+  | { status: 'ready'; snapshot: Snapshot; tree: PlaceTree };
 
-export function useNetworkRoles(port: NetworkRolesPort): {
-  data: NetworkRolesData;
+interface NetworkLoad<Snapshot> {
+  data: NetworkData<Snapshot>;
+  /** Reads again. A first read that failed shows loading while it runs. */
   reload: () => Promise<void>;
-} {
-  const [data, setData] = useState<NetworkRolesData>({ status: 'loading' });
+}
+
+export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] }>(port: {
+  load(): Promise<Snapshot>;
+}): NetworkLoad<Snapshot> {
+  const [data, setData] = useState<NetworkData<Snapshot>>({ status: 'loading' });
   const mounted = useRef(true);
 
   const reload = useCallback(async () => {

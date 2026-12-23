@@ -64,6 +64,7 @@ const ROLES: NetworkRoleRecord[] = [
       holder('eva@sabor.com', 'eva@sabor.com', 'pinheiros', true),
     ],
   }),
+  role({ id: 'runner', label: 'Cumim', holders: [holder('ivo@sabor.com', 'ivo@sabor.com', 'savassi', true)] }),
 ];
 
 const ROOT: NetworkRolesViewer = { managePlaceIds: ['net'], permissions: '*' };
@@ -86,7 +87,11 @@ function fakePort(viewer: NetworkRolesViewer = ROOT) {
 
 const team = createMemoryNetworkTeamPort(networkTeamSeed());
 
-function Screen(props: { port: NetworkRolesPort; notify: (message: string) => void }): JSX.Element {
+function Screen(props: {
+  port: NetworkRolesPort;
+  notify: (message: string) => void;
+  people?: typeof team;
+}): JSX.Element {
   const rolesTab = useNetworkRolesTab({
     port: props.port,
     copy,
@@ -98,7 +103,7 @@ function Screen(props: { port: NetworkRolesPort; notify: (message: string) => vo
   });
   return (
     <NetworkTeamScreen
-      port={team}
+      port={props.people ?? team}
       copy={PT_BR_NETWORK_TEAM_COPY}
       notify={props.notify}
       showPeople
@@ -108,10 +113,10 @@ function Screen(props: { port: NetworkRolesPort; notify: (message: string) => vo
   );
 }
 
-async function mount(viewer?: NetworkRolesViewer) {
+async function mount(viewer?: NetworkRolesViewer, people?: typeof team) {
   const port = fakePort(viewer);
   const notify = vi.fn();
-  render(<Screen port={port} notify={notify} />);
+  render(<Screen port={port} notify={notify} people={people} />);
   fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
   await screen.findByTestId('network-roles-stores');
   return { port, notify };
@@ -188,6 +193,35 @@ describe('network Papéis panel: who has the role', () => {
     fireEvent.click(submit());
     await vi.waitFor(() => expect(load.mock.calls.length).toBeGreaterThan(before));
     load.mockRestore();
+  });
+
+  it.each(['saved', 'lost'])('reads the roles again after a %s write in Pessoas (R-P1, C-P5)', async (answer) => {
+    const people = createMemoryNetworkTeamPort(networkTeamSeed());
+    const { port } = await mount(undefined, people);
+    const trainee = () => screen.getByTestId('network-role-trainee');
+    expect(within(trainee()).getByText('1 permissão · ninguém')).toBeTruthy();
+    // What the server holds once the write applies: Marina has the role.
+    const given = ROLES.map((entry) =>
+      entry.id === 'trainee' ? { ...entry, holders: [holder('u-marina', 'Marina Duarte', 'bh')] } : entry,
+    );
+    port.load.mockResolvedValue({ places: networkTeamSeed().places, roles: given, viewer: ROOT });
+    fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.people }));
+    fireEvent.click(await screen.findByTestId('network-team-person-u-marina-edit'));
+    const panel = await screen.findByTestId('network-team-panel');
+    fireEvent.click(within(panel).getByRole('checkbox', { name: 'Garçom' }));
+    if (answer === 'lost') people.loseNextAnswer();
+    fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+    await vi.waitFor(() => expect(port.load.mock.calls.length).toBeGreaterThan(1));
+    if (answer === 'lost') {
+      await within(panel).findByTestId('network-team-panel-failure');
+      fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+    }
+    await vi.waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
+    fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    expect(await within(trainee()).findByText('1 permissão · 1 pessoa')).toBeTruthy();
+    await openRole('trainee');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
+    expect(screen.queryByTestId('network-role-delete')).toBeNull();
   });
 
   it('asks which store for a one-store role and sends it (C-P2)', async () => {
@@ -279,6 +313,14 @@ describe('network Papéis panel: what is disabled', () => {
     fireEvent.click(control('perm-orders:read'));
     expect(submit().disabled).toBe(true);
     expect(port.createRole).not.toHaveBeenCalled();
+  });
+
+  it('offers no delete for a role only a pending invite holds (C-P5)', async () => {
+    await mount();
+    expect(within(screen.getByTestId('network-role-runner')).getByText('1 permissão · ninguém')).toBeTruthy();
+    await openRole('runner');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
+    expect(screen.queryByTestId('network-role-delete')).toBeNull();
   });
 
   it('deletes only an own role nobody has, after a confirmation (C-P5)', async () => {

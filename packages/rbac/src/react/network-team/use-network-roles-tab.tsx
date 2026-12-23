@@ -15,7 +15,7 @@ import { RolesList } from './roles-list';
 import { canCreateRole, roleScope } from './roles-rules';
 import type { NetworkRolesPort } from './roles-types';
 import type { NetworkTeamRolesTab } from './screen';
-import { useNetworkRoles } from './use-network-roles';
+import { useNetworkLoad } from './use-network-load';
 
 export interface NetworkRolesTabOptions {
   port: NetworkRolesPort;
@@ -43,7 +43,7 @@ interface Opened {
  */
 export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeamRolesTab {
   const { copy, port } = options;
-  const { data, reload } = useNetworkRoles(port);
+  const { data, reload } = useNetworkLoad(port);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [changes, setChanges] = useState(0);
   const openings = useRef(0);
@@ -108,5 +108,6 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
     content,
     action: scope && canCreateRole(scope) ? { label: copy.create, onClick: () => open(null) } : undefined,
     changes,
+    onPeopleChange: () => void reload(),
   };
 }
