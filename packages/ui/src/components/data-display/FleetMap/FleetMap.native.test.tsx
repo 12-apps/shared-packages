@@ -202,10 +202,9 @@ describe('the native board', () => {
   });
 
   it('does NOT render a map — the gap NATIVE-NOTES.md records', () => {
-    // Asserted rather than assumed. `MapPreview` has no native build, so a
-    // canvas appearing here would mean someone had wired a web-only component
-    // into the native tree, which fails at import under Metro rather than in
-    // this jsdom.
+    // Asserted rather than assumed. A canvas appearing here would mean
+    // someone had wired a web-only component into the native tree, which fails
+    // at import under Metro rather than in this jsdom.
     renderBoard();
 
     // Asserted over the panel's OWN inventory rather than as a bare absence:

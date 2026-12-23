@@ -15,12 +15,14 @@ import {
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { dialogBackdrop, dialogLook } from '../Dialog/Dialog.look.native';
 import {
+  StackedModalActions as SharedActions,
   modalAriaIds,
   resolveModalContent,
   testId,
@@ -39,6 +41,7 @@ import {
 } from './StackedModal.metrics';
 import { useCloseHandlers, useModalRole, usePanelPlace, useSkeleton } from './StackedModal.stack';
 import type { StackedModalProps } from './StackedModal.types';
+import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 
 export {
   ModalStackProvider,
@@ -46,7 +49,8 @@ export {
   useModalStack,
   useModalStack as useStackedModal,
 } from './modal-stack.native';
-export { StackedModalActions } from './StackedModal.content';
+/** The shared `StackedModalActions`, with what only the native build reads of it. */
+export const StackedModalActions = Object.assign(SharedActions, { inlineLevel: seenThrough });
 
 /**
  * THE NATIVE `StackedModal`: THE SAME STACK, ON THE PORTABLE DIALOG'S LOOK.
@@ -301,6 +305,7 @@ function StackedModalPanel(props: ResolvedProps): React.JSX.Element | null {
       aria-hidden={hidden || undefined}
     >
       <View
+        onFocus={claimFocus}
         pointerEvents={hidden ? 'none' : 'auto'}
         style={[layout.look.overlay, rtl ? styles.fromLeft : null, hidden ? styles.hidden : null]}
       >
@@ -332,6 +337,8 @@ export function StackedModal(props: StackedModalProps): React.JSX.Element | null
   return <StackedModalWithFooter {...props} />;
 }
 
+(StackedModal as InlineLevel).inlineLevel = true;
+
 export interface StackedModalContentProps extends Omit<ViewProps, 'style'> {
   children?: React.ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -346,6 +353,8 @@ export function StackedModalContent({ children, style, ...rest }: StackedModalCo
     </View>
   );
 }
+
+(StackedModalContent as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   paper: { flexDirection: 'column' },

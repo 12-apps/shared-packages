@@ -1,6 +1,5 @@
 import * as React from 'react';
 import {
-  Pressable,
   ScrollView,
   StyleSheet,
   Text as RNText,
@@ -11,7 +10,6 @@ import {
 
 import {
   DIALOG_ACTIONS,
-  DIALOG_CLOSE_BUTTON,
   DIALOG_CONTENT_PADDING_UNITS,
   DIALOG_HEADER_CHILDREN_PADDING_UNITS,
   DIALOG_TITLE,
@@ -24,12 +22,13 @@ import type {
   DialogHeaderProps,
 } from './Dialog.types.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { Icon } from '../../../icons/Icon.native';
+import { CloseButton } from '../../../platform/close-button.native';
 import { childTestId, slotTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * THE THREE SLOTS A DIALOG IS BUILT OUT OF, ON REACT NATIVE.
@@ -67,32 +66,6 @@ export const dialogSubtitleStyle = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.secondary,
   marginTop: theme.spacing(DIALOG_TITLE.subtitleGapUnits),
 });
-
-function CloseButton({
-  onPress,
-  testID,
-  label,
-}: {
-  onPress: () => void;
-  testID: string;
-  label: string;
-}): React.JSX.Element {
-  const theme = useUiTheme();
-  return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      testID={testID}
-      onPress={onPress}
-      style={({ pressed }) => [
-        styles.close,
-        pressed ? { backgroundColor: theme.palette.action.hover } : null,
-      ]}
-    >
-      <Icon name="Close" size={DIALOG_CLOSE_BUTTON.iconSize} color={theme.palette.text.secondary} />
-    </Pressable>
-  );
-}
 
 export function DialogHeader({
   children,
@@ -152,6 +125,7 @@ export function DialogHeader({
         <CloseButton
           onPress={onClose}
           label={closeLabel}
+          color={theme.palette.text.secondary}
           testID={childTestId(others, 'close', 'dialog')}
         />
       ) : null}
@@ -160,6 +134,7 @@ export function DialogHeader({
 }
 
 DialogHeader.displayName = 'DialogHeader';
+(DialogHeader as InlineLevel).inlineLevel = false;
 
 export function DialogContent({
   children,
@@ -201,6 +176,7 @@ export function DialogContent({
 }
 
 DialogContent.displayName = 'DialogContent';
+(DialogContent as InlineLevel).inlineLevel = false;
 
 const JUSTIFY: Record<DialogActionsAlignment, NonNullable<ViewStyle['justifyContent']>> = {
   left: 'flex-start',
@@ -238,6 +214,7 @@ export function DialogActions({
 }
 
 DialogActions.displayName = 'DialogActions';
+(DialogActions as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   header: {
@@ -251,12 +228,6 @@ const styles = StyleSheet.create({
   },
   headerText: {
     flexShrink: 1,
-  },
-  close: {
-    padding: DIALOG_CLOSE_BUTTON.padding,
-    borderRadius: 9999,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   content: {
     flexGrow: 1,

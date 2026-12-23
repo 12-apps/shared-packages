@@ -142,21 +142,28 @@ export const INPUT_LINE_HEIGHT = 23;
 export const PLACEHOLDER_OPACITY = { light: 0.42, dark: 0.5 } as const;
 
 /**
- * The placeholder's colour: the field's ink faded by MUI's opacity.
+ * An ink faded by an opacity, for a placeholder.
  *
  * `alpha()` REPLACES an alpha channel, and `text.primary` already carries one
  * (`rgba(0, 0, 0, 0.87)`), so `alpha(ink, 0.42)` would be a different grey from
  * the one the browser composites. React Native has no per-placeholder opacity —
  * only `placeholderTextColor` — so the multiplication happens here.
  */
-export function placeholderInk(theme: UiTheme): string {
-  const opacity = theme.mode === 'dark' ? PLACEHOLDER_OPACITY.dark : PLACEHOLDER_OPACITY.light;
-  const { type, values } = decomposeColor(theme.palette.text.primary);
+export function fadedInk(ink: string, opacity: number): string {
+  const { type, values } = decomposeColor(ink);
   const [first = 0, second = 0, third = 0, own = 1] = values;
   return recomposeColor({
     type: type.startsWith('hsl') ? 'hsla' : 'rgba',
     values: [first, second, third, own * opacity],
   });
+}
+
+/** The placeholder's colour: the field's ink faded by MUI's opacity. */
+export function placeholderInk(theme: UiTheme): string {
+  return fadedInk(
+    theme.palette.text.primary,
+    theme.mode === 'dark' ? PLACEHOLDER_OPACITY.dark : PLACEHOLDER_OPACITY.light,
+  );
 }
 
 /** The outline: 1px at rest, 2px focused, as MUI's `notchedOutline` draws it. */

@@ -5,22 +5,48 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { CalendarSection } from './CalendarSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
-import { InputSection, SelectSection, SliderSection, ToggleSection } from './FormSections';
+import { OverlayFocusSection } from './FocusSections';
+import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
+import { ElementBoxesSection } from './ElementBoxesSection';
+import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
+import { ListPaneSection } from './ListPaneSection';
+import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RegionMapSection } from './RegionMapSection';
+import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
-import { DashboardSection, MultiSelectSection, PopoverSection, StackedModalSection, TopLayerSection, UsableModalSection } from './OverlaySections';
+import { SidebarSection } from './SidebarSection';
+import {
+  DashboardSection,
+  DrawerSection,
+  ModalSection,
+  MultiSelectSection,
+  PopoverSection,
+  StackedModalSection,
+  TopLayerSection,
+  UsableModalSection,
+} from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleGridSection } from './ScheduleSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
-import { AlertSection, AsyncStateSection, EmptySection, ErrorSection, LoadingSection } from './StateSections';
+import {
+  AlertSection,
+  AsyncStateSection,
+  EmptySection,
+  ErrorSection,
+  LoadingSection,
+  NotificationStatusNoticeSection,
+} from './StateSections';
 import { TableFilterSection } from './TableFilterSection';
-import { ToastSection } from './ToastSections';
+import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -166,6 +192,9 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <ElementBoxesSection />
+      <HtmlFrameSection />
+      <ListPaneSection />
       <PortableEntriesSection />
       <TableFilterSection />
       <HeadingSection />
@@ -174,11 +203,13 @@ export function Gallery(): React.JSX.Element {
       <LayoutSection />
       <SpacingSection />
       <AlertSection onCount={onCount} />
+      <NotificationStatusNoticeSection />
       <LoadingSection />
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
       <ToastSection />
+      <SonnerSection />
       <IconSection />
       <CardSection onCount={onCount} />
       <DialogSection />
@@ -191,15 +222,23 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
+      <ScheduleGridSection />
       <ChartSection />
+      <ResizeAndScrollSection />
       <ShareBarSection />
+      <RegionMapSection />
+      <SidebarSection />
+      <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
       <InputSection />
+      <FormSection />
+      <TextareaSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <SliderSection />
+      <CalendarSection />
       <OverlaySections />
     </Stack>
   );
@@ -210,10 +249,14 @@ export function OverlaySections(): React.JSX.Element {
   return (
     <>
       <DashboardSection />
+      <ModalSection />
+      {/* Its paper opens downwards, so it stands high on the page; at the window's foot the edge would push it up. */}
+      <PopoverSection />
+      <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <DrawerSection />
       <TopLayerSection />
-      <PopoverSection />
       <MultiSelectSection />
     </>
   );

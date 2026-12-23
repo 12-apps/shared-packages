@@ -6,6 +6,7 @@ import { DRAWING_TEST_ID } from './Drawing.base';
 import { deviceSafe } from './Drawing.device';
 import { svgDocument } from './Drawing.markup';
 import type { DrawingProps } from './Drawing.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 
 /**
@@ -66,3 +67,6 @@ export function Drawing({ svg, width, height, label, ...ids }: DrawingProps): Re
     </View>
   );
 }
+
+// The web's picture is `display: block`, and so is the box it keeps when there is none to draw.
+(Drawing as InlineLevel).inlineLevel = false;

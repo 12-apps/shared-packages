@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import React from 'react';
 
 import { SettingsRailGroup, type RailShape } from './SettingsLayout.items';
+import { RAIL, TOGGLE } from './SettingsLayout.metrics';
 import { atLeastRail, displayAcrossRail, railCardWidth, railWidth, TOUCH_TARGET } from './SettingsLayout.styles';
 import { rem, sxRem } from '../../../tokens/relative';
 import type {
@@ -58,18 +59,18 @@ function SettingsRailToggle({
         ...displayAcrossRail(theme, breakpoint, 'flex', 'none'),
         alignItems: 'center',
         justifyContent: 'space-between',
-        gap: 1,
+        gap: TOGGLE.gap,
         width: '100%',
         minHeight: rem(theme, TOUCH_TARGET),
-        px: 1.5,
-        py: 1,
+        px: TOGGLE.paddingX,
+        py: TOGGLE.paddingY,
         mb: 1,
         textAlign: 'left',
         cursor: 'pointer',
         color: 'text.primary',
         background: 'transparent',
         border: `1px solid ${theme.palette.divider}`,
-        borderRadius: 1.5,
+        borderRadius: TOGGLE.radius,
       })}
     >
       <Box sx={{ minWidth: 0 }}>
@@ -78,7 +79,7 @@ function SettingsRailToggle({
             {title}
           </Typography>
         ) : null}
-        <Typography variant="body2" noWrap sx={{ fontWeight: 600 }}>
+        <Typography variant="body2" noWrap sx={{ fontWeight: TOGGLE.weight }}>
           {activeLabel ?? ''}
         </Typography>
       </Box>
@@ -260,14 +261,14 @@ function railColumnSx(theme: Theme, railVariant: SettingsRailVariant): Record<st
       width,
       alignSelf: 'flex-start',
       border: `1px solid ${theme.palette.divider}`,
-      borderRadius: sxRem(14),
+      borderRadius: sxRem(RAIL.cardRadius),
       bgcolor: 'background.paper',
-      px: sxRem(12),
-      py: sxRem(16),
+      px: sxRem(RAIL.cardPaddingX),
+      py: sxRem(RAIL.cardPaddingY),
     };
   }
   const width = railWidth(theme);
-  return { flex: `0 0 ${width}`, width, borderRight: `1px solid ${theme.palette.divider}`, pr: sxRem(16) };
+  return { flex: `0 0 ${width}`, width, borderRight: `1px solid ${theme.palette.divider}`, pr: sxRem(RAIL.paddingEnd) };
 }
 
 /** The navigation column: title, the `switcher`'s disclosure, and the body. */

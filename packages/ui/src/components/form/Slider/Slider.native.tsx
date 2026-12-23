@@ -39,6 +39,7 @@ import {
   type SliderRules,
 } from './Slider.values';
 import { webAria } from '../../../platform/aria';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -390,3 +391,4 @@ export const Slider = React.forwardRef<View, SliderProps>((given, ref) => {
 });
 
 Slider.displayName = 'Slider';
+(Slider as InlineLevel).inlineLevel = false;

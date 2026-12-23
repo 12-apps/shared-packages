@@ -385,6 +385,8 @@ export const ClickSchedules: Story = {
 
 /** G-C8: Shift+→ on Kelly's weekly turno copies it to Thursday, read aloud. */
 export const KeyboardCopies: Story = {
+  // The keyboard's moves, its focus after a create and the announcer are FUT-7828's on native.
+  tags: ['native-skip'],
   args: {},
   globals: DESKTOP,
   play: async ({ canvasElement }) => {
