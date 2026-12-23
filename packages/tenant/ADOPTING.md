@@ -1370,7 +1370,8 @@ const { NetworkOverview } = createWebTenantOverview({
   Only the units under the open place are listed, each once, ordered by their
   most urgent notice (`urgency`; an unlisted kind last, ties in tree order),
   and inside a unit the same way. Seven or more units: the first five, then
-  `copy.more(n)` shows the rest in place. None: `copy.nothingPending`. Each
+  `copy.more(n)` shows the rest in place and moves the focus to the first
+  unit it revealed. None: `copy.nothingPending`. Each
   notice has `copy.see` (accessible name `copy.seeLabel(title, unit)`).
 - **Layout.** From 720px two columns (figures and table, then the notices);
   below, one column with the notices first.

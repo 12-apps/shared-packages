@@ -13,7 +13,7 @@ import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Heading } from '@12-apps/ui/typography/Heading';
 import { Text } from '@12-apps/ui/typography/Text';
-import { Fragment, useState, type JSX } from 'react';
+import { Fragment, useEffect, useRef, useState, type JSX, type RefObject } from 'react';
 
 import type { TenantNetworkNode } from '../screen/model';
 import type { TenantOverviewCopy } from './copy';
@@ -273,7 +273,13 @@ interface NoticesProps {
   readonly onSeeNotice: (notice: TenantOverviewNotice) => void;
 }
 
-function NoticeGroup({ copy, group, onSeeNotice }: { readonly group: TenantOverviewNoticeGroup } & Omit<NoticesProps, 'groups'>): JSX.Element {
+interface NoticeGroupProps extends Omit<NoticesProps, 'groups'> {
+  readonly group: TenantOverviewNoticeGroup;
+  /** Given to the first group "more" reveals: its first action takes the focus. */
+  readonly focusRef?: RefObject<HTMLButtonElement | null>;
+}
+
+function NoticeGroup({ copy, group, onSeeNotice, focusRef }: NoticeGroupProps): JSX.Element {
   const { unit } = group;
   return (
     <List.Item bordered="bottom" py={2} dataTestId={`tenant-overview-notices-${unit.id}`}>
@@ -281,7 +287,7 @@ function NoticeGroup({ copy, group, onSeeNotice }: { readonly group: TenantOverv
         <Text weight="semibold" wrapAnywhere>
           {unit.name}
         </Text>
-        {group.notices.map((notice) => (
+        {group.notices.map((notice, index) => (
           <Box key={notice.id} direction="row" align="center" gap={2} dataTestId={`tenant-overview-notice-${notice.id}`}>
             <Stack gap={0} grow={1} minWidth={0}>
               <Text wrapAnywhere>{notice.title}</Text>
@@ -292,6 +298,7 @@ function NoticeGroup({ copy, group, onSeeNotice }: { readonly group: TenantOverv
               ) : null}
             </Stack>
             <Button
+              ref={index === 0 ? focusRef : undefined}
               variant="text"
               aria-label={copy.seeLabel(notice.title, unit.name)}
               onClick={() => onSeeNotice(notice)}
@@ -306,10 +313,19 @@ function NoticeGroup({ copy, group, onSeeNotice }: { readonly group: TenantOverv
   );
 }
 
-/** "Needs attention": always open, by unit, the most urgent first, the rest behind "more". */
+/**
+ * "Needs attention": always open, by unit, the most urgent first, the rest
+ * behind "more". "More" goes once pressed, so the focus moves to the first
+ * unit it revealed rather than falling to the page.
+ */
 export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JSX.Element {
   const [expanded, setExpanded] = useState(false);
   const { shown, more } = shownGroups(groups, expanded);
+  const [revealedFrom, setRevealedFrom] = useState<number | undefined>(undefined);
+  const revealed = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (revealedFrom !== undefined) revealed.current?.focus();
+  }, [revealedFrom]);
   return (
     <Card variant="outlined" dataTestId="tenant-overview-attention">
       <CardContent>
@@ -323,14 +339,28 @@ export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JS
             </Text>
           ) : (
             <List dataTestId="tenant-overview-notices">
-              {shown.map((group) => (
-                <NoticeGroup key={group.unit.id} copy={copy} group={group} onSeeNotice={onSeeNotice} />
+              {shown.map((group, index) => (
+                <NoticeGroup
+                  key={group.unit.id}
+                  copy={copy}
+                  group={group}
+                  onSeeNotice={onSeeNotice}
+                  focusRef={index === revealedFrom ? revealed : undefined}
+                />
               ))}
             </List>
           )}
           {more > 0 ? (
             <Box>
-              <Button variant="text" inline onClick={() => setExpanded(true)} dataTestId="tenant-overview-more">
+              <Button
+                variant="text"
+                inline
+                onClick={() => {
+                  setRevealedFrom(shown.length);
+                  setExpanded(true);
+                }}
+                dataTestId="tenant-overview-more"
+              >
                 {copy.more(more)}
               </Button>
             </Box>
