@@ -31,11 +31,12 @@ const accentOf = (theme: Theme, color: Color) =>
 /**
  * The ink of a bar that shows the page through: `contrastText` is chosen for the
  * role's own fill, and white on a see-through bar read 1.00:1 on a light page.
- * `paper` is how much of the paper the bar lays over what is under it.
+ * `paper` is how much of the paper the bar lays over what is under it: once in
+ * its padding, twice under the words, as the bar and its toolbar both wear it.
  */
 const seeThroughInk = (theme: Theme, paper: number): string => {
   const { background, text } = theme.palette;
-  const grounds = pageGrounds(theme).map((under) => blend(under, background.paper, paper));
+  const grounds = [paper, 1 - (1 - paper) ** 2].flatMap((share) => pageGrounds(theme).map((under) => blend(under, background.paper, share)));
   return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
 };
 

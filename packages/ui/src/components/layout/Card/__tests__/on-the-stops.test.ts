@@ -7,6 +7,7 @@ import { themeOnGrounds } from '../../../../provider/PageTheme';
 import { alpha } from '../../../../tokens/color';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn, pageGrounds } from '../../../../tokens/hold-contrast';
+import { onGrounds } from '../../../../tokens/palette-role';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
 import { inkOnPrimaryWash } from '../../../../tokens/wash-ink';
 import { gradientLook } from '../../../data-display/Alert/Alert.gradient';
@@ -14,6 +15,7 @@ import { GRADIENT_MODEL } from '../../../data-display/Alert/Alert.metrics';
 import { errorTextInk } from '../../../form/Form/Form.ink';
 import { barStyles } from '../../../form/Menubar/Menubar.styles';
 import { checkedPaint } from '../../../form/Switch/Switch.styles';
+import { getColorFromTheme, variantStyles } from '../../../form/Toggle/Toggle.styles';
 import { cardGradient } from '../Card.gradient';
 
 const THEMES: Record<string, UiThemeOptions> = {
@@ -47,6 +49,31 @@ describe.each(Object.entries(THEMES))('on a web gradient Card, %s', (_name, opti
     holds(barStyles(theme, { ...BAR, transparent: true }).color, undefined);
     holds(errorTextInk(theme), undefined);
     holds(inkOnPrimaryWash(theme, page.palette.primary.main, [[0]]), undefined);
+  });
+
+  it('a glass bar reads under its words, where the bar and its toolbar both lay the paper', () => {
+    for (const [glass, share] of [[false, 0.8], [true, 0.1]] as const) {
+      const { color, backgroundColor } = barStyles(theme, { ...BAR, variant: 'glass', glass });
+      const once = grounds.map((ground) => inkOn(String(backgroundColor), ground));
+      const wash = alpha(theme.palette.background.paper, share);
+      for (const under of once.map((ground) => inkOn(wash, ground))) {
+        // At 7 a mid stop holds no ink at all: the absolute is then the furthest there is.
+        const furthest = Math.max(exactSeen('#000', under), exactSeen('#fff', under));
+        expect(exactSeen(String(color), under), `${String(color)} on ${under}`).toBeGreaterThanOrEqual(Math.min(text, furthest) - 0.02);
+      }
+    }
+  });
+
+  it('a disabled soft toggle reads as well as the typed one did on the stops as typed', () => {
+    const wash = (of: typeof theme, disabled: boolean): string => {
+      const look = variantStyles(of, 'soft', getColorFromTheme(of, 'primary'));
+      return String(((disabled ? look['&.Mui-disabled'] : undefined) as { backgroundColor?: string } | undefined)?.backgroundColor ?? look.backgroundColor);
+    };
+    const held = onGrounds(theme);
+    for (const [i, ground] of grounds.entries()) {
+      const [now, then] = [inkOn(wash(held, true), ground), inkOn(wash(page, false), typed[i] ?? '')];
+      expect(exactSeen(held.palette.action.disabled, now), `${held.palette.action.disabled} on ${now}`).toBeGreaterThanOrEqual(exactSeen(page.palette.action.disabled, then) - 0.02);
+    }
   });
 
   it('a filled bar and a checked switch stand on every stop, under an ink that holds', () => {

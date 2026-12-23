@@ -127,10 +127,10 @@ const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unk
     ['hover', 'selected', 'focus'].flatMap((key) => (typeof action[key] === 'string' ? [[key, washOf(action[key])]] : [])),
   );
   const washed = Object.values(washes).flatMap((wash) => grounds.map((ground) => inkOn(wash, ground)));
-  const faint = typeof inks.disabled === 'string' ? { disabled: disabledOn(theme, inks.disabled, absoluteAway(absoluteAway(seen, ends), ends)) } : {};
+  const faint = (typed: unknown): object => (typeof typed === 'string' ? { disabled: disabledOn(theme, typed, absoluteAway(absoluteAway(seen, ends), ends)) } : {});
   return {
-    text: { ...inks, primary, secondary: held(inks.secondary, [...grounds, ...washed], text), ...faint },
-    action: { ...action, ...washes, ...(typeof action.active === 'string' ? { active: held(action.active, grounds, nonText) } : {}) },
+    text: { ...inks, primary, secondary: held(inks.secondary, [...grounds, ...washed], text), ...faint(inks.disabled) },
+    action: { ...action, ...washes, ...faint(action.disabled), ...(typeof action.active === 'string' ? { active: held(action.active, grounds, nonText) } : {}) },
   };
 };
 

@@ -210,6 +210,8 @@ export const variantStyles = (
       return {
         ...softLook(theme, colorPalette, TOGGLE_SOFT_WASH.rest),
         border: 'none',
+        // The disabled text is held on the grounds with the wash as typed on them.
+        '&.Mui-disabled': { backgroundColor: alpha(tintOf(colorPalette), TOGGLE_SOFT_WASH.rest) },
 
         '&.Mui-selected': {
           ...softLook(theme, colorPalette, TOGGLE_SOFT_WASH.selected),
