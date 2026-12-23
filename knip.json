@@ -158,6 +158,21 @@
         "playwright-bdd"
       ]
     },
+    "packages/tenant": {
+      "entry": [
+        "src/index.ts",
+        "// The published subpaths, each reached by a CONSUMER import.",
+        "src/*/index.ts",
+        "src/network/react.tsx",
+        "src/manifest/*.ts",
+        "// `./e2e` named as SOURCE (its `exports` target is built output); the",
+        "// steps are reached by playwright-bdd's glob, never by an import.",
+        "src/e2e/steps/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "playwright-bdd"
+      ]
+    },
     "packages/entitlements": {
       "entry": [
         "src/index.ts",

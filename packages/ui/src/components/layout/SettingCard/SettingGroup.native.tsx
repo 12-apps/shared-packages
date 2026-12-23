@@ -12,6 +12,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 
 /**
  * The native `SettingGroup`: a main switch, and the settings that only mean
@@ -54,4 +55,5 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
   );
 });
 
+(SettingGroup as NoPressRuled<SettingGroupProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
 SettingGroup.displayName = 'SettingGroup';
