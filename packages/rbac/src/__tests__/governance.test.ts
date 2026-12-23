@@ -441,3 +441,93 @@ describe('validateGrant — curated template override (FUT-217)', () => {
     ).toBe(true);
   });
 });
+
+describe('validateGrant — role levels (FUT-8301)', () => {
+  const granterPermissions = ['a:write', 'x:read:own', 'y:write'];
+  const instanceRole = { name: 'GERENTE', permissions: ['a:write', 'x:read:own'] } as RoleDef;
+
+  it('with a level, an instance permission at a group is given: its reach stays the group', () => {
+    expect(
+      validateGrant({
+        granterPermissions,
+        roleBeingGranted: instanceRole,
+        targetScope: { isLeaf: false, ownerIsPlace: false },
+        level: 'every_store',
+        catalog,
+        curatedTemplate: true,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('without a level the instance refusal at a group is unchanged (standalone)', () => {
+    const result = validateGrant({
+      granterPermissions,
+      roleBeingGranted: instanceRole,
+      targetScope: org,
+      catalog,
+      curatedTemplate: true,
+    });
+    expect(!result.ok && result.reason).toMatch(/^SCOPE_CEILING/);
+  });
+
+  it('refuses a management role at a store', () => {
+    const result = validateGrant({
+      granterPermissions,
+      roleBeingGranted: 'A_WRITER',
+      targetScope: { isLeaf: true, ownerIsPlace: false },
+      level: 'management',
+      catalog,
+    });
+    expect(!result.ok && result.reason).toMatch(/^SCOPE_CEILING/);
+  });
+
+  it('refuses a one_store role above its store and at another store, allows it at its own', () => {
+    const atGroup = validateGrant({
+      granterPermissions,
+      roleBeingGranted: 'A_WRITER',
+      targetScope: { isLeaf: false, ownerIsPlace: false },
+      level: 'one_store',
+      catalog,
+    });
+    expect(!atGroup.ok && atGroup.reason).toMatch(/^SCOPE_CEILING/);
+    const elsewhere = validateGrant({
+      granterPermissions,
+      roleBeingGranted: 'A_WRITER',
+      targetScope: { isLeaf: true, ownerIsPlace: false },
+      level: 'one_store',
+      catalog,
+    });
+    expect(!elsewhere.ok && elsewhere.reason).toMatch(/^SCOPE_CEILING/);
+    expect(
+      validateGrant({
+        granterPermissions,
+        roleBeingGranted: 'A_WRITER',
+        targetScope: { isLeaf: true, ownerIsPlace: true },
+        level: 'one_store',
+        catalog,
+      }),
+    ).toEqual({ ok: true });
+  });
+
+  it('still refuses a leaf-only role above a store, whatever its level', () => {
+    const result = validateGrant({
+      granterPermissions,
+      roleBeingGranted: 'LEAFY',
+      targetScope: { isLeaf: false, ownerIsPlace: false },
+      level: 'every_store',
+      catalog,
+    });
+    expect(!result.ok && result.reason).toMatch(/^SCOPE_CEILING/);
+  });
+
+  it('still refuses what the granter does not hold (ESCALATION) before the level', () => {
+    const result = validateGrant({
+      granterPermissions: [],
+      roleBeingGranted: 'A_WRITER',
+      targetScope: { isLeaf: true, ownerIsPlace: false },
+      level: 'management',
+      catalog,
+    });
+    expect(!result.ok && result.reason).toMatch(/^ESCALATION/);
+  });
+});

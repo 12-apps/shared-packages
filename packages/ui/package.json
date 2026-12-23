@@ -872,6 +872,14 @@
       "types": "./dist/types/components/layout/BoxInput/index.d.ts",
       "default": "./dist/layout/BoxInput.js"
     },
+    "./layout/BoxLink": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/BoxLink/index.native.d.ts",
+        "default": "./dist/native/layout/BoxLink.js"
+      },
+      "types": "./dist/types/components/layout/BoxLink/index.d.ts",
+      "default": "./dist/layout/BoxLink.js"
+    },
     "./layout/BoxImage": {
       "react-native": {
         "types": "./dist/types-native/components/layout/BoxImage/index.native.d.ts",
