@@ -235,7 +235,8 @@ export interface ChargeSnapshot extends ChargeRefundParts {
   /** Set by this package when a newer charge replaced this unvoided one (FUT-4072). */
   superseded?: ChargeSupersession;
   /** CUMULATIVE refunded total, never a failed refund: the provider's own (settled or on its way back,
-   * `refundReadBack`, FUT-4951) or the parts we recorded (FUT-8477). Absent: "cannot say", never 0. */
+   * `refundReadBack`, FUT-4951) or the parts we recorded (FUT-8477). Absent: "cannot say", never 0.
+   * On a `PAID` charge it is all on its way: one with a part back is `PARTIALLY_REFUNDED`. */
   refundedAmount?: Money;
   /** Verbatim provider payload, for audit/debugging. Never branch on it. */
   raw?: unknown;

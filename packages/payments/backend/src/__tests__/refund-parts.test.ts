@@ -89,6 +89,29 @@ describe('a part still on its way', () => {
   });
 });
 
+describe('the figure a row already holds when a part is told', () => {
+  const holding = (status: ChargeSnapshot['status'], cents: number) => paid({ status, refundedAmount: brl(cents) });
+
+  it('gives way to what is proven back on a charge still paid: it was money on its way', () => {
+    const { standing, snapshot } = applyRefund(holding('PAID', 2_000), refundOf('r1', 1_000));
+    expect(snapshot).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: brl(1_000) });
+    expect(standing.totalCents).toBe(1_000);
+  });
+
+  it('stays when it is the larger one on a charge already refunded in part', () => {
+    const { standing, snapshot } = applyRefund(holding('PARTIALLY_REFUNDED', 3_000), refundOf('r1', 1_000));
+    expect(snapshot).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: brl(3_000) });
+    expect(standing.totalCents).toBe(3_000);
+  });
+
+  it.each(['PAID', 'PARTIALLY_REFUNDED'] as const)('is not moved on a %s charge by a part pending or failed', (status) => {
+    for (const told of ['PENDING', 'FAILED'] as const) {
+      const { snapshot } = applyRefund(holding(status, 2_000), refundOf('r2', 5_000, { status: told }));
+      expect(snapshot).toMatchObject({ status, refundedAmount: brl(2_000) });
+    }
+  });
+});
+
 describe('a part asked for, whose notice already names a returned figure', () => {
   it('counts nothing until it is back', () => {
     const asked = refundOf('r1', 1_000, { status: 'PENDING', returnedAtLeastCents: 1_000 });

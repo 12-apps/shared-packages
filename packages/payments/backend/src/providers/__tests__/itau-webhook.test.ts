@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createPaymentsGateway } from '../../core/gateway';
+import { refundableCents } from '../../core/refundable';
 import { defineProviders } from '../../core/registry';
 import type { ChargeSnapshot, MerchantRef, WebhookDelivery } from '../../core/types';
 import { createWebhookReactor } from '../../core/webhook-reactor';
@@ -9,7 +10,7 @@ import { createMemoryWebhookInbox } from '../../memory-webhook-inbox';
 import { STUB_CREDS } from '../../__tests__/fixtures';
 import { itauProvider, NAME } from '../itau';
 import { PT_BR_ITAU_COPY } from '../pt-BR';
-import { E2E, paidCob, SANDBOX_CREDS, stubItauFetch, TXID } from './itau-fetch';
+import { E2E, jsonBody, paidCob, SANDBOX_CREDS, stubItauFetch, TXID } from './itau-fetch';
 
 /**
  * The Itaú webhook: unsigned by design (BACEN registration takes a URL and
@@ -227,6 +228,11 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}, itau = itauPro
   credentials.set(MERCHANT, NAME, SANDBOX_CREDS);
   const webhooks = createMemoryWebhookInbox();
   const stalls = new Map<string, () => Promise<void>>();
+  const stalled = async (at: string) => {
+    const meanwhile = stalls.get(at);
+    stalls.delete(at);
+    await meanwhile?.();
+  };
   const told: (number | string)[] = [];
   const settled: string[] = [];
   const settlePayable = vi.fn(async ({ reference }: { reference: string }) => void settled.push(reference));
@@ -242,14 +248,18 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}, itau = itauPro
   const gateway = createPaymentsGateway({
     providers: defineProviders({ itau }),
     credentials,
-    charges,
+    charges: {
+      ...charges,
+      async upsertByProviderChargeId(...args) {
+        await stalled('read');
+        return charges.upsertByProviderChargeId(...args);
+      },
+    },
     webhooks: {
       ...webhooks,
       async record(...args) {
         const recorded = await webhooks.record(...args);
-        const meanwhile = stalls.get(args[2]);
-        stalls.delete(args[2]);
-        await meanwhile?.();
+        await stalled(args[2]);
         return recorded;
       },
     },
@@ -265,6 +275,20 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}, itau = itauPro
     stubItauFetch(() => ({ body: paidCob('71.00', parts) }));
     await gateway.refreshCharge(MERCHANT, NAME, TXID);
   };
+  /** Our own refund, answered DEVOLVIDO at once, of `cents` or of all that is left: what the bank sent back. */
+  const refund = async (id: string, cents: number | null, bank: ReturnType<typeof part>[]) => {
+    let sent = '0';
+    stubItauFetch((call) => {
+      if (call.method !== 'PUT') return { body: paidCob('71.00', bank) };
+      sent = String(jsonBody(call).valor);
+      return { body: part(id, sent) };
+    });
+    await gateway.refund(MERCHANT, NAME, {
+      providerChargeId: TXID,
+      ...(cents === null ? {} : { amount: { amountCents: cents, currency: 'BRL' as const } }),
+    });
+    return Math.round(Number(sent) * 100);
+  };
   return {
     webhooks,
     told,
@@ -278,6 +302,19 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}, itau = itauPro
     },
     notify,
     read,
+    refund,
+    /** What a cancel that owes `owed` sends back: that part, or all that is left once the row holds no more than it. */
+    async cancel(owed: number, bank: ReturnType<typeof part>[]) {
+      const { snapshot } = charges.all()[0]!;
+      const held = snapshot.status === 'PAID' ? snapshot.amount.amountCents : refundableCents(snapshot);
+      return refund('cancel', held === null || owed >= held ? null : owed, bank);
+    },
+    /** A status read of `older`, stored after `meanwhile` is done. */
+    async readLate(older: ReturnType<typeof part>[], meanwhile: () => Promise<unknown>) {
+      stalls.set('read', async () => void (await meanwhile()));
+      await read(...older);
+      expect(stalls.size).toBe(0);
+    },
     /** The `older` notice is read, stalls before storing `eventId`, and stores it after `meanwhile` is done. */
     async notifyLate(eventId: string, older: ReturnType<typeof part>[], meanwhile: () => Promise<void>) {
       stalls.set(`${E2E}:${eventId}`, meanwhile);
@@ -400,6 +437,70 @@ describe('itau webhook: a notice stored after a newer status read', () => {
   });
 });
 
+describe('itau webhook: what a cancel sends back after our own refund of a part', () => {
+  const A = part('A', '10.00');
+  const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
+  const failed = part('B', '20.00', 'NAO_REALIZADO');
+  const returned = part('B', '20.00');
+  type Pix = Awaited<ReturnType<typeof storedCharge>>;
+
+  const told = async (pix: Pix, ...bank: ReturnType<typeof part>[]) => {
+    await pix.notify(...bank);
+    await pix.refund('A', 10_00, bank);
+  };
+  const failedFirst = async (pix: Pix) => {
+    await pix.notify(pending);
+    await told(pix, failed);
+  };
+  const failedUnderAStalledRead = async (pix: Pix) => {
+    await pix.notify(pending);
+    await pix.readLate([failed], () => pix.refund('A', 10_00, [failed]));
+  };
+  const noticed = (before: (pix: Pix) => Promise<void>, ...bank: ReturnType<typeof part>[]) => async (pix: Pix) => {
+    await before(pix);
+    await pix.notify(...bank);
+  };
+
+  it.each([
+    { name: 'the other part failed first', history: failedFirst },
+    { name: 'the other part failed first, then the notice of ours', history: noticed(failedFirst, A, failed) },
+    { name: 'the other part failed under a stalled read', history: failedUnderAStalledRead },
+    { name: 'the same, then the notice of ours', history: noticed(failedUnderAStalledRead, A, failed) },
+    { name: 'the other part fails later, untold', history: (pix: Pix) => told(pix, pending) },
+    { name: 'the other part fails later, told', history: noticed((pix) => told(pix, pending), A, failed) },
+  ])('never more than is owed: $name', async ({ history }) => {
+    for (const owed of [10_00, 50_99, 51_00, 55_00, 60_99, 61_00, 71_00]) {
+      const pix = await storedCharge();
+      await history(pix);
+      expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
+      expect(await pix.cancel(owed, [A, failed])).toBe(Math.min(owed, 61_00));
+    }
+  });
+
+  it.each([
+    { name: 'still on its way', other: pending },
+    { name: 'back, and not told yet', other: returned },
+  ])('leaves the bank to refuse more than is left while the other part is $name', async ({ other }) => {
+    const after = async () => {
+      const pix = await storedCharge();
+      await told(pix, pending);
+      return pix;
+    };
+    expect((await after()).row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
+    expect(await (await after()).cancel(41_00, [A, other])).toBe(41_00);
+    await expect((await after()).cancel(55_00, [A, other])).rejects.toThrow('exceeds the 4100 still refundable');
+    expect(await (await after()).cancel(71_00, [A, other])).toBe(41_00);
+  });
+
+  it('counts the other part once it is told back', async () => {
+    const pix = await storedCharge();
+    await told(pix, pending);
+    await pix.notify(A, returned);
+    expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', 30_00]);
+    expect(await pix.cancel(71_00, [A, returned])).toBe(41_00);
+  });
+});
+
 describe('itau webhook: two devoluções, in every order of their notices and a status read', () => {
   type Parts = ReturnType<typeof part>[];
   type Step = { reads: boolean; parts: Parts };
@@ -407,7 +508,7 @@ describe('itau webhook: two devoluções, in every order of their notices and a 
   const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
 
   const ordersOf = <T>(items: T[]): T[][] =>
-    items.length === 0 ? [[]] : items.flatMap((item, at) => ordersOf(items.toSpliced(at, 1)).map((rest) => [item, ...rest]));
+    items.length === 0 ? [[]] : items.flatMap((item, at) => ordersOf(items.filter((_, other) => other !== at)).map((rest) => [item, ...rest]));
 
   /** The row after `steps`; with `stalledAt`, the first one stalls there while all the others are stored. */
   async function rowAfter(steps: Step[], stalledAt: string | null, itau = itauProvider(PT_BR_ITAU_COPY)) {

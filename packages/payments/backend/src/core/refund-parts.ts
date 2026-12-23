@@ -16,7 +16,8 @@ import type { NormalizedWebhookEvent } from './webhook-event-types';
  *  - a part with no id is never added to another: the total takes the LARGER
  *    figure, and the part is `uncertain` so that a person looks;
  *  - a part not back yet (`PENDING`) is kept and is in no total;
- *  - a total or a status never goes down.
+ *  - a total or a status never goes down, but for the figure of a charge still
+ *    PAID: nothing of it is back, so that is money on its way and proves nothing.
  *
  * Too low a total leaves a payment settled that a person can still correct; too
  * high a one takes a paid payable off every list, which is the defect this
@@ -109,7 +110,9 @@ function withReturned(
   const reached = whole ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
   const next = { ...stored };
   if (cents > 0 && isForwardTransition(stored.status, reached)) next.status = reached;
-  if (cents > refundedCents(stored)) next.refundedAmount = { ...stored.amount, amountCents: cents };
+  // A paid charge's figure is money still on its way: once a part is back, only what is proven counts.
+  const leavesPaid = stored.status === 'PAID' && next.status !== stored.status;
+  if (leavesPaid || cents > refundedCents(stored)) next.refundedAmount = { ...stored.amount, amountCents: cents };
   if (!samePartsIn(stored, parts)) next.refundParts = parts;
   const changed =
     next.status !== stored.status ||
@@ -147,9 +150,9 @@ function isWhole(stored: ChargeSnapshot, captured: number, proven: number): bool
   return stored.status === 'REFUNDED' || (captured > 0 && proven >= captured);
 }
 
-/** The total to tell the host: the stored figure too, unless the refund names the exact one. */
-function partialTotal(stored: ChargeSnapshot, refund: RefundSnapshot, proven: number): number {
-  return refund.returnedSoFarCents === undefined ? Math.max(proven, refundedCents(stored)) : proven;
+/** The total to tell the host: the figure the row now holds, unless the refund names the exact one. */
+function partialTotal(snapshot: ChargeSnapshot, refund: RefundSnapshot, proven: number): number {
+  return refund.returnedSoFarCents === undefined ? refundedCents(snapshot) : proven;
 }
 
 /** A refund over the row it belongs to: what to store, and where the charge then stands. */
@@ -160,11 +163,12 @@ export function applyRefund(stored: ChargeSnapshot, refund: RefundSnapshot, told
   const { parts, part } = noted(stored, refund, told);
   const proven = provenCents(refund, parts);
   const whole = isWhole(stored, captured, proven);
+  const snapshot = withReturned(stored, parts, whole ? captured : proven, whole);
   return {
-    snapshot: withReturned(stored, parts, whole ? captured : proven, whole),
+    snapshot,
     standing: {
       capturedCents: captured,
-      totalCents: whole ? captured : partialTotal(stored, refund, proven),
+      totalCents: whole ? captured : partialTotal(snapshot, refund, proven),
       whole,
       told: part?.told === true,
       uncertain: !whole && part?.uncertain === true,
