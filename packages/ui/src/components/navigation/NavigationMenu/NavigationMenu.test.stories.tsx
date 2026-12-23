@@ -13,8 +13,8 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { expect, fn,userEvent, waitFor, within } from 'storybook/test';
 
-import { NavigationMenu } from '../NavigationMenu';
-import type { NavigationMenuItem } from '../NavigationMenu.types';
+import { NavigationMenu } from './NavigationMenu';
+import type { NavigationMenuItem } from './NavigationMenu.types';
 
 const meta: Meta<typeof NavigationMenu> = {
   title: 'Navigation/NavigationMenu/Tests',
