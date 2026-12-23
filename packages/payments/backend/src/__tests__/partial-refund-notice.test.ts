@@ -469,18 +469,18 @@ async function itau(back: Devolucao[], firstAnswer = 'DEVOLVIDO') {
       if (/\/(jwt|oauth\/token)$/.test(url)) return { access_token: 't', expires_in: 300 };
       if (init.method !== 'PUT') return { txid: TXID, status: 'CONCLUIDA', valor: { original: '71.00' }, pix };
       const { valor } = JSON.parse(String(init.body)) as { valor: string };
-      const made = devolucao(url.split('/').pop() ?? '', Math.round(Number(valor) * 100), firstAnswer);
-      back.push(made);
-      return made;
+      const answered = devolucao(url.split('/').pop() ?? '', Math.round(Number(valor) * 100), firstAnswer);
+      back.push(answered);
+      return answered;
     };
     return new Response(JSON.stringify(body()), { status: 200 });
   });
-  const h = await harness({
+  const base = await harness({
     provider: 'itau',
     chargeId: TXID,
     fields: { clientId: 'c', clientSecret: 's', pixKey: 'loja@example.com' },
   });
-  return { ...h, notify: () => h.deliver({ pix }) };
+  return { ...base, notify: () => base.deliver({ pix }) };
 }
 
 describe('Itaú: a devolução notice', () => {

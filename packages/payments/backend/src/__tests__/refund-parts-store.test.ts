@@ -66,12 +66,12 @@ const stores: Record<string, () => ChargeStore> = {
 };
 
 async function paidCharge(build: () => ChargeStore) {
-  const store = build();
-  await store.create({ merchant: TENANT, reference: 'order-1', snapshot: PAID });
+  const charges = build();
+  await charges.create({ merchant: TENANT, reference: 'order-1', snapshot: PAID });
   return {
-    store,
-    record: (refund: RefundSnapshot, told?: boolean) => store.recordRefundPart!(TENANT, refund, { told }),
-    snapshot: async () => (await store.findByProviderChargeId('stone', 'ch_1'))?.snapshot,
+    store: charges,
+    record: (refund: RefundSnapshot, told?: boolean) => charges.recordRefundPart!(TENANT, refund, { told }),
+    snapshot: async () => (await charges.findByProviderChargeId('stone', 'ch_1'))?.snapshot,
   };
 }
 
