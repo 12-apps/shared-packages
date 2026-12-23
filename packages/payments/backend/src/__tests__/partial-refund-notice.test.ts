@@ -196,10 +196,10 @@ function answerStoneRefund(op: { id: string; amount: number }, canceled: number,
 
 describe('Stone: a part refund notice', () => {
   it.each(['paid', 'partial_canceled'])('keeps the payable PAID and names the part (charge reads %s)', async (status) => {
-    const h = await stone();
-    await tellStone(h, { hook: 'h1', canceled: PART, op: { id: 'tran_1', amount: PART }, status });
-    expect(h.payable).toMatchObject(untouched);
-    expect(h.payable.parts).toEqual([
+    const row = await stone();
+    await tellStone(row, { hook: 'h1', canceled: PART, op: { id: 'tran_1', amount: PART }, status });
+    expect(row.payable).toMatchObject(untouched);
+    expect(row.payable.parts).toEqual([
       expect.objectContaining({
         reference: ORDER,
         providerChargeId: STONE_CHARGE,
@@ -290,12 +290,12 @@ describe('Stone: a second part with no operation can be read two ways', () => {
     ['2000 after 1000', 2_000],
     ['6100 after 1000, whole in one reading only', REST],
   ])('%s: PAID, the lower total, listed for a person', async (_name, canceled) => {
-    const h = await stone();
-    await tellStone(h, { hook: 'h1', canceled: PART });
-    await tellStone(h, { hook: 'h2', canceled });
-    expect(h.payable).toMatchObject(untouched);
-    expect(h.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: canceled });
-    expect(h.payable.parts.at(-1)).toMatchObject({ totalRefundedCents: canceled, uncertain: true });
+    const row = await stone();
+    await tellStone(row, { hook: 'h1', canceled: PART });
+    await tellStone(row, { hook: 'h2', canceled });
+    expect(row.payable).toMatchObject(untouched);
+    expect(row.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: canceled });
+    expect(row.payable.parts.at(-1)).toMatchObject({ totalRefundedCents: canceled, uncertain: true });
   });
 });
 
@@ -348,11 +348,11 @@ describe('Stone: whole refund and chargeback stay as today', () => {
     ['canceled_amount', { canceled: TOTAL }],
     ['no canceled_amount', {}],
   ])('charge.refunded with %s reverses it once', async (_name, more) => {
-    const h = await stone();
+    const row = await stone();
     const whole: StoneNotice = { hook: 'h1', type: 'charge.refunded', status: 'canceled', ...more };
-    await tellStone(h, whole);
-    await tellStone(h, whole);
-    expect(h.payable).toMatchObject(reversedOnce);
+    await tellStone(row, whole);
+    await tellStone(row, whole);
+    expect(row.payable).toMatchObject(reversedOnce);
   });
 
   it('charge.refunded after a part reverses it, and the stored charge owes nothing', async () => {
@@ -378,12 +378,12 @@ describe('Stone: our own part refund, then its notice', () => {
   const op = { id: 'tran_1', amount: PART };
 
   it.each(['paid', 'partial_canceled'])('counts once and tells the host nothing new (answer reads %s)', async (status) => {
-    const h = await stone();
+    const row = await stone();
     answerStoneRefund(op, PART, status);
-    await h.refundPart(PART);
-    await tellStone(h, { hook: 'h1', canceled: PART, op });
-    expect(h.payable).toEqual({ status: 'PAID', reversals: [], parts: [] });
-    expect(h.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: PART });
+    await row.refundPart(PART);
+    await tellStone(row, { hook: 'h1', canceled: PART, op });
+    expect(row.payable).toEqual({ status: 'PAID', reversals: [], parts: [] });
+    expect(row.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: PART });
   });
 
   it('is on the stored charge before any notice, under the operation id', async () => {
@@ -566,12 +566,12 @@ describe('Itaú: a devolução notice', () => {
 
   it.each(['DEVOLVIDO', 'EM_PROCESSAMENTO'])('of our own part, answered %s first, tells the host nothing new', async (first) => {
     const back: Devolucao[] = [];
-    const h = await itau(back, first);
-    await h.refundPart(PART);
+    const row = await itau(back, first);
+    await row.refundPart(PART);
     for (const made of back) made.status = 'DEVOLVIDO';
-    await h.notify();
-    expect(h.payable).toEqual({ status: 'PAID', reversals: [], parts: [] });
-    expect(h.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: PART });
+    await row.notify();
+    expect(row.payable).toEqual({ status: 'PAID', reversals: [], parts: [] });
+    expect(row.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: PART });
   });
 });
 
