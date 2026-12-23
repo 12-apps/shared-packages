@@ -2,7 +2,8 @@ import type { AlertVariant } from './Alert.base';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
-import { contrastText, type UiGreyStep, type UiTheme } from '../../../tokens/theme';
+import { onGrounds } from '../../../tokens/palette-role';
+import { type UiGreyStep, type UiTheme } from '../../../tokens/theme';
 
 import { deriveGradient, gradientBasis } from './Alert.gradient.core';
 
@@ -292,13 +293,14 @@ export function gradientStops(palette: AlertPalette): { from: string; to: string
  * the alert itself (only its close button presses), so rest is its only state.
  */
 export function gradientSurface(palette: AlertPalette, theme: UiTheme): AlertSurface {
+  const { heldOn } = onGrounds(theme);
   const { ink, from } = deriveGradient(
     gradientBasis(theme.mode, {
       paper: theme.palette.background.paper,
       textPrimary: theme.palette.text.primary,
       white: ABSOLUTE_INK.white,
       black: ABSOLUTE_INK.black,
-    }, theme.contrast.text),
+    }, theme.contrast.text, heldOn && { grounds: heldOn, min: theme.contrast.nonText }),
     GRADIENT_MODEL,
     palette.light || palette.main,
     palette.dark || palette.main,

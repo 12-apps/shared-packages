@@ -2,6 +2,7 @@ import type { Theme } from '@mui/material/styles/index.js';
 
 import { themeContrast } from '../../../tokens/contrast';
 import { absoluteInk } from '../../../tokens/ink';
+import { onGrounds } from '../../../tokens/palette-role';
 
 import {
   deriveGradient,
@@ -42,21 +43,22 @@ export {
  * no hex lives here. The arithmetic is `Alert.gradient.core.ts`, shared with
  * native.
  *
- * "As far as that ink needs" is judged across the states a reader meets: rest, hovered and pressed, where in light mode the black tint
- * closes on the dark ink — an ink already near black has no room to step
+ * "As far as that ink needs" is judged across the states a reader meets: rest, hovered
+ * and pressed, where in light mode the black tint closes on the dark ink — an ink already near black has no room to step
  * further, so the SURFACE has to start lighter. In dark mode the tint is black,
  * away from the white ink, so the pointer states only help and rest decides.
  */
 
 /** The basis for this theme: its paper and dark text, the palette's two absolutes. */
 export function gradientBasisOf(theme: Theme): GradientBasis {
+  const { heldOn } = onGrounds(theme);
   const { white, black } = absoluteInk(theme);
   return gradientBasis(theme.palette.mode === 'dark' ? 'dark' : 'light', {
     paper: theme.palette.background.paper,
     textPrimary: theme.palette.text.primary,
     white,
     black,
-  }, themeContrast(theme).text);
+  }, themeContrast(theme).text, heldOn && { grounds: heldOn, min: themeContrast(theme).nonText });
 }
 
 /** {@link worstContrast} with the web's numbers. */

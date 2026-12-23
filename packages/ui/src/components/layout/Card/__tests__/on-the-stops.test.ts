@@ -4,10 +4,13 @@ import { describe, expect, it } from 'vitest';
 import { createTheme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { themeOnGrounds } from '../../../../provider/PageTheme';
+import { alpha } from '../../../../tokens/color';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn, pageGrounds } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
 import { inkOnPrimaryWash } from '../../../../tokens/wash-ink';
+import { gradientLook } from '../../../data-display/Alert/Alert.gradient';
+import { GRADIENT_MODEL } from '../../../data-display/Alert/Alert.metrics';
 import { errorTextInk } from '../../../form/Form/Form.ink';
 import { barStyles } from '../../../form/Menubar/Menubar.styles';
 import { checkedPaint } from '../../../form/Switch/Switch.styles';
@@ -53,6 +56,20 @@ describe.each(Object.entries(THEMES))('on a web gradient Card, %s', (_name, opti
       holds(on, fill);
       holds(fill, undefined, nonText);
     }
+  });
+
+  it('a gradient Alert reads, and stands on every stop or as far off them as its ink lets it', () => {
+    const hue = page.palette.info;
+    const { ink, from, to } = gradientLook(theme, hue);
+    const fills = [from, to].map((end) => alpha(end, GRADIENT_MODEL.stopAlpha));
+    for (const fill of fills) for (const ground of grounds) {
+      const under = inkOn(fill, ground);
+      expect(exactSeen(ink, under), `${ink} on ${under}`).toBeGreaterThanOrEqual(text - 0.001);
+    }
+    // Under dark ink on a pale stop no fill does both: white is then the furthest there is.
+    const worst = (all: readonly string[]): number => Math.min(...all.flatMap((fill) => grounds.map((ground) => exactSeen(inkOn(fill, ground), ground))));
+    const furthest = worst([alpha(ui.mode === 'dark' ? '#000' : '#fff', 0.9)]);
+    expect(worst(fills), fills.join(' ')).toBeGreaterThanOrEqual(Math.min(nonText, furthest) - 0.02);
   });
 
   it('a bar of paper stays the page\'s', () => {

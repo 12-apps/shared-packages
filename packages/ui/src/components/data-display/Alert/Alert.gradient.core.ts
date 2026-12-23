@@ -49,6 +49,8 @@ export interface GradientBasis {
   toward: 'white' | 'black';
   /** The ratio the words hold: the theme's `contrast.text`. */
   min: number;
+  /** What the alert lies on where that is not the page (a gradient Card), and the ratio its fill holds there. */
+  stand?: { grounds: readonly string[]; min: number };
 }
 
 const channelAlpha = (colour: string): number => decomposeColor(colour).values[3] ?? 1;
@@ -62,6 +64,7 @@ export function gradientBasis(
   mode: 'light' | 'dark',
   colours: { paper: string; textPrimary: string; white: string; black: string },
   min: number,
+  stand?: GradientBasis['stand'],
 ): GradientBasis {
   const dark = mode === 'dark';
   return {
@@ -73,6 +76,7 @@ export function gradientBasis(
     side: dark ? null : 'black',
     toward: dark ? 'black' : 'white',
     min,
+    ...(stand && { stand }),
   };
 }
 
@@ -153,6 +157,7 @@ export const setGradientCacheLimit = (limit: number = DEFAULT_CACHE_LIMIT): void
 const keyOf = (basis: GradientBasis, model: GradientModel, light: string, dark: string): string =>
   [
     light, dark, basis.paper, basis.white, basis.ink, basis.tint, basis.absolute, basis.side, basis.toward, basis.min,
+    basis.stand?.min, basis.stand?.grounds.join(' '),
     model.stopAlpha, model.shimmerAlpha, model.descriptionOpacity,
     model.states.hover.tintAlpha, model.states.hover.inkStep.black, model.states.hover.inkStep.white,
     model.states.press.tintAlpha, model.states.press.inkStep.black, model.states.press.inkStep.white,
@@ -168,10 +173,28 @@ function settle(ends: { from: string; to: string }, basis: GradientBasis, model:
   return next(ends, Math.round(1 / MIX_STEP));
 }
 
+/** The lowest ratio of the two ends, as painted, against what the alert lies on. */
+const standing = ({ from, to }: { from: string; to: string }, grounds: readonly string[], min: number, model: GradientModel): number =>
+  Math.min(...[from, to].flatMap((end) => grounds.map((ground) => worstRatio(blend(ground, end, model.stopAlpha), [ground], min))));
+
+/** Ends that hold the words moved on the same way until they stand on the basis' grounds, or to where they stand best. */
+function standApart(ends: { from: string; to: string }, basis: GradientBasis, model: GradientModel): { from: string; to: string } {
+  if (!basis.stand) return ends;
+  const { grounds, min } = basis.stand;
+  const mix = basis.toward === 'white' ? lighten : darken;
+  const tries = Array.from({ length: Math.round(1 / MIX_STEP) + 1 }, (_, i) => {
+    const moved = { from: mix(ends.from, i * MIX_STEP), to: mix(ends.to, i * MIX_STEP) };
+    return { moved, ratio: standing(moved, grounds, min, model) };
+  });
+  const best = tries.reduce((top, one) => (one.ratio > top.ratio ? one : top));
+  return (tries.find(({ ratio }) => ratio >= min) ?? best).moved;
+}
+
 /**
  * Both ends, each moved only as far as it needs, then both moved on together
  * while the INTERIOR of the sweep still dips under the floor (the middle of a
- * two-stop sRGB sweep is darker than the chord of its ends).
+ * two-stop sRGB sweep is darker than the chord of its ends), then on again
+ * where the alert lies on grounds that are not the page ({@link standApart}).
  *
  * Memoised on everything it reads: the styled callback runs on every render of
  * every gradient Alert, and the derivation is a few thousand contrast
@@ -183,7 +206,7 @@ export function deriveGradient(basis: GradientBasis, model: GradientModel, light
   if (hit !== undefined) return hit;
   computed += 1;
   const ends = { from: stepStopForInk(light, basis, model), to: stepStopForInk(dark, basis, model) };
-  const look: GradientLook = { ink: basis.ink, ...settle(ends, basis, model) };
+  const look: GradientLook = { ink: basis.ink, ...standApart(settle(ends, basis, model), basis, model) };
   if (cache.size >= cacheLimit) cache.delete(cache.keys().next().value as string);
   cache.set(key, look);
   return look;

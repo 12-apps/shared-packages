@@ -7,6 +7,7 @@ import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn, pageGrounds } from '../../../../tokens/hold-contrast';
 import { heldStops } from '../../../../tokens/pair';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { gradientSurface } from '../../../data-display/Alert/Alert.metrics';
 import { badgeBoxStyle } from '../../../data-display/Badge/Badge.look.native';
 import { chipPaint } from '../../../data-display/Chip/Chip.look.native';
 import { errorTextInk } from '../../../form/Form/Form.ink.native';
@@ -105,6 +106,20 @@ describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options)
       reads(fill, 'transparent', nonText);
     }
     expect(barLook(handed, bare)).toMatchObject({ bar: { backgroundColor: page.palette.background.paper }, ink: page.palette.text.primary });
+  });
+
+  it('a gradient Alert reads, and stands on every stop or as far off them as its ink lets it', () => {
+    const hue = page.palette.info;
+    const { backgroundColor, color: ink } = gradientSurface(hue, themeOnGrounds(page, grounds, typed));
+    const fills = [backgroundColor as string];
+    for (const fill of fills) for (const ground of grounds) {
+      const under = inkOn(fill, ground);
+      expect(exactSeen(ink, under), `${ink} on ${under}`).toBeGreaterThanOrEqual(text - near);
+    }
+    // Under dark ink on a pale stop no fill does both: white is then the furthest there is.
+    const worst = (all: readonly string[]): number => Math.min(...all.flatMap((fill) => grounds.map((ground) => exactSeen(inkOn(fill, ground), ground))));
+    const furthest = worst([alpha(page.mode === 'dark' ? '#000' : '#fff', 0.9)]);
+    expect(worst(fills), fills.join(' ')).toBeGreaterThanOrEqual(Math.min(nonText, furthest) - 0.02);
   });
 
   it('and the open enclosed tab and the count pill are read on the page\'s paper', () => {
