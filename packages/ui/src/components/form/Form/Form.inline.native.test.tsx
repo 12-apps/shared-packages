@@ -158,6 +158,7 @@ const WEB: Record<string, Row[]> = {
   RegionMap: line,
   Resizable: line,
   RowButton: [...line, [{ current: true }, 'line']],
+  ScheduleGrid: line,
   Screen: line,
   ScrollArea: line,
   SearchPalette: line,

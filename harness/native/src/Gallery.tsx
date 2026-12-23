@@ -34,6 +34,7 @@ import {
 } from './OverlaySections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
+import { ScheduleGridSection } from './ScheduleSections';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
 import {
@@ -221,6 +222,7 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
+      <ScheduleGridSection />
       <ChartSection />
       <ResizeAndScrollSection />
       <ShareBarSection />
