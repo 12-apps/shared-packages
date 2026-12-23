@@ -12,6 +12,7 @@ import {
 import type { RadioOption } from './RadioGroup.base';
 import { columnsAt, hasLongLabel } from './RadioGroup.metrics';
 import type { RadioGroupProps } from './RadioGroup.types.native';
+import type { PressOperated } from '../../../platform/control-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -293,5 +294,6 @@ export const RadioGroup = React.forwardRef<View, RadioGroupProps>(function Radio
   );
 });
 
+(RadioGroup as PressOperated).changesByPress = true;
 RadioGroup.displayName = 'RadioGroup';
 (RadioGroup as InlineLevel).inlineLevel = false;

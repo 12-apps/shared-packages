@@ -11,7 +11,7 @@ import { CHAIN_ASSIGNMENT_SELECT, CHAIN_MEMBERSHIP_ROLE_SELECT } from './chain-d
 import { chainMembershipAssignments, chainOrgAssignments } from './chain-grants';
 import { activeResourceIds, type RbacMembershipGrant, type RbacSubjectGrants } from './grants';
 import { parseRolePermissions, tenantRoleKey } from './permissions-format';
-import type { ChainDeps } from './role-chain';
+import { chainDepsOf, type ChainDeps } from './role-chain';
 
 /** What reading a subject's grants needs: the seam, and the chain when levels are on. */
 type SubjectConfig = Pick<RbacServerConfig, 'db' | 'scopeParent' | 'warmScope' | 'levels'>;
@@ -27,16 +27,6 @@ interface SubjectGrants {
  * The resolver reads ONLY the tables this package owns, which is what lets it
  * live here rather than in every host.
  */
-
-/** The chain deps of a config whose `levels` port is bound, else null. */
-function levelDeps(config: SubjectConfig): ChainDeps | null {
-  if (!config.levels) return null;
-  return {
-    chainDb: config.levels.db,
-    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
-    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
-  };
-}
 
 /** Whether a scope key is an org scope (`'org:<id>'`). */
 export function isOrgScope(scope: string): boolean {
@@ -113,7 +103,7 @@ async function resolveAssignments(
 
 /** {@link resolveAssignments}, with the memberships it read beside it. */
 async function resolveSubject(config: SubjectConfig, actorId: string): Promise<SubjectGrants> {
-  const levels = levelDeps(config);
+  const levels = chainDepsOf(config);
   return levels ? resolveChainSubject(config, levels, actorId) : resolvePlainSubject(config, actorId);
 }
 

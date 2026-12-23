@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { LayoutChangeEvent, ScrollView } from 'react-native';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
 
 import { isColumn, sameAnchor, type DayAnchor } from './schedule-grid-model';
 
@@ -17,6 +17,8 @@ interface Anchoring {
   contentWidth: number;
   /** How much of it shows at once. */
   viewport: number;
+  /** The space between two days. */
+  gap: number;
 }
 
 /** Under a pixel short is the device rounding, not an older layout. */
@@ -31,9 +33,10 @@ const holds = (laidOut: { viewport: number; content: number }, contentWidth: num
  * known, whichever comes last. A later resize does not re-anchor. LTR, as the web's.
  */
 export function useScrollToDay(anchoring: Anchoring) {
-  const { day, dayCount, scrolls, step, contentWidth, viewport } = anchoring;
+  const { day, dayCount, scrolls, step, contentWidth, viewport, gap } = anchoring;
   const ready = anchoring.drawn && anchoring.measured;
   const ref = React.useRef<ScrollView | null>(null);
+  const offset = React.useRef(0);
   const opened = React.useRef<DayAnchor | null>(null);
   const done = React.useRef<DayAnchor | null>(null);
   const laidOut = React.useRef({ viewport: 0, content: 0 });
@@ -49,6 +52,17 @@ export function useScrollToDay(anchoring: Anchoring) {
 
   return {
     ref,
+    onScroll: (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
+      offset.current = event.nativeEvent.contentOffset.x;
+    },
+    /** A day the keyboard reached is brought whole into view, its ring too: a browser is content with a part of it. */
+    bringOut: (reached: number): void => {
+      if (!scrolls) return;
+      const left = Math.max(0, reached * step - gap);
+      const right = Math.min(contentWidth, (reached + 1) * step);
+      const x = Math.min(left, Math.max(offset.current, right - viewport));
+      if (x !== offset.current) ref.current?.scrollTo({ x, animated: false });
+    },
     onLayout: (event: LayoutChangeEvent): void => {
       laidOut.current.viewport = event.nativeEvent.layout.width;
       settle();

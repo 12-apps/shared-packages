@@ -27,6 +27,13 @@ export interface StoneCharge {
   currency?: string;
   payment_method?: string;
   last_transaction?: {
+    /** `tran_…`: the operation's own id, and the only id a refund has. */
+    id?: string;
+    /** What THIS operation moved. */
+    amount?: number;
+    /** `cancel` for a refund; a payment reads `auth_and_capture` and the like. */
+    operation_type?: string;
+    status?: string;
     // PIX
     qr_code?: string;
     qr_code_url?: string;

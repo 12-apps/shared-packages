@@ -1,9 +1,8 @@
+import type { SheetBaseProps } from './Sheet.base';
 import type { ColorValue, SizeValue } from '../../../tokens/scales';
 import type { CSSProperties,ReactNode } from 'react';
 
-export interface SheetProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
+export interface SheetProps extends SheetBaseProps {
   /**
    * The parent decides when the sheet closes: Escape, a tap outside or the
    * close button only ASK (`onOpenChange(false)`), and the sheet stays until
@@ -12,9 +11,6 @@ export interface SheetProps {
    * false: a close request closes at once, as it always did.
    */
   controlled?: boolean;
-  children?: ReactNode;
-  title?: string;
-  description?: string;
   position?: 'top' | 'bottom' | 'left' | 'right';
   variant?: 'default' | 'glass' | 'gradient' | 'elevated' | 'minimal' | 'draggable';
   /**
@@ -35,13 +31,6 @@ export interface SheetProps {
   showOverlay?: boolean;
   closeOnOverlayClick?: boolean;
   closeOnEscape?: boolean;
-  showCloseButton?: boolean;
-  /**
-   * The close button's accessible name. Defaults to `close`, as the Dialog's
-   * does; a pt-BR host passes `UI_LABELS['pt-BR'].common.close`.
-   */
-  closeLabel?: string;
-  showHandle?: boolean;
   swipeable?: boolean;
   snapPoints?: number[];
   defaultSnapPoint?: number;
@@ -62,27 +51,12 @@ export interface SheetProps {
   onOpen?: () => void;
   onDragStart?: () => void;
   onDragEnd?: (snapPoint: number) => void;
-  footer?: ReactNode;
   header?: ReactNode;
   persistent?: boolean;
-  fullHeight?: boolean;
   rounded?: boolean;
   elevation?: number;
   /** Slide in and out (default). `false` opens and closes at once. */
   animated?: boolean;
-  /**
-   * The drawer's stacking level, its veil one below. For a sheet opened over a
-   * `StackedModal` stack (1300 and up), which the drawer's default (1200) would
-   * slide under.
-   */
-  zIndex?: number;
-  /**
-   * Announce the panel as a modal dialog named by its `title`: `role="dialog"`,
-   * `aria-modal` and `aria-labelledby`. Off by default — a sheet used as a side
-   * panel or a menu is not a dialog.
-   */
-  asDialog?: boolean;
-  dataTestId?: string;
 }
 
 export interface SheetHeaderProps {

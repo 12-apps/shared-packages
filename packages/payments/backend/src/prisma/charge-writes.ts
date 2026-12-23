@@ -1,9 +1,10 @@
 import { PaymentsError } from '../core/errors';
-import type { ChargeStore, PendingTransition, StoredCharge } from '../core/ports';
+import type { ChargeStore, PendingTransition, RecordedRefund, StoredCharge } from '../core/ports';
+import { applyRefund } from '../core/refund-parts';
 import { mergeRefreshedSnapshot } from '../core/snapshot-merge';
 import { isForwardTransition } from '../core/status';
 import type { ChargeSupersession } from '../core/supersession';
-import type { ChargeSnapshot, MerchantRef } from '../core/types';
+import type { ChargeSnapshot, MerchantRef, RefundSnapshot } from '../core/types';
 
 import type { ChargeDelegate } from './stores';
 
@@ -179,4 +180,32 @@ export async function markSupersededRow(
         ? rowDataOf({ ...row.snapshot, superseded: supersession })
         : null,
   });
+}
+
+/**
+ * `ChargeStore.recordRefundPart` over Prisma. The part is counted over the row
+ * the write matches: two notices at once each re-read the other's part, so
+ * neither is lost and the one that completes the charge sees that it does.
+ */
+export async function recordRefundRow(
+  delegate: ChargeDelegate,
+  store: Pick<ChargeStore, 'findByProviderChargeId'>,
+  merchant: MerchantRef,
+  refund: RefundSnapshot,
+  told?: boolean,
+): Promise<RecordedRefund | null> {
+  const read = () => store.findByProviderChargeId(refund.provider, refund.providerChargeId);
+  let standing: RecordedRefund['standing'] | null = null;
+  const outcome = await casWrite(delegate, {
+    read,
+    next: (row) => {
+      standing = null;
+      if (!ownedBy(row, merchant)) return null;
+      const applied = applyRefund(row.snapshot, refund, told);
+      standing = applied.standing;
+      return applied.snapshot === row.snapshot ? null : rowDataOf(applied.snapshot);
+    },
+  });
+  const charge = outcome.written ? await read() : outcome.row;
+  return charge && standing ? { charge, standing } : null;
 }

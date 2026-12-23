@@ -14,6 +14,8 @@ import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } f
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { oncePerPress } from '../../../platform/once-per-press';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -117,23 +119,6 @@ function levelOf(items: DropdownMenuItem[], trail: DropdownMenuItem[]): Dropdown
   return [{ id: BACK_ID, label: `\u2039 ${parent.label}` }, ...(parent.children ?? [])];
 }
 
-/**
- * The trigger answers one press with `onClick`, `onPress` or both (the house
- * `Button` calls both, in one turn): whichever handlers it reads are given the
- * same `toggle`, which runs once per turn, so no press opens and closes at once.
- */
-function oncePerPress(toggle: () => void): () => void {
-  let pressing = false;
-  return () => {
-    if (pressing) return;
-    pressing = true;
-    queueMicrotask(() => {
-      pressing = false;
-    });
-    toggle();
-  };
-}
-
 function wrapTrigger(
   trigger: React.ReactNode,
   toggle: () => void,
@@ -176,34 +161,36 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
-        <View
-          role="menu"
-          testID={testID}
-          onLayout={panel.onLayout}
-          onFocus={claimFocus}
-          style={[
-            menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
-            panel.style,
-            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
-          ]}
-        >
-          <ScrollView>
-            {levelOf(items, trail).map((item) => (
-              <MenuEntry
-                key={item.id}
-                item={item}
-                size={rowSize}
-                showIconSpace={showIconSpace}
-                theme={theme}
-                look={look}
-                ink={inkOf(theme, item.color)}
-                onPick={() => pick(item)}
-                itemRef={item.id === firstId ? focusFirst : undefined}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        <NoRefreshScope>
+          <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
+          <View
+            role="menu"
+            testID={testID}
+            onLayout={panel.onLayout}
+            onFocus={claimFocus}
+            style={[
+              menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
+              panel.style,
+              { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
+            ]}
+          >
+            <ScrollView>
+              {levelOf(items, trail).map((item) => (
+                <MenuEntry
+                  key={item.id}
+                  item={item}
+                  size={rowSize}
+                  showIconSpace={showIconSpace}
+                  theme={theme}
+                  look={look}
+                  ink={inkOf(theme, item.color)}
+                  onPick={() => pick(item)}
+                  itemRef={item.id === firstId ? focusFirst : undefined}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </NoRefreshScope>
       </Modal>
     </>
   );
