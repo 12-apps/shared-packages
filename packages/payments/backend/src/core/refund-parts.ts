@@ -100,6 +100,12 @@ function samePartsIn(stored: ChargeSnapshot, parts: readonly RefundPart[]): bool
   return parts.length === before.length && parts.every((part, at) => part === before[at]);
 }
 
+/** A paid charge's figure is money still on its way: once a part is back, only what is proven counts. */
+function setsFigure(stored: ChargeSnapshot, status: ChargeSnapshot['status'], cents: number): boolean {
+  const leavesPaid = stored.status === 'PAID' && status !== stored.status;
+  return leavesPaid || cents > refundedCents(stored);
+}
+
 /** The row with `cents` back on it, or the SAME object when it already says so. */
 function withReturned(
   stored: ChargeSnapshot,
@@ -110,9 +116,7 @@ function withReturned(
   const reached = whole ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
   const next = { ...stored };
   if (cents > 0 && isForwardTransition(stored.status, reached)) next.status = reached;
-  // A paid charge's figure is money still on its way: once a part is back, only what is proven counts.
-  const leavesPaid = stored.status === 'PAID' && next.status !== stored.status;
-  if (leavesPaid || cents > refundedCents(stored)) next.refundedAmount = { ...stored.amount, amountCents: cents };
+  if (setsFigure(stored, next.status, cents)) next.refundedAmount = { ...stored.amount, amountCents: cents };
   if (!samePartsIn(stored, parts)) next.refundParts = parts;
   const changed =
     next.status !== stored.status ||

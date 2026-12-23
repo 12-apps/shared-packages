@@ -277,17 +277,18 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}, itau = itauPro
   };
   /** Our own refund, answered DEVOLVIDO at once, of `cents` or of all that is left: what the bank sent back. */
   const refund = async (id: string, cents: number | null, bank: ReturnType<typeof part>[]) => {
-    let sent = '0';
+    const sent: string[] = [];
     stubItauFetch((call) => {
       if (call.method !== 'PUT') return { body: paidCob('71.00', bank) };
-      sent = String(jsonBody(call).valor);
-      return { body: part(id, sent) };
+      const valor = String(jsonBody(call).valor);
+      sent.push(valor);
+      return { body: part(id, valor) };
     });
     await gateway.refund(MERCHANT, NAME, {
       providerChargeId: TXID,
       ...(cents === null ? {} : { amount: { amountCents: cents, currency: 'BRL' as const } }),
     });
-    return Math.round(Number(sent) * 100);
+    return sent.reduce((sum, valor) => sum + Math.round(Number(valor) * 100), 0);
   };
   return {
     webhooks,
@@ -493,11 +494,11 @@ describe('itau webhook: what a cancel sends back after our own refund of a part'
   });
 
   it('counts the other part once it is told back', async () => {
-    const pix = await storedCharge();
-    await told(pix, pending);
-    await pix.notify(A, returned);
-    expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', 30_00]);
-    expect(await pix.cancel(71_00, [A, returned])).toBe(41_00);
+    const h = await storedCharge();
+    await told(h, pending);
+    await h.notify(A, returned);
+    expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 30_00]);
+    expect(await h.cancel(71_00, [A, returned])).toBe(41_00);
   });
 });
 
@@ -541,13 +542,13 @@ describe('itau webhook: two devoluções, in every order of their notices and a 
     const truth = returned.reduce((sum, { valor }) => sum + Number(valor) * 100, 0);
     const notices = states.map((parts) => ({ reads: false, parts }));
     const wrong: unknown[] = [];
-    let runs = 0;
+    const runs: Step[][] = [];
     for (const parts of states) {
       for (const steps of ordersOf<Step>([...notices, { reads: true, parts }])) {
         for (const stalledAt of await stallsOf(steps[0])) {
           const [, alone] = await rowAfter(steps, stalledAt, chargeEventsAlone());
           const [, total] = await rowAfter(steps, stalledAt);
-          runs += 1;
+          runs.push(steps);
           if (Number(total) < Number(alone) || Number(total) > Math.max(Number(alone), truth)) {
             wrong.push({ steps, stalledAt, alone, total });
           }
@@ -555,7 +556,7 @@ describe('itau webhook: two devoluções, in every order of their notices and a 
       }
     }
     expect(wrong).toEqual([]);
-    expect(runs).toBeGreaterThan(150);
+    expect(runs.length).toBeGreaterThan(150);
   });
 });
 
