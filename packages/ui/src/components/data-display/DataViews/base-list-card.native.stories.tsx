@@ -91,8 +91,9 @@ export const List: Story = {
     const chevron = canvas.getByTestId('c3-disclose');
     await expect(chevron).toHaveAttribute('aria-expanded', 'false');
     await userEvent.click(chevron);
-    await expect(canvas.getByTestId('c3-disclose')).toHaveAttribute('aria-expanded', 'true');
-    await expect(canvas.getByTestId('c3-body')).toHaveTextContent('Pão de queijo');
+    // The row re-renders after the press: on a cold load the opened state lands a frame later, so wait for it.
+    await waitFor(() => expect(canvas.getByTestId('c3-disclose')).toHaveAttribute('aria-expanded', 'true'));
+    await expect(await canvas.findByTestId('c3-body')).toHaveTextContent('Pão de queijo');
   },
 };
 
