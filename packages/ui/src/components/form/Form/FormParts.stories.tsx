@@ -224,12 +224,13 @@ export const LabelledTextarea: Story = {
   ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const note = canvas.getByRole('textbox', { name: 'Observações do pedido' });
+    // On native the label names the field in a render after the first one, so its name is waited for.
+    const note = await canvas.findByRole('textbox', { name: 'Observações do pedido' });
     await expect(note).toHaveAttribute('aria-describedby', canvas.getByTestId('note-status').id);
     await userEvent.click(canvas.getByTestId('note-label'));
     await expect(note).toHaveFocus();
     await userEvent.click(canvas.getByTestId('closed-label'));
-    await expect(canvas.getByRole('textbox', { name: 'Observações da comanda fechada' })).not.toHaveFocus();
+    await expect(await canvas.findByRole('textbox', { name: 'Observações da comanda fechada' })).not.toHaveFocus();
   },
 };
 
