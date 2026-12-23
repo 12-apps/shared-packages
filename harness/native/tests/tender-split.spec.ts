@@ -51,3 +51,32 @@ test('on a 320px phone the figure on the confirm stays whole and the cards of a 
     .toBeGreaterThan(0);
   expect((await box('tender-split-confirm')).width).toBeCloseTo((await box('tender-split')).width, 0);
 });
+
+/**
+ * The amounts the web card draws whole, by the width of the PANEL: 288px is the
+ * panel alone on a 320px phone, 246px the same phone inside a padded sheet, and
+ * 214px that sheet on a 288px screen. The gallery pads 16px on each side.
+ */
+const GALLERY_PADDING = 32;
+const WHOLE = [
+  { panel: 288, amounts: ['11.728,39', '99.999,99', '123.456,78'] },
+  { panel: 246, amounts: ['1.234,56', '11.728,39', '99.999,99'] },
+  { panel: 214, amounts: ['444,40', '1.234,56'] },
+];
+
+for (const { panel, amounts } of WHOLE) {
+  test(`on a ${panel}px panel the amount typed is drawn whole, focused or not`, async ({ page }) => {
+    await page.setViewportSize({ width: panel + GALLERY_PADDING, height: 844 });
+    await page.goto('/');
+    await page.getByTestId('tender-split-option-CASH').click();
+    await expect.poll(async () => (await page.getByTestId('tender-split').boundingBox())?.width).toBe(panel);
+    const amount = page.getByTestId('tender-split-picked-CASH-amount');
+    const cut = () => amount.evaluate((field) => field.scrollWidth - field.clientWidth);
+    for (const typed of amounts) {
+      await amount.fill(typed);
+      await expect.poll(cut, { message: `${typed}, focused` }).toBe(0);
+      await amount.blur();
+      await expect.poll(cut, { message: `${typed}, not focused` }).toBe(0);
+    }
+  });
+}
