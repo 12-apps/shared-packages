@@ -26,7 +26,6 @@ export interface WebKeyEvent {
   altKey?: boolean;
   ctrlKey?: boolean;
   metaKey?: boolean;
-  shiftKey?: boolean;
   /** Where the key went, and the element whose handler this is: the same when it holds the focus itself. */
   target?: unknown;
   currentTarget?: unknown;
