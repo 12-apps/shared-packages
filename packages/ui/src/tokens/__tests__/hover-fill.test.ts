@@ -212,3 +212,13 @@ it('hoverUnderInk steps off the rest fill where the held shade lands on it', () 
   expect(exactSeen('#fff', fill)).toBeGreaterThanOrEqual(7);
   expect(channelShift('rgb(71, 73, 173)', fill)).toBeGreaterThanOrEqual(8);
 });
+
+it('hoverUnderInk takes the nearest step that shows where no fill stands on the page, not a held shade that sinks deeper', () => {
+  // The neutral control of a dark theme that declares 7: its `dark` stood 1.86 on the page, and 2.14 on main.
+  const [rest, ink, grounds] = ['#616161', '#fff', ['#121212', '#1e1e1e']] as const;
+  const fill = hoverUnderInk(rest, '#424242', ink, 7, grounds);
+  expect(channelShift(rest, fill)).toBeGreaterThan(0);
+  expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(7);
+  expect(exactSeen(fill, '#121212')).toBeGreaterThan(2.14);
+  expect(exactSeen(fill, '#1e1e1e')).toBeGreaterThan(1.87);
+});
