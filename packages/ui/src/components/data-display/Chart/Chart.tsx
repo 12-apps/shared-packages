@@ -5,9 +5,10 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps } from './Chart.types';
 import { ChartContainer } from './ChartComposables';
-import { getSizeStyles, getVariantStyles, plotHeightPx } from './chart-internals';
+import { getSizeStyles, getVariantStyles } from './chart-internals';
 import { renderChartByType } from './chart-renderers';
 import { uiInk } from '../../../tokens/ink';
 import { muiColor, rem } from '../../../tokens/scales';

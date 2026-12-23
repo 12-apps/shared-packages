@@ -45,6 +45,24 @@ export interface NavigateOptions {
   readonly replace?: boolean;
   /** Host state carried with the move (react-router's `state`). */
   readonly state?: unknown;
+  /**
+   * Keep the scroll position after the move, for a host that otherwise resets
+   * it (react-router's `preventScrollReset`). A host that resets nothing may
+   * ignore it.
+   */
+  readonly preventScrollReset?: boolean;
+}
+
+/**
+ * Where to go, in parts, as react-router's object form: each part may be left
+ * out, and `search` and `hash` may come with or without their `?` and `#`.
+ * With no `pathname` the move stays on the current path, and a `search` or
+ * `hash` left out or empty is cleared.
+ */
+export interface NavigateTarget {
+  readonly pathname?: string;
+  readonly search?: string;
+  readonly hash?: string;
 }
 
 /**
@@ -59,8 +77,18 @@ export interface NavigateFunction {
 }
 
 /**
- * What the host binds. Each member is a HOOK, called exactly once per render
- * of whatever reads it, so a host passes its router's own hooks unchanged:
+ * What `useNavigate()` gives a screen: the host's `NavigateFunction`, which
+ * also takes a `NavigateTarget`. The port turns the target into a path string
+ * first, so a host implements `NavigateFunction` only.
+ */
+export interface PortNavigateFunction extends NavigateFunction {
+  (to: string | NavigateTarget, options?: NavigateOptions): void;
+}
+
+/**
+ * What the host binds. Each member is a HOOK, called the same number of times
+ * on every render of whatever reads it, so a host passes its router's own
+ * hooks unchanged:
  *
  *   import { useHref, useLocation, useNavigate, useParams } from 'react-router-dom';
  *   const ROUTER = { useNavigate, useLocation, useParams, useHref };

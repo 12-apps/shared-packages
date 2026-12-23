@@ -13,6 +13,8 @@ import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
  * `weight` or `lineHeight` wins.
  */
 export type TextVariant = 'body' | 'heading' | 'caption' | 'overline' | 'figure' | 'code';
+/** The font a `Text` is set in instead of the theme's: `mono` is one width for every character. */
+export type TextFamily = 'mono';
 /** `extrabold` (800) and `black` (900) are for a number read from across a room: a TV's count, a kitchen screen's title. */
 export type TextWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold' | 'extrabold' | 'black';
 
@@ -67,6 +69,15 @@ export interface TextBaseProps {
   size?: TextSize;
   weight?: TextWeight;
   /**
+   * `'mono'` sets the text in a monospace font, for a code read aloud or typed
+   * character by character. Only the family changes: the size, weight, line
+   * height, tracking and colour stay the variant's or the props', and the
+   * `code` variant's ground, border and padding are not added. The web draws
+   * CSS `monospace`; native the theme's `monospaceFontFamily`, else the
+   * platform's own (`Menlo` on iOS).
+   */
+  family?: TextFamily;
+  /**
    * The line height as a ratio of the size (`1.05` for a big count, `1.25`
    * for a line under it). Replaces the size step's own ratio; native
    * multiplies it out, since React Native's `lineHeight` is absolute.
@@ -99,6 +110,13 @@ export interface TextBaseProps {
    * is accepted and changes nothing.
    */
   wrapAnywhere?: boolean;
+  /**
+   * Keep the text's own line breaks and indentation, and still wrap a long
+   * line: `white-space: pre-wrap` on the web, for a payload, an address or a
+   * note as it was typed. React Native always keeps both, so there it changes
+   * nothing. `noWrap` and `truncate` (one line) win over it.
+   */
+  preserveLines?: boolean;
   /**
    * Keep the text on one line and end it with an ellipsis where its box
    * ends: `white-space: nowrap` with `text-overflow: ellipsis` on a block of

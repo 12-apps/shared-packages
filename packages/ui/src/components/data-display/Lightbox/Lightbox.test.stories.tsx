@@ -176,6 +176,7 @@ export const Navigation: Story = {
 
 // 3. Keyboard Navigation Tests
 export const KeyboardNavigation: Story = {
+  tags: ['native-skip'],
   render: () => <LightboxTestWrapper showControls={true} />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -221,6 +222,7 @@ export const KeyboardNavigation: Story = {
 
 // 4. Accessibility Tests
 export const AccessibilityCompliance: Story = {
+  tags: ['native-skip'],
   render: () => <LightboxTestWrapper />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -279,6 +281,7 @@ export const AccessibilityCompliance: Story = {
 
 // 5. Zoom and Pan Tests
 export const ZoomAndPan: Story = {
+  tags: ['native-skip'],
   render: () => <LightboxTestWrapper zoomable={true} />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -575,6 +578,7 @@ export const Performance: Story = {
 
 // 12. Focus Management Tests
 export const FocusManagement: Story = {
+  tags: ['native-skip'],
   render: () => <LightboxTestWrapper />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -625,6 +629,7 @@ const itemsWithNoAlt: LightboxItem[] = [
 // because the Lightbox is portalled — its markup does not live under
 // `canvasElement`.
 export const SingleLabelledDialogRole: Story = {
+  tags: ['native-skip'],
   render: () => <LightboxTestWrapper />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);
@@ -651,6 +656,7 @@ export const SingleLabelledDialogRole: Story = {
 };
 
 export const MediaFallbacks: Story = {
+  tags: ['native-skip'],
   render: () => <LightboxTestWrapper items={itemsWithNoAlt} thumbnails={true} />,
   play: async ({ canvasElement, step }) => {
     const canvas = within(canvasElement);

@@ -1,5 +1,6 @@
 import { createMarketplaceEngine } from "../core/engine";
 import type { LogisticsDriver } from "../core/logistics";
+import type { MarketplaceCategoriesPort } from "../core/category-sync-port";
 import type { MarketplaceOpeningHoursPort } from "../core/opening-hours-port";
 import type { ShippingPorts } from "../core/shipping";
 import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
@@ -24,6 +25,7 @@ import type { NormalizedCourierEvent, NormalizedEvent, NormalizedMarketplaceOrde
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { createMemoryDb } from "./memory-db";
+import { selectedColumnsOnly, type TestStore } from "./selected-columns";
 import { scriptedHttp } from "./scripted-http";
 
 export { scriptedHttp };
@@ -39,7 +41,7 @@ export { scriptedHttp };
  * asserts `http.requests` is empty.
  */
 
-const NOW = new Date("2026-11-11T12:00:00.000Z");
+export const NOW = new Date("2026-11-11T12:00:00.000Z");
 export const TENANT = "tenant-1";
 
 /** Reversible "sealing", so a test can read what was stored (`open` it back). */
@@ -107,8 +109,12 @@ interface HarnessOptions {
   shippingEvent?: ShippingPorts["shippingEvent"];
   /** The host's opening-hours port (FUT-7394); absent, not bound. */
   openingHours?: MarketplaceOpeningHoursPort;
+  /** The host's categories port (FUT-7684); absent, not bound. */
+  categories?: MarketplaceCategoriesPort;
   /** A database other than the in-memory one (the PGlite suite's). */
-  store?: { db: MarketplaceDb; transaction: <T>(fn: (tx: MarketplaceDb) => Promise<T>) => Promise<T> };
+  store?: TestStore;
+  /** Answer only the columns a query selects, as Prisma does (`./selected-columns.ts`). */
+  selectedColumnsOnly?: true;
 }
 
 /** The iFood adapter, linking through the centralized app (today's) or through codes (FUT-5613's suites). */
@@ -120,6 +126,8 @@ function ifoodAdapterFor(codeLinking: boolean): MarketplaceAdapter {
 
 export function createHarness(options: HarnessOptions = {}) {
   const memory = createMemoryDb();
+  const whole = options.store ?? memory;
+  const store = options.selectedColumnsOnly ? selectedColumnsOnly(whole) : whole;
   const http = options.http ?? scriptedHttp([{ status: 500, body: "unscripted" }]);
   const clock = { at: NOW };
   const created: { clientId: string; order: NormalizedMarketplaceOrder; orderId: string; lines: readonly ResolvedOrderLine[] }[] = [];
@@ -140,6 +148,8 @@ export function createHarness(options: HarnessOptions = {}) {
   /** The centralized links whose authorization the periodic check saw (FUT-5798). */
   const linkSeen: string[] = [];
   const logged: { level: string; message: string }[] = [];
+  /** What came with each `error` line, in order. */
+  const loggedErrors: unknown[] = [];
   const catalog = new Set<string>(["menu-1", "menu-2"]);
   const linkTargetCalls: string[][] = [];
   const audited: MarketplaceAuditEntry[] = [];
@@ -200,8 +210,8 @@ export function createHarness(options: HarnessOptions = {}) {
     : {};
 
   const engine = createMarketplaceEngine({
-    db: async () => (options.store ?? memory).db,
-    transaction: (options.store ?? memory).transaction,
+    db: async () => store.db,
+    transaction: store.transaction,
     order: {
       admit: async (request) => {
         admitted.push(request);
@@ -297,7 +307,10 @@ export function createHarness(options: HarnessOptions = {}) {
     logger: {
       info: (message) => logged.push({ level: "info", message }),
       warn: (message) => logged.push({ level: "warn", message }),
-      error: (message) => logged.push({ level: "error", message }),
+      error: (message, error) => {
+        logged.push({ level: "error", message });
+        loggedErrors.push(error);
+      },
     },
     publishChanged: (clientId) => published.push(clientId),
     publishLinkSeen: (clientId, provider) => linkSeen.push(`${clientId}:${provider}`),
@@ -307,6 +320,7 @@ export function createHarness(options: HarnessOptions = {}) {
     ...(options.cancellationWindowMs === undefined ? {} : { cancellationWindowMs: options.cancellationWindowMs }),
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.openingHours ? { openingHours: options.openingHours } : {}),
+    ...(options.categories ? { categories: options.categories } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
     ...(options.shippingEvent ? { shippingEvent: options.shippingEvent } : {}),
@@ -442,6 +456,7 @@ export function createHarness(options: HarnessOptions = {}) {
     published,
     linkSeen,
     logged,
+    loggedErrors,
     catalog,
     linkTargetCalls,
     audited,

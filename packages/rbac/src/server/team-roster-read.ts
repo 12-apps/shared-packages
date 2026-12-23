@@ -6,6 +6,7 @@ import {
 import {
   MEMBERSHIP_ROLE_SELECT,
   MEMBERSHIP_SELECT,
+  type MembershipRoleRow,
   type MembershipWhere,
   type RbacDbClient,
 } from './db';
@@ -32,6 +33,11 @@ export interface TeamMemberDetail extends TeamMemberRecord {
   memberSince: Date;
   lastLoginAt: Date | null;
   customRoles: string[];
+  /**
+   * Which of `customRoles` are the tenant's own. Absent when the database
+   * binding does not answer a role's `kind`.
+   */
+  customRoleNames?: string[];
 }
 
 export interface TeamListQuery {
@@ -67,25 +73,71 @@ async function identityByUser(
   return new Map(identities.map((identity) => [identity.id, identity]));
 }
 
+/** What the member-role rows say about the roles held beside each tier. */
+export interface MemberExtraRoles {
+  /** Every member's ADDITIONAL role names (beyond their primary), by userId. */
+  extras: Map<string, string[]>;
+  /**
+   * Which of `extras` are the tenant's own roles, by userId: a member with none
+   * has no entry. It means something only when `kindsKnown`.
+   */
+  own: Map<string, string[]>;
+  /**
+   * Whether every row answered its role's `kind`. When one did not, a held
+   * role named like the tier was left out of `extras`, so a name missing there
+   * does not mean "not held".
+   */
+  kindsKnown: boolean;
+}
+
+/** The rows behind {@link MemberExtraRoles}, the tier's own row left out. */
+async function readExtraRoleRows(db: RbacDbClient, tenantId: string, userId?: string) {
+  const rows = await db.membershipRole.findMany({
+    where: { membership: userId ? { userId, clientId: tenantId } : { clientId: tenantId } },
+    select: MEMBERSHIP_ROLE_SELECT,
+  });
+  return {
+    // The tier is surfaced on its own; list only the extra grants. A tenant's
+    // own role can carry the tier's name and is not the tier, so the name
+    // alone never leaves a role out.
+    rows: rows.filter(
+      (row) => row.role.kind === 'CUSTOM' || row.role.name !== row.membership.role,
+    ),
+    kindsKnown: rows.every((row) => row.role.kind !== undefined),
+  };
+}
+
+/** {@link MemberExtraRoles} for a tenant, or for one of its members. */
+export async function readMemberExtraRoles(
+  db: RbacDbClient,
+  tenantId: string,
+  userId?: string,
+): Promise<MemberExtraRoles> {
+  const { rows, kindsKnown } = await readExtraRoleRows(db, tenantId, userId);
+  return {
+    extras: namesByUser(rows),
+    own: namesByUser(rows.filter((row) => row.role.kind === 'CUSTOM')),
+    kindsKnown,
+  };
+}
+
+function namesByUser(rows: readonly MembershipRoleRow[]): Map<string, string[]> {
+  const names = new Map<string, string[]>();
+  for (const row of rows) {
+    const list = names.get(row.membership.userId) ?? [];
+    list.push(row.role.name);
+    names.set(row.membership.userId, list);
+  }
+  return names;
+}
+
 /** Every member's ADDITIONAL role names (beyond their primary), by userId. */
 export async function extraRolesOf(
   db: RbacDbClient,
   tenantId: string,
   userId?: string,
 ): Promise<Map<string, string[]>> {
-  const rows = await db.membershipRole.findMany({
-    where: { membership: userId ? { userId, clientId: tenantId } : { clientId: tenantId } },
-    select: MEMBERSHIP_ROLE_SELECT,
-  });
-  const result = new Map<string, string[]>();
-  for (const row of rows) {
-    // The primary role is surfaced on its own; list only the extra grants.
-    if (row.role.name === row.membership.role) continue;
-    const list = result.get(row.membership.userId) ?? [];
-    list.push(row.role.name);
-    result.set(row.membership.userId, list);
-  }
-  return result;
+  return (await readMemberExtraRoles(db, tenantId, userId)).extras;
 }
 
 /**
@@ -210,10 +262,11 @@ export async function getTenantMemberDetail(
     select: MEMBERSHIP_SELECT,
   });
   if (!row) return null;
-  const [identities, extras] = await Promise.all([
+  const [identities, extra] = await Promise.all([
     identityByUser(ctx, [userId]),
-    extraRolesOf(db, tenantId, userId),
+    readExtraRoleRows(db, tenantId, userId),
   ]);
+  const own = extra.rows.filter((held) => held.role.kind === 'CUSTOM');
   const identity = identities.get(userId);
   return {
     userId: row.userId,
@@ -223,6 +276,7 @@ export async function getTenantMemberDetail(
     status: row.active ? 'ENABLED' : 'DISABLED',
     memberSince: row.createdAt,
     lastLoginAt: identity?.lastLoginAt ?? null,
-    customRoles: extras.get(userId) ?? [],
+    customRoles: extra.rows.map((held) => held.role.name),
+    ...(extra.kindsKnown ? { customRoleNames: own.map((held) => held.role.name) } : {}),
   };
 }

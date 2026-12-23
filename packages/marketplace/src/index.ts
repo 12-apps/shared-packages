@@ -322,6 +322,7 @@ export { MARKETPLACE_LINK_CHECK_JOB, ATTEMPT_MINUTES as LINK_ATTEMPT_MINUTES, CH
 export type { LinkFailure, LinkFinished, LinkPendingView, LinkRefusalCode } from "./core/linking";
 export type { MarketplaceAuthMode } from "./core/link-store";
 export type { MarketplaceDeliveryCodeEngine, VerifyDeliveryCodeInput } from "./core/delivery-code";
+export { MARKETPLACE_AFTER_LINK_JOB, AfterLinkRetryError, type AfterLinkJobPayload, type AfterLinkOutcome } from "./core/after-link";
 export {
   MARKETPLACE_OPENING_HOURS_JOB,
   OpeningHoursRetryError,
@@ -335,6 +336,11 @@ export {
   type ReadOpeningHoursResult,
   type SendOpeningHoursResult,
 } from "./core/opening-hours";
+export { MARKETPLACE_CATEGORIES_JOB, CategorySyncRetryError } from "./core/category-sync";
+export type { CategorySyncAskOutcome, CategorySyncFailureCode, CategorySyncJobPayload, CategorySyncRunOutcome } from "./core/category-sync";
+export type { CategorySyncState, CategorySyncView, MarketplaceCategorySyncEngine, SyncCategoriesResult } from "./core/category-sync";
+export type { CategoryCallContext, CategoryUpdateResult, CategoryUpdates, HostCategory } from "./core/category-sync-port";
+export type { MarketplaceCategoriesPort, MarketplaceCategorySyncDelegate } from "./core/category-sync-port";
 export {
   WEEKDAYS,
   clockOf,

@@ -20,15 +20,26 @@ export const ICON_SIZES: Record<SizeValue, number> = {
  * exports by default, and what `<Icon glyph={…} />` draws on both renderers.
  */
 export interface IconGlyph {
-  /** The MUI name, without `Icon`: `LockOpenOutlined`. */
+  /** The MUI name, without `Icon`: `LockOpenOutlined`. One exception: `ForkKnife`, whose MUI name the vocabulary gate refuses. */
   readonly name: string;
   /** The `d` of every path, in a 0 0 24 24 viewBox. */
   readonly paths: readonly string[];
 }
 
+/** `size="text"`: how much larger than the surrounding text the glyph is drawn. */
+export const ICON_TEXT_SCALE = 1.1;
+
+/** `size="text"`: how far under the line the glyph sits, as a part of its own size, so it lines up with the letters. */
+export const ICON_TEXT_DROP = 0.15;
+
 export interface IconSharedProps {
-  /** A step of the house scale, or an exact px size. */
-  size?: SizeValue | number;
+  /**
+   * A step of the house scale, an exact px size, or `text`: 1.1 times the size
+   * of the text it is written in, sitting on its line, for a glyph inside a
+   * sentence. On a device that text is the nearest ui `Text`; outside one it is
+   * the `md` body size.
+   */
+  size?: SizeValue | number | 'text';
   /**
    * A house colour, `inherit` (the surrounding text's colour on the web, the
    * theme's primary text on native, which has no `currentColor`), or any CSS
@@ -54,7 +65,8 @@ export interface IconBaseProps extends IconSharedProps {
 export interface IconGlyphBaseProps extends IconSharedProps {
   /**
    * A glyph from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being its
-   * `@mui/icons-material` name. Only the imported glyphs reach the bundle.
+   * `@mui/icons-material` name (`ForkKnife` is its `Restaurant`). Only the
+   * imported glyphs reach the bundle.
    */
   glyph: IconGlyph;
   name?: undefined;
@@ -66,6 +78,6 @@ export type IconByName<Props extends IconBaseProps> = Props & { glyph?: undefine
 /** Which glyph to draw, in either form. */
 export type IconSource = IconByName<IconBaseProps> | IconGlyphBaseProps;
 
-/** The px size for either spelling of `size`. */
+/** The px size of a step or an exact size. `text` has none of its own: each `Icon` reads it from the text. */
 export const iconSize = (size: SizeValue | number | undefined): number =>
   typeof size === 'number' ? size : ICON_SIZES[size ?? 'md'];

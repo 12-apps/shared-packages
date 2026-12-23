@@ -291,3 +291,8 @@ Test the real path against a real engine, not mocks:
       comments/strings, or unguarded surfaces slip through.
 - [ ] A membership-role **CHECK constraint** means custom roles ride on
       `RoleAssignment`, not the membership row.
+- [ ] **Owner roles are never given through the package, at any level.** A
+      store's `POST /team/:userId/roles` and the network team's save both refuse
+      them (`checkOwnerProtected`); taking one off runs the owner rules (only an
+      owner or the platform, never the last owner). Ownership moves are the
+      host's, under `lockTenantOwnership` (ADOPTING.md).

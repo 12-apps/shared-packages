@@ -1,9 +1,10 @@
+import { saveConnection } from "./after-link";
 import { deliveryCodeEngine, type MarketplaceDeliveryCodeEngine } from "./delivery-code";
 import { merchantEngine, type MarketplaceMerchantEngine } from "./merchant";
+import { categorySyncEngine, type MarketplaceCategorySyncEngine } from "./category-sync";
 import { openingHoursEngine, type MarketplaceOpeningHoursEngine } from "./opening-hours";
 import {
   cancelAcceptance,
-  expireLapsedAcceptances,
   listPendingAcceptances,
   type ExpirySweepResult,
   type PendingAcceptance,
@@ -53,6 +54,7 @@ import {
   type FetchOrderJobPayload,
   type FetchOrderOutcome,
 } from "./fetch-order";
+import { expireLapsed } from "./expiry-sweep";
 import { sweepOutbound, type OutboundSweepResult } from "./outbound-sweep";
 import type {
   AdapterTokenCache,
@@ -65,12 +67,11 @@ import { ingestMarketplaceOrder, type IngestResult, type IngestSettings } from "
 import {
   listMarketplaceIntegrations,
   resolveIngestionTarget,
-  saveMarketplaceIntegration,
   type IngestionTarget,
   type MarketplaceIntegrationView,
   type SaveMarketplaceIntegrationInput,
 } from "./integration";
-import { guardMerchantClaim, resolveTenantByMerchant } from "./merchant-claim";
+import { resolveTenantByMerchant } from "./merchant-claim";
 import { resolveDeliveryOwner, type DeliveryOwner } from "./delivery-owner";
 import { pollEvents, type EventsPollSummary } from "./events-poll";
 import { listMarketplaceMenuLinks, type MarketplaceMenuLinkView } from "./menu-links";
@@ -112,7 +113,8 @@ export interface MarketplaceEngine
     MarketplaceShippingEngine,
     MarketplaceDeliveryCodeEngine,
     MarketplaceMerchantEngine,
-    MarketplaceOpeningHoursEngine {
+    MarketplaceOpeningHoursEngine,
+    MarketplaceCategorySyncEngine {
   /** Every registered marketplace, in registration order. */
   providers(): readonly MarketplaceProvider[];
   /** Whether a provider id (a URL segment, a body field) names a registered adapter. */
@@ -218,7 +220,7 @@ export interface MarketplaceEngine
   /** Where each of these orders' acceptance and cancellation stand. */
   orderStates(clientId: string, orderIds: readonly string[]): Promise<Map<string, MarketplaceOrderState>>;
 
-  /** Expire every order whose deadline has passed, across all tenants. */
+  /** Expire every order and every dispute whose deadline has passed, across all tenants; the result counts the orders. */
   expireLapsed(now?: Date): Promise<ExpirySweepResult>;
   /** Deliveries recorded but never processed, oldest first. */
   retryable(): Promise<PendingInboxEvent[]>;
@@ -340,10 +342,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     deliver: (input) => processDelivery(ctx, input),
 
     integrations: (clientId, options) => listMarketplaceIntegrations(ctx, clientId, options),
-    saveIntegration: (input) =>
-      guardMerchantClaim(ctx, { ...input, merchantId: input.externalMerchantId }, async () =>
-        saveMarketplaceIntegration(ctx, input, await ports.db()),
-      ),
+    saveIntegration: (input) => saveConnection(ctx, input),
     upsertIntegrations: (input) => upsertIntegrations(ctx, input),
 
     menuLinks: (input) => listMarketplaceMenuLinks(ctx, input),
@@ -360,7 +359,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     cancel: (input) => cancelAcceptance(ctx, input),
     orderStates: (clientId, orderIds) => readOrderStates(ctx, clientId, orderIds),
 
-    expireLapsed: (now) => expireLapsedAcceptances(ctx, now ?? ports.clock.now()),
+    expireLapsed: (now) => expireLapsed(ctx, now ?? ports.clock.now()),
     retryable: () => listRetryableInboxEvents(ctx),
     reprocess: (event) => reprocessStoredDelivery(ctx, event),
     pollEvents: () => pollEvents(ctx),
@@ -368,7 +367,7 @@ export function createMarketplaceEngine(config: MarketplaceEngineConfig): Market
     runOutbound: (payload, attempt) => runOutbound(ctx, payload, attempt),
     runFetchOrder: (payload, attempt) => runFetchOrder(ctx, payload, attempt),
     informStatus: (input) => informStatus(ctx, input),
-    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx), ...shippingEngine(ctx), ...deliveryCodeEngine(ctx), ...merchantEngine(ctx), ...openingHoursEngine(ctx) },
+    ...{ ...courierEngine(ctx), ...conformityEngine(ctx), ...linkEngine(ctx), ...disputeEngine(ctx), ...logisticsEngine(ctx), ...shippingEngine(ctx), ...deliveryCodeEngine(ctx), ...merchantEngine(ctx), ...openingHoursEngine(ctx), ...categorySyncEngine(ctx) },
 
     // Null too when the host bound no catalogue port: nothing could be published.
     catalogueMode: (provider) => (ports.catalogue ? (registry.get(provider)?.catalogue?.mode ?? null) : null),

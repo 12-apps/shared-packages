@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "license": "MIT",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/e2e/**"
+  ],
   "description": "Domain-agnostic tenant behaviours: the lifecycle of a tenant (closing, reopening, the purge and the data export), configured by each host with its own status set, ids, copy packs and a required tenant port. The tenant row stays the host's: the package reads and writes it only through the port, and owns two tables of its own (tenant_closings, tenant_data_exports) keyed by an opaque tenant id with no foreign key. Custom domains as an opt-in port (the engine in . and ./server, the pure half in ./domains, the screen in ./domains/react). The closing screens (the owner's close page, its dialog, the banner and the refusal screen) and the platform's archive panel and card in ./lifecycle/react. Backend factory (./server), Hono mount (./hono), frontend factory (./react) and the package-owned Prisma partial + migrations. Adoption contract in ADOPTING.md.",
   "exports": {
     ".": "./src/index.ts",
@@ -14,10 +16,21 @@
     "./domains/react": "./src/domains/react/index.ts",
     "./lifecycle/react": "./src/lifecycle/react/index.ts",
     "./export": "./src/export/index.ts",
+    "./inherit": "./src/inherit/index.ts",
+    "./network": "./src/network/index.ts",
+    "./network/react": "./src/network/react.tsx",
+    "./network/overview": "./src/network/overview/react.tsx",
     "./manifest": "./src/manifest/index.ts",
+    "./manifest/server": "./src/manifest/server.ts",
+    "./manifest/web": "./src/manifest/web.ts",
+    "./e2e": {
+      "types": "./dist/e2e/index.d.ts",
+      "default": "./dist/e2e/index.js"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
+    "build": "tsc -p tsconfig.e2e.json",
     "lint": "eslint src --max-warnings 0",
     "check-types": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
@@ -28,11 +41,13 @@
     "clean": "rm -rf node_modules coverage dist"
   },
   "peerDependencies": {
-    "@12-apps/ui": ">=6.119.0",
+    "@12-apps/ui": ">=6.189.0",
     "@12-apps/wiring": ">=1.3.0",
     "@mui/icons-material": ">=6.0.0",
     "hono": ">=4.0.0",
-    "react": ">=19.0.0"
+    "react": ">=19.0.0",
+    "@playwright/test": ">=1.55.0",
+    "playwright-bdd": ">=8.3.0"
   },
   "peerDependenciesMeta": {
     "@12-apps/ui": {
@@ -49,6 +64,12 @@
     },
     "react": {
       "optional": true
+    },
+    "@playwright/test": {
+      "optional": true
+    },
+    "playwright-bdd": {
+      "optional": true
     }
   },
   "devDependencies": {
@@ -60,6 +81,7 @@
     "@electric-sql/pglite": "^0.2.17",
     "@mui/icons-material": "^6.5.0",
     "@mui/material": "^6.5.0",
+    "@playwright/test": "^1.61.1",
     "@tanstack/react-query": "^5.62.0",
     "@testing-library/react": "^16.1.0",
     "@types/node": "^22.15.3",
@@ -69,6 +91,7 @@
     "eslint-plugin-test-flakiness": "^1.4.0",
     "hono": "^4.6.0",
     "jsdom": "^25.0.1",
+    "playwright-bdd": "^9.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "typescript": "^5.9.2",
@@ -88,6 +111,8 @@
   },
   "files": [
     "src",
+    "dist",
+    "features",
     "prisma",
     "scripts",
     "*.md",

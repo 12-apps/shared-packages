@@ -22,6 +22,8 @@ import type React from 'react';
 
 import { sxRem } from '../../../tokens/relative';
 
+import { GRID_PLACEHOLDER_HEIGHT } from './DataGrid.metrics';
+
 /** Shared by all three: the same box, the same role, the same id. */
 interface PlaceholderProps {
   dataTestId?: string;
@@ -56,7 +58,7 @@ function Placeholder({
         alignItems: 'center',
         flexDirection: 'column',
         gap: 2,
-        height: sxRem(200),
+        height: sxRem(GRID_PLACEHOLDER_HEIGHT),
       }}
       aria-label={ariaLabel}
       role="grid"

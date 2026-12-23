@@ -9,11 +9,13 @@ Every number, table and sentence with a commercial opinion in it is **required
 config**. The package owns the mechanism and none of the policy — see
 [What stays host-owned](#what-stays-host-owned).
 
-## Two entries, because bundles are physics
+## Entries, because bundles are physics
 
 | entry | contains | dependencies |
 |---|---|---|
 | `@12-apps/billing` | periods, the lifecycle vocabulary and its ageing, the entitlement seam, usage pricing and its breakdown check | **none** |
+| `@12-apps/billing/react` | the plan-and-billing screen ([The plan screen](#the-plan-screen)) | `react`, `@12-apps/ui` (optional peers) |
+| `@12-apps/billing/manifest/web` | the same screen as a wiring surface | `react`, `@12-apps/ui` (optional peers) |
 | `@12-apps/billing/server` | the retry policy, the cycle collection binding, one-off purchases, the subscription refund, the card vault, the HTTP surface | `@12-apps/payments-backend` (peer) |
 
 A browser that needs to say "this account is past due" imports the root entry
@@ -127,6 +129,186 @@ checked); otherwise
 `BillingBreakdownError` is thrown and nothing reaches the provider. The amount
 charged is always the row's, unchanged. `./server` re-exports
 `BillingBreakdownError` for the host's catch.
+
+## Pricing per unit
+
+`createUnitPricing` prices a cycle as **units × the unit price**, in integer
+cents, with the same breakdown guarantee as usage: every charge it returns has
+passed `checkBreakdown` and is frozen. A unit is the host's opaque thing (one
+site, one seat, one location); the package only counts them.
+
+```ts
+import { createUnitPricing, createUsagePricing } from "@12-apps/billing";
+
+const units = createUnitPricing({ currency: "BRL" });
+
+const charge = units.cycle({
+  subscriptionId: sub.id,
+  units: 3,
+  unitPriceCents: 9_960,
+  promotion: { unitPriceCents: 4_980, until: promoEnd }, // one unit's line, while period.start < until
+  period: nextCycle,
+});
+// { amountCents: 24_900, units: 3, idempotencyKey: '["cycle","sub_1","2027-01-01T00:00:00.000Z"]',
+//   lines: [PROMOTED_UNIT 1 × 4_980, UNITS 2 × 9_960] }
+// null when it comes to 0: never a zero charge
+
+// units and usage in ONE charge: hand the unit base to compose
+usage.compose({ base: units.base(input), usagePeriod, readings, alreadyBilled });
+```
+
+The rules it holds:
+
+- **A total of 0 is no charge, on every path.** 0 units, a unit price of 0,
+  or one unit under a promotion of the whole price (100% off, or a fixed
+  amount off that reaches the price, floored at 0 by the host): `cycle` and
+  `base` answer `null`, `compose` bills the overage alone or nothing, and
+  `nextCharge` answers `{ kind: "NONE", reason: "NOTHING_DUE" }`. A promoted
+  unit at 0 beside other units keeps its 0 line in the breakdown.
+- **The unit count is kept on the charge** (`charge.units`), and
+  `checkBreakdown` refuses a charge whose `units` is not the sum of its unit
+  lines' quantities.
+- **A promotion prices ONE unit's line**, never the whole charge, and only
+  while the period starts before `until` (`null`: no end). It is a quantity-1
+  `PROMOTED_UNIT` line; the rest stay on the `UNITS` line at the full price.
+- **A unit count or price that is not whole, or an amount past safe
+  integers**, is `BillingUnitError`. Nothing is rounded into a charge.
+- **Every line states its own arithmetic** (`quantity × unitPriceCents`), and
+  `checkBreakdown` refuses one that lies, a repeated line, or a promotion line
+  with a quantity other than 1.
+
+### Proration of a paid year
+
+A unit that joins a yearly subscription mid-cycle pays its share of the year,
+from its entry day to the renewal:
+
+```ts
+units.prorate({
+  subscriptionId: sub.id, unitId: unit.id, yearPriceCents: 119_520,
+  periodStart, entry: unit.joinedAt, renewal: sub.nextChargeAt, timeZone: host.timeZone,
+});
+// 235 days left: PRORATED 119_520 × 235 / 365 = 76_951, its own idempotency key per unit
+// null on the renewal day itself: the renewal charges the unit
+```
+
+- `prorationDaysLeft(entry, renewal, timeZone)` counts calendar days in the
+  host's IANA time zone, the entry day included and the renewal day not; an
+  invalid zone is `BillingUnitError`.
+- `prorateYear(yearPriceCents, daysLeft)` is
+  `round-half-up(yearPrice × days / 365)` in integers, capped at the year's
+  price (a leap year's 366 days never charge more than a year). An exact
+  half cent cannot occur, as 365 is odd.
+- An entry before the period start is refused (`BillingUnitError`).
+
+### Idempotency keys
+
+`cycleChargeKey(subscriptionId, periodStart)` and
+`proratedChargeKey(subscriptionId, unitId, periodStart)` are the keys the
+charges carry: the same input always yields the same key, and the host hands
+it to the provider and to its own unique index so a retry never charges
+twice.
+
+### A change at the next charge, with undo
+
+A change of plan or period never charges mid-cycle: it waits for the next
+charge. The functions are pure; the host persists `SubscriptionTerms`.
+
+```ts
+import { nextCharge, scheduleChange, undoChange } from "@12-apps/billing";
+
+let terms = scheduleChange(current, { kind: "PLAN", plan: "pro", interval: "YEAR" });
+terms = undoChange(terms, { chargeMade: false }); // back to no change
+nextCharge(terms, { units: 3, priceOf }); // { kind: "CHARGE", at, plan, interval, units, amountCents }
+                                          // or { kind: "NONE", reason: "FREE" | "NO_UNITS" | "NOTHING_DUE" }
+```
+
+- Scheduling the current terms again clears the waiting change; a new change
+  replaces the waiting one.
+- Undo once the charge is made is `BillingScheduleError`, and so is an
+  invalid date.
+
+### Only a root subscribes
+
+`createRootGuard({ isRoot })` is the check a subscribe or a switch flow runs
+first: `assertCanSubscribe(tenantId)` and `assertCanSwitch(tenantId)` resolve
+only when `isRoot` answers exactly `true`, and reject with
+`BillingNotRootError` (carrying `tenantId` and `act`) otherwise. A check that
+throws surfaces unchanged. Whether a unit may join during a trial is the
+host's call, made before it asks for a proration.
+
+## The plan screen
+
+`@12-apps/billing/react` draws one column of two cards: the plan and its total
+(with the next charge, the payment method and the change of plan as rows), then
+the history of charges. It is built from `@12-apps/ui` alone, on `react`; both
+are optional peers, so a server host installs neither.
+
+The screen **computes nothing and words nothing**. Figures arrive in
+`account`, in cents; words arrive in `words`; `formatMoney` and `formatDate`
+are the host's. Every prop is required.
+
+| prop | what it is |
+|---|---|
+| `view` | `{ status: "loading" }`, `{ status: "error" }` or `{ status: "ready", account, options }` |
+| `words` | `PlanBillingWords`: every label and sentence; functions receive figures already formatted |
+| `formatMoney(cents)`, `formatDate(date)` | the host's formatters |
+| `slots` | `cardForm`, `chargeStatus`, `identityRow` (below) |
+| `onScheduleChange(target)` | mark a change for the next charge; `target` is a `PlanTarget` |
+| `onUndoChange()` | drop the waiting change |
+| `onRetry()` | read the account again after an error |
+
+`account` holds `plan` (`id`, `name`, `interval`), `units`, `unitPriceCents`,
+`totalCents`, `nextCharge` (`{ date, amountCents }`, or `null` when nothing will
+be charged), `payment` (`{ method: "card", lastDigits }` or
+`{ method: "pix" }`), `scheduled` (the `ScheduledChange` of the root entry, or
+`null`) and `history` (rows newest first: the screen keeps the order given; each
+`units` is what THAT charge covered).
+
+`options` are the choices of the change dialog, shown in the order given: a paid
+plan with one price line per interval, or free with one price line. The dialog
+opens on the interval NOT paid today with the current plan chosen, marks the
+current plan with `words.dialog.currentMark` on the interval it pays, and there
+offers only the way back. Include the account's plan in `options` for that: when
+its `id` is not among them, nothing is preselected and no terms or confirm button
+show until the person picks one. `words.dialog.terms(target)` words the terms and the
+button of each change.
+
+**Callbacks** return a promise. While it is pending its button is busy and
+ignores a second press. A rejection leaves the screen as it was and enables the
+button again; telling the person is the host's (a toast). A change marked after
+saving a card has no dialog left, so there the change button stays busy while the
+callback is pending, and a rejection shows `words.changeFailed` under it. The screen holds no
+copy of the account, so after a resolution the host passes the new `account`.
+
+**Slots** are what the host renders inside the screen:
+
+- `cardForm({ onSaved, onCancel })` — shown in a side panel, a bottom sheet on a
+  narrow window. It opens from the card row, and before a change to monthly on
+  an account paying the year by Pix (a month takes only a card); the change is
+  marked only after `onSaved`.
+- `chargeStatus` — the block for a refused, past-due or waiting charge, above
+  the cards. `null` when there is none.
+- `identityRow` — a row of the host's in the first card. `null` when there is none.
+
+```tsx
+import { PlanBillingScreen } from "@12-apps/billing/react";
+
+<PlanBillingScreen
+  view={{ status: "ready", account, options }}
+  words={words}
+  formatMoney={formatMoney}
+  formatDate={formatDate}
+  slots={{ cardForm: (controls) => <CardForm {...controls} />, chargeStatus: null, identityRow: null }}
+  onScheduleChange={(target) => api.scheduleChange(target)}
+  onUndoChange={() => api.undoChange()}
+  onRetry={() => account.refetch()}
+/>;
+```
+
+A host that binds its words and formatters once uses the wiring surface:
+`billingWebManifest.surface.create({ words, formatMoney, formatDate })` answers
+`{ PlanScreen }`, which takes the other props. The package declares no route and
+no permission: where the screen lives and who opens it are the host's.
 
 ## The server half
 
@@ -382,6 +564,9 @@ silently:
 - **the usage count and the overage switch** — what a meter counts, when a
   count is final, who is `EXEMPT`, whether overage is `OFF`, and where a
   cycle's breakdown is persisted.
+- **the units, their prices and the tree** — what a unit is, its price and
+  promotion per plan and interval, the time zone a proration counts days in,
+  and which tenant is a root.
 
 Each one is checked at construction, not at the renewal that needed it: a
 mis-stated policy throws `BillingConfigError` at boot, where an operator is.

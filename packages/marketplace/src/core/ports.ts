@@ -3,8 +3,9 @@ import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep
 import type { CatalogueImage, CatalogueItem, CatalogueItemsOptions } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
-import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
+import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts, OrderChangedPort } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
+import type { MarketplaceCategoryDb, MarketplaceCategoryPorts } from "./category-sync-port";
 import type { MarketplaceOpeningHoursDelegate, MarketplaceOpeningHoursPorts } from "./opening-hours-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
 import type { LogisticsOrderPort, LogisticsPorts } from "./logistics";
@@ -52,7 +53,7 @@ export type {
  * Note what is NOT here: the host's order table. The engine cannot reach it,
  * which is why the acceptance clock lives in a table of the engine's own.
  */
-export interface MarketplaceDb {
+export interface MarketplaceDb extends MarketplaceCategoryDb {
   marketplaceIntegration: {
     findMany(args: unknown): Promise<unknown[]>;
     findUnique(args: unknown): Promise<unknown>;
@@ -89,12 +90,6 @@ export interface MarketplaceDb {
     upsert(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
   };
-  /** OPTIONAL, as above: the marketplace's category ids, found or created once per name. */
-  marketplaceCatalogueCategory?: {
-    findFirst(args: unknown): Promise<unknown>;
-    create(args: unknown): Promise<unknown>;
-    updateMany(args: unknown): Promise<{ count: number }>;
-  };
   /**
    * OPTIONAL in the type, so a host on 1.x that has not yet composed the
    * pause model still compiles; `pauseStore` refuses without it (FUT-4851,
@@ -115,7 +110,7 @@ export interface MarketplaceDb {
     findMany(args: unknown): Promise<unknown[]>;
     create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
-    /** OPTIONAL (FUT-6166): a Logistics run lets go of its claims when the order has no courier now. */
+    /** OPTIONAL (FUT-6166): lets go of a claim nothing was sent under (no courier now; a step held for a confirm that failed). */
     deleteMany?(args: unknown): Promise<{ count: number }>;
   };
   marketplaceOpeningHours?: MarketplaceOpeningHoursDelegate; // OPTIONAL (FUT-7394): the week's send state per marketplace.
@@ -146,7 +141,7 @@ export interface MarketplaceAdmissionRequest {
  * transition has already been claimed and committed when they are called, and
  * a host that fails its half must not un-decide the acceptance.
  */
-export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort {
+export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort, OrderChangedPort {
   /**
    * Judge a decision BEFORE its claim commits, inside the claim's
    * transaction: the stock check (and the draw) of an accept, anything the
@@ -336,7 +331,7 @@ export interface MarketplaceCataloguePort {
 }
 
 /** Everything the host plugs in. */
-export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts {
+export interface MarketplacePorts extends LogisticsPorts, ShippingPorts, MarketplaceOpeningHoursPorts, MarketplaceCategoryPorts {
   db: () => Promise<MarketplaceDb>;
   /**
    * Run `fn` in ONE database transaction and hand it the transaction's client

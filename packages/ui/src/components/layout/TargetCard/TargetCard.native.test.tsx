@@ -67,3 +67,13 @@ describe('TargetCard (native)', () => {
     expect(screen.getByTestId('card')).toHaveStyle({ borderTopLeftRadius: '4px' });
   });
 });
+
+/**
+ * Compiled by `pnpm check-types`: the card draws no Android elevation, so it takes none (FUT-8111).
+ */
+export function refused(): React.ReactElement {
+  return (
+    // @ts-expect-error `androidElevation` is a `Box`'s, not a card's
+    <TargetCard heading="x" onClick={() => undefined} androidElevation={8} />
+  );
+}

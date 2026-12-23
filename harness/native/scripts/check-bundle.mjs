@@ -43,9 +43,25 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // One sentence of the English packs, and the key a parked order is kept under:
+  // the two native-safe entries of payments-frontend were bundled (FUT-7155).
+  ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
+  ['@12-apps/payments-frontend/hosted-return', 'payments.checkout.hostedOrder'],
+  // What the PII scrub answers for a URL it cannot read: the native root of
+  // observability-frontend was bundled with its scrubber (FUT-7231).
+  ['the @12-apps/observability-frontend root', '[unparseable-url]'],
+  // The mail preview page was bundled. It is one page for both platforms, so
+  // the MUI and emotion lines below are what say it drew the native pieces.
+  ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],
+  // `react-native-webview` registers its native view under this name: the
+  // native HtmlFrame reached Metro with the web view, not the web's iframe.
+  ['react-native-webview\'s native view (the native HtmlFrame)', 'RNCWebView'],
+  // The default test id of the wait's screen: the charge screens of
+  // `@12-apps/card-terminal/react` were bundled, from their one set of files.
+  ['the charge screens of @12-apps/card-terminal/react', 'terminal-wait'],
 ];
 const MUST_NOT_CONTAIN = [
   ['react-dom', '__reactContainer$'],
@@ -58,6 +74,10 @@ const MUST_NOT_CONTAIN = [
   // native root reaches holds it. Metro does not tree-shake, so the key shows
   // up if Metro ever falls back to the web root.
   ['the web app-shell root (chunk recovery)', 'spa:chunk-reload-at'],
+  // The browser SDK names itself this way on every event. The web root of
+  // observability-frontend loads it with a dynamic import, which Metro bundles
+  // too, so the name shows up if Metro ever falls back to that root (FUT-7231).
+  ['the web observability-frontend root (@sentry/react)', 'sentry.javascript'],
 ];
 
 let failed = false;

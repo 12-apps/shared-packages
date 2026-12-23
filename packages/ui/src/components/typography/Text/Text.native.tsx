@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, Text as RNText, type TextStyle } from 'react-native';
+import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 
 import {
   CAPTION_FONT_SIZE,
@@ -23,8 +23,12 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { RowReadable } from '../../layout/Box/row-fill.native';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
@@ -54,6 +58,8 @@ interface TextStyleArgs {
   color: ColorValue;
   size: TextSize;
   weight: TextWeight;
+  /** Unset keeps the variant's own font. */
+  family?: TextFamily;
   /** A ratio of the drawn size; replaces the step's own. */
   lineHeight?: number;
   italic: boolean;
@@ -68,9 +74,6 @@ interface TextStyleArgs {
   tracking?: number;
 }
 
-const monospace = (theme: UiTheme): string | undefined =>
-  theme.typography.monospaceFontFamily ?? Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
-
 /**
  * The style the web `Text` computes, in absolute numbers. `lineHeight` and
  * `letterSpacing` are multiplied out here because React Native has no ratio
@@ -78,6 +81,7 @@ const monospace = (theme: UiTheme): string | undefined =>
  */
 export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const style = variantStyle(theme, a);
+  if (a.family === 'mono') style.fontFamily = monoFamily(theme);
   if (a.align) style.textAlign = NATIVE_TEXT_ALIGN[a.align];
   if (a.tabularNums) style.fontVariant = ['tabular-nums'];
   // em has no unit here: multiplied out against the size the variant drew.
@@ -144,7 +148,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
       const fontSize = sizeOverride(a.size, CODE_FONT_SIZE);
       return {
         ...base,
-        fontFamily: monospace(theme),
+        fontFamily: monoFamily(theme),
         fontSize,
         lineHeight: fontSize * step.lineHeight,
         backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
@@ -176,6 +180,11 @@ function lineLimit(
   return noWrap ? { numberOfLines: 1 } : {};
 }
 
+/** The font size a text is written at: the caller's `style` first, then its own, then its step's. */
+function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize): number {
+  return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
+}
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
@@ -183,6 +192,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       color = 'neutral',
       size = 'md',
       weight = 'normal',
+      family,
       italic = false,
       underline = false,
       strikethrough = false,
@@ -192,6 +202,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       noWrap,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
+      // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
+      preserveLines: _preserveLines,
       tabularNums,
       tracking,
       lineHeight,
@@ -208,23 +220,35 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
+      () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
+      [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
+    const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 
     return (
-      <RNText
-        ref={ref}
-        style={[resolved, style]}
-        testID={resolveTestId(others)}
-        role={variant === 'heading' ? 'heading' : undefined}
-        {...lineLimit(noWrap, truncate, lines)}
-        {...rest}
-      >
-        {children}
-      </RNText>
+      <TextSizeContext.Provider value={drawnSize}>
+        <RNText
+          ref={ref}
+          style={[resolved, style]}
+          testID={resolveTestId(others)}
+          role={variant === 'heading' ? 'heading' : undefined}
+          {...lineLimit(noWrap, truncate, lines)}
+          {...rest}
+        >
+          {children}
+        </RNText>
+      </TextSizeContext.Provider>
     );
   },
 );
 
 Text.displayName = 'Text';
+(Text as RowReadable).rowReadable = true;
+/** The tags the web's `as` draws as a block. The native `Text` has no `as`; a screen shared with the web may pass one. */
+const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
+
+// An inline `<span>` on the web, but for the props that make it a block there.
+(Text as InlineLevel).inlineLevel = ({ as, display, align, truncate, lines, balance, noWrap }) => {
+  const clamped = lineLimit(false, false, lines as number | undefined).numberOfLines !== undefined;
+  return !(BLOCK_TAG.test(String(as)) || display === 'block' || align || truncate || clamped || (balance && !noWrap));
+};

@@ -30,6 +30,7 @@ import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
 const nativeDriver = Platform.OS !== 'web';
@@ -59,7 +60,7 @@ function useFadeIn(animate: boolean): AnimatedStyle | undefined {
   };
 }
 
-/** The web's `iconRotate` keyframes: one full turn, 0.8 → 1.1 → 1, over 600ms. */
+/** One full turn on mount, 0.8 → 1.1 → 1, over 600ms. Native only: the web icon stays still. */
 function useIconSpin(animate: boolean): AnimatedStyle | undefined {
   const progress = useProgress(animate, ICON_SPIN.ms);
   if (!animate) return undefined;
@@ -241,3 +242,4 @@ export const Alert = React.forwardRef<View, AlertProps>((alertProps, ref) => {
 });
 
 Alert.displayName = 'Alert';
+(Alert as InlineLevel).inlineLevel = false;

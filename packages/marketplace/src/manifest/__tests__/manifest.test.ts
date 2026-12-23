@@ -234,10 +234,12 @@ describe("the job blueprints", () => {
 
     expect(wired.jobs.map((job) => job.name).sort()).toEqual([
       "marketplace.acknowledge",
+      "marketplace.after-link",
       "marketplace.availability",
       "marketplace.availability-sweep",
       "marketplace.cancellation-reasons",
       "marketplace.catalogue",
+      "marketplace.categories",
       "marketplace.dispute-answer",
       "marketplace.events-poll",
       "marketplace.expire-acceptances",

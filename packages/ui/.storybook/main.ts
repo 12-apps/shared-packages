@@ -40,6 +40,25 @@ function hmr(): { protocol: string; host: string; clientPort: number } | undefin
   return { protocol: 'wss', host, clientPort: 443 };
 }
 
+/**
+ * Instruments the library's source only for a coverage run (`COVERAGE=true`, the
+ * switch `scripts/storybook.js` already reads; set it for the build or dev
+ * server too). Instrumenting every build, with the source maps the plugin turns
+ * on, took `storybook build` past Node's default heap in CI (FUT-8051).
+ */
+async function coveragePlugins() {
+  if (process.env.COVERAGE !== 'true') return [];
+  const { default: istanbul } = await import('vite-plugin-istanbul');
+  return [
+    istanbul({
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['node_modules', 'test/', '**/*.stories.{ts,tsx}', '**/*.test.{ts,tsx}'],
+      requireEnv: false,
+      forceBuildInstrument: true,
+    }),
+  ];
+}
+
 const config: StorybookConfig = {
   stories: [
     // Not `*.native.stories.*`: such a story imports `react-native`, whose Flow source Vite cannot parse. It runs in `.storybook-native`.
@@ -61,8 +80,6 @@ const config: StorybookConfig = {
   },
 
   async viteFinal(config) {
-    const { default: istanbul } = await import('vite-plugin-istanbul');
-
     config.build = config.build || {};
     config.build.rollupOptions = config.build.rollupOptions || {};
     config.build.rollupOptions.onwarn = (warning, warn) => {
@@ -80,14 +97,7 @@ const config: StorybookConfig = {
 
     return mergeConfig(config, {
       server: { hmr: hmr() },
-      plugins: [
-        istanbul({
-          include: ['src/**/*.{ts,tsx}'],
-          exclude: ['node_modules', 'test/', '**/*.stories.{ts,tsx}', '**/*.test.{ts,tsx}'],
-          requireEnv: false,
-          forceBuildInstrument: true,
-        }),
-      ],
+      plugins: await coveragePlugins(),
       optimizeDeps: {
         // Pre-bundle the docs renderer's own React dependency. builder-vite's
         // candidate list does not name it, and under pnpm it is reachable only

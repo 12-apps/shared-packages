@@ -1,6 +1,8 @@
-import type { ChartNumberFormat, ChartSemanticColor, ChartSpec } from '@12-apps/ui/charts';
+import type { ChartNumberFormat, ChartSemanticColor } from '@12-apps/ui/charts';
 
 import { requireEntityForRender } from './catalog';
+import { chartRowsFor, withoutSuppressedCells } from './chart-rows';
+import type { ReportChartSpec } from './chart-spec';
 import { isOrderedDimension } from './compatibility';
 import { pivotSplit } from './pivot';
 import { tableFlag, type ReportTableFlag } from './render-flag';
@@ -9,16 +11,15 @@ import { toKpiModel, type ReportKpiFigure } from './render-kpi';
 import type { RenderLabelCopy } from './copy';
 import { dimensionLabel, measureLabel } from './render-labels';
 import type { ReportPhoneCards, ReportPresentation } from './spec';
-import {
-  isSuppressed,
-  type CompiledDimension,
-  type CompiledQuery,
-  type FieldDef,
-  type TimeGrain,
-  type FieldCatalog,
-  type ReportKpiFormat,
-  type ReportRow,
-  type ReportValueFormat,
+import type {
+  CompiledDimension,
+  CompiledQuery,
+  FieldDef,
+  TimeGrain,
+  FieldCatalog,
+  ReportKpiFormat,
+  ReportRow,
+  ReportValueFormat,
 } from './types';
 
 /** Table column with a serializable format hint the host can render with. */
@@ -51,7 +52,7 @@ export type ReportRenderModel =
   | ReportHeatmapModel
   | {
       kind: 'chart';
-      chartSpec: ChartSpec;
+      chartSpec: ReportChartSpec;
       /**
        * The columns describing THESE rows, carried so a chart can be read as a
        * table ("Ver como tabela", FUT-391) and exported without re-deriving
@@ -68,6 +69,10 @@ export type ReportRenderModel =
        */
       tableColumns: ReportTableColumn[];
       rows: ReportRow[];
+      /** What the chart is DRAWN from when it is not `rows`: see `chart-rows.ts`. */
+      chartRows?: ReportRow[];
+      /** Which of `chartRows` is the pie's folded slice: its name is a word, never a value to format. */
+      foldedRow?: number;
     }
   | {
       kind: 'kpi';
@@ -153,21 +158,26 @@ const MULTI_SERIES_SCHEME: ChartSemanticColor[] = [
 ];
 
 /**
- * The most series a SPLIT may draw — tied to the palette rather than picked,
- * because the palette is the constraint. Past this many, two series necessarily
- * share a colour and the legend stops telling them apart; `visual-pass.md`
- * §Colour asks for series separated by luminance, and a repeat is neither.
- * `pivotSplit` folds the remainder into "Outros" (visible in the legend) when
- * the measure allows it.
+ * The most series a SPLIT may draw, and the most slices a one-measure pie may —
+ * tied to the palette rather than picked, because the palette is the constraint.
+ * Past this many, two parts necessarily share a colour and the legend stops
+ * telling them apart; `visual-pass.md` §Colour asks for series separated by
+ * luminance, and a repeat is neither.
+ * `fold.ts` merges the remainder into one named part when the measure allows it.
  */
-const MAX_SPLIT_SERIES = MULTI_SERIES_SCHEME.length;
+const MAX_COLOURED_PARTS = MULTI_SERIES_SCHEME.length;
+
+function isRound({ chartType }: Extract<ReportPresentation, { kind: 'chart' }>): boolean {
+  return chartType === 'pie' || chartType === 'donut';
+}
 
 function toChartSpec(
   query: CompiledQuery,
   presentation: Extract<ReportPresentation, { kind: 'chart' }>,
   catalog: FieldCatalog,
   copy: RenderLabelCopy,
-): ChartSpec {
+  drawnRows: number,
+): ReportChartSpec {
   const entity = requireEntityForRender(catalog, query.entity);
   const dimension = query.dimensions[0];
   if (!dimension) {
@@ -178,8 +188,7 @@ function toChartSpec(
   // A pie or a donut is categorical even with ONE measure — its categories are
   // the slices, not the series — so it needs the separated palette that a
   // single-series bar or line does not.
-  const isRound = presentation.chartType === 'pie' || presentation.chartType === 'donut';
-  const categorical = isRound || query.measures.length > 1;
+  const categorical = isRound(presentation) || query.measures.length > 1;
   return {
     type: presentation.chartType,
     // NO axis title (FUT-391). It rendered ON TOP of the tick labels, and the
@@ -199,27 +208,13 @@ function toChartSpec(
     // A legend that names ONE series repeats the block title and the spec
     // sentence directly above it, and costs a row of the chart's height to do
     // it (FUT-755). It earns its place only once there is something to tell
-    // apart.
-    legend: query.measures.length > 1,
+    // apart: several measures, or the slices of a pie, which have no axis to
+    // name them. A pie past the palette's length (averages, or refunds beside
+    // the slices) has none: its lines would be written on the slices.
+    legend: query.measures.length > 1 || (isRound(presentation) && drawnRows <= MAX_COLOURED_PARTS),
     colorScheme: categorical ? MULTI_SERIES_SCHEME : SINGLE_SERIES_SCHEME,
     numberFormat: chartNumberFormat(presentation, firstFormat),
   };
-}
-
-/**
- * A chart's data points, with every SUPPRESSED cell turned into a gap
- * (FUT-454). A chart series is numeric: handing it the marker string would
- * plot garbage or NaN. `null` is what the renderer already draws for a missing
- * point, and "hidden" is supposed to be indistinguishable from "absent"
- * anyway — the same rule the cell formatter follows.
- */
-function withoutSuppressedCells(rows: ReportRow[]): ReportRow[] {
-  if (!rows.some((row) => Object.values(row).some(isSuppressed))) return rows;
-  return rows.map((row) =>
-    Object.fromEntries(
-      Object.entries(row).map(([key, value]) => [key, isSuppressed(value) ? null : value]),
-    ),
-  );
 }
 
 /**
@@ -245,7 +240,7 @@ function toSplitChartModel(
     // compileReport already rejects this; kept as a defensive invariant.
     throw new Error('A split chart requires one axis dimension and one measure.');
   }
-  const pivot = pivotSplit(query, entity, withoutSuppressedCells(rows), MAX_SPLIT_SERIES, copy);
+  const pivot = pivotSplit(query, entity, withoutSuppressedCells(rows), MAX_COLOURED_PARTS, copy);
   return {
     kind: 'chart',
     chartSpec: {
@@ -268,6 +263,7 @@ function toSplitChartModel(
         key: axis.alias,
         label: dimensionLabel(entity.fields[axis.field], axis.alias, copy, axis.timeGrain),
         format: 'text' as const,
+        ...valueLabelsOf(entity.fields[axis.field]),
       },
       ...pivot.series.map((series) => ({
         key: series.key,
@@ -276,6 +272,7 @@ function toSplitChartModel(
       })),
     ],
     rows: pivot.rows,
+    ...chartRowsFor(pivot.rows, query, entity, copy),
   };
 }
 
@@ -326,11 +323,15 @@ export function renderReport(
     if (query.dimensions.length > 1) {
       return toSplitChartModel(query, drawable, catalog, rows, copy);
     }
+    const entity = requireEntityForRender(catalog, query.entity);
+    const plotted = withoutSuppressedCells(rows);
+    const drawn = chartRowsFor(plotted, query, entity, copy, isRound(drawable) ? MAX_COLOURED_PARTS : undefined);
     return {
       kind: 'chart',
-      chartSpec: toChartSpec(query, drawable, catalog, copy),
+      chartSpec: toChartSpec(query, drawable, catalog, copy, (drawn.chartRows ?? plotted).length),
       tableColumns: tableColumnsFor(query, catalog, copy),
-      rows: withoutSuppressedCells(rows),
+      rows: plotted,
+      ...drawn,
     };
   }
   if (presentation.kind === 'kpi') {
@@ -349,16 +350,20 @@ export function renderReport(
   };
 }
 
+/** The names of a coded field's values, for the column that shows them. */
+function valueLabelsOf(field: FieldDef | undefined): Pick<ReportTableColumn, 'valueLabels'> {
+  const values = field?.values;
+  if (!values || values.length === 0) return {};
+  return { valueLabels: Object.fromEntries(values.map((option) => [option.value, option.label])) };
+}
+
 /** One dimension's column: heading, and how its values read (FUT-4063). */
 function dimensionColumn(dimension: CompiledDimension, field: FieldDef | undefined, copy: RenderLabelCopy): ReportTableColumn {
-  const values = field?.values;
   return {
     key: dimension.alias,
     label: dimension.label ?? dimensionLabel(field, dimension.alias, copy, dimension.timeGrain),
     format: 'text',
-    ...(values && values.length > 0
-      ? { valueLabels: Object.fromEntries(values.map((option) => [option.value, option.label])) }
-      : {}),
+    ...valueLabelsOf(field),
     ...(dimension.bucketFormat !== undefined
       ? { bucketFormat: dimension.bucketFormat, ...(dimension.timeGrain ? { grain: dimension.timeGrain } : {}) }
       : {}),

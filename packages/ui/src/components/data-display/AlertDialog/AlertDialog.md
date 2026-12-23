@@ -32,6 +32,7 @@ The AlertDialog component provides a modal dialog for alerts, confirmations, and
 | `confirmText`     | `string`   | 'Confirm' | Text for the confirm button                       |
 | `cancelText`      | `string`   | 'Cancel'  | Text for the cancel button                        |
 | `closeLabel`      | `string`   | `close`   | The corner close button's accessible name; a pt-BR host passes `UI_LABELS['pt-BR'].common.close` or `CHROME_COPY[locale].closePanel` |
+| `showCloseButton` | `boolean`  | true      | Whether the corner X is drawn. `false` gives its room to the title; Escape and the backdrop still call `onClose` |
 | `showCancel`      | `boolean`  | true      | Whether to show the cancel button                 |
 | `confirmDisabled` | `boolean`  | false     | Whether the confirm button is disabled            |
 | `loading`         | `boolean`  | false     | Shows loading state on confirm button             |
@@ -51,6 +52,17 @@ The AlertDialog component provides a modal dialog for alerts, confirmations, and
 | Prop       | Type        | Default | Description                                      |
 | ---------- | ----------- | ------- | ------------------------------------------------ |
 | `children` | `ReactNode` | -       | Additional content to display in the dialog body |
+
+## React Native
+
+Under the `react-native` condition the dialog stands on React Native's own
+`Modal`: Back and a backdrop press call `onClose` alone, the X and Cancel call
+`onCancel` and then `onClose`, and the soft keyboard lifts the paper. A long
+description or `children` scroll between the title and the buttons, which stay
+in view, and a focused `TextInput` is brought back above the keyboard. MUI's
+props (`sx`, `container`, ...) are not in the native types: use
+`showCloseButton={false}` to hide the X on both renderers. What the web has and
+native does not is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Usage Examples
 

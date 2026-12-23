@@ -85,7 +85,7 @@ export type OpeningHoursRunOutcome =
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
 export class OpeningHoursRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "OpeningHoursRetryError";
   }
@@ -128,13 +128,15 @@ function capability(ctx: EngineContext, provider: string): MarketplaceOpeningHou
   return adapter?.openingHours ?? null;
 }
 
+/** A live connection as an ask judges it. */
 interface ConnectionRow {
   provider: MarketplaceProvider;
   externalMerchantId: string | null;
   credentials: string;
 }
 
-async function liveConnections(ctx: EngineContext, clientId: string, provider?: string): Promise<ConnectionRow[]> {
+/** The store's enabled, unarchived connections, in provider order (the category sync's asks read them too). */
+export async function liveConnections(ctx: EngineContext, clientId: string, provider?: string): Promise<ConnectionRow[]> {
   const db = await ctx.ports.db();
   return (await db.marketplaceIntegration.findMany({
     where: { clientId, enabled: true, archivedAt: null, ...(provider ? { provider } : {}) },
@@ -225,7 +227,7 @@ async function settleAnswer(
     await settle(ctx, payload, failed("REFUSED", result.message, now));
     return { kind: "failed", code: "REFUSED" };
   }
-  if (attempt.attempt < attempt.maxAttempts) throw new OpeningHoursRetryError(`${who}: ${result.reason}`);
+  if (attempt.attempt < attempt.maxAttempts) throw new OpeningHoursRetryError(`${who}: ${result.reason}`, result.retryAfterMs);
   ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${who} unanswered: ${result.reason}`);
   await settle(ctx, payload, failed("UNANSWERED", null, now));
   return { kind: "failed", code: "UNANSWERED" };

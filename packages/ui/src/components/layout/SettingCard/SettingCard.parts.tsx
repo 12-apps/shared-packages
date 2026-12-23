@@ -10,13 +10,12 @@ import { Button } from '../../form/Button';
 import { BUTTON_SIZES } from '../../form/Button/Button.metrics';
 import { Collapsible } from '../Collapsible';
 
-import { SETTING_CARD } from './SettingCard.metrics';
+import { SETTING_CARD, SETTING_SPACE } from './SettingCard.metrics';
+import { partTestId } from './SettingCard.part-id';
 import { errorStyles, headerStyles, iconStyles, titleStyles } from './SettingCard.styles';
 import type { SettingHeadingLevel, SettingStatus } from './SettingCard.types';
 
-/** `<root>-<part>` when the host gave a root test id, else nothing. */
-export const partTestId = (root: string | undefined, part: string): string | undefined =>
-  root ? `${root}-${part}` : undefined;
+export { partTestId } from './SettingCard.part-id';
 
 interface HeaderProps {
   titleId: string;
@@ -61,7 +60,9 @@ export const SettingHeader: React.FC<HeaderProps> = ({
           {icon}
         </Box>
       )}
-      <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, minWidth: 0, flex: 1 }}>
+      <Box
+        sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: SETTING_SPACE.titleGap, minWidth: 0, flex: 1 }}
+      >
         <Box
           component={labelFor ? 'label' : headingLevel}
           id={titleId}

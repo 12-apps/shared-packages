@@ -18,6 +18,7 @@ import type { MemberScreenProps } from './member-screen';
 import type { RoleMenuContext } from './role-actions-menu';
 import type { RoleSeedDefault } from './role-grid-config';
 import type { RolesScreenProps } from './roles-screen';
+import type { StoreChainOptions } from './store-chain/options';
 import type { TeamExtraColumn } from './team-grid-config';
 import type { TeamInviteOptions } from './team-invite-dialog';
 import type { RefusalAction } from './team-screen-parts';
@@ -76,6 +77,11 @@ export interface RbacWebConfig<P extends string = string> {
     manageTeam?: string;
     readRoles?: string;
   };
+  /**
+   * Shows the chain's accesses and roles on a store's Equipe and Papéis. Absent,
+   * or a port answering null (a store in no network), both screens are as before.
+   */
+  storeChain?: StoreChainOptions;
   /** See {@link TeamScreenProps.defaultInviteRole}. */
   defaultInviteRole?: string | null;
   /** See {@link TeamScreenProps.inviteOptions}. */

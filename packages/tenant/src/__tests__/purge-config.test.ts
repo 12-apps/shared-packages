@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { TenantConfigError, assertPurgeClassification, createTenantPurge, type TenantPurgeConfig } from '../server';
 import { purgeHost } from './purge-fixtures';
@@ -8,6 +8,8 @@ import { purgeHost } from './purge-fixtures';
    The long strings are SQL sent to the database, not text matched against; the counters are a fake host's own state. */
 
 vi.setConfig({ testTimeout: 30_000 });
+
+const MIGRATION_TIMEOUT = 120_000;
 
 /**
  * FUT-5636: the engine's config fails loudly at startup (I12, I13), its plan
@@ -111,10 +113,10 @@ describe('C11: the classification helper', () => {
   const host = purgeHost();
   const options = { keyColumns: ['org_id', 'scope', 'owner_ref', 'tenant_id'], notATenantKey: ['oauth_apps'] };
 
-  let migrated: Promise<void> | null = null;
+  // The migration is paid here, on its own limit, never on a case's (FUT-8100).
+  beforeAll(() => host.migrate(), MIGRATION_TIMEOUT);
+
   async function catalog() {
-    migrated ??= host.migrate();
-    await migrated;
     const { rows: columns } = await host.pg.query<{ table_name: string; column_name: string }>(
       `SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = 'public'`,
     );

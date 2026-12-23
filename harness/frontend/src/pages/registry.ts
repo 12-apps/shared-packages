@@ -2,11 +2,14 @@ import type { ComponentType } from 'react';
 
 import { AppShellPage } from './app-shell';
 import { AuditLogPage } from './audit-log';
+import { BillingPlanPage } from './billing-plan';
 import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
 import { McpAiConnectPage } from './mcp-ai-connect';
+import { DeviceCopyPage } from './device-copy';
 import { MediaPlayerPage } from './media-player';
+import { VideoUploadPage } from './video-upload';
 import { AUTH_PAGES, AUTH_SETTINGS_PAGE } from './auth-pages';
 import { EmailPreviewsPage } from './email-previews';
 import { EntitlementsPlanPage } from './entitlements-plan';
@@ -14,21 +17,22 @@ import { FeatureFlagsPage } from './feature-flags';
 import { ImpersonationPage } from './impersonation';
 import { IntegrationDiagnosticsPage } from './integration-diagnostics';
 import { LifecycleAdminPage } from './lifecycle-admin';
-import { MarketplaceConnectionsPage } from './marketplace-connections';
+import { MARKETPLACE_PAGES } from './marketplace-pages';
+import { TENANT_NETWORK_PAGES } from './tenant-network-pages';
+import { TENANT_OVERVIEW_PAGES } from './tenant-overview-pages';
 import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
 import { OnboardingGuidedPage } from './onboarding-guided';
 import { PAYMENTS_ADMIN_PAGES, PAYMENTS_STOREFRONT_PAGES } from './payments-pages';
 import { PostalCodePage } from './postal-code';
 import { ProductResearchPage } from './product-research';
-import { PwaInstallPromptPage } from './pwa-install-prompt';
 import { PwaManifestPage } from './pwa-manifest';
 import { RbacAdminPage } from './rbac-admin';
+import { RbacNetworkTeamPage } from './rbac-network-team';
 import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
-import { UiLayoutPiecesPage } from './ui-layout-pieces';
-import { UiQrCameraPage } from './ui-qr-camera';
+import { UI_PAGES, UI_QR_CAMERA_PAGE } from './ui-pages';
 import { WiringReportPage } from './wiring-report';
 
 /**
@@ -141,7 +145,6 @@ export const NAV_GROUPS: readonly HarnessNavGroup[] = [
 
 export const PAGES: readonly HarnessPage[] = [
   // --- Storefront: what a BUYER sees --------------------------------------
-  //
   ...PAYMENTS_STOREFRONT_PAGES,
   ...AUTH_PAGES,
   // @12-apps/postal-code's web field (FUT-7334): the address form a buyer
@@ -153,24 +156,7 @@ export const PAGES: readonly HarnessPage[] = [
     group: 'storefront',
     Component: PostalCodePage,
   },
-  {
-    slug: 'pwa-install-prompt',
-    title: 'Install prompt',
-    pkg: '@12-apps/ui',
-    group: 'storefront',
-    Component: PwaInstallPromptPage,
-  },
-  // @12-apps/ui's portable layout pieces (FUT-6991), from the web build; the
-  // native harness renders the same ones from the native build.
-  {
-    slug: 'ui-layout-pieces',
-    title: 'Layout pieces',
-    pkg: '@12-apps/ui',
-    group: 'storefront',
-    Component: UiLayoutPiecesPage,
-  },
-  // @12-apps/ui's QR camera (FUT-6993), from the web build; the native harness
-  // renders the same component from the native build, over expo-camera.
+  ...UI_PAGES,
   // @12-apps/media-player: a looping muted video over a blurred poster, with
   // failure signals, in a slot the host sizes. A leaf library: no server surface.
   {
@@ -180,13 +166,25 @@ export const PAGES: readonly HarnessPage[] = [
     group: 'storefront',
     Component: MediaPlayerPage,
   },
+  // @12-apps/device-copy: a device's offline copy of a server document in the
+  // browser's IndexedDB. A leaf library: no server surface.
   {
-    slug: 'ui-qr-camera',
-    title: 'QR camera',
-    pkg: '@12-apps/ui',
+    slug: 'device-copy',
+    title: 'Device copy',
+    pkg: '@12-apps/device-copy',
     group: 'storefront',
-    Component: UiQrCameraPage,
+    Component: DeviceCopyPage,
   },
+  // @12-apps/video-upload/react: the tile that sends a video and follows its
+  // conversion, and the piece that says why one was refused.
+  {
+    slug: 'video-upload',
+    title: 'Video upload',
+    pkg: '@12-apps/video-upload',
+    group: 'storefront',
+    Component: VideoUploadPage,
+  },
+  UI_QR_CAMERA_PAGE,
   // @12-apps/pwa's REQUEST-TIME half (12-23): the per-host manifest endpoint and
   // the packaged worker, asked for from a real browser. The install prompt above
   // is @12-apps/ui's component; this is the package that makes the app installable
@@ -212,6 +210,15 @@ export const PAGES: readonly HarnessPage[] = [
 
   // --- Backoffice: what the STORE sees ------------------------------------
   ...PAYMENTS_ADMIN_PAGES,
+  // @12-apps/billing/react: the plan-and-billing screen, adopted through the
+  // wiring consumer with this host's words, figures and callbacks.
+  {
+    slug: 'billing-plan',
+    title: 'Plan & billing',
+    pkg: '@12-apps/billing',
+    group: 'backoffice',
+    Component: BillingPlanPage,
+  },
   AUTH_SETTINGS_PAGE,
   {
     slug: 'report-builder',
@@ -261,6 +268,13 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/rbac',
     group: 'backoffice',
     Component: RbacAdminPage,
+  },
+  {
+    slug: 'rbac-network-team',
+    title: 'Equipe da rede',
+    pkg: '@12-apps/rbac',
+    group: 'backoffice',
+    Component: RbacNetworkTeamPage,
   },
   {
     slug: 'onboarding-guided',
@@ -355,10 +369,9 @@ export const PAGES: readonly HarnessPage[] = [
     Component: ProductResearchPage,
   },
   // The e-mail preview console — @12-apps/notifications' SECOND manifest.
-  // Backoffice rather than storefront: the
-  // thing it puts in front of a person is a platform-staff diagnostic — every
-  // message the product can send, rendered exactly as the vendor would receive
-  // it — and nothing here is reachable by a buyer.
+  // Backoffice rather than storefront: the thing it puts in front of a person is a
+  // platform-staff diagnostic — every message the product can send, rendered exactly
+  // as the vendor would receive it — and nothing here is reachable by a buyer.
   {
     slug: 'email-previews',
     title: 'E-mail previews',
@@ -375,13 +388,7 @@ export const PAGES: readonly HarnessPage[] = [
     group: 'backoffice',
     Component: IntegrationDiagnosticsPage,
   },
-  // @12-apps/marketplace's web half: the store's marketplace connections card.
-  // Backoffice: a store's staff connect and disconnect marketplaces there.
-  {
-    slug: 'marketplace-connections',
-    title: 'Marketplace connections',
-    pkg: '@12-apps/marketplace',
-    group: 'backoffice',
-    Component: MarketplaceConnectionsPage,
-  },
+  ...MARKETPLACE_PAGES,
+  ...TENANT_NETWORK_PAGES,
+  ...TENANT_OVERVIEW_PAGES,
 ];

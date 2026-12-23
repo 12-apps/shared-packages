@@ -29,6 +29,9 @@ export const TIMING_PHASES = {
   response: '#FF9800',
 } as const;
 
+/** `HtmlFrame`'s ground, light and night: the paper an e-mail or a printed page is written for. */
+export const DOCUMENT_PAPER = '#FFFFFF';
+
 /** `MapPreview`'s ground for the terrain and satellite map types. */
 export const MAP_SURFACE = {
   terrainFrom: '#8BC34A',
@@ -45,7 +48,7 @@ export const CODE_EDITOR_CHROME = {
     background: '#FFFFFF',
     foreground: '#24292E',
     lineHighlight: '#F6F8FA',
-    lineNumber: '#959DA5',
+    lineNumber: '#6A737D',
     lineNumberActive: '#24292E',
     gutterBorder: '#D1D5DA',
     selection: '#C8E1FF',
@@ -69,7 +72,11 @@ export const CODE_EDITOR_CHROME = {
 export const SOCIAL_BRAND = {
   googleLogo: { blue: '#4285F4', green: '#34A853', yellow: '#FBBC05', red: '#EA4335' },
   google: { background: '#ffffff', text: '#1f1f1f', border: '#dadce0', hover: '#f5f5f5', hoverBorder: '#dadce0' },
-  facebook: { background: '#1877F2', text: '#ffffff', hover: '#166fe5', logo: '#1877F2' },
+  // The fill is Facebook's own pressed shade, not its #1877F2: white on #1877F2
+  // reads 4.23:1, under AA for a 15-18 px label; on #166fe5 it reads 4.73:1
+  // (FUT-7869). The logo keeps the guideline blue. Reverting this one line puts
+  // the guideline fill back, as an accepted brand exception, if the owner says so.
+  facebook: { background: '#166fe5', text: '#ffffff', hover: '#145dbf', logo: '#1877F2' },
   apple: { background: '#000000', text: '#ffffff', hover: '#1a1a1a' },
 } as const;
 
@@ -100,7 +107,7 @@ export const PANEL_SHADOW_INK = 'rgb(16, 20, 35)';
 export const EFFECT_GLOW = { muiBlue: 'rgb(25, 118, 210)', brandIndigo: 'rgb(99, 102, 241)' } as const;
 
 /**
- * MUI's own elevation shadows 1 to 6 and 8 — what `theme.shadows[n]` holds at
+ * MUI's own elevation shadows 1 to 6, 8, 12 and 16 — what `theme.shadows[n]` holds at
  * MUI's defaults — for the `*.metrics.ts` tables the native renderer reads.
  */
 export const ELEVATION_SHADOWS = {
@@ -111,6 +118,8 @@ export const ELEVATION_SHADOWS = {
   5: '0px 3px 5px -1px rgba(0,0,0,0.2),0px 5px 8px 0px rgba(0,0,0,0.14),0px 1px 14px 0px rgba(0,0,0,0.12)',
   6: '0px 3px 5px -1px rgba(0,0,0,0.2),0px 6px 10px 0px rgba(0,0,0,0.14),0px 1px 18px 0px rgba(0,0,0,0.12)',
   8: '0px 5px 5px -3px rgba(0,0,0,0.2),0px 8px 10px 1px rgba(0,0,0,0.14),0px 3px 14px 2px rgba(0,0,0,0.12)',
+  12: '0px 7px 8px -4px rgba(0,0,0,0.2),0px 12px 17px 2px rgba(0,0,0,0.14),0px 5px 22px 4px rgba(0,0,0,0.12)',
+  16: '0px 8px 10px -5px rgba(0,0,0,0.2),0px 16px 24px 2px rgba(0,0,0,0.14),0px 6px 30px 5px rgba(0,0,0,0.12)',
 } as const;
 
 /** The two absolutes, for a renderer with no palette to read them from. */

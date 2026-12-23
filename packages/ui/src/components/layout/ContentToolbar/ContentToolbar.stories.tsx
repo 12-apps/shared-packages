@@ -139,10 +139,16 @@ function ToolbarHarness({ withSelection }: { withSelection: boolean }): React.JS
 }
 
 export const Default: Story = {
+  // Renders the web-only ViewSelector and SortByDropdown, which the native
+  // build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   render: () => <ToolbarHarness withSelection={false} />,
 };
 
 export const WithSelection: Story = {
+  // Renders the web-only ViewSelector and SortByDropdown, which the native
+  // build does not export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   render: () => <ToolbarHarness withSelection />,
 };
 

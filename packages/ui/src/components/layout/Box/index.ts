@@ -6,6 +6,10 @@ export type {
   BoxBorderStep,
   BoxBorderStyle,
   BoxBorderWidth,
+  BoxComponent,
+  BoxCorner,
+  BoxElement,
+  BoxElementProps,
   BoxTransformOrigin,
   BoxBorderSide,
   BoxBaseProps,
@@ -14,13 +18,16 @@ export type {
   BoxJustify,
   BoxLayer,
   BoxMargin,
+  BoxMaxHeight,
   BoxOffset,
   BoxPosition,
+  BoxPx,
   BoxProps,
   BoxRadius,
   BoxSpacingProps,
   BoxTint,
   BoxTintColor,
+  BoxViewportHeight,
 } from './Box.types';
 export { resolveBoxLayout } from './box-layout';
 export type { BoxLayout } from './box-layout';

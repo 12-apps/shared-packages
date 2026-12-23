@@ -8,7 +8,7 @@ import React from 'react';
 
 import { joinIds } from './Select.aria';
 import { SEARCHABLE_MIN_OPTIONS, SELECT_SEARCH } from './Select.metrics';
-import { formControlSize, SelectFieldControl } from './Select.styles';
+import { formControlSize, SelectFieldControl, WRAPPED_OPTION } from './Select.styles';
 import type { SelectOption, SelectProps } from './Select.types';
 
 import { splitTestId } from '../../../platform/test-id';
@@ -144,7 +144,7 @@ function intrinsicWidth(
 
 export const SearchableSelect = React.forwardRef<HTMLDivElement, SelectProps>((props, ref) => {
   const { variant, options, fullWidth = true, size, error, glow, pulse, value, defaultValue } = props;
-  const { onChange, disabled, name, noOptionsText, sx, className, style, id } = props;
+  const { onChange, disabled, name, noOptionsText, wrapOptions, sx, className, style, id } = props;
   const { testId: dataTestId } = splitTestId(props as unknown as Record<string, unknown>);
   const [selected, setOwn] = useSelectedOption(options, value, defaultValue);
   const theme = useTheme();
@@ -191,7 +191,13 @@ export const SearchableSelect = React.forwardRef<HTMLDivElement, SelectProps>((p
           popper: { sx: { zIndex: stackedOverlayZIndex } },
           // THE bounded height: MUI's own default is 40vh, which on a tall
           // screen is the whole page again.
-          listbox: { sx: (theme) => ({ maxHeight: rem(theme, SELECT_SEARCH.listMaxHeight) }) },
+          // The list is already the field's width and its spaces already break.
+          listbox: {
+            sx: (theme) => ({
+              maxHeight: rem(theme, SELECT_SEARCH.listMaxHeight),
+              ...(wrapOptions ? { '& .MuiAutocomplete-option': WRAPPED_OPTION } : {}),
+            }),
+          },
         }}
         renderInput={(params) =>
           renderField({

@@ -56,7 +56,7 @@ async function openGallery(page: Page): Promise<void> {
 test.describe('the data-display components of the native build', () => {
   test('renders every data section', async ({ page }) => {
     await openGallery(page);
-    for (const section of ['section-chip', 'section-avatar', 'section-badge', 'section-progress', 'section-skeleton']) {
+    for (const section of ['section-chip', 'section-avatar', 'section-badge', 'section-progress', 'section-skeleton', 'section-lazy-image']) {
       await expect(page.getByTestId(section)).toBeVisible();
     }
     await page.getByTestId('section-chip').screenshot({ path: 'test-results/data-chip.png' });
@@ -64,6 +64,19 @@ test.describe('the data-display components of the native build', () => {
     await page.getByTestId('section-badge').screenshot({ path: 'test-results/data-badge.png' });
     await page.getByTestId('section-progress').screenshot({ path: 'test-results/data-progress.png' });
     await page.getByTestId('section-skeleton').screenshot({ path: 'test-results/data-skeleton.png' });
+  });
+
+  test('LazyImage sizes its picture and names a fallback that cannot be read', async ({ page }) => {
+    await openGallery(page);
+    const box = async (id: string) => {
+      const { width, height } = (await page.getByTestId(id).boundingBox()) ?? { width: 0, height: 0 };
+      return [width, height];
+    };
+    await expect.poll(() => box('lazy-sized')).toEqual([120, 80]);
+    await expect.poll(() => box('lazy-width-only')).toEqual([100, 50]);
+    await expect(page.getByTestId('lazy-sized-img')).toHaveAttribute('aria-label', 'Foto do prato');
+    await expect(page.getByTestId('lazy-broken-fallback')).toContainText('Sem foto');
+    await page.getByTestId('section-lazy-image').screenshot({ path: 'test-results/data-lazy-image.png' });
   });
 
   test('Chip takes MUI’s two heights across the five-stop scale', async ({ page }) => {

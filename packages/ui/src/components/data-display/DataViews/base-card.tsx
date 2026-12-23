@@ -12,6 +12,7 @@ import { Card } from "../../layout/Card";
 import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
 
+import { CardBodyContent, CardMedia } from "./base-card-slots";
 import { DragHandle, useDragItem } from "./data-views-drag";
 import {
   CARD_RADIUS,
@@ -21,50 +22,24 @@ import {
   slotTestIds,
   type CardSurfaceProps,
 } from "./card-surface";
+import { BASE_CARD } from "./card-surface.metrics";
+import { contentGaps } from "./base-card.layout";
+import type { BaseCardOwnProps } from "./base-card.base";
 import { CARD_ASPECT_RATIOS, type CardAspectRatio } from "./data-views-types";
 import { useDataViewsCopy } from "./data-views-copy-context";
 import { rem, sxRem } from "../../../tokens/relative";
 
-export interface BaseCardProps extends CardSurfaceProps {
-  /** Extra body content below the caption (chips, meta). Optional. */
-  children?: ReactNode;
-  /** Tile proportion. Defaults to "4:3". */
-  aspectRatio?: CardAspectRatio;
-  /**
-   * Size multiplier from the zoom slider (1 = base).
-   *
-   * Applied as `zoom`, so the whole card grows together — padding, typography,
-   * the checkbox, the menu and the media alike — in step with its width, which
-   * the grid sizes to base × scale. A card at scale 2 renders at ~twice the
-   * size, its proportion preserved by `aspectRatio`. Default 1.
-   */
-  scale?: number;
-  /** Display-image node (e.g. an `<img>` / thumbnail) filling the media region. */
-  image?: ReactNode;
-  /** Shown centered in the media region when there is no `image` (icon/initial). */
-  imageFallback?: ReactNode;
-  /** First-class title, rendered in the caption. */
-  title?: ReactNode;
-  /** Secondary caption line under the title. */
-  subtitle?: ReactNode;
-  /** The 3-dots menu (or any action node) pinned to the top-right corner. */
-  menu?: ReactNode;
-  /** Toggle this card's selection. Omit to hide the checkbox (non-selectable). */
-  onToggleSelect?: () => void;
-  /**
-   * This card's id for drag purposes.
-   *
-   * Draggable ONLY inside a {@link DragContainerProvider} — see
-   * `data-views-drag`. On the board that is how a card moves between columns;
-   * in a grade it is how the operator reorders. Outside a container this is
-   * inert and no grip appears.
-   */
-  dragId?: string | number;
-  checkboxTestId?: string;
-}
+export interface BaseCardProps extends CardSurfaceProps, BaseCardOwnProps {}
 
 /**
  * The outlined-tile style: fixed ratio, scaled padding, selected/dimmed states.
+ *
+ * The ratio is the tile's size while its content fits, and its MINIMUM when it
+ * does not: the tile then grows to hold what it was given. That is why the
+ * overflow is `clip` and not `hidden`: `hidden` makes a scroll container, whose
+ * automatic minimum height is zero, so a long caption was cut, or took the
+ * media's room. `clip` brings the automatic minimum WIDTH back too, and a title
+ * is one unbroken line, so `minWidth` keeps the tile as narrow as its parent.
  *
  * See the note on the row: `zoom` scales EVERY length in the subtree, including
  * the MUI internals (checkbox, chip, icon button) that no prop of ours reaches.
@@ -86,42 +61,13 @@ const cardSx = (opts: {
     aspectRatio: String(CARD_ASPECT_RATIOS[aspectRatio]),
     display: "flex",
     flexDirection: "column",
-    overflow: "hidden",
+    overflow: "clip",
+    minWidth: 0,
     p: pad,
     cursor: draggable ? "grab" : interactive ? "pointer" : undefined,
     ...(draggable ? { touchAction: "none", "&:active": { cursor: "grabbing" } } : {}),
   };
 };
-
-/**
- * How far the first block in flow must start below the tile's top edge to clear
- * the absolute overlays, in MUI spacing units: their 4px inset plus the
- * checkbox's 38px hit area (20px glyph in MUI's 9px padding), which is the
- * taller of the two corners — 42px at 8px a unit.
- */
-const OVERLAY_BAND_UNITS = 42 / 8;
-
-/**
- * The top margin each stacked slot needs, in MUI spacing units.
- *
- * The overlays are absolute, so they cost the flow nothing — over MEDIA that is
- * the whole point (a checkbox on a thumbnail reads as a checkbox on a
- * thumbnail). Over TEXT it is a collision: a title-only tile started its first
- * line at the padding edge, directly under the checkbox, and rendered
- * `Selecionada` with the box sitting on the `Se`. So when nothing pictorial is
- * there to absorb them, whichever block comes first clears the band instead.
- */
-function contentGaps(opts: {
-  hasMedia: boolean;
-  hasBody: boolean;
-  overlays: boolean;
-  pad: number;
-}): { body: number; caption: number } {
-  const { hasMedia, hasBody, overlays, pad } = opts;
-  const gap = pad * 0.5;
-  const clear = !hasMedia && overlays ? Math.max(0, OVERLAY_BAND_UNITS - pad) : 0;
-  return { body: hasMedia ? gap : clear, caption: hasMedia || hasBody ? gap : clear };
-}
 
 /** The top-corner overlays: the select checkbox (left) and the menu slot (right). */
 function CardOverlays({
@@ -159,59 +105,6 @@ function CardOverlays({
   );
 }
 
-/**
- * Media region: fills the tile above the caption; centers `imageFallback` when
- * there is no image so title-only entities still fill the ratio box and mixed
- * grids stay aligned.
- */
-function CardMedia({ image, imageFallback }: Pick<BaseCardProps, "image" | "imageFallback">): React.JSX.Element {
-  return (
-    <Box
-      sx={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
-        borderRadius: 1,
-        "& img": { width: "100%", height: "100%", objectFit: "cover" },
-      }}
-    >
-      {image ?? imageFallback}
-    </Box>
-  );
-}
-
-/** The body slot (chips/meta); fills remaining space when there is no media. */
-function CardBodyContent({
-  children,
-  fill,
-  topGap,
-}: {
-  children: ReactNode;
-  fill: boolean;
-  topGap: number;
-}): React.JSX.Element {
-  return (
-    <Box
-      sx={{
-        flex: fill ? 1 : "none",
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 0.75,
-        mt: topGap,
-        overflow: "hidden",
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
-
 /** The title/subtitle caption. */
 function CardCaption({
   title,
@@ -243,7 +136,8 @@ function CardCaption({
         </Text>
       )}
       {subtitle != null && (
-        <Text variant="caption" size="xs" color="secondary" as="p">
+        // Unfaded: the caption's dimming takes the secondary colour under 4.5:1.
+        <Text variant="caption" size="xs" color="secondary" as="p" wrapAnywhere fade={false}>
           {subtitle}
         </Text>
       )}
@@ -286,7 +180,7 @@ function CardContents({
  * the ONLY card component that lives in `@12-apps/ui` — every domain "kind card"
  * (product, mesa, role, …) lives in the app and composes this envelope. See the
  * per-slot helpers above; this shell just assembles them within a fixed-ratio
- * tile. Reads no context, so it renders standalone as well as inside the grid.
+ * tile, which grows only when its content does not fit. Reads no context, so it renders standalone as well as inside the grid.
  */
 /**
  * Everything the tile derives from its props before it can render — pulled out
@@ -311,7 +205,7 @@ export function BaseCard(props: BaseCardProps): React.JSX.Element {
   const { selectable, actionable, theme, slot, scale, drag } = useCardShell(props);
   const dataTestId = props.testId;
   const checkboxTestId = slot("checkbox");
-  const pad = 1.5;
+  const pad = BASE_CARD.pad;
 
   return (
     <Card

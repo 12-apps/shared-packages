@@ -1126,6 +1126,19 @@ export const DrawerGlassBackdropIsBlurred: Story = {
   },
 };
 
+/**
+ * The dialog's enter transition, run to its end. It moves on drawn frames, so a
+ * runner that draws none for a second keeps the dialog at opacity 0 past the
+ * second of clock time a `waitFor` gives it.
+ */
+const entered = (dialog: HTMLElement) =>
+  Promise.all(
+    document
+      .getAnimations()
+      .filter(({ effect }) => effect instanceof KeyframeEffect && effect.target?.contains(dialog))
+      .map((animation) => animation.finished),
+  );
+
 export const BottomSheetTest: Story = {
   render: () => {
     const [open, setOpen] = useState(false);
@@ -1146,7 +1159,8 @@ export const BottomSheetTest: Story = {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       await userEvent.click(canvas.getByRole('button', { name: 'Open bottom sheet' }));
       const dialog = await body.findByRole('dialog');
-      await waitFor(() => expect(within(dialog).getByText('End session?')).toBeVisible());
+      await entered(dialog);
+      await expect(within(dialog).getByText('End session?')).toBeVisible();
       await userEvent.click(within(dialog).getByRole('button', { name: 'Continue' }));
       await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());
     }
@@ -1181,5 +1195,25 @@ export const SidePanelTest: Story = {
       await userEvent.click(within(dialog).getByRole('button', { name: 'Close panel' }));
       await waitFor(() => expect(body.queryByRole('dialog')).not.toBeInTheDocument());
     }
+  },
+};
+
+/** The first control drawn and enabled takes the focus, not the hidden one before it (FUT-8199). */
+export const FirstFocusPassesAHiddenControl: Story = {
+  // native-skip: the focus is placed by the web's `Dialog.focus`; on native the platform's `Modal` keeps it.
+  tags: ['native-skip'],
+  render: () => (
+    <Dialog open onClose={fn()} showCloseButton={false} aria-label="Upload">
+      <DialogContent>
+        <input type="file" aria-label="Photo" style={{ display: 'none' }} />
+        <Button sx={{ visibility: 'hidden' }}>Hidden</Button>
+        <Button>Choose</Button>
+      </DialogContent>
+    </Dialog>
+  ),
+  play: async () => {
+    const dialog = await within(document.body).findByRole('dialog');
+    const choose = within(dialog).getByRole('button', { name: 'Choose' });
+    await waitFor(() => expect(choose).toHaveFocus(), { timeout: 3000 });
   },
 };

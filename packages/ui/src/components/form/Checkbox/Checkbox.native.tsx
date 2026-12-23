@@ -29,10 +29,18 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
+import { useControlPress, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
+import type { HintRuled } from '../../../platform/own-hint';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+
+/** The props that turn the checkbox off. */
+const checkboxTakesNoPress = ({ disabled, loading }: Pick<CheckboxProps, 'disabled' | 'loading'>): boolean =>
+  Boolean(disabled) || Boolean(loading);
 
 /** Which of MUI's three glyphs the box is in right now. */
 function glyphFor(checked: boolean, indeterminate: boolean): IconName {
@@ -143,6 +151,8 @@ function labelStyle(theme: UiTheme, error: boolean): TextStyle {
     fontFamily: theme.typography.fontFamily,
     fontSize: CHECKBOX_LABEL.fontSize,
     marginLeft: CHECKBOX_LABEL.marginLeft,
+    // React Native's text does not shrink on its own: a long label would run over what stands beside it.
+    flexShrink: 1,
   };
 }
 
@@ -171,15 +181,15 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   const {
     variant, label, error, helperText, loading, loadingLabel = EN_US_UI_LABELS.common.loading, ripple, glow, pulse: _pulse,
     indeterminate, disabled, size, checked, defaultChecked,
-    onChange, onClick, onPress, style, ...others
-  } = resolveCheckboxProps(rawProps);
+    onChange, onClick, onPress, style, controlPress, ...others
+  } = resolveCheckboxProps(rawProps as CheckboxProps & TakesControlPress);
 
   const theme = useUiTheme();
   // `Boolean()` rather than a destructuring default for each: every `= false`
   // is a branch, and there are enough of them here to cost the size gate.
   const [own, setOwn] = React.useState(Boolean(defaultChecked));
   const current = checked ?? own;
-  const inactive = Boolean(disabled) || Boolean(loading);
+  const inactive = checkboxTakesNoPress({ disabled, loading });
   const testId = makeTestId(resolveTestId(others));
 
   const toggle = (event?: GestureResponderEvent): void => {
@@ -190,6 +200,8 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
     onClick?.(event);
     onPress?.(event);
   };
+
+  useControlPress(controlPress, toggle);
 
   const box = (
     <CheckboxBox
@@ -227,7 +239,17 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   );
 });
 
+(Checkbox as NoPressRuled<CheckboxProps>).takesNoPressWith = checkboxTakesNoPress;
+(Checkbox as PressOperated).changesByPress = true;
+/** No `checked` prop, no state: the box's own may have moved since `defaultChecked`. */
+(Checkbox as NoPressRuled<CheckboxProps>).readsWhenOffAs = ({ indeterminate, checked }) => ({
+  role: 'checkbox',
+  'aria-checked': indeterminate ? 'mixed' : checked,
+});
+/** Drawn only beside a label. */
+(Checkbox as HintRuled<CheckboxProps>).describingTextWith = ({ label, helperText }) => (label === undefined ? undefined : helperText);
 Checkbox.displayName = 'Checkbox';
+(Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 
 const styles = StyleSheet.create({
   box: {

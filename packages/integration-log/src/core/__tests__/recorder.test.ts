@@ -46,6 +46,33 @@ function attempt(overrides: Partial<AttemptInput> = {}): AttemptInput {
   };
 }
 
+describe('a call that carries its credentials in the URL', () => {
+  // 99Food's order detail is a GET: its token travels in the query, and a signed call's `sign` with it.
+  const TOKEN = 'made-up-store-token';
+  const SIGN = '1a2b3c4d5e6f';
+  const url = `https://openapi.99food.com/v1/order/order/detail?order_id=1001&auth_token=${TOKEN}&sign=${SIGN}`;
+
+  it('reaches no sink with its token or its signature, in the URL, an error, a header or a body', async () => {
+    const sink = memorySink();
+    const recorder = recorderWith([sink]);
+    recorder.record(
+      attempt({
+        outcome: 'failure',
+        request: { method: 'GET', url, headers: { 'didi-header-sign': SIGN }, body: { sign: SIGN, auth_token: TOKEN, design: 'kept' } },
+        error: { class: 'Error', message: `GET ${url} failed` },
+      }),
+    );
+    await recorder.flush();
+    const stored = JSON.stringify(sink.records);
+    expect(sink.records).toHaveLength(1);
+    expect(stored).not.toContain(TOKEN);
+    expect(stored).not.toContain(SIGN);
+    // What a diagnosis needs stays.
+    expect(stored).toContain('order_id=1001');
+    expect(stored).toContain('kept');
+  });
+});
+
 describe('record() is best-effort', () => {
   it('does not throw, and the other sinks still receive the record, when a sink throws synchronously', async () => {
     const first = memorySink('first');

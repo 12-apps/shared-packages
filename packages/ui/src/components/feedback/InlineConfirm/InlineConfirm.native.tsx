@@ -6,33 +6,18 @@
  * back through `returnFocusTo` on cancel. Drawn in the tree, never a portal.
  */
 import * as React from 'react';
-import { AccessibilityInfo, Platform, View, type ViewStyle } from 'react-native';
+import { Platform, View, type ViewStyle } from 'react-native';
 
 import { failureText, INLINE_CONFIRM_NARROW_BELOW } from './InlineConfirm.base';
-import type { InlineConfirmFocusTarget, InlineConfirmProps } from './InlineConfirm.types.native';
+import type { InlineConfirmProps } from './InlineConfirm.types.native';
 import type { WebKeyEvent } from '../../../platform/aria';
+import { focusOn } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
 import { Text } from '../../typography/Text/Text.native';
-
-/** A target that can also take the keyboard's focus (react-native-web, a hardware keyboard). */
-function hasFocus(target: object): target is { focus: () => void } {
-  return 'focus' in target && typeof target.focus === 'function';
-}
-
-/**
- * Moves the keyboard's focus where the host has one, and the screen reader's.
- * react-native-web has no `sendAccessibilityEvent` (its DOM focus is the
- * screen reader's), so the event is sent only where it exists.
- */
-function focusOn(target: InlineConfirmFocusTarget | null | undefined): void {
-  if (!target) return;
-  if (hasFocus(target)) target.focus();
-  const send: unknown = AccessibilityInfo.sendAccessibilityEvent;
-  if (typeof send === 'function') AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
-}
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * Run the act once: pending while its promise is out, the failure kept and
@@ -160,7 +145,7 @@ function Wording({
  * Under react-native-web, while the write is out the verb is `loading`, which the native `Button` makes natively
  * disabled (it has no busy mode that stays focusable), so the pressed verb would drop the focus to the page and an
  * Escape there would reach an enclosing Dialog. The row itself takes the focus the moment the write starts
- * (FUT-7400 R2-F1) and holds Tab and Shift+Tab meanwhile, which would otherwise land on a Dialog's backdrop
+ * (FUT-7400 R2-F1) and holds Tab and Shift+Tab meanwhile, which would otherwise land on another control of a Dialog
  * (R3-F4b); a failure gives the focus to the verb again once that is live. Only on the web: on a device a focus
  * move is a screen-reader jump, and there is no Tab (R3-F1).
  */
@@ -262,3 +247,4 @@ export function InlineConfirm({
 }
 
 InlineConfirm.displayName = 'InlineConfirm';
+(InlineConfirm as InlineLevel).inlineLevel = ({ open }) => !open;

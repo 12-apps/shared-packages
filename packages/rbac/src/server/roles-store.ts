@@ -1,3 +1,4 @@
+import type { RoleLevel } from '../role-levels';
 import type { TenantRoleSeed } from '../tenant-role-seeds';
 
 import {
@@ -19,6 +20,7 @@ import {
 import { parseRolePermissions, serializeRolePermissions } from './permissions-format';
 import { createRoleDisplay, type RoleDisplay, type RoleDisplayWords } from './role-display';
 import { listRolesPage } from './roles-list';
+import { roleUndoWrites, withRoleLevels, type RoleLevelsConfig } from './roles-store-levels';
 import { resetTemplateRole, templateSeedFor, upsertTemplateOverride } from './template-store';
 
 /**
@@ -57,6 +59,8 @@ export interface RoleWriteInput {
   name: string;
   description: string | null;
   permissions: readonly string[] | '*';
+  /** The role's level (FUT-8301); read only when the host binds `levels`. */
+  level?: string;
 }
 
 /** The roles list query the wire accepts. */
@@ -74,6 +78,8 @@ export interface RolesStoreCtx {
   audit: RbacAuditSink | undefined;
   messages: RbacMessages;
   templateNames: ReadonlySet<string>;
+  /** Membership tiers that are not templates: reserved, but keepable. */
+  tierNames: ReadonlySet<string>;
   tenantRoleSeeds: readonly TenantRoleSeed[];
   /** This reader's words for a row — resolved per call, never per store. */
   display: RoleDisplay;
@@ -114,6 +120,18 @@ function assertNotTemplateName(ctx: RolesStoreCtx, name: string): void {
   }
 }
 
+/**
+ * A tier's name is reserved too: a custom role carrying it reads as the tier.
+ * `currentName` is the name the role already has, when it has one. A role
+ * created before the name was reserved keeps it, so its permissions and
+ * description stay editable.
+ */
+function assertNotTierName(ctx: RolesStoreCtx, name: string, currentName?: string): void {
+  if (name !== currentName && ctx.tierNames.has(name)) {
+    throw new RbacApiError(409, ctx.messages.reservedRoleName);
+  }
+}
+
 async function getById(
   db: RbacDbClient,
   id: string,
@@ -131,8 +149,10 @@ async function createTenantRole(
   ctx: RolesStoreCtx,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord> {
   assertNotTemplateName(ctx, input.name);
+  assertNotTierName(ctx, input.name);
   const db = await ctx.db();
   try {
     const created = await db.role.create({
@@ -142,6 +162,9 @@ async function createTenantRole(
         description: input.description,
         permissions: serializeRolePermissions(input.permissions),
         isTemplate: false,
+        // The judged level rides the INSERT itself (R1-code-2); `input.level`
+        // is the wire's ask and is never written as is.
+        ...(level === undefined ? {} : { level }),
       },
       select: ROLE_SELECT,
     });
@@ -163,6 +186,7 @@ async function updateTenantRole(
   id: string,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord | null> {
   assertNotTemplateName(ctx, input.name);
   const db = await ctx.db();
@@ -175,12 +199,15 @@ async function updateTenantRole(
         where: { id, clientId: tenantId, locked: false, archivedAt: null },
         select: ROLE_SELECT,
       });
+      // No row is the 404 below, whatever name was asked for.
+      if (before) assertNotTierName(ctx, input.name, before.name);
       const result = await tx.role.updateMany({
         where: { id, clientId: tenantId, locked: false, archivedAt: null },
         data: {
           name: input.name,
           description: input.description,
           permissions: serializeRolePermissions(input.permissions),
+          ...(level === undefined ? {} : { level }),
         },
       });
       return result.count > 0 && before ? { before } : null;
@@ -265,6 +292,8 @@ export interface RolesStore {
   ): Promise<{ data: RoleListRecord[]; pagination: PaginationMeta }>;
   getTenantRoleById(id: string, tenantId: string): Promise<RoleRecord | null>;
   listAssignableRoleNames(tenantId: string): Promise<string[]>;
+  /** The same roles, each with its kind (`SYSTEM` or `CUSTOM`). */
+  listAssignableRoles(tenantId: string): Promise<{ name: string; kind: string }[]>;
   createTenantRole(tenantId: string, input: RoleWriteInput, locale?: string): Promise<RoleRecord>;
   updateTenantRole(
     id: string,
@@ -293,13 +322,35 @@ export interface RolesStore {
 type RolesStoreConfig<P extends string> = Pick<
   RbacServerConfig<P>,
   'db' | 'audit' | 'messages' | 'catalog'
->;
+> &
+  // Optional: a host that builds this store only to read reserves nothing.
+  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>> &
+  RoleLevelsConfig;
+
+function tierNamesOf(
+  config: Partial<Pick<RbacServerConfig, 'customerRole' | 'reservedRoleNames'>>,
+): ReadonlySet<string> {
+  const names = new Set(config.reservedRoleNames);
+  if (config.customerRole) names.add(config.customerRole);
+  return names;
+}
+
+/** The roles a manager may hand to a member. */
+function assignableRolesOf(db: RbacDbClient, tenantId: string): Promise<RoleRow[]> {
+  return db.role.findMany({
+    // Locked Owner roles are never hand-assigned; archived aren't assignable.
+    where: { clientId: tenantId, locked: false, archivedAt: null },
+    orderBy: { name: 'asc' },
+    select: ROLE_SELECT,
+  });
+}
 
 export function createRolesStore<P extends string>(config: RolesStoreConfig<P>): RolesStore {
   const base = {
     db: config.db,
     audit: fencedAudit(config.audit),
     templateNames: new Set(config.catalog.roleTemplates.map((role) => role.name)),
+    tierNames: tierNamesOf(config),
     tenantRoleSeeds: config.catalog.tenantRoleSeeds,
   };
   /**
@@ -318,24 +369,22 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
     locale,
   });
   const ctx = ctxFor();
+  const writes = withRoleLevels(config, {
+    create: (tenantId, input, locale, level) => createTenantRole(ctxFor(locale), tenantId, input, level),
+    update: (id, tenantId, input, locale, level) => updateTenantRole(ctxFor(locale), id, tenantId, input, level),
+    remove: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    ...roleUndoWrites(ctx),
+  });
   return {
     listRolesPage: (tenantId, query, locale) => listRolesPage(ctxFor(locale), tenantId, query),
     getTenantRoleById: async (id, tenantId) => getById(await ctx.db(), id, tenantId),
-    listAssignableRoleNames: async (tenantId) => {
-      const db = await ctx.db();
-      const rows = await db.role.findMany({
-        // Locked Owner roles are never hand-assigned; archived aren't assignable.
-        where: { clientId: tenantId, locked: false, archivedAt: null },
-        orderBy: { name: 'asc' },
-        select: ROLE_SELECT,
-      });
-      return rows.map((row) => row.name);
-    },
-    createTenantRole: (tenantId, input, locale) =>
-      createTenantRole(ctxFor(locale), tenantId, input),
-    updateTenantRole: (id, tenantId, input, locale) =>
-      updateTenantRole(ctxFor(locale), id, tenantId, input),
-    deleteTenantRole: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    listAssignableRoleNames: async (tenantId) =>
+      (await assignableRolesOf(await ctx.db(), tenantId)).map((row) => row.name),
+    listAssignableRoles: async (tenantId) =>
+      (await assignableRolesOf(await ctx.db(), tenantId)).map(({ name, kind }) => ({ name, kind })),
+    createTenantRole: writes.create,
+    updateTenantRole: writes.update,
+    deleteTenantRole: writes.remove,
     upsertTemplateOverride: (tenantId, name, input, locale) =>
       upsertTemplateOverride(ctxFor(locale), tenantId, name, {
         description: input.description,

@@ -66,3 +66,7 @@ and its label says why it will not act.
 
 A drawer or sheet a form opens renders through a portal, outside the `<form>`'s
 DOM. A fieldset does not reach it; React context does.
+
+## React Native
+
+The same import works on React Native: `FormHoldProvider`, `useFormHold` and `useFormBusy` are the same code. There, what a hold reaches is a native `Button type="submit"` and any control that reads `useFormBusy()`.

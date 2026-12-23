@@ -61,11 +61,14 @@ const credentialsCall = (ctx: AdapterCallContext, merchantId: string, action: "g
 /**
  * Ask for a new token, for a `get` to read. `null` when it was asked for, now
  * or under 2 minutes ago (the new token may already be there); else the stop.
+ * One that failed says how long until a refresh is allowed again: no `get`
+ * reads a new token before it.
  */
 async function refresh(ctx: AdapterCallContext, key: string, merchantId: string): Promise<Stop | null> {
   const paced = await pacedCall(ctx, `${key}:refresh`, REFRESH_EVERY_MS, () => credentialsCall(ctx, merchantId, "refresh"));
   if (paced.kind === "retry" || paced.answer.kind === "ok") return null;
-  return stopOf(ctx, paced.answer);
+  const stop = await stopOf(ctx, paced.answer);
+  return stop.kind === "retry" ? { ...stop, retryAfterMs: paceWaitMs(ctx, `${key}:refresh`) } : stop;
 }
 
 /** `get`'s data as the token, or a retry when it holds none. */
@@ -84,15 +87,18 @@ async function buyToken(ctx: AdapterCallContext, key: string, merchantId: string
     if (stop) return stop;
   }
   const paced = await pacedCall(ctx, `${key}:get`, GET_EVERY_MS, () => credentialsCall(ctx, merchantId, "get"));
-  if (paced.kind === "retry") return { kind: "retry", reason: `99Food store token ${paced.reason}` };
+  if (paced.kind === "retry") return { ...paced, reason: `99Food store token ${paced.reason}` };
   const { answer } = paced;
   if (answer.kind === "ok") return purchaseOf(answer.data);
   if (answer.kind !== "errno" || answer.errno !== TOKEN_EXPIRED) return stopOf(ctx, answer);
+  const refreshInMs = paceWaitMs(ctx, `${key}:refresh`);
   const stop = await refresh(ctx, key, merchantId);
   if (stop) return stop;
+  const getInMs = paceWaitMs(ctx, `${key}:get`);
   // The refresh asked for may have failed, now or before: say that it was asked, never that it is under way.
-  const seconds = Math.ceil(paceWaitMs(ctx, `${key}:get`) / 1000);
-  return { kind: "retry", reason: `99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in ${seconds} s` };
+  const reason = `99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in ${Math.ceil(getInMs / 1000)} s`;
+  // Refreshed just now: the next `get` reads the new token. Refreshed before, and still 10102: only a new refresh helps.
+  return { kind: "retry", reason, retryAfterMs: refreshInMs > 0 ? refreshInMs : getInMs };
 }
 
 /** The store's token: the cached one while it lasts, else one bought for every call that asks at once. */

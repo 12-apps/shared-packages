@@ -6,6 +6,8 @@ import { Button } from '../../form/Button';
 import { InteractiveTooltip } from './InteractiveTooltip';
 import { SIZE_VALUES } from '../../../tokens/scales';
 
+// Web only (`native-skip`): DOM elements inside the bubble, MUI's `placement`, and plays that hover.
+// The native build's stories are in InteractiveTooltip.native.stories.tsx.
 const meta: Meta<typeof InteractiveTooltip> = {
   title: 'Overlays/InteractiveTooltip',
   component: InteractiveTooltip,
@@ -18,7 +20,7 @@ const meta: Meta<typeof InteractiveTooltip> = {
       },
     },
   },
-  tags: ['autodocs'],
+  tags: ['autodocs', 'native-skip'],
   argTypes: {
     variant: {
       control: 'select',

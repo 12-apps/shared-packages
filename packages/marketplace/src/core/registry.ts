@@ -1,5 +1,5 @@
 import type { CancellationReason, MarketplaceAdapter, OrderCancellationReason } from "./adapter";
-import { PROVIDER_ID_PATTERN, type MarketplaceProvider } from "./types";
+import { PROVIDER_ID_PATTERN, type MarketplaceDeliveredBy, type MarketplaceProvider } from "./types";
 
 /**
  * The adapter registry: the ONE place a provider id becomes a marketplace.
@@ -88,15 +88,27 @@ export function storedReasons(value: unknown): OrderCancellationReason[] | null 
 /**
  * The reasons an order may be refused or cancelled with: its own list when it
  * was read (each labelled by the adapter's pack when the pack names the code,
- * else by the marketplace's own words), else the adapter's static list.
+ * else by the marketplace's own words), else the adapter's static list, less
+ * what `reasonApplies` says is not for this kind of order. `deliveredBy` left
+ * out: the kind is not known, and nothing is left out for it.
  */
-export function reasonsForOrder(adapter: MarketplaceAdapter, stored: unknown): readonly CancellationReason[] {
+export function reasonsForOrder(adapter: MarketplaceAdapter, stored: unknown, deliveredBy?: string | null): readonly CancellationReason[] {
   const own = storedReasons(stored);
-  if (own === null) return adapter.cancellationReasons();
+  if (own === null) {
+    const all = adapter.cancellationReasons();
+    if (!adapter.reasonApplies || deliveredBy === undefined) return all;
+    return all.filter((reason) => adapter.reasonApplies?.(reason.code, deliveredBy as MarketplaceDeliveredBy | null));
+  }
   const known = new Map(adapter.cancellationReasons().map((reason) => [reason.code, reason]));
   return own.map(
     (reason) => known.get(reason.code) ?? { code: reason.code, label: reason.description, itemUnavailable: false, needsItems: false },
   );
+}
+
+/** The order's reasons when they are not simply the adapter's whole list; null when they are. */
+export function ownReasonsOf(adapter: MarketplaceAdapter, stored: unknown, deliveredBy: string | null): readonly CancellationReason[] | null {
+  if (storedReasons(stored) === null && !adapter.reasonApplies) return null;
+  return reasonsForOrder(adapter, stored, deliveredBy);
 }
 
 /**
@@ -109,8 +121,10 @@ export function resolveReason(
   code: string | null | undefined,
   /** The order's own list (`cancellation_reasons`, FUT-5984); absent or unread: the static one. */
   stored?: unknown,
+  /** Who carries the order (null: a take-out), for `reasonApplies`; absent: every reason. */
+  deliveredBy?: string | null,
 ): CancellationReason | null {
-  const reasons = reasonsForOrder(adapter, stored);
+  const reasons = reasonsForOrder(adapter, stored, deliveredBy);
   if (code === null || code === undefined) return reasons[0] ?? null;
   return reasons.find((reason) => reason.code === code) ?? null;
 }

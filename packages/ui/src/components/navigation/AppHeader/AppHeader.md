@@ -114,6 +114,16 @@ throwing.
   and the panel are separate components precisely so the panel can live wherever
   the layout needs it.
 
+## React Native
+
+The same import path resolves to a native build of every part, with the same
+props but for `elevateOnScroll`, `className` and a CSS-string `offsetTop`. Under
+`layout/Screen`, write the bar as `static`: the screen holds the safe area. A
+`fixed` bar pads the safe area itself, so it stands in the root view, beside the
+scroller. `AppHeaderDetails` picks the native `Sheet` or `Dialog` by the
+window's width, and hardware Back closes either one. What differs from the web
+is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
 ## Accessibility
 
 - The mark is `role="img"` labelled with the name, so a screen reader says

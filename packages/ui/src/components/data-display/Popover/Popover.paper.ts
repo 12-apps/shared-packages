@@ -1,0 +1,100 @@
+import { type SxProps, type Theme } from '@mui/material/styles/index.js';
+
+import type { PopoverPaperLength, PopoverPaperStyle, PopoverVariant } from './Popover.base';
+import { POPOVER_EDGE_GAP, POPOVER_MAX_WIDTH } from './Popover.metrics';
+import { rem } from '../../../tokens/relative';
+
+/**
+ * The paper's cap: 400 design px unless the caller says otherwise. `sx` has
+ * always read a number of 1 or less as a fraction of the parent, and that stays so.
+ */
+const popoverCap = (theme: Theme, maxWidth: number | undefined): string => {
+  const cap = maxWidth ?? POPOVER_MAX_WIDTH;
+  return cap <= 1 && cap !== 0 ? `${cap * 100}%` : rem(theme, cap);
+};
+
+const lengthOf = (theme: Theme, value: PopoverPaperLength): string =>
+  typeof value === 'number' ? rem(theme, value) : value;
+
+/** The narrowest of the caps given; one alone is written as it is. */
+const narrowest = (...caps: string[]): string => (caps.length === 1 ? caps[0]! : `min(${caps.join(', ')})`);
+
+/** The window less the gap kept at both of its edges, on one side. */
+const windowRoom = (theme: Theme, whole: string): string => `calc(${whole} - ${rem(theme, 2 * POPOVER_EDGE_GAP)})`;
+
+const CORNERS = [
+  'borderRadius',
+  'borderTopLeftRadius',
+  'borderTopRightRadius',
+  'borderBottomLeftRadius',
+  'borderBottomRightRadius',
+] as const;
+
+const corners = (theme: Theme, paperStyle: PopoverPaperStyle): Record<string, string> =>
+  Object.fromEntries(
+    CORNERS.flatMap((key) => {
+      const radius = paperStyle[key];
+      return radius === undefined ? [] : [[key, rem(theme, radius)]];
+    }),
+  );
+
+/** `bare`: the paper paints nothing, whatever MUI's `Paper` and the theme give it. */
+const BARE = {
+  backgroundColor: 'transparent',
+  backgroundImage: 'none',
+  backdropFilter: 'none',
+  border: 0,
+  borderRadius: 0,
+  boxShadow: 'none',
+  overflow: 'visible',
+} as const;
+
+export interface PopoverPaperArgs {
+  variant: PopoverVariant;
+  /** The `maxWidth` prop, in design px. */
+  cap: number | undefined;
+  paperStyle: PopoverPaperStyle | undefined;
+}
+
+/** What the neutral props say about MUI's paper, for the modal popover. */
+export function modalPaperSx({ variant, cap, paperStyle }: PopoverPaperArgs): SxProps<Theme>[] {
+  const look = variant === 'bare' ? [BARE] : [];
+  if (paperStyle === undefined) return [...look, { maxWidth: (theme: Theme) => popoverCap(theme, cap) }];
+  const { maxWidth: width, maxHeight: height, overflow, marginTop } = paperStyle;
+  return [
+    ...look,
+    (theme: Theme) => ({
+      ...corners(theme, paperStyle),
+      maxWidth: narrowest(popoverCap(theme, cap), ...(width === undefined ? [] : [lengthOf(theme, width)])),
+      ...(height !== undefined && {
+        maxHeight: narrowest(windowRoom(theme, '100%'), lengthOf(theme, height)),
+      }),
+      ...(overflow !== undefined && { overflow }),
+      ...(marginTop !== undefined && { marginTop: rem(theme, marginTop) }),
+    }),
+  ];
+}
+
+/** A share of the parent as a share of the window: the non-modal paper's parent is only as wide as the paper. */
+const ofWindow = (length: string, unit: 'vw' | 'vh'): string => length.replace(/%$/, unit);
+
+/** The same for the non-modal paper. Its `marginTop` is not here: it moves the popper, not the paper inside it. */
+export function noticePaperSx({ variant, cap, paperStyle = {} }: PopoverPaperArgs): SxProps<Theme>[] {
+  const { maxWidth: width, maxHeight: height, overflow } = paperStyle;
+  return [
+    ...(variant === 'bare' ? [BARE] : []),
+    (theme: Theme) => ({
+      ...corners(theme, paperStyle),
+      maxWidth: narrowest(
+        windowRoom(theme, '100vw'),
+        ofWindow(popoverCap(theme, cap), 'vw'),
+        ...(width === undefined ? [] : [ofWindow(lengthOf(theme, width), 'vw')]),
+      ),
+      maxHeight: narrowest(
+        windowRoom(theme, '100vh'),
+        ...(height === undefined ? [] : [ofWindow(lengthOf(theme, height), 'vh')]),
+      ),
+      ...(overflow !== undefined && { overflow }),
+    }),
+  ];
+}

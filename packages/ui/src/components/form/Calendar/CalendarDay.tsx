@@ -7,6 +7,8 @@ import { rem, sxRem } from '../../../tokens/relative';
 
 import type { DayBand } from './Calendar.band';
 import { bandColor, endpointFill, endpointHoverFill } from './Calendar.band';
+import { colorFor, dayName, isEndpoint } from './Calendar.look';
+import { DAY_SIZE, MONTH_SIZE, WEEK_COLUMNS } from './Calendar.metrics';
 import type { DayRenderArgs } from './Calendar.types';
 
 /**
@@ -15,7 +17,7 @@ import type { DayRenderArgs } from './Calendar.types';
  * cell fills its column up to this size, so the month shrinks with its
  * container instead of holding a fixed 304px floor (FUT-3861).
  */
-const COLUMN_SIZE = sxRem(304 / 7);
+const COLUMN_SIZE = sxRem(MONTH_SIZE.maxWidth / WEEK_COLUMNS);
 
 /** 304/7 wide to 40 tall: the day's face is a 40 design px circle at full size. */
 const CELL_RATIO = '38 / 35';
@@ -49,9 +51,6 @@ const dayClassNames = (state: DayState, custom?: string): string =>
     ...(custom ? [custom] : []),
   ].join(' ');
 
-const isEndpoint = (day: DayRenderArgs): boolean =>
-  day.selected || day.rangeStart || day.rangeEnd;
-
 // The band's share of the cell (see `Calendar.band.ts`): all of it, or the
 // half that faces the rest of the range.
 const BAND_IMAGE: Record<Exclude<DayBand, 'none'>, (band: string) => string> = {
@@ -69,21 +68,6 @@ const inDirection = (band: Exclude<DayBand, 'none'>, theme: Theme): Exclude<DayB
 
 const faceBackgroundFor = (day: DayRenderArgs): ((theme: Theme) => string) | string =>
   isEndpoint(day) ? endpointFill : 'transparent';
-
-const colorFor = (day: DayRenderArgs, visible: boolean, locked: boolean): string => {
-  if (isEndpoint(day)) return 'primary.contrastText';
-  // On a calendar shown LOCKED (`navigationDisabled`, a disabled picker) every
-  // day is disabled, and the ones inside the range are the value the grid
-  // states: on the band the disabled ink was 1.56:1, so they take the secondary
-  // ink (FUT-4482, review round 9). A live range CAN span a blocked day (a
-  // host's `isDateDisabled`: Sundays, holidays); that day keeps the disabled
-  // ink, so it still reads as the one that cannot be picked.
-  if (day.disabled) return locked && day.inRange ? 'text.secondary' : 'text.disabled';
-  // Outside days that are switched off still occupy the grid, they just have
-  // nothing to show.
-  if (!visible) return 'transparent';
-  return 'text.primary';
-};
 
 const hoverBackgroundFor = (day: DayRenderArgs): ((theme: Theme) => string) | string | undefined => {
   if (day.disabled) return undefined;
@@ -118,7 +102,7 @@ const todayRingFor = (day: DayRenderArgs, ring: boolean): ((theme: Theme) => str
     ? // A disabled today keeps its ring in the disabled ink, like its number:
       // a primary ring on a dead grid reads as the one live day (round 6).
       (theme: Theme) =>
-        `inset 0 0 0 ${rem(theme, 1.5)} ${day.disabled ? theme.palette.text.disabled : theme.palette.primary.main}`
+        `inset 0 0 0 ${rem(theme, DAY_SIZE.todayRing)} ${day.disabled ? theme.palette.text.disabled : theme.palette.primary.main}`
     : undefined;
 
 /**
@@ -128,8 +112,8 @@ const todayRingFor = (day: DayRenderArgs, ring: boolean): ((theme: Theme) => str
  * while only the spacing grows. A row's end caps round at half that height
  * (the radius clamps on a smaller cell) rather than half a wide cell's width.
  */
-const FILL_CELL_HEIGHT = sxRem(40);
-const FILL_CAP_RADIUS = sxRem(20);
+const FILL_CELL_HEIGHT = sxRem(DAY_SIZE.cell);
+const FILL_CAP_RADIUS = sxRem(DAY_SIZE.cell / 2);
 
 // A filling cell is 40 tall at every width, never a ratio of its column: a
 // tap target under 600 wide is 40 design px each way, and a ratio made a 36px
@@ -165,7 +149,7 @@ const dayCellSx = (
   backgroundImage: band === 'none' ? 'none' : (theme: Theme) => BAND_IMAGE[inDirection(band, theme)](bandColor(theme)),
   cursor: day.disabled ? 'not-allowed' : 'pointer',
   color: colorFor(day, visible, locked),
-  opacity: !day.inCurrentMonth && visible ? 0.5 : 1,
+  opacity: !day.inCurrentMonth && visible ? DAY_SIZE.outsideOpacity : 1,
   fontWeight: day.today || isEndpoint(day) ? 'bold' : 'normal',
   // `nth-child`, counting every cell of the week: a hidden outside day is an
   // inert `span` placeholder (FUT-4144), and `nth-of-type` counted only the
@@ -203,14 +187,6 @@ const dayCellSx = (
     outlineOffset: sxRem(1),
   },
 });
-
-/**
- * A day's spoken name, whole: "1 de outubro de 2026". The cell's text is the
- * bare number, which a screen reader would read as "1" — in a two-month range
- * calendar that is two different days.
- */
-const dayName = (date: Date, locale: string): string =>
-  date.toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
 export interface CalendarDayProps {
   day: DayRenderArgs;

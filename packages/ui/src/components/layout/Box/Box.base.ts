@@ -1,5 +1,6 @@
 import type * as React from 'react';
 
+import type { BoxPx } from './box-px';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -25,7 +26,7 @@ export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'ev
  * `selected` and `hover` are the theme's own `action.selected` and
  * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
  */
-export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'selected' | 'hover' | UiPaletteKey;
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | UiPaletteKey;
 export type BoxRadius = keyof UiTheme['radius'];
 
 /** A palette role, or the body ink (`text`), for {@link BoxTint}. */
@@ -43,9 +44,15 @@ export interface BoxTint {
 }
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
-/** An offset from the containing box's edge: px or a percentage of it. */
-export type BoxOffset = number | `${number}%`;
-export type BoxPosition = 'relative' | 'absolute';
+/** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
+export type BoxOffset = number | `${number}%` | BoxPx;
+export type BoxPosition = 'relative' | 'absolute' | 'sticky';
+/** The viewport's height less this many px (never below 0), following a rotation or a resize. */
+export interface BoxViewportHeight {
+  viewportMinus: number;
+}
+/** A ceiling both renderers draw: px above 1, a fraction of the parent up to 1, a percentage, or what the viewport leaves. */
+export type BoxMaxHeight = number | `${number}%` | BoxViewportHeight;
 /**
  * A layer from the theme's `zIndex` scale, or a small number that orders
  * siblings inside one positioned box (a badge over its card, a bar over a
@@ -59,9 +66,11 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
  * The border's colour: the theme's divider, the body ink (`text`), a palette
  * slot (its `main`, or the step `borderStep` names), or `transparent` — a
  * border that keeps its room and draws nothing, so a frame drawn later (a
- * selected row's) does not move what is inside.
+ * selected row's) does not move what is inside. `field` is the edge a resting
+ * field draws (`tokens/field-edge.core`): the divider walked until it clears
+ * 3:1 on paper, for a box that sits beside inputs as one (a chip, a magnifier).
  */
-export type BoxBorderColor = 'divider' | 'text' | 'transparent' | UiPaletteKey;
+export type BoxBorderColor = 'divider' | 'field' | 'text' | 'transparent' | UiPaletteKey;
 /** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
 export type BoxBorderStep = 'main' | 'light' | 'dark';
 /** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
@@ -181,7 +190,7 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** px, a percentage, or `auto` (the box's own size). */
   basis?: BoxDimension;
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
-  minHeight?: BoxDimension;
+  minHeight?: BoxDimension | BoxPx;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content. */
   minWidth?: BoxDimension;
   /**
@@ -193,12 +202,23 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /**
    * Scroll vertically when the content overflows the box, and only then — the
    * web's `overflowY: auto`; a `ScrollView` inside the box on native.
+   *
+   * `'end'` also KEEPS THE END IN VIEW: the box is scrolled to the bottom when
+   * it is first laid out and again whenever it or its content changes size
+   * (the keyboard shrinks it, an alert is added), without animation, even if
+   * the person had scrolled up. On native it also sets
+   * `keyboardShouldPersistTaps="handled"`, so a tap on a control presses it
+   * while the keyboard is open; `scroll={true}` leaves that at React Native's
+   * default.
    */
-  scroll?: boolean;
+  scroll?: boolean | 'end';
   /**
    * A surface (`raised`/`sunken` included), `transparent`, a palette slot's
-   * main colour, or `inverse`: the body ink as a solid ground (a dark band by
-   * day, a light one by night), whose text takes `Text`'s `ink="inverse"`.
+   * main colour, or one of two ink grounds (a dark band by day, a light one by
+   * night), whose text takes `Text`'s `ink="inverse"`: `inverse` is the body
+   * ink as the theme writes it, which may be translucent, for a band on the
+   * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
+   * with no alpha, for a layer that floats over other content (a toast).
    */
   bg?: BoxBackground;
   /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
@@ -271,6 +291,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
   height?: BoxDimension;
   /** The ceiling a growing box stops at across. */
   maxWidth?: BoxDimension;
+  /**
+   * The ceiling a growing box stops at down the page; `scroll` keeps the rest
+   * in reach. A number above 1 is px (dp on native) and never follows the type
+   * scale, as MUI reads it; 1 or less is that fraction of the parent.
+   * `{ viewportMinus: 96 }` is the viewport's height less 96px. `minHeight`
+   * wins when the two conflict.
+   */
+  maxHeight?: BoxMaxHeight;
   /** Width over height (`16 / 9`, `1`): the box's other side follows the one that is set. */
   aspectRatio?: number;
   /** `hidden` clips the children to the box (and its `radius`). */
@@ -279,7 +307,12 @@ export interface BoxBaseProps extends BoxSpacingProps {
   overflowX?: 'hidden';
   /** Clip down only; native has one `overflow` and clips both. */
   overflowY?: 'hidden';
-  /** `relative` makes the box the frame its `absolute` children are placed in. */
+  /**
+   * `relative` makes the box the frame its `absolute` children are placed in.
+   * `sticky` keeps the box in view at its offset while its parent scrolls past
+   * (web); native has none, so the box is drawn in place and its offsets are
+   * ignored.
+   */
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
   inset?: BoxOffset;
@@ -288,6 +321,13 @@ export interface BoxBaseProps extends BoxSpacingProps {
   bottom?: BoxOffset;
   left?: BoxOffset;
   zIndex?: BoxLayer;
+  /**
+   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it
+   * orders the box above lower elevations and draws the platform's shadow
+   * under a painted box. Unset (the default), nothing is written, so a
+   * `zIndex` box draws as it always has. Ignored on the web and on iOS.
+   */
+  androidElevation?: number;
   /**
    * A function kept on screen but out of reach: dimmed to the theme's disabled
    * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
@@ -315,8 +355,8 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
-  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
+  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 
 /**

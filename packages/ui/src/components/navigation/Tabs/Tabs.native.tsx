@@ -11,6 +11,7 @@ import { useRevealSelected, type RevealSelected } from './use-reveal-selected.na
 import { resolveTestId } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const styles = StyleSheet.create({
   // A horizontal `ScrollView` grows to fill a column; this one is as tall as its tabs.
@@ -44,8 +45,7 @@ function tabStop(items: TabItem[], value: string | false): string | undefined {
  * sends none of these, and a single tab stop would hide the other tabs from a
  * hardware keyboard there, so the roving `tabIndex` is the browser's alone.
  */
-function useTabKeys(items: TabItem[], value: string | false, vertical: boolean, select: (event: GestureResponderEvent, item: TabItem) => void) {
-  const nodes = React.useRef(new Map<string, View>());
+function useTabKeys(nodes: React.RefObject<Map<string, View>>, items: TabItem[], value: string | false, vertical: boolean, select: (event: GestureResponderEvent, item: TabItem) => void) {
   const focused = React.useRef<string | null>(null);
   const stop = tabStop(items, value);
 
@@ -169,7 +169,8 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
   const { items, value, onChange, onTabClose, closeTabLabel, disabled = false, scrollable = false } = props;
   const theme = useUiTheme();
   const vertical = props.orientation === 'vertical';
-  const reveal = useRevealSelected({ enabled: scrollable, value, vertical });
+  const tabs = React.useRef(new Map<string, View>());
+  const reveal = useRevealSelected({ enabled: scrollable, value, vertical, tabs });
   const paint = tabsPaint(theme, paintArgs(props, reveal.viewportWidth));
   const panels = drawsPanels(props);
 
@@ -178,7 +179,7 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
     if (disabled || item.disabled || item.id === value) return;
     onChange(event, item.id);
   };
-  const keys = useTabKeys(items, value, vertical, select);
+  const keys = useTabKeys(tabs, items, value, vertical, select);
 
   return (
     <View
@@ -252,3 +253,4 @@ export const Tabs = React.forwardRef<View, TabsProps>(function Tabs(props, ref) 
 });
 
 Tabs.displayName = 'Tabs';
+(Tabs as InlineLevel).inlineLevel = false;

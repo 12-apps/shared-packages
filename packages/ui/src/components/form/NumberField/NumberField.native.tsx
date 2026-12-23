@@ -8,14 +8,21 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 
-import { Input } from '../Input/Input.native';
+import { Input, fieldDescribingText, fieldValueRead } from '../Input/Input.native';
 import { clamp, formatValue, parseDigits, stepValue } from './NumberField.helpers';
 import type { NumberFieldProps } from './NumberField.types.native';
 import { webAria } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
+import type { HintRuled } from '../../../platform/own-hint';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const STEP_ACTIONS = [{ name: 'increment' }, { name: 'decrement' }] as const;
 const FLUSH = { paddingLeft: 0, paddingRight: 0 } as const;
+
+/** The field's own `hint`, else the one it was handed, as by a `Tooltip` around it. */
+const hintOf = (own: string | undefined, handed: string | undefined): string | undefined => own ?? handed;
 
 /**
  * The native `NumberField`: the web's digits-only field on the native `Input`.
@@ -31,6 +38,7 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
   const { value, onChange, min, max, step = 1, suffix, hint, flush = false, onBlur, onKeyPress, inputStyle, ...rest } = props;
   const theme = useUiTheme();
   const suffixId = `number-field-${React.useId().replace(/:/g, '')}-suffix`;
+  const describedBy = [rest['aria-describedby'], suffix == null ? undefined : suffixId].filter(Boolean).join(' ');
 
   const commit = React.useCallback(
     (next: number | null) => {
@@ -64,14 +72,14 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
         onBlur?.(event);
       }}
       onKeyPress={handleKeyPress}
-      accessibilityHint={hint}
+      accessibilityHint={hintOf(hint, rest.accessibilityHint)}
       accessibilityActions={STEP_ACTIONS}
       onAccessibilityAction={handleAction}
       role="spinbutton"
       aria-valuenow={value ?? undefined}
       aria-valuemin={min}
       aria-valuemax={max}
-      {...(suffix == null ? {} : webAria({ 'aria-describedby': suffixId }))}
+      {...(describedBy === '' ? {} : webAria({ 'aria-describedby': describedBy }))}
       inputStyle={flush ? [FLUSH, inputStyle] : inputStyle}
       endAdornment={
         suffix == null ? undefined : typeof suffix === 'string' || typeof suffix === 'number' ? (
@@ -86,4 +94,14 @@ export const NumberField = React.forwardRef<RNTextInput, NumberFieldProps>(funct
   );
 });
 
+/** Its `Input` turns off while loading, and a rule on `Input` is not inherited. */
+(NumberField as NoPressRuled<NumberFieldProps>).takesNoPressWith = ({ loading }) => loading === true;
+(NumberField as NoPressRuled<NumberFieldProps>).readsWhenOffAs = ({ value, placeholder, secureTextEntry }) =>
+  fieldValueRead({ value: formatValue(value), placeholder, secureTextEntry });
+(NumberField as HintRuled<NumberFieldProps>).describingTextWith = ({ startAdornment, suffix, helperText }) =>
+  // The suffix is drawn while the field loads too.
+  fieldDescribingText({ startAdornment, endAdornment: suffix, loading: false, helperText });
+(NumberField as HintRuled<NumberFieldProps>).ownHintWith = ({ hint, accessibilityHint }) => hintOf(hint, accessibilityHint);
+(NumberField as KeepsTouch).keepsItsTouch = true;
 NumberField.displayName = 'NumberField';
+(NumberField as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;

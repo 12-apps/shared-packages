@@ -49,10 +49,12 @@ describe("the store token", () => {
     expect(await ninetyNineFoodStoreToken(shop.at(0))).toEqual({
       kind: "retry",
       reason: "99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in 30 s",
+      retryAfterMs: 30 * SECOND,
     });
     expect(await ninetyNineFoodStoreToken(shop.at(10 * SECOND))).toEqual({
       kind: "retry",
       reason: "99Food store token asked again too soon: the next call is allowed in 20 s",
+      retryAfterMs: 20 * SECOND,
     });
     expect(platform.paths()).toEqual(["get", "refresh"]);
 
@@ -120,7 +122,7 @@ describe("the store token", () => {
     for (const errno of [10001, 10100, 10103, 14103, 99999]) {
       for (const script of [{ get: [answer(errno, "said")] }, { get: [EXPIRED], refresh: [answer(errno, "said")] }]) {
         const shop = store(openPlatform(script).http);
-        expect(await ninetyNineFoodStoreToken(shop.at(0))).toEqual({ kind: "retry", reason: `99Food errno ${errno}: said` });
+        expect(await ninetyNineFoodStoreToken(shop.at(0))).toEqual({ kind: "retry", reason: `99Food errno ${errno}: said`, ...("refresh" in script ? { retryAfterMs: 120 * SECOND } : {}) });
         expect(shop.flagged.times).toBe(0);
       }
     }
@@ -135,7 +137,7 @@ describe("the store token", () => {
 
     const lostRefresh = openPlatform({ get: [EXPIRED], refresh: [new Error("timeout")] });
     const second = store(lostRefresh.http);
-    expect(await ninetyNineFoodStoreToken(second.at(0))).toEqual({ kind: "retry", reason: "timeout" });
+    expect(await ninetyNineFoodStoreToken(second.at(0))).toEqual({ kind: "retry", reason: "timeout", retryAfterMs: 120 * SECOND });
   });
 
   it("[T11] an ok answer with no token in it is a retry, and nothing is cached", async () => {
@@ -161,6 +163,7 @@ describe("the store token", () => {
       expect(await ninetyNineFoodStoreToken(shop.at(31 * SECOND))).toEqual({
         kind: "retry",
         reason: "99Food store token expired, and a refresh was asked for in the last 2 minutes: the next get is allowed in 30 s",
+        retryAfterMs: 89 * SECOND,
       });
       expect(platform.paths()).toEqual(["get", "refresh", "get"]);
     }

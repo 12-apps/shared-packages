@@ -1,12 +1,13 @@
-import MenuIcon from '@mui/icons-material/Menu';
-import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
-import Box from '@mui/material/Box/index.js';
-import Stack from '@mui/material/Stack/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 import { fn } from 'storybook/test';
 
+import { Icon } from '../../../icons/Icon';
+import MenuGlyph from '../../../icons/glyphs/Menu';
+import CartGlyph from '../../../icons/glyphs/ShoppingCartOutlined';
 import { Button } from '../../form/Button/Button';
+import { Stack } from '../../layout/Stack/Stack';
+import { Text } from '../../typography/Text/Text';
 
 import { AppHeader } from './AppHeader';
 import { AppHeaderBrand } from './AppHeader.brand';
@@ -52,14 +53,14 @@ const DisclosingHeader = ({
 }): React.JSX.Element => {
   const [open, setOpen] = React.useState(false);
   return (
-    <Box sx={{ minHeight: 420 }}>
+    <Stack minHeight={420}>
       <AppHeader
         position="static"
         actions={
           <>
             {cart && (
               <Button variant="text" size="sm" aria-label="Carrinho">
-                <ShoppingCartIcon fontSize="small" />
+                <Icon glyph={CartGlyph} size="sm" />
               </Button>
             )}
             <Button variant="outline" size="sm">
@@ -85,7 +86,7 @@ const DisclosingHeader = ({
         action={{ label: 'Trocar de loja', onClick: fn() }}
         presentation={presentation}
       />
-    </Box>
+    </Stack>
   );
 };
 
@@ -156,7 +157,7 @@ export const BackOffice: Story = {
     position: 'static',
     leading: (
       <Button variant="text" size="sm" aria-label="Abrir menu" onClick={fn()}>
-        <MenuIcon />
+        <Icon glyph={MenuGlyph} />
       </Button>
     ),
     children: <AppHeaderIdentity title="Padaria Central" subtitle="Backoffice" size="sm" />,
@@ -250,8 +251,10 @@ export const DetailsAsDialog: Story = {
 
 /** Sticky, lifted on scroll, with enough page under it to try. */
 export const StickyOnScroll: Story = {
+  // `elevateOnScroll` reads the page's own scroll, which is web-only.
+  tags: ['native-skip'],
   render: () => (
-    <Box>
+    <Stack>
       <AppHeader
         position="sticky"
         elevateOnScroll
@@ -263,13 +266,13 @@ export const StickyOnScroll: Story = {
       >
         <AppHeaderIdentity title="Future Drink" seedColor="#6366F1" status={<StoreStatus />} />
       </AppHeader>
-      <Stack sx={{ p: 3 }}>
+      <Stack p={3}>
         {Array.from({ length: 30 }, (_, index) => (
-          <Box key={index} sx={{ py: 2, borderBottom: 1, borderColor: 'divider' }}>
-            Produto {index + 1}
-          </Box>
+          <Stack key={index} py={2}>
+            <Text>{`Produto ${index + 1}`}</Text>
+          </Stack>
         ))}
       </Stack>
-    </Box>
+    </Stack>
   ),
 };

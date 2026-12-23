@@ -1,5 +1,7 @@
 import type { OutboundResult } from "./adapter";
+import type { CategoryRunState } from "./catalogue-category";
 import { sentItemOf, sentItemWithCategory } from "./catalogue-changes";
+import { landedOf, publishedExtras } from "./catalogue-landed";
 import type {
   CatalogueCallContext,
   CatalogueFailure,
@@ -21,8 +23,11 @@ import {
   type CatalogueRow,
   type CatalogueTable,
 } from "./catalogue-store";
+import { askIfBehind } from "./category-sync";
+import { underCurrentCategoryNames, underHeldCategoryName } from "./category-sent-name";
 import { resolveLinkTargets } from "./menu-links";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The catalogue job (`marketplace.catalogue`): one publish or withdraw of one
@@ -67,7 +72,7 @@ export type CatalogueOutcome =
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
 export class CatalogueRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "CatalogueRetryError";
   }
@@ -118,8 +123,9 @@ async function callFor(
   if (catalogue.mode === "pull") {
     return { result: await catalogue.notifyMenuChanged(call), sentPriceCents: priceCents, name: item.name };
   }
-  const result = await catalogue.publishItem(call, publishOf(row, item, priceCents));
-  return { result, sentPriceCents: priceCents, sentItem: sentItemWithCategory(sentItemOf(item), result, row.sentItem), name: item.name };
+  const [last = row] = await underCurrentCategoryNames(ctx, row.clientId, [row], new Map([[row.productId, item]]));
+  const result = await catalogue.publishItem(call, publishOf(last, item, priceCents));
+  return { result, sentPriceCents: priceCents, sentItem: sentItemWithCategory(sentItemOf(item), result, last.sentItem), name: item.name };
 }
 
 /** What a push publish sends: the host's item at this row's price, with what the last publish left (its photo, its options, its words). */
@@ -205,22 +211,6 @@ async function mapPublishedSku(ctx: EngineContext, row: CatalogueRow, result: Ru
   });
 }
 
-/** The photo a publish held, or nothing when the publish touched no photo. */
-function publishedImage(image: Extract<RunResult, { kind: "published" }>["image"]): Record<string, unknown> {
-  return image === undefined ? {} : { imageRef: image?.ref ?? null, imageSourceUrl: image?.sourceUrl ?? null };
-}
-
-/** What a successful publish leaves on the row beyond its state: the item's id, the photo held, what each option went out as, the warning. */
-function publishedExtras(result: RunResult): Record<string, unknown> {
-  if (result.kind !== "published") return { warningCode: null };
-  const image = publishedImage(result.image);
-  const options = result.options === undefined ? {} : { sentOptions: result.options };
-  // A publish that touched no photo (a price or availability change sent as a
-  // partial update, FUT-7396) leaves what the last one said about the photos.
-  const warning = result.image === undefined && result.warning === undefined ? {} : { warningCode: result.warning ?? null };
-  return { externalId: result.externalId, ...warning, ...image, ...options };
-}
-
 async function stampSuccess(
   ctx: EngineContext,
   table: CatalogueTable,
@@ -272,15 +262,21 @@ function failureOf(result: CatalogueFailure): Failure {
 async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAction): Promise<Run> {
   const catalogue = ctx.registry.get(row.provider)?.catalogue;
   if (!catalogue) return { code: "UNSUPPORTED" };
-  const categoryState = { waited: false };
+  const categoryState: CategoryRunState = { waited: false };
   const connection = await catalogueConnection(ctx, row.clientId, row.provider, categoryState);
   // A withdraw for a connection that is gone (archived, removed) has nobody to tell: it is out.
   if ("problem" in connection && connection.problem === "NOT_CONNECTED" && action === "withdraw") {
     return { result: { kind: "accepted" }, sentPriceCents: null };
   }
   if ("problem" in connection) return { code: connection.problem };
-  const run = await callFor(ctx, row, action, catalogue, { ...connection, now: ctx.ports.clock.now() });
-  return "result" in run ? { ...run, waited: categoryState.waited } : run;
+  try {
+    const run = await callFor(ctx, row, action, catalogue, { ...connection, now: ctx.ports.clock.now() });
+    if ("code" in run) return run;
+    const sentItem = run.sentItem && underHeldCategoryName(run.sentItem, categoryState.heldAs);
+    return { ...run, sentItem, waited: categoryState.waited };
+  } finally {
+    if (categoryState.unsure) await askIfBehind(ctx, row, categoryState.unsure);
+  }
 }
 
 /**
@@ -292,14 +288,6 @@ async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAc
 function waitedOut(ctx: EngineContext, row: CatalogueRow, action: CatalogueAction, detail: string): CatalogueOutcome {
   ctx.ports.logger.warn(`${MARKETPLACE_CATALOGUE_JOB}: ${action} of ${row.productId} on ${row.provider} left for the sweep: ${detail}`);
   return { kind: "skipped", reason: detail };
-}
-
-/** What part of a failed publish landed (FUT-7396), kept as last sent with `publishedAt` now: the host reads that this send changed something. */
-function landedOf(partial: CataloguePartialSend | undefined, run: { sentItem?: CatalogueSentItem }, now: Date): Record<string, unknown> {
-  if (partial === undefined) return {};
-  const options = partial.options === undefined ? {} : { sentOptions: partial.options };
-  const item = run.sentItem === undefined ? {} : { sentItem: run.sentItem };
-  return { externalId: partial.externalId, sentPriceCents: partial.sentPriceCents, publishedAt: now, ...item, ...options, ...publishedImage(partial.image) };
 }
 
 /** The part of a failed call that landed, when the adapter says one did. */
@@ -355,7 +343,8 @@ async function settle(
   const landed = landedOf(partialOf(result), run, ctx.ports.clock.now());
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
     if (Object.keys(landed).length > 0) await table.updateMany({ where: stillAsked(row, action), data: landed });
-    throw new CatalogueRetryError(`${action} of ${row.productId} on ${row.provider}: ${detail}`);
+    const wait = waitThatFits(ctx, result.retryAfterMs, { job: SWEPT_JOBS.catalogue, askedAt: row.requestedAt }, attempt);
+    throw new CatalogueRetryError(`${action} of ${row.productId} on ${row.provider}: ${detail}`, wait);
   }
   if (result.kind === "retry" && run.waited) return waitedOut(ctx, row, action, detail);
   return fail(ctx, table, row, action, failureOf(result), detail, landed);

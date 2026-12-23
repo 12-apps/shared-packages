@@ -74,6 +74,9 @@ export const SelectAndClear: Story = {
 };
 
 export const SortByInteraction: Story = {
+  // Renders the web-only SortByDropdown, which the native build does not
+  // export; see NATIVE-NOTES.md.
+  tags: ['native-skip'],
   name: '🧪 Sort By opens and changes field',
   render: () => {
     const onField = fn();

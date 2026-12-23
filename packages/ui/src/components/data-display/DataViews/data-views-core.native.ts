@@ -1,0 +1,108 @@
+/**
+ * The DataViews core a native host builds on: the view state, the saved views,
+ * the scopes, the column derivations and the drag contract, with no MUI and no
+ * DOM. Not a public subpath yet: the native `DataViews` entry (FUT-7943) is
+ * built on it. A native host hands its own column builders to
+ * `useDataViewsStateCore` (see `DataViewsColumnBuilders`).
+ */
+export {
+  useDataViewsStateCore,
+  type DataViewsColumnBuilders,
+  type DataViewsController,
+  type HideableColumn,
+  type UseDataViewsStateArgs,
+} from "./use-data-views-state.core";
+export type { ActionsColumnBuild } from "./data-views-columns.core";
+export { useSavedViewsController, type SavedViewsController } from "./use-saved-views-controller";
+export {
+  assertNoScopePillOverlap,
+  resolveScope,
+  useScopeConfigChecks,
+  warnScopesNeedServer,
+  type ScopeConfig,
+} from "./data-views-scopes.core";
+export {
+  bulkMenuItems,
+  computeActiveFilterCount,
+  defaultSortFields,
+  isActionsColumn,
+  togglePillValues,
+} from "./data-views-grid-helpers.core";
+export {
+  DragContainerProvider,
+  DragHandle,
+  DropIndicator,
+  useDragItem,
+  type DragContainerValue,
+  type DragItemProps,
+} from "./data-views-drag.native";
+export { DataViewsCopyProvider, useDataViewsCopy } from "./data-views-copy-context";
+export {
+  CollapsedSearch,
+  InlineKeyword,
+  type CollapsedSearchProps,
+  type InlineKeywordProps,
+} from "./data-views-search.native";
+export { SEARCH_DEBOUNCE_MS, useKeywordDraft } from "./data-views-search-draft";
+export {
+  QuickChip,
+  QuickRail,
+  QuickRow,
+  chipGround,
+  quickToneColor,
+  type QuickFilterProps,
+  type QuickRailProps,
+} from "./data-views-quick-chip.native";
+export type { QuickFilterConfig } from "./data-views-quick-types";
+export { NumberBoundInput } from "./data-views-number-input.native";
+export {
+  boundAsNumber,
+  formatPtBrNumber,
+  parsePtBrNumber,
+  useNumberBoundText,
+  type NumberBoundInputProps,
+} from "./data-views-number-text";
+export type { SaveViewPayload } from "./save-view-payload";
+export { DeleteViewDialog, type DeleteViewDialogProps } from "./DeleteViewDialog.native";
+export { ManageViewsDialog, type ManageViewsDialogProps } from "./ManageViewsDialog.native";
+export { SaveViewModal, type SaveViewModalProps } from "./SaveViewModal.native";
+export { PreviewBox, type PreviewBoxProps } from "./save-view-preview.native";
+export { useSaveViewForm, seedForm, type SaveViewFormState } from "./save-view-form";
+export { viewTags } from "./manage-views-tags";
+export {
+  DENSITY_BOARD_SCALE,
+  DENSITY_CARD_SCALE,
+  DENSITY_ROW_PADDING,
+  DataViewsLayoutProvider,
+  DataViewsZoomSlider,
+  cardMinWidthForZoom,
+  cardScaleForZoom,
+  cardTargetWidthFor,
+  useDataViewsLayout,
+  type DataViewsDensity,
+  type DataViewsLayout,
+  type DataViewsLayoutValue,
+} from "./data-views-layout-context.native";
+export {
+  BoardGlyph,
+  ColumnsGlyph,
+  GLYPH_FRAME,
+  GridGlyph,
+  ListGlyph,
+  RowsGlyph,
+  TableGlyph,
+  glyphPaint,
+} from "./data-views-glyphs.native";
+export {
+  ACTIONS_COLUMN_WIDTH,
+  BulkActions,
+  buildGridColumns,
+  buildRowActionsColumn,
+  cardGridColumns,
+} from "./data-views-grid-helpers.native";
+export { useNativeColumnBuilders } from "./data-views-columns.native";
+export { DataViewsScopeTabs, type DataViewsScopeTabsProps } from "./data-views-scopes.native";
+export { DataViewsPagination } from "./data-views-pagination.native";
+export { PinnedSlot, pinnedMarkOf, type PinnedMark, type PinnedSlotProps } from "./data-views-pinned-slot.native";
+export { stickyGridHeader, stickyToolbarProps } from "./data-views-sticky-head.native";
+export { stillNodeOf, useStillAnchor, type StillBox } from "./data-views-still-anchor.native";
