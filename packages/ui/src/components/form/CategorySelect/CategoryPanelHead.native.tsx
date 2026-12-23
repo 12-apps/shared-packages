@@ -161,9 +161,8 @@ interface PinnedTrayProps {
 }
 
 /** What is picked, above the list, where neither a scroll nor a search hides it. */
-export function CategoryPinnedTray({ chips, onRemove, dataTestId, copy }: PinnedTrayProps): React.JSX.Element | null {
+export function CategoryPinnedTray({ chips, onRemove, dataTestId, copy }: PinnedTrayProps): React.JSX.Element {
   const theme = useUiTheme();
-  if (chips.length === 0) return null;
   return (
     <View testID={`${dataTestId}-pinned`} style={trayStyle(theme)}>
       <Text style={trayLabelStyle(theme)}>{copy.search.pinnedLabel(chips.length)}</Text>

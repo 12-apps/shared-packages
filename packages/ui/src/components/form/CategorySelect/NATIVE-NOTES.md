@@ -13,7 +13,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - On a device a row that can be picked is a `checkbox` (mixed for a part of a category) or a `radio`: React Native has no `option`. Under react-native-web it is an `option`, as on the web.
 - Opening draws the first 12 rows and the rest as the list is scrolled, so a long catalogue does not hold the open back.
 - The footer's buttons, and those of the no-results and empty states, are the library's native `Button`, with its own type and pressed look.
-- In a room too short for all of it, as over a soft keyboard on its side, the list gives way first, to nothing, and then the tray of chips scrolls in what is left; the search and the footer stay whole. The web's panel runs out of the window.
+- In a room too short for all of it, as over a soft keyboard on its side, the list gives way first, down to one row, and then the tray of chips scrolls in what is left; with no room for the tray's label and one line of a chip there is no tray, and the footer alone counts what is picked. The search and the footer stay whole, and in less than one row's room the list is cut. The web's panel runs out of the window.
 - The quick actions stand in a 44px row of their own, so the head is 13px taller than the web's.
 - The chevron keeps the web's 22px picture in a 44px press. The × of a chip takes a finger on 44px across and about the chip's own height, so it does not take the press of the chip under it.
 - Sizes and type follow the theme's density factor; the web's follow the MUI type scale.

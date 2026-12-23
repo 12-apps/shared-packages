@@ -9,17 +9,17 @@ import type { UiTheme } from '../../../tokens/theme';
 
 /** What the native panel's list paints. */
 
-const rowHeight = (theme: UiTheme, sheet: boolean): number =>
+export const rowHeight = (theme: UiTheme, sheet: boolean): number =>
   px(theme, sheet ? METRICS.sheetRowHeightPx : METRICS.rowHeightPx);
 
 /** Against the tray's 1: next to all of what is missing is taken from the list. */
 const LIST_GIVES_WAY = 1000;
 
-/** Capped as on the web. In a short room it gives way before the tray does, down to nothing. */
+/** Capped as on the web. In a short room it gives way before the tray does, down to one row. */
 export const listStyle = (theme: UiTheme, sheet: boolean): ViewStyle => ({
   flexGrow: 0,
   flexShrink: LIST_GIVES_WAY,
-  minHeight: 0,
+  minHeight: rowHeight(theme, sheet),
   maxHeight: px(theme, sheet ? METRICS.sheetListMaxHeightPx : METRICS.listMaxHeightPx),
 });
 

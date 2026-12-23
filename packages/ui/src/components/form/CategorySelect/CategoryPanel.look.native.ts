@@ -178,11 +178,32 @@ export const QUICK_REACH = { left: 4, right: 4 };
 
 export const quickDotStyle = (theme: UiTheme): TextStyle => type(theme, 12, theme.palette.divider);
 
-// The pinned tray -----------------------------------------------------------
+// Between the head and the footer -------------------------------------------
+
+/** It takes all of what a short room is missing, and cuts what still does not fit, so the foot stays in. */
+export const bodyStyle: ViewStyle = { flexShrink: 1, minHeight: 0, overflow: 'hidden' };
 
 /**
- * It gives way once the list has, so the foot is never pushed out. Its vertical
- * padding is its children's: a box is never shorter than its own.
+ * The tray at its shortest: its label over one line of a chip. `fontScale` is
+ * the reader's own text size, which grows the words and not the space round them.
+ */
+export function trayFloor(theme: UiTheme, fontScale: number): number {
+  const label = px(theme, PINNED.labelFontSize) * (fontScale * 1.4 - 0.4);
+  const line = Math.max(px(theme, CHIP.removeSize), px(theme, CHIP.fontSize) * 1.2 * fontScale);
+  const chip = line + 2 * px(theme, CHIP.paddingY) + 2;
+  return 2 * px(theme, PINNED.paddingY) + label + px(theme, PINNED.labelMarginBottom) + chip + 1;
+}
+
+/**
+ * Stands in for a tray that has no room, as tall as the tray and the row it
+ * needs, and gives way before anything else. So the body measures that much
+ * again as soon as the room is there, however short the list is.
+ */
+export const trayGapStyle = (height: number): ViewStyle => ({ height, flexShrink: 1_000_000 });
+
+/**
+ * It gives way once the list is down to one row. Its vertical padding is its
+ * children's: a box is never shorter than its own.
  */
 export const trayStyle = (theme: UiTheme): ViewStyle => ({
   flexShrink: 1,

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useWindowDimensions, type View } from 'react-native';
 
 import { buildCategoryGroups, removeChip, summarizeSelection } from './category-tree';
+import { CategoryPanelBody } from './CategoryPanelBody.native';
 import { CategoryMultiFoot, CategorySingleFoot } from './CategoryPanelFoot.native';
 import { CategoryPanelHead, CategoryPinnedTray } from './CategoryPanelHead.native';
 import { CategoryPanelList } from './CategoryPanelList.native';
@@ -29,7 +30,7 @@ interface PanelProps {
   safeBottom: number;
 }
 
-/** The search and the footer stay whole; in a short room the list between them gives way, then the tray. */
+/** The search and the footer stay whole; in a short room what is between them gives way. */
 function CategoryPanel({ props, state, actions, sheet, focus, safeBottom }: PanelProps): React.JSX.Element {
   const { copy } = props;
   const { single, loading, showCounts, allowParentSelection, dataTestId } = resolveConfig(props);
@@ -53,27 +54,34 @@ function CategoryPanel({ props, state, actions, sheet, focus, safeBottom }: Pane
         dataTestId={dataTestId}
         copy={copy}
       />
-      {single || loading ? null : (
-        <CategoryPinnedTray
-          chips={chips}
-          onRemove={(chipId) => setDraft(removeChip(allGroups, chipId, draft))}
-          dataTestId={dataTestId}
-          copy={copy}
-        />
-      )}
-      <CategoryPanelList
-        copy={copy}
-        state={state}
-        actions={actions}
+      <CategoryPanelBody
         sheet={sheet}
-        single={single}
-        loading={loading}
-        showCounts={showCounts}
-        allowParentSelection={allowParentSelection}
-        onClearQuery={clearQuery}
-        onCreateCategory={props.onCreateCategory}
         dataTestId={dataTestId}
-      />
+        tray={
+          single || loading || chips.length === 0 ? null : (
+            <CategoryPinnedTray
+              chips={chips}
+              onRemove={(chipId) => setDraft(removeChip(allGroups, chipId, draft))}
+              dataTestId={dataTestId}
+              copy={copy}
+            />
+          )
+        }
+      >
+        <CategoryPanelList
+          copy={copy}
+          state={state}
+          actions={actions}
+          sheet={sheet}
+          single={single}
+          loading={loading}
+          showCounts={showCounts}
+          allowParentSelection={allowParentSelection}
+          onClearQuery={clearQuery}
+          onCreateCategory={props.onCreateCategory}
+          dataTestId={dataTestId}
+        />
+      </CategoryPanelBody>
       {single ? (
         <CategorySingleFoot {...foot} onCancel={actions.cancel} />
       ) : (

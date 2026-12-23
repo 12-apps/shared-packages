@@ -5,7 +5,7 @@
  */
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Keyboard, Platform, StyleSheet, type EmitterSubscription, type KeyboardEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { AccessibilityInfo, Dimensions, Keyboard, Platform, StyleSheet, type EmitterSubscription, type KeyboardEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -326,23 +326,70 @@ describe('CategorySelect on React Native: the surface', () => {
   });
 
   it.each([
-    ['sheet', 390],
-    ['panel', 844],
-  ])('gives up the list and then the tray in a short room, never the search or the foot: %s', (_shape, width) => {
+    ['sheet', 390, 42],
+    ['panel', 844, 36],
+  ])('gives up the list down to a row, then the tray, never the search or the foot: %s', (_shape, width, row) => {
     setWindow({ width, height: 260 });
     open(<Multi start={['water', 'pasta', 'gift']} />);
     const shrink = (node: Element | null): number => Number(getComputedStyle(node as Element).flexShrink);
-    const [list, tray] = [at('list'), at('pinned')];
+    const [body, list, tray] = [at('body'), at('list'), at('pinned')];
     const head = [...at('panel').children].find((part) => part.contains(at('search')));
     expect(shrink(head ?? null)).toBe(0);
     expect(shrink(at('footer'))).toBe(0);
+    // The two between them stand in one box that takes the whole loss, and cuts what is over.
+    expect([body.contains(list), body.contains(tray), body.contains(at('footer'))]).toEqual([true, true, false]);
+    expect(shrink(body)).toBe(1);
+    expect(styleOf('c-body')).toMatchObject({ minHeight: 0, overflow: 'hidden' });
     expect(shrink(list)).toBeGreaterThanOrEqual(1000 * shrink(tray));
+    expect(list).toHaveStyle({ minHeight: `${row}px` });
     expect(shrink(tray)).toBe(1);
-    // The chips scroll in what is left of the tray, and nothing holds either open.
+    // The chips scroll in what is left of the tray, and nothing holds it open.
     expect(shrink(tray.lastElementChild)).toBe(1);
-    expect(list).toHaveStyle({ minHeight: '0px' });
     const { minHeight, paddingVertical, paddingTop, paddingBottom } = styleOf('c-pinned');
     expect([minHeight, paddingVertical, paddingTop, paddingBottom]).toEqual([0, undefined, undefined, undefined]);
+  });
+
+  it.each([
+    ['sheet', 390, 42],
+    ['panel', 844, 36],
+  ])('draws no tray where a row leaves less than its label and one line of a chip: %s', (_shape, width, row) => {
+    setWindow({ width, height: 260 });
+    open(<Multi start={['water', 'gift']} />);
+    const trayFloor = 60;
+    layout(last('c-body'), row + trayFloor);
+    expect(at('pinned')).toHaveTextContent('Águas');
+    layout(last('c-body'), row + trayFloor - 1);
+    none('pinned');
+    expect(rows()).toContain('gift');
+    // What stands in for it is as tall as the room the tray waits for, and the first to give way.
+    const gap = at('body').lastElementChild as Element;
+    expect(getComputedStyle(gap).height).toBe(`${row + trayFloor}px`);
+    expect(Number(getComputedStyle(gap).flexShrink)).toBeGreaterThanOrEqual(1000 * Number(getComputedStyle(at('list')).flexShrink));
+    layout(last('c-body'), row + trayFloor);
+    expect(at('pinned')).toHaveTextContent('Águas');
+    expect(at('body').lastElementChild).toBe(at('list'));
+  });
+
+  it('waits for no tray in a short room with nothing picked', () => {
+    setWindow({ width: 844, height: 260 });
+    open(<Multi />);
+    layout(last('c-body'), 40);
+    expect([...at('body').children]).toEqual([at('list')]);
+  });
+
+  it('asks more room for the tray of a reader with large text', () => {
+    setWindow({ width: 844, height: 260 });
+    const scaled = vi.spyOn(Dimensions, 'get').mockReturnValue({ width: 844, height: 260, scale: 1, fontScale: 2 });
+    try {
+      open(<Multi start={['water']} />);
+      // 14px more of label, and a 28.8px line of a chip where 16px stood.
+      layout(last('c-body'), 36 + 60 + 26);
+      none('pinned');
+      layout(last('c-body'), 36 + 60 + 27);
+      expect(at('pinned')).toHaveTextContent('Águas');
+    } finally {
+      scaled.mockRestore();
+    }
   });
 
   it('moves the panel up by what the soft keyboard covers of it', () => {

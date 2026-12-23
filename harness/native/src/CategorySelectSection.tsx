@@ -11,6 +11,8 @@ const OPTIONS = [
   { id: 'waters', name: 'Águas', parentId: 'drinks' },
   { id: 'desserts', name: 'Sobremesas' },
   { id: 'acai', name: 'Açaí', parentId: 'desserts' },
+  { id: 'sauces', name: 'Molhos especiais da casa para massas longas e recheadas' },
+  { id: 'breads', name: 'Pães de fermentação natural assados no forno a lenha' },
 ];
 
 /** A caller that writes down what it is told: a draft is not told until Aplicar. */
