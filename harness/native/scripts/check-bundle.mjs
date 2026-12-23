@@ -47,6 +47,9 @@ const MUST_CONTAIN = [
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
   ['@12-apps/payments-frontend/hosted-return', 'payments.checkout.hostedOrder'],
+  // The mail preview page was bundled. It is one page for both platforms, so
+  // the MUI and emotion lines below are what say it drew the native pieces.
+  ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
   // `expo-camera` registers its native view under this name: the native
   // QrCamera reached Metro with the camera it drives, not the web reader.
   ['expo-camera\'s native view (the native QrCamera)', 'ExpoCamera'],

@@ -33,10 +33,18 @@
       "default": "./dist/charts.js"
     },
     "./social-login-button": {
+      "react-native": {
+        "types": "./dist/types-native/social-login-button/index.native.d.ts",
+        "default": "./dist/native/social-login-button.js"
+      },
       "types": "./dist/types/social-login-button/index.d.ts",
       "default": "./dist/social-login-button.js"
     },
     "./user-avatar": {
+      "react-native": {
+        "types": "./dist/types-native/user-avatar/index.native.d.ts",
+        "default": "./dist/native/user-avatar.js"
+      },
       "types": "./dist/types/user-avatar/index.d.ts",
       "default": "./dist/user-avatar.js"
     },
@@ -401,6 +409,10 @@
       "default": "./dist/data-display/TimingDiagram.js"
     },
     "./data-display/Tooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Tooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/Tooltip.js"
+      },
       "types": "./dist/types/components/data-display/Tooltip/index.d.ts",
       "default": "./dist/data-display/Tooltip.js"
     },
@@ -689,6 +701,10 @@
       "default": "./dist/form/Select.js"
     },
     "./form/Slider": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Slider/index.native.d.ts",
+        "default": "./dist/native/form/Slider.js"
+      },
       "types": "./dist/types/components/form/Slider/index.d.ts",
       "default": "./dist/form/Slider.js"
     },
@@ -981,6 +997,10 @@
       "default": "./dist/navigation/DropdownMenu.js"
     },
     "./navigation/NavigationMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/NavigationMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/NavigationMenu.js"
+      },
       "types": "./dist/types/components/navigation/NavigationMenu/index.d.ts",
       "default": "./dist/navigation/NavigationMenu.js"
     },
@@ -1005,10 +1025,18 @@
       "default": "./dist/navigation/Tabs.js"
     },
     "./typography/Blockquote": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/Blockquote/index.native.d.ts",
+        "default": "./dist/native/typography/Blockquote.js"
+      },
       "types": "./dist/types/components/typography/Blockquote/index.d.ts",
       "default": "./dist/typography/Blockquote.js"
     },
     "./typography/Code": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/Code/index.native.d.ts",
+        "default": "./dist/native/typography/Code.js"
+      },
       "types": "./dist/types/components/typography/Code/index.d.ts",
       "default": "./dist/typography/Code.js"
     },
@@ -1101,6 +1129,10 @@
       "default": "./dist/utility/WorkflowStep.js"
     },
     "./data-display/CardKit": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/CardKit/index.native.d.ts",
+        "default": "./dist/native/data-display/CardKit.js"
+      },
       "types": "./dist/types/components/data-display/CardKit/index.d.ts",
       "default": "./dist/data-display/CardKit.js"
     },
