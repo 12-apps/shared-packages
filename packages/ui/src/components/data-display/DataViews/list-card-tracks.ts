@@ -139,3 +139,36 @@ export function resolveTracks(inputs: readonly TrackInput[], width: number, gap:
   );
   return { widths, shown, gaps };
 }
+
+/**
+ * How a content-sized slot's box sits in its track, from the track's width and
+ * the content's own width last measured (`null` before the first measure):
+ *
+ * - `measure`: free at its own width (the floor of any measure);
+ * - `squeezed`: the track is narrower than the content (a `minmax(0, auto)`
+ *   caption on a narrow row), so the box is held to the track and its text
+ *   ends in an ellipsis, as the web's grid item does;
+ * - `fill`: an `fr` track wider than the content (the meta rail), so the box
+ *   stretches over the track and its pairs spread, as the web's grid item does.
+ */
+export type SlotMode = "measure" | "squeezed" | "fill";
+
+/** Half a pixel either way is the same width: layout rounds. */
+const SAME = 0.5;
+
+export function slotMode(spec: string, width: number, own: number | null): SlotMode {
+  if (own == null) return "measure";
+  if (width < own - SAME) return "squeezed";
+  return parseTrack(spec).max.kind === "fr" && width > own + SAME ? "fill" : "measure";
+}
+
+/**
+ * Whether a layout of `measured` px is the content's own width. A held box
+ * says so only when the content came out narrower than the track, a stretched
+ * one only when it came out wider; anything else is the track's width.
+ */
+export function layoutIsOwnWidth(mode: SlotMode, measured: number, width: number): boolean {
+  if (mode === "squeezed") return measured < width - SAME;
+  if (mode === "fill") return measured > width + SAME;
+  return true;
+}

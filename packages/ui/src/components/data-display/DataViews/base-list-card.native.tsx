@@ -27,7 +27,7 @@ import { DropIndicator, useDragItem } from "./data-views-drag.native";
 import { DENSITY_ROW_PADDING, type DataViewsDensity } from "./data-views-layout.core";
 import type { ListCardCellConfig } from "./list-card-cells.core";
 import { ListCardGroup, railGapFor, useListScope, type ListScope } from "./list-card-group.native";
-import { resolveTracks, sizedByContent } from "./list-card-tracks";
+import { layoutIsOwnWidth, resolveTracks, sizedByContent, slotMode, type SlotMode } from "./list-card-tracks";
 
 /**
  * THE "LISTA" LAYOUT'S CARD, native: the same props and the same rules as
@@ -84,10 +84,38 @@ export interface BaseListCardProps extends CardSurfaceBaseProps {
  * On a device, a row whose overflow is not `hidden` lets Yoga lay a child out
  * at its own width, so the slot's content reports how wide it wants to be
  * rather than how wide the track already is. react-native-web measures the
- * DOM box, where `hidden` is what keeps a squeezed slot inside its track.
+ * DOM box, where `hidden` is what keeps a squeezed slot inside its track. Only
+ * a slot that is measuring takes it: a held or stretched one clips.
  */
 // synapsys:override=every-screen-is-only-12-apps-ui-no-sx reason="inside the @12-apps/ui library's own native primitives, not a screen: an overflow mode Box does not offer, needed to measure content"
 const MEASURE_STYLE = Platform.OS === "web" ? undefined : ({ overflow: "scroll" } as const);
+
+/** How the slot's content box sits in its track, per {@link SlotMode}; `track` is a slot whose width does not depend on its content. */
+const INNER = {
+  track: { direction: "row", grow: 1, minWidth: 0 },
+  measure: { direction: "row", shrink: 0 },
+  squeezed: { direction: "column", align: "stretch", shrink: 1, minWidth: 0 },
+  fill: { direction: "row", grow: 1, minWidth: 0 },
+} as const;
+
+/**
+ * A content-sized slot's mode, and its `onLayout`: a layout is the content's
+ * own width only when the box was free to take it (see {@link slotMode}).
+ */
+function useSlotMeasure(spec: string | null, width: number, onMeasure: (width: number) => void) {
+  const content = sizedByContent(spec);
+  const [own, setOwn] = React.useState<number | null>(null);
+  const mode: SlotMode | "track" = content ? slotMode(spec as string, width, own) : "track";
+  const onLayout = content
+    ? (event: LayoutChangeEvent) => {
+        const measured = event.nativeEvent.layout.width;
+        if (!layoutIsOwnWidth(mode as SlotMode, measured, width)) return;
+        setOwn(measured);
+        onMeasure(measured);
+      }
+    : undefined;
+  return { mode, onLayout };
+}
 
 /** One slot in its track: the resolved width and gap, and, for a content-sized track, its content's own width reported. */
 function TrackSlot({
@@ -107,8 +135,7 @@ function TrackSlot({
   testID?: string;
   children?: React.ReactNode;
 }): React.JSX.Element {
-  const content = sizedByContent(spec);
-  const onLayout = content ? (event: LayoutChangeEvent) => onMeasure(event.nativeEvent.layout.width) : undefined;
+  const { mode, onLayout } = useSlotMeasure(spec, width, onMeasure);
   return (
     <Box
       direction="row"
@@ -118,16 +145,10 @@ function TrackSlot({
       shrink={0}
       ml={gap / 8}
       overflow="hidden"
-      style={MEASURE_STYLE}
+      style={mode === "measure" ? MEASURE_STYLE : undefined}
       testID={testID}
     >
-      <Box
-        direction="row"
-        align="center"
-        {...(content ? { shrink: 0 } : { grow: 1, minWidth: 0 })}
-        onLayout={onLayout}
-        testID={testID == null ? undefined : `${testID}-content`}
-      >
+      <Box align="center" {...INNER[mode]} onLayout={onLayout} testID={testID == null ? undefined : `${testID}-content`}>
         {children}
       </Box>
     </Box>

@@ -96,6 +96,39 @@ export const List: Story = {
   },
 };
 
+const LONG = 'Comanda 48 · Mesa da varanda dos fundos, aniversário da Dona Cida';
+
+/** A title longer than its track: the caption is held to the track and its text ends in an ellipsis on one line, as on the web. */
+export const LongTitle: Story = {
+  render: () => (
+    <Box maxWidth={720}>
+      <ListCardGroup metaColumns={2} testID="longas">
+        <BaseListCard
+          testId="l1"
+          title={LONG}
+          subtitle="Salão"
+          meta={[
+            { label: 'Mesa', value: '12' },
+            { label: 'Itens', value: '9' },
+          ]}
+          value="R$ 312,40"
+          onClick={() => {}}
+        />
+      </ListCardGroup>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The row re-mounts once the group is measured (and again when it stacks), so the title is read inside the wait.
+    await waitFor(() => {
+      const title = canvas.getByText(LONG);
+      expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+      expect(getComputedStyle(title).textOverflow).toBe('ellipsis');
+    });
+    await expect(canvas.getByTestId('l1-value')).toHaveTextContent('R$ 312,40');
+  },
+};
+
 /** The same list in a phone's width: the meta pairs leave and each row goes two-line, the total under the title. */
 export const Phone: Story = {
   render: () => (

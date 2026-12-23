@@ -61,7 +61,10 @@ const gapOf = (testID: string): number => Number.parseFloat(screen.getByTestId(t
 
 /** Track order: disclose, drag, select, leading, caption, meta, value, actions. */
 const CAPTION = 4;
+const META = 5;
 const VALUE = 6;
+
+const styleOf = (testID: string): CSSStyleDeclaration => screen.getByTestId(testID).style;
 
 describe("BaseListCard (native) in a group: the list owns the columns", () => {
   it("gives the value the same width in every row, the widest any row measured", () => {
@@ -155,6 +158,67 @@ describe("BaseListCard (native) in a group: the list owns the columns", () => {
     await waitFor(() => expect(screen.queryByTestId("a-line")).not.toBeInTheDocument());
     expect(screen.getByTestId("a-stacked")).toBeInTheDocument();
     expect(screen.getByTestId("a-value")).toHaveTextContent("R$ 5,00");
+  });
+
+  it("holds a squeezed caption to its track, so its text ends in an ellipsis, and measures again once it fits", () => {
+    render(
+      withUi(
+        <ListCardGroup testID="list" metaColumns={1}>
+          <BaseListCard testId="a" title="Comanda 12 — mesa da varanda, perto da janela" meta={[{ label: "Mesa", value: "4" }]} value="R$ 5,00" />
+        </ListCardGroup>,
+      ),
+    );
+    lay("list", 600);
+    lay("a-line", 600);
+    lay(`a-track-${META}-content`, 120);
+    lay(`a-track-${VALUE}-content`, 64);
+    expect(styleOf(`a-track-${CAPTION}-content`).flexShrink).toBe("0");
+    lay(`a-track-${CAPTION}-content`, 900);
+    const track = widthOf(`a-track-${CAPTION}`);
+    expect(track).toBeLessThan(900);
+    // Held: a column box that may shrink, so the title's one line is bounded by the track and ellipsizes.
+    expect(styleOf(`a-track-${CAPTION}-content`).flexDirection).toBe("column");
+    expect(styleOf(`a-track-${CAPTION}-content`).flexShrink).toBe("1");
+    // A held box lays out at the track's width: that is not the title's, and it changes nothing.
+    lay(`a-track-${CAPTION}-content`, track);
+    expect(widthOf(`a-track-${CAPTION}`)).toBe(track);
+    // Narrower than the track is the title's own width again.
+    lay(`a-track-${CAPTION}-content`, 100);
+    expect(widthOf(`a-track-${CAPTION}`)).toBe(100);
+    expect(styleOf(`a-track-${CAPTION}-content`).flexShrink).toBe("0");
+  });
+
+  it("stretches the meta pairs over a meta rail wider than they are, as the web's grid item does", () => {
+    render(
+      withUi(
+        <ListCardGroup testID="list" metaColumns={2}>
+          <BaseListCard
+            testId="a"
+            title="Comanda 12"
+            meta={[
+              { label: "Mesa", value: "4" },
+              { label: "Itens", value: "3" },
+            ]}
+            value="R$ 5,00"
+          />
+        </ListCardGroup>,
+      ),
+    );
+    lay("list", 1280);
+    lay("a-line", 1280);
+    lay(`a-track-${CAPTION}-content`, 90);
+    lay(`a-track-${VALUE}-content`, 64);
+    lay(`a-track-${META}-content`, 104);
+    expect(widthOf(`a-track-${META}`)).toBeGreaterThan(104);
+    expect(styleOf(`a-track-${META}-content`).flexGrow).toBe("1");
+    // A stretched box lays out at the rail's width: it is not the pairs' own, so the rail keeps its floor.
+    lay(`a-track-${META}-content`, widthOf(`a-track-${META}`));
+    expect(styleOf(`a-track-${META}-content`).flexGrow).toBe("1");
+    // Pairs wider than the rail are their own width, and the rail's floor follows them.
+    lay("list", 700);
+    lay("a-line", 700);
+    lay(`a-track-${META}-content`, widthOf(`a-track-${META}`) + 300);
+    expect(styleOf(`a-track-${META}-content`).flexGrow).not.toBe("1");
   });
 
   it("sizes configured cells from the list's config, the same width in every row", () => {
