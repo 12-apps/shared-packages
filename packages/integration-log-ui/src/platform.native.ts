@@ -3,8 +3,8 @@
 /** Native draws no sticky box: the detail takes its own height and the page scrolls. */
 export const PINS_DETAIL = false;
 
-/** React Native ships no clipboard: the host passes `copyText`, and without it the button says it could not copy. */
-export const clipboardWrite: (text: string) => Promise<void> = () => Promise.reject(new Error('no clipboard'));
+/** React Native ships no clipboard: the host passes `copyText`, and without it the screen offers no copy. */
+export const clipboardWrite = undefined;
 
 const ignore = (): void => undefined;
 

@@ -61,6 +61,6 @@ shared file; only the services of `./platform`, `./escape-back` and
 `./scroll-parent` have a `.native` twin. What differs on a device:
 
 - **Copy for support.** React Native ships no clipboard. Pass `copyText` (over
-  the clipboard module the app installs), or the button says it could not copy.
+  the clipboard module the app installs), or the screen shows no copy button.
 - **Pinning.** Nothing is pinned, so `stickyTop` has no effect.
 - **Back.** Android's Back closes the detail, as Escape does on the web.

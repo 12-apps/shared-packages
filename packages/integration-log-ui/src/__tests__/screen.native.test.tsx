@@ -106,7 +106,7 @@ describe('the screen on a phone', () => {
     expect(await screen.findByText(/infinitepay/)).not.toBeNull();
   });
 
-  it('copies through the host, and says it could not when the host gives no clipboard', async () => {
+  it('copies through the host, and offers no copy when the host gives no clipboard', async () => {
     const copyText = vi.fn(() => Promise.resolve());
     renderSurface(FAILING, copyText);
     await openDetail();
@@ -116,7 +116,6 @@ describe('the screen on a phone', () => {
 
     renderSurface(FAILING);
     await openDetail();
-    fireEvent.click(screen.getByTestId('integration-copy-support'));
-    await waitFor(() => expect(screen.getByTestId('integration-copy-support').textContent).toBe(PT.copyFailed));
+    expect(screen.queryAllByTestId('integration-copy-support')).toHaveLength(0);
   });
 });

@@ -17,7 +17,8 @@ interface HeaderBarProps {
   messages: IntegrationDiagnosticsMessages;
   canCopy: boolean;
   copyState: CopyState;
-  onCopy: () => void;
+  /** Absent where nothing can copy (a phone whose host passes no `copyText`): the button is not drawn. */
+  onCopy: (() => void) | undefined;
   /**
    * The bar stays on screen at every width, this many px from the top of the scrolling element,
    * so "copy" is one tap from anywhere in a long list or detail.
@@ -52,19 +53,21 @@ export const HeaderBar = forwardRef<ComponentRef<typeof Box>, HeaderBarProps>(fu
           {messages.title}
         </Text>
       </Box>
-      <Box direction="row" shrink={0}>
-        <Button
-          variant="outline"
-          size="sm"
-          minTapHeight={40}
-          color={copyState === 'failed' ? 'danger' : 'primary'}
-          disabled={!canCopy}
-          onClick={onCopy}
-          dataTestId="integration-copy-support"
-        >
-          {label}
-        </Button>
-      </Box>
+      {onCopy ? (
+        <Box direction="row" shrink={0}>
+          <Button
+            variant="outline"
+            size="sm"
+            minTapHeight={40}
+            color={copyState === 'failed' ? 'danger' : 'primary'}
+            disabled={!canCopy}
+            onClick={onCopy}
+            dataTestId="integration-copy-support"
+          >
+            {label}
+          </Button>
+        </Box>
+      ) : null}
       {/* Out of the row's flow, so the hidden words take none of its gap. */}
       <Box role="status" position="absolute">
         <VisuallyHidden>{copyState === 'idle' ? '' : label}</VisuallyHidden>

@@ -44,7 +44,7 @@ export interface IntegrationDiagnosticsScreenProps {
   integrations?: readonly string[];
   /** `split` (list + detail beside it), `stacked` (detail over the list), or `auto` by width. */
   layout?: 'auto' | 'split' | 'stacked';
-  /** Writes the support block. Defaults to the browser clipboard. */
+  /** Writes the support block. Defaults to the browser clipboard; React Native has none, so there the button needs it. */
   copyText?: (text: string) => Promise<void>;
   /** The clock: relative times and the window end. Defaults to `new Date()`. */
   now?: () => Date;
@@ -174,22 +174,22 @@ function useAttemptChoice(group: FailureGroup | null, opening: number, attempts:
   return { attempt, pick: (next: IntegrationAttempt): void => setPicked({ key, id: next.id }) };
 }
 
-/** "Copy for support": one tap, and its outcome shown until another attempt is on screen. */
-function useCopyForSupport(attempt: IntegrationAttempt | null, copyText: (text: string) => Promise<void>) {
+/** "Copy for support": one tap, and its outcome shown until another attempt is on screen. No writer, no `onCopy`. */
+function useCopyForSupport(attempt: IntegrationAttempt | null, copyText: ((text: string) => Promise<void>) | undefined) {
   const [copy, setCopy] = useState<{ id: string | null; state: CopyState }>({ id: null, state: 'idle' });
-  const onCopy = (): void => {
+  const write = (writer: (text: string) => Promise<void>): void => {
     if (!attempt) return;
     const id = attempt.id;
     // A host writer that throws instead of rejecting still reads as "could not copy".
     Promise.resolve()
-      .then(() => copyText(supportText(attempt)))
+      .then(() => writer(supportText(attempt)))
       .then(
         () => setCopy({ id, state: 'copied' }),
         () => setCopy({ id, state: 'failed' }),
       );
   };
   const copyState: CopyState = attempt && copy.id === attempt.id ? copy.state : 'idle';
-  return { copyState, onCopy };
+  return { copyState, onCopy: copyText && ((): void => write(copyText)) };
 }
 
 /** The window and the two filters; changing any of them clears the open group. */
