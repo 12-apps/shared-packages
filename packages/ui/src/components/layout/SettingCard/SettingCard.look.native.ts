@@ -39,6 +39,12 @@ export const actionsLook = (theme: UiTheme): ViewStyle => ({
   marginTop: 'auto',
 });
 
+/** An action never runs wider than the card; its `wrapLabel` then breaks its words into lines. */
+export const ACTION_LOOK = { flexShrink: 1 } as const satisfies ViewStyle;
+
+/** The status and Edit stand at the middle of their row; a `Chip` and a `Button` ask for the top by themselves. */
+export const MID_ROW = { alignSelf: 'center' } as const satisfies ViewStyle;
+
 /** Loose text a host puts in the form, the closed preview or beside the title. */
 export const bodyTextLook = (theme: UiTheme): TextStyle => ({
   ...muiTypeStyle(theme, 'body1'),

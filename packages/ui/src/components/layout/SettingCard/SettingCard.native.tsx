@@ -3,7 +3,7 @@ import { Text as RNText, View } from 'react-native';
 
 import { OpenBody } from './SettingCard.body.native';
 import { useFocusHandoff } from './SettingCard.focus.native';
-import { bodyTextLook, headerLook, openLook, surfaceLook, titleBoxLook, titleLook, titleRowLook } from './SettingCard.look.native';
+import { MID_ROW, bodyTextLook, headerLook, openLook, surfaceLook, titleBoxLook, titleLook, titleRowLook } from './SettingCard.look.native';
 import { partTestId } from './SettingCard.part-id';
 import { useSettingCardState } from './SettingCard.state';
 import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
@@ -53,7 +53,14 @@ function CardHeader({ props, titleId, titleRef, testId, info, edit }: HeaderProp
         </RNText>
         {renderTextChildren(titleAction, bodyTextLook(theme))}
         {status ? (
-          <Chip label={status.label} color={status.color ?? 'neutral'} size="sm" variant="outlined" testID={partTestId(testId, 'status')} />
+          <Chip
+            label={status.label}
+            color={status.color ?? 'neutral'}
+            size="sm"
+            variant="outlined"
+            style={MID_ROW}
+            testID={partTestId(testId, 'status')}
+          />
         ) : null}
         {info}
       </View>
@@ -92,6 +99,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
       // Its own words AND the title, so a grid of cards is not a list of "Edit, Edit, Edit".
       aria-label={`${copy.edit} ${title}`}
       onPress={card.openCard}
+      style={MID_ROW}
       testID={partTestId(testId, 'edit')}
     >
       {copy.edit}

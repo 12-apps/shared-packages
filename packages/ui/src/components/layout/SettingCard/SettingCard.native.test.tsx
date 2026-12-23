@@ -128,6 +128,17 @@ describe('an open card (native)', () => {
     expect(root().style.boxShadow).not.toBe(closed);
   });
 
+  it('lets both actions wrap in a narrow card, and stands the status and Edit at the middle of their row', async () => {
+    render(card());
+    expect(id('c-status')).toHaveStyle({ alignSelf: 'center' });
+    expect(id('c-edit')).toHaveStyle({ alignSelf: 'center' });
+    await press('c-edit');
+    expect(id('c-save')).toHaveStyle({ flexShrink: 1 });
+    expect(id('c-cancel')).toHaveStyle({ flexShrink: 1 });
+    // One line would end in an ellipsis; `wrapLabel` leaves the words whole.
+    for (const words of [COPY.save, COPY.cancel]) expect(screen.getByText(words)).not.toHaveStyle({ textOverflow: 'ellipsis' });
+  });
+
   it('draws text given as its form inside a Text', () => {
     render(card({ defaultOpen: true, children: 'Nada a mudar' }));
     expect(screen.getByText('Nada a mudar')).toHaveStyle(BODY);
@@ -282,7 +293,7 @@ describe('a card held by its form (native)', () => {
     const { rerender } = render(held(true));
     expect(id('c-save')).toHaveAttribute('aria-disabled', 'true');
     expect(id('c-save')).toBeEnabled();
-    expect(id('c-save')).toHaveStyle({ backgroundColor: heldColors(light).backgroundColor });
+    expect(id('c-save')).toHaveStyle({ backgroundColor: heldColors(light).backgroundColor, flexShrink: 1 });
     expect(screen.getByText(COPY.save)).toHaveStyle({ color: heldColors(light).color });
     expect(gone('c-saving')).toBeNull();
     expect(root()).not.toHaveAttribute('aria-busy');

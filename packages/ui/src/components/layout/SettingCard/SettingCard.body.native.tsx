@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { ActivityIndicator, Platform, Text as RNText, View } from 'react-native';
 
-import { actionsLook, bodyLook, bodyTextLook, descriptionLook, errorLook } from './SettingCard.look.native';
+import { ACTION_LOOK, actionsLook, bodyLook, bodyTextLook, descriptionLook, errorLook } from './SettingCard.look.native';
 import { SETTING_CARD, SETTING_SPACE } from './SettingCard.metrics';
 import { partTestId } from './SettingCard.part-id';
 import type { useSettingCardState } from './SettingCard.state';
@@ -113,10 +113,11 @@ function SaveButton({ card, held, copy, errorId, testId }: {
     <Button
       {...waiting}
       variant="solid"
+      wrapLabel
       onPress={() => (held ? undefined : save())}
       disabled={saveDisabled}
       {...webAria({ 'aria-describedby': error ? errorId : undefined })}
-      style={look ? { backgroundColor: look.backgroundColor } : undefined}
+      style={look ? [ACTION_LOOK, { backgroundColor: look.backgroundColor }] : ACTION_LOOK}
       icon={
         saving ? (
           <View aria-hidden testID={partTestId(testId, 'saving')}>
@@ -190,7 +191,15 @@ export function OpenBody({ bodyRef, titleId, errorId, copy, learnMore, children,
       ) : null}
       <SaveError id={errorId} message={card.error} testId={testId} />
       <View style={actionsLook(theme)}>
-        <Button variant="ghost" color="neutral" onPress={card.cancel} disabled={card.saving} testID={partTestId(testId, 'cancel')}>
+        <Button
+          variant="ghost"
+          color="neutral"
+          wrapLabel
+          onPress={card.cancel}
+          disabled={card.saving}
+          style={ACTION_LOOK}
+          testID={partTestId(testId, 'cancel')}
+        >
           {copy.cancel}
         </Button>
         <SaveButton card={card} held={hold.busy} copy={copy} errorId={errorId} testId={testId} />
