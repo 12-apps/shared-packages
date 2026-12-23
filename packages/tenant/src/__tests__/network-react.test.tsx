@@ -57,5 +57,6 @@ describe('createWebTenantNetwork', () => {
     expect(without('client', { readTree: () => null })).toThrow(/network\.client\.writePlaces/);
     expect(without('notify')).toThrow(/network\.notify/);
     expect(without('addressFor')).toThrow(/network\.addressFor/);
+    expect(without('onError')).toThrow(/network\.onError/);
   });
 });

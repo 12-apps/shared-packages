@@ -64,6 +64,12 @@ export interface TenantNetworkWebConfig {
   notify(message: string): void;
   /** The address a new group gets, from its name and the place it sits in. */
   addressFor(input: { readonly name: string; readonly parent: TenantNetworkTreePlace }): string;
+  /**
+   * The host's error reporter: a client call that threw (the connection, or a
+   * bug) reaches it with where it happened, then the screen says the
+   * connection was lost. Never swallowed.
+   */
+  onError(error: unknown, context: string): void;
 }
 
 export interface TenantNetworkSurface {
@@ -74,7 +80,7 @@ function assertWebConfig(config: TenantNetworkWebConfig): void {
   if (config === null || typeof config !== 'object') {
     throw new TenantConfigError('network', 'is required');
   }
-  for (const key of ['isEnabled', 'notify', 'addressFor'] as const) {
+  for (const key of ['isEnabled', 'notify', 'addressFor', 'onError'] as const) {
     if (typeof config[key] !== 'function') throw new TenantConfigError(`network.${key}`, 'must be a function');
   }
   assertNetworkCopy(config.copy, 'network.copy');
@@ -176,7 +182,8 @@ export function createWebTenantNetwork(config: TenantNetworkWebConfig): TenantNe
         } else {
           setRead({ state: 'failed', message: answer.status >= 500 ? copy.readFailed : refusalText(copy, answer), retry: true });
         }
-      } catch {
+      } catch (error) {
+        config.onError(error, 'tenant-network.read');
         setRead({ state: 'failed', message: copy.refusals.lost, retry: true });
       }
     }, []);
@@ -265,6 +272,7 @@ export function createWebTenantNetwork(config: TenantNetworkWebConfig): TenantNe
           <NewGroupPanel
             copy={copy}
             client={client}
+            onError={config.onError}
             networks={createIn}
             addressFor={config.addressFor}
             onClose={() => setPanel(null)}
@@ -276,6 +284,7 @@ export function createWebTenantNetwork(config: TenantNetworkWebConfig): TenantNe
             key={panelNode.place.id}
             copy={copy}
             client={client}
+            onError={config.onError}
             network={panelNetwork}
             group={panelNode}
             onClose={() => setPanel(null)}
@@ -287,6 +296,7 @@ export function createWebTenantNetwork(config: TenantNetworkWebConfig): TenantNe
             key={panelNode.place.id}
             copy={copy}
             client={client}
+            onError={config.onError}
             network={panelNode}
             onClose={() => setPanel(null)}
             onDone={finish}

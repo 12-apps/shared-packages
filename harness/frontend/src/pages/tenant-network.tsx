@@ -16,7 +16,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 
-import { webWiringHost } from '../wiring-web';
+import { webLoggerFor, webWiringHost } from '../wiring-web';
 
 /**
  * `@12-apps/tenant` — the network screen (FUT-8348), adopted through the
@@ -196,6 +196,8 @@ function memoryClient(): TenantNetworkClient {
   };
 }
 
+const log = webLoggerFor('@12-apps/tenant');
+
 const config: TenantNetworkWebConfig = {
   isEnabled: () => true,
   copy: COPY,
@@ -204,6 +206,7 @@ const config: TenantNetworkWebConfig = {
     toast.success(message, { testId: 'host-toast' });
   },
   addressFor: ({ name, parent }) => `${parent.address}-${slug(name)}`,
+  onError: (error: unknown, context: string) => log.error(context, error),
 };
 
 const { surface } = webWiringHost.adoptWeb({

@@ -5,7 +5,7 @@
  * sees only where it may act, and a second vocabulary.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantNetwork, type TenantNetworkCopy } from '../network/react';
 import { PACK, PLACES, config, fakeClient, refuse } from './network-fixtures';
@@ -104,11 +104,15 @@ describe('the tree’s own states', () => {
     expect(client.readTree).toHaveBeenCalledTimes(2);
   });
 
-  it('a read with no answer says it was lost, and can retry', async () => {
+  it('a read with no answer says it was lost, reports it, and can retry', async () => {
     const client = fakeClient();
-    client.readTree.mockImplementationOnce(() => Promise.reject(new Error('offline')));
-    mount(client);
+    const offline = new Error('offline');
+    client.readTree.mockImplementationOnce(() => Promise.reject(offline));
+    const onError = vi.fn();
+    const { NetworkScreen } = createWebTenantNetwork(config(client, { onError }));
+    render(<NetworkScreen />);
     expect((await screen.findByTestId('tenant-network-error')).textContent).toContain('«r.lost»');
+    expect(onError).toHaveBeenCalledWith(offline, 'tenant-network.read');
     expect(screen.getByRole('button', { name: '«retry»' })).toBeTruthy();
   });
 });

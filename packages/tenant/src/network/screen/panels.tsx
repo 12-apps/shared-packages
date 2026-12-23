@@ -194,6 +194,8 @@ export type TenantNetworkPanelResult =
 interface SharedPanelProps {
   readonly copy: TenantNetworkCopy;
   readonly client: TenantNetworkClient;
+  /** The host's error reporter, told of every client call that threw. */
+  readonly onError: (error: unknown, context: string) => void;
   readonly onClose: () => void;
   readonly onDone: (result: TenantNetworkPanelResult) => void;
 }
@@ -204,7 +206,7 @@ export interface NewGroupPanelProps extends SharedPanelProps {
 }
 
 /** "New group": a name, where it sits, the hint, the verb (C-J1, T-J2). */
-export function NewGroupPanel({ copy, client, networks, addressFor, onClose, onDone }: NewGroupPanelProps): JSX.Element {
+export function NewGroupPanel({ copy, client, onError, networks, addressFor, onClose, onDone }: NewGroupPanelProps): JSX.Element {
   const choices = networks.flatMap((network) => parentChoices(network));
   const [name, setName] = useState('');
   const [parentId, setParentId] = useState(choices[0]?.id ?? '');
@@ -229,7 +231,8 @@ export function NewGroupPanel({ copy, client, networks, addressFor, onClose, onD
         answer = await client.writePlaces({
           rows: [{ kind: 'group', parentId: parent.id, name: trimmed, address }],
         });
-      } catch {
+      } catch (error) {
+        onError(error, 'tenant-network.create-group');
         setRefusals({ panel: copy.refusals.lost });
         return;
       }
@@ -288,7 +291,7 @@ export interface EditGroupPanelProps extends SharedPanelProps {
  * delete asks first, as a dangerous act (owner, FUT-8198 2026-12-22): it
  * takes the empty groups inside with it, and it cannot be undone.
  */
-export function EditGroupPanel({ copy, client, network, group, onClose, onDone }: EditGroupPanelProps): JSX.Element {
+export function EditGroupPanel({ copy, client, onError, network, group, onClose, onDone }: EditGroupPanelProps): JSX.Element {
   const place = group.place;
   const choices = parentChoices(network, place.id);
   const startParent = place.parentId ?? '';
@@ -335,7 +338,8 @@ export function EditGroupPanel({ copy, client, network, group, onClose, onDone }
       let answer;
       try {
         answer = await client.writePlaces({ rows: [{ id: place.id, ...patch }] });
-      } catch {
+      } catch (error) {
+        onError(error, 'tenant-network.edit-group');
         setRefusals({ panel: copy.refusals.lost });
         return;
       }
@@ -350,7 +354,8 @@ export function EditGroupPanel({ copy, client, network, group, onClose, onDone }
     let answer;
     try {
       answer = await client.deletePlace(place.id, { confirm: true });
-    } catch {
+    } catch (error) {
+      onError(error, 'tenant-network.delete-group');
       throw new Error(copy.refusals.lost);
     }
     if (!answer.ok) throw new Error(refusalText(copy, answer));
@@ -433,7 +438,7 @@ export interface EditNetworkPanelProps extends SharedPanelProps {
 }
 
 /** The network's own name (C-J9). */
-export function EditNetworkPanel({ copy, client, network, onClose, onDone }: EditNetworkPanelProps): JSX.Element {
+export function EditNetworkPanel({ copy, client, onError, network, onClose, onDone }: EditNetworkPanelProps): JSX.Element {
   const place = network.place;
   const [name, setName] = useState(place.name);
   const [refusals, setRefusals] = useState<Refusals>({});
@@ -456,7 +461,8 @@ export function EditNetworkPanel({ copy, client, network, onClose, onDone }: Edi
       let answer;
       try {
         answer = await client.writePlaces({ rows: [{ id: place.id, name: trimmed }] });
-      } catch {
+      } catch (error) {
+        onError(error, 'tenant-network.edit-network');
         setRefusals({ panel: copy.refusals.lost });
         return;
       }

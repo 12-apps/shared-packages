@@ -908,6 +908,7 @@ webHost.adoptWeb({
         client, // your calls to the routes: TenantNetworkClient, below
         notify: (message) => toast.success(message), // your own toast
         addressFor: ({ name, parent }) => yourAddress(name, parent), // a new group's address
+        onError: (error, context) => logger.error(context, error), // your error reporter
       },
     },
   },
@@ -934,7 +935,7 @@ webHost.adoptWeb({
   and the network's tree under it (below).
 - **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
   `network.can`, `network.logger`, `network.logger.error`, and on the web half
-  `network.notify`, `network.addressFor`, `network.client`,
+  `network.notify`, `network.addressFor`, `network.onError`, `network.client`,
   `network.client.<method>` and `network.copy.<key>` (`network.copy.refusals.lost`).
 
 #### The screen: the tree and its panels (`createWebTenantNetwork`)
@@ -963,7 +964,9 @@ reads sees the tree and no action.
   the name, a `parentId` problem (or a move refused for a taken address or
   code) under "where it sits", anything else on the panel. A client that
   rejects (no answer came) shows `copy.refusals.lost`, and the panel keeps what
-  was typed.
+  was typed. The rejection is never swallowed: it reaches `onError(error, context)`
+  first, with `context` one of `tenant-network.read`, `.create-group`,
+  `.edit-group`, `.delete-group` or `.edit-network`.
 - **After a write** the screen calls `notify` with `copy.done.created`,
   `moved` (the parent changed), `saved` or `deleted`.
 

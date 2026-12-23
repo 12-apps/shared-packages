@@ -144,6 +144,7 @@ export function config(client: TenantNetworkClient, overrides: Partial<TenantNet
     client,
     notify: vi.fn(),
     addressFor: ({ name, parent }) => `${parent.address}/${name.toLowerCase()}`,
+    onError: vi.fn(),
     ...overrides,
   };
 }

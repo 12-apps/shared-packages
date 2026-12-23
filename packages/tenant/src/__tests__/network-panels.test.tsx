@@ -14,10 +14,11 @@ afterEach(cleanup);
 
 const mount = async (client: FakeClient = fakeClient()) => {
   const notify = vi.fn();
-  const { NetworkScreen } = createWebTenantNetwork(config(client, { notify }));
+  const onError = vi.fn();
+  const { NetworkScreen } = createWebTenantNetwork(config(client, { notify, onError }));
   render(<NetworkScreen />);
   await screen.findByTestId('tenant-network-tree');
-  return { client, notify };
+  return { client, notify, onError };
 };
 
 const typeName = (value: string): void => {
@@ -85,15 +86,17 @@ describe('new group', () => {
     expect(screen.getByTestId('tenant-network-new-group')).toBeTruthy();
   });
 
-  it('says the answer was lost when none came, and keeps what was typed', async () => {
+  it('says the answer was lost when none came, reports it, and keeps what was typed', async () => {
     const client = fakeClient();
-    client.writePlaces.mockImplementationOnce(() => Promise.reject(new Error('offline')));
-    await mount(client);
+    const offline = new Error('offline');
+    client.writePlaces.mockImplementationOnce(() => Promise.reject(offline));
+    const { onError } = await mount(client);
     const panel = open();
     typeName('South');
     fireEvent.click(within(panel).getByTestId('tenant-network-create'));
     expect((await within(panel).findByTestId('tenant-network-panel-refusal')).textContent).toContain('«r.lost»');
     expect((screen.getByRole('textbox', { name: '«name»' }) as HTMLInputElement).value).toBe('South');
+    expect(onError).toHaveBeenCalledWith(offline, 'tenant-network.create-group');
   });
 
   it('closing changes nothing', async () => {
