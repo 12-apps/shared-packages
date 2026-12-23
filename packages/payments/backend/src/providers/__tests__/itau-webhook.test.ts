@@ -124,6 +124,7 @@ describe('itau webhook parse', () => {
       ['REFUND_UPDATED', `${E2E}:D1:REFUNDED`],
     ]);
     expect(events[1]?.refund).toMatchObject({ providerChargeId: TXID, status: 'REFUNDED', amount: { amountCents: 12_50 } });
+    expect(events[1]?.raw).toEqual({ id: 'D1', valor: '12.50', status: 'DEVOLVIDO' });
   });
 
   it('gives each part the bank total and what was captured', async () => {
@@ -169,7 +170,7 @@ describe('itau webhook event ids', () => {
     expect(await eventsOf()).toEqual([[`${E2E}:PAID`, 0]]);
     expect(await eventsOf(part('B', '20.00', 'EM_PROCESSAMENTO'))).toEqual([
       [`${E2E}:PAID`, 20_00],
-      [`${E2E}:B:PENDING`, 20_00],
+      [`${E2E}:B:PENDING`, null],
     ]);
     expect(await eventsOf(part('B', '20.00', 'NAO_REALIZADO'))).toEqual([
       [`${E2E}:PAID`, 0],
@@ -177,11 +178,16 @@ describe('itau webhook event ids', () => {
     ]);
   });
 
-  it('brings the charge as it stands with each devolução', async () => {
+  it('brings the charge with a devolução only when none of the Pix is pending', async () => {
     expect(await eventsOf(A, part('B', '20.00', 'EM_PROCESSAMENTO'))).toEqual([
       [`${E2E}:PARTIALLY_REFUNDED`, 30_00],
-      [`${E2E}:A:REFUNDED`, 30_00],
-      [`${E2E}:B:PENDING`, 30_00],
+      [`${E2E}:A:REFUNDED`, null],
+      [`${E2E}:B:PENDING`, null],
+    ]);
+    expect(await eventsOf(A, part('B', '20.00', 'NAO_REALIZADO'))).toEqual([
+      [`${E2E}:PARTIALLY_REFUNDED`, 10_00],
+      [`${E2E}:A:REFUNDED`, 10_00],
+      [`${E2E}:B:FAILED`, 10_00],
     ]);
   });
 
@@ -210,6 +216,7 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
   const credentials = createMemoryCredentialStore();
   credentials.set(MERCHANT, NAME, SANDBOX_CREDS);
   const webhooks = createMemoryWebhookInbox();
+  const stalls = new Map<string, () => Promise<void>>();
   const told: (number | string)[] = [];
   const settled: string[] = [];
   const settlePayable = vi.fn(async ({ reference }: { reference: string }) => void settled.push(reference));
@@ -226,10 +233,23 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
     providers: defineProviders({ itau: itauProvider(PT_BR_ITAU_COPY) }),
     credentials,
     charges,
-    webhooks,
+    webhooks: {
+      ...webhooks,
+      async record(...args) {
+        const recorded = await webhooks.record(...args);
+        const meanwhile = stalls.get(args[2]);
+        stalls.delete(args[2]);
+        await meanwhile?.();
+        return recorded;
+      },
+    },
     attempts: createMemoryAttemptLedger(),
     onWebhookEvent: reactor,
   });
+  const notify = async (...parts: ReturnType<typeof part>[]) => {
+    stubItauFetch(() => ({ body: paidCob('71.00', parts) }));
+    await gateway.handleWebhook(MERCHANT, delivery(GENUINE));
+  };
   return {
     webhooks,
     told,
@@ -241,9 +261,12 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
       const snapshot = charges.all()[0]?.snapshot;
       return [snapshot?.status, snapshot?.refundedAmount?.amountCents ?? 0];
     },
-    async notify(...parts: ReturnType<typeof part>[]) {
-      stubItauFetch(() => ({ body: paidCob('71.00', parts) }));
-      await gateway.handleWebhook(MERCHANT, delivery(GENUINE));
+    notify,
+    /** The `older` notice is read, stalls before storing `eventId`, and stores it after the whole `newer` one. */
+    async notifyLate(eventId: string, older: ReturnType<typeof part>[], newer: ReturnType<typeof part>[]) {
+      stalls.set(`${E2E}:${eventId}`, () => notify(...newer));
+      await notify(...older);
+      expect(stalls.size).toBe(0);
     },
   };
 }
@@ -258,7 +281,7 @@ describe('itau webhook: a devolução that is pending and then fails', () => {
     await h.notify(A);
     expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
     await h.notify(A, pending);
-    expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 30_00]);
+    expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
     await h.notify(A, failed);
     expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
     expect(h.told).toEqual([10_00]);
@@ -302,6 +325,38 @@ describe('itau webhook: a devolução that is pending and then fails', () => {
   });
 });
 
+describe('itau webhook: a notice stored after a newer one', () => {
+  const A = part('A', '10.00');
+  const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
+  const failed = part('B', '20.00', 'NAO_REALIZADO');
+  const C = part('C', '5.00');
+
+  it.each([
+    { name: 'the only devolução, pending then failed', before: [], at: 'B:PENDING', older: [pending], newer: [failed], row: ['PAID', 0] },
+    { name: 'a second devolução, pending then failed', before: [A], at: 'B:PENDING', older: [A, pending], newer: [A, failed], row: ['PARTIALLY_REFUNDED', 10_00] },
+    { name: 'a returned part read while another was pending', before: [], at: 'A:REFUNDED', older: [A, pending], newer: [A, failed], row: ['PARTIALLY_REFUNDED', 10_00] },
+    { name: 'a lower total, true when it was read', before: [], at: 'B:FAILED', older: [A, failed], newer: [A, failed, C], row: ['PARTIALLY_REFUNDED', 15_00] },
+  ])('leaves only what went back: $name', async ({ before, at, older, newer, row }) => {
+    const pix = await storedCharge();
+    await pix.notify(...before);
+    await pix.notifyLate(at, older, newer);
+    expect(pix.row()).toEqual(row);
+    await pix.notify(...newer);
+    expect(pix.row()).toEqual(row);
+  });
+
+  it.each([
+    { name: 'fails', last: failed, total: 10_00 },
+    { name: 'returns', last: part('B', '20.00'), total: 30_00 },
+  ])('ends right in order too, when the pending devolução $name', async ({ last, total }) => {
+    const pix = await storedCharge();
+    await pix.notify();
+    await pix.notify(A, pending);
+    await pix.notify(A, last);
+    expect(pix.row()).toEqual(['PARTIALLY_REFUNDED', total]);
+  });
+});
+
 describe('itau webhook: a paid Pix settles its payable once', () => {
   const A = part('A', '10.00');
   const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
@@ -312,7 +367,7 @@ describe('itau webhook: a paid Pix settles its payable once', () => {
     const h = await storedCharge(unpaid);
     await h.notify();
     await h.notify(pending);
-    expect(h.row()).toEqual(['PAID', 20_00]);
+    expect(h.row()).toEqual(['PAID', 0]);
     await h.notify(failed);
     expect(h.row()).toEqual(['PAID', 0]);
     expect(h.settlePayable).toHaveBeenCalledTimes(1);

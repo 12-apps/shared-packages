@@ -125,17 +125,20 @@ function stubEvents(entries: ConfirmableEntry[]): NormalizedWebhookEvent[] {
  *
  * Settling and correcting the row are two facts with two ids (FUT-8477). The
  * charge event's id is the status alone, so a PAID Pix settles once whatever
- * its devoluções do. Each devolução brings the charge as it now stands, so its
- * own id is what gets the stored total corrected, down as well as up, when one
- * fails. A REFUNDED charge is final and its own event parks the payable, so no
- * devolução repeats it.
+ * its devoluções do. A devolução brings the charge too, so its own id is what
+ * gets the stored total corrected, down as well as up, when one fails: but only
+ * while NONE of the Pix is pending. The total counts a pending one, and a notice
+ * stored late would put that money back on the row after it failed. A REFUNDED
+ * charge is final and its own event parks the payable, so no devolução repeats it.
  */
 function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): NormalizedWebhookEvent[] {
   const charge = snapshotFromCob(cob);
   const capturedCents = centsFrom(pix.valor);
-  const refunds = (pix.devolucoes ?? []).map((devolucao) => {
+  const devolucoes = (pix.devolucoes ?? []).map((devolucao) => refundSnapshotOf(entry.txid, devolucao, 0));
+  const bringsCharge = charge.status !== 'REFUNDED' && devolucoes.every(({ status }) => status !== 'PENDING');
+  const refunds = devolucoes.map((devolucao) => {
     const refund = {
-      ...refundSnapshotOf(entry.txid, devolucao, 0),
+      ...devolucao,
       // The bank lists every devolução, so its own total is exact.
       returnedSoFarCents: settledRefundCents(pix),
       ...(capturedCents ? { capturedCents } : {}),
@@ -144,9 +147,9 @@ function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): Normali
       provider: NAME,
       eventId: `${entry.endToEndId}:${refund.providerRefundId}:${refund.status}`,
       type: 'REFUND_UPDATED' as const,
-      ...(charge.status === 'REFUNDED' ? {} : { charge }),
+      ...(bringsCharge ? { charge } : {}),
       refund,
-      raw: devolucao,
+      raw: devolucao.raw,
     };
   });
   return [
