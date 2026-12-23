@@ -171,6 +171,20 @@ describe('Command on React Native: the field', () => {
     expect(drawn()).toBeInTheDocument();
   });
 
+  it('draws no placeholder over a value of the parent, and draws it again once the button empties the field', async () => {
+    const drawn = () => screen.queryByText('Buscar comando');
+    const { rerender } = show({ value: 'ped' });
+    expect(field()).toHaveValue('ped');
+    await isGone(drawn);
+    rerender(element({ value: '' }));
+    expect(drawn()).toBeInTheDocument();
+    rerender(element({ value: 'exp' }));
+    await isGone(drawn);
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar' }));
+    expect(field()).toHaveValue('');
+    expect(drawn()).toBeInTheDocument();
+  });
+
   it('leaves autoFocus out when told to', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     show({ autoFocus: false });
