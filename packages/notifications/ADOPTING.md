@@ -594,8 +594,10 @@ mount it inside the part of your shell that scrolls (on a device, `Screen` from
 read. Where there is no room for both (under about 704 px) the message goes
 below the list, and the list scrolls away with the page.
 
-**On React Native** the same import gives the same page. Three things are yours:
+**On React Native** the same import gives the same page. Four things are yours:
 
+- `react-native-svg` (15.0.0 or later), a native module you install. It draws
+  the icons of `@12-apps/ui`, and Metro cannot bundle the page without it.
 - `react-native-webview` (13.3.0 or later), a native module you install. The
   mail is drawn by `HtmlFrame` from `@12-apps/ui` (`>=6.187.0`), which needs it, and Metro
   cannot bundle the page without it.
