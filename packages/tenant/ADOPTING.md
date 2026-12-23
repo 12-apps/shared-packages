@@ -870,8 +870,8 @@ const archive = createPlatformArchive({
 A host that runs several units as one network adopts this half through the
 wiring consumer, never by hand: `@12-apps/tenant/manifest/server` binds the
 routes to `http`, `@12-apps/tenant/manifest/web` binds the screen to `surface`.
-It is a skeleton today: the routes answer stubs and the screen draws one
-heading. The places' port and rules are below; their routes and screens arrive in later versions.
+The screen draws the tree with its group panels (below). The places' port
+and rules are below; their routes arrive with the server half.
 
 ```ts
 // backend: the http binding's config
@@ -900,7 +900,17 @@ import { tenantWebManifest } from '@12-apps/tenant/manifest/web';
 webHost.adoptWeb({
   manifest: tenantManifest,
   web: tenantWebManifest,
-  bindings: { surface: { config: { isEnabled: () => flags.isOn('network'), copy: { heading } } } },
+  bindings: {
+    surface: {
+      config: {
+        isEnabled: () => flags.isOn('network'),
+        copy, // every word the screen shows: TenantNetworkCopy, below
+        client, // your calls to the routes: TenantNetworkClient, below
+        notify: (message) => toast.success(message), // your own toast
+        addressFor: ({ name, parent }) => yourAddress(name, parent), // a new group's address
+      },
+    },
+  },
 });
 ```
 
@@ -920,9 +930,59 @@ webHost.adoptWeb({
   `TENANT_NETWORK_MANAGE`, `kind: 'class'`) with no labels: your permission
   registry names them in your language and grants them to your roles.
 - **The screen.** `NetworkScreen` renders nothing while `isEnabled()` is false,
-  else a section (test id `tenant-network`) with your `copy.heading` as its h1.
+  else a section (test id `tenant-network`) with your `copy.heading` as its h1
+  and the network's tree under it (below).
 - **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
-  `network.can`, `network.logger`, `network.logger.error`, `network.copy.heading`.
+  `network.can`, `network.logger`, `network.logger.error`, and on the web half
+  `network.notify`, `network.addressFor`, `network.client`,
+  `network.client.<method>` and `network.copy.<key>` (`network.copy.refusals.lost`).
+
+#### The screen: the tree and its panels (`createWebTenantNetwork`)
+
+The screen reads the tree once (`client.readTree()`), draws it at any depth
+(the network, its groups with how many units each holds, its units with their
+address and code) and changes it in place after each write, with no re-read.
+Where the caller manages a place (`canManage` on the place) it offers
+"edit"; where it manages any place to hold one, "new group". A caller who only
+reads sees the tree and no action.
+
+- **New group**, **edit group** and **edit network** are side panels (from
+  900px at the right edge, a bottom sheet below). Each write is ONE
+  `client.writePlaces({ rows: [row] })`: a create row
+  `{ kind: 'group', parentId, name, address: addressFor(...) }`, or a patch row
+  `{ id, name?, parentId? }` with only what changed (nothing changed: no call).
+  "Where it sits" offers only the network and groups the caller manages, in
+  the place's own network, never the group itself nor anything inside it.
+- **Delete.** A group with a unit anywhere inside it cannot be deleted: the
+  panel says `copy.deleteBlocked`. Any other group, a leaf included, is deleted
+  only after the in-panel dangerous-action confirmation
+  (`deleteQuestion(name)`, `deleteBody(name, groups)` naming the empty groups
+  that go with it, `deleteIrreversible`), then
+  `client.deletePlace(id, { confirm: true })`; cancelling sends nothing.
+- **Refusals** are drawn where they belong: a `name` or `address` problem under
+  the name, a `parentId` problem (or a move refused for a taken address or
+  code) under "where it sits", anything else on the panel. A client that
+  rejects (no answer came) shows `copy.refusals.lost`, and the panel keeps what
+  was typed.
+- **After a write** the screen calls `notify` with `copy.done.created`,
+  `moved` (the parent changed), `saved` or `deleted`.
+
+```ts
+// Each method answers what the route answered; it rejects only when no answer came.
+interface TenantNetworkClient {
+  readTree(): Promise<TenantNetworkAnswer<TenantNetworkTree>>;
+  writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkWriteResult>>;
+  deletePlace(id: string, options: { confirm: true }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
+}
+type TenantNetworkAnswer<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; problems: TenantNetworkProblem[] };
+```
+
+`TenantNetworkCopy` holds every word: plain strings, plus `unitCount(n)`,
+`toggle(name)`, `editLabel(name)`, `atNetwork(name)`, `deleteQuestion(name)`
+and `deleteBody(name, groups)` that write their own plurals, `refusals` (one
+sentence per refusal) and `done` (one per act). The package carries none.
 
 #### The places: port and rules (`createTenantPlaces`)
 
