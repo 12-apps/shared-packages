@@ -297,10 +297,13 @@ describe('store Equipe in a network', () => {
   }
 
   function deferredPort() {
-    let answer!: (value: StoreChainSnapshot | null) => void;
+    const resolvers: ((value: StoreChainSnapshot | null) => void)[] = [];
     const port = fakePort();
-    port.load.mockReturnValue(new Promise((resolve) => (answer = resolve)));
-    return { port, answer: (value: StoreChainSnapshot | null) => act(async () => answer(value)) };
+    port.load.mockReturnValue(new Promise((resolve) => resolvers.push(resolve)));
+    const answer = async (value: StoreChainSnapshot | null) => {
+      await act(async () => resolvers[0]?.(value));
+    };
+    return { port, answer };
   }
 
   it.each([
@@ -310,15 +313,19 @@ describe('store Equipe in a network', () => {
     const { port, answer } = deferredPort();
     await settle(mountTeam(port));
     expect(screen.getByTestId('team-loading')).toBeTruthy();
-    expect(screen.queryByTestId('team-grid-container')).toBeNull();
-    expect(screen.queryByTestId('store-chain-search')).toBeNull();
-    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId('team-grid-container')).toBeNull();
+      expect(screen.queryByTestId('store-chain-search')).toBeNull();
+      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    });
     await answer(value);
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
-    expect(screen.queryByTestId('team-loading')).toBeNull();
-    expect(screen.queryAllByTestId('store-chain-search')).toHaveLength(value ? 1 : 0);
-    expect(screen.queryAllByTestId('store-chain-accesses')).toHaveLength(value ? 1 : 0);
-    expect(gridSearches()).toHaveLength(value ? 0 : 1);
+    await waitFor(() => {
+      expect(screen.queryByTestId('team-loading')).toBeNull();
+      expect(screen.queryAllByTestId('store-chain-search')).toHaveLength(value ? 1 : 0);
+      expect(screen.queryAllByTestId('store-chain-accesses')).toHaveLength(value ? 1 : 0);
+      expect(gridSearches()).toHaveLength(value ? 0 : 1);
+    });
   });
 
   it("keeps today's screen when the chain read fails, with a retry and no \"Da rede\"", async () => {
@@ -327,13 +334,17 @@ describe('store Equipe in a network', () => {
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
-    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
-    expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
-    expect(screen.queryByTestId('store-chain-search')).toBeNull();
-    expect(gridSearches()).toHaveLength(1);
+    await waitFor(() => {
+      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+      expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+      expect(screen.queryByTestId('store-chain-search')).toBeNull();
+      expect(gridSearches()).toHaveLength(1);
+    });
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
-    expect(screen.queryByTestId('store-chain-failed')).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId('store-chain-failed')).toBeNull();
+    });
   });
 
   it('keeps the roster up while it reads again after a failure', async () => {
@@ -346,8 +357,10 @@ describe('store Equipe in a network', () => {
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-loading')).toBeTruthy();
     expect(screen.getByTestId('team-actions-chef-1')).toBeTruthy();
-    expect(screen.queryByTestId('team-loading')).toBeNull();
-    expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByTestId('team-loading')).toBeNull();
+      expect(screen.queryByText(CHAIN.chainSection)).toBeNull();
+    });
   });
 });
 

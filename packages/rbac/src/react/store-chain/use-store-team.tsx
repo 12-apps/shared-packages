@@ -11,7 +11,7 @@ import { useNetworkLoad } from '../network-team/use-network-load';
 
 import { ChainPeople } from './chain-people';
 import { storeName, type StoreChainOptions } from './options';
-import type { StoreChainPort } from './types';
+import type { StoreChainPort, StoreChainSnapshot } from './types';
 import { useUrlSearch } from './use-url-search';
 
 /** What the store's Equipe adds around its roster; all empty outside a network. */
@@ -33,6 +33,17 @@ interface StoreTeam {
 
 const NO_CHAIN: Pick<StoreChainPort, 'load'> = { load: () => Promise.resolve(null) };
 
+/** Today's screen: what a store in no network gets. */
+const TODAY: StoreTeam = {
+  pending: false,
+  ownsSearch: false,
+  before: null,
+  after: null,
+  gridCopy: (words) => words,
+  inviteNote: null,
+  editNote: () => null,
+};
+
 function lines(...sentences: readonly (string | false)[]): JSX.Element {
   return (
     <Stack gap={0.5} py={1}>
@@ -48,45 +59,32 @@ function lines(...sentences: readonly (string | false)[]): JSX.Element {
   );
 }
 
-export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam {
-  const { data, reload } = useNetworkLoad(options?.port ?? NO_CHAIN);
-  const [search, setSearch] = useUrlSearch();
-  // Set for good by a failed read, so reading again never takes the roster down.
-  const [hasFailed, setHasFailed] = useState(false);
-  if (data.status === 'failed' && !hasFailed) setHasFailed(true);
-  const plain: StoreTeam = {
-    pending: false,
-    ownsSearch: false,
-    before: null,
-    after: null,
-    gridCopy: (words) => words,
-    inviteNote: null,
-    editNote: () => null,
-  };
-  if (!options || (data.status === 'ready' && data.snapshot === null)) return plain;
-  const { copy } = options;
-  // Which layout this store has is only known once the read answers.
-  if (data.status === 'loading' && !hasFailed) return { ...plain, pending: true };
-  if (data.status !== 'ready' || data.snapshot === null) {
-    return {
-      ...plain,
-      after:
-        data.status === 'failed' ? (
-          <ErrorState
-            message={copy.loadFailed}
-            retryLabel={copy.retry}
-            onRetry={() => void reload()}
-            dataTestId="store-chain-failed"
-          />
-        ) : (
-          <LoadingState variant="skeleton" dataTestId="store-chain-loading" />
-        ),
-    };
-  }
-  const { snapshot } = data;
+/** A failed read, or the retry after one: today's screen, with the retry under the roster. */
+function unread(
+  failed: boolean,
+  copy: StoreChainOptions['copy'],
+  reload: () => Promise<void>,
+): JSX.Element {
+  if (!failed) return <LoadingState variant="skeleton" dataTestId="store-chain-loading" />;
+  return (
+    <ErrorState
+      message={copy.loadFailed}
+      retryLabel={copy.retry}
+      onRetry={() => void reload()}
+      dataTestId="store-chain-failed"
+    />
+  );
+}
+
+/** The layout of a store in a network: one search over "Da loja" and "Da rede". */
+function inNetwork(
+  copy: StoreChainOptions['copy'],
+  snapshot: StoreChainSnapshot,
+  [search, setSearch]: ReturnType<typeof useUrlSearch>,
+): StoreTeam {
   const store = storeName(snapshot);
   return {
-    ...plain,
+    ...TODAY,
     ownsSearch: true,
     before: (
       <Stack gap={2}>
@@ -117,4 +115,24 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
         ? null
         : lines(copy.onlyHere(store), snapshot.elsewhere.includes(userId) && copy.othersUnchanged),
   };
+}
+
+/** Stays true after a failed read, so reading again never takes the roster down. */
+function useHasFailed(failed: boolean): boolean {
+  const [hasFailed, setHasFailed] = useState(false);
+  if (failed && !hasFailed) setHasFailed(true);
+  return hasFailed;
+}
+
+export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam {
+  const { data, reload } = useNetworkLoad(options?.port ?? NO_CHAIN);
+  const url = useUrlSearch();
+  const hasFailed = useHasFailed(data.status === 'failed');
+  if (!options) return TODAY;
+  if (data.status === 'ready') {
+    return data.snapshot ? inNetwork(options.copy, data.snapshot, url) : TODAY;
+  }
+  // Which layout this store has is only known once the read answers.
+  if (data.status === 'loading' && !hasFailed) return { ...TODAY, pending: true };
+  return { ...TODAY, after: unread(data.status === 'failed', options.copy, reload) };
 }
