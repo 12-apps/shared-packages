@@ -144,7 +144,8 @@ export const NoOverviewLongLabelAt320: Story = {
   play: async ({ canvasElement }) => {
     const { page, row } = await secondStepAt(canvasElement, 240, false);
     await expect(page.getByTestId('sr-back')).toHaveTextContent('Voltar');
-    await expect(cut(page.getByTestId('sr-step-label'))).toBe(false);
+    // The native label wraps on the layout pass after the row is sized: wait for it.
+    await waitFor(() => expect(cut(page.getByTestId('sr-step-label'))).toBe(false));
     await fitsTheRow(page, row);
   },
 };
