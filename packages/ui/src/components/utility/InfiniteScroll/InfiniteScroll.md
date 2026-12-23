@@ -535,8 +535,10 @@ the next page when a measurement or a scroll finds its end within `threshold`
 asks only once the end it reached is gone: the user scrolled out of reach, or
 (`default`, `horizontal`) the new page made the content longer. In `reverse` a
 page lands above the rows on screen and the view can stay at the end, so only
-a scroll out of reach and back asks again; content shorter than the view asks
-until it fills it. Give it a bounded height
+a scroll out of reach and back asks again. Content whose end no scroll can take
+out of reach (no longer than the view plus `threshold`) asks until it is longer,
+and an error spends no reach: once the host clears it, the list asks again
+where it stands. Give it a bounded height
 and do not nest it in another vertical `ScrollView`. What it draws differently
 is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 

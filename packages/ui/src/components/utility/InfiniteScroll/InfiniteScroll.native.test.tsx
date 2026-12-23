@@ -239,6 +239,37 @@ describe('InfiniteScroll (native)', () => {
     expect(loadMore).toHaveBeenCalledTimes(2);
   });
 
+  it('asks again in reverse once an error clears while the view stands at the end', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore, variant: 'reverse' });
+    sizeAndScroll(2000, 1600);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    // The page failed: no page landed, so the reach is not spent.
+    rerender({ loading: false, error: new Error('Falha de rede') });
+    act(() => recorded.view!.onContentSizeChange(320, 2040));
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    // The host clears it ("Tentar de novo"): the view still stands at the end,
+    // and asks with no report of its own, once.
+    rerender({ loading: false, error: null });
+    expect(loadMore).toHaveBeenCalledTimes(2);
+    act(() => recorded.view!.onContentSizeChange(320, 2000));
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps asking in reverse while the content cannot leave the reach', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore, variant: 'reverse' });
+    // Longer than the view, shorter than the view and the threshold: no
+    // scroll can take the end out of reach.
+    sizeAndScroll(450, 50);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    rerender({ loading: false });
+    act(() => recorded.view!.onContentSizeChange(320, 500));
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
   it('asks for one page when a reverse page lands above a view held at the end', async () => {
     const { loadMore, finish } = pending();
     const { rerender } = draw({ loadMore, variant: 'reverse' });

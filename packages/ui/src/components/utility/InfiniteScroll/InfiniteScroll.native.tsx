@@ -106,6 +106,7 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
     prepends: variant === 'reverse',
     reach,
     off: testMode,
+    failed: Boolean(error),
     onReach,
   });
 

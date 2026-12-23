@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 /** Where the scroll view stands along its axis: how far it is scrolled, how much it shows, how long its content is. */
@@ -45,6 +45,8 @@ interface ReachArgs {
   reach: number;
   /** Test mode: the host triggers loads itself, so the scroll is not watched. */
   off: boolean;
+  /** The host shows an error: the page asked for did not land. */
+  failed: boolean;
   /** Called when a report finds the end within reach and the reach is armed; answers whether it asked for a page. */
   onReach: () => boolean;
 }
@@ -59,9 +61,14 @@ interface ReachArgs {
  * the reach is spent until the end it reached is gone: the user scrolled out of
  * reach, or, after `default` and `horizontal` pages, which land after the rows
  * on screen, the content is no longer as long as when it asked (a new end, even
- * when a jump reaches it before its size is reported). Only content that does
- * not fill the view asks on every report, until it does: a list too short to
- * scroll can never be reached again.
+ * when a jump reaches it before its size is reported). Only content whose end
+ * no scroll can take out of reach (no longer than the view and the threshold)
+ * asks on every report, until it is longer: it could never be reached again
+ * (round 3, R3-ui-2).
+ *
+ * An error spends nothing: no page landed, so the reach is armed again, and
+ * once the host clears the error the view where it stands is read again, as
+ * the web's observer answers again (round 3, R3-ui-1).
  *
  * In `reverse` the page lands above the rows on screen, and a browser holds
  * the view at the end (scroll anchoring) by moving the offset after the size
@@ -73,7 +80,7 @@ interface ReachArgs {
  * It answers reports, never renders: a `near` state read by an effect re-ran
  * when `loading` turned false and asked for a second page (round 1, R1-ui-1).
  */
-export const useEndReach = ({ horizontal, prepends, reach, off, onReach }: ReachArgs) => {
+export const useEndReach = ({ horizontal, prepends, reach, off, failed, onReach }: ReachArgs) => {
   const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
   const armed = useRef(true);
   /** The content length when the reach was spent. */
@@ -89,13 +96,21 @@ export const useEndReach = ({ horizontal, prepends, reach, off, onReach }: Reach
         armed.current = true;
       }
       if (!near) return;
-      if ((armed.current || now.content <= now.viewport) && onReach()) {
+      if ((armed.current || now.content <= now.viewport + reach) && onReach()) {
         armed.current = false;
         spentAt.current = now.content;
       }
     },
     [off, prepends, reach, onReach],
   );
+
+  const failedBefore = useRef(failed);
+  useEffect(() => {
+    const cleared = failedBefore.current && !failed;
+    failedBefore.current = failed;
+    if (failed) armed.current = true;
+    else if (cleared) update({});
+  }, [failed, update]);
 
   const onLayout = useCallback(
     ({ nativeEvent: { layout } }: LayoutChangeEvent) =>
