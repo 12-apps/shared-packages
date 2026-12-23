@@ -94,6 +94,14 @@ describe('native Table, responsive columns', () => {
 });
 
 describe('native Table, column menu', () => {
+  it('names its button from the labels, and in English when a host pack has no columnMenu', () => {
+    const { unmount } = draw({ labels: { columnMenu: 'Mostrar ou ocultar colunas' } });
+    expect(screen.getByRole('button', { name: 'Mostrar ou ocultar colunas' })).toBeInTheDocument();
+    unmount();
+    draw({ labels: { sortBy: (column: string) => `Ordenar por ${column}` } });
+    expect(screen.getByRole('button', { name: 'Show or hide columns' })).toBeInTheDocument();
+  });
+
   it('shows only on a phone, with something hidden, unless showColumnToggle is off', () => {
     const { unmount } = draw({ showColumnToggle: false });
     expect(screen.queryByRole('button', { name: 'Show or hide columns' })).toBeNull();
