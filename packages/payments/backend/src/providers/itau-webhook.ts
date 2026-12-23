@@ -1,9 +1,5 @@
 import { stubDeliveryTrusted } from '../core/stub-mode';
-import type {
-  NormalizedWebhookEvent,
-  ResolvedCredentials,
-  WebhookDelivery,
-} from '../core/types';
+import type { NormalizedWebhookEvent, ResolvedCredentials, WebhookDelivery } from '../core/types';
 import { itauSession, NAME, readCob } from './itau-http';
 import { centsFrom, refundSnapshotOf, settledRefundCents, snapshotFromCob, type ItauCob, type ItauPix } from './itau-pix';
 import { sha256Hex } from './shared';
