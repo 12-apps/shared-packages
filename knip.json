@@ -265,6 +265,11 @@
         "src/react/index.ts"
       ]
     },
+    "packages/br-lookup": {
+      "entry": [
+        "src/index.ts"
+      ]
+    },
     "packages/device-copy": {
       "entry": [
         "src/index.ts"

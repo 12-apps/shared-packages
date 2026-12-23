@@ -4,6 +4,7 @@ import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 're
 import { Backdrop } from './backdrop.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
+import { PortalRoot, useModalPortals } from '../components/utility/Portal/PortalHost.native';
 
 /** The surface behind the paper: what it paints and the id it answers to. */
 export interface ModalLayerBackdrop {
@@ -40,6 +41,9 @@ export interface ModalLayerProps
  * the window never shrinks for the keyboard and nothing else moves the paper:
  * the layer measures how much of it the keyboard covers and takes that off the
  * paper's room itself (FUT-3021).
+ *
+ * It is a portal host too: a list opened in the paper is drawn over it, and
+ * Back and Escape close that list before the layer.
  */
 export function ModalLayer({
   open,
@@ -52,18 +56,16 @@ export function ModalLayer({
   ...modalProps
 }: ModalLayerProps): React.JSX.Element {
   const keyboard = useKeyboardOverlap();
+  const portals = useModalPortals(onRequestDismiss);
   return (
-    <Modal visible={open} transparent onRequestClose={onRequestDismiss} {...modalProps}>
-      <View
-        testID={layerTestID}
-        style={[layerStyle, liftStyle(keyboard.overlap)]}
-        onLayout={keyboard.onLayout}
-        // A field in here is not in whatever renders this layer, a drawer say.
-        onFocus={claimFocus}
-      >
-        {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
-        {typeof children === 'function' ? children(keyboard.overlap) : children}
-      </View>
+    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
+      {/* A field in here is not in whatever renders this layer, a drawer say. */}
+      <PortalRoot store={portals.store} onFocus={claimFocus}>
+        <View testID={layerTestID} style={[layerStyle, liftStyle(keyboard.overlap)]} onLayout={keyboard.onLayout}>
+          {backdrop ? <Backdrop testID={backdrop.testID} onPress={onRequestDismiss} style={backdrop.style} /> : null}
+          {typeof children === 'function' ? children(keyboard.overlap) : children}
+        </View>
+      </PortalRoot>
     </Modal>
   );
 }

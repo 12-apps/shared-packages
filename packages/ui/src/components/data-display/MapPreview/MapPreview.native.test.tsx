@@ -100,6 +100,12 @@ describe('MapPreview (native)', () => {
       expect(screen.getByTestId('coordinates-display')).toHaveTextContent(/^Lat 10.000000 Lng 20.000000$/);
     });
 
+    it('writes the coordinates and the tile numbers in the monospace font', () => {
+      draw({ zoom: 11, center: { lat: 0, lng: 0 } });
+      const lines = [screen.getByText(/^Lat /), screen.getByText('Zoom 11'), screen.getByText('1024,1024')];
+      expect(lines.map((line) => line.style.fontFamily)).toEqual(lines.map(() => expect.stringContaining('monospace')));
+    });
+
     it('speaks a new place on iOS, and not the first one', () => {
       const say = vi.fn();
       const info = ReactNative.AccessibilityInfo as { announceForAccessibilityWithOptions?: unknown };
