@@ -855,7 +855,7 @@ const tapReaches = (element: HTMLElement): boolean => {
 };
 
 export const QuestionOverHeldSheet: Story = {
-  // `Sheet` has no native build yet (FUT-7234), and its `zIndex` is a CSS one.
+  // The sheet's `zIndex` is a CSS one: on native every sheet is a modal window, and nothing raises it.
   tags: ['native-skip'],
   parameters: { layout: 'fullscreen' },
   globals: { viewport: { value: 'xs', isRotated: false } },
