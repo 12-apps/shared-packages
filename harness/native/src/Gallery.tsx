@@ -12,6 +12,7 @@ import { CardTerminalSection } from './CardTerminalSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { CommandSection } from './CommandSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
@@ -22,6 +23,7 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
+import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { RecordSections } from './RecordSections';
@@ -65,6 +67,7 @@ import {
   LayoutSection as SpacingSection,
   ParagraphSection,
 } from './TypographySections';
+import { UploadSection } from './UploadSection';
 import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -233,6 +236,8 @@ export function Gallery(): React.JSX.Element {
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
+      <SectionOnboardingSection onCount={onCount} />
+      <StepCardListSection />
       <ToastSection />
       <SonnerSection />
       <IconSection />
@@ -256,6 +261,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
       <MenubarSection />
@@ -272,6 +278,7 @@ export function Gallery(): React.JSX.Element {
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <SliderSection />
+      <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
       <OverlaySections />
