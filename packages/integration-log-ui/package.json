@@ -5,9 +5,15 @@
   "sideEffects": false,
   "description": "Host-agnostic diagnostics screen for @12-apps/integration-log: failures grouped by integration, operation and error over a 1/24/48 h window, the latest attempt's redacted request and response side by side, the timeline of every attempt for a correlation id, and a one-tap copy for support. It reads through an IntegrationDiagnosticsClient the host implements (no fetch, no router, no tenancy assumption), and every string comes from a required messages pack.",
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "react-native": "./src/index.native.ts",
+      "default": "./src/index.ts"
+    },
     "./manifest": "./src/manifest/index.ts",
-    "./manifest/web": "./src/manifest/web.ts",
+    "./manifest/web": {
+      "react-native": "./src/manifest/web.ts",
+      "default": "./src/manifest/web.ts"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {
@@ -22,16 +28,16 @@
     "@12-apps/integration-log": "workspace:*"
   },
   "peerDependencies": {
-    "@12-apps/ui": ">=6.187.0",
+    "@12-apps/ui": ">=6.188.0",
     "@12-apps/wiring": ">=1.3.0",
-    "@emotion/react": ">=11.0.0",
-    "@emotion/styled": ">=11.0.0",
-    "@mui/material": ">=6.0.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0"
   },
   "peerDependenciesMeta": {
     "@12-apps/wiring": {
+      "optional": true
+    },
+    "react-dom": {
       "optional": true
     }
   },
@@ -40,9 +46,6 @@
     "@12-apps/typescript-config": "workspace:*",
     "@12-apps/ui": "workspace:*",
     "@12-apps/wiring": "workspace:*",
-    "@emotion/react": "^11.14.0",
-    "@emotion/styled": "^11.14.0",
-    "@mui/material": "^6.5.0",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",

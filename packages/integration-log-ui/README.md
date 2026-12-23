@@ -52,3 +52,15 @@ from a detail returns the list to the exact scroll it was opened from.
   scrolling container's padding, so a container with top padding shows a strip
   of rows above the header; pass minus that padding (`stickyTop={-16}` for
   16px) to pin the header flush with the container's edge.
+
+## On a phone
+
+`.` and `./manifest/web` carry a `react-native` condition, so Metro resolves
+the same screen drawn by the native half of `@12-apps/ui`. Every screen is one
+shared file; only the services of `./platform`, `./escape-back` and
+`./scroll-parent` have a `.native` twin. What differs on a device:
+
+- **Copy for support.** React Native ships no clipboard. Pass `copyText` (over
+  the clipboard module the app installs), or the button says it could not copy.
+- **Pinning.** Nothing is pinned, so `stickyTop` has no effect.
+- **Back.** Android's Back closes the detail, as Escape does on the web.
