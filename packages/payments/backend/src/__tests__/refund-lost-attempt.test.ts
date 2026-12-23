@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { ProviderRequestError } from '../core/errors';
+import { PaymentsError, ProviderRequestError } from '../core/errors';
 import { REFUND_CLAIM_TTL_MS, type RefundRefusal } from '../core/refund-retry';
 import { createRefundRetrier } from '../core/refund-series';
 import { endRefundSeriesFor } from '../core/refund-series-end';
@@ -524,5 +524,23 @@ describe.each(STORES)('an undo over attempt 1, lost with its process (FUT-8058 F
     await w.retrier.runDue();
     expect(w.refund).toHaveBeenCalledTimes(4);
     expect(await w.row()).toMatchObject({ settledHow: 'ENDED', refusal: 'UNKNOWN' });
+  });
+});
+
+/** A part's first ask that threw outside the provider's taxonomy: the host is given the error, and the row says what is known. */
+describe.each(STORES)('a first part whose send threw no provider answer (FUT-8058) · %s store', (_name, newStore) => {
+  const AGAIN = { ...PART, boundTo: 'sug-2' };
+
+  it.each([
+    ['any error may have come over the answer: a new claim sends nothing', () => new TypeError('answer without an amount'), 'UNKNOWN', 1],
+    ['a typed one was decided before the send: a new claim sends it', () => new PaymentsError('NotConnected', 'not connected'), null, 2],
+  ] as const)('%s', async (_what, thrown, left, sent) => {
+    const w = world(newStore(), PART);
+    w.gateway.refreshCharge.mockResolvedValue({ status: 'PAID', providerChargeId: 'CHAR_1' });
+    w.refund.mockRejectedValueOnce(thrown());
+    await expect(w.retrier.firstAttempt(PART)).rejects.toThrow();
+    expect(await w.row()).toMatchObject({ settledHow: 'ENDED', refusal: left });
+    await w.retrier.press(AGAIN);
+    expect(w.refund).toHaveBeenCalledTimes(sent);
   });
 });

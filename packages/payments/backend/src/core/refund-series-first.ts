@@ -1,3 +1,4 @@
+import { PaymentsError } from './errors';
 import { isRequestTimeout } from './failover';
 import { afterRefusal, firstClaim, isNothingToRefund, refundRefusalOf, type RefundRefusal } from './refund-retry';
 import type { FirstAttemptResult, RefundRetrierGateway } from './refund-series';
@@ -179,9 +180,10 @@ async function waited(ctx: SeriesContext, row: RefundSeriesRow | null): Promise<
 /** A part's attempt 1 that did not refund, in the host's terms. */
 async function refusedPart(ctx: SeriesContext, out: FirstOutcome, refused: NonNullable<FirstOutcome['refused']>): Promise<FirstAttemptResult> {
   const { row, refusal, error } = refused;
-  // Nothing was sent: no series is left behind, and nothing says the part may have been asked.
+  // Thrown to the host, with no series left behind. A typed error is a decision taken before the send, so nothing says
+  // the part was asked; any other may have been thrown over the provider's answer: the row stays UNKNOWN (FUT-8058).
   if (out.undispatched) {
-    await settle(ctx, row, 'ENDED', { ...NEVER_ASKED, refusal: null });
+    await settle(ctx, row, 'ENDED', out.undispatched.error instanceof PaymentsError ? { ...NEVER_ASKED, refusal: null } : {});
     throw out.undispatched.error;
   }
   // No attempt follows: the host sees no series, and the row still tells a press what the part's last answer was.
