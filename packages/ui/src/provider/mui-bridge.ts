@@ -19,7 +19,8 @@ import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import { fieldRadius } from '../tokens/field-radius';
 import { hoverFillOverrides } from '../tokens/hover-overrides';
-import { pageAround, surfaceTheme } from '../tokens/page-around';
+import { pageAround } from '../tokens/page-around';
+import { surfaceTheme } from '../tokens/surface-theme';
 import { accentFor } from '../tokens/scales';
 import {
   FONT_WEIGHTS,

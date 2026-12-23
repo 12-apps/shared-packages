@@ -3,7 +3,8 @@ import { Modal, type ModalProps } from 'react-native';
 
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
-import { pageAround, surfaceTheme } from '../tokens/page-around';
+import { pageAround } from '../tokens/page-around';
+import { surfaceTheme } from '../tokens/surface-theme';
 import { onGrounds } from '../tokens/palette-role';
 import type { UiTheme } from '../tokens/theme';
 

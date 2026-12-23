@@ -3,7 +3,8 @@ import { ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.
 import * as React from 'react';
 
 import type {} from '../tokens/contrast';
-import { pageAround, surfaceTheme } from '../tokens/page-around';
+import { pageAround } from '../tokens/page-around';
+import { surfaceTheme } from '../tokens/surface-theme';
 import { onGrounds } from '../tokens/palette-role';
 
 /** Whether a theme is mounted above: emotion's context holds an empty object without one. */

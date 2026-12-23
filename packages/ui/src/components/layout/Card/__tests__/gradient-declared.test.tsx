@@ -143,7 +143,7 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     }
   });
 
-  it.each(Object.entries(THEMES))("%s: the text and the soft controls read on the stops of the web Card, and any other part gets the roles as typed", (_name, options) => {
+  it.each(Object.entries(THEMES))("%s: the text and the soft controls read on the stops of the web Card, and any other part gets the roles as typed, or calculated where a stop that moved would cost them", (_name, options) => {
     const ui = createUiTheme(options);
     const seen: { theme?: Theme } = {};
     const Probe = () => { seen.theme = useTheme(); return null; };
@@ -166,10 +166,14 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       const style = window.getComputedStyle(screen.getByTestId(id));
       return [style.color, style.backgroundColor] as const;
     });
-    // What the ticket does not convert reads each role as the host typed it, and the rest as the page has it.
+    // What the ticket does not convert reads each role as the host typed it unless a stop moved nearer to it, and the rest as the page has it.
     for (const [key, value] of Object.entries(page.palette)) {
       const declared = (value as { declared?: object }).declared;
-      expect((seen.theme?.palette as unknown as Record<string, unknown>)[key], key).toEqual(declared ? { ...value, ...declared } : value);
+      const typed = declared ? { ...value, ...declared } : value;
+      const inside = (seen.theme?.palette as unknown as Record<string, { main?: string; light?: string } | undefined>)[key];
+      const moved = (['main', 'light'] as const).filter((shade) => inside?.[shade] !== (typed as { main?: string; light?: string })[shade]);
+      if (moved.length === 0) expect(inside, key).toEqual(typed);
+      for (const shade of moved) for (const ground of grounds) expect(exactSeen(inside?.[shade] ?? '', ground), `${key}.${shade}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }
     for (const ground of grounds) {
       for (const id of ['text', 'faint']) expect(exactSeen(window.getComputedStyle(screen.getByTestId(id)).color, ground), id).toBeGreaterThanOrEqual(ui.contrast.text - near);

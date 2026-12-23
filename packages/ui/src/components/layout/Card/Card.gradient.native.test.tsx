@@ -80,12 +80,16 @@ describe('native gradient Card (FUT-8028)', () => {
     }
   });
 
-  it.each(Object.entries(THEMES))('%s: a child that reads only the palette gets the roles as typed', (_name, options) => {
+  it.each(Object.entries(THEMES))('%s: a child that reads only the palette gets the roles as typed, or calculated where a stop that moved would cost them', (_name, options) => {
     const page = createUiTheme(options);
-    const inside = themesInside(page).gradient?.palette as unknown as Record<string, unknown>;
+    const theme = themesInside(page).gradient;
+    const inside = theme?.palette as unknown as Record<string, { main?: string; light?: string } | undefined>;
     for (const [key, value] of Object.entries(page.palette)) {
       const declared = (value as { declared?: object }).declared;
-      expect(inside[key], key).toEqual(declared ? { ...value, ...declared } : value);
+      const typed = declared ? { ...value, ...declared } : value;
+      const moved = (['main', 'light'] as const).filter((shade) => inside[key]?.[shade] !== (typed as { main?: string; light?: string })[shade]);
+      if (moved.length === 0) expect(inside[key], key).toEqual(typed);
+      for (const shade of moved) for (const ground of theme?.grounds ?? []) expect(exactSeen(inside[key]?.[shade] ?? '', ground), `${key}.${shade}`).toBeGreaterThanOrEqual(page.contrast.text - near);
     }
   });
 

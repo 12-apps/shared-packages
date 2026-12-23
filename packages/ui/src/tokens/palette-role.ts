@@ -89,7 +89,7 @@ export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T 
 export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string, ends = themeEnds(theme)): HeldStops =>
   heldStops(stops.map((stop) => inkOn(stop, theme.palette.background.paper)), ink, pageGrounds(theme), resolveContrast(theme.contrast), ends);
 
-const isRole = (value: unknown): value is SolidShades =>
+export const isRole = (value: unknown): value is SolidShades =>
   typeof value === 'object' && value !== null && 'main' in value && 'contrastText' in value;
 
 /** `role` for a theme that states `grounds`: what no palette key holds (the grey ramp's neutrals) is calculated like the roles are. */
