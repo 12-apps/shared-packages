@@ -46,7 +46,7 @@ const pulseAnimation = (theme: Theme) => keyframes`
 
 /** The paper's 1px edge, in a faint `color`. */
 const hairline = (color: string): string =>
-  `${ALERT_DIALOG_PAPER.borderWidth}px solid ${alpha(color, ALERT_DIALOG_PAPER.borderAlpha)}`;
+  `1px solid ${alpha(color, ALERT_DIALOG_PAPER.borderAlpha)}`;
 
 const glowShadow = (theme: Theme): string =>
   `0 0 ${rems(theme, ALERT_DIALOG_GLOW.blurPx, ALERT_DIALOG_GLOW.spreadPx)} ${alpha(
@@ -281,6 +281,23 @@ function AlertDialogHeader({
   );
 }
 
+function AlertDialogQuestion({
+  description,
+  children,
+  dataTestId,
+}: Pick<AlertDialogProps, 'description' | 'children'> & { dataTestId: string }): React.ReactElement {
+  return (
+    <StyledDialogContent data-testid={`${dataTestId}-content`}>
+      {description && (
+        <DialogContentText id={descriptionId(dataTestId)} data-testid={`${dataTestId}-description`}>
+          {description}
+        </DialogContentText>
+      )}
+      {children}
+    </StyledDialogContent>
+  );
+}
+
 export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
   ({
     variant = 'default',
@@ -337,17 +354,9 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
 
         <AlertDialogHeader title={title} icon={icon} variant={variant} withClose={showCloseButton} dataTestId={dataTestId} />
 
-        <StyledDialogContent data-testid={`${dataTestId}-content`}>
-          {description && (
-            <DialogContentText
-              id={descriptionId(dataTestId)}
-              data-testid={`${dataTestId}-description`}
-            >
-              {description}
-            </DialogContentText>
-          )}
+        <AlertDialogQuestion description={description} dataTestId={dataTestId}>
           {children}
-        </StyledDialogContent>
+        </AlertDialogQuestion>
 
         <AlertDialogFooter
           variant={variant}

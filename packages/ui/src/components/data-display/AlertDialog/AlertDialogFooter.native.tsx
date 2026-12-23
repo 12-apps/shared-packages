@@ -75,6 +75,60 @@ function LoadingSpinner({ testID }: { testID: string }): React.JSX.Element {
   );
 }
 
+const openingButton = (
+  initialFocus: AlertDialogProps['initialFocus'],
+  emphasis: AlertDialogButton,
+): AlertDialogButton => (focusesCancel(initialFocus, emphasis) ? 'cancel' : 'confirm');
+
+interface FooterButtonProps {
+  button: AlertDialogButton;
+  /** The button drawn solid. */
+  emphasis: AlertDialogButton;
+  variant: AlertDialogProps['variant'];
+  /** A lone button keeps its own width. */
+  grows: boolean;
+  disabled: boolean;
+  /** Only the button that does the work says it is at it. */
+  busy?: boolean;
+  focus: ReturnType<ReturnType<typeof useFooterFocus>>;
+  onPress: () => void;
+  testID: string;
+  children: React.ReactNode;
+}
+
+function FooterButton({
+  button,
+  emphasis,
+  variant,
+  grows,
+  disabled,
+  busy,
+  focus,
+  onPress,
+  testID,
+  children,
+}: FooterButtonProps): React.JSX.Element {
+  const solid = button === 'confirm' && variant === 'destructive' ? 'danger' : 'primary';
+  const look =
+    button === emphasis ? ({ variant: 'solid', color: solid } as const) : ({ variant: 'outline', color: 'neutral' } as const);
+  return (
+    <View style={[styles.slot, grows ? styles.grown : null]}>
+      <Button
+        {...focus}
+        {...look}
+        minTapHeight={ALERT_DIALOG_BUTTON_HEIGHT}
+        disabled={disabled}
+        aria-busy={busy}
+        icon={busy ? <LoadingSpinner testID={`${testID}-loading-spinner`} /> : undefined}
+        onPress={onPress}
+        testID={`${testID}-${button}-button`}
+      >
+        {children}
+      </Button>
+    </View>
+  );
+}
+
 type AlertDialogFooterProps = Pick<
   AlertDialogProps,
   'variant' | 'cancelText' | 'confirmText' | 'showCancel' | 'loading' | 'confirmDisabled' | 'initialFocus' | 'emphasis'
@@ -110,44 +164,34 @@ export function AlertDialogFooter({
   const theme = useUiTheme();
   const emphasis = effectiveEmphasis(asked, showCancel);
   const inactive = { cancel: loading, confirm: confirmDisabled || loading };
-  const wanted = focusesCancel(initialFocus, emphasis) ? 'cancel' : 'confirm';
+  const wanted = openingButton(initialFocus, emphasis);
   const focusProps = useFooterFocus({ wanted, inactive, shown, focusDialog });
-  // A lone button keeps its own width.
-  const grows = showCancel && (narrow || emphasis === 'cancel');
-  const slot = [styles.slot, grows ? styles.grown : null];
-  const confirmColor = variant === 'destructive' ? 'danger' : 'primary';
-  const look = (button: AlertDialogButton, color: 'danger' | 'primary') =>
-    button === emphasis ? ({ variant: 'solid', color } as const) : ({ variant: 'outline', color: 'neutral' } as const);
+  const shared = { emphasis, variant, grows: showCancel && (narrow || emphasis === 'cancel'), testID };
 
   const cancel = showCancel ? (
-    <View key="cancel" style={slot}>
-      <Button
-        {...focusProps('cancel')}
-        {...look('cancel', 'primary')}
-        minTapHeight={ALERT_DIALOG_BUTTON_HEIGHT}
-        disabled={inactive.cancel}
-        onPress={onCancel}
-        testID={`${testID}-cancel-button`}
-      >
-        {cancelText}
-      </Button>
-    </View>
+    <FooterButton
+      key="cancel"
+      button="cancel"
+      {...shared}
+      disabled={inactive.cancel}
+      focus={focusProps('cancel')}
+      onPress={onCancel}
+    >
+      {cancelText}
+    </FooterButton>
   ) : null;
   const confirm = (
-    <View key="confirm" style={slot}>
-      <Button
-        {...focusProps('confirm')}
-        {...look('confirm', confirmColor)}
-        minTapHeight={ALERT_DIALOG_BUTTON_HEIGHT}
-        disabled={inactive.confirm}
-        aria-busy={loading}
-        icon={loading ? <LoadingSpinner testID={`${testID}-loading-spinner`} /> : undefined}
-        onPress={onConfirm}
-        testID={`${testID}-confirm-button`}
-      >
-        {confirmText}
-      </Button>
-    </View>
+    <FooterButton
+      key="confirm"
+      button="confirm"
+      {...shared}
+      disabled={inactive.confirm}
+      busy={loading}
+      focus={focusProps('confirm')}
+      onPress={onConfirm}
+    >
+      {confirmText}
+    </FooterButton>
   );
 
   return (
