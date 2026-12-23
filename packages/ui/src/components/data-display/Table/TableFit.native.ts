@@ -12,6 +12,7 @@
 import { plainText } from '../../../platform/text-children';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 
+import { isFixedWidth } from './Table.layout';
 import { TABLE_COLUMN_MIN_WIDTH, TABLE_DENSITY_METRICS } from './Table.metrics';
 import type { ColumnConfig, TableDensity } from './Table.types.native';
 
@@ -52,8 +53,8 @@ export const fitColumns = (
     const run = widestRun(column, data, fontSize);
     if (run === 0) return column;
     const needed = Math.ceil(run * fontScale + 2 * cellPadding[1]);
-    // A shared column already has the default floor; a fixed one only its width, which `layoutColumns` keeps.
-    const floor = column.minWidth ?? (typeof column.width === 'number' ? 0 : TABLE_COLUMN_MIN_WIDTH);
+    // A shared column already has the default floor; a fixed one (number, px or percent) only its width.
+    const floor = column.minWidth ?? (isFixedWidth(column.width) ? 0 : TABLE_COLUMN_MIN_WIDTH);
     return needed > floor ? { ...column, minWidth: needed } : column;
   });
 };

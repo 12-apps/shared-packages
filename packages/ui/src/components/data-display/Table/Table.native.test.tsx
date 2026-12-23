@@ -21,11 +21,14 @@ type Layout = (event: { nativeEvent: { layout: { width: number; height: number }
 const recorded: { onLayout?: Layout; horizontal?: Record<string, unknown>; rows?: Record<string, unknown> } = {};
 /** The platform the table believes it runs on: the web by default, a phone for the device-only cell label. */
 const platform = vi.hoisted(() => ({ os: 'web' }));
+/** The reader's font scale the table reads from the window; 1 unless a test enlarges it. */
+const reader = vi.hoisted(() => ({ fontScale: 1 }));
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return {
     ...actual,
+    useWindowDimensions: () => ({ ...actual.useWindowDimensions(), fontScale: reader.fontScale }),
     Platform: new Proxy(actual.Platform, {
       get: (target, key) => (key === 'OS' ? platform.os : Reflect.get(target, key)),
     }),
@@ -46,8 +49,14 @@ afterEach(() => {
   recorded.horizontal = undefined;
   recorded.rows = undefined;
   platform.os = 'web';
+  reader.fontScale = 1;
   vi.restoreAllMocks();
 });
+
+/** Makes the reader's text `scale` times larger; `afterEach` puts it back to 1. */
+function readAtFontScale(scale: number) {
+  reader.fontScale = scale;
+}
 
 /** Makes the table believe it runs on a phone; `afterEach` puts it back on the web. */
 function runOnDevice() {
@@ -244,6 +253,38 @@ describe('native Table', () => {
     expect(widthOf(screen.getByTestId('table-header-total'))).toBe(widthOf(cell));
     // Nothing a cell holds paints over its neighbour.
     expect(cell).toHaveStyle({ overflowX: 'hidden', overflowY: 'hidden' });
+  });
+
+  it('widens a percent-wide amount column to its amount, so no digit is clipped (FUT-8543)', () => {
+    draw({
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'total', label: 'Total', width: '20%', align: 'right' },
+      ],
+      data: [{ id: 'a', name: 'Coxinha', total: 'R$ 99,90' }],
+    });
+    measure(342);
+    const cell = screen.getByText('R$ 99,90').parentElement as HTMLElement;
+    const padding = TABLE_DENSITY_METRICS.normal.cellPadding[1] * factor;
+    const run = estimateText('99,90', TABLE_DENSITY_METRICS.normal.fontSize * factor);
+    expect(widthOf(cell) - 2 * padding).toBeGreaterThanOrEqual(run);
+  });
+
+  it("widens an amount column with the reader's font scale (FUT-8543, FUT-8555)", () => {
+    readAtFontScale(2);
+    const amount = 'R$ 1.234.567.890,12';
+    draw({
+      columns: [
+        { key: 'name', label: 'Name' },
+        { key: 'total', label: 'Total', width: 96, align: 'right' },
+      ],
+      data: [{ id: 'a', name: 'Coxinha', total: amount }],
+    });
+    measure(390);
+    const cell = screen.getByText(amount).parentElement as HTMLElement;
+    const padding = TABLE_DENSITY_METRICS.normal.cellPadding[1] * factor;
+    const run = estimateText('1.234.567.890,12', TABLE_DENSITY_METRICS.normal.fontSize * factor);
+    expect(widthOf(cell) - 2 * padding).toBeGreaterThanOrEqual(2 * run);
   });
 
   it('does not sort when the table is not sortable or the column opts out', async () => {

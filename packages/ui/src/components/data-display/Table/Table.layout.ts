@@ -35,6 +35,9 @@ const fixedWidth = (width: ColumnConfig['width'], factor: number, available: num
   return undefined;
 };
 
+/** Whether `layoutColumns` holds a column at a width of its own (a number, `'Npx'` or `'N%'`) rather than a share. */
+export const isFixedWidth = (width: ColumnConfig['width']): boolean => fixedWidth(width, 1, 0) !== undefined;
+
 export const layoutColumns = (
   columns: readonly Pick<ColumnConfig, 'width' | 'minWidth'>[],
   available: number,
