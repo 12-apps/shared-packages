@@ -168,8 +168,8 @@ export function solidAtRest(
  * first ink on whose step every fill holds `min` and still stands on the `grounds`
  * ({@link readsOnGrounds}): {@link inkOver}'s own, full black, then the other. A step under the dark
  * ink sinks into a light page, and one under white into a dark page: a warning at a declared 7 fell
- * from 3.11 to 2.52. A see-through brand (`typed`; `fills` are what it shows) owes what it reads with
- * no opacity, or, where no pair reaches that, what it shows. Where none does both, `inkOver`'s own at its best step.
+ * from 3.11 to 2.52. Each fill owes what it reads as typed (a see-through `typed`, with no opacity) and
+ * at AA under its own ink; where no pair reaches both, the first of them, then `fills`, what it shows. Where none does, `inkOver`'s own at its best step.
  */
 export function heldPair(
   fills: readonly string[],
@@ -186,9 +186,11 @@ export function heldPair(
   if (typed.every((fill) => holdsAt(fill, own, wide))) return under(own);
   const pairs = [own, ...(own === inks.light ? [inks.dark, absolutes.black] : [absolutes.black, inks.light])].flatMap((ink) => [under(ink), under(ink, wide)]);
   const solid = (fill: string): string => `rgb(${rgbaValues(fill).slice(0, 3).join(', ')})`;
-  const first = (owed: (i: number, held: string) => string) =>
-    pairs.find((pair) => pair.fills.every((held, i) => holdsAt(held, pair.ink, min) && readsOnGrounds(held, owed(i, held), grounds)));
-  return first((i, held) => (isTranslucent(typed[i] ?? held) ? solid(typed[i] ?? held) : (fills[i] ?? held))) ?? first((i, held) => fills[i] ?? held) ?? under(own);
+  const atAA = under(own, DEFAULT_CONTRAST.text).fills;
+  const first = (owed: (i: number, held: string) => string[]) =>
+    pairs.find((pair) => pair.fills.every((held, i) => holdsAt(held, pair.ink, min) && owed(i, held).every((shade) => readsOnGrounds(held, shade, grounds))));
+  const asTyped = (i: number, held: string): string => (isTranslucent(typed[i] ?? held) ? solid(typed[i] ?? held) : (fills[i] ?? held));
+  return first((i, held) => [asTyped(i, held), atAA[i] ?? held]) ?? first((i, held) => [asTyped(i, held)]) ?? first((i, held) => [fills[i] ?? held]) ?? under(own);
 }
 
 /** The ink over a see-through fill as `painted`: the incumbent, else the other where it reads better, in full black where the softer dark one misses `min`. */

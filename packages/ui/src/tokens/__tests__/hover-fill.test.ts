@@ -112,7 +112,7 @@ describe('a see-through seed is painted opaque under an ink', () => {
 });
 
 it('a translucent seed under a declared 7 takes full black where the softer ink misses it', () => {
-  const role = (text: number) => createUiTheme({ contrast: { text }, palette: { primary: 'rgba(100, 201, 129, 0.85)' } }).palette.primary.contrastText;
+  const role = (text: number) => createUiTheme({ contrast: { text }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } }).palette.primary.contrastText;
   expect(role(7)).toBe('#000');
   expect(role(4.5)).toBe('rgba(0, 0, 0, 0.87)');
 });

@@ -219,13 +219,14 @@ describe('the overrides', () => {
     ['a selected page', <MuiPagination key="p" count={1} color="primary" />],
   ])('paint a see-through brand solid at rest: %s', (_name, node) => {
     const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 }, palette: { primary: 'rgba(21, 101, 192, 0.6)' } })));
-    const { main, contrastText } = theme.palette.primary;
-    const fill = opaqueRole({ palette: theme.palette, contrast: { text: 7 } }, theme.palette.primary).main;
+    const { main } = theme.palette.primary;
+    const { main: fill, contrastText } = opaqueRole({ palette: theme.palette, contrast: { text: 7 } }, theme.palette.primary);
     const css = cssOf(theme, node);
     expect(css.indexOf(fill)).toBeGreaterThanOrEqual(0);
     // MUI's Button states its fill once more as the variable it paints from.
     const seeThrough = [...css.matchAll(/(?:containedBg|background-color):([^;}]*)/g)].map((rule) => rule[1]?.trim());
     expect(seeThrough.lastIndexOf(fill)).toBeGreaterThan(seeThrough.lastIndexOf(main));
+    expect(css.toLowerCase()).toMatch(new RegExp(`color:${contrastText}`));
     expect(exactSeen(contrastText, fill)).toBeGreaterThanOrEqual(7);
   });
 

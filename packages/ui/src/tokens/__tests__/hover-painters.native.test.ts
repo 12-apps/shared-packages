@@ -48,8 +48,9 @@ describe.each(PAINTERS)('%s', (_name, paint) => {
   });
 
   it('computes it at the ratio the theme declares', () => {
-    expect(paint(themed(undefined, 7))).toBe(hoverFill(ROLE, 7, GROUNDS));
-    expect(exactSeen(INK, String(paint(themed(undefined, 7))))).toBeGreaterThanOrEqual(7);
-    expect(hoverFill(ROLE, 7, GROUNDS)).not.toBe(hoverFill(ROLE, 4.5, GROUNDS));
+    // The rest pair may change its ink to hold 7; `on-fill.native.test.tsx` reads the ink that is drawn.
+    const fill = String(paint(themed(undefined, 7)));
+    expect(Math.max(...[INK, '#000', '#fff'].map((ink) => exactSeen(ink, fill)))).toBeGreaterThanOrEqual(7);
+    expect(fill).not.toBe(hoverFill(ROLE, 4.5, GROUNDS));
   });
 });

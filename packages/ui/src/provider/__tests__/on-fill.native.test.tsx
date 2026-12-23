@@ -19,6 +19,7 @@ import { Icon } from '../../icons/Icon.native';
 import { exactSeen } from '../../tokens/__tests__/measure';
 import { pageGrounds, paintedOver } from '../../tokens/hold-contrast';
 import { hoverFill } from '../../tokens/hover-fill';
+import { opaqueRole } from '../../tokens/palette-role';
 import { createUiTheme, type UiTheme } from '../../tokens/theme';
 import { UiProvider } from '../UiProvider.native';
 
@@ -61,7 +62,8 @@ describe.each(Object.entries(HOSTS))('a mark in %s', (name, host) => {
     const floor = primary?.startsWith('rgba') ? Math.min(text, 4.5) : text;
     for (const color of ['primary', 'secondary'] as const) {
       show(theme, host(color));
-      const role = theme.palette[color];
+      // A chosen toggle keeps a see-through fill as typed; the others paint it opaque.
+      const role = name === 'a chosen toggle' ? theme.palette[color] : opaqueRole(theme, theme.palette[color]);
       const gradient = paintFor(theme, 'gradient', color, buttonPalette(theme, color), false).pressed.backgroundColor;
       const pressed = name === 'a gradient Button' ? String(gradient ?? under()) : hoverFill(role, text, pageGrounds(theme));
       expect(worst(theme, markInk(), under()), `${color} at rest`).toBeGreaterThanOrEqual(floor);
