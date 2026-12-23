@@ -1,0 +1,171 @@
+/**
+ * The network team's one-act save (FUT-8305, ADR 0267): explicit grants and
+ * revokes of a role at a place, for many people at once. This file JUDGES the
+ * batch: every problem is collected with its path and one refusal writes
+ * nothing (ADR 0248). The write is `./network-team-write`.
+ */
+import type { ChainRoleRow } from './chain-db';
+import { RbacApiError, type RbacActor } from './context';
+import type { InputProblem } from './problems';
+import { heldFromAbove, judgeAtPlace, networkViewer, type NetworkViewer } from './network-team-judge';
+import {
+  scopeOfPlace,
+  type NetworkAccessSaveInput,
+  type NetworkRoleAtPlace,
+  type RbacNetworkPlace,
+} from './network-team-port';
+import {
+  readHoldings,
+  readTree,
+  viewerPermissions,
+  type NetworkHolding,
+  type NetworkTeamCtx,
+  type NetworkTree,
+} from './network-team-tree';
+import { chainRoleKey, resolveChainRoles } from './role-chain';
+
+/** One role given or taken at one place, after R-Q6's merge. */
+export interface NetworkChange {
+  userId: string;
+  place: RbacNetworkPlace;
+  roleName: string;
+  /** What the chain rule resolved at the place; set once the batch passed. */
+  role: ChainRoleRow;
+  /** Whether it changes anything: a grant not held yet, a revoke of a role held. */
+  changes: boolean;
+}
+
+export interface NetworkSavePlan {
+  tree: NetworkTree;
+  grants: NetworkChange[];
+  revokes: NetworkChange[];
+  /** The (person, store) pairs a store grant needs a membership for (item 11). */
+  enrol: { userId: string; storeId: string; role: string }[];
+}
+
+interface Entry {
+  path: string;
+  userId: string;
+  kind: 'grant' | 'revoke';
+  place: string;
+  role: string;
+}
+
+const holdingKey = (userId: string, placeId: string, role: string): string => `${userId}|${placeId}|${role}`;
+
+/** R-Q6: one entry per person, place, role and kind, the first path kept. */
+function mergeEntries(input: NetworkAccessSaveInput): Entry[] {
+  const merged = new Map<string, Entry>();
+  input.people.forEach((person, i) => {
+    const add = (kind: Entry['kind'], list: readonly NetworkRoleAtPlace[]) =>
+      list.forEach((item, j) => {
+        const key = `${kind}|${holdingKey(person.userId, item.place, item.role)}`;
+        if (!merged.has(key)) {
+          merged.set(key, { path: `people.${i}.${kind}.${j}`, userId: person.userId, kind, ...item });
+        }
+      });
+    add('grant', person.grant);
+    add('revoke', person.revoke);
+  });
+  return [...merged.values()];
+}
+
+interface Judged {
+  entry: Entry;
+  place: RbacNetworkPlace;
+  role: ChainRoleRow | null;
+}
+
+/** The problems of the batch's entries, each at its own path. */
+function entryProblems(
+  ctx: NetworkTeamCtx,
+  tree: NetworkTree,
+  viewer: NetworkViewer,
+  judged: readonly Judged[],
+  holdings: readonly NetworkHolding[],
+  nameOf: (userId: string) => string,
+): InputProblem[] {
+  const granted = new Set(
+    judged.filter((j) => j.entry.kind === 'grant').map((j) => holdingKey(j.entry.userId, j.place.id, j.entry.role)),
+  );
+  return judged.flatMap(({ entry, place, role }) => {
+    const message =
+      (entry.kind === 'revoke' && granted.has(holdingKey(entry.userId, place.id, entry.role))
+        ? ctx.words.grantAndRevoke(entry.role)
+        : null) ??
+      judgeAtPlace(ctx, tree, viewer, { place, roleName: entry.role, role }) ??
+      (heldFromAbove(ctx, tree, viewer, holdings, { userId: entry.userId, placeId: place.id })
+        ? ctx.words.fromAbove(nameOf(entry.userId))
+        : null);
+    return message === null ? [] : [{ path: entry.path, message }];
+  });
+}
+
+/**
+ * Judge the batch, or throw the 422 with every problem. Answers what the write
+ * does: the changes, and the memberships it creates for a store access.
+ */
+export async function planNetworkSave(
+  ctx: NetworkTeamCtx,
+  actor: RbacActor,
+  input: NetworkAccessSaveInput,
+): Promise<NetworkSavePlan> {
+  const tree = await readTree(ctx, actor);
+  const [permissions, { holdings, members }] = await Promise.all([
+    viewerPermissions(ctx, actor, tree),
+    readHoldings(ctx, tree),
+  ]);
+  const viewer = networkViewer(ctx, actor, permissions, holdings);
+  const entries = mergeEntries(input);
+  const inside = entries.filter((entry) => tree.byId.has(entry.place));
+  const outside = entries
+    .filter((entry) => !tree.byId.has(entry.place))
+    .map((entry) => ({ path: `${entry.path}.place`, message: ctx.words.placeOutside }));
+  const userIds = [...new Set(input.people.map((person) => person.userId))];
+  const [resolved, identities] = await Promise.all([
+    resolveChainRoles(
+      ctx.chain,
+      inside.map((entry) => ({ name: entry.role, scope: scopeOfPlace(tree.byId.get(entry.place) as RbacNetworkPlace) })),
+    ),
+    ctx.config.directory.getUsers(userIds),
+  ]);
+  const judged = inside.map((entry) => {
+    const place = tree.byId.get(entry.place) as RbacNetworkPlace;
+    return { entry, place, role: resolved.get(chainRoleKey({ name: entry.role, scope: scopeOfPlace(place) })) ?? null };
+  });
+  const known = new Map(identities.map((identity) => [identity.id, identity.name ?? identity.email]));
+  const unknown = input.people.flatMap((person, i) =>
+    known.has(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
+  );
+  const problems = [...unknown, ...outside, ...entryProblems(ctx, tree, viewer, judged, holdings, (id) => known.get(id) ?? id)];
+  if (problems.length > 0) throw new RbacApiError(422, ctx.words.saveRefused, problems);
+  return planOf(tree, judged, holdings, members);
+}
+
+function planOf(
+  tree: NetworkTree,
+  judged: readonly Judged[],
+  holdings: readonly NetworkHolding[],
+  members: ReadonlySet<string>,
+): NetworkSavePlan {
+  const held = new Set(holdings.map((holding) => holdingKey(holding.userId, holding.placeId, holding.role)));
+  const change = ({ entry, place, role }: Judged): NetworkChange => {
+    const isHeld = held.has(holdingKey(entry.userId, place.id, entry.role));
+    return {
+      userId: entry.userId,
+      place,
+      roleName: entry.role,
+      role: role as ChainRoleRow,
+      changes: entry.kind === 'grant' ? !isHeld : isHeld,
+    };
+  };
+  const grants = judged.filter((j) => j.entry.kind === 'grant').map(change);
+  const revokes = judged.filter((j) => j.entry.kind === 'revoke').map(change);
+  const enrol = new Map<string, { userId: string; storeId: string; role: string }>();
+  for (const grant of grants) {
+    const key = `${grant.userId} ${grant.place.id}`;
+    if (grant.place.kind !== 'store' || members.has(key) || enrol.has(key)) continue;
+    enrol.set(key, { userId: grant.userId, storeId: grant.place.id, role: grant.roleName });
+  }
+  return { tree, grants, revokes, enrol: [...enrol.values()] };
+}

@@ -1,0 +1,152 @@
+/**
+ * The network save's write (FUT-8305): a judged plan (`./network-team-save`)
+ * in ONE transaction, all of it or none, each kind of change one bulk
+ * statement. A store access is a membership link to the role the chain rule
+ * resolved (the store's own, else the root's); a person with no membership at
+ * the store is enrolled in the same transaction (item 11). An access at a group
+ * or the network is an `org:` grant carrying the role's owner. A revoke never
+ * removes a membership. The audit is one event per access given or taken, at
+ * the place, after the commit.
+ */
+import { CHAIN_ASSIGNMENT_SELECT, type RbacChainTx } from './chain-db';
+import { RbacApiError, fencedAudit } from './context';
+import { MEMBERSHIP_SELECT } from './db';
+import type { NetworkAccessSaveResult, NetworkRoleAtPlace } from './network-team-port';
+import { scopeOfPlace } from './network-team-port';
+import type { NetworkChange, NetworkSavePlan } from './network-team-save';
+import type { NetworkTeamCtx } from './network-team-tree';
+import { lockTenantOwnership } from './owner-guard';
+import { ownerRolesOf } from './roster-policy';
+
+const atStore = (change: NetworkChange): boolean => change.place.kind === 'store';
+const keyOf = (change: NetworkChange) => ({
+  userId: change.userId,
+  roleName: change.roleName,
+  scope: scopeOfPlace(change.place),
+});
+
+/**
+ * R-Q7: somebody still holds an owner role at the network's root after the
+ * save. Under the root's ownership lock, so two saves can never each take the
+ * other's last owner.
+ */
+async function assertRootKeepsAnOwner(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSavePlan): Promise<void> {
+  const ownerRoles = new Set(ownerRolesOf(ctx.config));
+  const atRoot = (change: NetworkChange) => change.place.id === plan.tree.root.id && ownerRoles.has(change.roleName);
+  const taken = plan.revokes.filter((change) => change.changes && atRoot(change));
+  if (taken.length === 0) return;
+  await lockTenantOwnership(tx, plan.tree.root.id, ownerRoles);
+  const grants = await tx.roleAssignment.findMany({
+    where: { scope: { in: [scopeOfPlace(plan.tree.root)] }, roleName: { in: [...ownerRoles] } },
+    select: CHAIN_ASSIGNMENT_SELECT,
+  });
+  const gone = new Set(taken.map((change) => `${change.userId}|${change.roleName}`));
+  const remaining = grants.some((grant) => !gone.has(`${grant.userId}|${grant.roleName}`));
+  const given = plan.grants.some(atRoot);
+  if (!remaining && !given) throw new RbacApiError(409, ctx.words.lastNetworkOwner);
+}
+
+/** The store grants: enrol who is missing, then link every grant, two bulk statements and one read. */
+async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: readonly NetworkChange[]): Promise<void> {
+  if (grants.length === 0) return;
+  if (plan.enrol.length > 0) {
+    await tx.membership.createMany({
+      data: plan.enrol.map((pair) => ({ userId: pair.userId, clientId: pair.storeId, role: pair.role, active: true })),
+      skipDuplicates: true,
+    });
+  }
+  const memberships = await tx.membership.findMany({
+    where: {
+      userId: { in: [...new Set(grants.map((grant) => grant.userId))] },
+      clientId: { in: [...new Set(grants.map((grant) => grant.place.id))] },
+    },
+    select: MEMBERSHIP_SELECT,
+  });
+  const idOf = new Map(memberships.map((row) => [`${row.userId} ${row.clientId}`, row.id]));
+  await tx.membershipRole.createMany({
+    data: grants.flatMap((grant) => {
+      const membershipId = idOf.get(`${grant.userId} ${grant.place.id}`);
+      return membershipId ? [{ membershipId, roleId: grant.role.id }] : [];
+    }),
+    skipDuplicates: true,
+  });
+}
+
+async function writePlan(ctx: NetworkTeamCtx, tx: RbacChainTx, plan: NetworkSavePlan): Promise<void> {
+  await assertRootKeepsAnOwner(ctx, tx, plan);
+  const grants = plan.grants.filter((change) => change.changes);
+  const revokes = plan.revokes.filter((change) => change.changes);
+  await writeStoreGrants(tx, plan, grants.filter(atStore));
+  const orgGrants = grants.filter((change) => !atStore(change));
+  if (orgGrants.length > 0) {
+    await tx.roleAssignment.createMany({
+      data: orgGrants.map((change) => ({ ...keyOf(change), roleClientId: change.role.clientId })),
+      skipDuplicates: true,
+    });
+  }
+  const storeRevokes = revokes.filter(atStore);
+  if (storeRevokes.length > 0) {
+    // The link to the store's row or the root's row of that name: the two a store access can hold.
+    await tx.membershipRole.deleteMany({
+      where: {
+        OR: storeRevokes.map((change) => ({
+          membership: { userId: change.userId, clientId: change.place.id },
+          role: { clientId: { in: [change.place.id, plan.tree.root.id] }, name: change.roleName },
+        })),
+      },
+    });
+  }
+  const orgRevokes = revokes.filter((change) => !atStore(change));
+  if (orgRevokes.length > 0) await tx.roleAssignment.deleteMany({ where: { OR: orgRevokes.map(keyOf) } });
+}
+
+/** One event per access given or taken, at the place it was given at. */
+async function auditPlan(ctx: NetworkTeamCtx, plan: NetworkSavePlan): Promise<void> {
+  const audit = fencedAudit(ctx.config.audit);
+  if (!audit) return;
+  const entry = (change: NetworkChange) => ({
+    clientId: change.place.id,
+    resourceType: 'membership' as const,
+    resourceId: change.userId,
+  });
+  const detail = (change: NetworkChange) => ({
+    roleName: change.roleName,
+    placeId: change.place.id,
+    scope: scopeOfPlace(change.place),
+  });
+  for (const change of plan.grants.filter((c) => c.changes)) {
+    await audit({ ...entry(change), action: 'team.role_grant', after: detail(change) });
+  }
+  for (const change of plan.revokes.filter((c) => c.changes)) {
+    await audit({ ...entry(change), action: 'team.role_revoke', before: detail(change) });
+  }
+}
+
+function resultOf(plan: NetworkSavePlan, validateOnly: boolean, userIds: readonly string[]): NetworkAccessSaveResult {
+  const pick = (changes: readonly NetworkChange[], userId: string): NetworkRoleAtPlace[] =>
+    changes
+      .filter((change) => change.changes && change.userId === userId)
+      .map((change) => ({ place: change.place.id, role: change.roleName }));
+  return {
+    validateOnly,
+    results: userIds.map((userId) => ({
+      userId,
+      granted: pick(plan.grants, userId),
+      revoked: pick(plan.revokes, userId),
+    })),
+  };
+}
+
+/** Write a judged plan, or, with `validateOnly`, only say what it would change. */
+export async function applyNetworkSave(
+  ctx: NetworkTeamCtx,
+  plan: NetworkSavePlan,
+  input: { validateOnly: boolean; userIds: readonly string[] },
+): Promise<NetworkAccessSaveResult> {
+  if (!input.validateOnly) {
+    const client = await ctx.chain.chainDb();
+    await client.$transaction((tx) => writePlan(ctx, tx, plan));
+    await auditPlan(ctx, plan);
+  }
+  return resultOf(plan, input.validateOnly, input.userIds);
+}
