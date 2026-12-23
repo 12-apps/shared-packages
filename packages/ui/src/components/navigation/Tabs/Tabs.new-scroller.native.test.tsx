@@ -201,6 +201,26 @@ describe('Tabs (native): turned to the other orientation', () => {
     settled();
     expect(scroll.mock.calls).toEqual([[START], [{ left: 0, top: 148, behavior: 'auto' }]]);
   });
+
+  it('asks the strip for its size once, so a tab selected later is not shown where it was', () => {
+    vi.useFakeTimers();
+    measureInWindowLate();
+    measureLayoutLate();
+    const { rerender } = render(strip({ value: 'a' }));
+    layStrip();
+    turnedTo(ON_COLUMN);
+    rerender(strip({ value: 'a', orientation: 'vertical' }));
+    layTabs(COLUMN);
+    settled();
+    const [a, b, z] = items as [TabItem, TabItem, TabItem];
+    const reordered: Partial<TabsProps> = { items: [a, z, b], orientation: 'vertical' };
+    rerender(strip({ ...reordered, value: 'a' }));
+    draw({ z: down(100), b: down(300) });
+    settled();
+    rerender(strip({ ...reordered, value: 'z' }));
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(START);
+  });
 });
 
 describe('Tabs (native): the keyboard focus when the strip turns', () => {
