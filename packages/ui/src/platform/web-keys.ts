@@ -17,7 +17,10 @@
  */
 export interface WebKeyEvent {
   key: string;
+  /** Absent on a synthetic event that has no modifier to report. */
+  shiftKey?: boolean;
   preventDefault: () => void;
+  stopPropagation: () => void;
   /** True on each keydown a held key sends after its first. */
   repeat?: boolean;
 }

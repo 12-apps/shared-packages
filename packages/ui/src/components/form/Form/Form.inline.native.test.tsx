@@ -62,6 +62,7 @@ const WEB: Record<string, Row[]> = {
   BoxInput: shares,
   Breadcrumbs: line,
   Button: sharesUnlessFull,
+  Calendar: line,
   Card: line,
   CardActions: line,
   CardContent: line,
