@@ -7,6 +7,7 @@ import * as React from 'react';
 
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
+import { CardTerminalSection } from './CardTerminalSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
@@ -20,6 +21,7 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
@@ -200,6 +202,8 @@ export function Gallery(): React.JSX.Element {
       <HtmlFrameSection />
       <ListPaneSection />
       <PortableEntriesSection />
+      <CardTerminalSection />
+      <RecordSections />
       <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
