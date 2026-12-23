@@ -585,6 +585,10 @@
       "default": "./dist/form/CodeEditor.js"
     },
     "./form/Command": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Command/index.native.d.ts",
+        "default": "./dist/native/form/Command.js"
+      },
       "types": "./dist/types/components/form/Command/index.d.ts",
       "default": "./dist/form/Command.js"
     },
@@ -1025,6 +1029,10 @@
       "default": "./dist/navigation/Breadcrumbs.js"
     },
     "./navigation/CommandPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/CommandPalette/index.native.d.ts",
+        "default": "./dist/native/navigation/CommandPalette.js"
+      },
       "types": "./dist/types/components/navigation/CommandPalette/index.d.ts",
       "default": "./dist/navigation/CommandPalette.js"
     },

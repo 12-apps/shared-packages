@@ -1,76 +1,11 @@
-import Fuse from 'fuse.js';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type React from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import {
-  createPaletteKeyHandler,
-  filterCommands,
-  groupByCategory,
-} from './CommandPalette.helpers';
+import { createPaletteKeyHandler } from './CommandPalette.helpers';
+import { usePaletteState } from './CommandPalette.state';
 import type { PaletteCommand } from './CommandPalette.types';
 
-const RECENT_LIMIT = 5;
 const FOCUS_DELAY_MS = 100;
-
-// The fuzzy index and the two derived lists it feeds.
-const useCommandSearch = ({
-  commands,
-  searchQuery,
-  showRecent,
-  recentCommandIds,
-  generalLabel,
-}: {
-  commands: PaletteCommand[];
-  searchQuery: string;
-  showRecent?: boolean;
-  recentCommandIds: string[];
-  generalLabel?: string;
-}) => {
-  const fuse = useMemo(
-    () =>
-      new Fuse(commands, {
-        keys: ['label', 'description', 'keywords', 'category'],
-        threshold: 0.3,
-        includeScore: true,
-      }),
-    [commands],
-  );
-
-  const filteredCommands = useMemo(
-    () => filterCommands({ commands, searchQuery, fuse, showRecent, recentCommandIds }),
-    [searchQuery, commands, fuse, showRecent, recentCommandIds],
-  );
-
-  const groupedCommands = useMemo(
-    () => groupByCategory(filteredCommands, generalLabel),
-    [filteredCommands, generalLabel],
-  );
-
-  return { filteredCommands, groupedCommands };
-};
-
-// Running a command records it as recent, fires the caller's callback and closes
-// the palette.
-const useExecuteCommand = ({
-  setRecentCommandIds,
-  onCommandExecute,
-  onClose,
-}: {
-  setRecentCommandIds: React.Dispatch<React.SetStateAction<string[]>>;
-  onCommandExecute?: (command: PaletteCommand) => void;
-  onClose: () => void;
-}) =>
-  useCallback(
-    (command: PaletteCommand) => {
-      setRecentCommandIds((prev) =>
-        [command.id, ...prev.filter((id) => id !== command.id)].slice(0, RECENT_LIMIT),
-      );
-
-      command.action();
-      onCommandExecute?.(command);
-      onClose();
-    },
-    [setRecentCommandIds, onCommandExecute, onClose],
-  );
 
 // The highlight resets on every new query; opening the palette focuses the input
 // and closing it clears the query.
@@ -167,21 +102,12 @@ export const useCommandPalette = ({
   onCommandExecute?: (command: PaletteCommand) => void;
   onClose: () => void;
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [recentCommandIds, setRecentCommandIds] = useState<string[]>(recentCommands);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<globalThis.HTMLUListElement>(null);
 
-  const { filteredCommands, groupedCommands } = useCommandSearch({
-    commands,
-    searchQuery,
-    showRecent,
-    recentCommandIds,
-    generalLabel,
-  });
-
-  const executeCommand = useExecuteCommand({ setRecentCommandIds, onCommandExecute, onClose });
+  const { searchQuery, setSearchQuery, filteredCommands, groupedCommands, executeCommand, recentCommandIds } =
+    usePaletteState({ commands, showRecent, recentCommands, onCommandExecute, onClose, generalLabel });
 
   useSelectionReset({ open, searchQuery, searchInputRef, setSearchQuery, setSelectedIndex });
 
