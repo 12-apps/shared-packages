@@ -101,6 +101,11 @@ export interface MemberDetailWire {
   image: string | null;
   role: string;
   customRoles: string[];
+  /**
+   * Which of `customRoles` are the tenant's own. Optional on the wire: an older
+   * server, or one that cannot tell, never sends it.
+   */
+  customRoleNames?: string[];
   memberSince: string;
   lastLoginAt: string | null;
 }

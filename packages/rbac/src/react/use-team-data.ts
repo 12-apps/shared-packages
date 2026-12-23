@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
-import { heldRoles } from './held-roles';
+import { heldRoles, ownRolesOf } from './held-roles';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
 import { useLatestRead } from './use-latest-read';
 
@@ -76,6 +76,10 @@ export function composeTeamRows(
   const custom = new Map(context.customRolesByMember.map((e) => [e.userId, e.roles]));
   const rows: TeamRow[] = members.map((member) => {
     const customRoles = custom.get(member.userId) ?? [];
+    // Stated by the host, or derived as it always was. The empty base is
+    // dropped rather than rendered as a nameless role.
+    const roles = heldRoles(member.role, customRoles, member.roles);
+    const own = context.customRoleNames;
     return {
       // The member's OWN fields first, so anything a host puts on the wire
       // beside the contract survives into the row. Without this a host column
@@ -88,9 +92,8 @@ export function composeTeamRows(
       email: member.email,
       name: member.name,
       customRoles,
-      // Stated by the host, or derived as it always was. The empty base is
-      // dropped rather than rendered as a nameless role.
-      roles: heldRoles(member.role, customRoles, member.roles),
+      roles,
+      ownRoles: own && ownRolesOf({ role: member.role, roles }, own),
       status: toRowStatus(member.status),
       inviteId: null,
     };

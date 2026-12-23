@@ -70,6 +70,36 @@ describe('a custom role named like the member tier', () => {
     expect(detail.body).toMatchObject({ data: { role: 'HELPER', customRoles: ['HELPER'] } });
   });
 
+  it('is told apart in the member detail from a system role held beside it', async () => {
+    const h = await host();
+    const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');
+    const own = seedCustom(h, 'HELPER');
+    const system = h.state.roles.find((r) => r.clientId === TENANT && r.name === 'DIRECTOR')!;
+    h.state.membershipRoles.push({ id: 'link-1', membershipId, roleId: own });
+    h.state.membershipRoles.push({ id: 'link-2', membershipId, roleId: system.id });
+
+    const detail = await call(h, 'GET', '/team/:userId', { params: { userId: 'clerk-1' } });
+    expect(detail.body).toMatchObject({
+      data: { customRoles: ['HELPER', 'DIRECTOR'], customRoleNames: ['HELPER'] },
+    });
+  });
+
+  it('is not named by the member detail when the rows answer no kind', async () => {
+    const h = await host();
+    const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');
+    h.state.membershipRoles.push({
+      id: 'link-1',
+      membershipId,
+      roleId: seedCustom(h, 'HELPER'),
+    });
+    dropKind(h, 'membershipRole');
+
+    const detail = await call(h, 'GET', '/team/:userId', { params: { userId: 'clerk-1' } });
+    const { data } = detail.body as { data: Record<string, unknown> };
+    expect(data.customRoles).toEqual(['HELPER']);
+    expect(data).not.toHaveProperty('customRoleNames');
+  });
+
   it('leaves the SYSTEM role of the tier out, and lists what is held beside it', async () => {
     const h = await host();
     const membershipId = enrolMember(h.state, TENANT, 'clerk-1', 'CLERK');

@@ -245,6 +245,7 @@ function memberDetailRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute 
           image: member.image,
           role: member.role,
           customRoles: member.customRoles,
+          ...(member.customRoleNames ? { customRoleNames: member.customRoleNames } : {}),
           memberSince: member.memberSince.toISOString(),
           lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
         } satisfies MemberDetailPayload);
