@@ -938,6 +938,10 @@
       "default": "./dist/navigation/CommandPalette.js"
     },
     "./navigation/ContextMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/ContextMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/ContextMenu.js"
+      },
       "types": "./dist/types/components/navigation/ContextMenu/index.d.ts",
       "default": "./dist/navigation/ContextMenu.js"
     },
