@@ -146,6 +146,22 @@ describe('the expanded body parts', () => {
     expect(row).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap' });
   });
 
+  it('N5f: a fact value with no spaces stretches across its column; only an element row is end-aligned', () => {
+    // jsdom lays nothing out, so the width cannot be measured here: the harness
+    // shots measure it. What decides it is checked instead: an end-aligned
+    // (`align-items: flex-end`) holder sizes the Text to its one unbreakable word,
+    // which then runs off the left edge; a stretching holder lets it wrap.
+    const word = 'PIPOCAXSUPERCOMBOGRANDEREFRIGERANTEBORDARECHEADA2026';
+    render(
+      <>
+        <Fact label="Código" value={word} />
+        <Fact label="Situação" value={status('fact-chip')} />
+      </>,
+    );
+    expect(screen.getByText(word, { selector: IN_A_TEXT }).parentElement).not.toHaveStyle({ alignItems: 'flex-end' });
+    expect(screen.getByTestId('fact-chip').parentElement).toHaveStyle({ flexDirection: 'row', justifyContent: 'flex-end' });
+  });
+
   it('N5d: a string value of a fact or a ledger is still set in its Text', () => {
     render(
       <>

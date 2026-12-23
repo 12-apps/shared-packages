@@ -75,7 +75,7 @@ export function Fact({ label, value }: CardFactProps): JSX.Element {
           {label}
         </Text>
       </Box>
-      <Box shrink={1} minWidth={0} align="end">
+      <Box shrink={1} minWidth={0}>
         <ValueCell
           value={value}
           runStyle={{ ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.primary }}
