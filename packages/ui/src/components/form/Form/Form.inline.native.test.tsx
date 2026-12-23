@@ -263,6 +263,7 @@ const WEB: Record<string, Row[]> = {
   Screen: line,
   ScrollArea: line,
   SearchPalette: line,
+  SectionNav: line,
   SectionOnboarding: line,
   SequenceResolver: nothingInPlace,
   Select: fieldLike,

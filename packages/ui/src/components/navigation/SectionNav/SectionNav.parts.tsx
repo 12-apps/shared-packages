@@ -10,6 +10,7 @@ import { Badge } from '../../data-display/Badge';
 import { BADGE_FONT_WEIGHT, BADGE_SIZES } from '../../data-display/Badge/Badge.metrics';
 
 import { shownCount } from './SectionNav.helpers';
+import { FOCUS_RING_WIDTH, MAX_BADGE_COUNT, QUIET_PILL } from './SectionNav.metrics';
 import type { SectionNavBadge, SectionNavDestination } from './SectionNav.types';
 
 /**
@@ -35,7 +36,7 @@ export function CountedIcon(props: CountedIconProps): React.JSX.Element {
   return (
     <MuiBadge
       component="span"
-      badgeContent={quietShown > 99 ? '99+' : quietShown}
+      badgeContent={quietShown > MAX_BADGE_COUNT ? `${MAX_BADGE_COUNT}+` : quietShown}
       anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
       data-testid={`${testId}-quiet-root`}
       slotProps={{
@@ -85,10 +86,10 @@ const quietPillSx: SxProps<Theme> = (theme) => {
     color: theme.palette.text.primary,
     backgroundColor: theme.palette.background.paper,
     backgroundImage: `linear-gradient(${theme.palette.action.selected}, ${theme.palette.action.selected})`,
-    boxShadow: `0 0 0 ${rem(theme, 2)} ${theme.palette.background.paper}`,
+    boxShadow: `0 0 0 ${rem(theme, QUIET_PILL.ringWidth)} ${theme.palette.background.paper}`,
     // Inside the icon's left edge, not astride it: a 64px slot holds a 52px
     // pill, so an outward overhang would meet the neighbour's badge.
-    transform: `translate(${rem(theme, 2)}, -50%)`,
+    transform: `translate(${rem(theme, QUIET_PILL.insetLeft)}, -50%)`,
   };
 };
 
@@ -122,7 +123,7 @@ function CountedBadge({
       content={shown}
       variant="count"
       color="warning"
-      max={99}
+      max={MAX_BADGE_COUNT}
       aria-label={label(shown)}
       aria-live="off"
       data-testid={testId}
@@ -136,8 +137,8 @@ function CountedBadge({
 export function focusRing(theme: Theme): SxProps<Theme> {
   return {
     '&:focus-visible': {
-      outline: `${rem(theme, 2)} solid ${theme.palette.primary.main}`,
-      outlineOffset: rem(theme, -2),
+      outline: `${rem(theme, FOCUS_RING_WIDTH)} solid ${theme.palette.primary.main}`,
+      outlineOffset: rem(theme, -FOCUS_RING_WIDTH),
     },
   };
 }
@@ -207,15 +208,6 @@ export function destinationControl(
  * `aria-disabled` (in flight, or dimmed) and still focusable.
  */
 export const NOT_LIVE = '&:disabled, &[aria-disabled="true"]';
-
-/**
- * The second cue of a slot that is not live (FUT-5340). Colour alone cannot carry
- * "dimmed": a theme's disabled ink is darkened to stay readable, and then sits a
- * hair from the live ink. So the label also drops to a regular weight, and the
- * ICON — never the label text, which keeps its contrast — turns fainter.
- */
-export const NOT_LIVE_ICON_OPACITY = 0.6;
-export const NOT_LIVE_LABEL_WEIGHT = 400;
 
 /**
  * A slot is not live when it is natively disabled, or `aria-disabled` (dimmed,

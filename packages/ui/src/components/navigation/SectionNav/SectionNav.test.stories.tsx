@@ -1,10 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
-import { expect, userEvent, waitFor, within } from 'storybook/test';
+import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
 
 import { EN_US_SECTION_NAV_COPY } from '../../../en-US.navigation';
 
 import { SectionNav } from './SectionNav';
+import { ACTIONS, ACTIONS_IN_EVERY_STATE, BarFrame, LONG_PLACES, LONG_PRIMARY, PAY_ALL } from './__stories__/bar-fixtures';
 import { DESTINATIONS, MORE, PRIMARY, PhoneFrame, RailFrame } from './__stories__/fixtures';
 
 const meta: Meta<typeof SectionNav> = {
@@ -30,6 +31,8 @@ export default meta;
 export type Story = StoryObj<typeof meta>;
 
 export const PrimarySitsInTheMiddle: Story = {
+  // It counts the `more` slot, which the native bar does not have; `ActInTheMiddle` runs there.
+  tags: ['native-skip'],
   name: 'Bar: the raised action sits between the second and third slots',
   render: (args) => (
     <PhoneFrame>
@@ -53,6 +56,8 @@ export const PrimarySitsInTheMiddle: Story = {
 };
 
 export const PrimaryOpensAndCloses: Story = {
+  // A primary that opens a sheet is the web's alone.
+  tags: ['native-skip'],
   name: 'Bar: the raised action opens its sheet and closes it again',
   render: (args) => (
     <PhoneFrame>
@@ -72,6 +77,8 @@ export const PrimaryOpensAndCloses: Story = {
 };
 
 export const MoreRollsUpItsCounts: Story = {
+  // The `more` slot and its sheet are the web's alone.
+  tags: ['native-skip'],
   name: 'Bar: more carries its entries’ counts and lists them in its sheet',
   render: (args) => (
     <PhoneFrame>
@@ -89,6 +96,8 @@ export const MoreRollsUpItsCounts: Story = {
 };
 
 export const RailListsEverything: Story = {
+  // The rail is the web's alone.
+  tags: ['native-skip'],
   name: 'Rail: the way back, the destinations and More are listed; Create opens from one button',
   args: { layout: 'rail', back: { label: 'Back', href: '#home' }, heading: 'Operations' },
   render: (args) => (
@@ -106,5 +115,79 @@ export const RailListsEverything: Story = {
     await userEvent.click(canvas.getByTestId('section-nav-primary'));
     const body = within(canvasElement.ownerDocument.body);
     await waitFor(() => expect(body.getByTestId('section-nav-primary-entry-pause')).toBeVisible());
+  },
+};
+
+const pressed = fn();
+/** The same slots, each reporting its own press by id. */
+const reporting = (slots: typeof ACTIONS): typeof ACTIONS =>
+  slots.map((slot) => ({ ...slot, onSelect: () => pressed(slot.id) }));
+
+export const ActInTheMiddle: Story = {
+  name: 'Bar of verbs: the raised act sits in the middle and runs on tap',
+  args: {
+    destinations: reporting(ACTIONS),
+    primary: { ...PAY_ALL, onSelect: () => pressed('primary') },
+    more: undefined,
+  },
+  render: (args) => (
+    <BarFrame>
+      <SectionNav {...args} />
+    </BarFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    pressed.mockClear();
+    const nav = await within(canvasElement).findByRole('navigation', { name: 'Operations' });
+    const names = within(nav)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('data-testid'));
+    await expect(names).toEqual(['section-nav-dest-split', 'section-nav-primary', 'section-nav-dest-equal', 'section-nav-dest-person']);
+    await userEvent.click(within(nav).getByRole('button', { name: 'Pay all' }));
+    await expect(pressed).toHaveBeenLastCalledWith('primary');
+    await expect(within(nav).getByTestId('section-nav-dest-equal')).toHaveAttribute('aria-pressed', 'true');
+  },
+};
+
+export const OnlyLiveSlotsAct: Story = {
+  name: 'Bar of verbs: a dimmed slot still answers a tap, one in flight does not',
+  args: { destinations: reporting(ACTIONS_IN_EVERY_STATE), primary: undefined, more: undefined },
+  render: (args) => (
+    <BarFrame>
+      <SectionNav {...args} />
+    </BarFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    pressed.mockClear();
+    const canvas = within(canvasElement);
+    const busy = await canvas.findByTestId('section-nav-dest-busy');
+    await expect(busy).toHaveAttribute('aria-busy', 'true');
+    await userEvent.click(busy);
+    await expect(canvas.getByTestId('section-nav-dest-off')).toBeDisabled();
+    await expect(pressed).not.toHaveBeenCalled();
+    await userEvent.click(canvas.getByTestId('section-nav-dest-why'));
+    await expect(pressed.mock.calls).toEqual([['why']]);
+  },
+};
+
+export const LongLabelsStayInTheirSlots: Story = {
+  name: 'Bar: five long labels at 320px stay in their own slots, one line each',
+  args: { destinations: LONG_PLACES, primary: LONG_PRIMARY, more: undefined },
+  render: (args) => (
+    <BarFrame width={320}>
+      <SectionNav {...args} />
+    </BarFrame>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const { id, label } of LONG_PLACES) {
+      const slot = await canvas.findByTestId(`section-nav-dest-${id}`);
+      const room = slot.getBoundingClientRect();
+      const words = within(slot).getByText(label).getBoundingClientRect();
+      await expect(room.width).toBeGreaterThanOrEqual(44);
+      await expect(room.height).toBeGreaterThanOrEqual(44);
+      await expect(words.left).toBeGreaterThanOrEqual(room.left);
+      await expect(words.right).toBeLessThanOrEqual(room.right);
+      await expect(words.height).toBeLessThan(20);
+    }
   },
 };
