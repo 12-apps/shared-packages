@@ -7,3 +7,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - `reverse` lays out as the web does: the tail is first in the tree and drawn at the bottom of a `column-reverse` column, so the next page is asked for near the bottom. It is not React Native's `inverted` list, which would also start the scroll at the newest item.
 - A string `width` on `horizontal` is a React Native dimension: `'40%'` and `'auto'` work, `'240px'` is read as 240; any other CSS unit (`rem`, `vw`, `calc()`) has no native meaning.
 - The web's `horizontal` variant draws its tail twice (after the row, and again after that); native draws it once.
+- Inside `PullRefresh` it hands its scroller the platform's refresh control; the web's pull is on the page, not on the scroller. Only `variant="default"` has one.

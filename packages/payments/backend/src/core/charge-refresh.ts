@@ -1,6 +1,7 @@
 import type { PaymentsGatewayConfig } from './gateway';
 import { isManualConfirmation, refreshManualCharge } from './manual-charge';
 import type { PaymentProviderAdapter } from './provider';
+import { withoutFloor } from './refund-parts';
 import type { SettlementHints } from './settlement-hints';
 import type { ChargeSnapshot, MerchantRef, ResolvedCredentials } from './types';
 
@@ -33,5 +34,5 @@ export async function refreshOneCharge(
   const merged = { ...stored?.snapshot.settlementHints, ...hints };
   const snapshot = await adapter.getCharge(providerChargeId, creds, merged, signal ? { signal } : undefined);
   await config.charges.upsertByProviderChargeId(merchant, snapshot);
-  return snapshot;
+  return withoutFloor(snapshot);
 }

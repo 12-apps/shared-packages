@@ -9,7 +9,7 @@ const BORDERS = 4;
 /**
  * The layout with its blocks' side paddings given up, evenly and only as far as
  * the cell's own, where the days are too narrow for whole hours. The web keeps
- * them for the drag grips, which native has not.
+ * them for the drag grips; here a grip's bar moves to the block's very edge.
  */
 export function withRoomForHours(layout: ScheduleGridLayout, width: number, dayCount: number, hasTotal: boolean): ScheduleGridLayout {
   if (layout.scrolls) return layout;

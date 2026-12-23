@@ -95,7 +95,7 @@ Components for displaying data, visualizations, and information to users.
 ### DataGrid
 **Purpose**: Advanced data table with sorting, filtering, pagination, and editing
 **Use Cases**: Complex data tables, admin panels, data management interfaces
-**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout)
+**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout), `hideSearch` (on both too) draws no search box for a screen that owns the search and drives the grid's through `syncState`
 **Types**: `GridSelectionMode`, `GridColumn`, `GridSort`, `GridFilter`
 **Location**: `src/components/data-display/DataGrid`
 **Docs**: `src/components/data-display/DataGrid/DataGrid.md`
@@ -150,6 +150,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Render a configurable page section three ways by lifecycle so first-time users get a friendly hero + CTA instead of a wall of empty fields
 **Use Cases**: Settings/integration sections (payments, AI, location), any "set up once then manage" surface
 **Features**: `unconfigured` hero / `in-progress` steps + form / `configured` compact summary with reveal toggle, composes EmptyState + Stepper, server-derivable status, aria-expanded toggle
+**Native**: yes
 **Location**: `src/components/data-display/SectionOnboarding`
 **Docs**: `src/components/data-display/SectionOnboarding/SectionOnboarding.md`
 
@@ -185,6 +186,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display content on hover
 **Use Cases**: User previews, additional information, contextual help
 **Features**: Positioning options, delay configuration, animations
+**Native**: yes
 **Location**: `src/components/data-display/HoverCard`
 **Docs**: `src/components/data-display/HoverCard/HoverCard.md`
 
@@ -192,6 +194,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display contextual information with click-to-pin functionality
 **Use Cases**: Data visualizations (heatmaps, charts), complex information display, interactive tables, status indicators
 **Features**: Click-to-pin, dual content modes (hover/pinned), outside click detection, multiple variants (default, dark, light, glass), size options, glow/pulse effects, callbacks
+**Native**: yes
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
 
@@ -265,7 +268,8 @@ Components for displaying data, visualizations, and information to users.
 ### Sheet
 **Purpose**: Display content in a slide-out panel
 **Use Cases**: Side panels, filters, details view, forms
-**Features**: Multiple positions (left, right, top, bottom), overlay, animations
+**Features**: Multiple positions (left, right, top, bottom), overlay, animations; native: bottom and right, `md`/`lg`/`xl`, pinned header and footer around one scroller, no gestures
+**Native**: yes
 **Location**: `src/components/data-display/Sheet`
 **Docs**: `src/components/data-display/Sheet/Sheet.md`
 
@@ -296,6 +300,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Every step of a form on screen at once, as a stack of cards: answered steps collapse into one button that reopens them, the current step draws its face, the rest wait dashed
 **Use Cases**: A long form split in steps where the visitor must see how many steps there are and how many are left (a "new X" dialog, a discount or ingredient form), not a wizard that hides the other steps. `Stepper` cannot carry this: it is a progress strip of labels with no per-step face, no answer summary and no reopen control
 **Features**: `<ol>` of cards in four states (`done`, `current`, `todo`, `error` = done with an invalid answer); a done card is one `type="button"` holding caption, bold answer, muted line and the caller's change word; the current item has `aria-current="step"` and its heading takes focus when the step arrives; the arrival scrolls just far enough to read the card whole (`reveal` insets for sticky bars, `prefers-reduced-motion` honoured, from `utils/reveal-block`); no default copy; theme tokens only; container queries
+**Native**: yes
 **Location**: `src/components/data-display/StepCardList`
 **Docs**: `src/components/data-display/StepCardList/StepCardList.md`
 
@@ -499,12 +504,14 @@ Components for user input and form interactions.
 **Use Cases**: Code input, configuration editing, JSON editing
 **Features**: Monaco Editor integration, syntax highlighting, themes, auto-completion
 **Location**: `src/components/form/CodeEditor`
+**Native**: yes — a monospace field over a numbered gutter, with the language badge, wrap, copy and fullscreen; no Monaco (no highlighting, minimap, autoFormat or onSave); gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/form/CodeEditor/CodeEditor.md`
 
 ### Command
 **Purpose**: Command menu component for keyboard-driven interfaces
 **Use Cases**: Command palettes, search interfaces, action menus
 **Features**: Keyboard navigation, search, grouping, custom commands
+**Native**: yes
 **Location**: `src/components/form/Command`
 **Docs**: `src/components/form/Command/Command.md`
 
@@ -574,6 +581,14 @@ Components for user input and form interactions.
 **Features**: Keyboard navigation, nested menus, shortcuts
 **Location**: `src/components/form/Menubar`
 **Docs**: `src/components/form/Menubar/Menubar.md`
+
+### NativeSelect
+**Purpose**: The browser's own select, for a filter or a short choice (web AND React Native)
+**Use Cases**: A filter bar on a phone, where the system's own picker is the better list, instead of a raw `<select>` in the screen. Not a field of a form with a label, an error or a search box (`Select`)
+**Features**: A real `<select>` on the web; required `aria-label`, `options`, a string `value` and `onChange(value)`; two sizes, never under 40px high; a long value ends in an ellipsis; `fullWidth`. On native it is the native `Select`
+**Native**: yes
+**Location**: `src/components/form/NativeSelect`
+**Docs**: `src/components/form/NativeSelect/NativeSelect.md`
 
 ### NumberField
 **Purpose**: Digits-only numeric input whose value is `number | null` (`null` = empty, never 0 or NaN)
@@ -1037,6 +1052,7 @@ Components for site and app navigation.
 **Use Cases**: Global search, keyboard shortcuts, quick actions
 **Features**: Fuzzy search, recent commands, keyboard navigation, categories
 **Types**: `PaletteCommand`, `CommandPaletteProps`
+**Native**: yes
 **Location**: `src/components/navigation/CommandPalette`
 **Docs**: `src/components/navigation/CommandPalette/CommandPalette.md`
 
@@ -1140,6 +1156,14 @@ Components for text formatting and display.
 **Docs**: `src/components/typography/Paragraph/Paragraph.md`
 **Native**: yes — `@12-apps/ui/typography/Paragraph` resolves to `Paragraph.native.tsx` under Metro, on the same metrics.
 
+### BreakAfter
+**Purpose**: A text that may break after a mark (web AND React Native)
+**Use Cases**: An id, a path or an operation name in a narrow column (`webhook.charge.refunded`), inside a `Text`
+**Features**: `text` and `after` (`.`, `/`, `::`); draws no element of its own and adds no character, so what is copied is the text itself. Native wraps the text its own way
+**Native**: yes
+**Location**: `src/components/typography/BreakAfter`
+**Docs**: `src/components/typography/BreakAfter/BreakAfter.md`
+
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
@@ -1240,10 +1264,18 @@ General-purpose utility components.
 ### FixedLayer
 **Purpose**: A layer held to an edge of the screen (bottom, or top) while the page scrolls under it, above the content and under every Dialog and toast, taking no room (web AND React Native)
 **Use Cases**: A floating undo receipt or action bar, a notice held to the top, instead of `position: fixed` with a hand-picked z-index plus a spacer
-**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
+**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `layer` (`appBar`; `modal`: level with a Dialog), `disablePortal` (web: drawn in place), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
 **Native**: yes
 **Location**: `src/components/utility/FixedLayer`
 **Docs**: `src/components/utility/FixedLayer/FixedLayer.md`
+
+### PullRefresh
+**Purpose**: Pull the page down to refresh it (web AND React Native)
+**Use Cases**: An installed web app, which has no reload button; a list on a device
+**Features**: `refreshing` (controlled) and `onRefresh`, `enabled`, `labels`; web: a chip under the finger, `tracker`, `thresholdPx` and `canStart` from the host, `offsetTop`, `zIndex`; native: the platform's own refresh control, taken by the outermost `ScrollArea`, `Screen`, `AppFrame.Main` or `InfiniteScroll` inside; `PullRefreshIndicator` is the chip alone
+**Native**: yes
+**Location**: `src/components/utility/PullRefresh`
+**Docs**: `src/components/utility/PullRefresh/PullRefresh.md`
 
 ### TopLayer
 **Purpose**: A full-screen layer above every stacked panel, held sheet and their menus, on the web and on a device
@@ -1327,6 +1359,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display notifications | Alert, Toast, Sonner | Banner (page-wide) |
 | User input text | Input | Textarea (multi-line) |
 | Select from list | Select, Autocomplete | RadioGroup (few options) |
+| A filter with the phone's own picker | NativeSelect | Select |
 | Display data table | Table | DataGrid (advanced features) |
 | Show progress | Progress | Stepper (multi-step) |
 | Navigation | NavigationMenu, Tabs, SectionNav | Breadcrumbs (hierarchy) |

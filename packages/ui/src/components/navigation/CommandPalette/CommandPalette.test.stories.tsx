@@ -281,7 +281,7 @@ export const ResponsiveDesign: Story = {
     });
 
     await step('Verify palette adapts to viewport', async () => {
-      const palette = within(document.body).getByRole('dialog');
+      const palette = await within(document.body).findByRole('dialog');
       await expect(palette).toBeVisible();
 
       // Check if palette is responsive
@@ -314,7 +314,7 @@ export const ThemeVariations: Story = {
     });
 
     await step('Verify glass effect styling', async () => {
-      const palette = within(document.body).getByRole('dialog');
+      const palette = await within(document.body).findByRole('dialog');
       await expect(palette).toBeVisible();
     });
   },
@@ -419,7 +419,7 @@ export const EdgeCases: Story = {
       await expect(longLabelCommand).toBeVisible();
 
       // Check that it doesn't break layout
-      const palette = within(document.body).getByRole('dialog');
+      const palette = await within(document.body).findByRole('dialog');
       const computedStyle = window.getComputedStyle(palette);
       expect(computedStyle.overflow).toBeDefined();
     });

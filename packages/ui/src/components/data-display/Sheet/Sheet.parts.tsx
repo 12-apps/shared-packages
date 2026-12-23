@@ -15,6 +15,7 @@ import { rem, rems } from '../../../tokens/relative';
 import { withDefaults } from '../../../utils/withDefaults';
 
 import { shimmerAnimation } from './Sheet.animations';
+import { SHEET_FOOTER, SHEET_HANDLE, SHEET_HEADER } from './Sheet.metrics';
 import type {
   SheetContentProps,
   SheetFooterProps,
@@ -28,9 +29,9 @@ import type {
  * decorative one stays a neutral bar.
  */
 const handleSx = (theme: Theme, isDraggable: boolean) => ({
-  width: rem(theme, isDraggable ? 48 : 32),
-  height: rem(theme, isDraggable ? 6 : 4),
-  backgroundColor: alpha(theme.palette.text.primary, 0.3),
+  width: rem(theme, isDraggable ? 48 : SHEET_HANDLE.width),
+  height: rem(theme, isDraggable ? 6 : SHEET_HANDLE.height),
+  backgroundColor: alpha(theme.palette.text.primary, SHEET_HANDLE.alpha),
   borderRadius: 3,
   transition: theme.transitions.create(['all'], {
     duration: theme.transitions.duration.short,
@@ -72,7 +73,7 @@ const SheetHandle: React.FC<{ isDraggable: boolean }> = ({ isDraggable }) => {
       sx={{
         display: 'flex',
         justifyContent: 'center',
-        mb: 1,
+        mb: SHEET_HANDLE.marginBottomUnits,
         // The handle is decoration on a draggable header: the drag listeners sit
         // on the header itself, so letting the bar swallow the press would open
         // a dead zone in the middle of the grab target.
@@ -112,8 +113,8 @@ export const SheetHeader: React.FC<SheetHeaderProps> = (props) => {
       className={className}
       data-testid={dataTestId}
       sx={{
-        p: 2,
-        pb: showHandle ? 1 : 2,
+        p: SHEET_HEADER.paddingUnits,
+        pb: showHandle ? SHEET_HEADER.paddingBottomWithHandleUnits : SHEET_HEADER.paddingUnits,
         cursor: isDraggable ? 'grab' : 'auto',
         '&:active': isDraggable ? { cursor: 'grabbing' } : {},
         ...style,
@@ -131,7 +132,7 @@ export const SheetHeader: React.FC<SheetHeaderProps> = (props) => {
             </Typography>
           )}
           {description && (
-            <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ mt: SHEET_HEADER.descriptionMarginTopUnits }}>
               {description}
             </Typography>
           )}
@@ -197,7 +198,7 @@ export const SheetFooter: React.FC<SheetFooterProps> = (props) => {
         className={className}
         data-testid={dataTestId}
         sx={{
-          p: 2,
+          p: SHEET_FOOTER.paddingUnits,
           position: sticky ? 'sticky' : 'relative',
           bottom: sticky ? 0 : 'auto',
           backgroundColor: 'background.paper',

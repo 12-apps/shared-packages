@@ -33,6 +33,23 @@ export interface ChainDeps {
   warmScope?: (scope: string) => Promise<void>;
 }
 
+/**
+ * The chain deps of a config, or null when the host bound no `levels` port:
+ * then every role resolves at its store alone, as before FUT-8301.
+ */
+export function chainDepsOf(config: {
+  levels?: { db: RbacChainDbProvider };
+  scopeParent?: (scope: string) => string | null;
+  warmScope?: (scope: string) => Promise<void>;
+}): ChainDeps | null {
+  if (!config.levels) return null;
+  return {
+    chainDb: config.levels.db,
+    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
+  };
+}
+
 const ORG_PREFIX = 'org:';
 /** The deepest a chain walk goes before it is taken for a cycle. */
 const MAX_DEPTH = 64;
@@ -162,27 +179,42 @@ export interface ChainGrantInput {
 
 export type ChainGrantResult = { ok: true; roleClientId: string | null } | { ok: false; reason: string };
 
-function judgeChainGrant(input: ChainGrantInput, role: ChainRoleRow): ChainGrantResult | null {
+/** Where a grant is judged: the place, who gives it, and the catalogue. */
+export interface PlacedGrant {
+  /** A store id, or an `org:` scope. */
+  scope: string;
+  granter: ChainGranter;
+  catalog: GovernanceCatalog;
+}
+
+/**
+ * The ONE judge of giving a resolved role at a place, a store or an `org:`
+ * scope: the place, owner and level rules ({@link validatePlaceGrant}), then
+ * the permission ceiling ({@link validateGrant}). Null when it may be given;
+ * the refusal's reason leads with its code (`PLACE_CEILING: …`). Chain grants,
+ * invites and their acceptance all judge through it.
+ */
+export function judgePlacedGrant(grant: PlacedGrant, role: ChainRoleRow): { ok: false; reason: string } | null {
   if (!isRoleLevel(role.level)) {
     return { ok: false, reason: `SCOPE_CEILING: the role "${role.name}" has no known level` };
   }
-  const place = { isLeaf: false, ownerIsPlace: role.clientId === chainPlace(input.scope) };
+  const place = { isLeaf: !grant.scope.startsWith(ORG_PREFIX), ownerIsPlace: role.clientId === chainPlace(grant.scope) };
   const placed = validatePlaceGrant({
     roleName: role.name,
     level: role.level,
     place,
-    granterReaches: input.granter.reaches,
-    granterIsOwner: input.granter.isOwner,
-    ownerRoles: input.catalog.ownerRoles,
+    granterReaches: grant.granter.reaches,
+    granterIsOwner: grant.granter.isOwner,
+    ownerRoles: grant.catalog.ownerRoles,
   });
   if (!placed.ok) return placed;
   const verdict = validateGrant({
-    granterPermissions: input.granter.permissions,
+    granterPermissions: grant.granter.permissions,
     roleBeingGranted: { name: role.name, permissions: parseRolePermissions(role.permissions) },
     targetScope: place,
     level: role.level,
-    catalog: input.catalog,
-    curatedTemplate: input.catalog.ownerRoles.includes(role.name),
+    catalog: grant.catalog,
+    curatedTemplate: grant.catalog.ownerRoles.includes(role.name),
   });
   return verdict.ok ? null : { ok: false, reason: verdict.reason };
 }
@@ -200,7 +232,7 @@ export async function grantChainRole(deps: ChainDeps, input: ChainGrantInput): P
   if (role === null) {
     return { ok: false, reason: `UNKNOWN_ROLE: no live role "${input.roleName}" at this place or its root` };
   }
-  const refusal = judgeChainGrant(input, role);
+  const refusal = judgePlacedGrant(input, role);
   if (refusal) return refusal;
 
   const key = { userId: input.userId, roleName: input.roleName, scope: input.scope };

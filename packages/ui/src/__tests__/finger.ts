@@ -50,7 +50,7 @@ export class Finger {
 
 /** More than one finger at a time, as the touch events a phone's browser sends. */
 export class Hand {
-  private clock = 1;
+  private static clock = 1;
   private readonly on = new Map<number, { target: Element; at: Point }>();
 
   private touch(identifier: number): object {
@@ -64,8 +64,8 @@ export class Hand {
     if (type === 'touchEnd') this.on.delete(identifier);
     const touches = [...this.on.keys()].map((one) => this.touch(one));
     const event = createEvent[type](target, { touches, changedTouches });
-    this.clock += 16;
-    Object.defineProperty(event, 'timeStamp', { value: this.clock });
+    Hand.clock += 16;
+    Object.defineProperty(event, 'timeStamp', { value: Hand.clock });
     fireEvent(target, event);
   }
 
