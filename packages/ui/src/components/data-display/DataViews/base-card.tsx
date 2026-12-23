@@ -173,7 +173,10 @@ function CardOverlays({
  * grids stay aligned.
  *
  * A fallback has a size of its own (an icon, an avatar) and is never squeezed
- * below it. A picture has none: it is cropped to whatever room there is.
+ * below it: `auto` is a flex item's content height, but only while the item is
+ * no scroll container, hence `clip` and not `hidden`. (`min-content` is no
+ * substitute: Firefox reads it as 0 here.) A picture has no such size: it is
+ * cropped to whatever room there is.
  * Chromium leaves its natural height out of the tile's minimum by itself;
  * `contain` says so, since CSS lets a browser size this slot from its content.
  */
@@ -182,11 +185,12 @@ function CardMedia({ image, imageFallback }: Pick<BaseCardProps, "image" | "imag
     <Box
       sx={{
         flex: 1,
-        ...(image == null ? { minHeight: "min-content" } : { minHeight: 0, contain: "size" }),
+        ...(image == null
+          ? { minHeight: "auto", overflow: "clip" }
+          : { minHeight: 0, contain: "size", overflow: "hidden" }),
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        overflow: "hidden",
         borderRadius: 1,
         "& img": { width: "100%", height: "100%", objectFit: "cover" },
       }}
@@ -198,7 +202,8 @@ function CardMedia({ image, imageFallback }: Pick<BaseCardProps, "image" | "imag
 
 /**
  * The body slot (chips/meta); fills remaining space when there is no media, and
- * is never squeezed below its content: the tile grows instead.
+ * is never squeezed below its content: the tile grows instead. `auto` needs
+ * `clip` for that, as in {@link CardMedia}.
  */
 function CardBodyContent({
   children,
@@ -213,14 +218,14 @@ function CardBodyContent({
     <Box
       sx={{
         flex: fill ? 1 : "none",
-        minHeight: "min-content",
+        minHeight: "auto",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
         gap: 0.75,
         mt: topGap,
-        overflow: "hidden",
+        overflow: "clip",
       }}
     >
       {children}

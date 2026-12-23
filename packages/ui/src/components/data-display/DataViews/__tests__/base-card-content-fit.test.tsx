@@ -20,6 +20,16 @@ function renderCard(props: Partial<BaseCardProps>): void {
   );
 }
 
+/**
+ * What keeps a slot from shrinking below its content in every browser. With
+ * `hidden`, `auto` is 0; `min-content` is 0 in Firefox. The stories run in
+ * Chromium only, so nothing else catches that one.
+ */
+function expectNeverSqueezed(slot: HTMLElement): void {
+  const { minHeight, overflow } = getComputedStyle(slot);
+  expect({ minHeight, overflow }).toEqual({ minHeight: "auto", overflow: "clip" });
+}
+
 describe("BaseCard content", () => {
   it("clips without becoming a scroll container, so its content sets a minimum height", () => {
     renderCard({});
@@ -33,14 +43,12 @@ describe("BaseCard content", () => {
 
   it("never squeezes the body below its content", () => {
     renderCard({ children: <span data-testid="body" /> });
-    const slot = screen.getByTestId("body").parentElement as HTMLElement;
-    expect(getComputedStyle(slot).minHeight).toBe("min-content");
+    expectNeverSqueezed(screen.getByTestId("body").parentElement as HTMLElement);
   });
 
   it("never squeezes a fallback below its own size", () => {
     renderCard({ imageFallback: <span data-testid="fallback" /> });
-    const slot = screen.getByTestId("fallback").parentElement as HTMLElement;
-    expect(getComputedStyle(slot).minHeight).toBe("min-content");
+    expectNeverSqueezed(screen.getByTestId("fallback").parentElement as HTMLElement);
   });
 
   it("gives a picture the room there is, and never its natural height", () => {
