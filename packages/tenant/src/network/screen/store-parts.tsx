@@ -5,7 +5,7 @@
 import { Input } from '@12-apps/ui/form/Input';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
-import type { JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 
 import type { TenantNetworkAnswer } from '../client-types';
 import type { TenantNetworkAddressState } from './address-check';
@@ -54,9 +54,34 @@ export function storeRefusals(
   return out;
 }
 
+type StoreField = 'name' | 'address' | 'contact' | 'code';
+
 /** The first field a refusal names, in the order the panel draws them. */
-export function firstRefused(refusals: StoreRefusals): 'name' | 'address' | 'contact' | 'code' | undefined {
+function firstRefused(refusals: StoreRefusals): StoreField | undefined {
   return (['name', 'address', 'contact', 'code'] as const).find((field) => refusals[field] !== undefined);
+}
+
+/**
+ * A store panel's refusals and its fields' focus: `refuse` draws them and puts
+ * focus on the first refused field; `clear` takes one away as it is edited.
+ */
+export function useStoreRefusals() {
+  const [refusals, setRefusals] = useState<StoreRefusals>({});
+  const refs: Record<StoreField, React.RefObject<HTMLInputElement | null>> = {
+    name: useRef<HTMLInputElement | null>(null),
+    address: useRef<HTMLInputElement | null>(null),
+    contact: useRef<HTMLInputElement | null>(null),
+    code: useRef<HTMLInputElement | null>(null),
+  };
+  const refuse = (next: StoreRefusals): void => {
+    setRefusals(next);
+    const field = firstRefused(next);
+    if (field) refs[field].current?.focus();
+  };
+  const clear = (field: keyof StoreRefusals): void => {
+    if (refusals[field] !== undefined) setRefusals({ ...refusals, [field]: undefined, panel: undefined });
+  };
+  return { refusals, refs, refuse, clear };
 }
 
 interface AddressFieldProps {

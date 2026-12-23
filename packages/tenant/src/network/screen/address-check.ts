@@ -15,7 +15,7 @@ export type TenantNetworkAddressState =
   | { readonly kind: 'free' | 'taken'; readonly address: string };
 
 /** How long the typing must pause before the server is asked. */
-export const ADDRESS_CHECK_DELAY_MS = 350;
+const ADDRESS_CHECK_DELAY_MS = 350;
 
 interface AddressCheckInput {
   readonly client: TenantNetworkClient;

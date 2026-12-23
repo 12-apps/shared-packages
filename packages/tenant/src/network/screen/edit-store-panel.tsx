@@ -6,12 +6,12 @@
  */
 import { Button } from '@12-apps/ui/form/Button';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useRef, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import type { TenantNetworkStoresConfig } from '../react';
 import { moveChoices, type TenantNetworkNode } from './model';
 import { PanelFrame, PanelRefusal, ParentField, useOneAtATime, type SharedPanelProps } from './panel-parts';
-import { StoreTextField, storeRefusals, type StoreRefusals } from './store-parts';
+import { StoreTextField, storeRefusals, useStoreRefusals } from './store-parts';
 
 interface EditStorePanelProps extends SharedPanelProps {
   /** The top the store is in: its network, or the group a grant starts at. */
@@ -29,9 +29,8 @@ export function EditStorePanel(props: EditStorePanelProps): JSX.Element {
   const startCode = place.code ?? '';
   const [code, setCode] = useState(startCode);
   const [parentId, setParentId] = useState(startParent);
-  const [refusals, setRefusals] = useState<StoreRefusals>({});
   const [busy, once] = useOneAtATime();
-  const codeRef = useRef<HTMLInputElement | null>(null);
+  const { refusals, refs, refuse, clear } = useStoreRefusals();
 
   const submit = (): Promise<void> =>
     once(async () => {
@@ -40,22 +39,16 @@ export function EditStorePanel(props: EditStorePanelProps): JSX.Element {
       if (trimmed !== startCode) patch.code = trimmed === '' ? null : trimmed;
       if (parentId !== startParent) patch.parentId = parentId;
       if (patch.code === undefined && patch.parentId === undefined) return onClose();
-      setRefusals({});
+      refuse({});
       let answer;
       try {
         answer = await client.writePlaces({ rows: [{ id: place.id, ...patch }] });
       } catch (error) {
         onError(error, 'tenant-network.edit-store');
-        setRefusals({ panel: copy.refusals.lost });
-        return;
+        return refuse({ panel: copy.refusals.lost });
       }
       if (answer.ok) return onDone({ kind: 'patched', id: place.id, patch });
-      const next = storeRefusals(copy, storeCopy, answer, {
-        moved: patch.parentId !== undefined,
-        codeChanged: patch.code !== undefined,
-      });
-      setRefusals(next);
-      if (next.code !== undefined) codeRef.current?.focus();
+      refuse(storeRefusals(copy, storeCopy, answer, { moved: patch.parentId !== undefined, codeChanged: patch.code !== undefined }));
     });
 
   return (
@@ -82,9 +75,9 @@ export function EditStorePanel(props: EditStorePanelProps): JSX.Element {
         error={refusals.code}
         onChange={(value) => {
           setCode(value);
-          if (refusals.code !== undefined) setRefusals({ ...refusals, code: undefined, panel: undefined });
+          clear('code');
         }}
-        inputRef={codeRef}
+        inputRef={refs.code}
         testId="tenant-network-panel-code"
       />
       {choices ? (
@@ -96,7 +89,7 @@ export function EditStorePanel(props: EditStorePanelProps): JSX.Element {
             error={refusals.parent}
             onChange={(value) => {
               setParentId(value);
-              if (refusals.parent !== undefined) setRefusals({ ...refusals, parent: undefined, panel: undefined });
+              clear('parent');
             }}
           />
           <Text color="secondary">{storeCopy.storeMoveHint}</Text>

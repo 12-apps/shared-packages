@@ -206,18 +206,25 @@ function memoryClient(): TenantNetworkClient {
   const codeTaken = (parentId: string | null, code: string, self: string): boolean =>
     places.some((p) => p.parentId === parentId && p.id !== self && p.code?.toLowerCase() === code.toLowerCase());
 
+  /** Why a patch is refused, from where the place would end up with its name and code. */
+  const patchRefusal = (row: TenantNetworkPatchRow, after: TenantNetworkTreePlace): Fail | undefined => {
+    if (row.parentId !== undefined && subtree(places, row.id).has(row.parentId)) {
+      return fail(422, { path: 'rows[0].parentId', code: 'cycle', message: 'cycle' });
+    }
+    if (after.parentId !== null && nameTaken(after.parentId, after.name, row.id)) return taken();
+    if (after.code !== null && codeTaken(after.parentId, after.code, row.id)) {
+      return fail(409, { path: 'rows[0].code', code: 'code-taken', message: 'code taken' });
+    }
+    return undefined;
+  };
+
   const patch = (row: TenantNetworkPatchRow): TenantNetworkAnswer<TenantNetworkBulkResult> => {
     const current = places.find((p) => p.id === row.id);
     if (!current) return fail(404, { path: 'rows[0].id', code: 'unknown-place', message: 'unknown' });
     const parentId = row.parentId ?? current.parentId;
-    if (row.parentId !== undefined && subtree(places, row.id).has(row.parentId)) {
-      return fail(422, { path: 'rows[0].parentId', code: 'cycle', message: 'cycle' });
-    }
-    if (parentId !== null && nameTaken(parentId, row.name ?? current.name, row.id)) return taken();
     const code = row.code === undefined ? current.code : row.code;
-    if (code !== null && codeTaken(parentId, code, row.id)) {
-      return fail(409, { path: 'rows[0].code', code: 'code-taken', message: 'code taken' });
-    }
+    const refused = patchRefusal(row, { ...current, name: row.name ?? current.name, code, parentId });
+    if (refused) return refused;
     places = places.map((p) => (p.id === row.id ? { ...p, name: row.name ?? p.name, code, parentId } : p));
     return { ok: true, data: { validateOnly: false, results: [{ index: 0, id: row.id, action: 'updated' }] } };
   };

@@ -7,14 +7,14 @@
  */
 import { Button } from '@12-apps/ui/form/Button';
 import { Text } from '@12-apps/ui/typography/Text';
-import { useRef, useState, type JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import type { TenantNetworkCreateRow } from '../client-types';
 import type { TenantNetworkStoresConfig } from '../react';
-import { useAddressCheck } from './address-check';
+import { useAddressCheck, type TenantNetworkAddressState } from './address-check';
 import { findNode, parentChoices, type TenantNetworkNode } from './model';
 import { NameField, PanelFrame, PanelRefusal, ParentField, useOneAtATime, type SharedPanelProps } from './panel-parts';
-import { AddressField, firstRefused, StoreTextField, storeRefusals, type StoreRefusals } from './store-parts';
+import { AddressField, StoreTextField, storeRefusals, useStoreRefusals, type StoreRefusals } from './store-parts';
 
 interface NewStorePanelProps extends SharedPanelProps {
   readonly networks: readonly TenantNetworkNode[];
@@ -24,53 +24,67 @@ interface NewStorePanelProps extends SharedPanelProps {
 /** An e-mail's shape, enough to catch a slip of the keyboard; the host's hook judges the rest. */
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export function NewStorePanel({ copy, client, onError, networks, stores, onClose, onDone }: NewStorePanelProps): JSX.Element {
-  const storeCopy = stores.copy;
+interface Written {
+  readonly refusals?: StoreRefusals;
+  readonly id?: string;
+}
+
+/** The one create row's write: the new store's id, or why it was refused. */
+async function writeStore(props: NewStorePanelProps, row: TenantNetworkCreateRow): Promise<Written> {
+  const { copy, client, onError, stores } = props;
+  let answer;
+  try {
+    answer = await client.writePlaces({ rows: [row] });
+  } catch (error) {
+    onError(error, 'tenant-network.create-store');
+    return { refusals: { panel: copy.refusals.lost } };
+  }
+  if (!answer.ok) {
+    return { refusals: storeRefusals(copy, stores.copy, answer, { address: row.address, moved: false, codeChanged: false }) };
+  }
+  const id = answer.data.results[0]?.id;
+  return id === undefined ? { refusals: { panel: copy.refusals.failed } } : { id };
+}
+
+/** Why the form cannot be sent as it is, before anything is sent. */
+function localRefusal(
+  props: NewStorePanelProps,
+  form: { name: string; address: string; email: string; check: TenantNetworkAddressState },
+): StoreRefusals | undefined {
+  const storeCopy = props.stores.copy;
+  if (form.name === '') return { name: props.copy.nameRequired };
+  if (form.address === '') return { address: storeCopy.addressRequired };
+  if (form.check.kind === 'taken' && form.check.address === form.address) {
+    return { address: storeCopy.addressTaken(form.address) };
+  }
+  if (form.email !== '' && !EMAIL.test(form.email)) return { contact: storeCopy.contactInvalid };
+  return undefined;
+}
+
+/** The form's state, its live address check, and its one-at-a-time submit. */
+function useNewStore(props: NewStorePanelProps) {
+  const { client, onError, networks, stores, onDone } = props;
   const choices = networks.flatMap((network) => parentChoices(network));
   const [name, setName] = useState('');
   const [typed, setTyped] = useState<string | null>(null);
   const [parentId, setParentId] = useState(choices[0]?.id ?? '');
   const [contact, setContact] = useState('');
-  const [refusals, setRefusals] = useState<StoreRefusals>({});
   const [busy, once] = useOneAtATime();
-  const refs = {
-    name: useRef<HTMLInputElement | null>(null),
-    address: useRef<HTMLInputElement | null>(null),
-    contact: useRef<HTMLInputElement | null>(null),
-    code: useRef<HTMLInputElement | null>(null),
-  };
+  const form = useStoreRefusals();
 
   const parent = networks.map((network) => findNode([network], parentId)).find(Boolean)?.place;
   const proposed = name.trim() === '' || !parent ? '' : stores.addressFor({ name: name.trim(), parent });
   const address = typed ?? proposed;
   const check = useAddressCheck({ client, onError, parentId, address });
 
-  const refuse = (next: StoreRefusals): void => {
-    setRefusals(next);
-    const field = firstRefused(next);
-    if (field) refs[field].current?.focus();
-  };
-
-  const clear = (field: keyof StoreRefusals): void => {
-    if (refusals[field] !== undefined) setRefusals({ ...refusals, [field]: undefined, panel: undefined });
-  };
-
-  const local = (trimmed: string, email: string): StoreRefusals | undefined => {
-    if (trimmed === '') return { name: copy.nameRequired };
-    if (address === '') return { address: storeCopy.addressRequired };
-    if (check.kind === 'taken' && check.address === address) return { address: storeCopy.addressTaken(address) };
-    if (email !== '' && !EMAIL.test(email)) return { contact: storeCopy.contactInvalid };
-    return undefined;
-  };
-
   const submit = (): Promise<void> =>
     once(async () => {
       const trimmed = name.trim();
       const email = contact.trim();
-      const refused = local(trimmed, email);
-      if (refused) return refuse(refused);
+      const refused = localRefusal(props, { name: trimmed, address, email, check });
+      if (refused) return form.refuse(refused);
       if (!parent) return;
-      setRefusals({});
+      form.refuse({});
       const row: TenantNetworkCreateRow = {
         kind: 'unit',
         parentId: parent.id,
@@ -78,25 +92,23 @@ export function NewStorePanel({ copy, client, onError, networks, stores, onClose
         address,
         ...(email === '' ? {} : { contactEmail: email }),
       };
-      let answer;
-      try {
-        answer = await client.writePlaces({ rows: [row] });
-      } catch (error) {
-        onError(error, 'tenant-network.create-store');
-        setRefusals({ panel: copy.refusals.lost });
-        return;
-      }
-      if (!answer.ok) return refuse(storeRefusals(copy, storeCopy, answer, { address, moved: false, codeChanged: false }));
-      const id = answer.data.results[0]?.id;
-      if (id === undefined) {
-        setRefusals({ panel: copy.refusals.failed });
-        return;
-      }
+      const written = await writeStore(props, row);
+      if (written.id === undefined) return form.refuse(written.refusals ?? {});
       onDone({
         kind: 'created',
-        place: { id, parentId: parent.id, kind: 'unit', name: trimmed, address, code: null, canManage: true },
+        place: { id: written.id, parentId: parent.id, kind: 'unit', name: trimmed, address, code: null, canManage: true },
       });
     });
+
+  return { choices, name, setName, address, setTyped, parentId, setParentId, contact, setContact, check, busy, submit, form };
+}
+
+export function NewStorePanel(props: NewStorePanelProps): JSX.Element {
+  const { copy, stores, onClose } = props;
+  const storeCopy = stores.copy;
+  const { choices, name, setName, address, setTyped, parentId, setParentId, contact, setContact, check, busy, submit, form } =
+    useNewStore(props);
+  const { refusals, refs, clear } = form;
 
   return (
     <PanelFrame

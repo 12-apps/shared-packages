@@ -1041,7 +1041,8 @@ reads sees the tree and no action.
   rejects (no answer came) shows `copy.refusals.lost`, and the panel keeps what
   was typed. The rejection is never swallowed: it reaches `onError(error, context)`
   first, with `context` one of `tenant-network.read`, `.create-group`,
-  `.edit-group`, `.delete-group` or `.edit-network`.
+  `.edit-group`, `.delete-group` or `.edit-network` (and the stores' own,
+  below).
 - **After a write** the screen calls `notify` with `copy.done.created`,
   `moved` (the parent changed), `saved` or `deleted`.
 
@@ -1051,6 +1052,8 @@ interface TenantNetworkClient {
   readTree(): Promise<TenantNetworkAnswer<TenantNetworkTree>>;
   writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkWriteResult>>;
   deletePlace(id: string, options: { confirm: true }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
+  // Required only with `stores` (below): GET /network/address, answering { address, free }.
+  checkAddress?(query: { parentId: string; address: string; exceptId?: string }): Promise<TenantNetworkAnswer<TenantNetworkAddressCheck>>;
 }
 type TenantNetworkAnswer<T> =
   | { ok: true; data: T }
@@ -1061,6 +1064,59 @@ type TenantNetworkAnswer<T> =
 `toggle(name)`, `editLabel(name)`, `atNetwork(name)`, `deleteQuestion(name)`
 and `deleteBody(name, groups)` that write their own plurals, `refusals` (one
 sentence per refusal) and `done` (one per act). The package carries none.
+
+#### The stores: add store and edit store (opt-in, `stores`)
+
+Give `stores` and the screen also adds stores and edits them; leave it out and
+it stays a tree of groups (a store row has no "edit", the toolbar no "add
+store"). It is optional, so adding it is a minor.
+
+```ts
+createWebTenantNetwork({
+  …,
+  client, // now with checkAddress, required when stores is given
+  stores: {
+    copy: storeCopy, // TenantNetworkStoreCopy, below
+    addressFor: ({ name, parent }) => `${yourPrefix}-${slug(name)}`, // the address proposed from the name
+    normalizeAddress: (typed) => yourSlugWhileTyping(typed), // what is typed, made an address as it is typed
+  },
+});
+```
+
+- **Add store** (toolbar, next to "new group") is a side panel: the store's
+  name, its address after `copy.addressPrefix` (proposed by
+  `stores.addressFor` until the person types one, then `normalizeAddress` of
+  what they type), where it sits, and an optional e-mail of who looks after
+  it. Once the typing pauses (350 ms), the screen asks
+  `client.checkAddress({ parentId, address })` (your call to
+  `GET /network/address`) and says `addressFree(address)` (a `role="status"`
+  line) or `addressTaken(address)` under the field. The check is advisory: a
+  refused or failed check says nothing and never blocks the save (a throw
+  reaches `onError` with `tenant-network.check-address`). An empty name or
+  address, an address the check found taken, or an e-mail that is not one is
+  refused at its field with nothing sent. The write is ONE create row
+  `{ kind: 'unit', parentId, name, address, contactEmail? }` (`contactEmail`
+  only when given; what it triggers is your after-create hook's). The new
+  store is born the way your host makes stores: the package sends nothing
+  else.
+- **Edit store** (a store row's "edit") shows its address, its code
+  (`code`, `codeHint`) and where it sits with `storeMoveHint`. The patch row
+  is `{ id, code?, parentId? }` with only what changed (a cleared code is
+  `null`; nothing changed: no call).
+- **Refusals**: each at its field (`name`, `address` naming the address,
+  `contactEmail` at the e-mail, `code`). On a move, a taken address
+  (`moveAddressTaken`), a code in use when the code was not changed, and a
+  bad parent are drawn under "where it sits". A rejected write shows
+  `copy.refusals.lost` and reaches `onError` with
+  `tenant-network.create-store` or `.edit-store`.
+- **After a write** `notify` gets `storeCopy.storeCreated`, or the shared
+  `done.saved` / `done.moved`.
+- **Config errors.** `network.stores`, `network.stores.addressFor`,
+  `network.stores.normalizeAddress`, `network.stores.copy.<key>` and
+  `network.client.checkAddress`.
+
+`TenantNetworkStoreCopy` holds the store words: plain strings plus
+`addressFree(address)` and `addressTaken(address)`.
 
 #### The places: port and rules (`createTenantPlaces`)
 

@@ -145,7 +145,7 @@ export interface FakeClient extends TenantNetworkClient {
 }
 
 /** The addresses `checkAddress` answers as in use. */
-export const TAKEN_ADDRESSES = new Set(['addr-u1', 'shop-taken']);
+const TAKEN_ADDRESSES = new Set(['addr-u1', 'shop-taken']);
 
 /** A client answering from `tree`; a write creates `new-1` or echoes the id. */
 export function fakeClient(tree: TenantNetworkTree = { places: [...PLACES], truncated: false }): FakeClient {

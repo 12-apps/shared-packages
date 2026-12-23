@@ -171,23 +171,40 @@ interface TreePanelProps {
   readonly onDone: (result: TenantNetworkPanelResult) => void;
 }
 
+type SharedProps = Pick<TreePanelProps, 'onClose' | 'onDone'> & {
+  readonly copy: TenantNetworkCopy;
+  readonly client: TenantNetworkWebConfig['client'];
+  readonly onError: TenantNetworkWebConfig['onError'];
+};
+
+/** The panel of a place in the tree: the network's, a group's or a store's. */
+function PlacePanel(props: {
+  readonly config: TenantNetworkWebConfig;
+  readonly tree: readonly TenantNetworkNode[];
+  readonly panel: Extract<Panel, { id: string }>;
+  readonly shared: SharedProps;
+}): JSX.Element | null {
+  const { config, tree, panel, shared } = props;
+  const node = findNode(tree, panel.id);
+  const top = node ? networkOf(tree, node.place.id) : undefined;
+  if (!node || !top) return null;
+  const key = node.place.id;
+  if (panel.kind === 'edit-network') return <EditNetworkPanel key={key} {...shared} network={node} />;
+  if (panel.kind === 'edit-group') return <EditGroupPanel key={key} {...shared} network={top} group={node} />;
+  return config.stores ? <EditStorePanel key={key} {...shared} network={top} store={node} stores={config.stores} /> : null;
+}
+
 /** The one panel that is open, if any. */
 function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanelProps): JSX.Element | null {
   if (!panel) return null;
   const shared = { copy: config.copy, client: config.client, onError: config.onError, onClose, onDone };
-  const { stores } = config;
   if (panel.kind === 'new-group') {
     return <NewGroupPanel {...shared} networks={createIn} addressFor={config.addressFor} />;
   }
-  if (panel.kind === 'new-store') return stores ? <NewStorePanel {...shared} networks={createIn} stores={stores} /> : null;
-  const node = findNode(tree, panel.id);
-  const top = node ? networkOf(tree, node.place.id) : undefined;
-  if (!node || !top) return null;
-  if (panel.kind === 'edit-network') return <EditNetworkPanel key={node.place.id} {...shared} network={node} />;
-  if (panel.kind === 'edit-store') {
-    return stores ? <EditStorePanel key={node.place.id} {...shared} network={top} store={node} stores={stores} /> : null;
+  if (panel.kind === 'new-store') {
+    return config.stores ? <NewStorePanel {...shared} networks={createIn} stores={config.stores} /> : null;
   }
-  return <EditGroupPanel key={node.place.id} {...shared} network={top} group={node} />;
+  return <PlacePanel config={config} tree={tree} panel={panel} shared={shared} />;
 }
 
 interface ReadyTreeProps {
