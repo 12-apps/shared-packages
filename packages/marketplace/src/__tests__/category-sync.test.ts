@@ -1,95 +1,19 @@
 import { describe, expect, it, vi } from "vitest";
 
 import type { MarketplaceAdapter } from "../core/adapter";
-import type { CatalogueJobPayload } from "../core/catalogue-job";
 import type { CatalogueItem, CatalogueSentItem, PushCatalogue } from "../core/catalogue-port";
 import { CategorySyncRetryError, type CategorySyncJobPayload } from "../core/category-sync";
-import type { HostCategory } from "../core/category-sync-port";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
 import { MARKETPLACE_JOBS } from "../server/jobs";
-import { fakeIfood, type FakeCategory } from "./fake-ifood-categories";
-import { NOW, TENANT, createHarness, type Harness } from "./harness";
+import { BURGER, FIRST, LAST, MERCHANT, ask, asks, categoryRows, latest, mount, publish, run, stateOf, stored, type Answer } from "./category-sync-fixture";
+import { NOW, TENANT, type Harness } from "./harness";
 
 /**
  * The category sync (FUT-7684): the host renamed a category, and iFood's own
  * is renamed in place, never created a second time. Driven through the engine
  * and iFood's adapter against a stateful fake merchant.
  */
-
-const FIRST = { attempt: 1, maxAttempts: 3 };
-const LAST = { attempt: 3, maxAttempts: 3 };
-const MERCHANT = "merchant-IFOOD";
-
-const BURGER: CatalogueItem = {
-  name: "Burger",
-  description: null,
-  imageUrl: null,
-  categoryName: "Burgers",
-  hostCategoryId: "hc-1",
-  priceCents: 2500,
-};
-
-type Answer = NonNullable<Parameters<typeof fakeIfood>[1]>;
-
-/** One store connected to iFood; `host` and `items` are read live, so a test renames in place. */
-async function mount(input: {
-  host: HostCategory[];
-  held: FakeCategory[];
-  answer?: Answer;
-  items?: Record<string, CatalogueItem>;
-  options?: Parameters<typeof createHarness>[0];
-}) {
-  const fake = fakeIfood({ [MERCHANT]: input.held }, input.answer);
-  const sold = input.items ?? { "p-1": { ...BURGER } };
-  const harness = createHarness({
-    http: fake.http,
-    categories: { list: async () => input.host },
-    catalogue: {
-      items: async (_clientId, ids) => new Map(ids.flatMap((id) => (sold[id] ? [[id, sold[id]] as const] : []))),
-      image: async () => null,
-    },
-    ...input.options,
-  });
-  await harness.connect("IFOOD");
-  return { h: harness, ifood: fake, items: sold };
-}
-
-/** What the engine stored about a category in an earlier publish. */
-function stored(h: Harness, row: Record<string, unknown>) {
-  h.memory.tables.marketplaceCatalogueCategory.rows.push({
-    id: `cat-row-${h.memory.tables.marketplaceCatalogueCategory.rows.length}`,
-    clientId: TENANT,
-    provider: "IFOOD",
-    hostCategoryId: null,
-    externalId: null,
-    claimedAt: null,
-    ...row,
-  });
-}
-
-const categoryRows = (h: Harness) => h.memory.tables.marketplaceCatalogueCategory.rows;
-
-const asks = (h: Harness) =>
-  h.enqueued.filter((job) => job.name === "marketplace.categories").map((job) => job.payload as unknown as CategorySyncJobPayload);
-
-const latest = <T>(list: readonly T[]): T => {
-  const last = list.at(-1);
-  if (last === undefined) throw new Error("no job queued");
-  return last;
-};
-
-const ask = (h: Harness) => h.engine.syncCategories({ clientId: TENANT });
-const run = (h: Harness, attempt = LAST) => h.engine.runCategorySync(latest(asks(h)), attempt);
-
-/** Publish one product and run its job. */
-async function publish(h: Harness, productId = "p-1", attempt = LAST) {
-  await h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId });
-  const jobs = h.enqueued.filter((job) => job.name === "marketplace.catalogue");
-  return h.engine.runCatalogue(latest(jobs).payload as unknown as CatalogueJobPayload, attempt);
-}
-
-const stateOf = async (h: Harness) => (await h.engine.categorySyncState(TENANT))[0];
 
 describe("a renamed category", () => {
   it("is renamed in place: one PATCH, no POST, the stored id kept, the name stored", async () => {

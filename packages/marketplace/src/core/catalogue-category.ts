@@ -116,14 +116,16 @@ async function storedRow(
   const read = async () => (await table.findFirst({ where: key, select: { externalId: true, name: true } })) as CategoryRow | null;
   const row = await read();
   if (!row || row.name === name || (keepsId && row.externalId)) return row;
-  const reset = await table.updateMany({ where: { ...key, name: row.name, ...unclaimed(now) }, data: { name, externalId: null, claimedAt: null } });
+  // A row read with no id may have got one since: kept ids are never dropped here.
+  const idless = keepsId ? { externalId: null } : {};
+  const reset = await table.updateMany({ where: { ...key, name: row.name, ...idless, ...unclaimed(now) }, data: { name, externalId: null, claimedAt: null } });
   if (reset.count > 0) return { name, externalId: null };
   const again = await read();
   // Claimed under the other name, or renamed again meanwhile (the item this
   // publish holds was read before that rename): it must not claim the row, or
   // it would store its name's id on a row under another name. Its job retries
   // with the item as it is.
-  return again && again.name === name ? again : RENAMED_MEANWHILE;
+  return again && (again.name === name || (keepsId && again.externalId)) ? again : RENAMED_MEANWHILE;
 }
 
 /** {@link storedRow}'s answer when the row is under a name this publish does not hold. */
