@@ -14,7 +14,12 @@
  *
  * Both of the web's `beforeSend` duties run here first, because the host's
  * reporter knows neither: the noise filter with the host's classifiers, and the
- * PII scrub, over the detail and over the error itself.
+ * PII scrub, over the detail and over the error itself, which arrives with its
+ * text and the errors it links and nothing else it carried (`scrub-error.ts`).
+ *
+ * A report never throws because of what it was given: what cannot be read is
+ * replaced and the rest goes out. The reporter's own throw is the host's to see,
+ * as on the web.
  *
  * ## Before a reporter is bound, a report is dropped
  *
@@ -34,8 +39,7 @@ import type { ObservabilityApp } from "./config";
 import { contextTags, knownContext, type ObservabilityContext } from "./context";
 import { shouldReport, SOURCE_ROUTE_BOUNDARY, SOURCE_TAG } from "./noise";
 import { boundErrorReporter, type ReportDetail } from "./report-port";
-import { scrub, scrubUrl } from "./scrub";
-import { scrubReported } from "./scrub-error";
+import { readOr, scrubData, scrubReported, textOf } from "./scrub-error";
 
 export type { ObservabilityApp } from "./config";
 export type { ObservabilityContext } from "./context";
@@ -61,12 +65,26 @@ export const startObservability: (app: ObservabilityApp, options?: { endpoint?: 
 
 /** Merge who this is into what later reports carry; see `ObservabilityContext`. */
 export function setObservabilityContext(next: ObservabilityContext): void {
-  context = { ...context, ...knownContext(next) };
+  context = { ...context, ...knownContext(readContext(next)) };
+}
+
+/** The context's four values. One that throws when read, or is no tag's value, is one nobody passed. */
+function readContext(next: ObservabilityContext): ObservabilityContext {
+  const value = <Key extends keyof ObservabilityContext>(key: Key): ObservabilityContext[Key] => {
+    const item = readOr(() => next[key], undefined);
+    return typeof item === "object" && item !== null ? undefined : item;
+  };
+  return {
+    tenant: value("tenant"),
+    role: value("role"),
+    impersonating: value("impersonating"),
+    impersonatedStore: value("impersonatedStore"),
+  };
 }
 
 /** The hook form, for a shell that learns who is signed in only after a query resolves. */
 export function useObservabilityContext(context: ObservabilityContext): void {
-  const { tenant, role, impersonating, impersonatedStore } = context;
+  const { tenant, role, impersonating, impersonatedStore } = readContext(context);
   useEffect(() => {
     setObservabilityContext({ tenant, role, impersonating, impersonatedStore });
   }, [tenant, role, impersonating, impersonatedStore]);
@@ -112,7 +130,9 @@ function deliver(error: unknown, { level, source, detail }: Report): void {
   const reporter = boundErrorReporter();
   if (!reporter) return;
   // The ORIGINAL error: a host's classifier may know it by identity.
-  if (!shouldReport(error, { text: textOf(error), source }).report) return;
+  // One that throws on this error has not said it is noise, so the report goes out.
+  const wanted = readOr(() => shouldReport(error, { text: textOf(error), source }).report, true);
+  if (!wanted) return;
 
   const tags = { ...contextTags(context), ...(source ? { [SOURCE_TAG]: source } : {}) };
   reporter(scrubReported(error), {
@@ -122,14 +142,8 @@ function deliver(error: unknown, { level, source, detail }: Report): void {
   });
 }
 
-/** What the noise filter matches: the web reads the message and the frames' files, both in here. */
-function textOf(error: unknown): string {
-  if (error instanceof Error) return `${error.message} ${error.stack ?? ""}`;
-  return typeof error === "string" ? error : "";
-}
-
-/** The web's two passes: by key at any depth, and the path alone of the `url` a request is reported with. */
+/** The detail as plain data. `scrubData` gives a string for one that could not be read at all. */
 function scrubDetail(detail: ReportDetail | undefined): ReportDetail {
-  const clean = scrub(detail ?? {}) as ReportDetail;
-  return typeof clean.url === "string" ? { ...clean, url: scrubUrl(clean.url) } : clean;
+  const clean = scrubData(detail ?? {});
+  return typeof clean === "object" ? (clean as ReportDetail) : { detail: clean };
 }

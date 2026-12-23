@@ -256,11 +256,28 @@ gave it, so a host reporter that sends anything off the device scrubs it first.
 
 The root's native build has every name of the web's, with the same types, and
 does the web's `beforeSend` work before the reporter is called: the noise rules
-with the host's `setErrorClassifiers`, then the [PII](#pii) scrub, over the
-detail and over what the error itself carries (an HTTP error's body, its
-`cause`). An error that carries nothing but its text arrives as the same object;
-any other arrives as a redacted copy of the same class, message and stack. One
-reporter takes all three kinds of report, told apart by the detail:
+with the host's `setErrorClassifiers`, then the [PII](#pii) scrub. What arrives
+is no more than the web's event carries:
+
+- **an error** has its class, name, message and stack, and the errors it links
+  (`cause`, an `AggregateError`'s `errors`; five at most, the Sentry SDK's
+  limit). Its other properties (an HTTP error's `body`, `status` or `url`) are
+  taken off, so what a report needs from them goes in the detail. One that
+  carries nothing but its text arrives as the same object; any other arrives as
+  a copy, and a getter of its class that reads a removed property finds nothing;
+- **a detail, or a thrown object**, has its personal fields redacted by key, each
+  `url` in it cut to its path, and `"[truncated]"` for an object more than six
+  levels down.
+
+A value that throws when it is read becomes `"[unreadable]"` and the report still
+goes out. What the reporter itself throws reaches the caller, as on the web.
+
+**What stays the reporter's duty.** Redaction is by key, as on the web, so a
+message, a stack, a component stack and a value under a key [PII](#pii) does not
+list arrive as written. A reporter that keeps the original error by another road
+must not send its properties.
+
+One reporter takes all three kinds of report, told apart by the detail:
 
 | call | first argument | what the detail gains |
 |---|---|---|
@@ -270,7 +287,7 @@ reporter takes all three kinds of report, told apart by the detail:
 
 `tags` also carries what `setObservabilityContext` set, under the web's tag
 names. `level` and `tags` are the package's: a caller's own keys of those names
-are replaced. A `url` in the detail keeps its path only.
+are replaced.
 
 Until a reporter is bound a report is **dropped**, as one made before
 `startObservability` is on the web; bind it before the first render. The context

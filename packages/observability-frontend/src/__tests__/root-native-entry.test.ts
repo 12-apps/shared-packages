@@ -242,6 +242,14 @@ const PERSONAL: [kind: string, field: string, value: string][] = [
   ["zip code", "zipCode", "01310100"],
 ];
 
+/** Every string a reporter could reach from what it was handed, symbol keys and hidden properties included. */
+function reachable(value: unknown, seen = new Set<unknown>()): string[] {
+  if (typeof value === "string") return [value];
+  if (typeof value !== "object" || value === null || seen.has(value)) return [];
+  seen.add(value);
+  return Reflect.ownKeys(value).flatMap((key) => reachable((value as Record<PropertyKey, unknown>)[key], seen));
+}
+
 describe("personal data never reaches the reporter", () => {
   it.each(PERSONAL)("%s, in the detail at any depth, of an error and of a warning", (_kind, field, value) => {
     const reporter = bind();
@@ -264,12 +272,9 @@ describe("personal data never reaches the reporter", () => {
     native.reportError(new AggregateError([new ResponseError(502, body)], "all failed"));
     native.reportError(body);
 
-    const [answer, wrapped, several, thrown] = reporter.mock.calls.map(([error]) => error as unknown);
-    const redacted = { code: "REFUSED", [field]: "[redacted]" };
-    expect((answer as ResponseError).body).toEqual(redacted);
-    expect(((wrapped as Error).cause as ResponseError).body).toEqual(redacted);
-    expect(((several as AggregateError).errors[0] as ResponseError).body).toEqual(redacted);
-    expect(thrown).toEqual(redacted);
+    expect(reporter).toHaveBeenCalledTimes(4);
+    for (const [sent] of reporter.mock.calls) expect(reachable(sent)).not.toContain(value);
+    expect(reporter.mock.calls[3]?.[0]).toEqual({ code: "REFUSED", [field]: "[redacted]" });
   });
 
   it("a query string in the url a request is reported with", () => {
@@ -279,17 +284,77 @@ describe("personal data never reaches the reporter", () => {
   });
 });
 
-describe("the error handed over in place of one that carries data", () => {
-  it("keeps its class, name, message, stack and safe fields, and leaves the original alone", () => {
+describe("no more than the web's event carries", () => {
+  it("an error's class and text, and none of its own properties, listed as personal or not", () => {
     const reporter = bind();
-    const original = new ResponseError(502, { email: "ana@example.com" });
+    const original = Object.assign(new ResponseError(502, { telefone: "11999990000" }), {
+      url: "https://api.example.com/orders?token=tok-123",
+      [Symbol("request")]: { accessToken: "tok-456" },
+    });
+    native.reportError(new Error("wrapped", { cause: original }));
     native.reportError(original);
 
-    const sent = reporter.mock.calls[0]?.[0] as ResponseError;
-    expect(sent).toBeInstanceOf(ResponseError);
-    expect(sent).toMatchObject({ name: "ResponseError", message: "status 502", status: 502 });
-    expect(sent.stack).toBe(original.stack);
-    expect(original.body).toEqual({ email: "ana@example.com" });
+    const [wrapped, sent] = reporter.mock.calls.map(([error]) => error as Error);
+    for (const error of [wrapped?.cause, sent]) {
+      expect(error).toBeInstanceOf(ResponseError);
+      expect(Reflect.ownKeys(error as object).sort()).toEqual(["message", "name", "stack"]);
+      expect(error).toMatchObject({ name: "ResponseError", message: "status 502", stack: original.stack });
+    }
+    expect(original).toMatchObject({ status: 502, body: { telefone: "11999990000" } });
+  });
+
+  it("the errors an error links, and not a cause or an item that is something else", () => {
+    const reporter = bind();
+    const refused = new Error("refused");
+    native.reportError(new AggregateError([refused, { senha: "hunter2" }], "all failed", { cause: { senha: "hunter2" } }));
+
+    const sent = reporter.mock.calls[0]?.[0] as AggregateError;
+    expect(sent).toBeInstanceOf(AggregateError);
+    expect(sent.errors).toEqual([refused]);
+    expect(sent.cause).toBeUndefined();
+  });
+
+  it("five linked errors at most, as the web SDK links, however long the chain", () => {
+    const reporter = bind();
+    let chain = new Error("cause 0");
+    for (let index = 1; index <= 20_000; index += 1) chain = new Error(`cause ${String(index)}`, { cause: chain });
+    native.reportError(chain);
+
+    const messages: string[] = [];
+    for (let error = reporter.mock.calls[0]?.[0] as Error | undefined; error; error = error.cause as Error | undefined) {
+      messages.push(error.message);
+    }
+    expect(messages).toEqual([20_000, 19_999, 19_998, 19_997, 19_996, 19_995].map((index) => `cause ${String(index)}`));
+  });
+
+  it("a marker for what lies past the depth the scrub redacts to", () => {
+    const reporter = bind();
+    const nest = (levels: number): unknown => (levels === 0 ? { email: "ana@example.com" } : { in: nest(levels - 1) });
+    native.reportError(nest(20), { operation: "PUT orders", deep: nest(20), list: [nest(5)] });
+
+    const [error, detail] = reporter.mock.calls[0] as [unknown, Record<string, unknown>];
+    expect(reachable([error, detail])).not.toContain("ana@example.com");
+    expect(detail.operation).toBe("PUT orders");
+    expect(reachable(detail.deep)).toEqual(["[truncated]"]);
+    expect(reachable(detail.list)).toEqual(["[truncated]"]);
+  });
+
+  it("keeps the last level the scrub does redact", () => {
+    const reporter = bind();
+    native.reportWarning("w", { a: { b: { c: { d: { e: { f: { code: "X1", email: "ana@example.com" } } } } } } });
+    expect(reachable(reporter.mock.calls[0]?.[1])).toEqual(["X1", "[redacted]", "warning"]);
+  });
+
+  it("the path alone of a url in a breadcrumb the detail holds", () => {
+    const reporter = bind();
+    const url = "https://api.example.com/orders/o1?token=tok-123";
+    native.reportError({ url }, { breadcrumbs: [{ category: "fetch", data: { url, method: "GET" } }] });
+
+    const cut = "https://api.example.com/orders/o1";
+    expect(reporter).toHaveBeenCalledExactlyOnceWith(
+      { url: cut },
+      { breadcrumbs: [{ category: "fetch", data: { url: cut, method: "GET" } }], level: "error" },
+    );
   });
 
   it("ends on an error that is its own cause", () => {
@@ -299,6 +364,152 @@ describe("the error handed over in place of one that carries data", () => {
     native.reportError(loop);
     const sent = reporter.mock.calls[0]?.[0] as Error;
     expect(sent.cause).toBe(sent);
+  });
+});
+
+/** `target` with a property that throws when it is read. */
+function trap<Target extends object>(target: Target, key: string): Target {
+  return Object.defineProperty(target, key, {
+    enumerable: true,
+    get: () => {
+      throw new Error(`${key} was read`);
+    },
+  });
+}
+
+function revoked(target: object): object {
+  const { proxy, revoke } = Proxy.revocable(target, {});
+  revoke();
+  return proxy;
+}
+
+describe("a value that throws when it is read", () => {
+  it.each<[string, () => Error]>([
+    ["a property of the error", () => trap(new Error("boom"), "body")],
+    ["a property of its answer", () => new ResponseError(502, trap({}, "email"))],
+    ["a revoked proxy as its answer", () => new ResponseError(502, revoked({}))],
+    ["a property of its cause", () => new Error("boom", { cause: trap(new Error("inner"), "body") })],
+    ["its cause", () => trap(new Error("boom"), "cause")],
+    ["a revoked proxy as its cause", () => new Error("boom", { cause: revoked(new Error("inner")) })],
+    ["its list of errors", () => trap(new Error("boom"), "errors")],
+  ])("%s: the error and the crash still go out, with their text", (_where, make) => {
+    const reporter = bind();
+    const error = make();
+    native.reportError(error, { operation: "GET orders" });
+    native.reportRouteCrash(error, "\n in Page");
+
+    expect(reporter).toHaveBeenCalledTimes(2);
+    for (const [sent] of reporter.mock.calls) {
+      expect(sent).toMatchObject({ message: error.message, stack: error.stack });
+      expect(() => reachable(sent)).not.toThrow();
+    }
+    expect(reporter.mock.calls[0]?.[1]).toEqual({ operation: "GET orders", level: "error" });
+  });
+
+  it("keeps the other errors of a list with one that cannot be read", () => {
+    const reporter = bind();
+    const several = new AggregateError([new Error("first"), new Error("second")], "all failed");
+    trap(several.errors, "0");
+    native.reportError(several);
+    expect((reporter.mock.calls[0]?.[0] as AggregateError).errors).toEqual([new Error("second")]);
+  });
+
+  it.each(["message", "stack", "name"] as const)("the error's own %s: marked, and the rest kept", (key) => {
+    const reporter = bind();
+    const plainError = new TypeError("boom");
+    const { message, stack, name } = plainError;
+    native.reportError(trap(plainError, key));
+    expect(reporter.mock.calls[0]?.[0]).toMatchObject({ message, stack, name, [key]: "[unreadable]" });
+  });
+
+  it("a proxy that throws on everything, as the error, as a thrown object and in the detail", () => {
+    const reporter = bind();
+    const refuse = (): never => {
+      throw new Error("refused");
+    };
+    const hostile = new Proxy(new Error("boom"), { get: refuse, getPrototypeOf: refuse, ownKeys: refuse });
+    const halfHostile = new Proxy(new Error("boom"), { get: refuse, ownKeys: refuse });
+    native.reportError(hostile, { operation: "GET orders", held: hostile });
+    native.reportRouteCrash(revoked({}));
+    native.reportError(halfHostile);
+    native.reportWarning("w", revoked({}) as Record<string, unknown>);
+
+    expect(reporter).toHaveBeenNthCalledWith(1, "[unreadable]", {
+      operation: "GET orders",
+      held: "[unreadable]",
+      level: "error",
+    });
+    expect(reporter.mock.calls[1]?.[0]).toBe("[unreadable]");
+    expect(reporter.mock.calls[2]?.[0]).toBeInstanceOf(Error);
+    expect(reporter.mock.calls[2]?.[0]).toMatchObject({ message: "[unreadable]" });
+    expect(reporter).toHaveBeenNthCalledWith(4, "w", { detail: "[unreadable]", level: "warning" });
+  });
+
+  it("an error whose class is refused after it was recognised: sent as a plain error", () => {
+    const reporter = bind();
+    // The first two answers are the noise filter's and the scrub's `instanceof`.
+    const getPrototypeOf = vi.fn<() => object>(() => {
+      throw new Error("refused");
+    });
+    getPrototypeOf.mockReturnValueOnce(TypeError.prototype).mockReturnValueOnce(TypeError.prototype);
+    native.reportError(new Proxy(new ResponseError(502, null), { getPrototypeOf }));
+    expect(reporter.mock.calls[0]?.[0]).toBeInstanceOf(Error);
+    expect(reporter.mock.calls[0]?.[0]).toMatchObject({ message: "status 502" });
+    expect(getPrototypeOf).toHaveBeenCalledTimes(3);
+  });
+
+  it("a property of a thrown object, of the detail and of a breadcrumb in it: marked, and the rest kept", () => {
+    const reporter = bind();
+    const crumb = trap({ category: "fetch" }, "data");
+    native.reportError(trap({ code: "X1" }, "reason"), trap({ step: "pay", user: trap({ id: "u1" }, "email"), breadcrumbs: [crumb] }, "order"));
+
+    expect(reporter).toHaveBeenCalledExactlyOnceWith(
+      { code: "X1", reason: "[unreadable]" },
+      {
+        step: "pay",
+        user: { id: "u1", email: "[redacted]" },
+        breadcrumbs: [{ category: "fetch", data: "[unreadable]" }],
+        order: "[unreadable]",
+        level: "error",
+      },
+    );
+  });
+
+  it("a value of the context: that one is skipped, set by the call or by the hook", () => {
+    const reporter = bind();
+    native.setObservabilityContext({ tenant: "acme" });
+    native.setObservabilityContext(trap({ role: "WAITER" }, "tenant"));
+    const noText = Object.create(null) as boolean;
+    native.setObservabilityContext({ impersonating: noText });
+    renderHook(() => native.useObservabilityContext(trap({ impersonatedStore: "loja-um" }, "role")));
+    native.reportWarning("w");
+
+    expect(reporter).toHaveBeenCalledExactlyOnceWith("w", {
+      level: "warning",
+      tags: { tenant: "acme", role: "WAITER", impersonated_store: "loja-um" },
+    });
+  });
+
+  it("inside a host's classifier: the report goes out", () => {
+    const reporter = bind();
+    native.setErrorClassifiers({ isIgnorableResponse: (error) => (error as ResponseError).status === 400 });
+    native.reportError(trap(new Error("boom"), "status"));
+    expect(reporter).toHaveBeenCalledOnce();
+  });
+
+  it("a frozen error, whose copy is not", () => {
+    const reporter = bind();
+    const frozen = Object.freeze(new ResponseError(502, Object.freeze({ email: "ana@example.com" })));
+    native.reportError(frozen, Object.freeze({ operation: "GET orders" }));
+    expect(reporter.mock.calls[0]?.[0]).toMatchObject({ message: "status 502", stack: frozen.stack });
+    expect(Object.isFrozen(reporter.mock.calls[0]?.[0])).toBe(false);
+  });
+
+  it("leaves a throw of the reporter itself to the host, as the web does", () => {
+    bindErrorReporter(() => {
+      throw new Error("reporter down");
+    });
+    expect(() => native.reportError(new Error("boom"))).toThrow("reporter down");
   });
 });
 

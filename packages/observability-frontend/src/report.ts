@@ -2,9 +2,9 @@
  * `@12-apps/observability-frontend/report`: `reportError` alone, for a module
  * that runs on every device (FUT-6996).
  *
- * The root entry installs browser handlers (`window`'s `error` and
- * `unhandledrejection`) and lazily loads `@sentry/react`, so a React Native
- * bundle cannot take it. A screen's data helper needs only to report a caught,
+ * The smaller of the two entries a React Native bundle can take: the root has a
+ * native build too (`index.native.ts`, FUT-7231), with the context, the warnings
+ * and the route crashes. A screen's data helper needs only to report a caught,
  * unexpected error, so this entry carries exactly that, and its `exports` entry
  * names two builds:
  *
