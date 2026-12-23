@@ -1,0 +1,36 @@
+/* eslint-disable */
+// @ts-nocheck
+import React from 'react';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import { UiProvider } from '../provider/UiProvider.native';
+import { createUiTheme } from '../tokens/theme';
+import { opts } from './themes';
+import { shared, content, navigation, of } from './gr-scenes';
+import * as L from '../pt-BR';
+import { Button } from '../components/form/Button/Button.native';
+import { Text } from '../components/typography/Text/Text.native';
+import { Chip } from '../components/data-display/Chip/Chip.native';
+import { Link, NavigationProvider } from '../components/navigation/Link/index.native';
+import { Popover } from '../components/data-display/Popover/index.native';
+import { DropdownMenu } from '../components/navigation/DropdownMenu/index.native';
+import { Dialog, DialogContent, DialogActions } from '../components/feedback/Dialog/index.native';
+import { Drawer, DrawerContent, DrawerHeader } from '../components/layout/Drawer/index.native';
+import { StackedModal } from '../components/feedback/StackedModal/index.native';
+import { UsableModal } from '../components/feedback/UsableModal/index.native';
+import { Modal, ModalContent } from '../components/feedback/Modal/index.native';
+import { Toast } from '../components/feedback/Toast/index.native';
+import { SonnerProvider, Toaster, useSonner } from '../components/feedback/Sonner/index.native';
+import { Banner } from '../components/data-display/Banner/index.native';
+import { Alert } from '../components/data-display/Alert/index.native';
+import { Card } from '../components/layout/Card/Card.native';
+import { PickerSheet } from '../components/form/PickerSheet/index.native';
+import { MapPreview } from '../components/data-display/MapPreview/index.native';
+import { Lightbox } from '../components/data-display/Lightbox/Lightbox.native';
+import { Carousel } from '../components/data-display/Carousel/index.native';
+const noop = () => {};
+const U = { web: false, Button, Text, Chip, Link, Popover, DropdownMenu, Dialog, DialogContent, DialogActions, Drawer, DrawerContent, DrawerHeader, StackedModal, UsableModal, Toast, SonnerProvider, Toaster, useSonner, Banner, Alert, Card, PickerSheet, MapPreview, Lightbox, MAPCOPY: L.PT_BR_MAP_PREVIEW_COPY, Carousel, CACOPY: L.PT_BR_CAROUSEL_COPY, LBCOPY: L.PT_BR_LIGHTBOX_COPY };
+const { B } = content(U);
+const X = { ...shared(U), ...of(['center', 'top', 'bottom', 'glass', 'gradient', 'glassgradient', 'glow', 'pulse'], (v) => ['modal-' + v, () => <Modal open variant={['top', 'bottom', 'glass'].includes(v) ? v : 'center'} glass={v === 'glassgradient'} gradient={v.endsWith('gradient')} glow={v === 'glow'} pulse={v === 'pulse'} onClose={noop}><ModalContent><B /></ModalContent></Modal>]) };
+export default { title: 'review/grnative', parameters: { layout: 'fullscreen' } };
+export const gr = { name: 'gr', args: { s: 'page', t: 'def' }, render: (_, { globals, args }) => { const Y = args.s === 'names' ? () => <pre data-names>{Object.keys(X).join(',')}</pre> : X[args.s]; const t = createUiTheme(opts(args.t, globals.theme === 'dark' ? 'dark' : 'light'));
+  return <SafeAreaInsetsContext.Provider value={{ top: 0, right: 0, bottom: 0, left: 0 }}><UiProvider theme={t}><NavigationProvider binding={navigation}><div style={{ background: t.palette.background.default, minHeight: '100vh' }}><Y /><i data-done /></div></NavigationProvider></UiProvider></SafeAreaInsetsContext.Provider>; } };

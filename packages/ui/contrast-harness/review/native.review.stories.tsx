@@ -1,0 +1,32 @@
+/* eslint-disable */
+// @ts-nocheck
+import React from 'react';
+import { UiProvider } from '../provider/UiProvider.native';
+import { createUiTheme } from '../tokens/theme';
+import { Shared, K, Sec } from './cases';
+import { Toggle } from '../components/form/Toggle/Toggle';
+import { Icon } from '../icons/Icon';
+const Tg = (p) => { const [on, set] = React.useState(!p.off); return <Toggle {...p} value="x" selected={on} onChange={() => set(!on)} icon={<Icon name="Settings" size="sm" />}>Negrito</Toggle>; };
+const NativeOnly = () => <Sec title="Toggle">{['default', 'outline', 'soft'].flatMap((v) => ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'neutral'].flatMap((c) => [<K key={v + c} id={`Toggle/${v}/${c}`}><Tg variant={v} color={c} /></K>, <K key={v + c + 'o'} id={`Toggle/${v}/${c}/off`}><Tg off variant={v} color={c} /></K>]))}</Sec>;
+import { R3 } from './r3-cases';
+import { SettingsSectionChips } from '../components/layout/SettingsLayout/SettingsSectionChips.native';
+import { opts } from './themes';
+const story = (k) => ({ name: k, render: (_, { globals }) => { const mode = globals.theme === 'dark' ? 'dark' : 'light'; const t = createUiTheme(opts(k, mode)); return <UiProvider theme={t}><div style={{ background: t.palette.background.default, minHeight: '100vh' }}><Shared /><NativeOnly /><i data-done /></div></UiProvider>; } });
+export default { title: 'review/native', parameters: { layout: 'fullscreen' } };
+export const def = story('def');
+export const c7 = story('c-7');
+export const c3 = story('c-3');
+export const lime = story('lime');
+export const navy = story('navy');
+export const grey = story('grey');
+export const translucent = story('translucent');
+export const green = story('green');
+export const red = story('red');
+export const blue = story('blue');
+export const green7 = story('green-7');
+export const red7 = story('red-7');
+export const blue7 = story('blue-7');
+export const translucent7 = story('translucent-7');
+export const rthree = { name: 'rthree', args: { t: 'def' }, render: (_, { globals, args }) => { const t = createUiTheme(opts(args.t, globals.theme === 'dark' ? 'dark' : 'light')); return <UiProvider theme={t}><div style={{ background: t.palette.background.default, minHeight: '100vh' }}><R3 Strip={SettingsSectionChips} /><i data-done /></div></UiProvider>; } };
+import { R4 } from './r4-cases';
+export const rfour = { name: 'rfour', args: { t: 'def' }, render: (_, { globals, args }) => { const t = createUiTheme(opts(args.t, globals.theme === 'dark' ? 'dark' : 'light')); return <UiProvider theme={t}><div style={{ background: t.palette.background.default, minHeight: '100vh' }}><R4 /><i data-done /></div></UiProvider>; } };
