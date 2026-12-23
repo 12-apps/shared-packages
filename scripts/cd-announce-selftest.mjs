@@ -35,54 +35,66 @@ const STEP_NAME = "Announce the release on Slack";
 // `- name:` line, then its `if:` among the keys indented under it, either
 // inline or as a block scalar (`>-`, `>`, `|`), which the workflow uses.
 
-/** @returns {{ expression: string, stepIds: Set<string> }} */
-function readAnnounceIf(path) {
-  const lines = readFileSync(path, "utf8").split("\n");
-  const stepIds = new Set();
-  for (const line of lines) {
-    const id = /^\s*(?:-\s+)?id:\s*([\w-]+)\s*$/.exec(line);
-    if (id) stepIds.add(id[1]);
-  }
+const indentOf = (line) => line.length - line.trimStart().length;
+const isBlankOrComment = (line) => line.trim() === "" || /^\s*#/.test(line);
 
+/** Every `id:` in the workflow, so a renamed step can be told from a missing one. */
+function readStepIds(lines) {
+  return new Set(
+    lines.flatMap((line) => {
+      const id = /^\s*(?:-\s+)?id:\s*([\w-]+)\s*$/.exec(line);
+      return id ? [id[1]] : [];
+    }),
+  );
+}
+
+/** The one `- name: Announce…` line: its index and the indent of its `-`. */
+function findAnnounceStep(lines, path) {
   const nameLine = new RegExp(`^(\\s*)-\\s+name:\\s*["']?${STEP_NAME}["']?\\s*$`);
   const starts = lines.flatMap((line, index) => (nameLine.test(line) ? [index] : []));
   if (starts.length !== 1) {
     throw new Error(`expected exactly one step named "${STEP_NAME}" in ${path}, found ${starts.length}`);
   }
-  const start = starts[0];
-  const stepIndent = /** @type {RegExpExecArray} */ (nameLine.exec(lines[start]))[1].length;
-  const keyIndent = stepIndent + 2;
+  return { start: starts[0], stepIndent: indentOf(lines[starts[0]]) };
+}
 
-  /** @type {string[]} */
-  const found = [];
-  for (let i = start + 1; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.trim() === "" || /^\s*#/.test(line)) continue;
-    const indent = line.length - line.trimStart().length;
-    if (indent <= stepIndent) break; // the next step, or the end of the list
-    if (indent !== keyIndent) continue;
-    const key = /^\s*if:\s*(.*)$/.exec(line);
-    if (!key) continue;
+/** The lines up to `stop`'s first match (all of them when none matches). */
+function until(lines, stop) {
+  const end = lines.findIndex(stop);
+  return end === -1 ? lines : lines.slice(0, end);
+}
+
+/** A block scalar's text: folded (`>`) joins with spaces, literal (`|`) with newlines. */
+function blockScalar(following, keyIndent, style) {
+  const text = until(following, (line) => line.trim() !== "" && indentOf(line) <= keyIndent).map((line) =>
+    line.trim(),
+  );
+  return style.startsWith("|") ? text.join("\n") : text.filter(Boolean).join(" ");
+}
+
+/** Every `if:` value among the step's own keys (those indented one level under `-`). */
+function ifValues(body, keyIndent) {
+  return body.flatMap((line, index) => {
+    const key = indentOf(line) === keyIndent && !isBlankOrComment(line) ? /^\s*if:\s*(.*)$/.exec(line) : null;
+    if (!key) return [];
     const rest = key[1].trim();
-    if (/^[>|][+-]?$/.test(rest)) {
-      const body = [];
-      for (let j = i + 1; j < lines.length; j++) {
-        const next = lines[j];
-        if (next.trim() !== "" && next.length - next.trimStart().length <= keyIndent) break;
-        body.push(next.trim());
-      }
-      found.push(rest.startsWith("|") ? body.join("\n") : body.filter(Boolean).join(" "));
-    } else {
-      found.push(rest);
-    }
-  }
+    return [/^[>|][+-]?$/.test(rest) ? blockScalar(body.slice(index + 1), keyIndent, rest) : rest];
+  });
+}
+
+/** @returns {{ expression: string, stepIds: Set<string> }} */
+function readAnnounceIf(path) {
+  const lines = readFileSync(path, "utf8").split("\n");
+  const { start, stepIndent } = findAnnounceStep(lines, path);
+  // The step ends at the next line (not blank, not a comment) at its own indent or shallower.
+  const body = until(lines.slice(start + 1), (line) => !isBlankOrComment(line) && indentOf(line) <= stepIndent);
+  const found = ifValues(body, stepIndent + 2);
   if (found.length !== 1) {
     throw new Error(`expected exactly one if: on "${STEP_NAME}" in ${path}, found ${found.length}`);
   }
-  let expression = found[0].trim();
+  const expression = found[0].trim();
   const wrapped = /^\$\{\{([\s\S]*)\}\}$/.exec(expression);
-  if (wrapped) expression = wrapped[1].trim();
-  return { expression, stepIds };
+  return { expression: wrapped ? wrapped[1].trim() : expression, stepIds: readStepIds(lines) };
 }
 
 // ── The evaluator ───────────────────────────────────────────────────────────
@@ -139,96 +151,120 @@ function tokenize(source) {
  * @typedef {{ status: "success" | "failure" | "cancelled",
  *   outcomes: Record<string, string>, outputs?: Record<string, Record<string, string>>,
  *   env: Record<string, string> }} Run
+ * @typedef {(run: Run) => string | boolean} Node
+ * @typedef {{ tokens: Token[], at: number }} Cursor
  */
 
-/** @returns {(run: Run) => string | boolean} */
-function compile(source) {
-  const tokens = tokenize(source);
-  let at = 0;
-  const peek = () => tokens[at];
-  const isOp = (value) => peek()?.kind === "op" && peek().value === value;
-  const expect = (value) => {
-    if (!isOp(value)) throw new Error(`expected "${value}" in the announce if:, found ${peek()?.value ?? "the end"}`);
-    at++;
+const truthy = (value) => value !== "" && value !== false;
+const equal = (a, b) =>
+  typeof a === "string" && typeof b === "string" ? a.toLowerCase() === b.toLowerCase() : a === b;
+
+/** @param {Cursor} cursor */
+const isOp = (cursor, value) => cursor.tokens[cursor.at]?.kind === "op" && cursor.tokens[cursor.at].value === value;
+
+/** @param {Cursor} cursor */
+function expect(cursor, value) {
+  if (!isOp(cursor, value)) {
+    throw new Error(`expected "${value}" in the announce if:, found ${cursor.tokens[cursor.at]?.value ?? "the end"}`);
+  }
+  cursor.at++;
+}
+
+/** A status function: always() is true, the others compare the job's state so far. */
+function statusCall(name) {
+  if (name === "always") return () => true;
+  return (run) => run.status === name;
+}
+
+/** `env.X`, `steps.<id>.outcome` or `steps.<id>.outputs.<x>`; a step the scenario left out is an error. */
+function pathValue(path) {
+  const [root, a, b, c] = path.split(".");
+  if (root === "env") return (run) => run.env[a] ?? "";
+  return (run) => {
+    if (!(a in run.outcomes)) throw new Error(`the scenario does not say how step "${a}" ended`);
+    return b === "outcome" ? run.outcomes[a] : (run.outputs?.[a]?.[c] ?? "");
   };
-  const truthy = (value) => value !== "" && value !== false;
-  const equal = (a, b) =>
-    typeof a === "string" && typeof b === "string" ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
 
-  function primary() {
-    const token = peek();
-    if (!token) throw new Error("the announce if: ends early");
-    if (isOp("(")) {
-      at++;
-      const inner = or();
-      expect(")");
-      return inner;
-    }
-    at++;
-    if (token.kind === "string") return () => token.value;
-    if (token.kind === "call") {
-      const name = token.value;
-      return (run) =>
-        name === "always" ? true : name === "cancelled" ? run.status === "cancelled" : run.status === name;
-    }
-    if (token.kind === "path") {
-      const [root, a, b, c] = token.value.split(".");
-      if (root === "env") return (run) => run.env[a] ?? "";
-      return (run) => {
-        if (!(a in run.outcomes)) throw new Error(`the scenario does not say how step "${a}" ended`);
-        return b === "outcome" ? run.outcomes[a] : (run.outputs?.[a]?.[c] ?? "");
-      };
-    }
-    throw new Error(`unexpected "${token.value}" in the announce if:`);
-  }
-  function unary() {
-    if (isOp("!")) {
-      at++;
-      const operand = unary();
-      return (run) => !truthy(operand(run));
-    }
-    return primary();
-  }
-  function comparison() {
-    let left = unary();
-    while (isOp("==") || isOp("!=")) {
-      const negate = peek().value === "!=";
-      at++;
-      const l = left;
-      const r = unary();
-      left = (run) => equal(l(run), r(run)) !== negate;
-    }
-    return left;
-  }
-  function and() {
-    let left = comparison();
-    while (isOp("&&")) {
-      at++;
-      const l = left;
-      const r = comparison();
-      left = (run) => {
-        const value = l(run);
-        return truthy(value) ? r(run) : value;
-      };
-    }
-    return left;
-  }
-  function or() {
-    let left = and();
-    while (isOp("||")) {
-      at++;
-      const l = left;
-      const r = and();
-      left = (run) => {
-        const value = l(run);
-        return truthy(value) ? value : r(run);
-      };
-    }
-    return left;
-  }
+const LEAVES = {
+  string: (value) => () => value,
+  call: statusCall,
+  path: pathValue,
+};
 
-  const root = or();
-  if (at !== tokens.length) throw new Error(`unexpected "${peek().value}" after the end of the announce if:`);
+/** @param {Cursor} cursor @returns {Node} */
+function parsePrimary(cursor) {
+  const token = cursor.tokens[cursor.at];
+  if (!token) throw new Error("the announce if: ends early");
+  cursor.at++;
+  if (token.kind === "op" && token.value === "(") {
+    const inner = parseOr(cursor);
+    expect(cursor, ")");
+    return inner;
+  }
+  const leaf = LEAVES[token.kind];
+  if (!leaf) throw new Error(`unexpected "${token.value}" in the announce if:`);
+  return leaf(token.value);
+}
+
+/** @param {Cursor} cursor @returns {Node} */
+function parseUnary(cursor) {
+  if (!isOp(cursor, "!")) return parsePrimary(cursor);
+  cursor.at++;
+  const operand = parseUnary(cursor);
+  return (run) => !truthy(operand(run));
+}
+
+/**
+ * One left-associative binary level: `operators` maps each operator this
+ * level takes to how it combines its two sides.
+ * @param {Cursor} cursor @param {(cursor: Cursor) => Node} next
+ * @param {Record<string, (l: Node, r: Node) => Node>} operators @returns {Node}
+ */
+function parseLevel(cursor, next, operators) {
+  let left = next(cursor);
+  let op = Object.keys(operators).find((value) => isOp(cursor, value));
+  while (op) {
+    cursor.at++;
+    left = operators[op](left, next(cursor));
+    op = Object.keys(operators).find((value) => isOp(cursor, value));
+  }
+  return left;
+}
+
+const COMPARISONS = {
+  "==": (l, r) => (run) => equal(l(run), r(run)),
+  "!=": (l, r) => (run) => !equal(l(run), r(run)),
+};
+const ANDS = {
+  "&&": (l, r) => (run) => {
+    const value = l(run);
+    return truthy(value) ? r(run) : value;
+  },
+};
+const ORS = {
+  "||": (l, r) => (run) => {
+    const value = l(run);
+    return truthy(value) ? value : r(run);
+  },
+};
+
+/** @param {Cursor} cursor */
+const parseComparison = (cursor) => parseLevel(cursor, parseUnary, COMPARISONS);
+/** @param {Cursor} cursor */
+const parseAnd = (cursor) => parseLevel(cursor, parseComparison, ANDS);
+/** @param {Cursor} cursor */
+function parseOr(cursor) {
+  return parseLevel(cursor, parseAnd, ORS);
+}
+
+/** @returns {(run: Run) => boolean} */
+function compile(source) {
+  const cursor = { tokens: tokenize(source), at: 0 };
+  const root = parseOr(cursor);
+  if (cursor.at !== cursor.tokens.length) {
+    throw new Error(`unexpected "${cursor.tokens[cursor.at].value}" after the end of the announce if:`);
+  }
   return (run) => truthy(root(run));
 }
 
