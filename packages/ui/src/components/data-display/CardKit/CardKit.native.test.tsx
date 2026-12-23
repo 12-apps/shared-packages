@@ -1,0 +1,254 @@
+/**
+ * The native CardKit: the same contract the web test (`__tests__/card-kit.test.tsx`)
+ * holds, on the native renderers, plus what only native does: the shared error
+ * is a bottom `FixedLayer` holding a danger `Alert`, closed by its own button or
+ * after `autoHideMs`, the timer restarting on every failure.
+ */
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useState, type JSX } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { PT_BR_CONFIRM_ACTION_COPY } from '../../../pt-BR';
+
+import {
+  BodyHeading,
+  CardActionsProvider,
+  CardKebab,
+  DetailColumns,
+  Fact,
+  Ledger,
+  rowActionsToMenuItems,
+  TagList,
+  useCardActions,
+  useRemoveConfirm,
+  useRowConfirm,
+} from './index.native';
+
+interface Row extends Record<string, unknown> {
+  id: string;
+  name: string;
+}
+
+const ROW: Row = { id: 'r1', name: 'First' };
+const SECOND: Row = { id: 'r2', name: 'Second' };
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe('the kebab and its items', () => {
+  it('N1: opens the items a row action list becomes, firing with THIS row', async () => {
+    const onSelect = vi.fn();
+    const items = rowActionsToMenuItems<Row>([{ id: 'edit', label: 'Edit', onSelect }], ROW);
+    render(<CardKebab menuLabel="Row actions" items={items} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Row actions' }));
+    fireEvent.click(await screen.findByText('Edit'));
+    expect(onSelect).toHaveBeenCalledWith([ROW]);
+  });
+});
+
+describe('the expanded body parts', () => {
+  it('N2: an empty run of tags says the consumer’s sentence', () => {
+    render(<TagList items={[]} empty="No permissions yet" />);
+    expect(screen.getByText('No permissions yet')).toBeInTheDocument();
+  });
+
+  it('N3: a run of tags draws each item once', () => {
+    render(<TagList items={['orders:read', 'orders:write']} empty="none" />);
+    expect(screen.getByText('orders:read')).toBeInTheDocument();
+    expect(screen.getByText('orders:write')).toBeInTheDocument();
+    expect(screen.queryByText('none')).not.toBeInTheDocument();
+  });
+
+  it('N4: a ledger draws every line and its total, the figures as given', () => {
+    render(
+      <Ledger
+        lines={[
+          { label: 'Subtotal', value: 'R$ 10,00' },
+          { label: 'Desconto', value: '- R$ 2,00', tone: 'info' },
+        ]}
+        total={{ label: 'Total', value: 'R$ 8,00' }}
+      />,
+    );
+    for (const text of ['Subtotal', 'R$ 10,00', 'Desconto', '- R$ 2,00', 'Total', 'R$ 8,00']) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+
+  it('N5: a detail split, a fact and a body heading place what they are given', () => {
+    render(
+      <DetailColumns
+        left={
+          <>
+            <BodyHeading>Detalhes</BodyHeading>
+            <Fact label="Código" value="ABC-1" />
+          </>
+        }
+        right={<Fact label="Estoque" value="12" />}
+      />,
+    );
+    for (const text of ['Detalhes', 'Código', 'ABC-1', 'Estoque', '12']) {
+      expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+});
+
+/** Raises a failure through the context, as a kind menu does. */
+function Failing({ message }: { message: string }): JSX.Element {
+  const { tenantSlug, notifyError } = useCardActions();
+  return (
+    <button type="button" onClick={() => notifyError(message)}>
+      Fail in {tenantSlug}
+    </button>
+  );
+}
+
+const provider = (children: JSX.Element, extra: { autoHideMs?: number; onError?: (title: string, message: string) => void } = {}) => (
+  <CardActionsProvider tenantSlug="acme" onRefresh={vi.fn()} errorTitle="Action failed" errorDismissLabel="Fechar o aviso" {...extra}>
+    {children}
+  </CardActionsProvider>
+);
+
+describe('the ambient wiring', () => {
+  it('N6: hands a menu the tenant it acts inside', () => {
+    render(provider(<Failing message="x" />));
+    expect(screen.getByText('Fail in acme')).toBeInTheDocument();
+  });
+
+  it('N7: draws one danger alert for a failure, closed by its own button', () => {
+    render(provider(<Failing message="Still in use." />));
+    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Fail in acme'));
+    expect(screen.getByTestId('card-action-error')).toHaveTextContent('Still in use.');
+    expect(screen.getByTestId('card-action-error')).toHaveTextContent('Action failed');
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar o aviso' }));
+    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+  });
+
+  it('N8: closes the alert after autoHideMs, and a second failure restarts the wait', () => {
+    vi.useFakeTimers();
+    render(provider(<Failing message="Still in use." />, { autoHideMs: 1000 }));
+    fireEvent.click(screen.getByText('Fail in acme'));
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
+    fireEvent.click(screen.getByText('Fail in acme'));
+    act(() => {
+      vi.advanceTimersByTime(800);
+    });
+    expect(screen.getByTestId('card-action-error')).toBeInTheDocument();
+    act(() => {
+      vi.advanceTimersByTime(250);
+    });
+    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+  });
+
+  it('N9: hands a failure to the host channel and draws no alert of its own', () => {
+    const onError = vi.fn();
+    render(provider(<Failing message="Still in use." />, { onError }));
+    fireEvent.click(screen.getByText('Fail in acme'));
+    expect(onError).toHaveBeenCalledWith('Action failed', 'Still in use.');
+    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+  });
+
+  it('N10: THROWS outside a provider instead of answering a silent no-op', () => {
+    const noise = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(() => render(<Failing message="x" />)).toThrow(/CardActionsProvider/);
+    noise.mockRestore();
+  });
+});
+
+function RemoveMenu({ result }: { result: { ok: boolean; error?: string } }): JSX.Element {
+  const remove = useRemoveConfirm({
+    copy: PT_BR_CONFIRM_ACTION_COPY,
+    write: () => Promise.resolve(result),
+    title: 'Delete it?',
+    entityName: ROW.name,
+    description: 'It leaves the list.',
+    confirmText: 'Delete',
+    fallbackError: 'Could not delete.',
+    dataTestId: 'remove-confirm',
+  });
+  return (
+    <>
+      <button type="button" onClick={remove.request}>
+        Open
+      </button>
+      {remove.dialog}
+    </>
+  );
+}
+
+describe('confirm before removing, from a menu', () => {
+  it('N11: writes NOTHING until the operator confirms, then re-reads the list', async () => {
+    const onRefresh = vi.fn();
+    render(
+      <CardActionsProvider tenantSlug="acme" onRefresh={onRefresh} errorTitle="Action failed" errorDismissLabel="Fechar o aviso">
+        <RemoveMenu result={{ ok: true }} />
+      </CardActionsProvider>,
+    );
+    fireEvent.click(screen.getByText('Open'));
+    expect(screen.getByTestId('remove-confirm-description')).toHaveTextContent('First');
+    expect(onRefresh).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('remove-confirm-confirm-button'));
+    });
+    await waitFor(() => expect(onRefresh).toHaveBeenCalledTimes(1));
+  });
+
+  it('N12: keeps the popup OPEN on a refusal and reports it in the shared alert too', async () => {
+    render(provider(<RemoveMenu result={{ ok: false, error: 'Still in use.' }} />));
+    fireEvent.click(screen.getByText('Open'));
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('remove-confirm-confirm-button'));
+    });
+    expect(await screen.findByTestId('remove-confirm-error')).toHaveTextContent('Still in use.');
+    expect(screen.getByTestId('remove-confirm-confirm-button')).toBeInTheDocument();
+    expect(screen.getByTestId('card-action-error')).toHaveTextContent('Still in use.');
+  });
+});
+
+function SelectionHarness({ rows }: { rows: Row[] }): JSX.Element {
+  const [written, setWritten] = useState('');
+  const confirm = useRowConfirm<Row>({
+    write: (selected) => {
+      setWritten(selected.map((row) => row.name).join(','));
+      return Promise.resolve();
+    },
+    describe: (selected) => ({
+      title: selected.length === 1 ? 'Delete it?' : `Delete ${selected.length}?`,
+      description: 'It leaves the list.',
+      confirmText: 'Delete',
+    }),
+    dataTestId: 'row-confirm',
+    errorText: 'Não foi possível excluir.',
+    copy: PT_BR_CONFIRM_ACTION_COPY,
+  });
+  return (
+    <>
+      <button type="button" onClick={() => confirm.request(rows)}>
+        Ask
+      </button>
+      <span data-testid="written">{written}</span>
+      {confirm.dialog}
+    </>
+  );
+}
+
+describe('confirm a selection, from a grid', () => {
+  it('N13: describes the popup from the selection and writes exactly it', async () => {
+    render(<SelectionHarness rows={[ROW, SECOND]} />);
+    fireEvent.click(screen.getByText('Ask'));
+    expect(screen.getByText('Delete 2?')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('row-confirm-confirm-button'));
+    });
+    await waitFor(() => expect(screen.getByTestId('written')).toHaveTextContent('First,Second'));
+  });
+
+  it('N14: opens nothing for an empty selection', () => {
+    render(<SelectionHarness rows={[]} />);
+    fireEvent.click(screen.getByText('Ask'));
+    expect(screen.queryByTestId('row-confirm-confirm-button')).not.toBeInTheDocument();
+  });
+});
