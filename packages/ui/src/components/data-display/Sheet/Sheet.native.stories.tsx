@@ -93,7 +93,7 @@ export const OneLine: Story = {
 
 export const LongContent: Story = {
   render: () => (
-    <Openable name="Abrir" shown title={LONG_TITLE} description={LONG} footer={foot} dataTestId="long">
+    <Openable name="Abrir" shown title={LONG_TITLE} description="Vai impressa na comanda." footer={foot} dataTestId="long">
       {lines(20)}
     </Openable>
   ),
@@ -108,6 +108,29 @@ export const LongContent: Story = {
     const close = body.getByRole('button', { name: 'Fechar' }).getBoundingClientRect();
     await expect(close.right).toBeLessThanOrEqual(paper.right);
     await expect((await boxOf('long-header-title')).right).toBeLessThanOrEqual(close.left);
+    // The footer is pinned under the content that scrolls.
+    await expect((await boxOf('long-footer')).bottom).toBeLessThanOrEqual(paper.bottom + 1);
+  },
+};
+
+/** A header and a footer that leave no room for the content: the whole sheet scrolls, and the footer is reached. */
+export const TallHeader: Story = {
+  render: () => (
+    <Openable name="Abrir" shown title={LONG_TITLE} description={`${LONG} ${LONG}`} footer={foot} dataTestId="tall">
+      {lines(20)}
+    </Openable>
+  ),
+  play: async () => {
+    const paper = await boxOf('tall-paper');
+    await standsInWindow(paper);
+    // Opening takes the focus into the sheet, and scrolls to it: scroll after that.
+    await waitFor(() => expect(body.getByTestId('tall-paper').contains(document.activeElement)).toBe(true));
+    body.getByRole('button', { name: 'Salvar' }).scrollIntoView({ block: 'end' });
+    await waitFor(async () => {
+      const save = body.getByRole('button', { name: 'Salvar' }).getBoundingClientRect();
+      await expect(save.bottom).toBeLessThanOrEqual(paper.bottom + 1);
+      await expect(save.top).toBeGreaterThanOrEqual(paper.top);
+    });
   },
 };
 
