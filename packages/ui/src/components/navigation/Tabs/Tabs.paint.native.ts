@@ -120,16 +120,22 @@ function variantTab(theme: UiTheme, variant: TabsVariant, state: TabState): View
   return {};
 }
 
-function labelInk(theme: UiTheme, { variant, color }: TabsPaintArgs, state: TabState): string {
+function selectedInk(theme: UiTheme, { variant, color }: TabsPaintArgs, { disabled, pressed }: TabState): string {
   const { palette } = theme;
-  const { selected, disabled, pressed } = state;
   // These two name the selected ink themselves on the web, over MUI's disabled one.
-  if (selected && variant === 'pills') return palette.primary.contrastText;
-  if (selected && variant === 'underline') return palette.primary.main;
+  if (variant === 'pills') return palette.primary.contrastText;
+  if (variant === 'underline') return palette.primary.main;
   if (disabled) return palette.text.disabled;
   // Pressed, the default tab lies on the hover wash.
-  if (selected) return pressed && variant === 'default' ? roleAsText(theme, palette[color]) : palette[color].main;
-  if (pressed && variant === 'underline') return palette.primary.main;
+  return pressed && variant === 'default' ? roleAsText(theme, palette[color]) : palette[color].main;
+}
+
+function labelInk(theme: UiTheme, args: TabsPaintArgs, state: TabState): string {
+  const { palette } = theme;
+  const { selected, disabled, pressed } = state;
+  if (selected) return selectedInk(theme, args, state);
+  if (disabled) return palette.text.disabled;
+  if (pressed && args.variant === 'underline') return palette.primary.main;
   return palette.text.secondary;
 }
 

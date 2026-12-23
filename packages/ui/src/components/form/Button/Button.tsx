@@ -311,8 +311,6 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     // Only an icon, so the button is a square rather than a 64px slab.
     const iconOnly = isIconOnly({ icon, children });
 
-    const mergedClassName = buttonClassName(active, press.busy, props.className);
-
     return (
       <StyledButton
         ref={ref}
@@ -346,7 +344,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         data-variant={variant}
         {...pageInk(rawProps)}
         {...props}
-        className={mergedClassName}
+        className={buttonClassName(active, press.busy, props.className)}
       >
         {progress ? (
           <ButtonProgressContent progress={progress} testId={testId} />

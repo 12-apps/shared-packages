@@ -27,6 +27,14 @@ export interface BadgeContentProps {
   closeLabel?: string;
 }
 
+/** The icon in the ink of the fill it lies on; on a badge with no fill it keeps its own. */
+const iconOn = (variant: BadgeVariant, ink: string, icon: React.ReactNode): React.ReactNode =>
+  ON_FILL.has(variant) ? <OnFill ink={ink}>{icon}</OnFill> : icon;
+
+/** The same for a Text in the content. */
+const textOn = (variant: BadgeVariant, ink: string): ReturnType<typeof textOnFill> | undefined =>
+  ON_FILL.has(variant) ? textOnFill(ink) : undefined;
+
 /**
  * The badge's inner run: optional icon, the content itself, optional close
  * button — the same three slots and the same ids `BadgeContent.tsx` builds. A
@@ -55,12 +63,12 @@ export function BadgeContent({
     <View style={styles.run}>
       {icon ? (
         <View testID={idFor('icon')} style={{ height: metrics.iconSize, justifyContent: 'center' }}>
-          {ON_FILL.has(variant) ? <OnFill ink={text.color as string}>{icon}</OnFill> : icon}
+          {iconOn(variant, text.color as string, icon)}
         </View>
       ) : null}
       {hasContent ? (
         <View testID={idFor('content')} style={styles.centre}>
-          {renderTextChildren(content, text, 1, ON_FILL.has(variant) ? textOnFill(text.color as string) : undefined)}
+          {renderTextChildren(content, text, 1, textOn(variant, text.color as string))}
         </View>
       ) : null}
       {closable ? (

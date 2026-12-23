@@ -100,6 +100,10 @@ export const linkTapStyles =
 
 const linkInk = (theme: Theme): CSSObject => ({ color: roleAsText(theme, theme.palette.primary) });
 
+/** What the anchor says of itself: its ink was picked for the page, and a disabled one keeps the ink of an off control. */
+const ON_PAGE = { color: 'primary', 'data-on-ground': 'primary' } as const;
+const OFF = { color: 'text.disabled', 'aria-disabled': true } as const;
+
 /**
  * A link to a screen of the host, on the host's router (`NavigationProvider`).
  *
@@ -141,9 +145,7 @@ export function Link({
       href={target}
       {...newTab}
       underline="hover"
-      color={disabled ? 'text.disabled' : 'primary'}
-      aria-disabled={disabled || undefined}
-      data-on-ground={disabled ? undefined : 'primary'}
+      {...(disabled ? OFF : ON_PAGE)}
       aria-label={ariaLabel}
       onClick={handleClick}
       data-testid={testId}

@@ -71,6 +71,12 @@ const deleteControl = (
   </span>
 );
 
+/** A soft chip's ink was picked for the page: a ground of another colour picks one that reads there (`wordsOn`). */
+const pageInkOf = (variant: ChipProps['variant'], color: ChipProps['color']): string | undefined => {
+  if (variant !== 'soft') return undefined;
+  return color === 'neutral' ? '' : color;
+};
+
 export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   label,
   variant = 'filled',
@@ -121,8 +127,7 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
       role={chipRole(selectable, onClick)}
       aria-selected={selectable ? selected : undefined}
       data-testid={chipId || 'chip'}
-      // Its ink was picked for the page: a ground of another colour picks one that reads there (`wordsOn`).
-      data-on-ground={variant === 'soft' ? (color === 'neutral' ? '' : color) : undefined}
+      data-on-ground={pageInkOf(variant, color)}
       sx={chipStyles({ variant, color, selected, clickable, disabled, tapFloor, weight, labelSize, inline, dashed })}
       {...props}
     />

@@ -32,7 +32,7 @@ import { edgeOnSurfaces, fillUnderInk, holdContrast, solidAtRest } from './Butto
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
-import { useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
+import { disabledPaint, useButtonActivity, waitingPaint, type ButtonActivity } from './Button.native.activity';
 import { tapFloors } from './Button.native.tap';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
@@ -173,20 +173,6 @@ export function paintFor(
   }
 }
 
-/** MUI's disabled treatment per variant family, so a disabled button reads as one on both sides. */
-function disabledPaint(theme: UiTheme, variant: ButtonVariant): Paint {
-  const filled = variant === 'solid' || variant === 'gradient' || variant === 'glass';
-  return {
-    container: filled
-      ? { backgroundColor: theme.palette.action.disabledBackground, borderWidth: 0 }
-      : variant === 'outline'
-        ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: theme.palette.action.disabledBackground }
-        : { backgroundColor: 'transparent' },
-    pressed: {},
-    label: { color: theme.palette.action.disabled },
-  };
-}
-
 function sizeStyle(theme: UiTheme, size: SizeValue, iconOnly: boolean, hasIcon: boolean): ViewStyle {
   const metrics = BUTTON_SIZES[size];
   // The theme's field height for the size, as on the web: a button stands
@@ -277,7 +263,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
   const iconOnly = icon != null && children == null;
   const inactive = activity !== 'idle';
   const greyed = activity === 'disabled' || activity === 'loading';
-  const paint = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
+  const paint: Paint = greyed ? disabledPaint(theme, variant) : paintFor(theme, variant, color, palette, active);
   const waiting = waitingPaint(theme, activity, palette);
   // The theme's one field radius, so a button and the input beside it agree.
   const radius = theme.radius.field;

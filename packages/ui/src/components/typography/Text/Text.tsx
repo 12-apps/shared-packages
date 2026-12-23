@@ -278,6 +278,15 @@ const StyledText = styled(Typography, {
   };
 });
 
+/**
+ * Body ink nobody chose: a filled Button or Badge around it writes in its own ink instead (`ON_FILL_TEXT`).
+ * A colour of the page is named too: a bar or a bubble of another colour picks a shade that reads there (`wordsOn`).
+ */
+const pageMark = (color: NonNullable<TextProps['color']>, ink: TextProps['ink'], props: object): { 'data-page-ink'?: string; 'data-on-ground'?: string } => {
+  if (ink !== undefined || 'className' in props || 'sx' in props) return {};
+  return color === 'neutral' ? { 'data-page-ink': '' } : { 'data-on-ground': color.replace('secondary', '') };
+};
+
 export const Text = React.forwardRef<HTMLElement, TextProps>(
   (
     {
@@ -311,16 +320,11 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
     const props = withoutTestIdProps(others);
-    // Body ink nobody chose: a filled Button or Badge around it writes in its own ink instead (`ON_FILL_TEXT`).
-    // A colour of the page is named too: a bar or a bubble of another colour picks a shade that reads there (`wordsOn`).
-    const own = ink === undefined && !('className' in props) && !('sx' in props);
-    const pageInk = own && color === 'neutral';
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
-        data-page-ink={pageInk ? '' : undefined}
-        data-on-ground={own && !pageInk ? color.replace('secondary', '') : undefined}
+        {...pageMark(color, ink, props)}
         customVariant={variant}
         customColor={color}
         customInk={ink}
