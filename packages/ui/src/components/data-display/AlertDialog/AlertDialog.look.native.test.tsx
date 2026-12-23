@@ -417,6 +417,25 @@ describe('AlertDialog (native) room', () => {
     expect(column()).toHaveStyle({ minHeight: '152px' });
   });
 
+  it('lets the words down to a line before a button is cut, and scrolls the column when even that is too much', async () => {
+    const room = async (height: number): Promise<void> =>
+      act(async () => handlers(undefined).onLayout({ nativeEvent: { layout: { height } } }));
+    ask();
+    // A title of six lines over two buttons of two lines, as a 320 x 568 phone lays them out.
+    await lay(part('title').parentElement as Element, 280);
+    await lay(part('actions').parentElement?.parentElement as Element, 142);
+    words(2184);
+    await room(502);
+    expect(column()).toHaveStyle({ minHeight: '470px' });
+    await room(470);
+    expect(column()).toHaveStyle({ minHeight: '470px' });
+    // The keyboard is up: the buttons are a scroll away, and the words get their 120 px back.
+    await room(234);
+    expect(column()).toHaveStyle({ minHeight: '542px' });
+    await room(502);
+    expect(column()).toHaveStyle({ minHeight: '470px' });
+  });
+
   describe('with a field in its words', () => {
     const stand = (node: Element, top: number, height: number): Host =>
       Object.assign(node as Host, { getBoundingClientRect: () => new DOMRect(0, top, 320, height) });
