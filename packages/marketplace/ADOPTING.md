@@ -1623,19 +1623,19 @@ below keeps that behaviour.
   bound later), they are listed, from the name the marketplace has, also when the store
   went back to the name they were sent under. That `from` is `""` when the name is the
   store's but the marketplace never answered to a rename: word it as not known. The list
-  takes one read of the category rows, whatever the number of products.
-- **Items an older release sent.** They kept no marketplace category id, only its name. Just
-  before the first rename of a category the job writes the id on the items sent under its
-  name (one read, one write per item), and changes nothing else of them. It waits for a
-  publish of one of them that is on its way, 3 minutes at most. It leaves an item alone
-  when the name does not say for certain which category it went into: the category row was
-  written at or after the store's first ask, its name is not confirmed, or an older row has
-  the same name. Such an item is listed after the rename, from its old name, until its next
-  publish. Moved into a new category that took the old name, it is not listed.
-- **Keep the ask row.** Its `createdAt` is the store's first ask, and what the rule above
-  goes by; the engine never deletes it, and neither unlinking nor switching off does. Delete
-  it only together with the store's publications: a younger one would make a category
-  renamed before it look untouched. With no row, no id is written.
+  takes one read of the category rows, whatever the number of products, and one of the asks
+  when a name is not confirmed or an item kept no category id.
+- **Items an older release sent.** They kept no marketplace category id, only its name, and
+  the sync writes nothing on them. `engine.catalogueChanges` lists for them all it lists
+  without the port: a rename shows, from the old name, until the item's next publish sends it
+  whole and keeps the id. It lists one change more. The item may be in a category a rename
+  took this name off, while another category has the name now: then it is listed from what
+  that category is called now, `""` when its row is gone. That can be one change too many,
+  when two categories gave up the same name; it ends with the same publish.
+- **Keep the ask row.** `freedNames` on it holds each name a rename took off a category,
+  with the category's marketplace id, written before the rename goes out. The rule above
+  reads it. The engine only adds to it and never deletes the row, and neither unlinking nor
+  switching off does. Delete it only together with the store's publications.
 - **What a refusal costs.** While the marketplace refuses the name, each publish of an
   item in that category sends the item whole and asks for the sync once more.
 - **Rows with no host category.** Where a category row stored by name alone shares its
