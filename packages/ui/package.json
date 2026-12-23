@@ -950,6 +950,10 @@
       "default": "./dist/navigation/DropdownMenu.js"
     },
     "./navigation/NavigationMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/NavigationMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/NavigationMenu.js"
+      },
       "types": "./dist/types/components/navigation/NavigationMenu/index.d.ts",
       "default": "./dist/navigation/NavigationMenu.js"
     },

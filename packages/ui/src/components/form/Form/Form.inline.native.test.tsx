@@ -141,6 +141,7 @@ const WEB: Record<string, Row[]> = {
   ModalContent: line,
   ModalStackProvider: asItHolds,
   MultiSelectDropdown: [[{}, 'line'], [{ layout: 'inline' }, 'line'], [{ layout: 'stacked' }, 'line'], [{ layout: 'pill' }, 'shares']],
+  NavigationMenu: line,
   NavigationProvider: asItHolds,
   NumberField: fieldLike,
   Panel: line,
