@@ -2,7 +2,9 @@
   "name": "@12-apps/report-builder",
   "version": "1.0.0",
   "type": "module",
-  "sideEffects": ["**/e2e/**"],
+  "sideEffects": [
+    "**/e2e/**"
+  ],
   "description": "Plug-and-play reporting plugin (FUT-302): spec engine (.), host-mounted backend surface (./server: endpoints, period, lifecycle, SavedReport store seam, wire schemas) and reports UI (./react), plus the package-owned Prisma fragment synced into the host schema. The catalog, the built-ins and the adapter are the host's and arrive as config. Standardized adoption contract in ADOPTING.md.",
   "exports": {
     ".": "./src/index.ts",
@@ -31,16 +33,16 @@
     "prisma:sync:check": "node scripts/sync-report-builder-schema.mjs --check"
   },
   "dependencies": {
-    "@12-apps/ui": "workspace:*",
+    "@12-apps/ui": "^6.194.0",
     "@pdf-lib/fontkit": "1.1.1",
     "pdf-lib": "1.17.1",
     "zod": "^4.3.5"
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/i18n": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
-    "@12-apps/wiring": "workspace:*",
+    "@12-apps/eslint-config": "^1.22.0",
+    "@12-apps/i18n": "^1.3.0",
+    "@12-apps/typescript-config": "^1.21.0",
+    "@12-apps/wiring": "^1.17.0",
     "@playwright/test": "^1.56.1",
     "@tanstack/react-query": "^5.62.0",
     "@testing-library/react": "^16.1.0",
