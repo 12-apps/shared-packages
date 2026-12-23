@@ -259,6 +259,65 @@ describe('Modal (native)', () => {
       expect(onUnder).not.toHaveBeenCalled();
     });
 
+    it('closes the top one alone when two open in the same commit', () => {
+      const onUnder = vi.fn();
+      const onTop = vi.fn();
+      render(
+        <>
+          <Modal open animationType="fade" onClose={onUnder} dataTestId="under">
+            fundo
+          </Modal>
+          <Modal open animationType="fade" onClose={onTop} dataTestId="top">
+            corpo
+          </Modal>
+        </>,
+      );
+      escape();
+      expect(onTop).toHaveBeenCalledTimes(1);
+      expect(onUnder).not.toHaveBeenCalled();
+    });
+
+    it('leaves the Escape to a top modal already shown over one still opening', async () => {
+      const onUnder = vi.fn();
+      const onTop = vi.fn();
+      render(
+        <>
+          <Modal open animationType="fade" onClose={onUnder} dataTestId="under">
+            fundo
+          </Modal>
+          <Modal open onClose={onTop} dataTestId="top">
+            corpo
+          </Modal>
+        </>,
+      );
+      await waitFor(() => expect(screen.getByTestId('top')).not.toHaveAttribute('role'));
+      escape();
+      expect(onTop).toHaveBeenCalledTimes(1);
+      expect(onUnder).not.toHaveBeenCalled();
+    });
+
+    it('hands the Escape to the one under when the top unmounts before it is shown', () => {
+      const onUnder = vi.fn();
+      const onTop = vi.fn();
+      const ui = (withTop: boolean): React.ReactElement => (
+        <>
+          <Modal open animationType="fade" onClose={onUnder} dataTestId="under">
+            fundo
+          </Modal>
+          {withTop ? (
+            <Modal open animationType="fade" onClose={onTop} dataTestId="top">
+              corpo
+            </Modal>
+          ) : null}
+        </>
+      );
+      const { rerender } = render(ui(true));
+      rerender(ui(false));
+      escape();
+      expect(onTop).not.toHaveBeenCalled();
+      expect(onUnder).toHaveBeenCalledTimes(1);
+    });
+
     it('closes once, not twice, when Escape comes after it is shown', async () => {
       const onClose = vi.fn();
       render(

@@ -13,6 +13,33 @@ function webWindow(): KeyWindow | undefined {
   return Platform.OS === 'web' ? (globalThis as { window?: KeyWindow }).window : undefined;
 }
 
+/** One open modal, in the order the modals opened. */
+interface OpenModal {
+  /** React Native's `Modal` is shown: react-native-web's listener has the key. */
+  shown: boolean;
+  dismiss: (() => void) | undefined;
+}
+
+/** Every open modal on the web page, the newest last. */
+const openModals: OpenModal[] = [];
+
+function onKeyUp(event: WebKeyEvent): void {
+  const top = openModals[openModals.length - 1];
+  if (!top || top.shown || event.key !== 'Escape') return;
+  event.stopPropagation();
+  top.dismiss?.();
+}
+
+function register(target: KeyWindow, modal: OpenModal): () => void {
+  if (openModals.length === 0) target.addEventListener('keyup', onKeyUp, true);
+  openModals.push(modal);
+  return () => {
+    const at = openModals.indexOf(modal);
+    if (at >= 0) openModals.splice(at, 1);
+    if (openModals.length === 0) target.removeEventListener('keyup', onKeyUp, true);
+  };
+}
+
 /**
  * ESCAPE FROM THE FIRST FRAME, ON THE WEB (FUT-8469).
  *
@@ -22,39 +49,36 @@ function webWindow(): KeyWindow | undefined {
  * a browser, and never for an animated modal until its animation ends. An
  * Escape pressed in that gap was lost.
  *
- * Until the modal is shown, this listener takes Escape instead. It listens on
- * the window in the capture phase, so the key never reaches the listener of a
- * modal already open under this one. A persistent modal swallows the key and
- * stays open, as react-native-web's does once active. The listener hands over
- * in a passive effect of the commit that shows the modal. React runs a child's
- * passive effects before its parent's, so react-native-web's listener is
- * already active by then, and one Escape never closes the modal twice.
+ * Every open modal joins one stack, the newest on top, and one listener on the
+ * window, in the capture phase, reads Escape for the whole stack. Only the top
+ * modal can take the key, as react-native-web closes only its top-most modal:
+ * - Not yet shown, it takes it: the key stops there, so no modal under it
+ *   hears it, and the modal closes. A persistent modal swallows the key and
+ *   stays open, as react-native-web's does once active.
+ * - Shown, the key goes on to react-native-web. The modal is marked shown in a
+ *   passive effect of the commit that shows it. React runs a child's passive
+ *   effects before its parent's, so react-native-web's listener is already
+ *   active by then, and one Escape never closes the modal twice.
+ * A modal leaves the stack when it closes or unmounts, whether shown or not.
  *
  * On a device, `onRequestClose` takes Back from the first frame, and this does
  * nothing.
  */
 export function useEscapeUntilShown(open: boolean, shown: boolean, dismiss: (() => void) | undefined): void {
-  const dismissRef = React.useRef(dismiss);
-  const handedOver = React.useRef(false);
+  const modal = React.useRef<OpenModal>({ shown: false, dismiss });
 
   React.useLayoutEffect(() => {
-    dismissRef.current = dismiss;
+    modal.current.dismiss = dismiss;
   });
 
   React.useLayoutEffect(() => {
     const target = webWindow();
     if (!open || !target) return undefined;
-    handedOver.current = false;
-    const onKeyUp = (event: WebKeyEvent): void => {
-      if (handedOver.current || event.key !== 'Escape') return;
-      event.stopPropagation();
-      dismissRef.current?.();
-    };
-    target.addEventListener('keyup', onKeyUp, true);
-    return () => target.removeEventListener('keyup', onKeyUp, true);
+    modal.current.shown = false;
+    return register(target, modal.current);
   }, [open]);
 
   React.useEffect(() => {
-    if (open && shown) handedOver.current = true;
+    if (open && shown) modal.current.shown = true;
   }, [open, shown]);
 }
