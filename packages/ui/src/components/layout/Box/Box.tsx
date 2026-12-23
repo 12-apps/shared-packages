@@ -42,14 +42,17 @@ const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
   'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'flexBasis', 'top', 'right', 'bottom', 'left',
 ]);
 
+/** A length that is px by contract: the theme's own, or one spelled `px(N)`. */
+const rawPx = (value: number): string => `${value}px`;
+
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);
-  return PX_KEYS.has(key) ? `${value}px` : value;
+  return PX_KEYS.has(key) ? rawPx(value) : value;
 }
 
 export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, string | number> {
   return Object.fromEntries(
-    Object.entries(writePx(layout, (px) => `${px}px`)).map(([key, value]) =>
+    Object.entries(writePx(layout, rawPx)).map(([key, value]) =>
       // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
       key === 'scale'
         ? ['transform', `scale(${value})`]

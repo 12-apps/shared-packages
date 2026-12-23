@@ -14,7 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
-import { writePx, type BoxPx } from './box-px';
+import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
@@ -217,7 +217,7 @@ function flexItemLayout(props: BoxBaseProps): BoxLayout {
   return { ...self, flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
-const SIZE_KEYS = ['width', 'height', 'minWidth', 'maxWidth'] as const;
+const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth', 'maxWidth'] as const;
 
 const BORDER_SIDE_WIDTH = {
   top: 'borderTopWidth',
@@ -318,9 +318,8 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
     const size = props[key];
-    if (size !== undefined) layout[key] = size;
+    if (size !== undefined) Object.assign(layout, { [key]: size });
   }
-  if (props.minHeight !== undefined) layout.minHeight = props.minHeight;
   if (props.area !== undefined) layout.gridArea = props.area;
   return { ...layout, ...placementLayout(props, theme) };
 }
@@ -330,16 +329,8 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
-type NativeOffset = Exclude<BoxOffset, BoxPx>;
-
-/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minHeight' | (typeof OFFSETS)[number]> {
-  /** A `px(N)` is its number here (`box-px.ts`). */
-  minHeight?: BoxDimension;
-  top?: NativeOffset;
-  right?: NativeOffset;
-  bottom?: NativeOffset;
-  left?: NativeOffset;
+/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'>> {
   cursor?: 'pointer' | 'auto';
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';

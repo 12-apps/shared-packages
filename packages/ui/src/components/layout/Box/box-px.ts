@@ -6,6 +6,9 @@
  */
 export type BoxPx = `px(${number})`;
 
+/** `T` once no value of it is spelled `px(N)`. */
+export type WithoutPx<T> = { [K in keyof T]: Exclude<T[K], BoxPx> };
+
 /** The props that take a {@link BoxPx}, as the resolver names them. */
 const PX_SPELLED = ['minHeight', 'top', 'right', 'bottom', 'left'] as const;
 type PxSpelled = (typeof PX_SPELLED)[number];
