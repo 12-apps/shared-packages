@@ -507,6 +507,7 @@ Components for user input and form interactions.
 **Purpose**: Command menu component for keyboard-driven interfaces
 **Use Cases**: Command palettes, search interfaces, action menus
 **Features**: Keyboard navigation, search, grouping, custom commands
+**Native**: yes
 **Location**: `src/components/form/Command`
 **Docs**: `src/components/form/Command/Command.md`
 
@@ -1047,6 +1048,7 @@ Components for site and app navigation.
 **Use Cases**: Global search, keyboard shortcuts, quick actions
 **Features**: Fuzzy search, recent commands, keyboard navigation, categories
 **Types**: `PaletteCommand`, `CommandPaletteProps`
+**Native**: yes
 **Location**: `src/components/navigation/CommandPalette`
 **Docs**: `src/components/navigation/CommandPalette/CommandPalette.md`
 
