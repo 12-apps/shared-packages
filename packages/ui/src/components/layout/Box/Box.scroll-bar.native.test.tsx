@@ -273,3 +273,19 @@ it('redraws nothing for the scroller width until a padding needs it, and has it 
   await report(screen.getByTestId('at').parentElement as HTMLElement, 458);
   expect(queried()).toEqual(['column', 'row']);
 });
+
+it('drops the probe with the padding that needed it, and the scroller width with the scroller', async () => {
+  const uncounted = { paddingInline: 16 };
+  const { rerender } = render(<Queried width={473} style={uncounted} />);
+  await settle();
+  expect(outerNodes().length).toBe(2);
+  rerender(<Queried width={473} style={{ paddingLeft: 16 }} />);
+  expect(outerNodes().length).toBe(1);
+  rerender(<Queried width={473} scroll={false} style={uncounted} />);
+  await settle();
+  rerender(<Queried width={473} style={uncounted} />);
+  // Before the new scroller reports, there is no width to probe with.
+  expect(outerNodes().length).toBe(1);
+  await settle();
+  expect(outerNodes().length).toBe(2);
+});
