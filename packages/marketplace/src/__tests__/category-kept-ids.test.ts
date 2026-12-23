@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { CatalogueItem, CatalogueSentItem } from "../core/catalogue-port";
 import { BURGER, FIRST, LAST, ask, categoryRows, changes, mount, publish, run, stateOf, stored, type Answer } from "./category-sync-fixture";
-import type { Harness } from "./harness";
+import { TENANT, type Harness } from "./harness";
 
 /**
  * FUT-7684, round 3: an item last sent before ids were kept is known to be in
@@ -39,7 +39,7 @@ async function sentBefore(sent: Partial<CatalogueSentItem> | null = {}, answer?:
     host.push({ id: "hc-3", name: "Burgers" });
     Object.assign(items["p-1"]!, { categoryName: "Burgers", hostCategoryId: "hc-3" });
   };
-  return { h, ifood, items, during, tick, renameAndAsk, moveToFreedName };
+  return { h, ifood, host, items, during, tick, renameAndAsk, moveToFreedName };
 }
 
 const category = (from: string, to: string) => ({ kind: "category", from, to });
@@ -229,6 +229,152 @@ describe("what the ids cost", () => {
     expect(await run(h)).toEqual({ kind: "done", renamed: 0 });
 
     expect(read).not.toHaveBeenCalled();
+    expect(idOf(h)).toBeUndefined();
+  });
+
+  /** "Burgers" is "Lanches" now; `taker` has the freed name, "p-1" moved there unsent, and it is renamed too. */
+  const freedNameRenamed = async ({ h, host, items, tick }: Awaited<ReturnType<typeof sentBefore>>, taker: "hc-2" | "hc-3") => {
+    tick();
+    if (taker === "hc-3") {
+      host.push({ id: "hc-3", name: "Burgers" });
+      items["p-3"] = { ...BURGER, hostCategoryId: "hc-3" };
+      await publish(h, "p-3");
+    }
+    for (const name of ["Burgers", "Snacks"]) {
+      host.find(({ id }) => id === taker)!.name = name;
+      Object.assign(items["p-1"]!, { categoryName: name, hostCategoryId: taker });
+      await ask(h);
+      expect(await run(h)).toMatchObject({ kind: "done" });
+      tick(1000);
+    }
+  };
+
+  /** A price-only publish, four minutes on its way, that lands once "Burgers" is "Lanches" on iFood. */
+  const priceLandsLate = async () => {
+    const late: { step: (() => Promise<unknown>) | null } = { step: null };
+    const store = await sentBefore({}, async (request) => {
+      const step = request.method === "PATCH" && !request.url.includes("/categories/") ? late.step : null;
+      if (step) late.step = null;
+      await step?.();
+      return null;
+    });
+    store.items["p-1"]!.priceCents = 2600;
+    late.step = async () => {
+      store.tick(4 * 60_000);
+      await store.renameAndAsk("Lanches");
+      expect(await run(store.h)).toEqual({ kind: "done", renamed: 1 });
+    };
+    await publish(store.h);
+    expect(idOf(store.h)).toBeUndefined();
+    return store;
+  };
+
+  it.each([
+    ["a new category", "hc-3"],
+    ["another category renamed to it", "hc-2"],
+  ] as const)("gets no id from %s that took the freed name, when its price landed after the rename", async (_who, taker) => {
+    const store = await priceLandsLate();
+    await freedNameRenamed(store, taker);
+
+    expect(idOf(store.h)).toBeUndefined();
+    expect(await changes(store.h)).toEqual([category("Burgers", "Snacks")]);
+  });
+
+  it("gets none either once the renamed category is deleted in the store, its row with it", async () => {
+    const store = await priceLandsLate();
+    store.host.shift();
+    categoryRows(store.h).splice(0, 1);
+    await freedNameRenamed(store, "hc-3");
+
+    expect(idOf(store.h)).toBeUndefined();
+    expect(await changes(store.h)).toEqual([category("Burgers", "Snacks")]);
+  });
+
+  it("has the id of its own category when that one was minutes in the making, whoever takes the name next", async () => {
+    const store = await sentBefore();
+    const [row] = categoryRows(store.h);
+    row!.updatedAt = new Date(store.h.clock.at.getTime() + 4 * 60_000);
+    store.tick(5 * 60_000);
+    await store.renameAndAsk("Lanches");
+    await run(store.h);
+    await freedNameRenamed(store, "hc-3");
+
+    expect(idOf(store.h)).toBe("cat-1");
+    expect(await changes(store.h)).toEqual([category("Lanches", "Snacks")]);
+  });
+
+  it("gets none when an older release renamed its category on the same row, however often the name comes back", async () => {
+    const { h, renameAndAsk, tick } = await sentBefore();
+    // That release created "Lanches" and wrote it over the row; "p-1" never left "Burgers".
+    Object.assign(categoryRows(h)[0]!, { name: "Lanches", externalId: "cat-9" });
+    for (const name of ["Burgers", "Lanches", "Burgers", "Snacks"]) {
+      tick();
+      await renameAndAsk(name);
+      await run(h);
+    }
+
+    expect(idOf(h)).toBeUndefined();
+    expect(await changes(h)).toEqual([category("Burgers", "Snacks")]);
+  });
+});
+
+describe("the store's first ask", () => {
+  const askRow = (h: Harness) => h.memory.tables.marketplaceCatalogueCategorySync.rows[0]!;
+
+  it.each([
+    ["is not known", null, undefined],
+    ["was a millisecond after the category's last write", 1, "cat-1"],
+    ["was at that instant", 0, undefined],
+    ["was before it", -1, undefined],
+  ])("that %s: the id is %s", async (_when, ms, id) => {
+    const { h, renameAndAsk } = await sentBefore();
+    await renameAndAsk("Lanches");
+    askRow(h).createdAt = ms === null ? undefined : new Date((categoryRows(h)[0]!.updatedAt as Date).getTime() + ms);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+
+    expect(idOf(h)).toBe(id);
+  });
+
+  it("is on record before any rename goes out, and stays the first when it fails, is asked again or the connection is off and on", async () => {
+    const seen: unknown[] = [];
+    const refs: { h?: Harness } = {};
+    const { h, renameAndAsk, tick } = await sentBefore({}, (request) => {
+      if (request.method !== "PATCH") return null;
+      seen.push(askRow(refs.h!).createdAt);
+      return seen.length === 1 ? { status: 400, body: '{"message":"no"}' } : null;
+    });
+    refs.h = h;
+    await renameAndAsk("Lanches");
+    const first = h.clock.at;
+    expect(await run(h)).toMatchObject({ kind: "failed" });
+    for (const enabled of [false, true]) {
+      tick();
+      await h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled, externalMerchantId: "merchant-IFOOD", autoAccept: false });
+    }
+    await renameAndAsk("Lanches");
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+
+    expect(seen).toEqual([first, first]);
+    expect(askRow(h).createdAt).toEqual(first);
+  });
+
+  it("made while a publish creates the category: that category gives no id", async () => {
+    const down = { on: false };
+    const { h, items, tick, renameAndAsk } = await sentBefore({}, () => {
+      if (!down.on) return null;
+      down.on = false;
+      return new Promise((resolve) => void ask(h).then(() => tick(1000)).then(() => resolve(null)));
+    });
+    categoryRows(h).length = 0;
+    tick();
+    down.on = true;
+    expect(await publish(h, "p-2")).toMatchObject({ kind: "done" });
+    expect(items["p-2"]!.categoryName).toBe("Burgers");
+    await renameAndAsk("Lanches");
+    await run(h);
+
+    expect(categoryRows(h)).toMatchObject([{ name: "Lanches", externalId: "cat-1" }]);
     expect(idOf(h)).toBeUndefined();
   });
 });

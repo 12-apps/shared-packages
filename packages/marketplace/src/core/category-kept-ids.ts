@@ -17,14 +17,23 @@ const AT_ONCE = 25;
 
 type Sent = Pick<CatalogueRow, "id" | "status" | "requestedAt" | "sentItem">;
 
+/** The rows of one connection, and when its names were first asked for: null when that is not known. */
+export interface StoredNames {
+  stored: readonly StoredCategory[];
+  firstAskedAt: Date | null;
+}
+
 /**
  * Whether an item sent under this row's name went into this row's category.
- * Not when the row was written since the publish that created it: it may have
- * taken the name in a rename, and what an older release sent under that name is
- * then in another category. Not when an older row has the name too.
+ * Only when the row was last written before the connection's FIRST ask: until
+ * then a category was found by its name, and every rename of the sync comes
+ * after it. A row written since may have taken a name such a rename freed, and
+ * an item sent under that name is then in another category, even one whose row
+ * is gone. Not when an older row has the name too. Two dates of the app's
+ * clock: the same instant is not before.
  */
-function namesItsItems(row: StoredCategory, stored: readonly StoredCategory[]): boolean {
-  if (row.renameSentAt || !claimIsLive(row.createdAt, row.updatedAt)) return false;
+function namesItsItems(row: StoredCategory, { stored, firstAskedAt }: StoredNames): boolean {
+  if (row.renameSentAt || !firstAskedAt || row.updatedAt >= firstAskedAt) return false;
   return !stored.some((other) => other.id !== row.id && other.name === row.name && other.createdAt <= row.createdAt);
 }
 
@@ -40,9 +49,9 @@ export async function keepCategoryIds(
   ctx: EngineContext,
   { clientId, provider }: { clientId: string; provider: MarketplaceProvider },
   row: StoredCategory,
-  stored: readonly StoredCategory[],
+  names: StoredNames,
 ): Promise<boolean> {
-  const table = namesItsItems(row, stored) ? await catalogueTable(ctx) : null;
+  const table = namesItsItems(row, names) ? await catalogueTable(ctx) : null;
   if (!table) return true;
   const sent = (await table.findMany({
     where: { clientId, provider, publishedAt: { not: null } },
