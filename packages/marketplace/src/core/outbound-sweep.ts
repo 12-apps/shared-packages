@@ -1,12 +1,12 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
-import { LOGISTICS_ROW_PREFIX, type LogisticsStep } from "./logistics";
+import { isHeld, settleHeldSteps } from "./held-steps";
 import { sweepCatalogue } from "./catalogue-sweep";
 import { sweepDisputes } from "./dispute-job";
 import { cancellationWindowMs, failedRequestData, requestsFirst, tellCancellationFailed } from "./cancellation-outcome";
-import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, type OutboundAction } from "./outbound-queue";
+import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, stepPayload, type OutboundAction } from "./outbound-queue";
 import { statusTable, type StatusRowStep } from "./status-store";
-import type { StatusStep } from "./adapter";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS } from "./retry-wait";
 
 /**
  * The outbound sweep: nothing owed to a marketplace is lost.
@@ -48,7 +48,7 @@ import type { EngineContext } from "./ports";
  */
 
 /** Longer than the outbound job's three attempts with their backoff. */
-export const OUTBOUND_STALE_MS = 10 * 60_000;
+export const OUTBOUND_STALE_MS = SWEPT_JOBS.outbound.sweepAgeMs;
 
 /** Past this, a marketplace has settled the order without us. */
 export const OUTBOUND_GIVE_UP_MS = 24 * 60 * 60_000;
@@ -87,13 +87,10 @@ function sweepDedupeKey(action: OutboundAction, orderId: string, now: Date, step
 async function requeue(ctx: EngineContext, rows: readonly OwedRow[], action: OutboundAction, now: Date): Promise<number> {
   let queued = 0;
   for (const row of rows) {
-    // A Logistics claim (FUT-6166) is the `logistics` job's, sent up to its own step.
-    const logistics = row.step?.startsWith(LOGISTICS_ROW_PREFIX) === true;
     const payload = {
       clientId: row.clientId,
       orderId: row.orderId,
-      action: logistics ? ("logistics" as const) : action,
-      ...(logistics ? { logisticsStep: row.step!.slice(LOGISTICS_ROW_PREFIX.length) as LogisticsStep } : row.step ? { step: row.step as StatusStep } : {}),
+      ...(row.step ? stepPayload(row.step) : { action }),
       ...(row.claimKey === undefined ? {} : { claimKey: row.claimKey }),
     };
     if (await enqueueOutbound(ctx, payload, row.provider, sweepDedupeKey(payload.action, row.orderId, now, row.step))) queued += 1;
@@ -175,7 +172,13 @@ async function sweepStatus(ctx: EngineContext, now: Date): Promise<{ requeued: n
   // rows of one order taken over in one pass must not share a claim (a logistics chain owns
   // every SENDING row under its own key, so a shared one would send the overlap twice).
   const claimed: OwedRow[] = [];
+  let released = 0;
   for (const row of owed) {
+    // A step still held for the confirm was never sent: it goes only once the confirm does.
+    if (isHeld(row.claimKey)) {
+      released += await settleHeldSteps(ctx, row);
+      continue;
+    }
     const fresh = `sweep:${now.getTime()}:${row.step}`;
     const taken = await table.updateMany({
       where: { orderId: row.orderId, step: row.step, state: "SENDING", claimKey: row.claimKey, updatedAt: { lt: stale } },
@@ -183,7 +186,7 @@ async function sweepStatus(ctx: EngineContext, now: Date): Promise<{ requeued: n
     });
     if (taken.count > 0) claimed.push({ ...row, claimKey: fresh });
   }
-  return { requeued: await requeue(ctx, claimed, "status", now), givenUp };
+  return { requeued: released + (await requeue(ctx, claimed, "status", now)), givenUp };
 }
 
 /**

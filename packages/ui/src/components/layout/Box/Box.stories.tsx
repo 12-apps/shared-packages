@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import React from 'react';
 
 import { Box } from './Box';
+import { Button } from '../../form/Button/Button';
 import { Text } from '../../typography/Text/Text';
 import { Stack } from '../Stack/Stack';
 
@@ -471,6 +472,121 @@ export const ActionGrounds: Story = {
       <Box role="status" bg="inverse" radius="md" p={1.5} dataTestId="status-band">
         <Text ink="inverseDefault" weight="semibold">Sem conexão: mostrando os últimos dados</Text>
       </Box>
+    </Box>
+  ),
+};
+
+function KeptEndLog() {
+  const [lines, setLines] = React.useState(8);
+  return (
+    <Box gap={1} width={300}>
+      <Box scroll="end" height={160} p={1} gap={1} bordered dataTestId="log">
+        {Array.from({ length: lines }, (_, index) => (
+          <Box key={index} p={1} bg="paper" radius="sm" bordered>
+            <Text>{`Linha ${index + 1}`}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="row" gap={1}>
+        <Button onClick={() => setLines((count) => count + 1)} dataTestId="log-add">
+          Nova linha
+        </Button>
+        <Button variant="outline" onClick={() => setLines((count) => Math.max(1, count - 4))} dataTestId="log-clear">
+          Apagar quatro
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/** `scroll="end"`: the scroller stays at its end while the content grows and after it shrinks (FUT-7072). */
+export const KeptEnd: Story = {
+  render: () => <KeptEndLog />,
+};
+
+/**
+ * `bg="inverse"` is the theme's ink as written, which may be translucent: a band on the page.
+ * `bg="inverse-opaque"` is that ink flattened on the paper, for a layer floating over content (FUT-7072).
+ */
+export const OpaqueInverseGround: Story = {
+  render: () => (
+    <Box position="relative" width={320} gap={1} p={1} bg="paper">
+      <Box bg="inverse" radius="md" p={1.5} dataTestId="ground-inverse">
+        <Text ink="inverse">inverse: a band on the page</Text>
+      </Box>
+      <Text>Texto da página por baixo da camada flutuante.</Text>
+      <Text>Segunda linha do conteúdo coberto.</Text>
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={2} bg="inverse-opaque" radius="md" p={1.5} dataTestId="ground-inverse-opaque">
+        <Text ink="inverse">inverse-opaque: nada aparece por trás</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `androidElevation` adds Android's `elevation` to a layered box that asks for it (FUT-7072).
+ * Only an Android device draws it; the web and iOS show the `zIndex` order alone.
+ */
+export const AndroidElevation: Story = {
+  render: () => (
+    <Box position="relative" width={320} height={120} bg="default" bordered dataTestId="elevation-pane">
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={1.5} dataTestId="elevation-toast">
+        <Text ink="inverse">Entrega confirmada</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller whose rows paint their own ground, plain and `scroll="end"` (FUT-8111):
+ * the rows stop at the corner and leave the border round, on the web and on native alike.
+ */
+export const RoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" gap={2} p={1} bg="default">
+      {([true, 'end'] as const).map((scroll) => (
+        <Box key={String(scroll)} scroll={scroll} height={160} width={150} radius={24} bordered bg="paper" dataTestId={scroll === 'end' ? 'rounded-end' : 'rounded'}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <Box key={index} p={1} bg="inverse-opaque" bordered="bottom">
+              <Text ink="inverse">{`Linha ${index + 1}`}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller padded by `style` (FUT-8111): the padding goes with the content and the scroller
+ * clips at its border, so the first letter is whole on both renderers.
+ */
+export const PaddedRoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingInline: 16 }, { paddingInline: 8 }, { padding: 4 }, { padding: 8 }].map((style, index) => (
+        <Box key={index} scroll direction="column" height={80} width={150} radius={24} bordered bg="paper" style={style} dataTestId={`padded-${index}`}>
+          <Text>Hello</Text>
+          <Text>{JSON.stringify(style)}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A list pane beside a long page (FUT-8178): `position="sticky"` keeps it in view and
+ * `maxHeight={{ viewportMinus }}` keeps its last row above the bottom edge. On native it is drawn in place.
+ */
+export const StickyListPane: Story = {
+  render: () => (
+    <Box direction="row" align="start" gap={2} p={2} bg="default" height={1600}>
+      <Box position="sticky" top={16} scroll maxHeight={{ viewportMinus: 32 }} width={200} bordered radius="md" bg="paper">
+        {Array.from({ length: 30 }, (_, index) => (
+          <Box key={index} p={1} bordered="bottom"><Text>{`Row ${index + 1}`}</Text></Box>
+        ))}
+      </Box>
+      <Text>The page scrolls; the list stays.</Text>
     </Box>
   ),
 };

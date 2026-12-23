@@ -136,6 +136,31 @@ export const ScrollsWhenItOverflows: Story = {
   },
 };
 
+export const RoundedScrollKeepsItsRing: Story = {
+  name: '⭕ Rounded Scroll Keeps Its Ring',
+  render: () => (
+    <Box scroll height={80} width={200} radius={24} bordered dataTestId="round">
+      <Box height={200} bg="primary" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const box = within(canvasElement).getByTestId('round');
+    const scroller = [box, ...Array.from(box.children)].find(
+      (element) => window.getComputedStyle(element).overflowY === 'auto',
+    ) as HTMLElement;
+    // A browser tabs to a scroller by itself; `userEvent.tab` only sees a `tabindex`.
+    scroller.tabIndex = 0;
+    await userEvent.tab();
+    await waitFor(() => expect(scroller).toHaveFocus());
+    // The scroller is rounded itself, so its content stops at the corner and its ring follows it.
+    await expect(parseFloat(window.getComputedStyle(scroller).borderTopLeftRadius)).toBeGreaterThan(0);
+    // The ring is drawn outside the scroller: a clip anywhere around it would cut it away.
+    for (let around = scroller.parentElement; around && around !== canvasElement; around = around.parentElement) {
+      await expect(window.getComputedStyle(around).overflowY).toBe('visible');
+    }
+  },
+};
+
 export const ScrollFitsWhatItHolds: Story = {
   name: '📏 Scroll Fits What It Holds',
   render: () => (
@@ -324,5 +349,51 @@ export const RingEdgeAndPointer: Story = {
     await expect(style.borderTopWidth).toBe('0px');
     await expect(style.cursor).toBe('pointer');
     await expect(style.overflowX).toBe('hidden');
+  },
+};
+
+/** A pane beside a long page: it stops at its offset while the page scrolls past, and leaves with its parent. */
+export const StickyPane: Story = {
+  name: '📌 Sticky Pane',
+  // Asserts the scrolled position of a stuck box: React Native has no `sticky`, so native draws the box in place (Box.max-height.native.test.tsx covers it).
+  tags: ['native-skip'],
+  render: () => (
+    <Box scroll height={200} width={300} dataTestId="page">
+      <Box direction="row" align="start" gap={2} height={600}>
+        <Box position="sticky" top={16} width={100} height={80} bg="paper" bordered dataTestId="pane"><Text>pane</Text></Box>
+        <Box dataTestId="content"><Text>content</Text></Box>
+      </Box>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page = canvas.getByTestId('page');
+    const offset = (id: string) => Math.round(canvas.getByTestId(id).getBoundingClientRect().top - page.getBoundingClientRect().top);
+    await expect(offset('pane')).toBe(16);
+    page.scrollTo(0, 300);
+    await waitFor(() => expect(offset('content')).toBe(-300));
+    await expect(offset('pane')).toBe(16);
+    page.scrollTo(0, 400);
+    await waitFor(() => expect(offset('content')).toBe(-400));
+  },
+};
+
+/** The viewport's height less so many px: long content stops there and scrolls, short content keeps its own height. */
+export const ViewportCap: Story = {
+  name: '📐 Viewport Cap',
+  render: () => (
+    <Box direction="row" align="start" gap={2}>
+      <Box scroll maxHeight={{ viewportMinus: 200 }} width={120} bordered dataTestId="long"><Box height={4000}><Text>long</Text></Box></Box>
+      <Box scroll maxHeight={{ viewportMinus: 200 }} width={120} dataTestId="short"><Box height={40}><Text>short</Text></Box></Box>
+      <Box scroll maxHeight={{ viewportMinus: 100000 }} minHeight={48} width={120} dataTestId="floor"><Box height={400}><Text>floor</Text></Box></Box>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const height = (id: string) => Math.round(canvas.getByTestId(id).getBoundingClientRect().height);
+    // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the subject is the viewport itself: the cap is its height less 200, whatever it is
+    await expect(height('long')).toBe(window.innerHeight - 200);
+    await expect(height('short')).toBe(40);
+    await expect(height('floor')).toBe(48);
   },
 };

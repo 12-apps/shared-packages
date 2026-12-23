@@ -1,6 +1,7 @@
 import { Avatar } from '@12-apps/ui/data-display/Avatar';
 import { Badge } from '@12-apps/ui/data-display/Badge';
 import { Chip } from '@12-apps/ui/data-display/Chip';
+import { LazyImage } from '@12-apps/ui/data-display/LazyImage';
 import { Progress } from '@12-apps/ui/data-display/Progress';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
@@ -228,6 +229,31 @@ export function SkeletonSection(): React.JSX.Element {
       {/* `count` repeats the shape; `spacing` is in spacing units, not px. */}
       <Skeleton count={3} spacing={2} height={12} testID="skeleton-counted" />
       <Text size="sm">Três linhas acima, separadas por duas unidades.</Text>
+    </Section>
+  );
+}
+
+/** A 40×20 indigo PNG, so the section asks nothing of the network. */
+const PICTURE =
+  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACgAAAAUCAIAAABwJOjsAAAAJElEQVR4nGNITvs4IIhh1OJRi0ctHrV41OJRi0ctHrV45FgMAFy0ZYxSy5CnAAAAAElFTkSuQmCC';
+
+export function LazyImageSection(): React.JSX.Element {
+  return (
+    <Section title="LazyImage" testID="section-lazy-image">
+      <Stack gap={2} align="start">
+        <LazyImage src={PICTURE} alt="Foto do prato" width={120} height={80} data-testid="lazy-sized" />
+        {/* One axis set: the other follows the file's own shape. */}
+        <LazyImage src={PICTURE} alt="Foto do prato" width={100} data-testid="lazy-width-only" />
+        <LazyImage
+          src="data:image/png;base64,AAAA"
+          alt="Foto quebrada"
+          fallback="data:image/png;base64,BBBB"
+          fallbackAlt="Sem foto"
+          width={120}
+          height={80}
+          data-testid="lazy-broken"
+        />
+      </Stack>
     </Section>
   );
 }

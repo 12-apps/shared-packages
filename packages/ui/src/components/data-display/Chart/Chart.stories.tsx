@@ -190,6 +190,8 @@ export const InteractiveStates: Story = {
 };
 
 export const Responsive: Story = {
+  // The native chart draws no pie, radar or scatter yet (FUT-7890).
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Typography variant="h6">Responsive Charts (resize window to see changes)</Typography>
@@ -284,6 +286,8 @@ export const AreaChart: Story = {
 };
 
 export const PieChart: Story = {
+  // The native chart draws no pie, radar or scatter yet (FUT-7890).
+  tags: ['native-skip'],
   args: {
     type: 'pie',
     data: pieData,
@@ -295,6 +299,8 @@ export const PieChart: Story = {
 };
 
 export const RadarChart: Story = {
+  // The native chart draws no pie, radar or scatter yet (FUT-7890).
+  tags: ['native-skip'],
   args: {
     type: 'radar',
     data: radarData,
@@ -306,6 +312,8 @@ export const RadarChart: Story = {
 };
 
 export const ScatterChart: Story = {
+  // The native chart draws no pie, radar or scatter yet (FUT-7890).
+  tags: ['native-skip'],
   args: {
     type: 'scatter',
     data: scatterData,
@@ -538,6 +546,8 @@ export const RealTimeData: Story = {
 };
 
 export const Dashboard: Story = {
+  // The native chart draws no pie, radar or scatter yet (FUT-7890).
+  tags: ['native-skip'],
   render: () => (
     <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 3 }}>
       <Chart

@@ -3,6 +3,7 @@ import * as React from 'react';
 import { UiThemeContext } from './ui-theme-context';
 import { isUiTheme, type UiProviderProps } from './UiProvider.types';
 import { createUiTheme } from '../tokens/theme';
+import { seenThrough, type InlineLevel } from '../platform/inline-level';
 
 /** The native `UiProvider`: the theme every native component reads. */
 export function UiProvider({ theme, children }: UiProviderProps): React.JSX.Element {
@@ -11,3 +12,4 @@ export function UiProvider({ theme, children }: UiProviderProps): React.JSX.Elem
 }
 
 UiProvider.displayName = 'UiProvider';
+(UiProvider as InlineLevel).inlineLevel = seenThrough;

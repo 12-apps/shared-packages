@@ -3,6 +3,8 @@ import { useTheme } from '@mui/material/styles/index.js';
 import type React from 'react';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 
+import { carouselKeyAction } from './Carousel.keys';
+import { SWIPE } from './Carousel.metrics';
 import { remPx } from '../../../tokens/relative';
 import { classifySwipe, swipeAxis } from '../../../utils/swipe';
 
@@ -73,13 +75,6 @@ const capturePointer = (event: React.PointerEvent) => {
   }
 };
 
-/** A control the arrow keys already mean something in. */
-const isEditable = (target: EventTarget): boolean => {
-  const el = target as HTMLElement;
-  if (el.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(el.tagName)) return true;
-  return el.getAttribute?.('role') === 'slider';
-};
-
 /**
  * Horizontal swipe for the carousel, on pointer events so one path serves a
  * finger, a pen and a mouse. The axis is decided on the first move past a small
@@ -125,7 +120,7 @@ export const useCarouselSwipe = ({ enabled, onPrev, onNext }: CarouselSwipeInput
 
       const deltaX = event.clientX - gesture.x;
       const deltaY = event.clientY - gesture.y;
-      if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < remPx(theme, 8)) return;
+      if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < remPx(theme, SWIPE.slop)) return;
 
       gesture.axis = swipeAxis(deltaX, deltaY);
       draggedRef.current = true;
@@ -144,7 +139,7 @@ export const useCarouselSwipe = ({ enabled, onPrev, onNext }: CarouselSwipeInput
       const direction = classifySwipe({
         deltaX: event.clientX - gesture.x,
         deltaY: event.clientY - gesture.y,
-        distance: remPx(theme, 50),
+        distance: remPx(theme, SWIPE.distance),
         elapsed: event.timeStamp - gesture.at,
       });
 
@@ -164,9 +159,6 @@ export const useCarouselSwipe = ({ enabled, onPrev, onNext }: CarouselSwipeInput
   return { onPointerDown, onPointerMove, onPointerUp, onPointerCancel: endGesture, onClickCapture, clearDrag: drag.clear };
 };
 
-const ARROW_STEPS: Record<string, 'prev' | 'next'> = { ArrowLeft: 'prev', ArrowRight: 'next' };
-const ACTIVATE_KEYS = new Set(['Enter', ' ']);
-
 /**
  * Left and Right step the carousel while it, or a control inside it, has focus;
  * Enter and Space on the frame itself tap the active slide. The handler sits on
@@ -176,11 +168,7 @@ const ACTIVATE_KEYS = new Set(['Enter', ' ']);
 export const useCarouselKeys = ({ enabled, onPrev, onNext, onActivate }: CarouselSwipeInput) =>
   useCallback(
     (event: React.KeyboardEvent) => {
-      if (event.defaultPrevented || isEditable(event.target)) return;
-
-      const step = enabled ? ARROW_STEPS[event.key] : undefined;
-      const tap = event.target === event.currentTarget && ACTIVATE_KEYS.has(event.key);
-      const action = step ? (step === 'prev' ? onPrev : onNext) : tap && onActivate;
+      const action = carouselKeyAction(event, { enabled, onPrev, onNext, onActivate });
       if (!action) return;
 
       action();

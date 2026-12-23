@@ -40,6 +40,7 @@ describe("each example of the docs, whole", () => {
         },
       ],
       totalCents: 3280700,
+      refundedCents: 0,
       subtotalCents: 5720000,
       deliveryFeeCents: 700,
       additionalFees: [{ kind: "TOTAL_TIP_MONEY", cents: 100000 }],
@@ -52,6 +53,10 @@ describe("each example of the docs, whole", () => {
       placedAt: new Date("2023-08-07T02:49:46.000Z"),
       orderType: "DELIVERY",
       deliveredBy: "MERCHANT",
+      needCutlery: null,
+      note: null,
+      locator: "00000003",
+      handoverCode: null,
       deliveryAddress: {
         street: "Rua do Exemplo",
         number: "100",
@@ -409,6 +414,7 @@ describe("a body that is not what the docs say", () => {
       buyer: { externalId: null, name: null, phone: null },
       lines: [{ externalSku: "X", name: "X", quantity: 1, unitPriceCents: 0, note: null }],
       totalCents: 0,
+      refundedCents: null,
       subtotalCents: null,
       deliveryFeeCents: null,
       additionalFees: [],
@@ -417,6 +423,10 @@ describe("a body that is not what the docs say", () => {
       placedAt: expect.any(Date),
       orderType: null,
       deliveredBy: null,
+      needCutlery: null,
+      note: null,
+      locator: null,
+      handoverCode: null,
       deliveryAddress: null,
     });
   });

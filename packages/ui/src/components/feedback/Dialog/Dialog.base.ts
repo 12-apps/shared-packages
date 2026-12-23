@@ -29,7 +29,9 @@ export interface DialogBaseProps {
   open: boolean;
   children: ReactNode;
   /**
-   * `bottom-sheet` keeps the default paper and inset, aligned to the bottom.
+   * `bottom-sheet` is the default paper aligned to the bottom: below 600px (the
+   * theme's `sm`) flush with the side and bottom edges, square at the foot and
+   * clear of the bottom safe area; from 600px up an inset card.
    * `side-panel` picks its own shape by width: the `drawer` panel from 900px
    * (the theme's `md`), an edge-to-edge bottom sheet with a grip below it.
    */

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { TenantClosingRow, TenantClosingTable } from '../lifecycle';
 import { createTenantPurge } from '../server';
@@ -16,17 +16,19 @@ vi.setConfig({ testTimeout: 60_000 });
  * leans on the host the engine was extracted from.
  */
 
-async function ready() {
-  const host = purgeHost();
+// The migration is paid here, on its own limit, never on a case's (FUT-8100).
+const MIGRATION_TIMEOUT = 120_000;
+
+let host: ReturnType<typeof purgeHost>;
+beforeEach(async () => {
+  host = purgeHost();
   await host.migrate();
-  return host;
-}
+}, MIGRATION_TIMEOUT);
 
 const writes = (statements: readonly string[]) => statements.filter((sql) => /^\s*(INSERT|UPDATE|DELETE)/iu.test(sql));
 
 describe('C1, C12, C13, C14, C15: the happy path', () => {
   it('flips first, erases and keeps by the config, stamps before zeroing, audits once, mirrors, within the budget', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/cover.webp', 'img/shared.webp', 'img/own.webp'], balance: 700 });
     await host.seed('org-b', { images: ['img/org-b/cover.webp'] });
     await host.pg.query(`INSERT INTO photos (org_id, image_key) VALUES ('org-b', 'img/shared.webp'), ('org-b', 'img/org-a/stolen.webp')`);
@@ -98,7 +100,6 @@ describe('C1, C12, C13, C14, C15: the happy path', () => {
   });
 
   it('C8, I8: the image pass keeps a key storage cannot vouch for, drops it once every member is gone, mirrored, idempotent', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/one.webp', 'img/org-a/two.webp', 'img/org-a/six.webp'] });
     await host.seed('org-b', { images: ['img/org-b/cover.webp'] });
     await host.closing('org-a');
@@ -135,7 +136,6 @@ describe('C1, C12, C13, C14, C15: the happy path', () => {
   });
 
   it('B2: a lifecycle table adapter that returns only the 3a row (no image columns) still gets its objects erased', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/one.webp'] });
     await host.closing('org-a');
     const lean = (tx?: unknown) => {
@@ -160,7 +160,6 @@ describe('C1, C12, C13, C14, C15: the happy path', () => {
   });
 
   it('C7: with no legacy key, heldElsewhere is never asked; with no key at all, nothing is recorded (two transactions)', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/one.webp'] });
     await host.seed('org-c');
     await host.closing('org-a');
@@ -174,7 +173,6 @@ describe('C1, C12, C13, C14, C15: the happy path', () => {
 
 describe('C2, C3, I1, I10: never on a live tenant, never early, nothing after the stamp', () => {
   it('an open tenant: notClosing, nothing written', async () => {
-    const host = await ready();
     await host.seed('org-a');
     await host.closing('org-a');
     await host.pg.query(`UPDATE orgs SET status = 'OPEN' WHERE id = 'org-a'`);
@@ -186,7 +184,6 @@ describe('C2, C3, I1, I10: never on a live tenant, never early, nothing after th
   });
 
   it('a closing tenant before its date: notDue, the flip rolled back, nothing erased', async () => {
-    const host = await ready();
     await host.seed('org-a');
     await host.closing('org-a', { purgeAt: new Date(AFTER.getTime() + DAY_MS) });
     expect(await host.engine.run('org-a', { now: AFTER })).toBe('notDue');
@@ -195,7 +192,6 @@ describe('C2, C3, I1, I10: never on a live tenant, never early, nothing after th
   });
 
   it('a closing tenant with no closing row: notClosing, the flip rolled back', async () => {
-    const host = await ready();
     await host.seed('org-a');
     await host.pg.query(`UPDATE orgs SET status = 'WINDING_DOWN' WHERE id = 'org-a'`);
     expect(await host.engine.run('org-a', { now: AFTER })).toBe('notClosing');
@@ -203,7 +199,6 @@ describe('C2, C3, I1, I10: never on a live tenant, never early, nothing after th
   });
 
   it('a run after purgedAt answers already and writes nothing but the CAS that moved no row', async () => {
-    const host = await ready();
     await host.seed('org-a', { balance: 5 });
     await host.closing('org-a');
     expect(await host.engine.run('org-a', { now: AFTER })).toBe('purged');
@@ -218,7 +213,6 @@ describe('C2, C3, I1, I10: never on a live tenant, never early, nothing after th
 
 describe('C4, C5: a run that stopped resumes where it stopped', () => {
   it('a beforeErase hook that throws leaves it closed, unstamped, owed recorded, nothing erased; the resume finishes and audits once', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/one.webp', 'img/two.webp'] });
     await host.closing('org-a');
     const failing = host.build({
@@ -251,7 +245,6 @@ describe('C4, C5: a run that stopped resumes where it stopped', () => {
   });
 
   it('C6: a tenant not yet purged never has an object deleted', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/one.webp'] });
     await host.closing('org-a', { purgeAt: new Date(AFTER.getTime() + DAY_MS) });
     await host.pg.query(`UPDATE tenant_closings SET image_keys_owed = '{img/org-a/one.webp}' WHERE tenant_id = 'org-a'`);
@@ -263,7 +256,6 @@ describe('C4, C5: a run that stopped resumes where it stopped', () => {
 
 describe('C9, C13: the races the transactions settle', () => {
   it('C9: a reopen and a re-close that land before the flip are seen by it: notDue, nothing erased (main read the row first)', async () => {
-    const host = await ready();
     await host.seed('org-a');
     await host.closing('org-a');
     host.knobs.beforeCas = async (tx) => {
@@ -276,7 +268,6 @@ describe('C9, C13: the races the transactions settle', () => {
   });
 
   it('C9: a reopen that committed first wins: notClosing; a purge that flipped first refuses the reopen', async () => {
-    const host = await ready();
     await host.seed('org-a');
     await host.seed('org-b');
     await host.closing('org-a');
@@ -292,7 +283,6 @@ describe('C9, C13: the races the transactions settle', () => {
   });
 
   it('C13: a run whose stamp finds the row stamped by an overlapping run writes nothing else: no zeroing, no audit', async () => {
-    const host = await ready();
     await host.seed('org-a', { balance: 700 });
     await host.closing('org-a');
     const overlapped = host.build({
@@ -313,7 +303,6 @@ describe('C9, C13: the races the transactions settle', () => {
 
 describe('C10, I11, O1: a parent waits, still closing, until every unit below it is purged', () => {
   it('answers descendantsPending before anything is written, and purges on the pass after its unit', async () => {
-    const host = await ready();
     await host.seed('org-p');
     await host.seed('org-u', { parent: 'org-p' });
     await host.closing('org-u', { status: 'SHUT' });
@@ -344,7 +333,6 @@ describe('C10, I11, O1: a parent waits, still closing, until every unit below it
 
 describe('the lifecycle with the engine wired', () => {
   it('stamps nothing itself and runs the image pass every sweep, counting a tenant once nothing is owed', async () => {
-    const host = await ready();
     await host.seed('org-a', { images: ['img/org-a/one.webp'] });
     await host.closing('org-a');
     const lifecycle = host.lifecycleApi.lifecycle;

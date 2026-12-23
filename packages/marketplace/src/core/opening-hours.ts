@@ -85,7 +85,7 @@ export type OpeningHoursRunOutcome =
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
 export class OpeningHoursRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "OpeningHoursRetryError";
   }
@@ -225,7 +225,7 @@ async function settleAnswer(
     await settle(ctx, payload, failed("REFUSED", result.message, now));
     return { kind: "failed", code: "REFUSED" };
   }
-  if (attempt.attempt < attempt.maxAttempts) throw new OpeningHoursRetryError(`${who}: ${result.reason}`);
+  if (attempt.attempt < attempt.maxAttempts) throw new OpeningHoursRetryError(`${who}: ${result.reason}`, result.retryAfterMs);
   ctx.ports.logger.error(`${MARKETPLACE_OPENING_HOURS_JOB}: ${who} unanswered: ${result.reason}`);
   await settle(ctx, payload, failed("UNANSWERED", null, now));
   return { kind: "failed", code: "UNANSWERED" };

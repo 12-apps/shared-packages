@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
-import { Text, View } from 'react-native';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Platform, Text, View } from 'react-native';
 
 import { Box } from './Box.native';
 import { resolveBoxLayout, splitScrollLayout } from './box-layout';
@@ -225,5 +225,204 @@ describe('Box (native)', () => {
   it('focusable adds nothing when it is off', () => {
     render(<Box dataTestId="plain" />);
     expect(screen.getByTestId('plain')).not.toHaveAttribute('tabindex');
+  });
+});
+
+/** A rounded scroller clips to its corner, as the web's `overflow: auto` does (FUT-8111). */
+describe('Box (native), scroll', () => {
+  const realOs = Platform.OS;
+  const onPlatform = (os: typeof Platform.OS): void => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+  };
+  afterEach(() => onPlatform(realOs));
+
+  const draw = (element: React.ReactElement): { box: HTMLElement; scroller: HTMLElement } => {
+    render(element);
+    return { box: screen.getByTestId('s'), scroller: screen.getByTestId('s-viewport') };
+  };
+
+  it.each([
+    ['px', <Box key="px" scroll radius={24} dataTestId="s" />, '24px'],
+    ['a step of the scale', <Box key="step" scroll radius="md" dataTestId="s" />, `${theme.radius.md}px`],
+    ['a multiple', <Box key="x" scroll radius="1.5x" dataTestId="s" />, `${theme.radius.md * 1.5}px`],
+    ['kept at its end', <Box key="end" scroll="end" radius={24} dataTestId="s" />, '24px'],
+    ['the style\'s own', <Box key="style" scroll style={{ borderRadius: 24 }} dataTestId="s" />, '24px'],
+    ['inside its border', <Box key="border" scroll radius={24} bordered dataTestId="s" />, '23px'],
+    ['never below 0', <Box key="thick" scroll radius={4} style={{ borderWidth: 8 }} dataTestId="s" />, '0px'],
+  ])('clips the content to its corner: %s', (_name, element, radius) => {
+    const { scroller } = draw(element);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: radius, borderBottomRightRadius: radius, overflowX: 'hidden' });
+  });
+
+  it('gives the scroller each corner less its own sides', () => {
+    const { scroller } = draw(
+      <Box scroll style={{ borderTopLeftRadius: 24, borderBottomEndRadius: 12, borderTopWidth: 2, borderLeftWidth: 4, borderBottomWidth: 3, borderRightWidth: 3 }} dataTestId="s" />,
+    );
+    expect(scroller.style.borderTopLeftRadius).toBe('22px');
+    expect(scroller.style.borderBottomRightRadius).toBe('9px');
+    expect(scroller.style.borderTopRightRadius).toBe('');
+  });
+
+  it('gives four different corners each their own', () => {
+    const style = { borderTopLeftRadius: 4, borderTopRightRadius: 8, borderBottomLeftRadius: 12, borderBottomRightRadius: 16 };
+    const { scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(scroller).toHaveStyle({
+      borderTopLeftRadius: '4px',
+      borderTopRightRadius: '8px',
+      borderBottomLeftRadius: '12px',
+      borderBottomRightRadius: '16px',
+    });
+  });
+
+  it.each([
+    ['borderTopStartRadius', 'borderTopLeftRadius'],
+    ['borderStartStartRadius', 'borderTopLeftRadius'],
+    ['borderTopEndRadius', 'borderTopRightRadius'],
+    ['borderStartEndRadius', 'borderTopRightRadius'],
+    ['borderBottomStartRadius', 'borderBottomLeftRadius'],
+    ['borderEndStartRadius', 'borderBottomLeftRadius'],
+    ['borderBottomEndRadius', 'borderBottomRightRadius'],
+    ['borderEndEndRadius', 'borderBottomRightRadius'],
+  ] as const)('reads the logical %s as %s, over the radius of all four', (logical, physical) => {
+    const { scroller } = draw(<Box scroll radius={24} style={{ [logical]: 6 }} dataTestId="s" />);
+    expect(scroller.style[physical]).toBe('6px');
+  });
+
+  it('takes a side\'s own border width, a 0 included, over the width of all four', () => {
+    const style = { borderWidth: 4, borderTopWidth: 0, borderLeftWidth: 0 };
+    const { scroller } = draw(<Box scroll radius={24} style={style} dataTestId="s" />);
+    expect(scroller).toHaveStyle({
+      borderTopLeftRadius: '24px',
+      // One side of the corner with no border: the lesser width, the inline one here, is what is taken off.
+      borderBottomLeftRadius: '24px',
+      borderBottomRightRadius: '20px',
+    });
+  });
+
+  it('keeps the box\'s own corner for a multiple', () => {
+    const { box } = draw(<Box scroll radius="1.5x" dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: `${theme.radius.md * 1.5}px` });
+  });
+
+  it.each([
+    ['with no radius', <Box key="none" scroll bordered dataTestId="s" />],
+    ['with a radius of 0', <Box key="zero" scroll radius={0} dataTestId="s" />],
+  ])('leaves the scroller of a box %s square', (_name, element) => {
+    expect(draw(element).scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  it('lets the caller\'s style win over the corner and the clip', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} m={1} style={{ borderRadius: 4, marginTop: 2 }} dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: '4px', marginTop: '2px', marginLeft: '8px' });
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: '4px' });
+  });
+
+  it('asks for no clip when the caller\'s style sets overflow visible', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ overflow: 'visible' }} dataTestId="s" />);
+    expect(box.style.overflowY).toBe('visible');
+    expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  // Android's corner setter for a ScrollView takes a number: a string there throws.
+  it.each(['ios', 'android', 'web'] as const)('on %s, leaves the scroller square for a percentage, which the box keeps', (os) => {
+    onPlatform(os);
+    for (const element of [
+      <Box key="prop" scroll radius="50%" dataTestId="s" />,
+      <Box key="style" scroll style={{ borderRadius: '50%' }} dataTestId="s" />,
+      <Box key="corner" scroll style={{ borderTopLeftRadius: '50%' }} dataTestId="s" />,
+    ]) {
+      const { box, scroller } = draw(element);
+      expect(box).toHaveStyle({ borderTopLeftRadius: '50%' });
+      expect(scroller.style.borderTopLeftRadius).toBe('');
+      cleanup();
+    }
+  });
+
+  // The scroller's focus ring is drawn outside it: a clip on the box around it would cut the ring away.
+  it.each(['ios', 'android', 'web'] as const)('on %s, clips at the scroller and never at the box, with and without a shadow', (os) => {
+    onPlatform(os);
+    for (const style of [undefined, { shadowOpacity: 0 }, { shadowOpacity: 0.3, shadowRadius: 4 }]) {
+      const { box, scroller } = draw(<Box scroll radius={24} androidElevation={8} style={style} dataTestId="s" />);
+      expect(scroller).toHaveStyle({ borderTopLeftRadius: '24px', overflowX: 'hidden' });
+      expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
+      expect(box.style.overflowX).toBe('');
+      expect(box.style.overflowY).toBe('');
+      cleanup();
+    }
+  });
+
+  // On the web a padded scroller clips at its border, so the padding never cuts the content.
+  it.each([
+    ['paddingHorizontal 16', { paddingHorizontal: 16 }, { paddingLeft: '16px', paddingRight: '16px' }],
+    ['paddingHorizontal 8', { paddingHorizontal: 8 }, { paddingLeft: '8px', paddingRight: '8px' }],
+    ['paddingLeft and paddingRight 16', { paddingLeft: 16, paddingRight: 16 }, { paddingLeft: '16px', paddingRight: '16px' }],
+    ['paddingTop 16 alone', { paddingTop: 16 }, { paddingTop: '16px' }],
+    ['padding 4', { padding: 4 }, { paddingTop: '4px', paddingLeft: '4px' }],
+    ['padding 8', { padding: 8 }, { paddingTop: '8px', paddingLeft: '8px' }],
+  ])('puts a style\'s %s around the content, and keeps the scroller\'s corner', (_name, style, padded) => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ ...style, marginTop: 2 }} dataTestId="s" />);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: '24px', borderBottomRightRadius: '24px' });
+    expect(scroller.firstElementChild).toHaveStyle(padded);
+    expect(box).toHaveStyle({ marginTop: '2px' });
+    expect(box.style.paddingLeft).toBe('');
+    expect(box.style.paddingTop).toBe('');
+  });
+
+  it('lets a style\'s padding win over the p prop around the content', () => {
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingTop: 1 }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
+  });
+
+  // Inside the box, a percentage would be a share of the box instead of its parent.
+  it.each([
+    ['padding 10%', { padding: '10%' }, { paddingTop: '10%', paddingLeft: '10%' }],
+    ['paddingHorizontal 5%', { paddingHorizontal: '5%' }, { paddingLeft: '5%', paddingRight: '5%' }],
+  ] as const)('leaves a style\'s %s on the box, where main has it', (_name, style, padded) => {
+    const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(box).toHaveStyle(padded);
+    expect((scroller.firstElementChild as HTMLElement).style.paddingLeft).toBe('');
+  });
+
+  it.each([
+    ['a percentage with a number side', { padding: '10%', paddingLeft: 16 }],
+    ['a number with a percentage side', { padding: 16, paddingLeft: '10%' }],
+  ] as const)('pads %s as a box without scroll does', (_name, style) => {
+    const sides = (element: HTMLElement) => [element.style.paddingTop, element.style.paddingRight, element.style.paddingBottom, element.style.paddingLeft];
+    render(<Box style={style} dataTestId="still" />);
+    const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(sides(box)).toEqual(sides(screen.getByTestId('still')));
+    expect(sides(scroller.firstElementChild as HTMLElement)).toEqual(['', '', '', '']);
+  });
+
+  it('still moves a number padding in when another style value is a string', () => {
+    const { box, scroller } = draw(<Box scroll style={{ paddingLeft: 16, backgroundColor: 'rgb(1, 2, 3)' }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '16px' });
+    expect(box.style.paddingLeft).toBe('');
+  });
+
+  it.each([
+    ['as one object', { marginTop: 2, backgroundColor: 'rgb(1, 2, 3)', padding: '10%' }],
+    ['in an array', [{ marginTop: 2, backgroundColor: 'rgb(1, 2, 3)' }, { padding: '10%' }]],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style']]>)('keeps the whole style, %s, on a box with a percentage padding', (_name, style) => {
+    const { box } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(box).toHaveStyle({ paddingTop: '10%', marginTop: '2px', backgroundColor: 'rgb(1, 2, 3)' });
+  });
+
+  it('counts a numeric string as a string, adding to the p prop as main does', () => {
+    // The types refuse a numeric string; the cast passes one in on purpose, as an untyped caller would.
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' as `${number}%` }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '8px' });
+  });
+
+  it('leaves the scroller square when the padding stays on the box, away from its border', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ padding: '10%' }} dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
+    expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  it('keeps the heading role of its component on the box', () => {
+    const { box } = draw(<Box component="h2" scroll dataTestId="s" />);
+    expect(box).toHaveAttribute('role', 'heading');
+    expect(box).toHaveAttribute('aria-level', '2');
   });
 });

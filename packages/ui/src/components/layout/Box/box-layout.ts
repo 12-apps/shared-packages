@@ -14,7 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
-import { alpha } from '../../../tokens/color';
+import { alpha, blend } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -112,10 +112,15 @@ const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunk
 
 const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
 
+/** How much of the body ink `inverse-opaque` mixes into the paper. */
+const INVERSE_OPAQUE_STRENGTH = 0.9;
+
 function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string {
   if (bg === 'transparent') return 'transparent';
   // The body ink as a solid ground: dark by day, light by night (`Text`'s `ink="inverse"` reads on it).
   if (bg === 'inverse') return theme.palette.text.primary;
+  // The same ink flattened onto the paper, so nothing shows through a floating layer.
+  if (bg === 'inverse-opaque') return blend(theme.palette.background.paper, theme.palette.text.primary, INVERSE_OPAQUE_STRENGTH);
   // The theme's own action grounds, not a tint that approximates them.
   if (bg === 'selected' || bg === 'hover') return theme.palette.action[bg];
   if (isSurface(bg)) return theme.palette.background[SURFACE_SLOT[bg]];
@@ -324,20 +329,27 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
 }
 
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter'> {
+export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'> {
   cursor?: 'pointer' | 'auto';
+  maxHeight?: number | `${number}%`;
+  position?: 'relative' | 'absolute';
   transform?: [{ scale: number }];
 }
+
+const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 
 /**
  * The resolved layout as native draws it. `gridArea` names a CSS grid cell,
  * which Yoga has none of; React Native has one `overflow`, so clipping either
- * axis clips both; its pointer has no `default`, which is its `auto`.
+ * axis clips both; its pointer has no `default`, which is its `auto`. It has no
+ * `sticky`: such a box is drawn in place, so its offsets must not shift it.
  */
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
-  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, ...rest } = layout;
+  const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
   const native: NativeBoxLayout = rest;
+  if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
+  else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
   if (overflowX !== undefined || overflowY !== undefined) native.overflow = 'hidden';
   if (cursor !== undefined) native.cursor = cursor === 'default' ? 'auto' : cursor;

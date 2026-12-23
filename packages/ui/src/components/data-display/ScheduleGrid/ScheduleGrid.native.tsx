@@ -12,6 +12,7 @@ import { scheduleGridLayout, trackCount } from './schedule-grid-layout';
 import { useGridWidth } from './useGridWidth.native';
 import { useRowHeights } from './useRowHeights.native';
 import { useScrollToDay } from './useScrollToDay.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
@@ -106,3 +107,5 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     </View>
   );
 }
+
+(ScheduleGrid as InlineLevel).inlineLevel = false;

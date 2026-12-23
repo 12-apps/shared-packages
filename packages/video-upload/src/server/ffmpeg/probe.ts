@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { ffprobeInput, type VideoFile } from './input-arguments';
 import type { SourcePicture } from './output-size';
+import type { VideoFailureCause } from '../../problems';
 import { ConversionError, runProcess, type Deadline } from './run-process';
 
 /** What ffprobe reads from a file. */
@@ -53,6 +54,24 @@ function parseProbe(json: string): z.infer<typeof probeSchema> {
   }
 }
 
+/**
+ * What ffprobe printed when it refused a file, in the words it was measured to use (ffmpeg 6.1
+ * and 8.0 alike), and the cause each means. Anything else is no cause: when in doubt, the
+ * generic failure.
+ *
+ *   - `Picture size 7680x4320 exceeds specified max pixel count 9000000`: our own pixel limit;
+ *   - `Codec (prores) not on whitelist 'h264,hevc,...'`: our own codec whitelist.
+ */
+const CAUSES: readonly (readonly [RegExp, VideoFailureCause])[] = [
+  [/picture size \d+x\d+ exceeds specified max pixel count/i, 'resolution_too_high'],
+  [/codec \([^)]*\) not on whitelist/i, 'format_unsupported'],
+];
+
+/** The cause a refusal's message names, or `undefined`. */
+export function causeOf(message: string): VideoFailureCause | undefined {
+  return CAUSES.find(([said]) => said.test(message))?.[1];
+}
+
 /** Probe the first real video stream (`V`: an attached cover picture does not count). */
 export async function probeVideo(
   ffprobePath: string,
@@ -67,7 +86,10 @@ export async function probeVideo(
       ...ffprobeInput(file),
     ],
     deadline,
-  );
+  ).catch((error: unknown) => {
+    if (!(error instanceof ConversionError)) throw error;
+    throw new ConversionError(error.message, causeOf(error.message));
+  });
   const { streams, format } = parseProbe(answer);
   const stream = streams[0] as (typeof streams)[number];
   return {

@@ -16,4 +16,10 @@ export interface ToggleGroupProps extends ToggleGroupBaseProps {
   testID?: string;
   /** The web spelling of the group's test id, which the shared stories pass straight through. */
   'data-testid'?: string;
+  /** The group holds a refused choice. A browser reads it; a device has no such state. */
+  'aria-invalid'?: boolean;
+  /** Ids of the text that describes the group (its error or helper). A browser reads it; a device has no ids to follow. */
+  'aria-describedby'?: string;
+  /** The description a device speaks after each option (the error, or the helper text), in place of `aria-describedby`. */
+  accessibilityHint?: string;
 }

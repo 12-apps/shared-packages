@@ -14,6 +14,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { getContrastRatio } from '../../../../tokens/color';
 import { neutralTones } from '../../../../tokens/ink';
 import { COLOR_VALUES } from '../../../../tokens/scales';
 import type { ColorValue } from '../../../../tokens/scales';
@@ -70,5 +71,32 @@ describe('WorkflowStep colours', () => {
       main,
       contrastText: theme.palette.getContrastText(main),
     });
+  });
+});
+
+describe('WorkflowStep pending step at night (FUT-8133)', () => {
+  const night = createTheme({ palette: { mode: 'dark' } });
+  const page = night.palette.background.paper;
+
+  function renderNight(variant: 'default' | 'outlined') {
+    render(
+      <ThemeProvider theme={night}>
+        <WorkflowStep steps={steps} currentStep={0} variant={variant} data-testid="workflow" />
+      </ThemeProvider>,
+    );
+    return (id: string) => getComputedStyle(screen.getByTestId(`workflow-${id}`));
+  }
+
+  it('is a dim fill on the page, its connector too, not the light track', () => {
+    const styleOf = renderNight('default');
+    for (const id of ['indicator-2', 'connector-1']) {
+      // The light track reads about 14:1 on the night page: brighter than any done step.
+      expect(getContrastRatio(styleOf(id).backgroundColor, page)).toBeLessThan(4.5);
+    }
+  });
+
+  it('keeps the light border of an outlined step, which paints no fill', () => {
+    const styleOf = renderNight('outlined');
+    expect(getContrastRatio(styleOf('indicator-2').borderTopColor, page)).toBeGreaterThan(10);
   });
 });

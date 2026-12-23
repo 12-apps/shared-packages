@@ -192,7 +192,8 @@ reusable across repositories, exposing standardized surfaces. A host repo only
 | `directory` | yes | — | `getUsers(ids)`; optional `searchUsers(q)` (without it the roster's `q` is ignored) |
 | `resolveActor` (hono) | yes | — | `{ tenantId, userId, isSuper }`; `null` → 401 |
 | `assignableBaseRoles` | no | non-owner `roleTemplates` names | the system roles an invite may grant: ENFORCED on `POST /team` (its `role` and every system name in `customRoles`) before governance. `POST /team/:userId/roles` is judged by governance alone. It no longer guards a role swap — there is none (FUT-2440) |
-| `customerRole` | **yes** | — | the membership excluded from the roster — `null` if this host has none, written out |
+| `customerRole` | **yes** | — | the membership excluded from the roster — `null` if this host has none, written out. No tenant role may be created with this name or renamed to it |
+| `reservedRoleNames` | no | none | your other `memberships.role` values that are not templates (a tier for members with custom roles only, for example): refused with a 409 on create and rename. A role that already has the name keeps it and stays editable |
 | `ownerRoles` | no | `catalog.governance.ownerRoles` | protected by the owner rules (disable, removal, revoke; see rule 10); set it only to NARROW that set |
 | `gatePermissions` | no | `roles:manage` / `team:read` / `team:manage` | the permission ids gating each surface |
 | `audit` | no | — | the fenced sink (see rule 6) |
@@ -371,7 +372,7 @@ permissions, so every gate refuses them.
 | GET | `/permissions` | holds at least one permission here (or platform operator) | `{ data: { permissions, ...permissionsExtras } }` |
 | GET | `/team` | `team:read` | `{ data, pagination }` — `q`, `role_in`, `status_in`, `sort`, paging |
 | POST | `/team` | `team:manage` + invites port | `{ data: { status: 'added' \| 'invited' } }`, 501 without the port. Any number of roles: `role` (first system role, optional) + `customRoles` (every other role, system or custom); each system role must be in `assignableBaseRoles`; the port grants ALL of them additively |
-| GET | `/team/context` | `team:read` | custom roles by member, assignable roles, pending invites, `invitesEnabled`, `invitesResendable` |
+| GET | `/team/context` | `team:read` | custom roles by member, assignable roles, pending invites, `invitesEnabled`, `invitesResendable`, `customRoleNames` (the assignable roles that are the tenant's own; absent when a role row answers no `kind`, and the role dialog then reads a tier's name as held) |
 | GET | `/team/:userId` | `team:read` | member detail, 404 reveals nothing |
 | DELETE | `/team/:userId` | `team:manage` (owner rules inside) | `{ data: { status: 'removed' } }` — an owner's removal counts ACTIVE owners only, decided inside the write |
 | PATCH | `/team/:userId/status` | `team:manage` | enable/disable; owner never disabled (TOCTOU-safe) |

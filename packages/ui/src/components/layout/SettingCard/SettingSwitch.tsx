@@ -6,6 +6,7 @@ import { Switch } from '../../form/Switch';
 import { SR_ONLY_SX } from '../../form/Label/Label.styles';
 
 import { useAsyncSwitch } from './SettingCard.hooks';
+import { SETTING_SPACE } from './SettingCard.metrics';
 import { PendingSpinner, SaveError, SettingHeader, partTestId } from './SettingCard.parts';
 import { settingSwitchStyles } from './SettingCard.styles';
 import { useSummaryInfo } from './SettingCard.summary';
@@ -59,7 +60,7 @@ export const SettingSwitchBlock: React.FC<
     .join(' ');
 
   const control = (
-    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1, flexShrink: 0 }}>
+    <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: SETTING_SPACE.controlGap, flexShrink: 0 }}>
       {saving && <PendingSpinner dataTestId={dataTestId} />}
       <Switch
         id={ids.inputId}

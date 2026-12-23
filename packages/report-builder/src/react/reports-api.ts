@@ -6,7 +6,7 @@
  */
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 
-import type { ChartSpec } from "@12-apps/ui/charts";
+import type { ReportChartSpec } from "../chart-spec";
 import type { ReportRangeCopy } from "./screens-copy";
 import { useTransport } from "./transport-context";
 
@@ -243,7 +243,7 @@ export type ReportRender =
   | ReportHeatmapRender
   | {
       kind: "chart";
-      chartSpec: ChartSpec;
+      chartSpec: ReportChartSpec;
       /**
        * The columns the same query would produce as a table — shipped by the
        * server so "Ver como tabela" and the CSV need not re-derive them from

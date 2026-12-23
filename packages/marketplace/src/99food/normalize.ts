@@ -9,7 +9,7 @@ import {
 } from "../core/types";
 import { readMoney } from "./order-money";
 import { readPayments } from "./order-payment";
-import { centsAt, codeAt, disclosed, listAt, momentAt } from "./order-read";
+import { centsAt, codeAt, disclosed, hiddenAt, listAt, momentAt, withoutMark } from "./order-read";
 
 /**
  * The 99Food adapter's order reader (FUT-7707): the `data` of an `orderNew`
@@ -33,6 +33,15 @@ export interface NinetyNineFoodOrderOptions {
 /** A whole, positive count; 1 when absent or nonsense. */
 const countAt = (source: unknown): number => centsAt(source, "amount") || 1;
 
+/** How many of an item the order still has: its `amount` less the refunded ones (`submit_refund_amount`), as the docs count it. */
+const remainingAt = (item: unknown): number => Math.max(0, countAt(item) - (centsAt(item, "submit_refund_amount") ?? 0));
+
+/** Whether the order in `data` lists items and 99Food refunded all of them. */
+export function everyItemRefunded(data: unknown): boolean {
+  const items = listAt(pick(data, "order_info"), "order_items");
+  return items.length > 0 && items.every((item) => remainingAt(item) === 0);
+}
+
 /** A sub-item and the ones inside it. Its `amount` is per unit of what it sits in; a normalized option's is the whole line's. */
 function readOptions(parent: unknown, parentCount: number): NormalizedLineOption[] {
   return listAt(parent, "sub_item_list").flatMap((raw) => {
@@ -55,22 +64,31 @@ function readWeight(item: unknown): string | null {
   return weight === null ? null : `${weight} g`;
 }
 
-/** What the kitchen reads: the weight, then the item's `remark`, a text in the docs' bodies and a list in their field table. */
-function readNote(item: unknown): string | null {
-  const texts = listAt(item, "remark").flatMap((entry) => (typeof entry === "string" && entry.trim() !== "" ? [entry.trim()] : []));
-  const parts = [readWeight(item), ...(texts.length > 0 ? texts : [firstString(item, [["remark"]])])];
-  return parts.filter((part) => part !== null).join(" · ") || null;
+/** A `remark`, of an item or of the order: a text in the docs' bodies, a list in their field table. Never with 99Food's mark. */
+function readRemark(source: unknown): string[] {
+  const texts = listAt(source, "remark").flatMap((entry) => (typeof entry === "string" && entry.trim() !== "" ? [entry.trim()] : []));
+  const text = firstString(source, [["remark"]]);
+  const said = texts.length > 0 || text === null ? texts : [text];
+  return said.map(withoutMark).filter((words) => words !== null);
 }
+
+/** What the kitchen reads on a line: the weight, then the item's `remark`. */
+function readLineNote(item: unknown): string | null {
+  const weight = readWeight(item);
+  return [...(weight === null ? [] : [weight]), ...readRemark(item)].join(" · ") || null;
+}
+
+/** The buyer's note on the whole order, never a line's. */
+const readOrderNote = (order: unknown): string | null => readRemark(order).join(" · ") || null;
 
 /**
  * One item as one line. `app_item_id` is the store's own id for it, and is
  * empty for an item made in 99Food's app: the name then keys the line, which
- * the store maps. (`mdu_id` changes with the options chosen, so it is the last resort.)
+ * the store maps. (`mdu_id` changes with the options chosen, so it is the last resort.) Nothing for one with none left.
  */
-function readLine(item: unknown): NormalizedOrderLine[] {
+function readLine(item: unknown, quantity: number): NormalizedOrderLine[] {
   const externalSku = firstString(item, [["app_item_id"], ["name"], ["mdu_id"]]);
-  if (externalSku === null) return [];
-  const quantity = countAt(item);
+  if (externalSku === null || quantity === 0) return [];
   const options = readOptions(item, quantity);
   return [
     {
@@ -78,23 +96,26 @@ function readLine(item: unknown): NormalizedOrderLine[] {
       name: firstString(item, [["name"]]) ?? externalSku,
       quantity,
       unitPriceCents: centsAt(item, "sku_price") ?? 0,
-      note: readNote(item),
+      note: readLineNote(item),
       ...(options.length > 0 ? { options } : {}),
     },
   ];
 }
 
-/** The buyer. A last name 99Food hides leaves the first one alone; `uid` is 0 when hidden. */
+/**
+ * The buyer. A last name 99Food hides leaves the first name alone, and no name
+ * when that is missing too: `name` could hold the hidden one. `uid` is 0 when hidden.
+ */
 function readBuyer(address: unknown): NormalizedBuyer {
-  const externalId = firstString(address, [["uid"]]);
-  const lastNameHidden = pick(address, "last_name") !== undefined && disclosed(address, "last_name") === null;
-  const phone = firstString(address, [["phone"]]);
+  const externalId = disclosed(address, "uid");
+  const fullName = hiddenAt(address, "last_name") ? null : disclosed(address, "name");
+  const phone = disclosed(address, "phone");
   const document = firstTaxId(address, [["cpf"]]);
   return {
     externalId: externalId === "0" ? null : externalId,
-    name: (lastNameHidden ? null : disclosed(address, "name")) ?? disclosed(address, "first_name"),
+    name: fullName ?? disclosed(address, "first_name"),
     // `317***5359` reaches nobody.
-    phone: phone === null || phone.includes("*") ? firstString(address, [["virtual_phone_number"]]) : phone,
+    phone: phone === null || phone.includes("*") ? disclosed(address, "virtual_phone_number") : phone,
     ...(document === null ? {} : { document }),
   };
 }
@@ -127,18 +148,40 @@ function readHandover(order: unknown): Handover {
   return { orderType: mode === 0 ? "DELIVERY" : null, deliveredBy: null };
 }
 
+type Codes = Pick<NormalizedMarketplaceOrder, "locator" | "handoverCode">;
+
+/**
+ * The codes of a delivery's hand-over. The locator is what the store's own
+ * courier types at the door, so an order nobody of the store's carries has
+ * none. `handover_code` is for 99Food's courier, and the docs say not to show it.
+ */
+function readCodes(order: unknown, { orderType, deliveredBy }: Handover): Codes {
+  if (orderType === "TAKEOUT") return { locator: null, handoverCode: null };
+  if (deliveredBy !== "MARKETPLACE") return { locator: disclosed(pick(order, "receive_address"), "locator"), handoverCode: null };
+  const code = disclosed(order, "handover_code");
+  return { locator: null, handoverCode: code === null ? null : { code, display: false } };
+}
+
+/** `need_cutlery`: only a stated yes or no is an answer. */
+function readCutlery(order: unknown): boolean | null {
+  const stated = pick(order, "need_cutlery");
+  return typeof stated === "boolean" ? stated : null;
+}
+
 /** The order in `data`. Null when it names no order id or has no item: there is nothing to ingest. */
 export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineFoodOrderOptions): NormalizedMarketplaceOrder | null {
   const order = pick(data, "order_info");
   const externalOrderId = firstString(data, [["order_id"], ["order_info", "order_id"]]);
-  const lines = listAt(order, "order_items").flatMap(readLine);
+  const items = listAt(order, "order_items");
+  const lines = items.flatMap((item) => readLine(item, remainingAt(item)));
   if (externalOrderId === null || lines.length === 0) return null;
 
   const address = pick(order, "receive_address");
   const handover = readHandover(order);
   const takeout = handover.orderType === "TAKEOUT";
   const deliveredByPlatform = handover.deliveredBy === "MARKETPLACE";
-  const lineSumCents = lines.reduce((total, line) => total + normalizedLineTotalCents(line), 0);
+  // As placed, like the amounts 99Food states: a refund is never taken off the total.
+  const lineSumCents = items.flatMap((item) => readLine(item, countAt(item))).reduce((total, line) => total + normalizedLineTotalCents(line), 0);
   const money = readMoney(order, { lineSumCents, deliveredByPlatform });
   const payments = readPayments(order, { totalCents: money.totalCents, deliveredByPlatform }, options.onUnknownPayChannel);
   return {
@@ -149,11 +192,15 @@ export function normalizeNinetyNineFoodOrder(data: unknown, options: NinetyNineF
     buyer: readBuyer(address),
     lines,
     ...money,
+    refundedCents: centsAt(pick(order, "price"), "refund_price"),
     // 99Food states no commission on an order.
     commissionCents: null,
     deliveryDueAt: momentAt(order, "expected_arrived_eta"),
     placedAt: momentAt(order, "create_time") ?? new Date(),
     ...handover,
+    ...readCodes(order, handover),
+    needCutlery: readCutlery(order),
+    note: readOrderNote(order),
     deliveryAddress: takeout ? null : readAddress(address, options.missingStreetNumber),
     ...(payments === undefined ? {} : { payments }),
   };

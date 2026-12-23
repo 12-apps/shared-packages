@@ -4,14 +4,13 @@ import { styled } from '@mui/material/styles/index.js';
 import React, { forwardRef, useCallback } from 'react';
 
 import type { StepColors } from './WorkflowStep.helpers';
-import { indicatorSizeFor, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
+import { indicatorSizeFor, pendingFill, stepColors, stepPalette, workflowLabels } from './WorkflowStep.helpers';
 import type {
   StepConnectorProps,
   StepContentProps,
   StepIndicatorProps,
   WorkflowStepProps,
 } from './WorkflowStep.types';
-import { neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
 // `outlined` shows the surface through a coloured rim; the other three fill it and
@@ -171,7 +170,7 @@ const StepConnector = styled(Box, {
   variant: WorkflowStepProps['variant'];
   animated: boolean;
 }>(({ theme, orientation, isCompleted, color, variant, animated }) => {
-  const connectorColor = isCompleted ? stepPalette(theme, color).main : neutralTones(theme).track;
+  const connectorColor = isCompleted ? stepPalette(theme, color).main : pendingFill(theme);
 
   return {
     flex: 1,

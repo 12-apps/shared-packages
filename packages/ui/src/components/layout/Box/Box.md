@@ -35,8 +35,8 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `minHeight` | `number` `'auto'` `'50%'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
 | `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
-| `scroll` | `boolean` | scroll vertically when the content overflows, and only then |
-| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
+| `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
 | `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
 | `component` | an element name | what the box is on the web; see [`component`](#component) |
 | `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
@@ -60,11 +60,13 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `cursor` | `pointer` `default` | the pointer over the box: `pointer` on what a click acts on |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
 | `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
+| `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
-| `position` | `relative` `absolute` | `relative` makes the box the frame its `absolute` children are placed in |
+| `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
+| `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
 | `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
 | `focusable` | `boolean` | a place the screen moves the focus to from code (`ref.current.focus()`), such as a refused save's message: never a Tab stop and no focus ring, since it is a place to land, not a control. Web: `tabIndex={-1}` and no outline on `:focus`; native: `tabIndex={-1}`, not `accessible`, so the controls it holds stay their own screen-reader elements |
 | `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
@@ -112,6 +114,40 @@ A track is design px (`104`, written through `rem` on the web), `auto`,
 `min-content`, `max-content`, a share (`'1fr'`), or a range between two of them
 (`{ min, max }`, CSS's `minmax`). A `below` width is design px too, through
 `rem`: `width: 900` is "narrower than 900", exactly (`width < 56.25rem`).
+
+## A scroller that keeps its end in view
+
+`scroll="end"` scrolls to the end once the box is laid out and again whenever
+the height of its content or of the box changes, growing or shrinking, with no
+animation: a chat, a log, a ticket's lines. A reader who scrolled up is brought
+back down at the next change of height; a re-render that changes no height
+leaves the scroll alone.
+
+On native this mode also sets `keyboardShouldPersistTaps="handled"`, so one tap
+reaches a control inside while the keyboard is open. It applies ONLY with
+`scroll="end"`: a plain `scroll` box keeps React Native's default, where the
+first tap closes the keyboard. A `ScrollView` nested inside, or outside, needs
+the same prop for the tap to get through.
+
+## `inverse` or `inverse-opaque`
+
+`inverse` is `text.primary` as the theme writes it, which may carry alpha: use
+it for a band that sits on the page. `inverse-opaque` is that ink mixed at 0.9
+into `background.paper`, with no alpha: use it for a layer floating over other
+content (a toast, an undo bar), so nothing shows through. Draw the text of
+either with `Text`'s `ink="inverse"`.
+
+## A layer on Android
+
+`zIndex` alone orders layers the same way it always did. Android also draws by
+`elevation`, so a floating layer that must sit above an elevated sibling says so
+with `androidElevation`, which brings Android's shadow with it:
+
+```tsx
+<Box position="absolute" left={16} right={16} bottom={16} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={2}>
+  <Text ink="inverse">…</Text>
+</Box>
+```
 
 ## `component`
 
@@ -165,7 +201,8 @@ scroll, so on native the box holds a vertical `ScrollView` (test id
 `<testID>-viewport`): the box keeps what sizes and paints it — margin, the flex
 item props, `width`/`height`/`minHeight`, `bg`, `radius`, the border — and the
 scrolling content takes what arranges the children: padding, `direction`,
-`gap`, `align`, `justify`, `wrap`. The known gap is in
+`gap`, `align`, `justify`, `wrap`, and a `style`'s padding. A corner clips the scrolled content on both (on
+native a percentage radius does not), and the scroller's focus ring follows it. The known gaps are in
 [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 Yoga has no grid and no container query. A grid box measures its own width

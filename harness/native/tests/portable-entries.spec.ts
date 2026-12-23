@@ -6,7 +6,10 @@ import { expect, test } from '@playwright/test';
  * names a role and falls back to the raw name, `reportError` reaches the
  * reporter the host bound (with `ApiError` from `@12-apps/app-shell/api`), and
  * `openPlanCompare` reaches the prompt host subscribed to the upsell channel,
- * and the `@12-apps/app-shell` root's `loadRouteChunk` settles with its loader.
+ * and the `@12-apps/app-shell` root's `loadRouteChunk` settles with its loader;
+ * `@12-apps/ui/utils` reveals a block 112 px with the 12 px gap and ships
+ * `exportRows`, and `@12-apps/ui/tokens/layers` stacks 100 above the modal
+ * layer (FUT-7868).
  */
 test('the portable entries answer on the native build', async ({ page }) => {
   await page.goto('/');
@@ -15,6 +18,9 @@ test('the portable entries answer on the native build', async ({ page }) => {
   await expect(section).toBeVisible();
 
   await expect(page.getByTestId('entries-chunk')).toHaveText('loaded');
+
+  await expect(page.getByTestId('entries-reveal')).toHaveText('112 12 function');
+  await expect(page.getByTestId('entries-layer')).toHaveText('100');
 
   await expect(page.getByTestId('entries-role-label')).toHaveText('Operator');
   await expect(page.getByTestId('entries-role-fallback')).toHaveText('CUSTOM');
