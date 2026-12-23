@@ -59,20 +59,37 @@ const firstShift = (rest: string, serves: (candidate: string) => boolean): strin
   return [lighten, darken].flatMap((shift) => steps.map((step) => shift(rest, step))).find(serves);
 };
 
+/** `rest` moved away from the `grounds` as far as `holds` lets it: a bisection to a thousandth, rounded to the side that holds. */
+const farthestShift = (rest: string, holds: (candidate: string) => boolean, grounds: readonly string[]): string => {
+  const away = worstRatio(ABSOLUTE_INK.black, grounds, 21) > worstRatio(ABSOLUTE_INK.white, grounds, 21) ? darken : lighten;
+  let [low, high] = [0, 1000];
+  while (high - low > 1) {
+    const middle = Math.floor((low + high) / 2);
+    if (holds(away(rest, middle / 1000))) low = middle;
+    else high = middle;
+  }
+  return low ? away(rest, low / 1000) : rest;
+};
+
 /**
  * `dark` stepped until `ink` reads on it at `min`; a `dark` that already holds
  * is kept. Where the held shade lands on `rest` (a strict ratio leaves little
  * room beside it) the shift is taken from `rest` itself, the first step, lighter
  * and then darker, that shows and still holds, so a hover never disappears. The same walk
- * replaces a shade that sinks into the `grounds` (under 3:1, and under `rest`). A translucent `dark` is kept as typed.
+ * replaces a shade that sinks into the `grounds` (under 3:1, and under `rest` or `dark`); where no step reaches that, `rest` moves
+ * away from them as far as its label holds. A translucent `dark` is kept as typed.
  */
 export function hoverUnderInk(rest: string, dark: string, ink: string, min: number, grounds: readonly string[]): string {
   const held = fillUnderInk(dark, ink, ABSOLUTE_INK, min);
   const shows = (fill: string): boolean => isVisibleShift(rest, fill) && holdsAt(fill, ink, min);
   const stands = (fill: string): boolean => readsOnGrounds(fill, rest, grounds);
-  if (isTranslucent(dark) || (isVisibleShift(rest, held) && stands(held))) return held;
-  const shift = firstShift(rest, (fill) => shows(fill) && stands(fill));
+  const serves = (fill: string): boolean => stands(fill) && readsOnGrounds(fill, dark, grounds);
+  if (isTranslucent(dark) || (isVisibleShift(rest, held) && serves(held))) return held;
+  const shift = firstShift(rest, (fill) => shows(fill) && serves(fill));
   if (shift) return shift;
+  const capped = farthestShift(rest, (fill) => holdsAt(fill, ink, min), grounds);
+  if (isVisibleShift(rest, capped) && stands(capped)) return capped;
+  if (isVisibleShift(rest, held) && stands(held)) return held;
   if (!holdsAt(rest, ink, min) && holdsAt(dark, ink, worstRatio(ink, [rest], min)) && stands(dark)) return dark;
   return isVisibleShift(rest, held) ? held : (firstShift(rest, shows) ?? held);
 }

@@ -44,7 +44,7 @@ import { exactSeen } from './measure';
 const INK = 'rgba(0, 0, 0, 0.87)';
 const ROLE = { main: '#0e9f6e', light: '#3eb28b', dark: '#0a6f4d', contrastText: INK };
 const STATED = '#13c489';
-const COMPUTED = hoverFill(ROLE);
+const COMPUTED = hoverFill(ROLE, 4.5, ['#fff']);
 
 const held = (hover?: string): Theme =>
   createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: { ...ROLE, ...(hover ? { hover } : {}) } } })));
@@ -246,7 +246,7 @@ describe('the neutral ToggleGroup, whose role is made of greys', () => {
     const [main, dark] = ['#3eb28b', ROLE.dark];
     const theme = createTheme({ palette: { grey: { 700: main, 800: dark } } });
     const contrastText = theme.palette.getContrastText(main);
-    const fill = hoverFill({ main, dark, contrastText });
+    const fill = hoverFill({ main, dark, contrastText }, 4.5, ['#fff']);
     expect(fill).not.toBe(dark);
     const css = cssOf(theme, <ToggleGroup color="neutral" options={OPTIONS} value="a" />);
     expect(paintedIn(css, '.Mui-selected:hover')).toBe(compact(fill));

@@ -48,7 +48,7 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
 
   it('the badge', () => {
     draw(mode, { badge: 5 });
-    const { ground, ink } = solidLook(theme.palette.danger);
+    const { ground, ink } = solidLook(theme, theme.palette.danger);
     const text = screen.getByText('5');
     expect(text).toHaveStyle({ color: ink });
     expect(text.parentElement).toHaveStyle({ backgroundColor: ground });

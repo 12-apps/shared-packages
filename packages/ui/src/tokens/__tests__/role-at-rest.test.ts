@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from 'vitest';
 
-import { blend } from '../color';
 import { roleAtRest, solidAtRest } from '../hold-contrast';
+import { opaqueRole } from '../palette-role';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
 import { exactSeen } from './measure';
 
@@ -21,38 +21,37 @@ const CUBE = STEPS.flatMap((r) => STEPS.flatMap((g) => STEPS.map((b) => `rgb(${r
 
 describe('the order: today\'s ink on a moved fill, then the other ink, then the best pair', () => {
   it('keeps white on a light page and darkens the fill', () => {
-    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA' })).toEqual({ ink: WHITE, fill: 'rgb(133, 88, 236)' });
+    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA', paper: '#fff' })).toEqual({ ink: WHITE, fill: 'rgb(133, 88, 236)' });
   });
 
   it('turns the ink on a dark page, where a fill that carries white no longer reads', () => {
-    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, { page: '#121212' }).ink).toBe(DARK_INK);
+    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 4.5, { page: '#121212', paper: '#1E1E1E' }).ink).toBe(DARK_INK);
   });
 
   it('takes the better ink at the best step where neither ink serves', () => {
     // One of the two inks moves the fill away from any page, so only a ratio the dark ink cannot make gets here.
-    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 18, { page: '#121212' })).toEqual(solidAtRest('#8B5CF6', WHITE, ABSOLUTES, undefined, 18));
+    expect(roleAtRest('#8B5CF6', WHITE, ABSOLUTES, 18, { page: '#121212', paper: '#1E1E1E' })).toEqual(solidAtRest('#8B5CF6', WHITE, ABSOLUTES, undefined, 18, ['#121212', '#1E1E1E']));
   });
 
   it('moves nothing that already holds', () => {
-    expect(roleAtRest('#1565C0', WHITE, ABSOLUTES, 4.5, { page: '#121212' })).toEqual({ ink: WHITE, fill: '#1565C0' });
+    expect(roleAtRest('#1565C0', WHITE, ABSOLUTES, 4.5, { page: '#121212', paper: '#1E1E1E' })).toEqual({ ink: WHITE, fill: '#1565C0' });
   });
 });
 
-describe('the ink of a translucent fill is chosen on what is painted', () => {
+describe('the ink of a translucent fill is the one whose painted fill still stands on the page', () => {
   const fill = 'rgba(21, 101, 192, 0.6)';
 
   it.each([
-    ['light', '#FAFAFA', '#fff', DARK_INK],
-    ['dark', '#121212', '#1E1E1E', WHITE],
-  ])('%s: the ink that reads over the page and the paper', (_mode, page, paper, ink) => {
-    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page, paper })).toEqual({ ink, fill });
-    const worst = (own: string) => Math.min(...[page, paper].map((under) => exactSeen(own, blend(under, 'rgb(21, 101, 192)', 0.6))));
-    expect(worst(ink)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  it('reads the paper too, where the page alone would keep the other ink', () => {
-    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA' }).ink).toBe(DARK_INK);
-    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page: '#FAFAFA', paper: '#121212' }).ink).toBe(WHITE);
+    ['light', '#FAFAFA', '#fff', WHITE],
+    ['dark', '#121212', '#1E1E1E', DARK_INK],
+  ])('%s: the label holds, and the fill as `opaqueRole` paints it reads at 3:1', (_mode, page, paper, ink) => {
+    const role = paletteRole(fill, 4.5, page, paper);
+    expect([role.main, role.contrastText]).toEqual([fill, ink]);
+    const painted = opaqueRole({ palette: { background: { paper } }, contrast: { text: 4.5 } }, role);
+    for (const shade of [painted.main, painted.hover!]) {
+      expect(exactSeen(ink, shade)).toBeGreaterThanOrEqual(4.5);
+      for (const ground of [page, paper]) expect(exactSeen(shade, ground)).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 
@@ -62,7 +61,7 @@ describe.each([
 ] as [UiThemeMode, string][])('every seed on the %s page', (_mode, page) => {
   it.each(RATIOS)('at %s the fill never reads lower on the page than the ratio or the seed itself', (text) => {
     const sunk = CUBE.filter((seed) => {
-      const { main } = paletteRole(seed, text, page);
+      const { main } = paletteRole(seed, text, page, page);
       return exactSeen(main, page) < Math.min(text, exactSeen(augmentColor(seed).main, page)) - 0.001;
     });
     expect(sunk).toEqual([]);

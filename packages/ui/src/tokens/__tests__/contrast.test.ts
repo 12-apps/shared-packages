@@ -68,7 +68,9 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
         expect(seen(role.contrastText, role.main)).toBeGreaterThanOrEqual(text);
         // A border or a hover built on the shades stays: they derive from the seed.
         expect({ light: role.light, dark: role.dark }).toEqual({ light: raw.light, dark: raw.dark });
-        if (seen(raw.contrastText, seed) >= text) expect(shades(role)).toEqual(raw);
+        // The one move: at 7 a fill too pale to stand on a light page takes full black, so that its hover has room to step away.
+        const contrastText = mode === 'light' && text > 4.5 && raw.contrastText === 'rgba(0, 0, 0, 0.87)' ? '#000' : raw.contrastText;
+        if (seen(raw.contrastText, seed) >= text) expect(shades(role)).toEqual({ ...raw, contrastText });
       }
     });
   });
@@ -88,11 +90,7 @@ describe.each(MODES)('a seeded role, %s', (mode) => {
 describe('paletteRole', () => {
   it('keeps a pair whose ink the seed states, even one under the floor', () => {
     const seed = { main: '#6366F1', contrastText: '#ffffff' };
-    expect(shades(paletteRole(seed, 7))).toEqual(augmentColor(seed));
-  });
-
-  it('defaults to AA', () => {
-    expect(paletteRole('#6366F1')).toEqual(paletteRole('#6366F1', 4.5));
+    expect(shades(paletteRole(seed, 7, '#FAFAFA', '#fff'))).toEqual(augmentColor(seed));
   });
 });
 

@@ -63,7 +63,7 @@ describe.each(Object.entries(HOSTS))('a mark in %s', (name, host) => {
       show(theme, host(color));
       const role = theme.palette[color];
       const gradient = paintFor(theme, 'gradient', color, buttonPalette(theme, color), false).pressed.backgroundColor;
-      const pressed = name === 'a gradient Button' ? String(gradient ?? under()) : hoverFill(role, text);
+      const pressed = name === 'a gradient Button' ? String(gradient ?? under()) : hoverFill(role, text, pageGrounds(theme));
       expect(worst(theme, markInk(), under()), `${color} at rest`).toBeGreaterThanOrEqual(floor);
       expect(worst(theme, markInk(), pressed), `${color} pressed`).toBeGreaterThanOrEqual(floor);
       cleanup();

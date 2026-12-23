@@ -218,6 +218,9 @@ export function roleAtRest(
   min: number,
   { page, paper }: { page: string; paper: string },
 ): { ink: string; fill: string } {
+  // Above AA, on a page the fill does not stand on, the 87% ink leaves a hover no room to step away from the page; full black does.
+  const sinks = worstRatio(inkOn(fill, paper), [page, paper], DEFAULT_CONTRAST.nonText) < DEFAULT_CONTRAST.nonText;
+  if (min > DEFAULT_CONTRAST.text && incumbent === DARK_TEXT_PRIMARY && sinks) return roleAtRest(fill, absolutes.black, absolutes, min, { page, paper });
   if (isTranslucent(fill)) {
     const shown = inkOn(fill, paper);
     return { ink: heldPair([shown], incumbent, absolutes, undefined, min, [page, paper], [fill]).ink, fill };

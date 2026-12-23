@@ -60,8 +60,8 @@ describe('translucent ink', () => {
   });
 
   it('gradientHoverBrightness brightens an hsl stop as the rgb it paints', () => {
-    const fromRgb = gradientHoverBrightness('#ffffff', ['rgb(130, 130, 130)']);
+    const fromRgb = gradientHoverBrightness('#ffffff', ['rgb(130, 130, 130)'], 4.5, ['#fff']);
     expect(fromRgb).not.toBe(1.1);
-    expect(gradientHoverBrightness('#ffffff', ['hsl(0, 0%, 51%)'])).toBe(fromRgb);
+    expect(gradientHoverBrightness('#ffffff', ['hsl(0, 0%, 51%)'], 4.5, ['#fff'])).toBe(fromRgb);
   });
 });

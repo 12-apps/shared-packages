@@ -9,6 +9,7 @@ import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
 import { buttonPalette } from '../../components/form/Button/Button.metrics';
 import { paintFor } from '../../components/form/Button/Button.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
+import { pageGrounds } from '../hold-contrast';
 import { hoverFill } from '../hover-fill';
 import { hoverFill as published } from '../index.native';
 import { createUiTheme, type UiPaletteColor, type UiTheme } from '../theme';
@@ -16,6 +17,7 @@ import { exactSeen } from './measure';
 
 const INK = 'rgba(0, 0, 0, 0.87)';
 const ROLE: UiPaletteColor = { main: '#0e9f6e', light: '#3eb28b', dark: '#0a6f4d', contrastText: INK };
+const GROUNDS = pageGrounds(createUiTheme());
 const STATED = '#13c489';
 
 const themed = (hover: string | undefined, text?: number): UiTheme => {
@@ -41,13 +43,13 @@ describe.each(PAINTERS)('%s', (_name, paint) => {
   it('paints the `hover` the host states', () => expect(paint(themed(STATED))).toBe(STATED));
 
   it('paints a computed one, never `dark` and never undefined, where the theme carries none', () => {
-    expect(paint(themed(undefined))).toBe(hoverFill(ROLE));
+    expect(paint(themed(undefined))).toBe(hoverFill(ROLE, 4.5, GROUNDS));
     expect(paint(themed(undefined))).not.toBe(ROLE.dark);
   });
 
   it('computes it at the ratio the theme declares', () => {
-    expect(paint(themed(undefined, 7))).toBe(hoverFill(ROLE, 7));
+    expect(paint(themed(undefined, 7))).toBe(hoverFill(ROLE, 7, GROUNDS));
     expect(exactSeen(INK, String(paint(themed(undefined, 7))))).toBeGreaterThanOrEqual(7);
-    expect(hoverFill(ROLE, 7)).not.toBe(hoverFill(ROLE));
+    expect(hoverFill(ROLE, 7, GROUNDS)).not.toBe(hoverFill(ROLE, 4.5, GROUNDS));
   });
 });
