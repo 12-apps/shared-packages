@@ -66,7 +66,9 @@ export function useSaveViewForm(
     try {
       await onSave({ name: name.trim(), description: description.trim(), shared, pinned, isDefault });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : copy.saveView.saveFailed);
+      // An Error with no message is no reason either: an empty line would
+      // leave the dialog open with nothing said (the controller's `||`, FUT-7936).
+      setError(cause instanceof Error && cause.message ? cause.message : copy.saveView.saveFailed);
     } finally {
       setSaving(false);
     }

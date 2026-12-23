@@ -193,6 +193,16 @@ describe("SaveViewModal (native)", () => {
     await waitFor(() => expect(screen.getByTestId("views-save-error")).toHaveTextContent(copy.saveView.saveFailed));
   });
 
+  it("falls back to its own sentence when the Error carries no message", async () => {
+    const onSave = vi.fn(() => Promise.reject(new Error("")));
+    renderSave({ onSave });
+    enterText("views-save-name", "Pagos");
+    await act(async () => {
+      fireEvent.click(screen.getByTestId("views-save-submit"));
+    });
+    await waitFor(() => expect(screen.getByTestId("views-save-error")).toHaveTextContent(copy.saveView.saveFailed));
+  });
+
   it("closes from cancel, the header close button and the back button, and draws no dismiss of its own", () => {
     const { onClose } = renderSave();
     expectNoSelfDrawnDismiss();
