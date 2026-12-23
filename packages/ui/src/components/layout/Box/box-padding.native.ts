@@ -6,6 +6,9 @@ import type { BoxProps } from './Box.types.native';
 
 const isPadding = ([key]: [string, unknown]) => key.startsWith('padding');
 
+/** An unset key, or a number that is not zero or more, which a browser discards. */
+const isSet = ([, value]: [string, unknown]) => value !== undefined && value !== null && !(typeof value === 'number' && !(value >= 0));
+
 /** One length, percentage or zero, or one function such as `calc()`: never two values. */
 const ONE_LENGTH = /^([+-]?(0+|0*\.0+)|\+?(\d*\.)?\d+(e[+-]?\d+)?(%|[a-z]+))$/iu;
 const ONE_FUNCTION = /^[a-z-]+\(((?!\)\s).)*\)$/iu;
@@ -41,8 +44,8 @@ export function splitStylePadding(style: BoxProps['style']): { around: ViewStyle
   const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
   const entries = Object.entries(flat);
   const others = entries.filter((entry) => !isPadding(entry));
-  // An unset key must not reach a node or a width, where it would erase a `p` prop's padding.
-  const set = entries.filter(isPadding).filter(([, value]) => value !== undefined && value !== null);
+  // A key that is not set must not reach a node or a width, where it would erase a `p` prop's padding.
+  const set = entries.filter(isPadding).filter(isSet);
   const undrawn = set.filter(([, value]) => typeof value === 'string' && !isCssLength(value));
   const drawn = set.filter((entry) => !undrawn.includes(entry));
   if (drawn.some(([, value]) => typeof value === 'string')) {
@@ -132,7 +135,7 @@ const EDGE_PADDING = ['paddingStart', 'paddingEnd'];
 export function scrollInsets<B extends object, C extends NativeBoxLayout>(split: { box: B; content: C }, style: BoxProps['style']) {
   const { around, padding } = splitStylePadding(style);
   const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
-  const set = Object.entries(flat).filter(isPadding).filter(([, value]) => value !== undefined && value !== null);
+  const set = Object.entries(flat).filter(isPadding).filter(isSet);
   const insets = { ...split.box, ...around, ...yieldToStylePadding(split.content, padding), ...padding } as Record<string, unknown>;
   const edge = set.some(([key]) => EDGE_PADDING.includes(key)) && ACROSS.some((side) => insets[side] !== undefined);
   return edge || set.some(([key, value]) => typeof value === 'string' || INLINE_PADDING.includes(key)) ? null : insets;
