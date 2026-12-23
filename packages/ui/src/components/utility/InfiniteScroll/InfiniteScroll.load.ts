@@ -71,4 +71,7 @@ export const useLoadMore = ({
       handleLoadMore();
     }
   }, [isIntersecting, hasMore, loading, error, handleLoadMore]);
+
+  // Native asks from its scroll reports rather than through `isIntersecting`.
+  return handleLoadMore;
 };

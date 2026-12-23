@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useRef } from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 /** Where the scroll view stands along its axis: how far it is scrolled, how much it shows, how long its content is. */
@@ -24,24 +24,31 @@ interface ReachArgs {
   reach: number;
   /** Test mode: the host triggers loads itself, so the scroll is not watched. */
   off: boolean;
+  /** Called on each measurement or scroll that finds the end within reach. */
+  onReach: () => void;
 }
 
 /**
  * The native stand-in for the web's sentinel observer: the scroll view reports
- * its size, its content's size and every scroll, and the hook answers whether
- * the end is within reach. Both `default` and `reverse` end at the bottom (the
- * tail is drawn there in both); `horizontal` ends at the right.
+ * its size, its content's size and every scroll, and each report that finds
+ * the end within reach calls `onReach`. Both `default` and `reverse` end at the
+ * bottom (the tail is drawn there in both); `horizontal` ends at the right.
+ *
+ * It answers reports, never renders: a page that resolves while the scroll
+ * still stands at the end asks for nothing until the taller content is
+ * measured or the user scrolls. A `near` state read by an effect re-ran when
+ * `loading` turned false and, still holding the measure taken before the page
+ * arrived, asked for a second page (round 1, R1-ui-1).
  */
-export const useEndReach = ({ horizontal, reach, off }: ReachArgs) => {
+export const useEndReach = ({ horizontal, reach, off, onReach }: ReachArgs) => {
   const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
-  const [near, setNear] = useState(false);
 
   const update = useCallback(
     (next: Partial<ScrollExtent>) => {
       extent.current = { ...extent.current, ...next };
-      setNear(!off && isNearEnd(extent.current, reach));
+      if (!off && isNearEnd(extent.current, reach)) onReach();
     },
-    [off, reach],
+    [off, reach, onReach],
   );
 
   const onLayout = useCallback(
@@ -75,5 +82,5 @@ export const useEndReach = ({ horizontal, reach, off }: ReachArgs) => {
     [horizontal, update],
   );
 
-  return { near: !off && near, onLayout, onContentSizeChange, onScroll };
+  return { onLayout, onContentSizeChange, onScroll };
 };

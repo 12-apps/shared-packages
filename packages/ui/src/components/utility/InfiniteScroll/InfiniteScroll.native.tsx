@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, type DimensionValue } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -68,21 +68,31 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
   const theme = useUiTheme();
   const horizontal = variant === 'horizontal';
   const reach = dp(theme, threshold ?? INFINITE_SCROLL.threshold);
-  const { near, onLayout, onContentSizeChange, onScroll } = useEndReach({
-    horizontal,
-    reach,
-    off: testMode,
-  });
-
-  useLoadMore({
+  // `isIntersecting` stays false: a scroll report that finds the end asks
+  // instead, so a page that resolves at the end asks again only once its
+  // content is measured or the user scrolls (useEndReach).
+  const handleLoadMore = useLoadMore({
     hasMore,
     loading,
     error,
     loadMore,
     onError,
-    isIntersecting: near,
+    isIntersecting: false,
     testMode,
     testTriggerRef,
+  });
+  const latest = useRef({ handleLoadMore, loading });
+  useLayoutEffect(() => {
+    latest.current = { handleLoadMore, loading };
+  });
+  const onReach = useCallback(() => {
+    if (!latest.current.loading) void latest.current.handleLoadMore();
+  }, []);
+  const { onLayout, onContentSizeChange, onScroll } = useEndReach({
+    horizontal,
+    reach,
+    off: testMode,
+    onReach,
   });
 
   // The tail of the list is one of four things: the end message, an error, a
