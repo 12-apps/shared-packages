@@ -18,14 +18,13 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, useTheme, type Theme } from '@mui/material/styles/index.js';
 import React, { useMemo } from 'react';
 
-import { useCommandPalette } from './Command.hooks';
-import { COMMAND_MAX_HEIGHT } from './Command.metrics';
+import { resolveCommandProps, useCommandPalette } from './Command.hooks';
 import { CommandEmpty, CommandLoading } from './Command.parts';
-import { groupItems, resolveCommandProps } from './Command.state';
 import { commandPaperStyles, commandSizeStyles } from './Command.styles';
 import type {
   CommandGroupProps,
   CommandInputProps,
+  CommandItem,
   CommandItemProps,
   CommandListProps,
   CommandProps,
@@ -40,7 +39,7 @@ export { CommandEmpty, CommandLoading, CommandSeparator } from './Command.parts'
  * fraction `sx` reads it as (an `sx` callback's result still goes through the
  * sizing transform).
  */
-const contentMaxHeight = (theme: Theme, value: number | string = COMMAND_MAX_HEIGHT): number | string =>
+const contentMaxHeight = (theme: Theme, value: number | string = 400): number | string =>
   typeof value === 'number' && value > 1 ? rem(theme, value) : value;
 
 const makeTestId = (dataTestId?: string) => (suffix: string) =>
@@ -194,7 +193,17 @@ export const CommandList: React.FC<CommandListProps> = ({
   style,
   dataTestId,
 }) => {
-  const groupedItems = useMemo(() => groupItems(items, showCategories), [items, showCategories]);
+  const groupedItems = useMemo(() => {
+    if (!showCategories) return { '': items };
+
+    const groups: Record<string, CommandItem[]> = {};
+    items.forEach(item => {
+      const category = item.category || '';
+      if (!groups[category]) groups[category] = [];
+      groups[category].push(item);
+    });
+    return groups;
+  }, [items, showCategories]);
 
   if (loading) return <CommandLoading dataTestId={dataTestId ? `${dataTestId}-loading` : undefined} />;
   if (items.length === 0) return <CommandEmpty message={emptyMessage} dataTestId={dataTestId ? `${dataTestId}-empty` : undefined} />;

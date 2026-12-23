@@ -1,7 +1,6 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
-import { COMMAND_GLASS, COMMAND_GLOW, COMMAND_GRADIENT_ANGLE, COMMAND_PULSE, COMMAND_SIZE } from './Command.metrics';
 import type { CommandProps } from './Command.types';
 import { accentFor, rem } from '../../../tokens/scales';
 
@@ -9,9 +8,17 @@ type CommandVariant = NonNullable<CommandProps['variant']>;
 type CommandColor = NonNullable<CommandProps['color']>;
 type CommandSize = NonNullable<CommandProps['size']>;
 
+const SIZE_MAP: Record<CommandSize, { widthPx: number; fontPx: number }> = {
+  xs: { widthPx: 400, fontPx: 12 },
+  sm: { widthPx: 450, fontPx: 14 },
+  md: { widthPx: 500, fontPx: 16 },
+  lg: { widthPx: 550, fontPx: 18 },
+  xl: { widthPx: 600, fontPx: 20 },
+};
+
 /** The paper's width and type for a size, both design px read through the type scale. */
 export const commandSizeStyles = (theme: Theme, size: CommandSize) => {
-  const { widthPx, fontPx } = COMMAND_SIZE[size] || COMMAND_SIZE.md;
+  const { widthPx, fontPx } = SIZE_MAP[size] || SIZE_MAP.md;
   return { width: rem(theme, widthPx), fontSize: rem(theme, fontPx) };
 };
 
@@ -22,13 +29,13 @@ const emphasisStyles = (
   pulse: boolean,
 ): CSSObject => ({
   ...(glow && {
-    boxShadow: `0 0 ${rem(theme, COMMAND_GLOW.blurRadius)} ${alpha(accentFor(theme, color).main, COMMAND_GLOW.alpha)}`,
+    boxShadow: `0 0 ${rem(theme, 20)} ${alpha(accentFor(theme, color).main, 0.4)}`,
   }),
   ...(pulse && {
-    animation: `pulse ${COMMAND_PULSE.durationMs / 1000}s infinite`,
+    animation: 'pulse 2s infinite',
     '@keyframes pulse': {
-      '0%': { boxShadow: `0 0 0 0 ${alpha(accentFor(theme, color).main, COMMAND_PULSE.alpha)}` },
-      [`${COMMAND_PULSE.fadeAt * 100}%`]: { boxShadow: `0 0 0 ${rem(theme, COMMAND_PULSE.spread)} ${alpha(accentFor(theme, color).main, 0)}` },
+      '0%': { boxShadow: `0 0 0 0 ${alpha(accentFor(theme, color).main, 0.4)}` },
+      '70%': { boxShadow: `0 0 0 ${rem(theme, 10)} ${alpha(accentFor(theme, color).main, 0)}` },
       '100%': { boxShadow: `0 0 0 0 ${alpha(accentFor(theme, color).main, 0)}` },
     },
   }),
@@ -42,13 +49,13 @@ const surfaceStyles = (
   switch (variant) {
     case 'glass':
       return {
-        backgroundColor: alpha(theme.palette.background.paper, COMMAND_GLASS.fillAlpha),
-        backdropFilter: `blur(${rem(theme, COMMAND_GLASS.blurPx)})`,
-        border: `1px solid ${alpha(accentFor(theme, color).main, COMMAND_GLASS.borderAlpha)}`,
+        backgroundColor: alpha(theme.palette.background.paper, 0.1),
+        backdropFilter: `blur(${rem(theme, 20)})`,
+        border: `1px solid ${alpha(accentFor(theme, color).main, 0.2)}`,
       };
     case 'gradient':
       return {
-        background: `linear-gradient(${COMMAND_GRADIENT_ANGLE}deg, ${accentFor(theme, color).main}, ${accentFor(theme, color).dark})`,
+        background: `linear-gradient(135deg, ${accentFor(theme, color).main}, ${accentFor(theme, color).dark})`,
         color: accentFor(theme, color).contrastText,
       };
     case 'elevated':
