@@ -21,6 +21,7 @@ import {
   type CommandProps,
 } from './index.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import * as keyboard from '../../../platform/keyboard-overlap.native';
 import * as ring from '../../../platform/pulse-ring.native';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -133,6 +134,12 @@ describe('Command on React Native: the layer', () => {
     fireEvent.mouseDown(screen.getByTestId('cmd-backdrop'));
     fireEvent.mouseUp(screen.getByTestId('cmd-backdrop'));
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  it('keeps clear of the keyboard', () => {
+    vi.spyOn(keyboard, 'useKeyboardOverlap').mockReturnValue({ overlap: 300, onLayout: () => undefined });
+    show();
+    expect(screen.getByTestId('cmd').parentElement).toHaveStyle({ paddingBottom: '316px' });
   });
 
   it('keeps the query of a palette closed without a choice', () => {
