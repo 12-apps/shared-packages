@@ -1,4 +1,5 @@
 import type { DataViewsDensity } from "./data-views-layout.core";
+import { LIST_CARD } from "./card-surface.metrics";
 
 /*
  * The list's rails, as data: the track strings a row's columns are built from,
@@ -137,7 +138,7 @@ export function railsTemplate(rails: RailOverrides): string {
 export type RailOverrides = { [K in keyof ListRails]: ListRails[K] | null };
 
 /** The gap between rails, in theme spacing units. */
-export const RAIL_GAP = 3;
+export const RAIL_GAP = LIST_CARD.railGap;
 
 /** …the same gap in pixels, for anything drawing INTO it. */
 export const RAIL_GAP_PX = RAIL_GAP * 8;
