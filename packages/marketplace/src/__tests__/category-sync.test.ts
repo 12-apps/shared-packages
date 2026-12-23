@@ -275,6 +275,27 @@ describe("a rename iFood does not answer", () => {
     expect(categoryRows(h)[0]).toMatchObject({ externalId: "cat-1" });
   });
 
+  it.each([
+    ["the rename", "/categories/cat-1", 429],
+    ["the rename's token", "/categories/cat-1", 401],
+    ["the read of its catalogs", "/catalogs", 503],
+    ["the read of its list after a refusal", "/categories", 401],
+  ])("is a retry when iFood holds back %s, and the row stays as it was", async (_case, path, status) => {
+    const { h, ifood } = await mount({
+      host: [{ id: "hc-1", name: "Lanches" }],
+      held: [{ id: "cat-1", name: "Burgers" }],
+      answer: (request) => (request.url.endsWith(path) ? { status, body: "{}" } : path === "/categories" ? refusing("cat-1")(request) : null),
+    });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+
+    await expect(run(h, FIRST)).rejects.toBeInstanceOf(CategorySyncRetryError);
+
+    expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: "cat-1" }]);
+    expect(ifood.posts()).toEqual([]);
+    expect(await stateOf(h)).toMatchObject({ state: "SENDING" });
+  });
+
   it("stays owed after the last attempt, and the sweep queues it again once it is 10 minutes old", async () => {
     const { h, down } = await behind({ dedupeQueue: true });
     await ask(h);
@@ -618,6 +639,18 @@ describe("a marketplace that cannot rename a category", () => {
     expect(await h.engine.categorySyncState(TENANT)).toMatchObject([{ provider: "IFOOD" }]);
     expect(ifood.http.requests).toEqual([]);
   });
+
+  it("fails an ask left from when it could, and calls nothing", async () => {
+    const adapters = [marketplace("PUSHY", { ...(ifoodAdapter.catalogue as PushCatalogue), updateCategory: undefined })];
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [], options: { adapters: [ifoodAdapter, ...adapters] } });
+    await h.connect("PUSHY");
+    h.memory.tables.marketplaceCatalogueCategorySync.rows.push({ id: "left", clientId: TENANT, provider: "PUSHY", state: "SENDING", requestedAt: NOW, claimedAt: null });
+
+    const outcome = await h.engine.runCategorySync({ clientId: TENANT, provider: "PUSHY", requestedAt: NOW.toISOString() }, LAST);
+
+    expect(outcome).toEqual({ kind: "failed", code: "NOT_CONNECTED" });
+    expect(ifood.http.requests).toEqual([]);
+  });
 });
 
 describe("a host that has not bound the port", () => {
@@ -627,6 +660,8 @@ describe("a host that has not bound the port", () => {
 
     expect(await ask(h)).toEqual({ marketplaces: [] });
     expect(await h.engine.categorySyncState(TENANT)).toEqual([]);
+    const left: CategorySyncJobPayload = { clientId: TENANT, provider: "IFOOD", requestedAt: NOW.toISOString() };
+    expect(await h.engine.runCategorySync(left, LAST)).toMatchObject({ kind: "skipped" });
     items["p-1"] = { ...BURGER, categoryName: "Lanches" };
     await publish(h);
 
@@ -682,6 +717,49 @@ describe("the ask", () => {
     expect(await run(h, FIRST)).toEqual({ kind: "skipped", reason: "already SENT" });
 
     expect(ifood.patches()).toHaveLength(1);
+  });
+
+  const integration = (h: Harness) => h.memory.tables.marketplaceIntegration.rows[0]!;
+
+  it.each([
+    ["with no merchant", { externalMerchantId: null }],
+    ["with no credentials", { credentials: "" }],
+  ])("is not recorded on a connection %s", async (_case, broken) => {
+    const { h } = await mount({ host: [], held: [] });
+    Object.assign(integration(h), broken);
+
+    expect(await ask(h)).toEqual({ marketplaces: [{ provider: "IFOOD", outcome: "not-connected" }] });
+
+    expect(await h.engine.categorySyncState(TENANT)).toEqual([]);
+    expect(asks(h)).toEqual([]);
+  });
+
+  it.each([
+    ["NOT_CONNECTED", "was disconnected", { archivedAt: NOW }],
+    ["CREDENTIALS", "lost its credentials", { credentials: "" }],
+  ])("is FAILED as %s when the store %s before the run", async (code, _case, broken) => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-1", name: "Burgers" }] });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+    Object.assign(integration(h), broken);
+
+    expect(await run(h)).toEqual({ kind: "failed", code });
+
+    expect(await stateOf(h)).toMatchObject({ state: "FAILED", failureCode: code, failureDetail: null, failedAt: NOW });
+    expect(ifood.patches()).toEqual([]);
+    expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: "cat-1" }]);
+  });
+
+  it("leaves a category iFood never had to its next publish, and one with a blank name as it is", async () => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: " " }], held: [{ id: "cat-2", name: "Drinks" }] });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: null });
+    stored(h, { hostCategoryId: "hc-2", name: "Drinks", externalId: "cat-2" });
+    await ask(h);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 0 });
+
+    expect([...ifood.patches(), ...ifood.posts()]).toEqual([]);
+    expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: null }, { name: "Drinks", externalId: "cat-2" }]);
   });
 });
 
