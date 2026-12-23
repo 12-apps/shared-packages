@@ -51,10 +51,11 @@ export interface RefundSeriesRow extends RefundRetryState {
   settledAt: string | null;
   settledHow: RefundSeriesSettlement | null;
   /**
-   * A part's baseline (FUT-4951): the charge's refunded total the provider reported right before
-   * the part's FIRST send, and when it was read. Written once, before that send, and never moved
-   * afterwards; null (or absent, on a row written before it) until then, and on a provider with no
-   * read-back. Every later attempt measures what is still owed against it.
+   * A part's baseline (FUT-4951): the charge's refunded total the provider reported before a send
+   * of the part, and the instant just before that read. Written before the send, and taken again when
+   * a later read proves nothing of the part landed (FUT-5306); null (or absent, on a row written before
+   * it) until then, after an attempt given back to a sibling, and on a provider with no read-back.
+   * Every later attempt measures what is still owed against it.
    */
   refundedBeforeCents?: number | null;
   refundedBeforeAt?: string | null;
