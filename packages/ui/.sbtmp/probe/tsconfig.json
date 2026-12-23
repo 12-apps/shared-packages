@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.native.json","compilerOptions":{"rootDir":"../..","noEmit":true,"emitDeclarationOnly":false,"declaration":false},"include":["host.tsx"],"exclude":[]}
