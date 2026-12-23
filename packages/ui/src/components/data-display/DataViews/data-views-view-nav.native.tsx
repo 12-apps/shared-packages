@@ -9,10 +9,7 @@ import * as React from "react";
 import { Pressable } from "react-native";
 
 import { useDataViewsCopy } from "./data-views-copy-context";
-import type {
-  DisplayPanelView,
-  ViewNavHandlers,
-} from "./data-views-display-panel.types";
+import type { DisplayPanelView, ViewNavHandlers } from "./data-views-display-panel.types";
 import { Dot } from "./data-views-display-tabs.native";
 import type { SavedViewSummary } from "./data-views-types";
 import { Icon } from "../../../icons/Icon.native";
@@ -50,12 +47,7 @@ function Row({
   children: React.ReactNode;
 }): React.JSX.Element {
   return (
-    <Pressable
-      role="button"
-      aria-label={label}
-      testID={testID}
-      onPress={onPress}
-    >
+    <Pressable role="button" aria-label={label} testID={testID} onPress={onPress}>
       {({ pressed }) => (
         <Box
           direction="row"
@@ -92,70 +84,36 @@ export function ViewsList({
   const onMain = !activeViewId;
   return (
     <Box p={0.75} testID={`${testIdPrefix}-views-list`}>
-      <Row
-        onPress={() => onSelectView(null)}
-        testID={`${testIdPrefix}-view-main`}
-      >
+      <Row onPress={() => onSelectView(null)} testID={`${testIdPrefix}-view-main`}>
         <Box flex={1}>
-          <Text
-            size={13}
-            weight={onMain ? "semibold" : "normal"}
-            color={onMain ? "primary" : "neutral"}
-          >
+          <Text size={13} weight={onMain ? "semibold" : "normal"} color={onMain ? "primary" : "neutral"}>
             {copy.nav.mainView}
           </Text>
         </Box>
-        {onMain ? (
-          <Icon glyph={CheckRounded} size="sm" color="primary" />
-        ) : null}
+        {onMain ? <Icon glyph={CheckRounded} size="sm" color="primary" /> : null}
       </Row>
       {views.map((view) => {
         const active = view.id === activeViewId;
         return (
           <Box key={view.id} direction="row" align="center">
             <Box flex={1} minWidth={0}>
-              <Row
-                onPress={() => onSelectView(view.id)}
-                testID={`${testIdPrefix}-view-${view.id}`}
-              >
+              <Row onPress={() => onSelectView(view.id)} testID={`${testIdPrefix}-view-${view.id}`}>
                 <Box flex={1} minWidth={0}>
-                  <Text
-                    size={13}
-                    noWrap
-                    weight={active ? "semibold" : "normal"}
-                    color={active ? "primary" : "neutral"}
-                  >
+                  <Text size={13} noWrap weight={active ? "semibold" : "normal"} color={active ? "primary" : "neutral"}>
                     {view.name}
                   </Text>
                 </Box>
                 {/* What the row-menu toggles DID, readable without opening it. */}
                 {view.isDefault ? (
-                  <Icon
-                    glyph={StarOutlined}
-                    size="sm"
-                    color="warning"
-                    label={copy.nav.defaultTag}
-                  />
+                  <Icon glyph={StarOutlined} size="sm" color="warning" label={copy.nav.defaultTag} />
                 ) : null}
                 {view.pinned ? (
-                  <Icon
-                    glyph={PushPinOutlined}
-                    size="sm"
-                    color="secondary"
-                    label={copy.nav.pinnedTag}
-                  />
+                  <Icon glyph={PushPinOutlined} size="sm" color="secondary" label={copy.nav.pinnedTag} />
                 ) : null}
                 {view.shared ? (
-                  <Icon
-                    glyph={GroupOutlined}
-                    size="sm"
-                    color="secondary"
-                    label={copy.nav.sharedTag}
-                  />
+                  <Icon glyph={GroupOutlined} size="sm" color="secondary" label={copy.nav.sharedTag} />
                 ) : null}
-                {active ? (
-                  <Icon glyph={CheckRounded} size="sm" color="primary" />
-                ) : null}
+                {active ? <Icon glyph={CheckRounded} size="sm" color="primary" /> : null}
               </Row>
             </Box>
             <Pressable
@@ -204,11 +162,7 @@ function ActionRow({
   testIdPrefix: string;
 }): React.JSX.Element {
   return (
-    <Row
-      onPress={onPress}
-      testID={`${testIdPrefix}-view-action-${id}`}
-      danger={danger}
-    >
+    <Row onPress={onPress} testID={`${testIdPrefix}-view-action-${id}`} danger={danger}>
       <Icon glyph={glyph} size="sm" color={danger ? "danger" : "secondary"} />
       <Box flex={1}>
         <Text size={13} color={danger ? "danger" : "neutral"}>
@@ -241,11 +195,7 @@ export function ViewActions({
   const { onEditView, onPatchView, onDeleteView } = handlers;
   return (
     <Box p={0.75} testID={`${testIdPrefix}-view-actions`}>
-      <Row
-        onPress={onBack}
-        testID={`${testIdPrefix}-view-actions-back`}
-        label={`${copy.nav.goBack}: ${view.name}`}
-      >
+      <Row onPress={onBack} testID={`${testIdPrefix}-view-actions-back`} label={`${copy.nav.goBack}: ${view.name}`}>
         <Icon glyph={ChevronLeftRounded} size="sm" color="secondary" />
         <Box flex={1} minWidth={0}>
           <Text size={12} weight="semibold" color="neutral" noWrap>
@@ -315,29 +265,13 @@ function ToggleContents({
   return (
     <>
       <Box shrink={1} minWidth={0}>
-        <Text
-          size={12}
-          weight="semibold"
-          color="neutral"
-          noWrap
-          testID={`${testIdPrefix}-display-view-name`}
-        >
+        <Text size={12} weight="semibold" color="neutral" noWrap testID={`${testIdPrefix}-display-view-name`}>
           {view.activeViewName ?? copy.nav.mainView}
         </Text>
       </Box>
-      {view.dirty ? (
-        <Dot
-          on
-          testID={`${testIdPrefix}-display-dirty`}
-          label={copy.nav.unsavedChanges}
-        />
-      ) : null}
+      {view.dirty ? <Dot on testID={`${testIdPrefix}-display-dirty`} label={copy.nav.unsavedChanges} /> : null}
       {interactive ? (
-        <Icon
-          glyph={open ? KeyboardArrowUpRounded : KeyboardArrowDownRounded}
-          size="sm"
-          color="secondary"
-        />
+        <Icon glyph={open ? KeyboardArrowUpRounded : KeyboardArrowDownRounded} size="sm" color="secondary" />
       ) : null}
     </>
   );
@@ -357,23 +291,10 @@ export function ViewHeader({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const contents = (
-    <ToggleContents
-      view={view}
-      open={open}
-      interactive={Boolean(view.nav)}
-      testIdPrefix={testIdPrefix}
-    />
+    <ToggleContents view={view} open={open} interactive={Boolean(view.nav)} testIdPrefix={testIdPrefix} />
   );
   return (
-    <Box
-      direction="row"
-      align="center"
-      gap={1}
-      px={1.5}
-      py={1}
-      bordered="bottom"
-      borderColor="divider"
-    >
+    <Box direction="row" align="center" gap={1} px={1.5} py={1} bordered="bottom" borderColor="divider">
       <Text variant="overline" color="secondary">
         {copy.nav.label}
       </Text>
@@ -400,12 +321,7 @@ export function ViewHeader({
             )}
           </Pressable>
         ) : (
-          <Box
-            direction="row"
-            align="center"
-            gap={0.75}
-            testID={`${testIdPrefix}-display-view-toggle`}
-          >
+          <Box direction="row" align="center" gap={0.75} testID={`${testIdPrefix}-display-view-toggle`}>
             {contents}
           </Box>
         )}

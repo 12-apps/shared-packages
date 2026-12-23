@@ -15,14 +15,7 @@ import {
   type DensityTile,
 } from "./data-views-display.core";
 import { DENSITY_PREVIEW_GAP } from "./data-views-display.metrics";
-import {
-  BoardGlyph,
-  ColumnsGlyph,
-  GridGlyph,
-  ListGlyph,
-  RowsGlyph,
-  TableGlyph,
-} from "./data-views-glyphs.native";
+import { BoardGlyph, ColumnsGlyph, GridGlyph, ListGlyph, RowsGlyph, TableGlyph } from "./data-views-glyphs.native";
 import { useDataViewsLayout } from "./data-views-layout-context.native";
 import type { DataViewsLayout } from "./data-views-types";
 import { Icon } from "../../../icons/Icon.native";
@@ -39,15 +32,7 @@ import { Text } from "../../typography/Text/Text.native";
  * The 6 px dot: in the accent when on (the active sort, unsaved changes), else
  * the body ink at the disabled alpha. Named when it says something by itself.
  */
-export function Dot({
-  on,
-  testID,
-  label,
-}: {
-  on: boolean;
-  testID?: string;
-  label?: string;
-}): React.JSX.Element {
+export function Dot({ on, testID, label }: { on: boolean; testID?: string; label?: string }): React.JSX.Element {
   const theme = useUiTheme();
   const size = 6 * theme.density.factor;
   return (
@@ -58,22 +43,14 @@ export function Dot({
       width={size}
       height={size}
       radius="full"
-      {...(on
-        ? { bg: "primary" as const }
-        : { tint: { color: "text" as const, alpha: 0.26 } })}
+      {...(on ? { bg: "primary" as const } : { tint: { color: "text" as const, alpha: 0.26 } })}
     />
   );
 }
 (Dot as InlineLevel).inlineLevel = true;
 
 /** A tab's small heading over a group of tiles or rows. */
-export function TabHeading({
-  children,
-  muted,
-}: {
-  children: React.ReactNode;
-  muted?: boolean;
-}): React.JSX.Element {
+export function TabHeading({ children, muted }: { children: React.ReactNode; muted?: boolean }): React.JSX.Element {
   return (
     <Box px={0.5} pt={muted ? 0.5 : 0}>
       <Text variant="caption" color="secondary" fade={Boolean(muted)}>
@@ -155,22 +132,10 @@ function SortFieldRow({
       onPress={onPress}
     >
       {({ pressed }) => (
-        <Box
-          direction="row"
-          align="center"
-          gap={1}
-          px={1}
-          py={0.75}
-          radius="md"
-          bg={pressed ? "hover" : "transparent"}
-        >
+        <Box direction="row" align="center" gap={1} px={1} py={0.75} radius="md" bg={pressed ? "hover" : "transparent"}>
           <Dot on={active} />
           <Box flex={1} minWidth={0}>
-            <Text
-              size={13}
-              weight={active ? "semibold" : "normal"}
-              color={active ? "primary" : "neutral"}
-            >
+            <Text size={13} weight={active ? "semibold" : "normal"} color={active ? "primary" : "neutral"}>
               {label}
             </Text>
           </Box>
@@ -210,15 +175,11 @@ export function SortTab({
             key={direction}
             active={activeOrder === direction}
             label={index === 0 ? ascLabel : descLabel}
-            onPress={() =>
-              onChange(activeField || fields[0]?.value || "", direction)
-            }
+            onPress={() => onChange(activeField || fields[0]?.value || "", direction)}
             testID={`${testIdPrefix}-sort-dir-${direction}`}
           >
             <Icon
-              glyph={
-                direction === "asc" ? ArrowUpwardRounded : ArrowDownwardRounded
-              }
+              glyph={direction === "asc" ? ArrowUpwardRounded : ArrowDownwardRounded}
               size="sm"
               color={activeOrder === direction ? "primary" : "secondary"}
             />
@@ -241,23 +202,15 @@ export function SortTab({
 (SortTab as InlineLevel).inlineLevel = false;
 
 /** The preview for one density tile, in the terms that layout's density is in. */
-function densityGlyph(
-  layout: DataViewsLayout,
-  tile: DensityTile,
-  active: boolean,
-): React.JSX.Element {
+function densityGlyph(layout: DataViewsLayout, tile: DensityTile, active: boolean): React.JSX.Element {
   if (layout === "cards") return <GridGlyph n={tile.columns} active={active} />;
   // A wider column means FEWER of them across the same board.
-  if (layout === "board")
-    return <ColumnsGlyph n={tile.columns} active={active} />;
+  if (layout === "board") return <ColumnsGlyph n={tile.columns} active={active} />;
   return <RowsGlyph gap={DENSITY_PREVIEW_GAP[tile.value]} active={active} />;
 }
 
 /** The glyph for a layout tile. */
-function layoutGlyph(
-  layout: DataViewsLayout,
-  active: boolean,
-): React.JSX.Element {
+function layoutGlyph(layout: DataViewsLayout, active: boolean): React.JSX.Element {
   if (layout === "table") return <TableGlyph active={active} />;
   if (layout === "list") return <ListGlyph active={active} />;
   if (layout === "cards") return <GridGlyph active={active} />;
@@ -269,18 +222,12 @@ function layoutGlyph(
  * why there are none: the grid is one column there, so all three would draw
  * one card per row.
  */
-function DensityTiles({
-  testIdPrefix,
-}: {
-  testIdPrefix: string;
-}): React.JSX.Element {
+function DensityTiles({ testIdPrefix }: { testIdPrefix: string }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { layout, density, setDensity } = useDataViewsLayout();
   const isOneColumn = useBreakpointDown("sm");
   if (layout === "cards" && isOneColumn) {
-    return (
-      <TabHeading muted>{copy.display.densityUnavailableNarrow}</TabHeading>
-    );
+    return <TabHeading muted>{copy.display.densityUnavailableNarrow}</TabHeading>;
   }
   return (
     <Box direction="row" gap={0.75} mt={0.5}>
@@ -302,8 +249,7 @@ function DensityTiles({
 /** Rows of `size` tiles: the web's grid, two across when four layouts are offered. */
 function rowsOf<T>(items: T[], size: number): T[][] {
   const rows: T[][] = [];
-  for (let index = 0; index < items.length; index += size)
-    rows.push(items.slice(index, index + size));
+  for (let index = 0; index < items.length; index += size) rows.push(items.slice(index, index + size));
   return rows;
 }
 
@@ -312,36 +258,29 @@ function rowsOf<T>(items: T[], size: number): T[][] {
  * table cannot render is not offered, and the panel says why rather than
  * leaving a gap.
  */
-export function DisplayTab({
-  testIdPrefix,
-}: {
-  testIdPrefix: string;
-}): React.JSX.Element {
+export function DisplayTab({ testIdPrefix }: { testIdPrefix: string }): React.JSX.Element {
   const copy = useDataViewsCopy();
-  const { layout, setLayout, canUseCards, canUseList, canUseBoard } =
-    useDataViewsLayout();
+  const { layout, setLayout, canUseCards, canUseList, canUseBoard } = useDataViewsLayout();
   const available = availableLayouts({ canUseList, canUseCards, canUseBoard });
   return (
     <Box p={1}>
       <TabHeading>{copy.display.formatHeading}</TabHeading>
       <Box gap={0.75} mt={0.5}>
-        {rowsOf(available, available.length > 3 ? 2 : available.length).map(
-          (row) => (
-            <Box key={row.join("-")} direction="row" gap={0.75}>
-              {row.map((value) => (
-                <Tile
-                  key={value}
-                  active={layout === value}
-                  label={LAYOUT_TILE_LABELS[value]}
-                  onPress={() => setLayout(value)}
-                  testID={`${testIdPrefix}-layout-${value}`}
-                >
-                  {layoutGlyph(value, layout === value)}
-                </Tile>
-              ))}
-            </Box>
-          ),
-        )}
+        {rowsOf(available, available.length > 3 ? 2 : available.length).map((row) => (
+          <Box key={row.join("-")} direction="row" gap={0.75}>
+            {row.map((value) => (
+              <Tile
+                key={value}
+                active={layout === value}
+                label={LAYOUT_TILE_LABELS[value]}
+                onPress={() => setLayout(value)}
+                testID={`${testIdPrefix}-layout-${value}`}
+              >
+                {layoutGlyph(value, layout === value)}
+              </Tile>
+            ))}
+          </Box>
+        ))}
       </Box>
       <Box py={1}>
         <TabHeading muted>{copy.display.layoutHints[layout]}</TabHeading>

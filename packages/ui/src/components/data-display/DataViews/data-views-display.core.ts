@@ -11,9 +11,7 @@ import type { DataViewsLayout } from "./data-views-types";
 /** Which tab is showing. `columns` first: it is what an operator opens this for. */
 export type DisplayTabKey = "sort" | "columns" | "display";
 
-export function displayTabs(
-  copy: DataViewsCopy,
-): { key: DisplayTabKey; label: string }[] {
+export function displayTabs(copy: DataViewsCopy): { key: DisplayTabKey; label: string }[] {
   return [
     { key: "sort", label: copy.display.sortTab },
     { key: "columns", label: copy.display.columnsTab },
@@ -71,12 +69,8 @@ export interface DensityTile {
  * pack does not key falls back to the table's words rather than rendering
  * three blank tiles.
  */
-export function densityTiles(
-  layout: DataViewsLayout,
-  copy: DataViewsCopy,
-): DensityTile[] {
-  const labels =
-    copy.display.densityLabels[layout] ?? copy.display.densityLabels.table;
+export function densityTiles(layout: DataViewsLayout, copy: DataViewsCopy): DensityTile[] {
+  const labels = copy.display.densityLabels[layout] ?? copy.display.densityLabels.table;
   return [
     { value: "compact", label: labels?.compact ?? "compact", columns: 4 },
     { value: "cozy", label: labels?.cozy ?? "cozy", columns: 3 },
