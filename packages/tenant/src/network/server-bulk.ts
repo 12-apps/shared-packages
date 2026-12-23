@@ -32,7 +32,7 @@ export interface TenantNetworkBulkResult {
   results: TenantNetworkBulkRowResult[];
 }
 
-export type BulkBody = {
+type BulkBody = {
   rows: Record<string, unknown>[];
   validateOnly: boolean;
 };

@@ -47,10 +47,10 @@ export interface TenantNetworkServerConfig<TActor = unknown, Tx = unknown> {
 }
 
 /** Whether the caller holds a permission, and where. */
-export type TenantNetworkCheck<TActor> = (actor: TActor) => Promise<TenantNetworkAccess | LegacyCheck>;
+type TenantNetworkCheck<TActor> = (actor: TActor) => Promise<TenantNetworkAccess | LegacyCheck>;
 
 /** The deprecated `can`: a yes or no per permission, at no place in particular. */
-export interface LegacyCheck {
+interface LegacyCheck {
   legacy: (permission: TenantNetworkPermission) => Promise<boolean>;
 }
 

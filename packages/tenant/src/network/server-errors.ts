@@ -14,7 +14,7 @@ import { TenantTreeError } from '../tree/path';
 import { TenantPlaceError } from './places-types';
 
 /** Why the caller may not act there: no grant covers the place, or the place is in another network. */
-export type TenantNetworkAccessCode = 'forbidden' | 'other-network';
+type TenantNetworkAccessCode = 'forbidden' | 'other-network';
 
 /** Every problem code a network route answers: the places' own, the tree's, and the access codes. */
 export type TenantNetworkProblemCode =
