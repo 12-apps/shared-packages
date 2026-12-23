@@ -102,8 +102,11 @@ export interface RefundRetryState {
   /** No automatic attempt is left: out of attempts, or the provider refused for good. */
   exhausted: boolean;
   /**
-   * With no claim, the answer to the last attempt that was SENT; null when none
-   * was. An attempt lost with its process reads UNKNOWN ({@link refusalLeft}).
+   * With no claim, what is known of the asks that were SENT; null when none was.
+   * UNKNOWN: one was sent, its answer is lost, and nothing since has proved what
+   * became of it. An attempt that only failed to read the charge changes nothing
+   * here, and a later answer clears UNKNOWN only when the charge's refunded total
+   * was read with it. Which pause comes next is `of` and `nextAt`, never this.
    */
   refusal: RefundRefusal | null;
   /** When an attempt claimed the right to send its cancel, while it has not answered. */
@@ -140,15 +143,17 @@ export const refusalLeft = (state: Pick<RefundRetryState, 'claimedAt' | 'refusal
 
 /**
  * What a NEW series says until its attempt 1 answers: the live series' refusal
- * or, over one that ended, only an answer it lost. Without it, a series ended
- * before sending anything would read "never sent" over that lost attempt.
+ * or, over any other row of the charge, only an answer that one lost, unless its
+ * money came back. Without it, a series ended before sending anything would read
+ * "never sent" over that lost attempt.
  */
 export function refusalBefore(
-  stored: { settledHow: string | null; refusal: RefundRefusal | null } | null,
+  stored: { settledHow: string | null; refusal: RefundRefusal | null; claimedAt: string | null } | null,
   current: Pick<RefundRetryState, 'refusal'> | null,
 ): RefundRefusal | null {
   if (current) return current.refusal;
-  return stored?.settledHow === 'ENDED' && stored.refusal === 'UNKNOWN' ? 'UNKNOWN' : null;
+  if (!stored || stored.settledHow === 'REFUNDED' || stored.settledHow === 'ADOPTED') return null;
+  return refusalLeft(stored) === 'UNKNOWN' ? 'UNKNOWN' : null;
 }
 
 /** A new series' state: attempt 1 claimed now, the previous series' refusal kept for the screen. */

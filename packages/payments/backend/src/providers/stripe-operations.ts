@@ -1,5 +1,6 @@
 import { ProviderRequestError } from '../core/errors';
 import type { PaymentProviderAdapter } from '../core/provider';
+import { NOTHING_TO_REFUND } from '../core/refund-retry';
 import type {
   ChargeInput,
   ChargeSnapshot,
@@ -335,6 +336,17 @@ function refundStatusOf(status: string | undefined): RefundSnapshot['status'] {
   }
 }
 
+/**
+ * Stripe's 400 on a charge whose money already went back, told by its code and never by its message (FUT-8058):
+ * the refund is done, by an ask whose answer was lost or in the store's own panel, so the caller adopts it.
+ */
+function nothingLeftToRefund(error: unknown): ProviderRequestError | null {
+  if (!(error instanceof ProviderRequestError)) return null;
+  const { body, httpStatus } = error.options;
+  if ((body as StripeErrorBody | undefined)?.error?.code !== 'charge_already_refunded') return null;
+  return new ProviderRequestError(NAME, error.message, { providerCode: NOTHING_TO_REFUND, httpStatus, retriable: false, body });
+}
+
 export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (input, credentials) => {
   if (credentials.stub) return stubRefund(NAME, input);
   const res = await stripeRequest<{ id?: string; status?: string; amount?: number; currency?: string }>(
@@ -349,7 +361,9 @@ export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (inpu
         ...(input.reason ? { metadata: { reason: input.reason } } : {}),
       },
     },
-  );
+  ).catch((error: unknown) => {
+    throw nothingLeftToRefund(error) ?? error;
+  });
   return {
     provider: NAME,
     providerChargeId: input.providerChargeId,
