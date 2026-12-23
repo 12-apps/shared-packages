@@ -2,7 +2,7 @@ import type { Components, CSSObject, PaletteColor, Theme } from '@mui/material/s
 
 import { alpha } from './color';
 import { tintOf } from './declared-role';
-import { solidRole } from './palette-role';
+import { onGrounds, solidRole } from './palette-role';
 
 /** What MUI hands a theme variant's `props` matcher: the component's own props, read loosely. */
 interface PaintProps {
@@ -16,13 +16,19 @@ const roleOf = (theme: Theme, color: string | undefined): PaletteColor | undefin
   return typeof role === 'object' && role !== null && 'contrastText' in role ? (role as PaletteColor) : undefined;
 };
 
+/** The solid of `role` on what is behind it: the stops of a gradient Card, else the page. */
+const solidOf = (theme: Theme, color: string | undefined, role: PaletteColor) => {
+  const held = onGrounds(theme);
+  return solidRole(held, roleOf(held, color) ?? role);
+};
+
 type Paint = (fill: string, ink: string) => CSSObject;
 
 /** `paint(fill)` for the role's hover; nothing where it is the `dark` MUI already paints. */
 const onHoverFill = (theme: Theme, color: string | undefined, paint: Paint): CSSObject => {
   const role = roleOf(theme, color);
   if (!role) return {};
-  const { hover, contrastText } = solidRole(theme, role);
+  const { hover, contrastText } = solidOf(theme, color, role);
   return hover === role.dark ? {} : paint(hover, contrastText);
 };
 
@@ -30,7 +36,7 @@ const onHoverFill = (theme: Theme, color: string | undefined, paint: Paint): CSS
 const onRestFill = (theme: Theme, color: string | undefined, paint: Paint): CSSObject => {
   const role = roleOf(theme, color);
   if (!role) return {};
-  const { main, contrastText } = solidRole(theme, role);
+  const { main, contrastText } = solidOf(theme, color, role);
   return main === role.main && contrastText === role.contrastText ? {} : paint(main, contrastText);
 };
 

@@ -35,9 +35,10 @@ import { ScrollArea } from '../../components/layout/ScrollArea/ScrollArea';
 import { Pagination } from '../../components/navigation/Pagination/Pagination';
 import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
+import { themeOnGrounds } from '../../provider/PageTheme';
 import { resolveContrast } from '../contrast';
 import { hoverFillOverrides } from '../hover-overrides';
-import { solidRole } from '../palette-role';
+import { onGrounds, solidRole } from '../palette-role';
 import { heldSolid } from '../pair';
 import { createUiTheme } from '../theme';
 import { exactSeen } from './measure';
@@ -276,5 +277,27 @@ describe('a component that fills an MUI `Fab` itself', () => {
     const rest = [...sheet.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => /MuiFab-root$/.test(rule[1]?.trim() ?? ''));
     const inks = rest.flatMap((rule) => [...(rule[2] ?? '').matchAll(/(?:^|;)color:([^;]*)/g)].map((ink) => ink[1]));
     expect(inks.at(-1)).toBe('#fff');
+  });
+});
+
+describe("on a gradient Card, MUI's own solids are calculated on its stops", () => {
+  const page = createTheme(muiThemeOptionsFrom(createUiTheme({})));
+  const stops = ['#6366f1', '#8b5cf6'];
+  const card = themeOnGrounds(page, stops);
+  const { main, hover, contrastText } = solidRole(onGrounds(card), onGrounds(card).palette.info);
+
+  it.each([
+    ['MuiFab', () => <MuiFab color="info">a</MuiFab>],
+    ['MuiButton', () => <MuiButton variant="contained" color="info">a</MuiButton>],
+    ['MuiChip', () => <MuiChip label="a" color="info" onClick={noop} />],
+  ] as const)('%s', (_name, node) => {
+    const css = cssOf(card, node());
+    expect(fillsIn(css)).toEqual(expect.arrayContaining([compact(main), compact(hover)]));
+    expect(compact(css)).toContain(`color:${compact(contrastText)}`);
+  });
+
+  it('and stand on them better than the page\'s hover does', () => {
+    const least = (fill: string) => Math.min(...stops.map((stop) => exactSeen(fill, stop)));
+    expect(least(hover)).toBeGreaterThan(least(solidRole(page, page.palette.info).hover));
   });
 });
