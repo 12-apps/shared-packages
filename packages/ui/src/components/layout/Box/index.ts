@@ -21,6 +21,7 @@ export type {
   BoxMaxHeight,
   BoxOffset,
   BoxPosition,
+  BoxPx,
   BoxProps,
   BoxRadius,
   BoxSpacingProps,

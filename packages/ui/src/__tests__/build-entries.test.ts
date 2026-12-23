@@ -126,7 +126,9 @@ describe("the build emits one module per component", () => {
     // `layout/BoxImage`, the layout Box as one element (FUT-7895).
     // 188 → 189 adds `media/HtmlFrame`, one inert HTML document (FUT-8178).
     // 189 → 190 adds `layout/BoxLink`, the layout Box as an anchor (FUT-7896).
-    expect(Object.keys(entries).length - internal.length).toBe(190);
+    // 190 → 191 adds `form/NativeSelect`, the browser's own select (FUT-7303).
+    // 191 → 192 adds `typography/BreakAfter`, a text that may break after a mark (FUT-7303).
+    expect(Object.keys(entries).length - internal.length).toBe(192);
   });
 
   it("builds no story or spec — each would drag a test runner into dist", () => {
