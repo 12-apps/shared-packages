@@ -8,6 +8,7 @@
  */
 import { act, render, screen } from '@testing-library/react';
 import * as React from 'react';
+import { View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
@@ -113,6 +114,10 @@ const amountRun = () => estimateText('1.234.567.890,12', TABLE_DENSITY_METRICS.n
 /** The props the last drawn Text holding `text` got. */
 const drawnText = (text: string) => texts.filter(props => props.children === text).pop();
 
+/** The props the last drawn text run (a Text holding a run of strings among a caller's elements) reading `text` got. */
+const drawnRun = (text: string) =>
+  texts.filter(props => Array.isArray(props.children) && props.children.join('') === text).pop();
+
 describe('native DataGrid cells, clip (FUT-8673)', () => {
   it('clips a long text cell and its header inside the column, so nothing paints over the next one', () => {
     draw({ rows: [{ id: 'a', name: LONG, total: 'R$ 1,00' }], columns: [nameColumn, totalColumn({ width: 96 })] });
@@ -201,6 +206,43 @@ describe('native DataGrid cells, device name (FUT-8673)', () => {
     expect(screen.getByLabelText('Name, Coxinha')).toBe(screen.getByTestId('datagrid-cell-0-name'));
   });
 
+  it("reads a pinned row's label before its first cell's name on a device, so the grouped cell never swallows it", () => {
+    runOnDevice();
+    draw({ pinnedRowId: 'a', pinnedRowLabel: 'Sua loja' });
+    measure(390);
+    expect(screen.getByLabelText('Sua loja, Name, Coxinha')).toBe(screen.getByTestId('datagrid-cell-0-name'));
+    expect(screen.getByLabelText(`Total, ${AMOUNT}`)).toBe(screen.getByTestId('datagrid-cell-0-total'));
+  });
+
+  it("names a cell by its header's text before the column's ariaLabel", () => {
+    runOnDevice();
+    draw({ columns: [{ ...nameColumn, ariaLabel: 'Sort by product' }] });
+    measure(390);
+    expect(screen.getByLabelText('Name, Coxinha')).toBe(screen.getByTestId('datagrid-cell-0-name'));
+  });
+
+  it("names a cell by the column's ariaLabel when its header is an element or empty, never \", <text>\"", () => {
+    runOnDevice();
+    const { unmount } = draw({ columns: [{ ...nameColumn, header: <View />, ariaLabel: 'Produto' }] });
+    measure(390);
+    expect(screen.getByLabelText('Produto, Coxinha')).toBe(screen.getByTestId('datagrid-cell-0-name'));
+    unmount();
+    draw({ columns: [{ ...nameColumn, header: '', ariaLabel: 'Produto' }] });
+    measure(390);
+    expect(screen.getByLabelText('Produto, Coxinha')).toBe(screen.getByTestId('datagrid-cell-0-name'));
+  });
+
+  it('gives a cell no name when its header is an element and it has no ariaLabel, or its header is empty', () => {
+    runOnDevice();
+    const { unmount } = draw({ columns: [{ ...nameColumn, header: <View /> }] });
+    measure(390);
+    expect(screen.getByTestId('datagrid-cell-0-name').getAttribute('aria-label')).toBeNull();
+    unmount();
+    draw({ columns: [{ ...nameColumn, header: '' }] });
+    measure(390);
+    expect(screen.getByTestId('datagrid-cell-0-name').getAttribute('aria-label')).toBeNull();
+  });
+
   it('gives a cell no name on the web, where the grid roles pair it with its header', () => {
     draw();
     measure(390);
@@ -238,6 +280,43 @@ describe('native DataGrid cells, virtual row lines at the font scale (FUT-8673)'
     expect(Number(drawnText(AMOUNT)?.maxFontSizeMultiplier)).toBe(cap);
     // The amount stays whole: it wraps, never ends in an ellipsis.
     expect(drawnText(AMOUNT)?.numberOfLines).toBeUndefined();
+  });
+
+  /** Amounts with a space, which a fit to the widest run would let wrap to a second line the row has no room for. */
+  const SPACED = ['R$ 0,50', 'US$ 12,00', '12 x R$ 9,90'];
+
+  it.each([1.5, 2, 3])(
+    'keeps a spaced amount on one line in a virtual row at font scale %s: its column fits the whole amount at the scale it is drawn at',
+    scale => {
+      readAtFontScale(scale);
+      const spaced = Array.from({ length: VIRTUALIZATION_THRESHOLD + 50 }, (_, index) => ({
+        id: `r${index}`,
+        name: 'Coxinha',
+        total: SPACED[index % SPACED.length] ?? '',
+      }));
+      draw({ rows: spaced });
+      measure(390);
+      const drawnScale = Math.min(scale, Number(drawnText(SPACED[0] ?? '')?.maxFontSizeMultiplier));
+      const fontSize = TABLE_DENSITY_METRICS.normal.fontSize * factor;
+      for (const amount of SPACED) {
+        expect(textWidthOf('datagrid-cell-0-total')).toBeGreaterThanOrEqual(estimateText(amount, fontSize) * drawnScale);
+      }
+    },
+  );
+
+  it("caps the font scale of the text a column's cell element holds, as it caps a plain cell's", () => {
+    readAtFontScale(3);
+    const paid = (): React.ReactNode => (
+      <>
+        {'Pago '}
+        <View testID="paid-dot" />
+      </>
+    );
+    draw({ rows: many(VIRTUALIZATION_THRESHOLD + 50), columns: [nameColumn, { ...totalColumn({ width: 96 }), cell: paid }] });
+    measure(390);
+    const cap = Number(drawnText(LONG)?.maxFontSizeMultiplier);
+    expect(cap).toBeLessThan(3);
+    expect(drawnRun('Pago ')?.maxFontSizeMultiplier).toBe(cap);
   });
 
   it('leaves a plain body free to wrap at any font scale', () => {

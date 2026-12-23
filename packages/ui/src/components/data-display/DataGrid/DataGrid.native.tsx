@@ -9,7 +9,7 @@ import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 
-import { fitGridColumns } from './DataGrid.cell.native';
+import { fitGridColumns, gridScaleCap } from './DataGrid.cell.native';
 import { layoutGridColumns } from './DataGrid.layout';
 import { GRID_CONTROL_COLUMN_WIDTH, GRID_HEADER_HEIGHT, GRID_NATIVE_OVERSCAN, GRID_VIRTUAL_ROWS_IN_VIEW } from './DataGrid.metrics';
 import { GRID_TYPE_DENSITY, GridHeaderRow, type GridDrawn } from './DataGrid.parts.native';
@@ -148,10 +148,12 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
   const { size, onLayout } = useMeasured();
   const { fontScale } = useWindowDimensions();
   const type = GRID_TYPE_DENSITY[state.density];
-  // Each amount column at least as wide as its widest amount, at the reader's font scale (FUT-8673).
+  // A virtual row's font-scale cap: there an amount stays on one line, drawn at that scale.
+  const cap = state.virtualized ? gridScaleCap(theme, type, state.designRowHeight * theme.density.factor) : undefined;
+  // Each amount column at least as wide as its widest amount, at the scale it is drawn at (FUT-8673).
   const fitted = useMemo(
-    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale),
-    [state.visibleColumns, state.processedRows, type, fontScale],
+    () => fitGridColumns(state.visibleColumns, state.processedRows, type, fontScale, cap),
+    [state.visibleColumns, state.processedRows, type, fontScale, cap],
   );
   const testID = props.testID ?? props['data-testid'] ?? 'datagrid';
   const ariaLabel = props.ariaLabel ?? props.copy.gridLabel;

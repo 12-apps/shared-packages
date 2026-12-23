@@ -18,13 +18,18 @@ const TABLE_READER: CellReader<ColumnConfig, Record<string, unknown>> = {
   },
 };
 
-/** The columns, each whose whole values need more than its `minWidth` raised to fit them. */
+/**
+ * The columns, each whose whole values need more than its `minWidth` raised
+ * to fit them; `cap` is a virtual row's font-scale cap, where a whole value
+ * stays on one line.
+ */
 export const fitColumns = (
   columns: ColumnConfig[],
   data: Record<string, unknown>[],
   density: TableDensity,
   fontScale: number,
+  cap?: number,
 ): ColumnConfig[] => {
   const { cellPadding, fontSize } = TABLE_DENSITY_METRICS[density];
-  return fitWholeColumns(columns, data, TABLE_READER, { fontSize, padding: cellPadding[1], fontScale });
+  return fitWholeColumns(columns, data, TABLE_READER, { fontSize, padding: cellPadding[1], fontScale, cap });
 };

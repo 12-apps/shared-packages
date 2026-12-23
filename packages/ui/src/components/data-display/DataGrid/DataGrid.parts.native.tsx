@@ -274,6 +274,10 @@ const cellContent = <T extends Record<string, unknown>>(
   );
 };
 
+/** A cell's name with the lead's words first, so grouping the cell never silences them. */
+const leadBefore = (lead: string | undefined, name: string | undefined): string | undefined =>
+  lead && name ? `${lead}, ${name}` : name;
+
 export const DataCell = <T extends Record<string, unknown>>({
   drawn,
   column,
@@ -281,6 +285,7 @@ export const DataCell = <T extends Record<string, unknown>>({
   row,
   index,
   lead,
+  leadName,
 }: {
   drawn: GridDrawn<T>;
   column: GridColumn<T>;
@@ -288,6 +293,8 @@ export const DataCell = <T extends Record<string, unknown>>({
   row: T;
   index: number;
   lead?: React.ReactNode;
+  /** The lead's words (a pinned row's label), said before the cell's own name. */
+  leadName?: string;
 }): React.JSX.Element => {
   const testID = `${drawn.testID}-cell-${index}-${column.id}`;
   const content = cellContent(drawn, column, row, index);
@@ -303,8 +310,8 @@ export const DataCell = <T extends Record<string, unknown>>({
     role: 'gridcell',
     tabIndex: -1 as const,
     ...webData({ slot: 'cell', colId: column.id }),
-    // On a device the cell says its column, by its text only, a pinned row's label left out (FUT-8673).
-    ...cellNameProps(cellName(plainText(column.header) ?? column.ariaLabel, content)),
+    // On a device the cell says its column (its header's text, else its ariaLabel), after the lead's words (FUT-8673).
+    ...cellNameProps(leadBefore(leadName, cellName(plainText(column.header) || column.ariaLabel, content))),
   };
   const onCellClick = column.onCellClick;
   if (!onCellClick) {

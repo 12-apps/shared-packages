@@ -46,7 +46,8 @@ const gridReader = <T extends Record<string, unknown>>(): CellReader<GridFitColu
 
 /**
  * Each column's fitted floor in design px, where the fit raised it; undefined
- * where it did not. The width a fraction gives is read as its percent first,
+ * where it did not. `cap` is a virtual row's font-scale cap, where an amount
+ * stays on one line, drawn at that scale. The width a fraction gives is read as its percent first,
  * so a fraction-wide column is a fixed one, as `layoutColumns` holds it.
  */
 export const fitGridColumns = <T extends Record<string, unknown>>(
@@ -54,6 +55,7 @@ export const fitGridColumns = <T extends Record<string, unknown>>(
   rows: readonly T[],
   type: TableDensity,
   fontScale: number,
+  cap?: number,
 ): (number | undefined)[] => {
   const shaped = columns.map(column => ({
     width: gridColumnWidth(column.width),
@@ -65,6 +67,7 @@ export const fitGridColumns = <T extends Record<string, unknown>>(
     fontSize: TABLE_DENSITY_METRICS[type].fontSize,
     padding: GRID_CELL_PADDING[1],
     fontScale,
+    cap,
   });
   return fitted.map((fit, at) => (fit === shaped[at] ? undefined : fit.minWidth));
 };

@@ -53,24 +53,39 @@ export interface CellReader<C, R> {
   text: (column: C, value: unknown, row: R, index: number) => string | null;
 }
 
-/** The type size, horizontal cell padding (design px) and reader's font scale a column is fitted at. */
+/**
+ * The type size, horizontal cell padding (design px) and reader's font scale a
+ * column is fitted at. `cap` is a fixed row's font-scale cap: there a whole
+ * value has room for one line only, drawn at the capped scale.
+ */
 export interface FitMetrics {
   fontSize: number;
   padding: number;
   fontScale: number;
+  cap?: number;
 }
 
 /** The width of a text's widest run without a space, in design px at `fontSize`. */
 const runWidth = (text: string, fontSize: number): number =>
   Math.max(...text.split(/\s+/).map(run => estimateText(run, fontSize)));
 
-/** The widest run without a space among a column's whole values, in design px at `fontSize`. */
-const widestRun = <C extends FitColumn, R>(column: C, rows: readonly R[], read: CellReader<C, R>, fontSize: number): number => {
+/**
+ * The widest of a column's whole values, in design px at `fontSize`: the
+ * whole text, spaces included, when it must stay on one line; else its widest
+ * run without a space, where it may wrap.
+ */
+const widestWhole = <C extends FitColumn, R>(
+  column: C,
+  rows: readonly R[],
+  read: CellReader<C, R>,
+  fontSize: number,
+  oneLine: boolean,
+): number => {
   let widest = 0;
   rows.forEach((row, index) => {
     const value = read.value(column, row, index);
     const text = keepsWhole(column, value) ? read.text(column, value, row, index) : null;
-    if (text) widest = Math.max(widest, runWidth(text, fontSize));
+    if (text) widest = Math.max(widest, oneLine ? estimateText(text.trim(), fontSize) : runWidth(text, fontSize));
   });
   return widest;
 };
@@ -80,18 +95,22 @@ const widestRun = <C extends FitColumn, R>(column: C, rows: readonly R[], read: 
  * to fit them. Native lays the columns out itself, so nothing in a cell widens
  * its column as the web's `<table>` does; an amount with no space cannot wrap,
  * so its column takes the widest such run, at the reader's font scale, plus
- * the cell's padding. A column left as it was is returned as the same object.
+ * the cell's padding. In a fixed row (`cap` given) a whole value has room for
+ * one line only, so its column takes the whole text, spaces included, at the
+ * scale it is drawn at (FUT-8673). A column left as it was is returned as the
+ * same object.
  */
 export const fitColumns = <C extends FitColumn, R>(
   columns: readonly C[],
   rows: readonly R[],
   read: CellReader<C, R>,
-  { fontSize, padding, fontScale }: FitMetrics,
+  { fontSize, padding, fontScale, cap }: FitMetrics,
 ): C[] =>
   columns.map(column => {
-    const run = widestRun(column, rows, read, fontSize);
-    if (run === 0) return column;
-    const needed = Math.ceil(run * fontScale + 2 * padding);
+    const widest = widestWhole(column, rows, read, fontSize, cap !== undefined);
+    if (widest === 0) return column;
+    const scale = cap === undefined ? fontScale : Math.min(fontScale, cap);
+    const needed = Math.ceil(widest * scale + 2 * padding);
     // A shared column already has the default floor; a fixed one (number, px or percent) only its width.
     const floor = column.minWidth ?? (isFixedWidth(column.width) ? 0 : TABLE_COLUMN_MIN_WIDTH);
     return needed > floor ? { ...column, minWidth: needed } : column;
@@ -100,10 +119,11 @@ export const fitColumns = <C extends FitColumn, R>(
 /**
  * A body cell's name on a device: `"<column>, <text>"` when the cell is plain
  * text. The web's grid and table roles already pair a cell with its header,
- * so it gets none there, nor does a cell whose column has no text name.
+ * so it gets none there, nor does a cell whose column has no text name (an
+ * empty one included, so no cell is named `", <text>"`).
  */
 export const cellName = (column: string | null | undefined, content: React.ReactNode): string | undefined => {
-  if (Platform.OS === 'web' || column === null || column === undefined) return undefined;
+  if (Platform.OS === 'web' || !column) return undefined;
   const text = React.isValidElement<{ children?: React.ReactNode }>(content)
     ? plainText(content.props.children)
     : plainText(content);

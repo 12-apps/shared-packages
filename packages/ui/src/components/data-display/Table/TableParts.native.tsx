@@ -218,7 +218,8 @@ export const callerContent = (
       </Text>
     );
   }
-  return renderTextChildren(content, cellTextStyle(theme, density));
+  // The text runs among a caller's elements take the same cap, so a fixed row's text never outgrows it (FUT-8673).
+  return renderTextChildren(content, cellTextStyle(theme, density), undefined, maxScale);
 };
 
 /** The room for text in a virtual row of `height` dp: inside the cell's padding and the row's bottom rule. */
