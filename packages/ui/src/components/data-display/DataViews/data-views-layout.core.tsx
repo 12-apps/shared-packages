@@ -294,7 +294,9 @@ export function LayoutStateProvider({
       zoom,
       setZoom,
     }),
-    [effective, density, canUseCards, canUseList, canUseBoard, zoom],
+    // `store` and `ignoreStoredLayout` are in the closures: a provider re-bound
+    // to another store (a native StorageProvider swap) writes to the new one.
+    [effective, density, canUseCards, canUseList, canUseBoard, zoom, store, ignoreStoredLayout],
   );
   return <DataViewsLayoutContext.Provider value={value}>{children}</DataViewsLayoutContext.Provider>;
 }
