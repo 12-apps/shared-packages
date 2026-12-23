@@ -1,0 +1,212 @@
+import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
+import { useTheme } from '@mui/material/styles/index.js';
+import type { SxProps, Theme } from '@mui/material/styles/index.js';
+import * as React from 'react';
+
+import { belowList, belowOverrides, containerIdent } from './box-below';
+import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
+import { parseCorner } from './box-corner';
+import { writePx } from './box-px';
+import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { useKeptEnd } from './use-kept-end';
+import type { BoxBaseProps, BoxBelow } from './Box.base';
+import type { BoxComponent, BoxProps } from './Box.types';
+import { resolveTestId } from '../../../platform/test-id';
+import { useUiTheme } from '../../../provider/use-ui-theme';
+import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
+import { rem } from '../../../tokens/relative';
+import { surfaces } from '../../../tokens/surfaces';
+
+/**
+ * `sx` is not CSS: it reads a bare number on `padding`, `margin` or `gap` as
+ * SPACING UNITS, on `borderRadius` as a multiple of `shape.borderRadius`, and a
+ * `width` of `1` or less as a fraction. The resolver's numbers are already px,
+ * so every one of them is written as a length string — otherwise a `p={2}` box
+ * renders 128px of padding on the web and 16dp on native, which is the one
+ * thing this component exists to rule out.
+ *
+ * Spacing, radius and the border are already the host theme's own px (read
+ * through `uiThemeFromMui`), so they stay px: through `rem` they would scale
+ * twice. `width`/`height`, the size limits and the offsets are the caller's
+ * design px, so they go through `rem`, unless spelled `px(N)` (`box-px.ts`). `zIndex` and `aspectRatio` are bare
+ * numbers in CSS too and pass through untouched.
+ */
+const PX_KEYS = new Set<keyof BoxLayout>([
+  'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft',
+  'marginTop', 'marginRight', 'marginBottom', 'marginLeft',
+  'gap', 'rowGap', 'columnGap', 'borderRadius', 'borderWidth',
+  'borderTopWidth', 'borderRightWidth', 'borderBottomWidth', 'borderLeftWidth',
+  'outlineWidth', 'outlineOffset',
+]);
+const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
+  'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'flexBasis', 'top', 'right', 'bottom', 'left',
+]);
+
+/** A length that is px by contract: the theme's own, or one spelled `px(N)`. */
+const rawPx = (value: number): string => `${value}px`;
+
+function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
+  if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);
+  return PX_KEYS.has(key) ? rawPx(value) : value;
+}
+
+export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, string | number> {
+  return Object.fromEntries(
+    Object.entries(writePx(layout, rawPx)).map(([key, value]) =>
+      // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
+      key === 'scale'
+        ? ['transform', `scale(${value})`]
+        : [key, typeof value === 'number' ? lengthOf(theme, key as keyof BoxLayout, value) : value],
+    ),
+  );
+}
+
+/**
+ * The grid, as CSS: `columns`, `rows` and `autoRows` as track lists (design px
+ * through `rem`), its rows packed at the top as native's wrapping row packs
+ * them — CSS would otherwise stretch `auto` rows over a tall grid's height.
+ */
+function gridSx(props: BoxBaseProps, theme: Theme): SxProps<Theme>[] {
+  const grid = resolveBoxGrid(props);
+  if (grid === null) return [];
+  const lengthOf: LengthOf = (px) => rem(theme, px);
+  return [{
+    display: 'grid',
+    gridTemplateColumns: tracksCss(grid.columns, lengthOf),
+    ...(grid.rows === undefined ? {} : { gridTemplateRows: tracksCss(grid.rows, lengthOf) }),
+    ...(grid.autoRows === undefined ? {} : { gridAutoRows: tracksCss([grid.autoRows], lengthOf) }),
+    alignContent: 'start',
+  }];
+}
+
+/** `container`: a size container its descendants' `below` queries; inline size only, so the box keeps its own height. */
+const containerSx = (name: string | undefined): SxProps<Theme>[] =>
+  name === undefined ? [] : [{ containerType: 'inline-size', containerName: containerIdent(name) }];
+
+/** What one `below` entry writes, as CSS. */
+function belowDeclarations(entry: BoxBelow, theme: Theme): Record<string, string> {
+  const props = belowOverrides(entry);
+  return {
+    ...(props.wrap === undefined ? {} : { flexWrap: props.wrap ? 'wrap' : 'nowrap' }),
+    ...(props.direction === undefined ? {} : { flexDirection: props.direction }),
+    ...(props.columns === undefined ? {} : { gridTemplateColumns: tracksCss(columnTracks(props.columns), (px) => rem(theme, px)) }),
+    ...(props.rows === undefined ? {} : { gridTemplateRows: tracksCss(props.rows, (px) => rem(theme, px)) }),
+    ...(entry.hidden ? { display: 'none' } : {}),
+  };
+}
+
+/**
+ * `below`: one container query per entry, `width <` the entry's width, so
+ * "under 900" is exactly that (no `899.98`). The width goes through `rem`
+ * like every design px, so the line moves with the type scale. A
+ * `phoneOrTouch` entry is the viewport's media query instead
+ * (`phoneOrTouchQuery`): a phone or a coarse pointer, whatever the box's width.
+ */
+function belowSx(below: BoxBaseProps['below'], theme: Theme): SxProps<Theme>[] {
+  return belowList(below).map((entry) => {
+    if (entry.phoneOrTouch === true) return { [phoneOrTouchQuery(theme)]: belowDeclarations(entry, theme) };
+    const name = entry.container === undefined ? '' : `${containerIdent(entry.container)} `;
+    return { [`@container ${name}(width < ${rem(theme, entry.width)})`]: belowDeclarations(entry, theme) };
+  });
+}
+
+/** `focusRing`: the ring while the keyboard holds the focus, and only then. */
+export function focusRingSx(props: BoxBaseProps, theme: Theme, uiTheme: ReturnType<typeof useUiTheme>): SxProps<Theme>[] {
+  return props.focusRing === undefined ? [] : [{ '&:focus-visible': layoutToSx(ringLayout(props.focusRing, uiTheme), theme) }];
+}
+
+/** `raised` and `sunken` read the host's named surfaces, which only the MUI theme carries; a `tint` still wins. */
+export function surfaceSx({ bg, tint }: Pick<BoxProps, 'bg' | 'tint'>, muiTheme: Theme): SxProps<Theme>[] {
+  return tint === undefined && (bg === 'raised' || bg === 'sunken') ? [{ backgroundColor: surfaces(muiTheme)[bg] }] : [];
+}
+
+/**
+ * A {@link BoxCorner} as `sx` reads it, the very value the hand-written `sx`
+ * it replaces passed: a number is a multiple of `shape.borderRadius`, a string
+ * is CSS, and `rem(N)` is design px through the type scale, as `sxRem(N)`.
+ */
+function cornerSx(radius: unknown, theme: Theme): SxProps<Theme>[] {
+  const corner = parseCorner(radius);
+  if (corner === null) return [];
+  if (corner.unit === 'x') return [{ borderRadius: corner.value }];
+  return [{ borderRadius: corner.unit === '%' ? `${corner.value}%` : rem(theme, corner.value) }];
+}
+
+/** `scroll` is one element on the web: it scrolls itself, and only when its content overflows. */
+const SCROLLS = { overflowY: 'auto' } as const;
+
+/** `scroll="end"` jumps: a host's smooth `scroll-behavior` would animate it. */
+const KEEPS_END = { scrollBehavior: 'auto' } as const;
+
+/** `inert`'s look: the host theme's disabled opacity, and text that cannot be selected. */
+const inertLook = (theme: Theme) => ({ opacity: theme.palette.action.disabledOpacity, userSelect: 'none' }) as const;
+
+/**
+ * The `inert` attribute as this React spells it: React 19 takes the boolean,
+ * React 18 knows no `inert` and writes only a string (`''` is "present").
+ */
+const INERT_ATTRIBUTE: Record<string, unknown> =
+  Number(React.version.split('.')[0]) >= 19 ? { inert: true } : { inert: '' };
+
+/** The attributes an `inert` box carries: out of reach, and announced as disabled. */
+export function inertAttributes(inert: boolean | undefined): Record<string, unknown> {
+  return inert ? { ...INERT_ATTRIBUTE, 'aria-disabled': true } : {};
+}
+
+/** `focusable`: a place the focus is moved to, never a control, so no ring is drawn there. */
+const FOCUS_TARGET = { '&:focus': { outline: 'none' } } as const;
+
+/** The attribute a `focusable` box carries: focusable from code, never a Tab stop. */
+function focusTargetAttributes(focusable: boolean | undefined): Record<string, unknown> {
+  return focusable ? { tabIndex: -1 } : {};
+}
+
+/**
+ * `maxHeight` stays the MUI prop it has always been here (raw px, under the
+ * caller's `sx`), so every value MUI takes draws as it did; only
+ * `viewportMinus` is written out. A height below 0 is 0 to `calc()`.
+ */
+function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
+  const minus = typeof value === 'object' && value !== null && 'viewportMinus' in value ? value.viewportMinus : undefined;
+  return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
+}
+
+/**
+ * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
+ * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
+ */
+const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
+  ({ children, sx, maxHeight, ...props }, ref) => {
+    const theme = useUiTheme();
+    const muiTheme = useTheme();
+    const { layout, rest } = splitBoxProps(props);
+    const resolved = layoutToSx(resolveBoxLayout(layout, theme), muiTheme) as SxProps<Theme>;
+    const testId = resolveTestId(layout);
+    const boxRef = useKeptEnd(layout.scroll === 'end', ref);
+    const merged: SxProps<Theme> = [
+      resolved,
+      ...cornerSx(layout.radius, muiTheme),
+      ...gridSx(layout, muiTheme),
+      ...containerSx(layout.container),
+      ...surfaceSx(layout, muiTheme),
+      ...(layout.scroll ? [SCROLLS] : []),
+      ...(layout.scroll === 'end' ? [KEEPS_END] : []),
+      ...(layout.inert ? [inertLook(muiTheme)] : []),
+      ...(layout.focusable ? [FOCUS_TARGET] : []),
+      ...focusRingSx(layout, muiTheme, theme),
+      ...belowSx(layout.below, muiTheme),
+      ...(Array.isArray(sx) ? sx : sx === undefined ? [] : [sx]),
+    ] as SxProps<Theme>;
+
+    return (
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
+        {children}
+      </MuiBox>
+    );
+  },
+);
+
+BoxElementView.displayName = 'Box';
+
+/** Typed by {@link BoxComponent}: `component` with each element's own attributes, and `radius` corners. */
+export const Box = BoxElementView as BoxComponent;

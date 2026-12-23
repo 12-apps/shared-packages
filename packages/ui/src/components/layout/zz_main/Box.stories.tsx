@@ -1,0 +1,609 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import React from 'react';
+
+import { Box } from './Box';
+import { Button } from '../../form/Button/Button';
+import { Text } from '../../typography/Text/Text';
+import { Stack } from '../Stack/Stack';
+
+const meta: Meta<typeof Box> = {
+  title: 'Layout/Box',
+  component: Box,
+  parameters: {
+    layout: 'padded',
+    docs: {
+      description: {
+        component:
+          'The layout primitive both renderers share: spacing-scale props resolved to the same numbers on the web (into `sx`) and on React Native (into `style`).',
+      },
+    },
+  },
+  tags: ['autodocs', 'component:Box'],
+  argTypes: {
+    p: { control: { type: 'number', min: 0, max: 8, step: 0.5 }, description: 'Padding, in spacing units' },
+    gap: { control: { type: 'number', min: 0, max: 8, step: 0.5 }, description: 'Gap between children, in spacing units' },
+    direction: { control: { type: 'select' }, options: ['row', 'column', 'row-reverse', 'column-reverse'] },
+    align: { control: { type: 'select' }, options: ['start', 'center', 'end', 'stretch', 'baseline'] },
+    justify: { control: { type: 'select' }, options: ['start', 'center', 'end', 'between', 'around', 'evenly'] },
+    bg: {
+      control: { type: 'select' },
+      options: ['default', 'paper', 'transparent', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'],
+    },
+    radius: { control: { type: 'select' }, options: ['sm', 'md', 'lg', 'xl', 'full'] },
+    bordered: { control: 'boolean' },
+    grow: { control: { type: 'number', min: 0, max: 4 }, description: 'flexGrow; with shrink/basis, replaces flex' },
+    shrink: { control: { type: 'number', min: 0, max: 4 }, description: 'flexShrink (1 when only grow or basis is set)' },
+    minHeight: { control: { type: 'number', min: 0 }, description: 'px, a percentage, or auto' },
+    scroll: { control: 'boolean', description: 'Scroll vertically when the content overflows' },
+  },
+};
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  args: { p: 2, bg: 'paper', bordered: true, radius: 'md', dataTestId: 'box' },
+  render: (args) => (
+    <Box {...args}>
+      <Text>Uma caixa com padding de duas unidades.</Text>
+    </Box>
+  ),
+};
+
+export const Row: Story = {
+  args: { direction: 'row', gap: 2, align: 'center', p: 1, bg: 'paper', bordered: true, dataTestId: 'row' },
+  render: (args) => (
+    <Box {...args}>
+      <Box p={1} bg="primary" radius="sm" dataTestId="cell-1">
+        <Text color="primary">1</Text>
+      </Box>
+      <Box p={2} bg="secondary" radius="sm" dataTestId="cell-2">
+        <Text color="primary">2</Text>
+      </Box>
+      <Box p={3} bg="info" radius="sm" dataTestId="cell-3">
+        <Text color="primary">3</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+export const Surfaces: Story = {
+  render: () => (
+    <Box direction="row" gap={1} wrap>
+      {(['default', 'paper', 'primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const).map(
+        (bg) => (
+          <Box key={bg} bg={bg} p={2} radius="lg" width={96} height={64} dataTestId={`surface-${bg}`} />
+        ),
+      )}
+    </Box>
+  ),
+};
+
+/** `bordered="top"`: the divider line between one row of a list and the next. */
+export const TopBorder: Story = {
+  render: () => (
+    <Box bordered radius="lg" width={320} dataTestId="rows">
+      {['First row', 'Second row', 'Third row'].map((row, index) => (
+        <Box key={row} bordered={index === 0 ? undefined : 'top'} px={2} py={1.5} dataTestId={`row-${index}`}>
+          <Text>{row}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+export const Radii: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="end">
+      {(['sm', 'md', 'lg', 'xl', 'full'] as const).map((radius) => (
+        <Box key={radius} bg="primary" radius={radius} width={56} height={56} dataTestId={`radius-${radius}`} />
+      ))}
+    </Box>
+  ),
+};
+
+/** Corners a px number cannot say: a multiple of the theme radius, a percentage, and one that follows the type scale. */
+export const Corners: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="end">
+      {(['0.75x', '1.5x', '3x', '50%', 'rem(12)'] as const).map((radius) => (
+        <Box key={radius} bg="primary" radius={radius} width={48} height={40} dataTestId={`corner-${radius}`} />
+      ))}
+    </Box>
+  ),
+};
+
+/** `component`: the box as another element, with that element's own attributes. */
+export const Elements: Story = {
+  render: () => (
+    <Box component="section" gap={1}>
+      <Box component="h2" m={0}>
+        <Text weight="bold">Resumo do pedido</Text>
+      </Box>
+      <Stack component="ul" m={0} p={0} gap={1}>
+        <Box component="li" direction="row" bg="paper" bordered radius="1.5x" p={1}>
+          <Text>Item</Text>
+        </Box>
+      </Stack>
+    </Box>
+  ),
+};
+
+/**
+ * A column that does not fit: the message takes the room and never shrinks
+ * below its content; the band gives way first, down to its floor.
+ */
+export const FlexItems: Story = {
+  render: () => (
+    <Box direction="column" height={320} width={240} bordered dataTestId="column">
+      <Box grow={1} shrink={0} basis="auto" p={2} bg="paper" dataTestId="message">
+        <Box height={120} bg="primary" radius="md" />
+      </Box>
+      <Box grow={0} shrink={1} basis={250} minHeight={152} p={1} bg="default" dataTestId="band">
+        <Text>Comanda</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** A bounded box that scrolls only because its content overflows it. */
+export const Scroll: Story = {
+  render: () => (
+    <Box scroll height={160} width={240} p={1} gap={1} bordered dataTestId="scroll">
+      {Array.from({ length: 8 }, (_, index) => (
+        <Box key={index} p={1} bg="paper" radius="sm" bordered>
+          <Text>{`Linha ${index + 1}`}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A bar placed over a clipped pane (FUT-6991): `position`, `inset`, a layer,
+ * `overflow`, `maxWidth` and `aspectRatio`, with no `sx`.
+ */
+export const Placement: Story = {
+  render: () => (
+    <Box position="relative" overflow="hidden" maxWidth={320} aspectRatio={4 / 3} radius="lg" bg="neutral" dataTestId="pane">
+      <Box position="absolute" top={0} left={0} right={0} zIndex={2} p={1} bg="paper" dataTestId="bar">
+        <Text>Barra sobre a câmera</Text>
+      </Box>
+      <Box position="absolute" inset={0} align="center" justify="center" direction="column">
+        <Box width={120} height={120} radius="lg" bordered borderColor="primary" />
+      </Box>
+    </Box>
+  ),
+};
+
+/** One edge only, in a palette role: the line between a card's body and its footer. */
+export const SingleEdge: Story = {
+  render: () => (
+    <Box width={280} gap={2}>
+      {(['top', 'right', 'bottom', 'left'] as const).map((side) => (
+        <Box key={side} bordered={side} borderColor={side === 'left' ? 'primary' : 'divider'} p={1} dataTestId={`edge-${side}`}>
+          <Text>{side}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** A grid of two equal columns, rows at least 84px, packed at the top: long content never widens a column. */
+export const Grid: Story = {
+  render: () => (
+    <Box columns={2} autoRows={{ min: 84, max: 'auto' }} rowGap={1} columnGap={2} width={560} dataTestId="grid">
+      {['Primeiro item', 'Segundo item com um nome bem mais comprido que os outros', 'Terceiro', 'Quarto', 'Quinto'].map((label) => (
+        <Box key={label} p={1.5} bg="paper" bordered radius="md" align="center" direction="row">
+          <Text>{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** Tracks of their own: a fixed px column beside a share, and a row template. */
+export const GridTracks: Story = {
+  render: () => (
+    <Box columns={[120, '1fr', '2fr']} rows={[48, { min: 'min-content', max: 96 }]} gap={1} width={560} dataTestId="tracks">
+      {['120px', '1fr', '2fr', 'a', 'b', 'c'].map((label) => (
+        <Box key={label} p={1} tint={{ color: 'primary', alpha: 0.12 }} radius="sm">
+          <Text size="sm">{label}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** One board, offered three widths: the header wraps under 900, the subtitle leaves under 800, one column under 700. */
+function Board({ width, selected }: { width: number; selected?: number }) {
+  return (
+    <Box container="board" width={width} bg="default" bordered radius="md" overflow="hidden" dataTestId={`board-${width}`}>
+      <Box direction="row" align="center" gap={1.5} p={2} below={{ width: 900, container: 'board', wrap: true }} dataTestId={`header-${width}`}>
+        <Text size={28} weight="black" lineHeight={1.2} noWrap>Resumo</Text>
+        <Box shrink={1} minWidth={0} below={{ width: 800, container: 'board', hidden: true }} dataTestId={`sub-${width}`}>
+          <Text truncate color="secondary">Quanto falta de cada item, somado de todos os pedidos abertos</Text>
+        </Box>
+        <Box grow={1} />
+        <Box bordered borderWidth={3} borderColor="text" radius={12} px={1.5}>
+          <Text size={20} weight="black">1/2</Text>
+        </Box>
+      </Box>
+      <Box columns={2} autoRows={{ min: 'min-content', max: 104 }} gap={1.25} px={2} pb={2} below={{ width: 700, container: 'board', columns: 1 }}>
+        {[0, 1, 2, 3].map((index) => (
+          <Box key={index} direction="row" align="center" gap={2} p={1.5} bg="paper" bordered radius={14} cursor="pointer"
+            outline={index === selected ? { width: 2 } : undefined} dataTestId={`card-${width}-${index}`}>
+            <Text size={42} weight="black" lineHeight={1.05} tabularNums>{12 - index * 3}</Text>
+            <Box gap={0.5} minWidth={0}>
+              <Text size={18} weight="extrabold" lineHeight={1.15}>Item {index + 1}</Text>
+              <Box bordered="left" borderWidth={4} borderColor="primary" tint={{ color: 'text', alpha: 0.08 }} px={1} radius={8}>
+                <Text size={12.5} weight="bold">Pedido em espera</Text>
+              </Box>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  );
+}
+
+/** `container` and `below`: the space each board is GIVEN decides its layout, never the window. */
+export const ContainerBelow: Story = {
+  render: () => (
+    <Box gap={3}>
+      <Board width={960} selected={1} />
+      <Board width={760} />
+      <Board width={600} />
+    </Box>
+  ),
+};
+
+/** A ring outside the box that takes no room (`outline`), and one drawn only under the keyboard focus (`focusRing`). */
+export const Rings: Story = {
+  render: () => (
+    <Box direction="row" gap={3} p={1}>
+      <Box p={2} bg="paper" bordered radius="md" outline={{ width: 2 }} dataTestId="selected">
+        <Text>Selecionado</Text>
+      </Box>
+      <Box p={2} bg="paper" bordered radius="md" outline={{ width: 2, color: 'text', offset: 3 }} dataTestId="offset">
+        <Text>Com afastamento</Text>
+      </Box>
+      <Box tabIndex={0} p={2} bg="paper" bordered radius="md" cursor="pointer" focusRing={{ width: 3 }} dataTestId="focus">
+        <Text>Foco pelo teclado</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `borderWidth` from the hairline to 4px, all round or on one edge. */
+export const BorderWidths: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      {([1, 2, 3, 4] as const).map((width) => (
+        <Box key={width} gap={1}>
+          <Box bordered borderWidth={width} borderColor="text" radius="sm" p={1} dataTestId={`all-${width}`}>
+            <Text>{width}px</Text>
+          </Box>
+          <Box bordered="left" borderWidth={width} borderColor="primary" p={1} dataTestId={`left-${width}`}>
+            <Text>{width}px</Text>
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `borderStyle="dashed"`: the faint dashed frame of a card that is only a placeholder on paper. */
+export const DashedBorder: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Box bordered borderColor="divider" borderStyle="dashed" radius={6} p={2} dataTestId="dashed-divider">
+        <Text>Dashed divider</Text>
+      </Box>
+      <Box bordered borderWidth={2} borderColor="text" borderStyle="dashed" radius="sm" p={2} dataTestId="dashed-text">
+        <Text>Dashed, 2px, text</Text>
+      </Box>
+      <Box bordered="bottom" borderStyle="dashed" p={2} dataTestId="dashed-bottom">
+        <Text>Dashed bottom edge</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `opacity`, and `scale` about its `transformOrigin`: the layout keeps each box's own size. */
+export const OpacityAndScale: Story = {
+  render: () => (
+    <Box direction="row" gap={2} align="start">
+      {[1, 0.6, 0.3].map((opacity) => (
+        <Box key={opacity} opacity={opacity} bg="paper" bordered radius="sm" p={2} dataTestId={`opacity-${opacity}`}>
+          <Text>opacity {opacity}</Text>
+        </Box>
+      ))}
+      <Box bordered borderStyle="dashed" width={160} height={96}>
+        <Box scale={0.5} transformOrigin="top left" bg="paper" bordered borderColor="primary" width={160} height={96} p={1} dataTestId="scale-top-left">
+          <Text>0.5, top left</Text>
+        </Box>
+      </Box>
+      <Box bordered borderStyle="dashed" width={160} height={96}>
+        <Box scale={0.5} bg="paper" bordered borderColor="primary" width={160} height={96} p={1} dataTestId="scale-center">
+          <Text>0.5, centre</Text>
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
+/** Clipping one axis (`overflowX`, `overflowY`) and the pointer (`cursor`). */
+export const OverflowAndCursor: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      <Box width={160} height={60} overflowX="hidden" bordered p={1} cursor="default" dataTestId="clip-x">
+        <Text noWrap>Uma linha mais larga que a caixa</Text>
+      </Box>
+      <Box width={160} height={60} overflowY="hidden" bordered p={1} cursor="pointer" dataTestId="clip-y">
+        <Text>Um texto que quebra em várias linhas e passa da altura da caixa</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `bg="inverse"`: a band in the body ink, with `Text ink="inverse"` on it in the page's own surface colour. */
+export const InverseBand: Story = {
+  render: () => (
+    <Box direction="row" align="center" gap={2} px={2} py={1.5} bg="inverse" radius="md" dataTestId="inverse-band">
+      <Text size={20} weight="black" ink="inverse">Agora</Text>
+      <Text ink="inverse" color="secondary">3 itens na fila</Text>
+    </Box>
+  ),
+};
+
+/** `borderWidth` 5, 6 and 8, and a side stripe in a palette colour's `light` or `dark` step (`borderStep`). */
+export const WideAndSideBorders: Story = {
+  render: () => (
+    <Box gap={2}>
+      <Box direction="row" gap={2}>
+        {([5, 6, 8] as const).map((width) => (
+          <Box key={width} bordered borderWidth={width} borderColor="text" radius="sm" p={1} dataTestId={`wide-${width}`}>
+            <Text>{width}px</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="row" gap={2}>
+        {(['main', 'light', 'dark'] as const).map((step) => (
+          <Box key={step} gap={1}>
+            <Box bordered="left" borderWidth={8} borderColor="danger" borderStep={step} bg="paper" p={1.5} dataTestId={`danger-${step}`}>
+              <Text>danger · {step}</Text>
+            </Box>
+            <Box bordered="left" borderWidth={6} borderColor="info" borderStep={step} bg="paper" p={1.5} dataTestId={`info-${step}`}>
+              <Text>info · {step}</Text>
+            </Box>
+          </Box>
+        ))}
+      </Box>
+    </Box>
+  ),
+};
+
+/** `borderColor="transparent"`: an unselected row keeps its 5px border, so selecting it moves nothing. */
+export const TransparentBorder: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      {[0, 1, 2].map((index) => (
+        <Box key={index} bordered borderWidth={5} borderColor={index === 1 ? 'primary' : 'transparent'} bg="paper" radius="md" p={1.5}
+          dataTestId={`queue-row-${index}`}>
+          <Text weight="bold">Item {index + 1}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/** `alignSelf` across a row, and `mt="auto"` / `ml="auto"` pushing a box to the far end of its parent. */
+export const AlignSelfAndAutoMargins: Story = {
+  render: () => (
+    <Box direction="row" gap={2} height={200}>
+      <Box direction="row" gap={1} align="stretch" width={320} bordered borderStyle="dashed" p={1}>
+        {(['start', 'center', 'end', 'stretch'] as const).map((align) => (
+          <Box key={align} alignSelf={align} bg="paper" bordered p={1} dataTestId={`self-${align}`}>
+            <Text>{align}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="column" width={200} bordered borderStyle="dashed" p={1}>
+        <Text>Topo</Text>
+        <Box mt="auto" bg="paper" bordered p={1} dataTestId="mt-auto">
+          <Text>mt auto</Text>
+        </Box>
+      </Box>
+      <Box direction="row" align="start" width={240} bordered borderStyle="dashed" p={1}>
+        <Text>Início</Text>
+        <Box ml="auto" bg="paper" bordered p={1} dataTestId="ml-auto">
+          <Text>ml auto</Text>
+        </Box>
+      </Box>
+    </Box>
+  ),
+};
+
+/** `below.rows`: two panes side by side, stacked under 600px of their container with the first pane taller. */
+function Panes({ width }: { width: number }) {
+  return (
+    <Box container="screen" width={width} height={360} bordered radius="md" overflow="hidden" dataTestId={`panes-${width}`}>
+      <Box columns={[{ min: 0, max: '1.6fr' }, { min: 0, max: '1fr' }]} rows={[{ min: 0, max: '1fr' }]} gap={1} p={1} height={360}
+        below={{ width: 600, container: 'screen', columns: 1, rows: [{ min: 0, max: '1.55fr' }, { min: 0, max: '1fr' }] }}>
+        <Box bg="paper" bordered radius="sm" p={1.5}><Text weight="bold">Fila</Text></Box>
+        <Box bg="paper" bordered radius="sm" p={1.5}><Text weight="bold">Agora</Text></Box>
+      </Box>
+    </Box>
+  );
+}
+
+export const BelowRows: Story = {
+  render: () => (
+    <Box gap={3}>
+      <Panes width={720} />
+      <Panes width={420} />
+    </Box>
+  ),
+};
+
+/** `grayscale`: a screen whose live data has stopped, drawn in greys at full strength (web; native draws it unchanged). */
+export const Grayscale: Story = {
+  render: () => (
+    <Box direction="row" gap={2}>
+      {[false, true].map((grayscale) => (
+        <Box key={String(grayscale)} grayscale={grayscale} bg="paper" bordered radius="md" p={2} gap={1} width={240} dataTestId={`grayscale-${grayscale}`}>
+          <Box bordered="left" borderWidth={6} borderColor="danger" pl={1}><Text weight="bold">Atrasado</Text></Box>
+          <Box bordered="left" borderWidth={6} borderColor="success" pl={1}><Text weight="bold">Pronto</Text></Box>
+          <Box bg="inverse" radius="full" px={1.5} alignSelf="start"><Text ink="inverse" weight="bold">{grayscale ? 'Offline' : 'Ao vivo'}</Text></Box>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+
+/** `bg="selected"` and `bg="hover"`: the theme's own `action.selected` and `action.hover` grounds; `role="status"` on an offline band. */
+export const ActionGrounds: Story = {
+  render: () => (
+    <Box gap={1} width={320}>
+      <Box bg="selected" radius="md" p={1.5} dataTestId="ground-selected"><Text>Selecionado</Text></Box>
+      <Box bg="hover" radius="md" p={1.5} dataTestId="ground-hover"><Text>Sob o ponteiro</Text></Box>
+      <Box role="status" bg="inverse" radius="md" p={1.5} dataTestId="status-band">
+        <Text ink="inverseDefault" weight="semibold">Sem conexão: mostrando os últimos dados</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+function KeptEndLog() {
+  const [lines, setLines] = React.useState(8);
+  return (
+    <Box gap={1} width={300}>
+      <Box scroll="end" height={160} p={1} gap={1} bordered dataTestId="log">
+        {Array.from({ length: lines }, (_, index) => (
+          <Box key={index} p={1} bg="paper" radius="sm" bordered>
+            <Text>{`Linha ${index + 1}`}</Text>
+          </Box>
+        ))}
+      </Box>
+      <Box direction="row" gap={1}>
+        <Button onClick={() => setLines((count) => count + 1)} dataTestId="log-add">
+          Nova linha
+        </Button>
+        <Button variant="outline" onClick={() => setLines((count) => Math.max(1, count - 4))} dataTestId="log-clear">
+          Apagar quatro
+        </Button>
+      </Box>
+    </Box>
+  );
+}
+
+/** `scroll="end"`: the scroller stays at its end while the content grows and after it shrinks (FUT-7072). */
+export const KeptEnd: Story = {
+  render: () => <KeptEndLog />,
+};
+
+/**
+ * `bg="inverse"` is the theme's ink as written, which may be translucent: a band on the page.
+ * `bg="inverse-opaque"` is that ink flattened on the paper, for a layer floating over content (FUT-7072).
+ */
+export const OpaqueInverseGround: Story = {
+  render: () => (
+    <Box position="relative" width={320} gap={1} p={1} bg="paper">
+      <Box bg="inverse" radius="md" p={1.5} dataTestId="ground-inverse">
+        <Text ink="inverse">inverse: a band on the page</Text>
+      </Box>
+      <Text>Texto da página por baixo da camada flutuante.</Text>
+      <Text>Segunda linha do conteúdo coberto.</Text>
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={2} bg="inverse-opaque" radius="md" p={1.5} dataTestId="ground-inverse-opaque">
+        <Text ink="inverse">inverse-opaque: nada aparece por trás</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * `androidElevation` adds Android's `elevation` to a layered box that asks for it (FUT-7072).
+ * Only an Android device draws it; the web and iOS show the `zIndex` order alone.
+ */
+export const AndroidElevation: Story = {
+  render: () => (
+    <Box position="relative" width={320} height={120} bg="default" bordered dataTestId="elevation-pane">
+      <Box position="absolute" left={8} right={8} bottom={8} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={1.5} dataTestId="elevation-toast">
+        <Text ink="inverse">Entrega confirmada</Text>
+      </Box>
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller whose rows paint their own ground, plain and `scroll="end"` (FUT-8111):
+ * the rows stop at the corner and leave the border round, on the web and on native alike.
+ */
+export const RoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" gap={2} p={1} bg="default">
+      {([true, 'end'] as const).map((scroll) => (
+        <Box key={String(scroll)} scroll={scroll} height={160} width={150} radius={24} bordered bg="paper" dataTestId={scroll === 'end' ? 'rounded-end' : 'rounded'}>
+          {Array.from({ length: 8 }, (_, index) => (
+            <Box key={index} p={1} bg="inverse-opaque" bordered="bottom">
+              <Text ink="inverse">{`Linha ${index + 1}`}</Text>
+            </Box>
+          ))}
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A rounded scroller padded by `style` (FUT-8111): the padding goes with the content and the scroller
+ * clips at its border, so the first letter is whole on both renderers.
+ */
+export const PaddedRoundedScroller: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingInline: 16 }, { paddingInline: 8 }, { padding: 4 }, { padding: 8 }].map((style, index) => (
+        <Box key={index} scroll direction="column" height={80} width={150} radius={24} bordered bg="paper" style={style} dataTestId={`padded-${index}`}>
+          <Text>Hello</Text>
+          <Text>{JSON.stringify(style)}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A scroller with `p`, its sides set again by `style` (FUT-8210): the `style` wins on the sides it
+ * covers. `paddingHorizontal` is a native name, not a CSS one, so on the web the first box keeps `p`.
+ */
+export const StylePaddingOverProps: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingHorizontal: 24 }, { paddingBlock: 24 }, { padding: 24, paddingLeft: 4 }, { paddingInlineStart: 32 }].map((style, index) => (
+        <Box key={index} scroll direction="column" p={1} height={96} width={240} radius={24} bordered bg="paper" style={style} dataTestId={`over-${index}`}>
+          <Text>Hello</Text>
+          <Text>{Object.keys(style).join(' + ')}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
+ * A list pane beside a long page (FUT-8178): `position="sticky"` keeps it in view and
+ * `maxHeight={{ viewportMinus }}` keeps its last row above the bottom edge. On native it is drawn in place.
+ */
+export const StickyListPane: Story = {
+  render: () => (
+    <Box direction="row" align="start" gap={2} p={2} bg="default" height={1600}>
+      <Box position="sticky" top={16} scroll maxHeight={{ viewportMinus: 32 }} width={200} bordered radius="md" bg="paper">
+        {Array.from({ length: 30 }, (_, index) => (
+          <Box key={index} p={1} bordered="bottom"><Text>{`Row ${index + 1}`}</Text></Box>
+        ))}
+      </Box>
+      <Text>The page scrolls; the list stays.</Text>
+    </Box>
+  ),
+};

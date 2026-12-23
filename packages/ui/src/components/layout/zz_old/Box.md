@@ -1,0 +1,213 @@
+# Box
+
+The layout primitive both renderers share.
+
+`@12-apps/ui/mui/Box` is raw MUI: an `sx` prop and nothing a React Native
+renderer could ever answer to. This `Box` is what a screen meant for both
+platforms writes instead. Its props are a fixed vocabulary on the spacing
+scale, and one resolver (`box-layout.ts`) turns them into the same numbers on
+each side — `p={2}` is `theme.spacing(2)`, 16px on the web and 16dp on native.
+
+```tsx
+import { Box } from '@12-apps/ui/layout/Box';
+
+<Box direction="row" gap={2} align="center" p={2} bg="paper" radius="lg" bordered>
+  …
+</Box>
+```
+
+## Props
+
+| prop | type | notes |
+|---|---|---|
+| `p` `px` `py` `pt` `pr` `pb` `pl` | `number` | padding, in spacing units; the specific side wins over the axis, the axis over `p` |
+| `m` `mx` `my` `mt` `mr` `mb` `ml` | `number` `'auto'` | margin, same rules; `'auto'` takes the free room on that side, so `mt="auto"` pushes a box to the bottom of a column and `ml="auto"` to the end of a row. The parent must be a flex box on the web (`direction`, `align`, `justify` or `gap` set), or a grid: in a plain block CSS computes an auto top or bottom margin to 0 |
+| `gap` | `number` | between children; makes the box a flex container |
+| `rowGap` `columnGap` | `number` | one axis's gap, in spacing units, over `gap` on that axis; makes the box a flex container |
+| `direction` | `row` `column` `row-reverse` `column-reverse` | makes the box a flex container (`column` when only `gap`/`align`/`justify` is set) |
+| `align` | `start` `center` `end` `stretch` `baseline` | `alignItems` |
+| `justify` | `start` `center` `end` `between` `around` `evenly` | `justifyContent` |
+| `wrap` | `boolean` | `flexWrap: wrap` |
+| `alignSelf` | `start` `center` `end` `stretch` `baseline` | where this box sits across its parent's line, over the parent's `align` (`alignSelf`) |
+| `flex` | `number` | |
+| `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
+| `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
+| `minHeight` | `number` `'auto'` `'50%'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
+| `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
+| `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
+| `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
+| `bg` | `default` `paper` `raised` `sunken` `transparent` `inverse` `inverse-opaque` `selected` `hover` or a palette slot | a surface, or the slot's `main`; `selected` and `hover` are the theme's `action.selected` and `action.hover`, exactly; `inverse` is a ground in the body ink (`text.primary`), for a band the eye finds first — draw its text with `Text`'s `ink="inverse"`; `inverse-opaque` is that ink at 0.9 flattened on the paper, with no alpha, for a layer floating over content (see below); `raised`/`sunken` are the host's named surfaces (`theme.uiSurfaces`) on the web, and `background.paper`/`background.default` on native |
+| `radius` | `sm` `md` `lg` `xl` `full`, a `number`, or a corner spelling | the theme's radius scale (2, 4, 8, 16 px by default), a corner in px between its steps, or one of the [corners](#corners) below |
+| `component` | an element name | what the box is on the web; see [`component`](#component) |
+| `tint` | `{ color: palette slot or 'text', alpha: number }` | a see-through wash: the slot's `main` (the body ink for `text`) at `alpha`; wins over `bg`. Draw the text on it with `Text`'s `ink="onTint"` in the same colour |
+| `bordered` | `boolean` `top` `right` `bottom` `left` | a 1px border all round, or on one edge only (the other three zeroed) |
+| `borderColor` | `divider` `text` `transparent` or a palette slot | the border's colour, the divider by default (`text` is the body ink); `transparent` keeps the width with nothing drawn, so a row that gains a border when selected does not move; nothing without `bordered` |
+| `borderStep` | `main` `light` `dark` | which step of a palette slot `borderColor` draws, `main` by default (`light` reads on a dark page, as a coloured side stripe); ignored on `divider`, `text` and `transparent` |
+| `borderWidth` | `1` `2` `3` `4` `5` `6` `8` | how thick `bordered` draws, in px; 1 by default. 5 to 8 are a TV's weight, or a side stripe (`bordered="left"`) |
+| `borderStyle` | `'solid'` `'dashed'` | how `bordered` draws its line; `'solid'` by default |
+| `opacity` | `0`-`1` | how see-through the whole box is; the layout is unchanged |
+| `grayscale` | `boolean` | the box and its content in greys (`filter: grayscale(1)`), for a screen whose live data has stopped; never faded. Native draws it unchanged (NATIVE-NOTES) |
+| `scale` | number | draws the box this many times its size without moving anything around it |
+| `transformOrigin` | `'center'` `'top left'` … | the point `scale` grows from; the centre by default |
+| `columns` | `number` or a list of tracks | makes the box a grid: `2` is two equal columns that never widen for content (`minmax(0, 1fr)`); a list is each column's track. `gap`/`rowGap`/`columnGap` space the cells and the rows pack at the top. Native lays the cells out in a measured wrapping row (see below) |
+| `rows` | a list of tracks | the grid's rows in order (web) |
+| `autoRows` | a track | every row the template does not name (`{ min: 118, max: 'auto' }`); native keeps a px minimum only |
+| `container` | `string` | names the box a container its descendants' `below` measure (`container-type: inline-size` on the web; native measures the box); any string, written to CSS as a safe `box-…` identifier |
+| `below` | `{ width, container?, wrap?, hidden?, direction?, columns?, rows? }`, `{ phoneOrTouch: true, … }` or a list | what the box changes while its container (named, or the nearest) is narrower than `width` design px: wrap a row, leave the layout, turn, change the grid's columns or rows (`rows` is web only, as `rows` is). `phoneOrTouch` instead holds on a phone or a touch screen (a viewport under `md`, or a coarse pointer; always on native): the separator before a `Button` `inline` action, which takes its own line there |
+| `outline` | `{ width, color?, offset? }` | a ring outside the border that takes no room (a selected card); `primary` unless it names a colour |
+| `focusRing` | `{ width, color?, offset? }` | the same ring, only while the keyboard holds the focus (`:focus-visible`; web) |
+| `overflowX` `overflowY` | `hidden` | clip one axis; native has one `overflow` and clips both |
+| `cursor` | `pointer` `default` | the pointer over the box: `pointer` on what a click acts on |
+| `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
+| `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
+| `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
+| `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
+| `overflow` | `hidden` | clip the children to the box and its `radius` |
+| `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
+| `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
+| `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
+| `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
+| `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
+| `focusable` | `boolean` | a place the screen moves the focus to from code (`ref.current.focus()`), such as a refused save's message: never a Tab stop and no focus ring, since it is a place to land, not a control. Web: `tabIndex={-1}` and no outline on `:focus`; native: `tabIndex={-1}`, not `accessible`, so the controls it holds stay their own screen-reader elements |
+| `testID` / `dataTestId` | `string` | either spelling; rendered as `data-testid` on the web |
+
+On the **web** every other prop of MUI's `Box` is accepted too, `sx` included —
+it is applied after the resolved layout, so it still wins. On **native** the
+extras are a `View`'s own (`style`, `onLayout`, `accessibilityLabel`…).
+
+```tsx
+// A column that does not fit: the message takes the room and never shrinks,
+// the band gives way first, down to its floor; the body scrolls past that.
+<Box flex={1} direction="column" minHeight={0} scroll>
+  <Box grow={1} shrink={0} basis="auto">…</Box>
+  <Box grow={0} shrink={1} basis={250} minHeight={152}>…</Box>
+</Box>
+```
+
+```tsx
+// A bar over a camera pane, and the frame it sits in (FUT-6991).
+<Box position="relative" overflow="hidden" flex={1} minHeight={0}>
+  <Box position="absolute" top={0} left={0} right={0} zIndex={2}>…</Box>
+  <Box position="absolute" inset={0} align="center" justify="center">
+    <Box width={240} aspectRatio={1} bordered borderColor="primary" radius="lg" />
+  </Box>
+</Box>
+```
+
+```tsx
+// A board that answers to the space it is given (FUT-7042): two columns of
+// cards, one under 700; the header wraps under 900; the subtitle leaves under 1600.
+<Box container="board" direction="column" height="100%">
+  <Box direction="row" align="center" gap={1.5} below={{ width: 900, container: 'board', wrap: true }}>
+    <Text size={60} weight="black">…</Text>
+    <Box shrink={1} minWidth={0} below={{ width: 1600, container: 'board', hidden: true }}>
+      <Text truncate size={26} color="secondary">…</Text>
+    </Box>
+  </Box>
+  <Box columns={2} autoRows={{ min: 'min-content', max: 104 }} gap={1.25} below={{ width: 700, container: 'board', columns: 1 }}>
+    <Box direction="row" radius={14} bordered outline={selected ? { width: 2 } : undefined} focusRing={{ width: 3 }} cursor="pointer">…</Box>
+  </Box>
+</Box>
+```
+
+A track is design px (`104`, written through `rem` on the web), `auto`,
+`min-content`, `max-content`, a share (`'1fr'`), or a range between two of them
+(`{ min, max }`, CSS's `minmax`). A `below` width is design px too, through
+`rem`: `width: 900` is "narrower than 900", exactly (`width < 56.25rem`).
+
+## A scroller that keeps its end in view
+
+`scroll="end"` scrolls to the end once the box is laid out and again whenever
+the height of its content or of the box changes, growing or shrinking, with no
+animation: a chat, a log, a ticket's lines. A reader who scrolled up is brought
+back down at the next change of height; a re-render that changes no height
+leaves the scroll alone.
+
+On native this mode also sets `keyboardShouldPersistTaps="handled"`, so one tap
+reaches a control inside while the keyboard is open. It applies ONLY with
+`scroll="end"`: a plain `scroll` box keeps React Native's default, where the
+first tap closes the keyboard. A `ScrollView` nested inside, or outside, needs
+the same prop for the tap to get through.
+
+## `inverse` or `inverse-opaque`
+
+`inverse` is `text.primary` as the theme writes it, which may carry alpha: use
+it for a band that sits on the page. `inverse-opaque` is that ink mixed at 0.9
+into `background.paper`, with no alpha: use it for a layer floating over other
+content (a toast, an undo bar), so nothing shows through. Draw the text of
+either with `Text`'s `ink="inverse"`.
+
+## A layer on Android
+
+`zIndex` alone orders layers the same way it always did. Android also draws by
+`elevation`, so a floating layer that must sit above an elevated sibling says so
+with `androidElevation`, which brings Android's shadow with it:
+
+```tsx
+<Box position="absolute" left={16} right={16} bottom={16} zIndex={40} androidElevation={40} bg="inverse-opaque" radius="md" p={2}>
+  <Text ink="inverse">…</Text>
+</Box>
+```
+
+## `component`
+
+On the web a box is a `div`; `component` makes it another element, with that
+element's own attributes, events and `ref` typed:
+
+```tsx
+<Box component="label" htmlFor="name" ref={labelRef}>…</Box>
+<Stack component="ul" gap={1}>
+  <Box component="li">…</Box>
+</Stack>
+```
+
+The typed elements (`BoxElement`) only show or group content: `div`, `span`,
+`p`, `section`, `article`, `aside`, `header`, `footer`, `main`, `nav`,
+`figure`, `figcaption`, `address`, `h1` to `h6`, `strong`, `b`, `em`, `small`,
+`s`, `mark`, `code`, `pre`, `kbd`, `output`, `blockquote`, `ul`, `ol`, `li`,
+`dl`, `dt`, `dd`, `label`, `time`, `fieldset`, `legend`, `details`, `summary`,
+`table`, `caption`, `colgroup`, `col`, `thead`, `tbody`, `tfoot`, `tr`, `td`
+and `th`. Any other value still works as before and is deprecated in the type:
+a control has a component of its own. The element keeps the browser's default
+styles (a `p`'s or an `ul`'s margin), which `m={0}` removes.
+
+On native `component` picks no element and reaches no react-native prop, and
+neither do the element's own attributes (`htmlFor`, `dateTime`, `disabled`,
+`open`, `colSpan`, `scope`…): a `fieldset`'s `disabled` disables nothing there.
+`h1` to `h6` get the heading role and level, unless the box names a `role` or
+`accessibilityRole` of its own. The box is not made `accessible` (on iOS that
+would hide the controls inside it from VoiceOver), so iOS may not announce the
+role on a `View`: a heading of text alone may pass `accessible` (a native prop: web's types refuse it).
+
+## Corners
+
+A number is px. Each other corner has its own spelling:
+
+| `radius` | the `sx` it replaces | native |
+| --- | --- | --- |
+| `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
+| `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
+| `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
+## What differs between renderers
+
+A `View` is always a flex column; MUI's `Box` is a `div`, a block, until a
+layout prop makes it flex. Children stack the same way in both, so the only
+observable difference is `display` on a box with no layout props — which is
+why the `BlockByDefault` test story is tagged `native-skip`.
+
+`scroll` is ONE element on the web (`overflowY: auto`). A `View` does not
+scroll, so on native the box holds a vertical `ScrollView` (test id
+`<testID>-viewport`): the box keeps what sizes and paints it — margin, the flex
+item props, `width`/`height`/`minHeight`, `bg`, `radius`, the border — and the
+scrolling content takes what arranges the children: padding, `direction`,
+`gap`, `align`, `justify`, `wrap`, and a `style`'s padding. A corner clips the scrolled content on both (on
+native a percentage radius does not), and the scroller's focus ring follows it. The known gaps are in
+[NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
+Yoga has no grid and no container query. A grid box measures its own width
+(`onLayout`) and lays its children out in cells of a wrapping row with
+`Columns`' arithmetic (`box-grid.ts`); a `container` box measures itself and
+hands its width down, and a `below` entry holds once that width is under its
+line (`box-below.ts`); a `phoneOrTouch` entry always holds. Both arrive after the first frame, as `Columns` and
+`WidthQuery` do. `rows`, a track's maximum, and `focusRing` are web only.

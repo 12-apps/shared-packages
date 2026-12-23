@@ -1,0 +1,428 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { Platform, Text, View } from 'react-native';
+
+import { Box } from './Box.native';
+import { resolveBoxLayout, splitScrollLayout } from './box-layout';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
+
+const theme = createUiTheme();
+
+describe('Box (native)', () => {
+  it('turns spacing units into px on the theme scale', () => {
+    expect(resolveBoxLayout({ p: 2 }, theme)).toEqual({
+      paddingTop: 16,
+      paddingRight: 16,
+      paddingBottom: 16,
+      paddingLeft: 16,
+    });
+    expect(resolveBoxLayout({ px: 1, pt: 0.5, m: 3, mb: 0 }, theme)).toEqual({
+      paddingTop: 4,
+      paddingRight: 8,
+      paddingLeft: 8,
+      marginTop: 24,
+      marginRight: 24,
+      marginBottom: 0,
+      marginLeft: 24,
+    });
+  });
+
+  it('becomes a flex container only when a layout prop asks', () => {
+    expect(resolveBoxLayout({}, theme)).toEqual({});
+    expect(resolveBoxLayout({ gap: 1 }, theme)).toEqual({ display: 'flex', flexDirection: 'column', gap: 8 });
+    expect(resolveBoxLayout({ direction: 'row', align: 'center', justify: 'between', wrap: true }, theme)).toEqual({
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flexWrap: 'wrap',
+    });
+  });
+
+  it('takes a corner in px between the scale\'s steps', () => {
+    expect(resolveBoxLayout({ radius: 12 }, theme)).toEqual({ borderRadius: 12 });
+  });
+
+  it('paints surfaces, palette slots, radii and a divider border', () => {
+    expect(resolveBoxLayout({ bg: 'paper', radius: 'lg', bordered: true }, theme)).toEqual({
+      backgroundColor: theme.palette.background.paper,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
+    expect(resolveBoxLayout({ bordered: 'top' }, theme)).toEqual({
+      borderWidth: 0,
+      borderTopWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
+    expect(resolveBoxLayout({ bg: 'primary' }, theme).backgroundColor).toBe(theme.palette.primary.main);
+    expect(resolveBoxLayout({ bg: 'transparent' }, theme).backgroundColor).toBe('transparent');
+    // The native theme has no named surfaces: raised paints paper, sunken the page.
+    const twoTone = createUiTheme({ palette: { background: { default: '#eeeeee', paper: '#ffffff' } } });
+    expect(resolveBoxLayout({ bg: 'raised' }, twoTone).backgroundColor).toBe('#ffffff');
+    expect(resolveBoxLayout({ bg: 'sunken' }, twoTone).backgroundColor).toBe('#eeeeee');
+  });
+
+  it('draws the bottom edge alone for bordered="bottom"', () => {
+    expect(resolveBoxLayout({ bordered: 'bottom' }, theme)).toEqual({
+      borderWidth: 0,
+      borderBottomWidth: 1,
+      borderStyle: 'solid',
+      borderColor: theme.palette.divider,
+    });
+  });
+
+  it('washes a role, or the body ink, at its alpha, over any bg', () => {
+    expect(resolveBoxLayout({ tint: { color: 'danger', alpha: 0.15 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.danger.main, 0.15),
+    );
+    expect(resolveBoxLayout({ tint: { color: 'text', alpha: 0.08 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.text.primary, 0.08),
+    );
+    expect(resolveBoxLayout({ bg: 'paper', tint: { color: 'warning', alpha: 0.18 } }, theme).backgroundColor).toBe(
+      alpha(theme.palette.warning.main, 0.18),
+    );
+  });
+
+  it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {
+    expect(resolveBoxLayout({ flex: 1 }, theme)).toEqual({ flex: 1 });
+    expect(resolveBoxLayout({ grow: 1, shrink: 0, basis: 'auto' }, theme)).toEqual({
+      flexGrow: 1,
+      flexShrink: 0,
+      flexBasis: 'auto',
+    });
+    // Unset longhands take CSS's initial values; `flex` gives way to them.
+    expect(resolveBoxLayout({ flex: 1, basis: 250, minHeight: 152 }, theme)).toEqual({
+      flexGrow: 0,
+      flexShrink: 1,
+      flexBasis: 250,
+      minHeight: 152,
+    });
+    expect(resolveBoxLayout({ minHeight: 0 }, theme)).toEqual({ minHeight: 0 });
+  });
+
+  it('gives each axis its own gap and floor, and names the grid area for the web alone', () => {
+    expect(resolveBoxLayout({ direction: 'row', wrap: true, rowGap: 0.75, columnGap: 1.5 }, theme)).toEqual({
+      display: 'flex',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      rowGap: 6,
+      columnGap: 12,
+    });
+    expect(resolveBoxLayout({ minWidth: 0, area: 'code' }, theme)).toEqual({ minWidth: 0, gridArea: 'code' });
+    render(<Box dataTestId="cell" area="code" minWidth={0} columnGap={1} />);
+    const cell = screen.getByTestId('cell');
+    expect(cell).toHaveStyle({ minWidth: '0px', columnGap: '8px', display: 'flex' });
+    expect(cell.style.gridArea).toBe('');
+  });
+
+  it('splits a scrolling box: the box sizes and paints, the content arranges', () => {
+    const resolved = resolveBoxLayout(
+      { p: 1, direction: 'row', align: 'center', gap: 1, grow: 1, minHeight: 0, m: 1, bg: 'paper' },
+      theme,
+    );
+    expect(splitScrollLayout(resolved)).toEqual({
+      box: {
+        marginTop: 8,
+        marginRight: 8,
+        marginBottom: 8,
+        marginLeft: 8,
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: 'auto',
+        minHeight: 0,
+        backgroundColor: theme.palette.background.paper,
+      },
+      content: {
+        paddingTop: 8,
+        paddingRight: 8,
+        paddingBottom: 8,
+        paddingLeft: 8,
+        display: 'flex',
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+      },
+    });
+  });
+
+  it('puts a vertical ScrollView inside a scrolling box, with the layout split across the two', () => {
+    render(
+      <Box dataTestId="body" scroll height={80} p={1} gap={1} align="center" style={{ marginTop: 2 }}>
+        <Box testID="tall" height={200} />
+      </Box>,
+    );
+    const body = screen.getByTestId('body');
+    const viewport = screen.getByTestId('body-viewport');
+    expect(body).toHaveStyle({ height: '80px', marginTop: '2px' });
+    expect(body).not.toHaveStyle({ paddingTop: '8px' });
+    expect(viewport.parentElement).toBe(body);
+    expect(viewport).toHaveStyle({ overflowY: 'auto', overflowX: 'hidden' });
+    // An auto basis, not 0: a box with no height of its own takes its content's.
+    expect(viewport).toHaveStyle({ flexBasis: 'auto', flexGrow: '1', flexShrink: '1', minHeight: '0px' });
+    const content = screen.getByTestId('tall').parentElement!;
+    expect(content).toHaveStyle({ paddingTop: '8px', gap: '8px', alignItems: 'center', flexGrow: '1' });
+    expect(body).not.toHaveAttribute('scroll');
+  });
+
+  it('renders a View with the resolved style and the test id', () => {
+    render(
+      <Box dataTestId="card" p={1} bg="primary" width="50%">
+        <Box testID="inner" />
+      </Box>,
+    );
+    const card = screen.getByTestId('card');
+    expect(card).toHaveStyle({ paddingTop: '8px', backgroundColor: 'rgb(99, 102, 241)', width: '50%' });
+    expect(screen.getByTestId('inner')).toBeInTheDocument();
+  });
+
+  it('lets a caller style win over the resolved layout', () => {
+    render(<Box dataTestId="s" p={1} style={{ paddingTop: 1 }} />);
+    expect(screen.getByTestId('s')).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
+  });
+
+  it('reads a host spacing unit from the provider', () => {
+    render(
+      <UiProvider theme={{ spacingUnit: 4 }}>
+        <Box dataTestId="u" p={2} />
+      </UiProvider>,
+    );
+    expect(screen.getByTestId('u')).toHaveStyle({ paddingTop: '8px' });
+  });
+
+  it('draws inert as the web does: dimmed, untouchable, announced as disabled', () => {
+    render(<Box inert dataTestId="gated" p={1} />);
+    const gated = screen.getByTestId('gated');
+    expect(gated).toHaveStyle({ opacity: '0.38', pointerEvents: 'none', paddingTop: '8px' });
+    expect(gated).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  it('keeps an inert scrolling box untouchable on the outer view', () => {
+    render(<Box inert scroll dataTestId="gs" />);
+    expect(screen.getByTestId('gs')).toHaveStyle({ pointerEvents: 'none' });
+    expect(screen.getByTestId('gs-viewport')).toBeInTheDocument();
+  });
+  it('focusable: is focusable from code through its ref, and no Tab stop', () => {
+    const ref = React.createRef<View>();
+    render(
+      <Box ref={ref} focusable dataTestId="target">
+        <Text>Não foi possível salvar.</Text>
+      </Box>,
+    );
+    const target = screen.getByTestId('target');
+    expect(target).toHaveAttribute('tabindex', '-1');
+    // react-native-web's View is the DOM node, so `ref.current.focus()` is the element's own; a
+    // tabindex of -1 is what lets it take that focus. The real focus is proven in a browser by the
+    // `Layout/Box/Tests` "Focus Target" story, in both Storybooks.
+    expect(ref.current).toBe(target);
+  });
+
+  it('focusable adds nothing when it is off', () => {
+    render(<Box dataTestId="plain" />);
+    expect(screen.getByTestId('plain')).not.toHaveAttribute('tabindex');
+  });
+});
+
+/** A rounded scroller clips to its corner, as the web's `overflow: auto` does (FUT-8111). */
+describe('Box (native), scroll', () => {
+  const realOs = Platform.OS;
+  const onPlatform = (os: typeof Platform.OS): void => {
+    Object.defineProperty(Platform, 'OS', { configurable: true, value: os });
+  };
+  afterEach(() => onPlatform(realOs));
+
+  const draw = (element: React.ReactElement): { box: HTMLElement; scroller: HTMLElement } => {
+    render(element);
+    return { box: screen.getByTestId('s'), scroller: screen.getByTestId('s-viewport') };
+  };
+
+  it.each([
+    ['px', <Box key="px" scroll radius={24} dataTestId="s" />, '24px'],
+    ['a step of the scale', <Box key="step" scroll radius="md" dataTestId="s" />, `${theme.radius.md}px`],
+    ['a multiple', <Box key="x" scroll radius="1.5x" dataTestId="s" />, `${theme.radius.md * 1.5}px`],
+    ['kept at its end', <Box key="end" scroll="end" radius={24} dataTestId="s" />, '24px'],
+    ['the style\'s own', <Box key="style" scroll style={{ borderRadius: 24 }} dataTestId="s" />, '24px'],
+    ['inside its border', <Box key="border" scroll radius={24} bordered dataTestId="s" />, '23px'],
+    ['never below 0', <Box key="thick" scroll radius={4} style={{ borderWidth: 8 }} dataTestId="s" />, '0px'],
+  ])('clips the content to its corner: %s', (_name, element, radius) => {
+    const { scroller } = draw(element);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: radius, borderBottomRightRadius: radius, overflowX: 'hidden' });
+  });
+
+  it('gives the scroller each corner less its own sides', () => {
+    const { scroller } = draw(
+      <Box scroll style={{ borderTopLeftRadius: 24, borderBottomEndRadius: 12, borderTopWidth: 2, borderLeftWidth: 4, borderBottomWidth: 3, borderRightWidth: 3 }} dataTestId="s" />,
+    );
+    expect(scroller.style.borderTopLeftRadius).toBe('22px');
+    expect(scroller.style.borderBottomRightRadius).toBe('9px');
+    expect(scroller.style.borderTopRightRadius).toBe('');
+  });
+
+  it('gives four different corners each their own', () => {
+    const style = { borderTopLeftRadius: 4, borderTopRightRadius: 8, borderBottomLeftRadius: 12, borderBottomRightRadius: 16 };
+    const { scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(scroller).toHaveStyle({
+      borderTopLeftRadius: '4px',
+      borderTopRightRadius: '8px',
+      borderBottomLeftRadius: '12px',
+      borderBottomRightRadius: '16px',
+    });
+  });
+
+  it.each([
+    ['borderTopStartRadius', 'borderTopLeftRadius'],
+    ['borderStartStartRadius', 'borderTopLeftRadius'],
+    ['borderTopEndRadius', 'borderTopRightRadius'],
+    ['borderStartEndRadius', 'borderTopRightRadius'],
+    ['borderBottomStartRadius', 'borderBottomLeftRadius'],
+    ['borderEndStartRadius', 'borderBottomLeftRadius'],
+    ['borderBottomEndRadius', 'borderBottomRightRadius'],
+    ['borderEndEndRadius', 'borderBottomRightRadius'],
+  ] as const)('reads the logical %s as %s, over the radius of all four', (logical, physical) => {
+    const { scroller } = draw(<Box scroll radius={24} style={{ [logical]: 6 }} dataTestId="s" />);
+    expect(scroller.style[physical]).toBe('6px');
+  });
+
+  it('takes a side\'s own border width, a 0 included, over the width of all four', () => {
+    const style = { borderWidth: 4, borderTopWidth: 0, borderLeftWidth: 0 };
+    const { scroller } = draw(<Box scroll radius={24} style={style} dataTestId="s" />);
+    expect(scroller).toHaveStyle({
+      borderTopLeftRadius: '24px',
+      // One side of the corner with no border: the lesser width, the inline one here, is what is taken off.
+      borderBottomLeftRadius: '24px',
+      borderBottomRightRadius: '20px',
+    });
+  });
+
+  it('keeps the box\'s own corner for a multiple', () => {
+    const { box } = draw(<Box scroll radius="1.5x" dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: `${theme.radius.md * 1.5}px` });
+  });
+
+  it.each([
+    ['with no radius', <Box key="none" scroll bordered dataTestId="s" />],
+    ['with a radius of 0', <Box key="zero" scroll radius={0} dataTestId="s" />],
+  ])('leaves the scroller of a box %s square', (_name, element) => {
+    expect(draw(element).scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  it('lets the caller\'s style win over the corner and the clip', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} m={1} style={{ borderRadius: 4, marginTop: 2 }} dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: '4px', marginTop: '2px', marginLeft: '8px' });
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: '4px' });
+  });
+
+  it('asks for no clip when the caller\'s style sets overflow visible', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ overflow: 'visible' }} dataTestId="s" />);
+    expect(box.style.overflowY).toBe('visible');
+    expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  // Android's corner setter for a ScrollView takes a number: a string there throws.
+  it.each(['ios', 'android', 'web'] as const)('on %s, leaves the scroller square for a percentage, which the box keeps', (os) => {
+    onPlatform(os);
+    for (const element of [
+      <Box key="prop" scroll radius="50%" dataTestId="s" />,
+      <Box key="style" scroll style={{ borderRadius: '50%' }} dataTestId="s" />,
+      <Box key="corner" scroll style={{ borderTopLeftRadius: '50%' }} dataTestId="s" />,
+    ]) {
+      const { box, scroller } = draw(element);
+      expect(box).toHaveStyle({ borderTopLeftRadius: '50%' });
+      expect(scroller.style.borderTopLeftRadius).toBe('');
+      cleanup();
+    }
+  });
+
+  // The scroller's focus ring is drawn outside it: a clip on the box around it would cut the ring away.
+  it.each(['ios', 'android', 'web'] as const)('on %s, clips at the scroller and never at the box, with and without a shadow', (os) => {
+    onPlatform(os);
+    for (const style of [undefined, { shadowOpacity: 0 }, { shadowOpacity: 0.3, shadowRadius: 4 }]) {
+      const { box, scroller } = draw(<Box scroll radius={24} androidElevation={8} style={style} dataTestId="s" />);
+      expect(scroller).toHaveStyle({ borderTopLeftRadius: '24px', overflowX: 'hidden' });
+      expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
+      expect(box.style.overflowX).toBe('');
+      expect(box.style.overflowY).toBe('');
+      cleanup();
+    }
+  });
+
+  // On the web a padded scroller clips at its border, so the padding never cuts the content.
+  it.each([
+    ['paddingHorizontal 16', { paddingHorizontal: 16 }, { paddingLeft: '16px', paddingRight: '16px' }],
+    ['paddingHorizontal 8', { paddingHorizontal: 8 }, { paddingLeft: '8px', paddingRight: '8px' }],
+    ['paddingLeft and paddingRight 16', { paddingLeft: 16, paddingRight: 16 }, { paddingLeft: '16px', paddingRight: '16px' }],
+    ['paddingTop 16 alone', { paddingTop: 16 }, { paddingTop: '16px' }],
+    ['padding 4', { padding: 4 }, { paddingTop: '4px', paddingLeft: '4px' }],
+    ['padding 8', { padding: 8 }, { paddingTop: '8px', paddingLeft: '8px' }],
+  ])('puts a style\'s %s around the content, and keeps the scroller\'s corner', (_name, style, padded) => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ ...style, marginTop: 2 }} dataTestId="s" />);
+    expect(scroller).toHaveStyle({ borderTopLeftRadius: '24px', borderBottomRightRadius: '24px' });
+    expect(scroller.firstElementChild).toHaveStyle(padded);
+    expect(box).toHaveStyle({ marginTop: '2px' });
+    expect(box.style.paddingLeft).toBe('');
+    expect(box.style.paddingTop).toBe('');
+  });
+
+  it('lets a style\'s padding win over the p prop around the content', () => {
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingTop: 1 }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingTop: '1px', paddingLeft: '8px' });
+  });
+
+  // Inside the box, a percentage would be a share of the box instead of its parent.
+  it.each([
+    ['padding 10%', { padding: '10%' }, { paddingTop: '10%', paddingLeft: '10%' }],
+    ['paddingHorizontal 5%', { paddingHorizontal: '5%' }, { paddingLeft: '5%', paddingRight: '5%' }],
+  ] as const)('leaves a style\'s %s on the box, where main has it', (_name, style, padded) => {
+    const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(box).toHaveStyle(padded);
+    expect((scroller.firstElementChild as HTMLElement).style.paddingLeft).toBe('');
+  });
+
+  it.each([
+    ['a percentage with a number side', { padding: '10%', paddingLeft: 16 }],
+    ['a number with a percentage side', { padding: 16, paddingLeft: '10%' }],
+  ] as const)('pads %s as a box without scroll does', (_name, style) => {
+    const sides = (element: HTMLElement) => [element.style.paddingTop, element.style.paddingRight, element.style.paddingBottom, element.style.paddingLeft];
+    render(<Box style={style} dataTestId="still" />);
+    const { box, scroller } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(sides(box)).toEqual(sides(screen.getByTestId('still')));
+    expect(sides(scroller.firstElementChild as HTMLElement)).toEqual(['', '', '', '']);
+  });
+
+  it('still moves a number padding in when another style value is a string', () => {
+    const { box, scroller } = draw(<Box scroll style={{ paddingLeft: 16, backgroundColor: 'rgb(1, 2, 3)' }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '16px' });
+    expect(box.style.paddingLeft).toBe('');
+  });
+
+  it.each([
+    ['as one object', { marginTop: 2, backgroundColor: 'rgb(1, 2, 3)', padding: '10%' }],
+    ['in an array', [{ marginTop: 2, backgroundColor: 'rgb(1, 2, 3)' }, { padding: '10%' }]],
+  ] satisfies Array<[string, React.ComponentProps<typeof Box>['style']]>)('keeps the whole style, %s, on a box with a percentage padding', (_name, style) => {
+    const { box } = draw(<Box scroll style={style} dataTestId="s" />);
+    expect(box).toHaveStyle({ paddingTop: '10%', marginTop: '2px', backgroundColor: 'rgb(1, 2, 3)' });
+  });
+
+  it('counts a numeric string as a string, adding to the p prop as main does', () => {
+    // The types refuse a numeric string; the cast passes one in on purpose, as an untyped caller would.
+    const { scroller } = draw(<Box scroll p={1} style={{ paddingLeft: '16' as `${number}%` }} dataTestId="s" />);
+    expect(scroller.firstElementChild).toHaveStyle({ paddingLeft: '8px' });
+  });
+
+  it('leaves the scroller square when the padding stays on the box, away from its border', () => {
+    const { box, scroller } = draw(<Box scroll radius={24} style={{ padding: '10%' }} dataTestId="s" />);
+    expect(box).toHaveStyle({ borderTopLeftRadius: '24px' });
+    expect(scroller.style.borderTopLeftRadius).toBe('');
+  });
+
+  it('keeps the heading role of its component on the box', () => {
+    const { box } = draw(<Box component="h2" scroll dataTestId="s" />);
+    expect(box).toHaveAttribute('role', 'heading');
+    expect(box).toHaveAttribute('aria-level', '2');
+  });
+});

@@ -1,0 +1,366 @@
+import type * as React from 'react';
+
+import type { BoxPx } from './box-px';
+import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
+
+/**
+ * THE LAYOUT PRIMITIVE BOTH RENDERERS SHARE.
+ *
+ * Half of every screen in the origin apps is `@12-apps/ui/mui/Box` with an `sx`
+ * — raw MUI, which no native renderer can ever answer to. This `Box` is the
+ * one a screen meant for both platforms writes instead: a fixed set of layout
+ * props on the spacing scale, resolved by `box-layout.ts` into the same
+ * numbers on each side. `p={2}` is 16px on the web and 16dp on native, because
+ * both are `theme.spacing(2)`.
+ *
+ * Spacing props are in SPACING UNITS, exactly as MUI's own `Box` reads them.
+ */
+export type BoxDirection = 'row' | 'column' | 'row-reverse' | 'column-reverse';
+export type BoxAlign = 'start' | 'center' | 'end' | 'stretch' | 'baseline';
+export type BoxJustify = 'start' | 'center' | 'end' | 'between' | 'around' | 'evenly';
+/**
+ * `raised` and `sunken` are the host's named surfaces (`theme.uiSurfaces`): a
+ * card's step lifted off the page, or a well sunk into it. The native theme has
+ * no surfaces, so there `raised` paints `background.paper` and `sunken`
+ * `background.default`, which is what the web paints when the host names none.
+ * `selected` and `hover` are the theme's own `action.selected` and
+ * `action.hover` grounds, exactly: a chosen row, a row under the pointer.
+ */
+export type BoxBackground = 'default' | 'paper' | 'raised' | 'sunken' | 'transparent' | 'inverse' | 'inverse-opaque' | 'selected' | 'hover' | UiPaletteKey;
+export type BoxRadius = keyof UiTheme['radius'];
+
+/** A palette role, or the body ink (`text`), for {@link BoxTint}. */
+export type BoxTintColor = UiPaletteKey | 'text';
+
+/**
+ * A see-through wash of a colour: the colour's `main` (the body ink for
+ * `text`) at `alpha`, 0 to 1, over whatever is behind the box. A status pill
+ * or a warning band, which a solid `bg` would turn into a block. Draw its
+ * text with `Text`'s `ink="onTint"` in the same colour.
+ */
+export interface BoxTint {
+  color: BoxTintColor;
+  alpha: number;
+}
+/** What both renderers accept as a size: px, a percentage, or `auto`. */
+export type BoxDimension = number | 'auto' | `${number}%`;
+/** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
+export type BoxOffset = number | `${number}%` | BoxPx;
+export type BoxPosition = 'relative' | 'absolute' | 'sticky';
+/** The viewport's height less this many px (never below 0), following a rotation or a resize. */
+export interface BoxViewportHeight {
+  viewportMinus: number;
+}
+/** A ceiling both renderers draw: px above 1, a fraction of the parent up to 1, a percentage, or what the viewport leaves. */
+export type BoxMaxHeight = number | `${number}%` | BoxViewportHeight;
+/**
+ * A layer from the theme's `zIndex` scale, or a small number that orders
+ * siblings inside one positioned box (a badge over its card, a bar over a
+ * camera pane). `stackedOverlay` is the height a surface that must clear a
+ * stack of sheets takes (`tokens/layers`, `zIndex.modal` + 100).
+ */
+export type BoxLayer = keyof UiTheme['zIndex'] | 'stackedOverlay' | number;
+/** Which edge `bordered` draws, or `true` for all four. */
+export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
+/**
+ * The border's colour: the theme's divider, the body ink (`text`), a palette
+ * slot (its `main`, or the step `borderStep` names), or `transparent` — a
+ * border that keeps its room and draws nothing, so a frame drawn later (a
+ * selected row's) does not move what is inside. `field` is the edge a resting
+ * field draws (`tokens/field-edge.core`): the divider walked until it clears
+ * 3:1 on paper, for a box that sits beside inputs as one (a chip, a magnifier).
+ */
+export type BoxBorderColor = 'divider' | 'field' | 'text' | 'transparent' | UiPaletteKey;
+/** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
+export type BoxBorderStep = 'main' | 'light' | 'dark';
+/** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
+export type BoxBorderWidth = 1 | 2 | 3 | 4 | 5 | 6 | 8;
+/** A margin: spacing units, or `auto`, which takes the free room on that side (pushes the box to the far end). */
+export type BoxMargin = number | 'auto';
+/** The point a `scale` grows from: a corner, the middle of an edge, or the centre. */
+export type BoxTransformOrigin =
+  | 'center' | 'top' | 'bottom' | 'left' | 'right'
+  | 'top left' | 'top right' | 'bottom left' | 'bottom right';
+/** How `bordered` draws its line: unbroken, or dashed (a faint frame round a placeholder or a paper-only card). */
+export type BoxBorderStyle = 'solid' | 'dashed';
+
+/**
+ * One grid track: design px (`104`), the content's size (`auto`,
+ * `min-content`, `max-content`), a share of the free room (`'1fr'`).
+ */
+export type BoxTrackSize = number | 'auto' | 'min-content' | 'max-content' | `${number}fr`;
+/** A track, or a range a track stays between (`{ min: 'min-content', max: 104 }`: CSS's `minmax`). */
+export type BoxTrack = BoxTrackSize | { min: BoxTrackSize; max: BoxTrackSize };
+/** A number of equal columns (`2`: each `minmax(0, 1fr)`, so long content never widens one), or each column's track. */
+export type BoxColumns = number | readonly BoxTrack[];
+
+/**
+ * A ring drawn OUTSIDE the box's border, taking no room: a selected card, a
+ * keyboard focus. `width` and `offset` in px; the colour as `borderColor`
+ * reads it, `primary` by default.
+ */
+export interface BoxRing {
+  width: number;
+  color?: BoxBorderColor;
+  /** How far outside the border the ring starts; `0` touches it. */
+  offset?: number;
+}
+
+/** What a `below` entry changes while it holds. */
+export interface BoxBelowChanges {
+  /** Let a flex row's children wrap onto more lines. */
+  wrap?: boolean;
+  /** Take the box out of the layout: a sentence that leaves whole rather than as "Qu…". */
+  hidden?: boolean;
+  direction?: BoxDirection;
+  /** A grid's columns there (`1`: one column on a phone). */
+  columns?: BoxColumns;
+  /** A grid's rows there, one track each (two stacked rows once the columns fold to one; web, see NATIVE-NOTES). */
+  rows?: readonly BoxTrack[];
+}
+
+/**
+ * What a box changes while its CONTAINER is narrower than `width` (design
+ * px): the space it is given, never the viewport's. `container` names the
+ * ancestor box (its `container` prop) to measure; unset, the nearest one.
+ */
+export interface BoxBelowWidth extends BoxBelowChanges {
+  width: number;
+  container?: string;
+  phoneOrTouch?: never;
+}
+
+/**
+ * What a box changes on a phone or a touch screen: a viewport under the
+ * theme's `md` (900) or a coarse pointer, whatever the box's own width. For
+ * the separator that belongs to an inline action (" · Copiar…") and leaves
+ * once that action takes its own tap-sized line (`Button` `inline`, the same
+ * rule). Native is always a phone or a touch screen, so it always holds there.
+ */
+export interface BoxBelowPhoneOrTouch extends BoxBelowChanges {
+  phoneOrTouch: true;
+  width?: never;
+  container?: never;
+}
+
+export type BoxBelow = BoxBelowWidth | BoxBelowPhoneOrTouch;
+
+export interface BoxSpacingProps {
+  p?: number;
+  px?: number;
+  py?: number;
+  pt?: number;
+  pr?: number;
+  pb?: number;
+  pl?: number;
+  m?: BoxMargin;
+  mx?: BoxMargin;
+  my?: BoxMargin;
+  mt?: BoxMargin;
+  mr?: BoxMargin;
+  mb?: BoxMargin;
+  ml?: BoxMargin;
+  /** Between children. Setting it makes the box a flex container. */
+  gap?: number;
+  /** Between rows of a wrapping box only; wins over `gap` on that axis. Makes the box a flex container. */
+  rowGap?: number;
+  /** Between the children along a row only; wins over `gap` on that axis. Makes the box a flex container. */
+  columnGap?: number;
+}
+
+export interface BoxBaseProps extends BoxSpacingProps {
+  children?: React.ReactNode;
+  /** Setting any of these four makes the box a flex container. */
+  direction?: BoxDirection;
+  align?: BoxAlign;
+  justify?: BoxJustify;
+  wrap?: boolean;
+  /** Where this box sits across its flex parent, overriding the parent's `align` for it alone. */
+  alignSelf?: BoxAlign;
+  flex?: number;
+  /**
+   * The three flex-item longhands, for what the `flex` number cannot say (a
+   * box that takes the room but never shrinks below its content, a band that
+   * gives way first). Setting any of them writes all three, the unset ones at
+   * CSS's initial values (`0`, `1`, `auto`), so the web and Yoga — whose own
+   * default `flexShrink` is `0` — agree; `flex` is then ignored.
+   */
+  grow?: number;
+  shrink?: number;
+  /** px, a percentage, or `auto` (the box's own size). */
+  basis?: BoxDimension;
+  /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
+  minHeight?: BoxDimension | BoxPx;
+  /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content. */
+  minWidth?: BoxDimension;
+  /**
+   * The named area of the parent's grid this box sits in (`grid-area` on the
+   * web). Native has no grid: the parent lays its children out in flex there,
+   * so the name is not drawn; it never changes what the box itself looks like.
+   */
+  area?: string;
+  /**
+   * Scroll vertically when the content overflows the box, and only then — the
+   * web's `overflowY: auto`; a `ScrollView` inside the box on native.
+   *
+   * `'end'` also KEEPS THE END IN VIEW: the box is scrolled to the bottom when
+   * it is first laid out and again whenever it or its content changes size
+   * (the keyboard shrinks it, an alert is added), without animation, even if
+   * the person had scrolled up. On native it also sets
+   * `keyboardShouldPersistTaps="handled"`, so a tap on a control presses it
+   * while the keyboard is open; `scroll={true}` leaves that at React Native's
+   * default.
+   */
+  scroll?: boolean | 'end';
+  /**
+   * A surface (`raised`/`sunken` included), `transparent`, a palette slot's
+   * main colour, or one of two ink grounds (a dark band by day, a light one by
+   * night), whose text takes `Text`'s `ink="inverse"`: `inverse` is the body
+   * ink as the theme writes it, which may be translucent, for a band on the
+   * page; `inverse-opaque` is that ink at 0.9 mixed into `background.paper`,
+   * with no alpha, for a layer that floats over other content (a toast).
+   */
+  bg?: BoxBackground;
+  /** A see-through wash (see {@link BoxTint}); wins over `bg`. */
+  tint?: BoxTint;
+  /**
+   * A step of the theme's radius scale, or a corner in px (`12`) for one that
+   * falls between the steps. A px corner is the host's own px, like the scale's.
+   */
+  radius?: BoxRadius | number;
+  /**
+   * A 1px border: all round (`true`), or one edge only (`'top'`, `'right'`,
+   * `'bottom'`, `'left'`) — the line between one row of a list and the next.
+   */
+  bordered?: boolean | BoxBorderSide;
+  /** The colour `bordered` draws in; the theme's divider by default. Nothing without `bordered`. */
+  borderColor?: BoxBorderColor;
+  /**
+   * The step of a palette `borderColor` to draw (`'light'`: a stripe that
+   * reads on a dark ground); `main` by default. Nothing for `divider`,
+   * `text` and `transparent`.
+   */
+  borderStep?: BoxBorderStep;
+  /** How thick `bordered` draws, 1 to 6 or 8 px; 1 by default. Nothing without `bordered`. */
+  borderWidth?: BoxBorderWidth;
+  /** How `bordered` draws its line, `'solid'` by default. Nothing without `bordered`. */
+  borderStyle?: BoxBorderStyle;
+  /**
+   * A grid of these columns (see {@link BoxColumns}). Setting `columns` or
+   * `rows` makes the box a grid: `gap`, `rowGap` and `columnGap` space its
+   * cells, and its rows pack at the top. Native has no grid: the box measures
+   * its width and lays its children out in a wrapping row of cells, as
+   * `Columns` does.
+   */
+  columns?: BoxColumns;
+  /** The grid's rows, one track each, in order (web; see NATIVE-NOTES). */
+  rows?: readonly BoxTrack[];
+  /** The track every row the template does not name takes (`{ min: 118, max: 'auto' }`). */
+  autoRows?: BoxTrack;
+  /**
+   * Names the box a container its descendants' `below` measure: the web's
+   * `container-type: inline-size`; native measures the box's own width.
+   */
+  container?: string;
+  /** What the box changes under a container width (see {@link BoxBelow}); a list for several. */
+  below?: BoxBelow | readonly BoxBelow[];
+  /** A ring outside the box (see {@link BoxRing}): a selected card. */
+  outline?: BoxRing;
+  /** The ring drawn only while the box holds the KEYBOARD focus (`:focus-visible`; web). */
+  focusRing?: BoxRing;
+  /** The pointer over the box: `pointer` on what a click acts on, `default` on what only shows. */
+  cursor?: 'pointer' | 'default';
+  /** How see-through the whole box is, from 0 (gone, still laid out) to 1 (the default). */
+  opacity?: number;
+  /**
+   * Draws the box and everything in it in greys (web `filter: grayscale(1)`):
+   * a screen whose live data has stopped, still readable at full strength.
+   * Native draws it unchanged, never faded (NATIVE-NOTES): React Native has no
+   * filter, and fading would read as disabled, which this state is not.
+   */
+  grayscale?: boolean;
+  /**
+   * Draws the box this many times its size (`0.5` is half) without moving
+   * anything around it: the layout keeps the unscaled box. About
+   * `transformOrigin`, the centre by default.
+   */
+  scale?: number;
+  /** The point `scale` grows from: `'top left'` keeps the top-left corner where it is. */
+  transformOrigin?: BoxTransformOrigin;
+  width?: BoxDimension;
+  height?: BoxDimension;
+  /** The ceiling a growing box stops at across. */
+  maxWidth?: BoxDimension;
+  /**
+   * The ceiling a growing box stops at down the page; `scroll` keeps the rest
+   * in reach. A number above 1 is px (dp on native) and never follows the type
+   * scale, as MUI reads it; 1 or less is that fraction of the parent.
+   * `{ viewportMinus: 96 }` is the viewport's height less 96px. `minHeight`
+   * wins when the two conflict.
+   */
+  maxHeight?: BoxMaxHeight;
+  /** Width over height (`16 / 9`, `1`): the box's other side follows the one that is set. */
+  aspectRatio?: number;
+  /** `hidden` clips the children to the box (and its `radius`). */
+  overflow?: 'hidden';
+  /** Clip across only (a row that must not scroll sideways); native has one `overflow` and clips both. */
+  overflowX?: 'hidden';
+  /** Clip down only; native has one `overflow` and clips both. */
+  overflowY?: 'hidden';
+  /**
+   * `relative` makes the box the frame its `absolute` children are placed in.
+   * `sticky` keeps the box in view at its offset while its parent scrolls past
+   * (web); native has none, so the box is drawn in place and its offsets are
+   * ignored.
+   */
+  position?: BoxPosition;
+  /** The four offsets at once; a side set on its own wins over it. */
+  inset?: BoxOffset;
+  top?: BoxOffset;
+  right?: BoxOffset;
+  bottom?: BoxOffset;
+  left?: BoxOffset;
+  zIndex?: BoxLayer;
+  /**
+   * Android's `elevation`, for a layer `zIndex` alone does not raise there: it
+   * orders the box above lower elevations and draws the platform's shadow
+   * under a painted box. Unset (the default), nothing is written, so a
+   * `zIndex` box draws as it always has. Ignored on the web and on iOS.
+   */
+  androidElevation?: number;
+  /**
+   * A function kept on screen but out of reach: dimmed to the theme's disabled
+   * opacity (MUI's `action.disabledOpacity`, 0.38), its text not selectable,
+   * nothing inside pressable or focusable, and announced as disabled. The web's
+   * `inert` attribute plus `aria-disabled`; native `pointerEvents: 'none'` plus
+   * `accessibilityState.disabled`.
+   */
+  inert?: boolean;
+  /**
+   * A box the screen moves the focus to from code (`ref.current.focus()`) —
+   * the message of a refused save, so a screen reader reads it where the
+   * person pressed. It is never a Tab stop and draws no focus ring: the box is
+   * a place to land, not a control. The web's `tabIndex={-1}` with no outline;
+   * native `tabIndex={-1}`. It is not made one screen-reader element, so the
+   * controls it holds stay reachable on their own.
+   */
+  focusable?: boolean;
+  testID?: string;
+  dataTestId?: string;
+}
+
+/** Every prop {@link BoxBaseProps} owns, so a renderer can split them from its own. */
+export const BOX_BASE_KEYS = [
+  'p', 'px', 'py', 'pt', 'pr', 'pb', 'pl',
+  'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
+  'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
+  'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
+  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
+  'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
+] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
+
+/**
+ * An `inert` box's opacity where the theme names none: MUI's default
+ * `palette.action.disabledOpacity`. The web reads the host theme's own value.
+ */
+export const BOX_INERT_OPACITY = 0.38;
