@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -30,6 +30,8 @@ export interface NetworkTeamRolesTab {
   content: ReactNode;
   /** The button at the title's right while the tab is open: "Novo papel". */
   action?: { label: string; onClick: () => void };
+  /** Counts the role writes; on each one the team is read again, so Pessoas has the new roles. */
+  changes?: number;
 }
 
 export interface NetworkTeamScreenProps {
@@ -159,11 +161,20 @@ function tabItems(
   return items;
 }
 
+/** A role write changes what a person can be given: the team is read again. */
+function useReadAgainOn(rolesTab: NetworkTeamRolesTab | undefined, reload: () => Promise<void>): void {
+  const changes = rolesTab?.changes;
+  useEffect(() => {
+    if (changes) void reload();
+  }, [changes, reload]);
+}
+
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   const { copy, rolesTab } = props;
   const { data, reload } = useNetworkTeam(props.port);
   const state = useScreenState();
   const tab: TabId = props.showPeople ? state.tab : 'roles';
+  useReadAgainOn(rolesTab, reload);
 
   const people = (
     <PeopleBody
