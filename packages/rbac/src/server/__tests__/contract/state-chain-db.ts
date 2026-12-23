@@ -150,7 +150,7 @@ export function stateChainDb(state: FakeRbacState): StateChain {
  * store S3 sits straight under R. Q is ANOTHER network with store T1. Z is a
  * standalone store (its own root).
  */
-export const PARENTS: Record<string, string> = {
+const PARENTS: Record<string, string> = {
   S1: 'org:G',
   S2: 'org:G',
   S3: 'org:R',
