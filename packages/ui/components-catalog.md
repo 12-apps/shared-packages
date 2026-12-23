@@ -558,7 +558,7 @@ Components for user input and form interactions.
 ### Input
 **Purpose**: Text input field
 **Use Cases**: Text entry, search, forms
-**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), icons, prefix/suffix, disabled/readonly states
+**Features**: Multiple types, validation, `tone="warning"` (border, label and helper text in the warning colour for a value in doubt that is still accepted; no `aria-invalid`; `error` wins when both are set; web and native), `align`, `weight` and `tabularNums` on the value (`Text`'s own props, for an amount of money; web and native), icons, prefix/suffix, disabled/readonly states
 **Location**: `src/components/form/Input`
 **Docs**: `src/components/form/Input/Input.md`
 **Native**: yes, both `@12-apps/ui/form/Input` and `@12-apps/ui/form/Input/outlined`: `onChange` answers `event.target.value` as on the web; gaps in `NATIVE-NOTES.md`.

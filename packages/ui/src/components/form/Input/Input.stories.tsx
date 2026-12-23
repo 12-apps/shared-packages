@@ -142,6 +142,28 @@ export const WarningTone: Story = {
   ),
 };
 
+/** An amount of money: `align`, `weight` and `tabularNums`, the props `Text` has, on the typed value. */
+export const ValueType: Story = {
+  render: () => (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', width: '300px' }}>
+      <Input label="Unset" defaultValue="1.111,11" />
+      <Input label="Centred" align="center" defaultValue="8888" />
+      <Input label="End, medium, tabular" align="end" weight="medium" tabularNums defaultValue="1.111,11" />
+      <Input label="End, medium, tabular" align="end" weight="medium" tabularNums defaultValue="8.888,88" />
+      <Input
+        variant="underline"
+        aria-label="Amount in cash"
+        startAdornment="R$"
+        align="end"
+        weight="medium"
+        tabularNums
+        defaultValue="148,13"
+      />
+      <Input label="Placeholder" align="end" placeholder="0,00" />
+    </div>
+  ),
+};
+
 // Enhanced Visual Effects Stories
 export const VisualEffects: Story = {
   render: () => (
