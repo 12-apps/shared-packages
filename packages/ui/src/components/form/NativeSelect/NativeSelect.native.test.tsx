@@ -33,4 +33,18 @@ describe('NativeSelect (native)', () => {
     fireEvent.click(screen.getByTestId('store-select'));
     expect(screen.queryAllByRole('option')).toEqual([]);
   });
+
+  it('stays inside its parent, and wider than its arrow, when it does not fill the line', () => {
+    const long = [{ value: 'x', label: `order ${'0123456789abcdef'.repeat(8)}` }];
+    render(<NativeSelect aria-label="Order" options={long} value="x" onChange={vi.fn()} dataTestId="order" fullWidth={false} />);
+    expect(screen.getByTestId('order')).toHaveStyle({ minWidth: '160px', maxWidth: '100%' });
+  });
+
+  it('takes the whole line, with no width of its own, when it is full width', () => {
+    render(<NativeSelect aria-label="Store" options={OPTIONS} value="centro" onChange={vi.fn()} dataTestId="store" fullWidth />);
+    const field = getComputedStyle(screen.getByTestId('store'));
+    expect(field.width).toBe('100%');
+    expect(field.minWidth).not.toBe('160px');
+    expect(field.maxWidth).not.toBe('100%');
+  });
 });
