@@ -4,7 +4,7 @@
  * view's size, its content's size and each scroll are handed to the handlers
  * it gave the recorded `ScrollView`.
  */
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { StyleSheet } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -21,14 +21,15 @@ type Recorded = Record<string, unknown> & {
   onContentSizeChange: (width: number, height: number) => void;
   onScroll: (event: unknown) => void;
 };
-let scrollView: Recorded | undefined;
+/** What the mocked `ScrollView` was last drawn with. */
+const recorded: { view?: Recorded } = {};
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   return {
     ...actual,
     ScrollView: React.forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
-      scrollView = props as Recorded;
+      recorded.view = props as Recorded;
       return React.createElement(actual.ScrollView as React.ElementType, {
         ...props,
         ref,
@@ -40,7 +41,7 @@ vi.mock('react-native', async (importOriginal) => {
 const theme = createUiTheme();
 const factor = theme.density.factor;
 
-const draw = (props: Partial<InfiniteScrollProps> = {}) => {
+const draw = (props: Partial<InfiniteScrollProps> = {}, look = theme) => {
   const loadMore = props.loadMore ?? vi.fn();
   const all: InfiniteScrollProps = {
     loadingText: 'Loading more',
@@ -59,13 +60,13 @@ const draw = (props: Partial<InfiniteScrollProps> = {}) => {
     loadMore,
   };
   const view = render(
-    <UiProvider theme={theme}>
+    <UiProvider theme={look}>
       <InfiniteScroll {...all} />
     </UiProvider>,
   );
   const rerender = (next: Partial<InfiniteScrollProps>) =>
     view.rerender(
-      <UiProvider theme={theme}>
+      <UiProvider theme={look}>
         <InfiniteScroll {...all} {...next} />
       </UiProvider>,
     );
@@ -74,7 +75,7 @@ const draw = (props: Partial<InfiniteScrollProps> = {}) => {
 
 /** The view is 400 tall (or wide), its content `content` long, scrolled to `offset`. */
 const sizeAndScroll = (content: number, offset = 0, horizontal = false): void => {
-  const view = scrollView!;
+  const view = recorded.view!;
   act(() => view.onLayout({ nativeEvent: { layout: { width: 400, height: 400 } } }));
   act(() => view.onContentSizeChange(horizontal ? content : 320, horizontal ? 320 : content));
   if (offset)
@@ -91,13 +92,37 @@ const sizeAndScroll = (content: number, offset = 0, horizontal = false): void =>
     );
 };
 
+/** One scroll report: the view `view` long, its content `content` long, scrolled to `offset`. */
+const scrollTo = (offset: number, content: number, view = 400): void =>
+  act(() =>
+    recorded.view!.onScroll({
+      nativeEvent: {
+        contentOffset: { x: 0, y: offset },
+        contentSize: { width: 320, height: content },
+        layoutMeasurement: { width: 320, height: view },
+      },
+    }),
+  );
+
+/** A `loadMore` whose page stays pending until `finish()`. */
+const pending = () => {
+  const gate = { finish: () => undefined as void };
+  const loadMore = vi.fn(
+    () =>
+      new Promise<void>((resolve) => {
+        gate.finish = resolve;
+      }),
+  );
+  return { loadMore, finish: () => gate.finish() };
+};
+
 const order = (): string[] =>
   Array.from(screen.getByTestId('list').querySelectorAll('[data-testid]')).map((node) =>
     String(node.getAttribute('data-testid')),
   );
 
 afterEach(() => {
-  scrollView = undefined;
+  recorded.view = undefined;
 });
 
 describe('isNearEnd', () => {
@@ -149,13 +174,19 @@ describe('InfiniteScroll (native)', () => {
   });
 
   it('asks once while a page is pending, and never while `loading`', async () => {
-    let finish: () => void = () => undefined;
-    const loadMore = vi.fn(() => new Promise<void>((resolve) => (finish = resolve)));
+    const { loadMore, finish } = pending();
     draw({ loadMore });
-    sizeAndScroll(200);
-    sizeAndScroll(210, 5);
+    sizeAndScroll(2000, 1600);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    // The host never sets `loading`: only the in-flight guard stands between
+    // these reports at the end and a second call.
+    scrollTo(0, 2000);
+    scrollTo(1600, 2000);
+    scrollTo(1590, 2000);
     expect(loadMore).toHaveBeenCalledTimes(1);
     await act(async () => finish());
+    scrollTo(1600, 2000);
+    expect(loadMore).toHaveBeenCalledTimes(2);
 
     const idle = vi.fn();
     draw({ loadMore: idle, loading: true });
@@ -163,11 +194,46 @@ describe('InfiniteScroll (native)', () => {
     expect(idle).not.toHaveBeenCalled();
   });
 
-  it('shows the spinner and its text while loading', () => {
-    draw({ loading: true, loadingText: 'Carregando mais' });
+  it('asks for one page when a page resolves at the end, until the content grows or the scroll moves', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore });
+    sizeAndScroll(2000, 1600);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    rerender({ loading: true });
+    // The spinner replaces the sentinel: a taller content, reported while loading.
+    act(() => recorded.view!.onContentSizeChange(320, 2040));
+    await act(async () => finish());
+    // The page is in, `loading` is off, and the view has not measured it yet.
+    rerender({ loading: false });
+    await act(async () => undefined);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    // The new rows are measured: the end is far again, nothing to ask.
+    act(() => recorded.view!.onContentSizeChange(320, 4000));
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    // The user scrolls to the new end: the next page.
+    scrollTo(3600, 4000);
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks again when a resolved page leaves the content still short', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore });
+    sizeAndScroll(200);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    rerender({ loading: false });
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    act(() => recorded.view!.onContentSizeChange(320, 300));
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the spinner and its text while loading', async () => {
+    const { rerender } = draw({ loadingText: 'Carregando mais' });
+    expect(screen.getByTestId('infinite-scroll-sentinel')).toBeTruthy();
+    rerender({ loading: true });
     expect(screen.getByRole('progressbar')).toBeTruthy();
     expect(screen.getByText('Carregando mais')).toBeTruthy();
-    expect(screen.queryByTestId('infinite-scroll-sentinel')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('infinite-scroll-sentinel')).toBeNull());
   });
 
   it('shows the end text, or the host end message, and loads no more', () => {
@@ -193,7 +259,7 @@ describe('InfiniteScroll (native)', () => {
     expect(screen.getByText(text)).toBeTruthy();
 
     rerender({ error: null });
-    act(() => scrollView!.onContentSizeChange(320, 201));
+    act(() => recorded.view!.onContentSizeChange(320, 201));
     expect(loadMore).toHaveBeenCalledTimes(1);
   });
 
@@ -211,20 +277,38 @@ describe('InfiniteScroll (native)', () => {
     expect(order()).toEqual(['row-a', 'row-b', 'infinite-scroll-sentinel']);
     rerender({ variant: 'reverse' });
     expect(order()).toEqual(['infinite-scroll-sentinel', 'row-a', 'row-b']);
-    expect(StyleSheet.flatten(scrollView!.contentContainerStyle as never)).toMatchObject({
+    expect(StyleSheet.flatten(recorded.view!.contentContainerStyle as never)).toMatchObject({
       flexDirection: 'column-reverse',
     });
   });
 
   it('scrolls sideways for horizontal, with one tail, and loads at the right end', () => {
     const { loadMore } = draw({ variant: 'horizontal', width: 0.5 });
-    expect(scrollView!.horizontal).toBe(true);
-    expect(StyleSheet.flatten(scrollView!.style as never)).toMatchObject({
+    expect(recorded.view!.horizontal).toBe(true);
+    expect(StyleSheet.flatten(recorded.view!.style as never)).toMatchObject({
       width: '50%',
       flexGrow: 0,
     });
     expect(order()).toEqual(['row-a', 'row-b', 'infinite-scroll-sentinel']);
-    sizeAndScroll(2000, 2000 - 400, true);
+    // A wide, short strip: 300 wide by 120 tall, its content 2000 wide by 120
+    // tall. Read along the wrong axis, either measure would answer at once.
+    const reach = 150 * factor;
+    const sideways = (x: number) =>
+      act(() =>
+        recorded.view!.onScroll({
+          nativeEvent: {
+            contentOffset: { x, y: 0 },
+            contentSize: { width: 2000, height: 120 },
+            layoutMeasurement: { width: 300, height: 120 },
+          },
+        }),
+      );
+    act(() => recorded.view!.onLayout({ nativeEvent: { layout: { width: 300, height: 120 } } }));
+    act(() => recorded.view!.onContentSizeChange(2000, 120));
+    expect(loadMore).not.toHaveBeenCalled();
+    sideways(2000 - 300 - reach - 1);
+    expect(loadMore).not.toHaveBeenCalled();
+    sideways(2000 - 300 - reach);
     expect(loadMore).toHaveBeenCalledTimes(1);
   });
 
@@ -247,5 +331,37 @@ describe('InfiniteScroll (native)', () => {
     draw({ loading: true, loadingText: long });
     const line = screen.getByText(long);
     expect(getComputedStyle(line).flexShrink).toBe('1');
+  });
+});
+
+describe('InfiniteScroll (native) at a density other than 1', () => {
+  const dense = createUiTheme({ density: 1.25 });
+  const scale = dense.density.factor;
+
+  it('runs on a theme whose factor is not 1', () => {
+    expect(scale).toBe(1.25);
+  });
+
+  it('scales the threshold with the density', () => {
+    const { loadMore } = draw({}, dense);
+    const reach = 150 * scale;
+    sizeAndScroll(2000, 2000 - 400 - reach - 1);
+    expect(loadMore).not.toHaveBeenCalled();
+    sizeAndScroll(2000, 2000 - 400 - reach);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('scales a custom threshold with the density', () => {
+    const { loadMore } = draw({ threshold: 10 }, dense);
+    sizeAndScroll(2000, 2000 - 400 - 10 * scale - 1);
+    expect(loadMore).not.toHaveBeenCalled();
+    sizeAndScroll(2000, 2000 - 400 - 10 * scale);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+  });
+
+  it('scales a design-px horizontal width, and leaves px strings and fractions alone', () => {
+    expect(horizontalWidth(dense, 240)).toBe(300);
+    expect(horizontalWidth(dense, '240px')).toBe(240);
+    expect(horizontalWidth(dense, 0.5)).toBe('50%');
   });
 });
