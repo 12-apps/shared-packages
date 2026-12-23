@@ -11,7 +11,8 @@ import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 
 import { layoutGridColumns } from './DataGrid.layout';
 import { GRID_CONTROL_COLUMN_WIDTH, GRID_HEADER_HEIGHT, GRID_NATIVE_OVERSCAN, GRID_VIRTUAL_ROWS_IN_VIEW } from './DataGrid.metrics';
-import { GRID_TYPE_DENSITY, GridHeaderRow, rowKeyOf, type GridDrawn } from './DataGrid.parts.native';
+import { GRID_TYPE_DENSITY, GridHeaderRow, type GridDrawn } from './DataGrid.parts.native';
+import { rowKeyOf } from './DataGrid.row-key';
 import { GridBodyRow } from './DataGrid.row.native';
 import { useGridState, type GridState } from './DataGrid.state';
 import { GridEmpty, GridError, GridLoading, type PlaceholderChrome } from './DataGrid.states.native';
