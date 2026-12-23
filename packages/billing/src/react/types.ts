@@ -1,0 +1,129 @@
+import type { ReactNode } from "react";
+
+import type { PlanTarget, ScheduledChange } from "../next-charge";
+import type { BillingInterval } from "../periods";
+
+/** The paid plan the account is on. The name is read from the plan, never written here. */
+export interface PlanSummary {
+  /** The host's own plan key. Opaque to the package. */
+  id: string;
+  name: string;
+  interval: BillingInterval;
+}
+
+export type PaymentSummary = { method: "card"; lastDigits: string } | { method: "pix" };
+
+export interface HistoryRow {
+  id: string;
+  date: Date;
+  planName: string;
+  interval: BillingInterval;
+  /** How many units THAT charge covered, as stored with it. */
+  units: number;
+  /** The host's own status key; `words.historyLine` turns it into words. */
+  status: string;
+  amountCents: number;
+}
+
+/** Everything the screen shows. Every figure arrives computed; nothing is derived here. */
+export interface BillingAccount {
+  plan: PlanSummary;
+  units: number;
+  unitPriceCents: number;
+  totalCents: number;
+  /** `null` when nothing will be charged, as after a change to free. */
+  nextCharge: { date: Date; amountCents: number } | null;
+  payment: PaymentSummary;
+  scheduled: ScheduledChange | null;
+  /** Newest first: the screen keeps the order given. */
+  history: readonly HistoryRow[];
+}
+
+/**
+ * One choice of the change dialog, shown in the order given. The plan the account
+ * is on is preselected and marked only when its `id` is among them.
+ */
+export type PlanOption =
+  | { kind: "PLAN"; id: string; name: string; priceLine: Record<BillingInterval, string> }
+  | { kind: "FREE"; name: string; priceLine: string };
+
+export interface ChangeTerms {
+  title: string;
+  body: readonly string[];
+  confirm: string;
+}
+
+/** Every word on the screen. Functions receive figures already formatted. */
+export interface PlanBillingWords {
+  planLine(plan: PlanSummary): string;
+  perInterval(interval: BillingInterval): string;
+  breakdown(units: number, unitPrice: string): string;
+  nextChargeTitle(date: string): string;
+  nextChargeDetail: string;
+  /** The next-charge row when nothing will be charged; `date` is the pending change's, if any. */
+  noNextChargeTitle: string;
+  noNextChargeDetail(date: string | null): string;
+  paymentTitle(payment: PaymentSummary): string;
+  paymentDetail: string;
+  changeCard: string;
+  changeRowTitle: string;
+  changeRowDetail: string;
+  change: string;
+  /** Under the change row, when a change marked after saving a card was rejected. */
+  changeFailed: string;
+  pendingTitle(target: PlanTarget, date: string): string;
+  pendingDetail: string;
+  undo: string;
+  historyTitle: string;
+  historyLine(row: HistoryRow): string;
+  historyEmpty: string;
+  footnote: string;
+  loading: string;
+  error: string;
+  retry: string;
+  dialog: {
+    title: string;
+    close: string;
+    intervalLabel: string;
+    intervals: Record<BillingInterval, string>;
+    optionsLabel: string;
+    /** Appended to the price line of the plan the account is on, on the period it pays. */
+    currentMark: string;
+    alreadyCurrent: string;
+    terms(target: PlanTarget): ChangeTerms;
+    back: string;
+  };
+  cardPanel: { title: string; close: string };
+}
+
+/** What the card form is told: call `onSaved` once the card is stored. */
+export interface CardFormControls {
+  onSaved(): void;
+  onCancel(): void;
+}
+
+export interface PlanBillingSlots {
+  /** The host's card form, shown in a side panel. */
+  cardForm(controls: CardFormControls): ReactNode;
+  /** The host's refused, past-due or waiting-for-payment block; `null` when there is none. */
+  chargeStatus: ReactNode;
+  /** The host's billing-identity row of the first card; `null` when there is none. */
+  identityRow: ReactNode;
+}
+
+export type PlanBillingView =
+  | { status: "loading" }
+  | { status: "error" }
+  | { status: "ready"; account: BillingAccount; options: readonly PlanOption[] };
+
+export interface PlanBillingScreenProps {
+  view: PlanBillingView;
+  words: PlanBillingWords;
+  formatMoney(cents: number): string;
+  formatDate(date: Date): string;
+  slots: PlanBillingSlots;
+  /** A rejection leaves the screen as it was; telling the person is the host's. */
+  onScheduleChange(target: PlanTarget): Promise<void>;
+  onUndoChange(): Promise<void>;
+  onRetry(): Promise<void>;
+}

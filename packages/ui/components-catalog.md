@@ -458,7 +458,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native), `wrapLabel` (a long label breaks onto more lines inside a capped width; what the web already does, and on native instead of one line and an ellipsis) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -869,6 +869,7 @@ Components for structuring and organizing page layouts.
 **Features**: Drag handles, min/max sizes, save state
 **Location**: `src/components/layout/Resizable`
 **Docs**: `src/components/layout/Resizable/Resizable.md`
+**Native**: yes — `@12-apps/ui/layout/Resizable` resolves to `Resizable.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### ScrollArea
 **Purpose**: Custom scrollbar for content areas
@@ -876,6 +877,7 @@ Components for structuring and organizing page layouts.
 **Features**: Horizontal/vertical scroll, custom scrollbar styling
 **Location**: `src/components/layout/ScrollArea`
 **Docs**: `src/components/layout/ScrollArea/ScrollArea.md`
+**Native**: yes — `@12-apps/ui/layout/ScrollArea` resolves to `ScrollArea.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### Separator
 **Purpose**: Visual separator between content
@@ -1180,6 +1182,7 @@ General-purpose utility components.
 **Purpose**: Load more content on scroll
 **Use Cases**: Feeds, long lists, pagination alternative
 **Features**: Loading states, threshold control, reverse scroll
+**Native**: yes. It is its own `ScrollView` and needs a bounded height; no `scrollableTarget`; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/InfiniteScroll`
 **Docs**: `src/components/utility/InfiniteScroll/InfiniteScroll.md`
 
