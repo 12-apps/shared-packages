@@ -1,9 +1,7 @@
 /**
- * The saved views INSIDE the "Exibir" panel, on the native renderer (the
- * web's is `data-views-view-nav.tsx`): the list of views and one view's
- * actions, each replacing the panel's body, never a menu of their own. The
- * back row returns to the list inside the panel; it does not dismiss it, so
- * it carries no `data-panel-dismiss` (NATIVE-NOTES.md).
+ * The saved views INSIDE the "Exibir" panel, on the native renderer (the web's is `data-views-view-nav.tsx`): the list
+ * of views and one view's actions, each replacing the panel's body, never a menu of their own. The back row returns to
+ * the list inside the panel; it does not dismiss it, so it carries no `data-panel-dismiss` (NATIVE-NOTES.md).
  */
 import * as React from "react";
 import { Pressable } from "react-native";
