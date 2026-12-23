@@ -1,7 +1,9 @@
 import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
+import { FormHoldProvider } from '@12-apps/ui/form/FormHold';
 import { Input } from '@12-apps/ui/form/Input';
+import { Label } from '@12-apps/ui/form/Label';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import { NativeSelect } from '@12-apps/ui/form/NativeSelect';
 import { Select } from '@12-apps/ui/form/Select';
@@ -15,6 +17,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { LabelRows } from './LabelRows';
 import { Section } from './Section';
 
 const INPUT_VARIANTS = ['outlined', 'filled', 'glass', 'underline', 'gradient'] as const;
@@ -264,6 +267,14 @@ export function FormSection(): React.JSX.Element {
             São oito números
           </FormMessage>
         </FormControl>
+        <FormHoldProvider>
+          <FormControl>
+            <Label htmlFor="form-table" required dataTestId="form-table-label">
+              Mesa
+            </Label>
+            <Input id="form-table" fullWidth testID="form-table-input" />
+          </FormControl>
+        </FormHoldProvider>
       </Form>
       <Stack direction="row" gap={2} dataTestId="form-pair">
         <FormField name="form-first" label="Nome" dataTestId="form-first-field">
@@ -295,6 +306,7 @@ export function FormSection(): React.JSX.Element {
         </Box>
         <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
       </Form>
+      <LabelRows />
       <InlineRows />
       <InlineHeld />
       <InlineBasis id="fixed" />

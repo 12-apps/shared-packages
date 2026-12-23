@@ -1,33 +1,13 @@
-import { isRequestTimeout } from './failover';
-import { isProviderEndpointFailure, reportProviderFailure } from './provider-failure';
-import {
-  afterRefusal,
-  attemptsOf,
-  claimHeld,
-  firstClaim,
-  isNothingToRefund,
-  nextClaim,
-  REFUND_ATTEMPT_DEADLINE_MS,
-  REFUND_CLAIM_TTL_MS,
-  refundDueNow,
-  refundRefusalOf,
-  type RefundRefusal,
-  type RefundRetryState,
-} from './refund-retry';
-import type { FirstAttemptResult, RefundRetrierDeps, RefundSeriesView } from './refund-series';
-import { ambiguousSince, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, owedCents, pressSiblings, provenBack, siblingsOf } from './refund-series-part';
-import type { RefundSeriesKey, RefundSeriesRow, RefundSeriesSettlement } from './refund-series-store';
-import type { RefundInput } from './refund-input';
-import type { RefundSnapshot } from './types';
+import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
+import type { RefundSeriesView } from './refund-series';
+import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
  * The store refund retrier's steps (FUT-4740), one function each over the
  * retrier's context; `refund-series.ts` holds the contract and binds them.
  */
-
-export interface SeriesContext extends RefundRetrierDeps {
-  clock: () => Date;
-}
 
 /**
  * Attempts per sweep tick. Each is bounded by ONE deadline (90 s) shared by its
@@ -35,29 +15,6 @@ export interface SeriesContext extends RefundRetrierDeps {
  * room to spare (FUT-4740 review B1); the next tick takes the rest.
  */
 const SWEEP_BATCH = 2;
-
-/** ONE attempt's deadline, created once and handed to every provider call of that attempt (B1). */
-const deadline = (ctx: SeriesContext) => AbortSignal.timeout(ctx.attemptMs ?? REFUND_ATTEMPT_DEADLINE_MS);
-
-/**
- * A failure the provider may have answered, or not: its own error, a transport
- * failure, or our deadline firing on the request (an `AbortError` /
- * `TimeoutError`, review N2) — never a refusal decided before dispatch.
- */
-const endpointFailure = (error: unknown): boolean => isProviderEndpointFailure(error) || isRequestTimeout(error);
-
-const claimExpiry = (now: Date) => new Date(now.getTime() + REFUND_CLAIM_TTL_MS).toISOString();
-
-// A series refunds a store's own sale, always reais; a dollar subscription is billing's (FUT-5898).
-function refundInput(row: Pick<RefundSeriesRow, 'providerChargeId' | 'amountCents'>, signal: AbortSignal, reason?: string, cents = row.amountCents): RefundInput {
-  return {
-    providerChargeId: row.providerChargeId,
-    ...(cents !== null ? { amount: { amountCents: cents, currency: 'BRL' } } : {}),
-    ...(reason ? { reason } : {}),
-    retriedByCaller: true,
-    signal,
-  };
-}
 
 /** The fields of a fresh series on `key`. */
 function rowFields(key: RefundSeriesKey) {
@@ -75,224 +32,51 @@ function rowFields(key: RefundSeriesKey) {
   };
 }
 
+/** A row about to be stored for the first time: of a part, no send was made through it yet. */
+const newRow = (key: RefundSeriesKey, state: RefundRetryState) => ({
+  ...rowFields(key),
+  ...state,
+  of: state.of,
+  ...((key.amountCents ?? null) === null ? {} : { lastSentCents: NEVER_SENT }),
+});
+
+/** The stored row, when it was stored for this claim. */
+const ownRow = (stored: RefundSeriesRow | null, key: RefundSeriesKey): RefundSeriesRow | null => (stored?.boundTo === key.boundTo ? stored : null);
+
 const live = (row: RefundSeriesRow | null, key: RefundSeriesKey): row is RefundSeriesRow =>
   row !== null && row.settledAt === null && row.boundTo === key.boundTo;
 
-/** What the store keeps of a state: the state's fields over the row. */
-const withState = (row: RefundSeriesRow, state: RefundRetryState): RefundSeriesRow => ({ ...row, ...state, of: state.of });
-
-/** The error tracker hears of a series that gave up, once per series (I10). */
-function report(ctx: SeriesContext, row: Pick<RefundSeriesRow, 'merchant' | 'provider' | 'reference'>, refusal: RefundRefusal, error: unknown): void {
-  reportProviderFailure(ctx.onProviderFailure, {
-    path: 'REFUND',
-    // A refusal for good is a fault; a "not yet" or no verdict that ran out of attempts is news.
-    severity: refusal === 'REFUSED' ? 'error' : 'warning',
-    merchant: row.merchant,
-    provider: row.provider,
-    reference: row.reference,
-    error: error ?? undefined,
-    message: `refund ${refusal === 'REFUSED' ? 'refused' : 'not taken'} after its attempts`,
-  });
-}
-
-/** Settle a series behind the version it was read at; answers the stored row or null. */
-function settle(ctx: SeriesContext, row: RefundSeriesRow, how: RefundSeriesSettlement, extra: Partial<RefundSeriesRow> = {}) {
-  return ctx.store.saveIf({ ...row, ...extra, settledAt: ctx.clock().toISOString(), settledHow: how, claimedAt: null, nextAt: null }, row.version);
-}
-
-/** Open (or re-open, for a new cancel) the series of `key` in `state`. */
-async function open(ctx: SeriesContext, key: RefundSeriesKey, state: RefundRetryState): Promise<RefundSeriesRow | null> {
+/** Open (or re-open, for a new cancel) the series of `key` in `state`; null when the row found is not to be `taken`. */
+export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: RefundRetryState, taken: (found: RefundSeriesRow) => boolean = () => true): Promise<RefundSeriesRow | null> {
   // Insert first: a charge's first series is one write (the host's query budget); only a re-cancel finds a row.
-  const inserted = await ctx.store.insert({ ...rowFields(key), ...state, of: state.of });
+  const inserted = await ctx.store.insert(newRow(key, state));
   if (inserted) return inserted;
   const stored = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
-  return stored ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: state.of, ...baselineFor(stored, key) }, stored.version) : null;
+  return stored && taken(stored) ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: state.of, ...baselineFor(stored, key) }, stored.version) : null;
 }
 
-/** A refusal of attempt 1: none for good opens a series; "not yet" and no answer do (I4). */
-async function firstRefusal(ctx: SeriesContext, key: RefundSeriesKey, error: unknown): Promise<FirstAttemptResult> {
-  const refusal = isRequestTimeout(error) ? 'UNKNOWN' : refundRefusalOf(error);
-  if (refusal === 'REFUSED') {
-    report(ctx, key, refusal, error);
-    return { kind: 'REFUSED', error };
-  }
-  // No answer on a PART: nothing can tell later whether it went back, so no series opens (B2).
-  if (refusal === 'UNKNOWN' && (key.amountCents ?? null) !== null) {
-    report(ctx, key, refusal, error);
-    return { kind: 'UNKNOWN', error, row: null };
-  }
-  const now = ctx.clock();
-  const row = await open(ctx, key, afterRefusal({ ...firstClaim(now, null), reported: false }, refusal, now));
-  if (row) await ctx.host.attempted(row, refusal, error);
-  return { kind: refusal, error, row };
-}
-
-/**
- * Attempt 1 the provider ANSWERED with a FAILED refund (FUT-612): nothing went
- * back, and the answer does not say whether a later one would take. Read as no
- * answer, so the series opens on the no-answer schedule — every later attempt
- * consults the charge first, and a refund that landed after all is adopted —
- * and the trail is written, as for any refusal of attempt 1.
- */
-export function firstFailedAnswer(ctx: SeriesContext, key: RefundSeriesKey): Promise<FirstAttemptResult> {
-  return firstRefusal(ctx, key, new Error(`the provider answered the refund of ${key.providerChargeId} FAILED`));
-}
-
-/** Attempt 1, from the host's request: the ONE place it is sent. */
-export async function firstAttempt(
-  ctx: SeriesContext,
-  key: RefundSeriesKey,
-  input: Partial<Pick<RefundInput, 'reason'>> = {},
-): Promise<FirstAttemptResult> {
-  try {
-    const target = { providerChargeId: key.providerChargeId, amountCents: key.amountCents ?? null };
-    const snapshot = await ctx.gateway.refund(key.merchant, key.provider, refundInput(target, deadline(ctx), input.reason));
-    return { kind: 'REFUNDED', snapshot };
-  } catch (error) {
-    if (isNothingToRefund(error)) return { kind: 'ADOPTED', refundedCents: await consultedCents(ctx, key) };
-    // Decided before anything was sent (not connected, no refund capability): the host's taxonomy.
-    if (!endpointFailure(error)) throw error;
-    return firstRefusal(ctx, key, error);
-  }
-}
-
-/** The money is back without a cancel of ours: recorded with what the consult saw, then the series settled (S6). */
-async function adopt(ctx: SeriesContext, row: RefundSeriesRow, refundedCents: number | null): Promise<void> {
-  await ctx.host.refunded(row, { snapshot: null, adopted: true, refundedCents });
-  await settle(ctx, row, 'ADOPTED');
-}
-
-/** What a consult says of the charge: its money back (with the amount it shows), still owed, or no answer. */
-type Consulted = { kind: 'BACK'; refundedCents: number | null } | { kind: 'OWED'; readBack: number | null } | { kind: 'UNKNOWN'; error: unknown };
-
-/**
- * Read the charge under the attempt's deadline. A whole charge REFUNDED or
- * CANCELED went back; a part is proven back only by a charge refunded whole.
- * A consult that fails is NOT "send": it is "do not know" (review B2).
- */
-async function consult(ctx: SeriesContext, row: Pick<RefundSeriesRow, 'merchant' | 'provider' | 'providerChargeId' | 'amountCents'>, signal: AbortSignal): Promise<Consulted> {
-  try {
-    const charge = await ctx.gateway.refreshCharge(row.merchant, row.provider, row.providerChargeId, undefined, { signal });
-    const back = charge.status === 'REFUNDED' || (row.amountCents === null && charge.status === 'CANCELED');
-    if (back) return { kind: 'BACK', refundedCents: row.amountCents ?? charge.amount?.amountCents ?? null };
-    // The provider's refunded total, when its adapter reads it back (FUT-4951); null: it cannot say.
-    return { kind: 'OWED', readBack: charge.refundedAmount?.amountCents ?? null };
-  } catch (error) {
-    return { kind: 'UNKNOWN', error };
-  }
-}
-
-/** The amount a charge shows refunded, for an adoption attempt 1 met (best effort: null when the read fails). */
-async function consultedCents(ctx: SeriesContext, key: RefundSeriesKey): Promise<number | null> {
-  const seen = await consult(ctx, { ...key, amountCents: key.amountCents ?? null }, deadline(ctx));
-  return seen.kind === 'BACK' ? seen.refundedCents : (key.amountCents ?? null);
-}
-
-/**
- * Write a refused attempt's state behind its claim; report a give-up once per series. `pending`
- * ends the series for a person: a part sent with no read-back that got no answer is never sent
- * again blind (B2); one with a baseline stays on the schedule, read back first (FUT-4951).
- */
-async function refusedAttempt(ctx: SeriesContext, claimed: RefundSeriesRow, refusal: RefundRefusal, error: unknown, pending = false): Promise<void> {
-  const after = afterRefusal(claimed, refusal, ctx.clock());
-  const next = pending ? { ...after, nextAt: null, exhausted: true } : after;
-  const reportNow = next.exhausted && !next.reported;
-  const saved = await ctx.store.saveIf(withState(claimed, reportNow ? { ...next, reported: true } : next), claimed.version);
-  if (!saved) return;
-  await ctx.host.attempted(saved, refusal, error);
-  if (reportNow) report(ctx, saved, refusal, error);
-}
-
-/** A part sent with no baseline: nothing can prove later whether it went back (B2). */
-const blindPart = (row: RefundSeriesRow): boolean => isPart(row) && baselineOf(row) === null;
-
-/** The cancel threw: adopted when nothing was left to refund, else a refusal (a blind part's no answer is final). */
-function sendFailed(ctx: SeriesContext, claimed: RefundSeriesRow, error: unknown): Promise<void> {
-  if (isNothingToRefund(error)) return adopt(ctx, claimed, claimed.amountCents);
-  const refusal = isRequestTimeout(error) || !isProviderEndpointFailure(error) ? 'UNKNOWN' : refundRefusalOf(error);
-  return refusedAttempt(ctx, claimed, refusal, error, refusal === 'UNKNOWN' && blindPart(claimed));
-}
-
-/** The provider answered FAILED: a part read back takes it as no answer (read back next time); otherwise final. */
-function answeredFailed(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
-  if (!isPart(claimed) || blindPart(claimed)) return refusedAttempt(ctx, claimed, 'REFUSED', null);
-  return refusedAttempt(ctx, claimed, 'UNKNOWN', new Error(`the provider answered the refund of ${claimed.providerChargeId} FAILED`));
-}
-
-/**
- * Send the claimed attempt's ONE cancel (`cents`: what a part still owes) and write its answer. A
- * part read back (a baseline is set) takes no answer and FAILED alike as "not known": the next
- * attempt reads back first, so asking again is safe (FUT-4951).
- */
-async function sendOne(ctx: SeriesContext, claimed: RefundSeriesRow, signal: AbortSignal, cents = claimed.amountCents): Promise<void> {
-  // The deadline already fired during the consult: nothing is sent past it (B1).
-  if (signal.aborted) return refusedAttempt(ctx, claimed, 'UNKNOWN', signal.reason);
-  let snapshot: RefundSnapshot;
-  try {
-    snapshot = await ctx.gateway.refund(claimed.merchant, claimed.provider, refundInput(claimed, signal, undefined, cents));
-  } catch (error) {
-    return sendFailed(ctx, claimed, error);
-  }
-  if (snapshot.status === 'FAILED') return answeredFailed(ctx, claimed);
-  // A part: what went back THROUGH this series is the part, whether this send asked all of it or the rest.
-  await ctx.host.refunded(claimed, { snapshot, adopted: false, ...(isPart(claimed) ? { refundedCents: claimed.amountCents } : {}) });
-  // A part keeps what its settling send asked: what landed after a sibling's baseline (FUT-4951).
-  await settle(ctx, claimed, 'REFUNDED', isPart(claimed) ? { lastSentCents: cents } : {});
-}
-
-/**
- * A part's attempt after its consult (FUT-4951): with no read-back, B2 (sent once; a later attempt
- * gives up); else the baseline is written before the first send, and every later attempt sends only
- * what the read-back proves is still owed, or adopts the part when nothing is.
- */
-async function sendPart(ctx: SeriesContext, claimed: RefundSeriesRow, signal: AbortSignal, readBack: number | null, siblings: readonly RefundSeriesRow[]): Promise<void> {
-  const baseline = baselineOf(claimed);
-  if (readBack === null) {
-    if (baseline === null) return sendOne(ctx, claimed, signal);
-    return refusedAttempt(ctx, claimed, 'UNKNOWN', new Error('the provider did not read the refunded total back'), true);
-  }
-  if (baseline === null) {
-    const based = await ctx.store.saveIf({ ...claimed, refundedBeforeCents: readBack, refundedBeforeAt: ctx.clock().toISOString() }, claimed.version);
-    return based ? sendOne(ctx, based, signal) : undefined;
-  }
-  // A sibling adopted since, whose money may have landed before or after this baseline: a person decides.
-  if (ambiguousSince(claimed, siblings)) return refusedAttempt(ctx, claimed, 'UNKNOWN', new Error('a sibling refund adopted since the baseline'), true);
-  const owed = owedCents(claimed, readBack, siblings);
-  if (owed <= 0) return adopt(ctx, claimed, claimed.amountCents);
-  return sendOne(ctx, claimed, signal, owed);
-}
-
-/** ONE claimed attempt: still owed? consult, then one cancel (I2, I3); a part's siblings for its owed sum. */
-async function attempt(ctx: SeriesContext, claimed: RefundSeriesRow, siblings: readonly RefundSeriesRow[] = []): Promise<void> {
-  if (!(await ctx.host.stillOwed(claimed))) {
-    await settle(ctx, claimed, 'ENDED');
-    return;
-  }
-  // ONE deadline for the consult and the cancel together: the attempt is over before its claim expires (B1).
-  const signal = deadline(ctx);
-  const seen = await consult(ctx, claimed, signal);
-  if (seen.kind === 'BACK') return adopt(ctx, claimed, seen.refundedCents);
-  // A blind part past its first attempt may have been sent by a claimant that died: never resent unread (B2).
-  if (seen.kind === 'UNKNOWN') return refusedAttempt(ctx, claimed, 'UNKNOWN', seen.error, blindPart(claimed) && claimed.attempt > 1);
-  if (isPart(claimed)) return sendPart(ctx, claimed, signal, seen.readBack, siblings);
-  return sendOne(ctx, claimed, signal);
+/** The series is out of attempts, for a person; a part no attempt of which got to its send keeps saying so, and a press may send it. */
+async function giveUp(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
+  const refusal = claimed.refusal ?? (isPart(claimed) ? null : 'UNKNOWN');
+  const saved = await ctx.store.saveIf(
+    { ...claimed, refusal, exhausted: true, nextAt: null, claimedAt: null, reported: true },
+    claimed.version,
+  );
+  if (saved && !claimed.reported) report(ctx, saved, refusal ?? 'UNKNOWN', null);
 }
 
 /** A dead claimant held the LAST attempt: consult only, adopt or give up. */
-async function close(ctx: SeriesContext, claimed: RefundSeriesRow, siblings: readonly RefundSeriesRow[] = []): Promise<void> {
+async function close(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
   if (!(await ctx.host.stillOwed(claimed))) {
     await settle(ctx, claimed, 'ENDED');
     return;
   }
   const seen = await consult(ctx, claimed, deadline(ctx));
   if (seen.kind === 'BACK') return adopt(ctx, claimed, seen.refundedCents);
-  if (seen.kind === 'OWED' && provenBack(claimed, seen.readBack, siblings)) return adopt(ctx, claimed, claimed.amountCents);
-  const refusal = claimed.refusal ?? 'UNKNOWN';
-  const saved = await ctx.store.saveIf(
-    { ...claimed, refusal, exhausted: true, nextAt: null, claimedAt: null, reported: true },
-    claimed.version,
-  );
-  if (saved && !claimed.reported) report(ctx, saved, refusal, null);
+  // Siblings as they are after the read, never as they were before it (FUT-5306).
+  const siblings = seen.kind === 'OWED' && isPart(claimed) ? await siblingsOf(ctx.store, claimed) : [];
+  if (seen.kind === 'OWED' && provenBack(claimed, seen.readBack, siblings)) return adopt(ctx, claimed, claimed.amountCents, siblings);
+  return giveUp(ctx, claimed);
 }
 
 async function runRow(ctx: SeriesContext, row: RefundSeriesRow): Promise<void> {
@@ -307,7 +91,7 @@ async function runRow(ctx: SeriesContext, row: RefundSeriesRow): Promise<void> {
   // The claim's expiry is its `nextAt`, so the sweep finds a dead claimant.
   const claimed = await ctx.store.saveIf(withState(row, { ...state, nextAt: claimExpiry(now) }), row.version);
   if (!claimed) return;
-  return due === 'CLOSE' ? close(ctx, claimed, siblings) : attempt(ctx, claimed, siblings);
+  return due === 'CLOSE' ? close(ctx, claimed) : attempt(ctx, claimed, { siblings, before: row, stored: row });
 }
 
 /** The sweep: run the attempts that are due. Answers how many were looked at. */
@@ -331,37 +115,102 @@ export function seriesView(ctx: SeriesContext, row: RefundSeriesRow | null): Ref
     of: attemptsOf(row),
     nextAt: inFlight ? null : row.nextAt,
     exhausted: row.exhausted,
-    refusal: row.refusal,
+    // A part's row is marked before its send: while the send runs, its answer is awaited, not lost.
+    refusal: inFlight && isPart(row) && row.refusal === 'UNKNOWN' ? null : row.refusal,
     inFlight,
   };
 }
 
-/** Claim a NEW series' attempt 1 behind the stored row (or as its insert). */
-function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, stored: RefundSeriesRow | null, current: RefundSeriesRow | null) {
+/** Where a new series starts: the stored row, the live one, and a part's siblings with those that hold it back. */
+interface SeriesStart {
+  stored: RefundSeriesRow | null;
+  current: RefundSeriesRow | null;
+  siblings: RefundSeriesRow[];
+  blockers: RefundSeriesRow[];
+}
+
+/** What is stored of `key`; `settled` when its money is back, `running` when a series of it is at work. */
+export async function lookAt(ctx: SeriesContext, key: RefundSeriesKey) {
+  const stored = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
+  const current = live(stored, key) ? stored : null;
+  // Settled for THIS claim as money back (refunded, adopted, by hand): nothing is owed through it. A series
+  // only ENDED (an undo that kept its claim) is restartable: the host asked, so the money is owed (review R2).
+  const settled = stored !== null && !current && stored.boundTo === key.boundTo && stored.settledHow !== 'ENDED';
+  return { stored, current, settled, running: running(current, ctx.clock()) };
+}
+
+/** A part's siblings, found by its key: a first ask has no row of its own yet (FUT-5306). */
+export async function startOf(ctx: SeriesContext, key: RefundSeriesKey, { stored, current }: Pick<SeriesStart, 'stored' | 'current'>): Promise<SeriesStart> {
+  const siblings = (key.amountCents ?? null) === null ? [] : await siblingsOf(ctx.store, key);
+  return { stored, current, siblings, blockers: blockersOf(current, siblings, ctx.clock()) };
+}
+
+/**
+ * A new series held back by a sibling: with nothing live stored it is kept as due, so the sweep sends
+ * it (attempt 0, nothing asked yet); one that ran out stays pending, for the person to press again. So
+ * does a part whose last ask, under any claim, is still open: its row keeps what it knew of that ask,
+ * the sweep never sends it unread, and it holds no sibling back (FUT-5306). A live series stored since the
+ * start was read is another caller's, of this claim or of a later one: it is left as it is.
+ */
+export async function waitForSiblings(ctx: SeriesContext, key: RefundSeriesKey, start: SeriesStart, refusal: RefundRetryState['refusal']): Promise<RefundSeriesRow | null> {
+  if (start.current) return start.current;
+  const waiting = { series: 1, attempt: 0, claimedAt: null, reported: false };
+  const { stored } = start;
+  const taken = (found: RefundSeriesRow): boolean => found.settledAt !== null || found.version === stored?.version;
+  const asked = stored !== null && (sentUnanswered(stored) || askedBefore({ stored, before: ownRow(stored, key) }) !== null);
+  const state = asked
+    ? { ...waiting, nextAt: null, exhausted: true, refusal: stored.refusal }
+    : { ...waiting, nextAt: deferredUntil(start.blockers, ctx.clock()), exhausted: false, refusal };
+  return (await open(ctx, key, state, taken)) ?? findLive(ctx, key);
+}
+
+/**
+ * Claim a NEW series' attempt 1 behind the stored row (or as its insert). A part that ran out with a
+ * baseline, or sent with nothing to read it back by, keeps reading "ran out" until its read: a process
+ * that dies before it leaves no false doubt, and no part the sweep would send blind again.
+ */
+function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, current }: SeriesStart, refusal: RefundRetryState['refusal']) {
   const now = ctx.clock();
-  const state: RefundRetryState = { ...firstClaim(now, current), reported: false, nextAt: claimExpiry(now) };
-  return stored
-    ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: undefined, ...baselineFor(stored, key) }, stored.version)
-    : ctx.store.insert({ ...rowFields(key), ...state });
+  const state: RefundRetryState = { ...firstClaim(now, current), refusal, reported: false, nextAt: claimExpiry(now) };
+  if (!stored) return ctx.store.insert(newRow(key, state));
+  const claimed = { ...stored, ...rowFields(key), ...state, of: undefined, ...baselineFor(stored, key) };
+  const unread = isPart(claimed) && (baselineOf(claimed) !== null || sentUnanswered(stored)) ? { exhausted: true, nextAt: null } : {};
+  return ctx.store.saveIf({ ...claimed, ...unread }, stored.version);
+}
+
+/** Claim and run a new series' attempt 1; answers false when another writer won the claim. */
+export async function startSeries(ctx: SeriesContext, key: RefundSeriesKey, start: SeriesStart, refusal: RefundRetryState['refusal']): Promise<boolean> {
+  const claimed = await claimNewSeries(ctx, key, start, refusal);
+  if (!claimed) return false;
+  const before = ownRow(start.stored, key);
+  await attempt(ctx, claimed, { siblings: start.siblings, before, stored: start.stored });
+  return true;
 }
 
 /** A series still running, or an attempt of it in flight. */
 const running = (current: RefundSeriesRow | null, now: Date): boolean => current !== null && (!current.exhausted || claimHeld(current, now));
 
+/**
+ * What is known of a pressed part before its read: its own last answer, whatever claim it was asked
+ * under, or, with nothing stored, "it may have been asked" (a release that kept no row of a first
+ * attempt; FUT-5306 O2).
+ */
+function pressedRefusal(key: RefundSeriesKey, { stored, current }: Pick<SeriesStart, 'stored' | 'current'>): RefundRetryState['refusal'] {
+  if (current || (key.amountCents ?? null) === null) return current?.refusal ?? null;
+  return lastAnswer(stored, 'UNKNOWN');
+}
+
 /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs (C21, C22). */
 export async function pressSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<RefundSeriesView | null> {
-  const stored = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
-  const current = live(stored, key) ? stored : null;
-  // Settled for THIS claim as money back (refunded, adopted, by hand): nothing is owed through it. A series
-  // only ENDED (an undo that kept its claim) is restartable: the host asked, so the money is owed (review R2).
-  if (stored && !current && stored.boundTo === key.boundTo && stored.settledHow !== 'ENDED') return null;
+  const seen = await lookAt(ctx, key);
+  if (seen.settled) return null;
   // A series still running (or an attempt in flight): the press answers it, never a second one.
-  if (running(current, ctx.clock())) return seriesView(ctx, current);
-  const siblings = await pressSiblings(ctx.store, stored, ctx.clock());
+  if (seen.running) return seriesView(ctx, seen.current);
+  const start = await startOf(ctx, key, seen);
+  const refusal = pressedRefusal(key, seen);
   // Another series of the charge may have moved money: the press waits for it (one doubt per charge).
-  if (siblings === null) return seriesView(ctx, current);
-  const claimed = await claimNewSeries(ctx, key, stored, current);
-  if (claimed) await attempt(ctx, claimed, siblings);
+  if (start.blockers.length > 0) return seriesView(ctx, await waitForSiblings(ctx, key, start, refusal));
+  await startSeries(ctx, key, start, refusal);
   return seriesView(ctx, await findLive(ctx, key));
 }
 
@@ -389,7 +238,7 @@ export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promi
 export async function openDueSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<boolean> {
   const now = ctx.clock().toISOString();
   const state: RefundRetryState = { series: 1, attempt: 0, nextAt: now, exhausted: false, refusal: null, claimedAt: null, reported: false };
-  return (await ctx.store.insert({ ...rowFields(key), ...state })) !== null;
+  return (await ctx.store.insert(newRow(key, state))) !== null;
 }
 
 /** A "by hand" that did not hold (the host's own write failed): the series reads pending again, nothing sent (S3). */

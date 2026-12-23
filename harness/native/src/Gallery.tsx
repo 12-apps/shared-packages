@@ -7,9 +7,11 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { SocialLoginSection, UserAvatarSection } from './AccountSections';
+import { AlertDialogSection } from './AlertDialogSection';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
+import { CepFieldSection } from './CepFieldSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
@@ -321,6 +323,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
     <>
       <InputSection />
       <FormSection />
+      <CepFieldSection />
       <TextareaSection />
       <CodeEditorSection />
       <SelectSection />
@@ -347,6 +350,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
+      <AlertDialogSection />
       <TooltipSection />
       <HoverCardSection />
       <InteractiveTooltipSection />

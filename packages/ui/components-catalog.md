@@ -36,7 +36,7 @@ Components for displaying data, visualizations, and information to users.
 ### AlertDialog
 **Purpose**: Display critical alerts requiring user acknowledgment
 **Use Cases**: Confirmation dialogs, critical warnings, blocking notifications
-**Features**: Modal dialog, customizable actions, accessibility support; a container query (never a media query) lays it out for a dialog given under 480px: the icon above the title, and a pair of buttons growing so stacked it spans the row (a lone button keeps its width), primary on top and Cancel at the bottom (Cancel first in the tab order). `ConfirmAction`'s popup is this dialog
+**Features**: Modal dialog, customizable actions, accessibility support; a container query (never a media query) lays it out for a dialog given under 480px: the icon above the title, and a pair of buttons growing so stacked it spans the row (a lone button keeps its width), primary on top and Cancel at the bottom (Cancel first in the tab order). `ConfirmAction`'s popup is this dialog; ported to React Native
 **Location**: `src/components/data-display/AlertDialog`
 **Docs**: `src/components/data-display/AlertDialog/AlertDialog.md`
 
@@ -534,6 +534,7 @@ Components for user input and form interactions.
 **Purpose**: Hold a form while something it depends on still runs (a photo uploading) — fields and submit wait, navigation stays live
 **Use Cases**: A form with an image field; a settings card whose logo uploads; a drawer portalled out of the form's DOM
 **Features**: `useFormHold(key, held)` registers a hold, `useFormBusy()` reads it, `FormHoldProvider` scopes it; a React context, not `<fieldset disabled>`, so it reaches portals; scopes nest both ways; provided by `total-form`'s `FormContainer` (which also refuses a held submit, `requestSubmit()` included) and an open `SettingCard` (Save `aria-disabled` with no spinner, Cancel live); holds `Fields.*`, `Button type="submit"`, `SubmitButton` and any control that opts in — a plain `Button` is not held
+**Native**: yes
 **Location**: `src/components/form/FormHold`
 **Docs**: `src/components/form/FormHold/FormHold.md`
 
@@ -572,6 +573,7 @@ Components for user input and form interactions.
 **Purpose**: Form field labels
 **Use Cases**: Input labels, form field descriptions
 **Features**: Required indicator, tooltip support, accessibility
+**Native**: yes
 **Location**: `src/components/form/Label`
 **Docs**: `src/components/form/Label/Label.md`
 
