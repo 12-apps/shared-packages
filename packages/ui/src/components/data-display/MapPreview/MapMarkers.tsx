@@ -18,9 +18,8 @@ import { rem, rems } from '../../../tokens/relative';
 // Kept module-local: styled() components cannot be exported across a module
 // boundary here without tripping TS2742.
 const CoordinatesDisplay = styled(Box)(({ theme }) => ({
-  position: 'absolute',
-  bottom: theme.spacing(2),
-  left: theme.spacing(2),
+  position: 'relative',
+  pointerEvents: 'auto',
   padding: theme.spacing(1, 1.5),
   background: alpha(theme.palette.background.paper, 0.95),
   backdropFilter: `blur(${rem(theme, 10)})`,

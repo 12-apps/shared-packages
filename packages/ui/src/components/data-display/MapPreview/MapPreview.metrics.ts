@@ -65,3 +65,9 @@ export const ROUTE = {
 } as const;
 
 export const SEARCH_MAX_WIDTH = 400;
+
+/** A control's drawn face, a `small` icon button on the web. */
+export const CONTROL_FACE = 32;
+
+/** On the web, a map narrower and shorter than this has its coordinates end before the controls. */
+export const TIGHT_MAP = { width: 528, height: 320 } as const;

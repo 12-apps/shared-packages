@@ -264,6 +264,58 @@ export const ResponsiveDesign: Story = {
   },
 };
 
+// On a phone nothing over the map covers another piece. The boxes are the maps'
+// own widths, because the layout answers to the space it is given.
+const PHONE_MAPS = [
+  { width: 320, height: '400px' },
+  { width: 390, height: '400px' },
+  { width: 320, height: '300px' },
+] as const;
+const PIECES = [
+  'map-compass',
+  'map-search',
+  'map-scale',
+  'coordinates-display',
+  'zoom-in-button',
+  'zoom-out-button',
+  'center-button',
+  'map-type-button',
+  'fullscreen-button',
+];
+
+const overlapsIn = (map: HTMLElement): string[] => {
+  const boxes = PIECES.map((id) => ({ id, box: within(map).getByTestId(id).getBoundingClientRect() }));
+  return boxes.flatMap((one, index) =>
+    boxes
+      .slice(index + 1)
+      .filter(
+        ({ box }) =>
+          Math.min(one.box.right, box.right) - Math.max(one.box.left, box.left) > 0.5 &&
+          Math.min(one.box.bottom, box.bottom) - Math.max(one.box.top, box.top) > 0.5,
+      )
+      .map(({ id }) => `${one.id} over ${id}`),
+  );
+};
+
+export const NothingCoveredOnAPhone: Story = {
+  render: (args) => (
+    <>
+      {PHONE_MAPS.map(({ width, height }) => (
+        <div key={`${width}-${height}`} data-testid={`map-${width}-${height}`} style={{ width }}>
+          <MapPreview {...args} center={defaultCenter} height={height} showControls showSearch animated={false} />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const { width, height } of PHONE_MAPS) {
+      const map = await canvas.findByTestId(`map-${width}-${height}`);
+      await waitFor(() => expect({ width, height, overlaps: overlapsIn(map) }).toEqual({ width, height, overlaps: [] }));
+    }
+  },
+};
+
 // 7. Theme Variation Tests
 export const ThemeVariations: Story = {
   render: () => <MapPreview copy={PT_BR_MAP_PREVIEW_COPY} center={defaultCenter} variant="glass" showControls={true} />,

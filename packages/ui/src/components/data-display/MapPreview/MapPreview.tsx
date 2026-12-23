@@ -5,10 +5,12 @@ import type { FC } from 'react';
 import React from 'react';
 
 import { glassStyles, resolveMapCopy, resolveMapPreviewProps } from './MapPreview.helpers';
-import { DEFAULT_MAP_HEIGHT } from './MapPreview.metrics';
+import { DEFAULT_MAP_HEIGHT, TIGHT_MAP } from './MapPreview.metrics';
 import type { MapPreviewProps } from './MapPreview.types';
+import { MapScaleBar } from './MapDecorations';
 import { MapLayers } from './MapLayers';
 import { MapCoordinates, MapMarkers } from './MapMarkers';
+import { clearOfControls } from './mapSurface';
 import { StaticMapView } from './StaticMapView';
 import { useMapPreview } from './useMapPreview';
 import { rem } from '../../../tokens/relative';
@@ -28,6 +30,26 @@ const MapWrapper = styled(Box)<{ height: string }>(({ height }) => ({
   width: '100%',
   height,
   position: 'relative',
+  container: 'map-preview / size',
+}));
+
+// The coordinates and the scale. Where both do not fit side by side, the scale
+// goes above. A press between them, or on the scale, is the map's.
+const BottomRow = styled(Box, {
+  shouldForwardProp: (prop) => prop !== 'besideControls',
+})<{ besideControls: boolean }>(({ theme, besideControls }) => ({
+  position: 'absolute',
+  bottom: theme.spacing(2),
+  left: theme.spacing(2),
+  right: theme.spacing(2),
+  display: 'flex',
+  flexWrap: 'wrap-reverse',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+  gap: theme.spacing(1),
+  pointerEvents: 'none',
+  [`@container map-preview (width < ${rem(theme, TIGHT_MAP.width)}) and (height < ${rem(theme, TIGHT_MAP.height)})`]:
+    besideControls ? { right: clearOfControls(theme) } : {},
 }));
 
 const cursorFor = (grabbing: boolean, interactive: boolean): string => {
@@ -81,6 +103,11 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           panOffset={view.panOffset}
         />
 
+        <BottomRow besideControls={props.showControls}>
+          <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
+          <MapScaleBar zoom={view.zoom} />
+        </BottomRow>
+
         <MapMarkers markers={props.markers} centre={view.markerPosition} animated={props.animated} />
 
         <MapLayers
@@ -90,8 +117,6 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           search={search}
           controls={controls}
         />
-
-        <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
       </MapWrapper>
     </MapContainer>
   );
