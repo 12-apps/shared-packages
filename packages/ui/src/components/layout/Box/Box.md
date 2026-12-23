@@ -32,7 +32,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `flex` | `number` | |
 | `grow` `shrink` | `number` | `flexGrow` / `flexShrink`. Setting any of `grow`/`shrink`/`basis` writes all three, the unset ones at CSS's initial values (`0`, `1`, `auto`), and `flex` is then ignored: Yoga's own default `flexShrink` is `0`, so writing only one would shrink on the web and not on native |
 | `basis` | `number` `'auto'` `'50%'` | `flexBasis`, in px like `width` |
-| `minHeight` | `number` `'auto'` `'50%'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
+| `minHeight` | `number` `'auto'` `'50%'` `'px(56.5)'` | the floor a shrinking box stops at; `minHeight={0}` lets a flex child shrink below its content |
 | `minWidth` | `number` `'auto'` `'50%'` | the same floor across; `minWidth={0}` lets a flex or grid child shrink below its content |
 | `area` | `string` | the parent grid's named area the box sits in (`grid-area`); web only, since native lays out in flex |
 | `scroll` | `boolean` `'end'` | scroll vertically when the content overflows, and only then; `'end'` also keeps the end in view (see below) |
@@ -64,7 +64,7 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
 | `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
-| `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
+| `inset` `top` `right` `bottom` `left` | `number` `'50%'` `'px(-16)'` | offsets, px, a percentage, or a [measured `px(N)`](#a-measured-length-pxn); a side set on its own wins over `inset` |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |
 | `inert` | `boolean` | a function kept on screen but out of reach: the theme's disabled opacity (0.38), no text selection, nothing inside pressable or focusable, announced as disabled. Web: the `inert` attribute and `aria-disabled`; native: `pointerEvents: 'none'` and `accessibilityState.disabled` |
@@ -188,6 +188,15 @@ A number is px. Each other corner has its own spelling:
 | `'1.5x'`, any multiple | `borderRadius: 1.5` (times `theme.shape.borderRadius`) | times `theme.radius.md` |
 | `'50%'`, any percentage | `borderRadius: '50%'` | React Native's `'50%'`, of the box's width and height |
 | `'rem(12)'` | `borderRadius: sxRem(12)` (design px through the type scale) | 12dp |
+
+## A measured length: `px(N)`
+
+The offsets and `minHeight` also take `'px(N)'`, negative and fractional numbers
+included: `` top={`px(${headerHeight})`} ``. Use it for a value measured in px (another
+box's height) or handed over in px by the host. The web writes that very px,
+native the same number in dp. A design length stays a plain number: the web
+writes it in rem, so it follows the type scale, and at a 20 px root a measured
+56 written `top={56}` would leave a gap. No other prop takes it.
 
 ## What differs between renderers
 

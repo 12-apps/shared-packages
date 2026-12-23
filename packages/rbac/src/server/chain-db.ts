@@ -7,6 +7,8 @@
  * like `./db`: every shape below is one this package passes.
  */
 
+import type { MembershipDelegate, MembershipRoleDelegate, RoleDelegate } from './db';
+
 /** The columns every chain read of a role selects. */
 export const CHAIN_ROLE_SELECT = {
   id: true,
@@ -65,7 +67,8 @@ export interface ChainAssignmentWhere {
   userId?: string;
   roleName?: { in: string[] };
   roleClientId?: string;
-  scope?: { startsWith: 'org:' };
+  /** `org:` grants anywhere, or the grants at a network's places (FUT-8305). */
+  scope?: { startsWith: 'org:' } | { in: string[] };
 }
 
 export interface ChainAssignmentDelegate {
@@ -83,6 +86,13 @@ export interface ChainAssignmentDelegate {
     where: ChainAssignmentGroup;
     data: { roleClientId: string | null };
   }): Promise<{ count: number }>;
+  /** The network save's grants, one statement (FUT-8305); a grant already there is left. */
+  createMany(args: {
+    data: (ChainAssignmentKey & { roleClientId: string | null })[];
+    skipDuplicates: boolean;
+  }): Promise<{ count: number }>;
+  /** The network save's revokes, one statement (FUT-8305). */
+  deleteMany(args: { where: { OR: ChainAssignmentKey[] } }): Promise<{ count: number }>;
 }
 
 /** The `org:` grants of one role name at some scopes: the unit a re-resolve moves in one statement. */
@@ -121,9 +131,16 @@ export interface RbacChainDb {
   $transaction<T>(fn: (tx: RbacChainTx) => Promise<T>): Promise<T>;
 }
 
-/** What a chain transaction writes through. */
+/**
+ * What a chain transaction reads and writes through: the `org:` grants, and the
+ * five-model rows the network save writes in the same act (FUT-8305). One
+ * Prisma transaction client carries all of them.
+ */
 export interface RbacChainTx {
-  roleAssignment: Pick<ChainAssignmentDelegate, 'updateMany'>;
+  roleAssignment: Pick<ChainAssignmentDelegate, 'findMany' | 'updateMany' | 'createMany' | 'deleteMany'>;
+  role: Pick<RoleDelegate, 'findMany' | 'updateMany'>;
+  membership: Pick<MembershipDelegate, 'findMany' | 'createMany'>;
+  membershipRole: Pick<MembershipRoleDelegate, 'findMany' | 'createMany' | 'deleteMany'>;
 }
 
 /** Deferred like `RbacDbProvider`. */

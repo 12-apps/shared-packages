@@ -158,6 +158,19 @@ describe('grantChainRole', () => {
     expect(!verdict.ok && verdict.reason).toMatch(/^OWNER_PROTECTED/);
   });
 
+  it('refuses an owner role from an owner too, as a store does (validateGrant)', async () => {
+    const { deps, fake } = setup([role({ id: 'r-own', clientId: 'R', name: 'OWNER', permissions: '*' })]);
+    const verdict = await grantChainRole(deps, {
+      userId: 'u1',
+      roleName: 'OWNER',
+      scope: 'org:R',
+      granter: { permissions: ['*'], reaches: true, isOwner: true },
+      catalog: CATALOG,
+    });
+    expect(!verdict.ok && verdict.reason).toMatch(/^OWNER_PROTECTED: role "OWNER" is an owner role/);
+    expect(fake.assignments).toEqual([]);
+  });
+
   it("refuses a group's one_store role at the group (SCOPE_CEILING)", async () => {
     const { deps } = setup([role({ id: 'r-g', clientId: 'G', name: 'Entregador', level: 'one_store' })]);
     const verdict = await grantChainRole(deps, {

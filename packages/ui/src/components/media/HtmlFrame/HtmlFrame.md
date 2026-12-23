@@ -46,8 +46,8 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
   488 px wide and may pass the document's own breakpoint. Write
   `width="px(390)"`. Native draws the same number in dp.
 - **A fixed `width` is kept, even past the parent's edge,** with one exception:
-  on the web, a row narrower than the frame may shrink a frame placed directly in
-  it (390 px in a 280 px row draws 300). Where the parent can be narrower, as on a
+  on the web, a row whose contents do not fit may shrink a frame placed directly
+  in it (390 px in an 800 px row beside a long text draws 300). Where the parent can be narrower, as on a
   phone, add `maxWidth="100%"`: the frame is then as wide as
   the parent and the document lays itself out in that. Use it only where the
   parent has a width of its own. On the web, a percentage lets a `Box` that takes

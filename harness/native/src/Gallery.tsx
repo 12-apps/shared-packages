@@ -2,6 +2,7 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -13,6 +14,7 @@ import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { CommandSection } from './CommandSection';
+import { DataGridSection } from './DataGridSection';
 import { DayRulerSection } from './DayRulerSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
@@ -80,6 +82,9 @@ function TextSection(): React.JSX.Element {
   return (
     <Section title="Text" testID="section-text">
       <Text testID="text-body">Corpo do texto, tamanho md.</Text>
+      <Text testID="text-break-after">
+        <BreakAfter text="webhook.charge.refunded" after="." />
+      </Text>
       {SIZES.map((size) => (
         <Text key={size} size={size} testID={`text-size-${size}`}>
           Tamanho {size}
@@ -217,6 +222,18 @@ function ScheduleSections(): React.JSX.Element {
   );
 }
 
+/** The data grid, the native menus and the table, kept in their gallery order. */
+function GridAndMenuSections(): React.JSX.Element {
+  return (
+    <>
+      <DataGridSection />
+      <MenubarSection />
+      <ContextMenuSection />
+      <TableSection />
+    </>
+  );
+}
+
 /** Every ported component, every state a shared story exercises, one test id each. */
 export function Gallery(): React.JSX.Element {
   const [presses, setPresses] = React.useState(0);
@@ -277,9 +294,7 @@ export function Gallery(): React.JSX.Element {
       <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
-      <MenubarSection />
-      <ContextMenuSection />
-      <TableSection />
+      <GridAndMenuSections />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
