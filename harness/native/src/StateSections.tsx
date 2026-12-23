@@ -3,8 +3,10 @@ import { AsyncStateContainer } from '@12-apps/ui/data-display/AsyncStateContaine
 import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
+import { NotificationStatusNotice } from '@12-apps/ui/feedback/NotificationStatusNotice';
 import { Icon } from '@12-apps/ui/icons';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { Section } from './Section';
@@ -51,6 +53,41 @@ export function AlertSection({ onCount }: { onCount: () => void }): React.JSX.El
           Pode ser fechado
         </Alert>
       ) : null}
+    </Section>
+  );
+}
+
+const UNBLOCK_STEPS = ['Abra as configurações do site.', 'Toque em Notificações.', 'Escolha Permitir.'];
+
+export function NotificationStatusNoticeSection(): React.JSX.Element {
+  const [asked, setAsked] = React.useState(0);
+  return (
+    <Section title="NotificationStatusNotice" testID="section-notification-status-notice">
+      <NotificationStatusNotice status="enabled" title="Notificações ligadas." description="A gente te avisa aqui." dataTestId="notice-enabled" />
+      <NotificationStatusNotice
+        status="disabled"
+        title="Suas notificações estão desligadas."
+        enableLabel="Ligar notificações"
+        onEnable={() => setAsked((count) => count + 1)}
+        dataTestId="notice-disabled"
+      />
+      <Text testID="notice-asked">{`Pedidos: ${asked}`}</Text>
+      <NotificationStatusNotice
+        status="disabled"
+        title="Ligando…"
+        enableLabel="Ligar notificações"
+        onEnable={() => setAsked((count) => count + 1)}
+        pending
+        dataTestId="notice-pending"
+      />
+      <NotificationStatusNotice
+        status="blocked"
+        title="As notificações estão bloqueadas neste navegador."
+        stepsToggleLabel="Habilitar novamente"
+        steps={UNBLOCK_STEPS}
+        dataTestId="notice-blocked"
+      />
+      <NotificationStatusNotice status="unavailable" title="Não dá para ligar notificações neste navegador." dataTestId="notice-unavailable" />
     </Section>
   );
 }

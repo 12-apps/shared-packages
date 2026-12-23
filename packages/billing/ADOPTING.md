@@ -1,8 +1,9 @@
 # Adopting `@12-apps/billing`
 
-A host adopts this package in three passes, and each one is independently
-useful: the isomorphic domain first (no ports, no config beyond two numbers),
-then the collection binding, then the HTTP surface. Nothing forces the third.
+A host adopts this package in passes, and each one is independently useful: the
+isomorphic domain first (no ports, no config beyond two numbers), then the
+collection binding, then the HTTP surface, and the plan screen. Nothing forces
+the later ones.
 
 ## 1. The domain
 
@@ -120,6 +121,24 @@ guards out of route files) still adopts: mount by hand from the assembled
 aggregate, and pin `unclaimedRoutes(wired.routes, claimed)` to `[]` in a unit
 test. That pin is what turns "a version bump shipped a descriptor this host
 never mounted" from a silent 404 into a red test.
+
+## 4. The plan screen
+
+Install `react` and `@12-apps/ui` (6.182.0 or newer) beside this package; both
+are optional peers. Then render `PlanBillingScreen` from
+`@12-apps/billing/react`, or bind it once through
+`@12-apps/billing/manifest/web`. The host owns:
+
+- **the read**: map its subscription and charge rows to `BillingAccount`, with
+  every figure already computed (`nextCharge`, `scheduleChange` and the unit
+  pricing of section 1 are where they come from);
+- **the words and formatters**: `PlanBillingWords`, `formatMoney`, `formatDate`;
+- **the callbacks**: reject when an act did not happen, show the message there,
+  and pass the new `account` when it did;
+- **the card form**, the charge-status block and the identity row, as `slots`;
+- **the route and the permission**: the package declares neither.
+
+The props are listed in the [README](./README.md#the-plan-screen).
 
 ## What this package will never take from you
 
