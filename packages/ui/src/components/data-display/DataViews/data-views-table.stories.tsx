@@ -308,14 +308,19 @@ function renderPedidoCard(row: PedidoRow, selection: DataViewCardSelection): Rea
   );
 }
 
-/** Lista is one full-width row per pedido — denser than a card, richer than a cell. */
+/**
+ * Lista is one full-width row per pedido — denser than a card, richer than a cell.
+ * On a phone the row wraps: the items take their own line instead of a sliver.
+ */
 function renderPedidoListRow(row: PedidoRow, selection: DataViewCardSelection): React.JSX.Element {
   return (
     <Box
       sx={{
         display: "flex",
+        flexWrap: "wrap",
         alignItems: "center",
-        gap: 2,
+        columnGap: 2,
+        rowGap: 0.5,
         px: 2,
         py: 1.25,
         borderBottom: 1,
@@ -325,7 +330,8 @@ function renderPedidoListRow(row: PedidoRow, selection: DataViewCardSelection): 
     >
       <Box sx={{ fontWeight: 600, minWidth: 96 }}>{row.pedido}</Box>
       <Box sx={{ color: "text.secondary", minWidth: 150 }}>{row.data}</Box>
-      <Box sx={{ flex: 1, minWidth: 0 }}>{row.itens}</Box>
+      {/* Wraps onto its own line when the row is narrower than the id, date and its basis together. */}
+      <Box sx={{ flex: "1 1 12rem", minWidth: 0 }}>{row.itens}</Box>
       <Box sx={{ minWidth: 90, textAlign: "right" }}>{row.total}</Box>
       <Chip label={row.situacao} size="sm" variant="outlined" color={SITUACAO_COLOR[row.situacao]} />
     </Box>

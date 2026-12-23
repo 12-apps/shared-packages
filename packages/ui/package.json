@@ -278,6 +278,10 @@
       "default": "./dist/data-display/RegionMap.js"
     },
     "./data-display/ScheduleGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/ScheduleGrid/index.native.d.ts",
+        "default": "./dist/native/data-display/ScheduleGrid.js"
+      },
       "types": "./dist/types/components/data-display/ScheduleGrid/index.d.ts",
       "default": "./dist/data-display/ScheduleGrid.js"
     },
@@ -530,6 +534,10 @@
       "default": "./dist/form/Button.js"
     },
     "./form/Calendar": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Calendar/index.native.d.ts",
+        "default": "./dist/native/form/Calendar.js"
+      },
       "types": "./dist/types/components/form/Calendar/index.d.ts",
       "default": "./dist/form/Calendar.js"
     },
@@ -802,6 +810,10 @@
       "default": "./dist/layout/Panel.js"
     },
     "./layout/Resizable": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Resizable/index.native.d.ts",
+        "default": "./dist/native/layout/Resizable.js"
+      },
       "types": "./dist/types/components/layout/Resizable/index.d.ts",
       "default": "./dist/layout/Resizable.js"
     },
@@ -846,6 +858,10 @@
       "default": "./dist/layout/RowButton.js"
     },
     "./layout/ScrollArea": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/ScrollArea/index.native.d.ts",
+        "default": "./dist/native/layout/ScrollArea.js"
+      },
       "types": "./dist/types/components/layout/ScrollArea/index.d.ts",
       "default": "./dist/layout/ScrollArea.js"
     },
@@ -1058,6 +1074,10 @@
       "default": "./dist/utility/Transition.js"
     },
     "./utility/VirtualList": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/VirtualList/index.native.d.ts",
+        "default": "./dist/native/utility/VirtualList.js"
+      },
       "types": "./dist/types/components/utility/VirtualList/index.d.ts",
       "default": "./dist/utility/VirtualList.js"
     },
