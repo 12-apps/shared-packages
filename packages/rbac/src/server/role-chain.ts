@@ -33,6 +33,23 @@ export interface ChainDeps {
   warmScope?: (scope: string) => Promise<void>;
 }
 
+/**
+ * The chain deps of a config, or null when the host bound no `levels` port:
+ * then every role resolves at its store alone, as before FUT-8301.
+ */
+export function chainDepsOf(config: {
+  levels?: { db: RbacChainDbProvider };
+  scopeParent?: (scope: string) => string | null;
+  warmScope?: (scope: string) => Promise<void>;
+}): ChainDeps | null {
+  if (!config.levels) return null;
+  return {
+    chainDb: config.levels.db,
+    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
+  };
+}
+
 const ORG_PREFIX = 'org:';
 /** The deepest a chain walk goes before it is taken for a cycle. */
 const MAX_DEPTH = 64;
