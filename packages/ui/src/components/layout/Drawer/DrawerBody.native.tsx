@@ -24,14 +24,15 @@ function ContentScroller({
   children,
   padding = true,
   scroller,
+  hug = false,
   ...others
-}: DrawerContentProps & { scroller?: ScrollerProps }): React.JSX.Element {
+}: DrawerContentProps & { scroller?: ScrollerProps; hug?: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <ScrollView
       {...scroller}
       testID={resolveTestId(others, 'drawer-content')}
-      style={styles.scroller}
+      style={[styles.scroller, hug ? styles.hug : null]}
       contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
       // With nothing left of its own to scroll, a drag here belongs to the drawer's scroller.
       alwaysBounceVertical={false}
@@ -127,8 +128,12 @@ function useColumn(scroller: React.RefObject<FieldScroller>): {
  *
  * Behind a wrapper the drawer cannot know that the wrapper would shrink, and
  * one that does not would lose the foot, so there it scrolls everything.
+ *
+ * `hug` is for a paper as tall as what it holds (`Sheet`): nothing inside
+ * grows. React Native can hand a growing child the whole of its parent's
+ * `maxHeight`, which a browser never does.
  */
-export function DrawerBody({ children }: { children: React.ReactNode }): React.JSX.Element {
+export function DrawerBody({ children, hug = false }: { children: React.ReactNode; hug?: boolean }): React.JSX.Element {
   const outer = useFieldScroller();
   const inner = useFieldScroller();
   const { minHeight, measure, foot, end, measureBelow } = useColumn(outer.at);
@@ -146,8 +151,11 @@ export function DrawerBody({ children }: { children: React.ReactNode }): React.J
   return (
     <ScrollView
       {...outer.props}
-      style={styles.scroller}
-      contentContainerStyle={pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column}
+      style={[styles.scroller, hug ? styles.hug : null]}
+      contentContainerStyle={[
+        pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column,
+        hug ? styles.hug : null,
+      ]}
       alwaysBounceVertical={false}
       keyboardShouldPersistTaps="handled"
       onLayout={onRoom}
@@ -156,7 +164,7 @@ export function DrawerBody({ children }: { children: React.ReactNode }): React.J
         isContent(slot) ? (
           // The same elements pinned or not, so a second content remounts nothing.
           <React.Fragment key={slot.key}>
-            <ContentScroller {...slot.props} scroller={pinned ? scroller : undefined} />
+            <ContentScroller {...slot.props} scroller={pinned ? scroller : undefined} hug={hug} />
             {pinned ? <View ref={foot} collapsable={false} onLayout={measureBelow} /> : null}
           </React.Fragment>
         ) : (
@@ -174,4 +182,5 @@ const styles = StyleSheet.create({
   /** At least the scroller's height, so a wrapper that grows still fills the panel. */
   column: { flexGrow: 1 },
   pinnedColumn: { flexGrow: 1, flexShrink: 1 },
+  hug: { flexGrow: 0 },
 });
