@@ -135,7 +135,7 @@ async function storedRow(
   const select = { externalId: true, name: true, ...(keepsId ? { renameSentAt: true } : {}) };
   const read = async () => (await table.findFirst({ where: key, select })) as CategoryRow | null;
   const row = await read();
-  if (!row || row.name === name || (keepsId && row.externalId)) return row;
+  if (!row || isUsable(row, name, keepsId)) return row;
   // A row read with no id may have got one since: kept ids are never dropped here.
   const idless = keepsId ? { externalId: null } : {};
   const reset = await table.updateMany({ where: { ...key, name: row.name, ...idless, ...unclaimed(now) }, data: { name, externalId: null, claimedAt: null } });
@@ -145,8 +145,11 @@ async function storedRow(
   // publish holds was read before that rename): it must not claim the row, or
   // it would store its name's id on a row under another name. Its job retries
   // with the item as it is.
-  return again && (again.name === name || (keepsId && again.externalId)) ? again : RENAMED_MEANWHILE;
+  return again && isUsable(again, name, keepsId) ? again : RENAMED_MEANWHILE;
 }
+
+/** Whether a publish holding `name` goes on from this row: it is under that name, or its id is kept whatever its name. */
+const isUsable = (row: CategoryRow, name: string, keepsId: boolean): boolean => row.name === name || (keepsId && Boolean(row.externalId));
 
 /** {@link storedRow}'s answer when the row is under a name this publish does not hold. */
 const RENAMED_MEANWHILE = "renamed meanwhile" as const;
@@ -169,6 +172,26 @@ async function heldIds(ctx: EngineContext, db: MarketplaceDb, { clientId, provid
     select: { externalId: true, hostCategoryId: true, name: true },
   })) as { externalId: string; hostCategoryId: string | null; name: string }[];
   return new Set(rows.filter((row) => row.hostCategoryId !== null || row.name !== name).map(({ externalId }) => externalId));
+}
+
+/** What the adapter's find or create came to. A call that never got an answer (a timeout) is a retry, like every outbound call. */
+async function answerOf(resolve: () => Promise<{ id: string } | CatalogueFailure>): Promise<{ id: string } | CatalogueFailure> {
+  try {
+    return await resolve();
+  } catch (error) {
+    return { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/** Tell the job which name the category has on the marketplace: the row's, or, just found or created (`row` null), the item's. */
+function noteName(
+  state: CategoryRunState,
+  { keepsId, hostCategoryId }: { keepsId: boolean; hostCategoryId: string | null | undefined },
+  row: CategoryRow | null,
+  name: string,
+): void {
+  if (row?.name !== name || row.renameSentAt) state.unsure = keepsId && hostCategoryId ? hostCategoryId : undefined;
+  state.heldAs = keepsId ? row?.name : undefined;
 }
 
 /**
@@ -197,28 +220,20 @@ export async function resolveCategory(
     state.waited = true;
     return { kind: "retry", reason: `the category "${trimmed}" was renamed meanwhile` };
   }
-  const askable = keepsId && hostCategoryId ? hostCategoryId : undefined;
+  const inPlace = { keepsId, hostCategoryId };
   if (row?.externalId) {
-    if (row.name !== trimmed || row.renameSentAt) state.unsure = askable;
-    state.heldAs = keepsId ? row.name : undefined;
+    noteName(state, inPlace, row, trimmed);
     return { id: row.externalId };
   }
   if (!(await claim(table, key, trimmed, row, now))) {
     state.waited = true;
     return { kind: "retry", reason: `another publish is creating the category "${trimmed}"` };
   }
-  let result: { id: string } | CatalogueFailure = { kind: "retry", reason: "the category was not resolved" };
-  try {
-    result = await resolve(await heldIds(ctx, db, connection, trimmed));
-  } catch (error) {
-    // A call that never got an answer (a timeout) is a retry, like every outbound call.
-    result = { kind: "retry", reason: error instanceof Error ? error.message : String(error) };
-  } finally {
-    // The claim is released whatever happened, so the next attempt (this
-    // publish's or another's) goes on at once instead of waiting it out.
-    await release(table, key, { name: trimmed, claimedAt: now, keepsId }, "id" in result ? result.id : null);
-  }
-  if ("id" in result) Object.assign(state, { unsure: askable, heldAs: undefined });
+  const result = await answerOf(async () => resolve(await heldIds(ctx, db, connection, trimmed)));
+  // The claim is released whatever happened, so the next attempt (this
+  // publish's or another's) goes on at once instead of waiting it out.
+  await release(table, key, { name: trimmed, claimedAt: now, keepsId }, "id" in result ? result.id : null);
+  if ("id" in result) noteName(state, inPlace, null, trimmed);
   return result;
 }
 
