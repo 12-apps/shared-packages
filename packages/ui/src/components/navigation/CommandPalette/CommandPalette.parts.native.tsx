@@ -185,8 +185,8 @@ export function PaletteResults({ testId, text, filteredCommands, groupedCommands
 
 const styles = StyleSheet.create({
   scroll: { flexGrow: 0, flexShrink: 1 },
-  icon: { minWidth: 40, flexShrink: 0, alignItems: 'flex-start' },
-  words: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  text: { flexBasis: 'auto', flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },
-  shortcut: { flexShrink: 0, maxWidth: '100%' },
+  icon: { minWidth: 40, alignItems: 'flex-start' },
+  words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  text: { flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },
+  shortcut: { maxWidth: '100%' },
 });

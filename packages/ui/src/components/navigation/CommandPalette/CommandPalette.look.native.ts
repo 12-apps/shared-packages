@@ -47,7 +47,6 @@ export const paperStyle = (
   maxHeight: inDp(maxHeight, screen.height),
   flexShrink: 1,
   borderWidth: 1,
-  borderStyle: 'solid',
   borderColor: alpha(theme.palette.divider, 0.18),
   borderRadius: theme.radius.lg,
   backgroundColor: theme.palette.background.paper,
@@ -62,8 +61,6 @@ export const contentStyle = (theme: UiTheme): ViewStyle => ({
 });
 
 const barStyle = (theme: UiTheme): ViewStyle => ({
-  flexShrink: 0,
-  borderStyle: 'solid',
   borderColor: alpha(theme.palette.divider, 0.12),
   backgroundColor: alpha(theme.palette.background.default, 0.4),
 });
