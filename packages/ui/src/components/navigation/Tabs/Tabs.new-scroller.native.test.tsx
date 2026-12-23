@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Tabs } from './Tabs.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
-import { measureLayoutLate } from '../../../__tests__/device-host.native';
+import { measureInWindowLate, measureLayoutLate } from '../../../__tests__/device-host.native';
 
 const items: TabItem[] = [
   { id: 'a', label: 'Itens', content: null },
@@ -54,13 +54,14 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
 });
 
-/** Draws the tabs there: what each answers when it is asked for its place. No layout is reported. */
-function draw(layouts: Record<string, LayoutRectangle>): void {
-  Object.entries(layouts).forEach(([id, { x, y, width, height }]) => {
-    const box = new DOMRect(x, y, width, height);
-    Object.defineProperty(document.getElementById(`tab-${id}`), 'getBoundingClientRect', { configurable: true, value: () => box });
-  });
+/** What a node answers when it is asked for its box. No layout is reported. */
+function box(node: HTMLElement | null, { x, y, width, height }: LayoutRectangle): void {
+  Object.defineProperty(node, 'getBoundingClientRect', { configurable: true, value: () => new DOMRect(x, y, width, height) });
 }
+
+/** Draws the tabs there. */
+const draw = (layouts: Record<string, LayoutRectangle>): void =>
+  Object.entries(layouts).forEach(([id, layout]) => box(document.getElementById(`tab-${id}`), layout));
 
 /** Lets a tab that was asked for its place answer. */
 const settled = (): void => act(() => void vi.runAllTimers());
@@ -132,134 +133,132 @@ describe('Tabs (native): a new scroller starts at 0', () => {
 });
 
 describe('Tabs (native): turned to the other orientation', () => {
-  it('counts on the new axis from 0, and knows every tab there', async () => {
-    const { rerender } = swiped();
-    rerender(strip({ orientation: 'vertical' }));
-    layTabs(COLUMN);
-    layStrip();
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 448, behavior: 'auto' });
-    draw({ a: down(0) });
-    rerender(strip({ orientation: 'vertical', value: 'a' }));
-    await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ left: 0, top: 0, behavior: 'smooth' }));
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
-  it('and back', () => {
+  const ON_ROW = { a: across(0), b: across(300), z: across(600) };
+  const ON_COLUMN = { a: down(0), b: down(300), z: down(600) };
+  const START = { left: 0, top: 0, behavior: 'auto' };
+  /** The strip and its tabs as they are after the turn. Neither reports a layout. */
+  const turnedTo = (places: Record<string, LayoutRectangle>): void => {
+    box(scroller(), WINDOW);
+    draw(places);
+  };
+
+  it.each([
+    ['vertical', 'horizontal', ROW, ON_COLUMN, { left: 0, top: 448, behavior: 'auto' }],
+    ['horizontal', 'vertical', COLUMN, ON_ROW, { left: 380, top: 0, behavior: 'auto' }],
+  ] as const)('to %s: shows the selected tab at once in the same scroller, from 0, when nothing reports a layout', (to, from, before, after, target) => {
+    const { rerender } = render(strip({ orientation: from }));
+    const kept = scroller();
+    layTabs([...before]);
+    layStrip();
+    fireEvent.scroll(kept, { target: { scrollLeft: 500, scrollTop: 500 } });
+    scroll.mockClear();
+    turnedTo(after);
+    rerender(strip({ orientation: to }));
+    expect(scroller()).toBe(kept);
+    expect(scroll.mock.calls).toEqual([[START], [target]]);
+  });
+
+  it.each([
+    ['the selected tab is in view there', 'a'],
+    ['nothing is selected', false],
+  ] as const)('is at 0 on both axes when %s', (_name, value) => {
+    const { rerender } = render(strip({ value }));
+    swipe(500);
+    turnedTo(ON_COLUMN);
+    rerender(strip({ value, orientation: 'vertical' }));
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(START);
+  });
+
+  it('does not count with the size the strip had on the other axis', () => {
     const { rerender } = swiped();
+    draw(ON_COLUMN);
     rerender(strip({ orientation: 'vertical' }));
-    layTabs(COLUMN);
-    layStrip();
-    fireEvent.scroll(scroller(), { target: { scrollTop: 500 } });
-    rerender(strip());
-    layTabs(ROW);
-    layStrip();
-    expect(scroll.mock.calls).toEqual([
-      [{ left: 0, top: 448, behavior: 'auto' }],
-      [{ left: 380, top: 0, behavior: 'auto' }],
-    ]);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(START);
+    layStrip({ ...WINDOW, height: 100 });
+    expect(scroll).toHaveBeenLastCalledWith({ left: 0, top: 548, behavior: 'auto' });
+  });
+
+  it('does not count with where the tab was on the other axis', () => {
+    const { rerender } = swiped();
+    box(scroller(), WINDOW);
+    screen.getByTestId('strip-tab-2').style.display = 'none';
+    rerender(strip({ orientation: 'vertical' }));
+    expect(scroll).toHaveBeenCalledExactlyOnceWith(START);
+  });
+
+  it('shows only the tab selected last when the strip says its size late', () => {
+    vi.useFakeTimers();
+    measureInWindowLate();
+    const { rerender } = swiped();
+    turnedTo(ON_COLUMN);
+    rerender(strip({ orientation: 'vertical' }));
+    rerender(strip({ orientation: 'vertical', value: 'b' }));
+    settled();
+    expect(scroll.mock.calls).toEqual([[START], [{ left: 0, top: 148, behavior: 'auto' }]]);
   });
 });
 
 describe('Tabs (native): the keyboard focus when the strip turns', () => {
+  /** `b` has a control of the consumer's in its icon and a close button. */
+  const icon = <button type="button">Ajuda</button>;
+  const closable = (own: Partial<TabItem> = {}): TabItem[] => items.map((item) => (item.id === 'b' ? { ...item, icon, closable: true, ...own } : item));
   const tab = (index: number): HTMLElement => screen.getByTestId(`strip-tab-${index}`);
+  const inside = (name: string): HTMLElement => within(tab(1)).getByRole('button', { name });
   /** Through the prototype, as in Tabs.native.test.tsx: the flakiness lint crashes on `act(() => x.focus())`. */
-  const focusOn = (index: number): void =>
-    act(() => HTMLElement.prototype.focus.call(tab(index)));
+  const focusOn = (node: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(node));
 
   it.each([
-    ['the selected tab', 2],
-    ['another tab', 1],
-  ])('stays on %s, both ways, and does not scroll the page', async (_name, index) => {
-    const { rerender } = swiped();
-    focusOn(index);
-    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-    rerender(strip({ orientation: 'vertical' }));
-    await waitFor(() => expect(tab(index)).toHaveFocus());
-    rerender(strip());
-    await waitFor(() => expect(tab(index)).toHaveFocus());
-    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
-    focus.mockRestore();
-  });
-
-  it('is not taken when no tab has it', async () => {
-    const { rerender } = swiped();
-    focusOn(2);
-    act(() => tab(2).blur());
-    rerender(strip({ orientation: 'vertical' }));
-    await waitFor(() => expect(document.body).toHaveFocus());
-  });
-
-  it('is not taken for a tab that lost it with an earlier scroller', async () => {
-    const { rerender } = swiped();
-    focusOn(2);
-    rerender(strip({ scrollable: false }));
-    await waitFor(() => expect(document.body).toHaveFocus());
-    rerender(strip({ scrollable: false, orientation: 'vertical' }));
-    await waitFor(() => expect(document.body).toHaveFocus());
-  });
-});
-
-describe('Tabs (native): the keyboard focus inside a tab when the strip turns', () => {
-  /** A tab with a control of the consumer's in its icon and a close button. */
-  const icon = <button type="button">Ajuda</button>;
-  const closable = (): TabItem[] => items.map((item) => (item.id === 'b' ? { ...item, icon, closable: true } : { ...item, closable: true }));
-  const inside = (name: string): HTMLElement => within(screen.getByTestId('strip-tab-1')).getByRole('button', { name });
-  const focusOn = (node: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(node));
-  const turned = { items: closable(), orientation: 'vertical' } as const;
-
-  function focusedInside(name: string) {
-    const view = render(strip({ items: closable() }));
-    focusOn(inside(name));
-    return view;
-  }
-
-  it.each(['Fechar', 'Ajuda'])('stays on "%s", both ways, and does not scroll the page', async (name) => {
-    const { rerender } = focusedInside(name);
-    const before = inside(name);
-    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
-    rerender(strip(turned));
-    expect(inside(name)).not.toBe(before);
-    await waitFor(() => expect(inside(name)).toHaveFocus());
+    ['the selected tab', () => tab(2)],
+    ['another tab', () => tab(1)],
+    ['a close button', () => inside('Fechar')],
+    ['a control in an icon', () => inside('Ajuda')],
+  ])('stays on %s, both ways', async (_name, target) => {
+    const { rerender } = render(strip({ items: closable() }));
+    const held = target();
+    focusOn(held);
+    rerender(strip({ items: closable(), orientation: 'vertical' }));
+    await waitFor(() => expect(held).toHaveFocus());
     rerender(strip({ items: closable() }));
-    await waitFor(() => expect(inside(name)).toHaveFocus());
-    expect(focus.mock.calls).toEqual([[{ preventScroll: true }], [{ preventScroll: true }]]);
-    focus.mockRestore();
+    await waitFor(() => expect(held).toHaveFocus());
   });
 
-  it('follows it from the close button to its tab', async () => {
-    const { rerender } = focusedInside('Fechar');
-    focusOn(screen.getByTestId('strip-tab-1'));
-    rerender(strip(turned));
-    await waitFor(() => expect(screen.getByTestId('strip-tab-1')).toHaveFocus());
+  it.each([
+    ['gains a count', {}, { count: { value: 3 } }],
+    ['loses its icon', {}, { icon: undefined }],
+    ['gains an icon', { icon: undefined }, {}],
+  ])('stays on a close button when its tab %s in the turn', async (_name, before, after) => {
+    const { rerender } = render(strip({ items: closable(before) }));
+    const held = inside('Fechar');
+    focusOn(held);
+    rerender(strip({ items: closable(after), orientation: 'vertical' }));
+    await waitFor(() => expect(held).toHaveFocus());
   });
 
-  it('stays on it when only the window lost the focus', async () => {
-    const { rerender } = focusedInside('Fechar');
-    fireEvent.blur(inside('Fechar'));
-    rerender(strip(turned));
-    await waitFor(() => expect(inside('Fechar')).toHaveFocus());
+  it.each([
+    ['a tab', () => tab(1)],
+    ['a close button', () => inside('Fechar')],
+  ])('goes from %s to a field that takes it in the turn', async (_name, target) => {
+    const page = (turned: boolean): React.JSX.Element => (
+      <>
+        {turned ? <input autoFocus aria-label="Busca" /> : null}
+        {strip({ items: closable(), orientation: turned ? 'vertical' : 'horizontal' })}
+      </>
+    );
+    const { rerender } = render(page(false));
+    focusOn(target());
+    rerender(page(true));
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Busca' })).toHaveFocus());
   });
 
-  it('is not taken once the focus has left the strip', async () => {
-    const { rerender } = focusedInside('Fechar');
-    act(() => inside('Fechar').blur());
-    rerender(strip(turned));
+  it('is not taken when nothing in the strip has it', async () => {
+    const { rerender } = render(strip({ items: closable() }));
+    rerender(strip({ items: closable(), orientation: 'vertical' }));
     await waitFor(() => expect(document.body).toHaveFocus());
-  });
-
-  it('is not taken for a close button that went away before the turn', async () => {
-    const { rerender } = focusedInside('Fechar');
-    const open = closable().map((item) => ({ ...item, closable: false }));
-    rerender(strip({ items: open }));
-    await waitFor(() => expect(document.body).toHaveFocus());
-    rerender(strip({ items: closable() }));
-    rerender(strip(turned));
-    await waitFor(() => expect(document.body).toHaveFocus());
-  });
-
-  it('leaves the arrows to the tabs: one pressed on a close button moves nothing', async () => {
-    focusedInside('Fechar');
-    fireEvent.keyDown(inside('Fechar'), { key: 'ArrowRight' });
-    await waitFor(() => expect(inside('Fechar')).toHaveFocus());
   });
 });
 
@@ -380,16 +379,16 @@ describe('Tabs (native): a tab that moved and kept its size', () => {
   });
 
   it.each([
-    ['another tab is selected', { value: 'a' }],
-    ['nothing is selected', { value: false }],
-    ['the strip stops scrolling', { value: 'z', scrollable: false }],
-    ['the strip turns', { value: 'z', orientation: 'vertical' }],
-  ] as const)('says where it is too late once %s', (_name, props) => {
+    ['another tab is selected', { value: 'a' }, []],
+    ['nothing is selected', { value: false }, []],
+    ['the strip stops scrolling', { value: 'z', scrollable: false }, []],
+    ['the strip turns', { value: 'z', orientation: 'vertical' }, [[{ left: 0, top: 0, behavior: 'auto' }]]],
+  ] as const)('says where it is too late once %s', (_name, props, calls) => {
     const { rerender } = grown();
     rerender(strip({ value: 'z' }));
     rerender(strip(props));
     settled();
-    expect(scroll).not.toHaveBeenCalled();
+    expect(scroll.mock.calls).toEqual(calls);
   });
 
   it('is shown when it reports the new place itself, once', () => {

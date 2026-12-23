@@ -1,6 +1,7 @@
 import * as React from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
 
+import type { ScrollerNode } from '../../../platform/focused-field.native';
 import { askPlace, type PlaceInContent } from '../../../platform/place-in-content.native';
 
 interface Span {
@@ -20,7 +21,7 @@ export function revealOffset(tab: Span, offset: number, viewport: number): numbe
 }
 
 interface RevealArgs {
-  /** Off for a strip that does not scroll. It and `vertical` each bring a new scroller. */
+  /** Off for a strip that does not scroll. On again, it brings a new scroller. */
   enabled: boolean;
   value: string | false;
   vertical: boolean;
@@ -37,6 +38,31 @@ export interface RevealSelected {
   onTabLayout: (id: string, event: LayoutChangeEvent) => void;
 }
 
+interface TurnArgs {
+  turned: React.RefObject<boolean>;
+  scrollRef: React.RefObject<ScrollView | null>;
+  viewport: React.RefObject<number>;
+  vertical: boolean;
+  reveal: () => void;
+}
+
+/** Asks a strip that turned for its size on the new axis: one that kept its size reports none. */
+function useSizeAfterTurn({ turned, scrollRef, viewport, vertical, reveal }: TurnArgs): void {
+  React.useEffect(() => {
+    if (!turned.current) return;
+    let asked = true;
+    (scrollRef.current as unknown as ScrollerNode | null)?.measureInWindow((_x, _y, width, height) => {
+      if (!asked) return;
+      turned.current = false;
+      viewport.current = vertical ? height : width;
+      reveal();
+    });
+    return () => {
+      asked = false;
+    };
+  }, [turned, scrollRef, viewport, vertical, reveal]);
+}
+
 /**
  * KEEPS THE SELECTED TAB IN VIEW.
  *
@@ -51,8 +77,12 @@ export interface RevealSelected {
  * cannot say is where its last layout put it.
  *
  * A new scroller starts at 0 and lays its tabs out again, so nothing known of
- * the one before it counts. Compared with the last one seen, because React runs
- * layout effects again when a Suspense boundary shows the same scroller again.
+ * the one before it counts. Nothing counts after a turn either, and there the
+ * strip and the tab are both ASKED: a browser and iOS keep the scroller, and what
+ * kept its size reports nothing. Its offset is put back to 0 too, because iOS can
+ * hold the old one across the new axis. (Android brings another scroller.)
+ * Compared with the last one seen, because React runs layout effects again when a
+ * Suspense boundary shows the same scroller again.
  */
 export function useRevealSelected({ enabled, value, vertical, tabs }: RevealArgs): RevealSelected {
   const scrollRef = React.useRef<ScrollView | null>(null);
@@ -61,13 +91,17 @@ export function useRevealSelected({ enabled, value, vertical, tabs }: RevealArgs
   const viewport = React.useRef(0);
   const revealed = React.useRef(false);
   const seen = React.useRef({ enabled, vertical });
+  // Until the strip, asked for its size on the new axis, has answered.
+  const turned = React.useRef(false);
   const [viewportWidth, setViewportWidth] = React.useState<number>();
   const [length, setLength] = React.useState(0);
 
-  // Before the new scroller says where anything is.
+  // Before the scroller says where anything is now.
   React.useLayoutEffect(() => {
     if (seen.current.enabled === enabled && seen.current.vertical === vertical) return;
+    turned.current = seen.current.enabled && enabled;
     seen.current = { enabled, vertical };
+    if (turned.current) scrollRef.current?.scrollTo({ x: 0, y: 0, animated: false });
     spans.current.clear();
     offset.current = 0;
     viewport.current = 0;
@@ -85,14 +119,13 @@ export function useRevealSelected({ enabled, value, vertical, tabs }: RevealArgs
     scrollRef.current?.scrollTo(vertical ? { y: target, animated } : { x: target, animated });
   }, [enabled, value, vertical]);
 
+  useSizeAfterTurn({ turned, scrollRef, viewport, vertical, reveal });
+
   // After the render that gives the tabs the strip's new width, hence `length`.
   React.useEffect(() => {
-    if (!enabled || value === false || viewport.current === 0) return;
+    if (!enabled || value === false) return;
     const tab = tabs?.current.get(value);
-    if (tab === undefined) {
-      reveal();
-      return;
-    }
+    if (tab === undefined) return reveal();
     const keep = ({ x, y, width, height }: PlaceInContent): void => {
       const span: Span = vertical ? { start: y, length: height } : { start: x, length: width };
       // No length is a tab that is not drawn, so it has no place to show.

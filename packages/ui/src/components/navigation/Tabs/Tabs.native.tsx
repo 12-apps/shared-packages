@@ -7,7 +7,6 @@ import { DISABLED_STRIP_OPACITY, drawsPanels, PANELS_GAP } from './Tabs.metrics'
 import { tabsPaint, type TabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabsProps } from './Tabs.types.native';
 import { TabsPanel } from './TabsPanel.native';
-import { useKeptFocus } from './use-kept-focus.native';
 import { useRevealSelected, type RevealSelected } from './use-reveal-selected.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
@@ -47,12 +46,11 @@ function tabStop(items: TabItem[], value: string | false): string | undefined {
  * hardware keyboard there, so the roving `tabIndex` is the browser's alone.
  */
 function useTabKeys(nodes: React.RefObject<Map<string, View>>, items: TabItem[], value: string | false, vertical: boolean, select: (event: GestureResponderEvent, item: TabItem) => void) {
-  const focus = useKeptFocus(nodes, vertical);
+  const focused = React.useRef<string | null>(null);
   const stop = tabStop(items, value);
 
   const onKeyDown = (event: WebKeyEvent): void => {
-    const focused = focus.focusedTab();
-    const from = items.findIndex((item) => item.id === focused);
+    const from = items.findIndex((item) => item.id === focused.current);
     const current = items[from];
     if (current === undefined) return;
     if (event.key === ' ') {
@@ -72,11 +70,16 @@ function useTabKeys(nodes: React.RefObject<Map<string, View>>, items: TabItem[],
       if (node) nodes.current.set(item.id, node);
       else nodes.current.delete(item.id);
     },
-    onFocus: () => focus.onTabFocus(item.id),
+    onFocus: () => {
+      focused.current = item.id;
+    },
+    onBlur: () => {
+      focused.current = null;
+    },
     ...(Platform.OS === 'web' ? { tabIndex: item.id === stop ? (0 as const) : (-1 as const) } : {}),
   });
 
-  return { onKeyDown, tabProps, onFocusWithin: focus.onFocusWithin, onBlur: focus.onBlur };
+  return { onKeyDown, tabProps };
 }
 
 interface TabProps {
@@ -139,8 +142,6 @@ function Track({ scrollable, vertical, reveal, paint, children }: { scrollable: 
   if (!scrollable) return <View style={[paint.list, styles.clipped]}>{children}</View>;
   return (
     <ScrollView
-      // A scroller per axis: a kept one says nothing of a tab that moved and kept its size.
-      key={vertical ? 'vertical' : 'horizontal'}
       ref={reveal.scrollRef}
       horizontal={!vertical}
       showsHorizontalScrollIndicator={false}
@@ -185,14 +186,8 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
       testID={`${testID}-list`}
       role="tablist"
       aria-orientation={vertical ? 'vertical' : undefined}
-      onFocus={(event) => {
-        keys.onFocusWithin(event.target);
-        props.onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        keys.onBlur(event.target);
-        props.onBlur?.(event);
-      }}
+      onFocus={props.onFocus}
+      onBlur={props.onBlur}
       style={[props.fullWidth ? styles.fullWidth : null, disabled ? styles.disabled : null]}
       {...webKeyDown(keys.onKeyDown)}
     >
