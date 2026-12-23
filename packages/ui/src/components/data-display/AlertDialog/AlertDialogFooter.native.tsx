@@ -44,7 +44,6 @@ function useFooterFocus({ wanted, inactive, shown, focusDialog }: FooterFocus) {
     latest.current = { inactive, focusDialog };
     if (!held.current || !inactive[held.current]) return;
     held.current = null;
-    focusDialog();
   });
   const { cancel, confirm } = refs;
   React.useEffect(() => {
