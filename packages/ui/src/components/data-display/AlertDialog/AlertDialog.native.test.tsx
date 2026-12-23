@@ -310,6 +310,13 @@ describe('AlertDialog (native) for a screen reader', () => {
       expect(lastStop()).toBe(screen.getByRole('heading', { name: TITLE }));
     });
 
+    it('puts it on the title when that button is not drawn', () => {
+      on('android');
+      ask({ initialFocus: 'cancel', showCancel: false });
+      expect(moveReader).toHaveBeenCalledTimes(1);
+      expect(lastStop()).toBe(screen.getByRole('heading', { name: TITLE }));
+    });
+
     it('puts it on the title again when a field was used the time before', async () => {
       on('android');
       const calls: Calls = [];
@@ -358,6 +365,11 @@ describe('AlertDialog (native) focus', () => {
 
   it('opens on the dialog when that button is off', async () => {
     ask({ loading: true });
+    await waitFor(() => expect(paper()).toHaveFocus());
+  });
+
+  it('opens on the dialog when that button is not drawn', async () => {
+    ask({ initialFocus: 'cancel', showCancel: false });
     await waitFor(() => expect(paper()).toHaveFocus());
   });
 
