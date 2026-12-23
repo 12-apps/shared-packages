@@ -38,6 +38,38 @@ async function draw(props: Partial<TransitionProps>) {
 
 const wrapper = (): HTMLElement => screen.getByTestId('transition-wrapper');
 
+/** Runs that never end on their own, as a real one mid-way: each hands back the stop it was given. */
+function holdRuns(): Array<ReturnType<typeof vi.fn>> {
+  const stops: Array<ReturnType<typeof vi.fn>> = [];
+  vi.mocked(Animated.timing).mockImplementation(() => {
+    const stop = vi.fn();
+    stops.push(stop);
+    return { start: vi.fn(), stop, reset: vi.fn() } as unknown as Animated.CompositeAnimation;
+  });
+  return stops;
+}
+
+/** react-native-web measures with a `ResizeObserver`, which jsdom has not: this one is told by hand. */
+const layout: { notify?: ResizeObserverCallback } = {};
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+/** Tells it the element is this tall; react-native-web measures on the next tick. */
+async function layOut(element: HTMLElement, height: number): Promise<void> {
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: 320 });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+  await act(async () => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
 describe('Transition (native)', () => {
   beforeEach(() => {
     moveLess(false);
@@ -154,6 +186,30 @@ describe('Transition (native)', () => {
     await set({ in: false });
     expect(screen.queryAllByText('Pedido pronto')).toHaveLength(0);
     expect([runs().length, said]).toEqual([0, ['entered', 'exited']]);
+  });
+
+  it('stops a run still under way when it leaves the screen', async () => {
+    const stops = holdRuns();
+    const { set } = await draw({ in: false });
+    await set({ in: true });
+    expect(stops).toHaveLength(1);
+    cleanup();
+    expect(stops[0]).toHaveBeenCalled();
+  });
+
+  it('collapses from the height it measured, on the progress', async () => {
+    vi.stubGlobal('ResizeObserver', LayoutObserver);
+    try {
+      holdRuns();
+      const { set } = await draw({ in: true, variant: 'collapse', unmountOnExit: false });
+      await set({ in: false });
+      await layOut(screen.getByTestId('transition-element'), 120);
+      expect(wrapper().style.height).toBe('120px');
+      act(() => lastRun()[0].setValue(0.25));
+      expect(wrapper().style.height).toBe('30px');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('takes a test id under any of its three names', async () => {
