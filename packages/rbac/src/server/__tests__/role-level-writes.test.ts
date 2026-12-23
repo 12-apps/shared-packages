@@ -29,13 +29,9 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
   let next = 0;
   const record = (row: FakeChainRole): RoleRecord => ({
     id: row.id,
-    clientId: row.clientId,
     name: row.name,
     description: null,
     permissions: [],
-    isTemplate: false,
-    kind: 'CUSTOM',
-    locked: false,
   });
   // The inner writes play the package's role store over the same rows.
   const inner: RoleWrites = {
