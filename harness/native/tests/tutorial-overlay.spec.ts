@@ -16,7 +16,7 @@ async function openTour(page: Page, width: number, mode = 'light'): Promise<void
 type Box = { x: number; y: number; width: number; height: number };
 
 async function box(page: Page, testId: string): Promise<Box> {
-  const found = await page.getByTestId(testId).first().boundingBox();
+  const found = await page.getByTestId(testId).boundingBox();
   if (!found) throw new Error(`${testId} has no box`);
   return found;
 }
@@ -44,7 +44,6 @@ test.describe('the native TutorialOverlay', () => {
       await openTour(page, width);
       await expectOnTarget(page, 'tour-mesas', width);
       await expect(page.getByTestId('tutorial-progress')).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     });
   }
 

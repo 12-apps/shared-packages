@@ -93,6 +93,34 @@ function TargetRing({ target, layer, padding }: { target: TutorialBox; layer: Tu
   );
 }
 
+interface StagePlace {
+  box: TutorialBox | null;
+  layer: TutorialSize | null;
+  placed: ReturnType<typeof placeTutorialCard> | null;
+  onLayout: (event: LayoutChangeEvent) => void;
+}
+
+/** The target in the layer's frame, the layer's size, and the card's place once all three have answered. */
+function useStagePlace(step: TutorialStep, layerRef: React.RefObject<MeasurableNode | null>): StagePlace {
+  const target = useStepTarget(step);
+  const boxes = useFollowedBoxes({ layer: layerRef, target });
+  const [size, setSize] = React.useState<TutorialSize | null>(null);
+  const onLayout = React.useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
+  }, []);
+  if (!boxes) return { box: null, layer: null, placed: null, onLayout };
+  const box = {
+    top: boxes.target.y - boxes.layer.y,
+    left: boxes.target.x - boxes.layer.x,
+    width: boxes.target.width,
+    height: boxes.target.height,
+  };
+  const layer = { width: boxes.layer.width, height: boxes.layer.height };
+  const placed = size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer) : null;
+  return { box, layer, placed, onLayout };
+}
+
 /**
  * ONE STEP ON SCREEN: the target and the overlay's own layer measured in the
  * window on every frame (`useFollowedBoxes`), so the ring and the card follow
@@ -104,21 +132,7 @@ function TargetRing({ target, layer, padding }: { target: TutorialBox; layer: Tu
  */
 export function TutorialStage({ step, currentStep, layerRef, variant, animated, children }: TutorialStageProps): React.JSX.Element {
   const theme = useUiTheme();
-  const target = useStepTarget(step);
-  const boxes = useFollowedBoxes({ layer: layerRef, target });
-  const [size, setSize] = React.useState<TutorialSize | null>(null);
-  const onLayout = React.useCallback((event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setSize((last) => (last?.width === width && last.height === height ? last : { width, height }));
-  }, []);
-  const box: TutorialBox | null = boxes && {
-    top: boxes.target.y - boxes.layer.y,
-    left: boxes.target.x - boxes.layer.x,
-    width: boxes.target.width,
-    height: boxes.target.height,
-  };
-  const layer = boxes ? { width: boxes.layer.width, height: boxes.layer.height } : null;
-  const placed = box && layer && size ? placeTutorialCard(box, size, step.position || 'auto', M.edge, layer) : null;
+  const { box, layer, placed, onLayout } = useStagePlace(step, layerRef);
   const motion = useCardMotion(placed !== null, animated);
   return (
     <>

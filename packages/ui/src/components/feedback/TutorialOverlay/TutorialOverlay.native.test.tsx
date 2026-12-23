@@ -27,19 +27,21 @@ type Done = (x: number, y: number, width: number, height: number) => void;
 const LAYER: Box = { x: 0, y: 0, width: 320, height: 640 };
 const NEAR_TOP: Box = { x: 16, y: 40, width: 120, height: 40 };
 const CARD = { width: 288, height: 200 };
+/** The time handed to each frame; nothing here reads it. */
+const FRAME_MS = 16;
 
 /** A target the device answers for; `move` changes the answer from the next frame on. */
 function fakeTarget(at: Box = NEAR_TOP) {
-  let now = at;
-  const measureInWindow = vi.fn((done: Done) => done(now.x, now.y, now.width, now.height));
-  return { ref: { current: { measureInWindow } }, measureInWindow, move: (to: Box) => void (now = to) };
+  const answer = { now: at };
+  const measureInWindow = vi.fn((done: Done) => done(answer.now.x, answer.now.y, answer.now.width, answer.now.height));
+  return { ref: { current: { measureInWindow } }, measureInWindow, move: (to: Box) => void Object.assign(answer, { now: to }) };
 }
 
 /** One frame, then the timer react-native-web answers `measureInWindow` and `onLayout` on. */
 function drawFrame(): void {
   const due = [...frames.values()];
   frames.clear();
-  act(() => due.forEach((run) => run(performance.now())));
+  act(() => due.forEach((run) => run(FRAME_MS)));
   act(() => void vi.advanceTimersByTime(1));
 }
 
@@ -104,9 +106,9 @@ describe('TutorialOverlay (native)', () => {
   describe('what it draws', () => {
     it('draws nothing while inactive, or with no steps', () => {
       const { rerender } = draw({ active: false });
-      expect(screen.queryByTestId('tutorial-overlay')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-overlay')).toHaveLength(0);
       rerender({ active: true, steps: [] });
-      expect(screen.queryByTestId('tutorial-overlay')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-overlay')).toHaveLength(0);
     });
 
     it('keeps the card hidden until the target, the layer and the card have answered, then sets it below the target', () => {
@@ -117,6 +119,8 @@ describe('TutorialOverlay (native)', () => {
       // Below a 40px-high target at y 40, by the 16px edge: 40 + 40 + 16; centred on it, then held 16 from the left edge.
       expect(styleOf(card()).top).toBe('96px');
       expect(styleOf(card()).left).toBe('16px');
+      // The pulse grows past the target: the layer clips it, so the page never scrolls sideways.
+      expect([styleOf(screen.getByTestId('tutorial-overlay')).overflowX, styleOf(screen.getByTestId('tutorial-overlay')).overflowY]).toEqual(['hidden', 'hidden']);
       expect(screen.getByTestId('tutorial-step-title').textContent).toBe('Suas mesas');
       expect(screen.getByTestId('tutorial-step-content').textContent).toContain('Comanda 25');
     });
@@ -154,12 +158,12 @@ describe('TutorialOverlay (native)', () => {
           <TutorialOverlay copy={PT_BR_TUTORIAL_COPY} steps={steps} />
         </>
       );
-      const view = render(app(true));
+      const { rerender } = render(app(true));
       settle();
       expect(card().getAttribute('aria-hidden')).toBeNull();
       expect(styleOf(card()).top).toBe('96px');
-      view.rerender(app(false));
-      view.rerender(<TutorialOverlay key="again" copy={PT_BR_TUTORIAL_COPY} steps={steps} />);
+      rerender(app(false));
+      rerender(<TutorialOverlay key="again" copy={PT_BR_TUTORIAL_COPY} steps={steps} />);
       settle();
       expect(card().getAttribute('aria-hidden')).toBe('true');
     });
@@ -174,9 +178,9 @@ describe('TutorialOverlay (native)', () => {
       rerender({ variant: 'highlight' });
       expect(screen.getByTestId('tutorial-highlight')).toBeTruthy();
       rerender({ variant: 'tooltip' });
-      expect(screen.queryByTestId('tutorial-highlight')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-highlight')).toHaveLength(0);
       rerender({ variant: 'modal' });
-      expect(screen.queryByTestId('tutorial-highlight')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-highlight')).toHaveLength(0);
     });
 
     it('takes the page’s presses unless allowClickThrough lets them through', () => {
@@ -194,15 +198,15 @@ describe('TutorialOverlay (native)', () => {
       expect(screen.getByText('1 de 3')).toBeTruthy();
       expect(screen.getByTestId('tutorial-progress')).toBeTruthy();
       rerender({ showProgress: false });
-      expect(screen.queryByText('1 de 3')).toBeNull();
-      expect(screen.queryByTestId('tutorial-progress')).toBeNull();
+      expect(screen.queryAllByText('1 de 3')).toHaveLength(0);
+      expect(screen.queryAllByTestId('tutorial-progress')).toHaveLength(0);
     });
   });
 
   describe('moving through the tour', () => {
     it('goes forward and back, reports each finished step, and finishes on the last', () => {
       const { onStepComplete, onComplete } = draw();
-      expect(screen.queryByTestId('tutorial-prev-button')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-prev-button')).toHaveLength(0);
       press('tutorial-next-button');
       expect(onStepComplete).toHaveBeenCalledWith('mesas');
       expect(screen.getByTestId('tutorial-step-title').textContent).toBe('O caixa');
@@ -235,7 +239,7 @@ describe('TutorialOverlay (native)', () => {
 
     it('skips with the skip button and the close button when allowSkip is on', () => {
       const { onSkip, rerender } = draw();
-      expect(screen.queryByTestId('tutorial-close-button')).toBeNull();
+      expect(screen.queryAllByTestId('tutorial-close-button')).toHaveLength(0);
       rerender({ allowSkip: true });
       press('tutorial-close-button');
       press('tutorial-skip-button');
