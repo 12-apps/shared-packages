@@ -19,6 +19,7 @@ import { Input as OutlinedInput } from '../components/form/Input/outlined/index.
 import { InputOTP } from '../components/form/InputOTP/index.native';
 import { NativeSelect } from '../components/form/NativeSelect/index.native';
 import { NumberField } from '../components/form/NumberField/index.native';
+import { PhoneInput } from '../components/form/PhoneInput/index.native';
 import { SearchPalette } from '../components/form/SearchPalette/index.native';
 import { Select } from '../components/form/Select/index.native';
 import { MenuSelect } from '../components/form/Select/menu.native';
@@ -28,7 +29,7 @@ import { UploadButton } from '../components/form/UploadButton/index.native';
 import { BoxInput } from '../components/layout/BoxInput/index.native';
 import { MultiSelectDropdown } from '../components/layout/ContentToolbar/index.native';
 import { TableFilter, TableFilterContext } from '../components/layout/TableFilter/index.native';
-import { PT_BR_AUTOCOMPLETE_COPY, PT_BR_TABLE_FILTER_COPY, PT_BR_UPLOAD_BUTTON_COPY } from '../pt-BR';
+import { PT_BR_AUTOCOMPLETE_COPY, PT_BR_PHONE_INPUT_COPY, PT_BR_TABLE_FILTER_COPY, PT_BR_UPLOAD_BUTTON_COPY } from '../pt-BR';
 
 let layout: LaidOut;
 beforeEach(() => {
@@ -87,6 +88,7 @@ const FIELDS: [name: string, field: React.ReactElement][] = [
   ['CommandInput', <CommandInput key="c" />],
   ['NumberField', <NumberField key="n" label="Mesas" value={4} onChange={none} />],
   ['Autocomplete', <Autocomplete key="u" copy={PT_BR_AUTOCOMPLETE_COPY} value="" onChange={none} suggestions={[]} />],
+  ['PhoneInput', <PhoneInput key="h" copy={PT_BR_PHONE_INPUT_COPY} />],
   ['TableFilter.Keyword', <TableFilter.Keyword key="k" value="" onChange={none} />],
   ['TableFilter.RangeField', <TableFilter.RangeField key="r" label="Total" value={{}} onChange={none} />],
   [

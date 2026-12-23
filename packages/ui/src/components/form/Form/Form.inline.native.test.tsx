@@ -206,6 +206,7 @@ const WEB: Record<string, Row[]> = {
   Panel: line,
   Paragraph: [...line, [{ as: 'span' }, 'shares']],
   PickerSheet: nothingInPlace,
+  PhoneInput: line,
   Popover: [...nothingInPlace, [{ open: true, nonModal: true }, 'shares']],
   Portal: [...nothingInPlace, ...asItHolds.map(([props, is]): Row => [{ ...props, disablePortal: true }, is])],
   PortalHost: asItHolds,

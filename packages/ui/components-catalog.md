@@ -610,6 +610,7 @@ Components for user input and form interactions.
 **Features**: Country selection, validation, formatting
 **Location**: `src/components/form/PhoneInput`
 **Docs**: `src/components/form/PhoneInput/PhoneInput.md`
+**Native**: yes — `@12-apps/ui/form/PhoneInput` resolves to `PhoneInput.native.tsx` under Metro: the same props, the phone keypad, and the countries in the native `DropdownMenu`, which opens at the chosen one; gaps in `NATIVE-NOTES.md`.
 
 ### PickerSheet
 **Purpose**: Searchable pick-or-create sheet — one picker pattern for an editor's "choose one, or add it" fields
