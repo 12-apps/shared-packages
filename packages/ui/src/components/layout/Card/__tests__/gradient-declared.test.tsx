@@ -70,6 +70,20 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     for (const [i, stop] of hover.entries()) expect(exactSeen(ink, stop)).toBeGreaterThan(exactSeen(ink, rest[i] ?? stop));
   });
 
+  it('a stop that has to move for its ink stops at the nearest shade, and its hover does not sink into the page', () => {
+    for (const main of [undefined, '#00A859', '#c65d00']) {
+      const ui = createUiTheme({ contrast: { text: 7 }, ...(main ? { palette: { primary: main } } : {}) });
+      const { ink, rest, hover } = cardGradient(ui, [ui.palette.primary, ui.palette.secondary], true);
+      for (const stop of [...rest, ...hover]) {
+        expect(exactSeen(ink, stop), `${ink} on ${stop}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
+        expect(exactSeen(stop, '#ffffff'), stop).toBeGreaterThanOrEqual(2.95);
+      }
+    }
+    const green = createUiTheme({ palette: { primary: '#00A859' } });
+    const { rest, hover } = cardGradient(green, [green.palette.primary], true);
+    expect(exactSeen(hover[0] ?? '', '#ffffff')).toBeGreaterThanOrEqual(Math.min(3, exactSeen(rest[0] ?? '', '#ffffff')));
+  });
+
   it.each(Object.entries(THEMES))("%s: the header's subtitle reads on the web Card's stops", (_name, options) => {
     const ui = createUiTheme(options);
     const { rest, hover } = cardGradient(ui, [ui.palette.primary, ui.palette.secondary], true);

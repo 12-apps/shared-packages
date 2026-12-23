@@ -39,16 +39,19 @@ const inkOnTyped = (inks: readonly string[], stops: readonly string[], text: num
 
 /** The gradient over `roles`, one stop each: the web's has two, and React Native paints the first alone. */
 export function cardGradient(theme: SolidTheme, roles: ReadonlyArray<SolidShades>, interactive: boolean): CardGradient {
-  const { paper } = theme.palette.background;
+  const { paper, default: page } = theme.palette.background;
   const [ratios, ends] = [resolveContrast(theme.contrast), themeEnds(theme)];
   const typed = roles.map((role) => inkOn(declaredPair(role).main, paper));
   const stated = declaredPair(roles[0] ?? { main: paper, contrastText: '' }).contrastText;
   const { ink, fills: rest } = heldStops(typed, inkOnTyped(inksFrom(stated, ends), typed, ratios.text), [], ratios, ends);
-  // One ink at rest and hovered: a `dark` it does not read on gives way to a step of the stop itself.
+  const stands = (fill: string): number => Math.min(ratios.nonText, worstRatio(fill, [page, paper], ratios.nonText));
+  // One ink at rest and hovered: a `dark` it does not read on gives way to a step of the stop itself, and
+  // where that step sinks into the page under `nonText` the stop stays: the Card's lift and shadow tell.
   const hoverOf = (main: string, dark: string): string => {
     const role = { main, contrastText: ink, dark: worstRatio(ink, [dark], ratios.text) >= ratios.text ? dark : main };
     const held = heldSolid(role, [], ratios, ends);
-    return held.contrastText === ink ? held.hover : main;
+    const kept = held.contrastText === ink && (held.hover === dark || stands(held.hover) >= stands(main));
+    return kept ? held.hover : main;
   };
   const darks = roles.map((role, i) => inkOn(role.dark ?? rest[i] ?? paper, paper));
   const hover = interactive ? rest.map((stop, i) => hoverOf(stop, darks[i] ?? stop)) : rest;

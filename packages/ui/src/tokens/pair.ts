@@ -152,7 +152,8 @@ export const heldStops = (typed: readonly string[], incumbent: string, grounds: 
     const [inks, under] = [inksFrom(incumbent, ends), grounds.filter(isReadable)];
     const paint = ({ ink, shades }: Choice): HeldStops => ({ ink, fills: shades.map(({ color }) => color) });
     const laddersAt = (steps: number) => typed.map((fill) => shadesOf(fill, steps, under));
-    for (const steps of WALKS) {
+    // A surface stands on nothing here, and the marks lying on it lose by a wide step: it stops at the nearest shade.
+    for (const steps of under.length ? WALKS : WALKS.slice(1)) {
       const ladders = laddersAt(steps);
       const choices = inks.flatMap((ink) => {
         const nearest = ladders.map((ladder) => holding(ink, ladder, ratios)[0]);
