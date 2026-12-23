@@ -1,0 +1,23 @@
+{
+ "modals": 1,
+ "elements": 36,
+ "focus": "DIV[||]",
+ "boxes": [
+  "DIV[||] 0,0,390,844",
+  "BUTTON[button||close] 16,16.5,30,30",
+  "svg[img|icon-Close|] 21,21.5,20,20",
+  "path[||] 25.17,25.67,11.67,11.67",
+  "H2[heading||Modal with RTL Support] 54,15.5,232.84,32",
+  "DIV[||] 374,31.5,0,0",
+  "H5[||Hello World] 24,88,342,32.02",
+  "P[||This is an example of English ] 24,128.41,342,72",
+  "LABEL[||Name] 38,232.41,43.28,23",
+  "INPUT[||] 24,216.41,342,56",
+  "SPAN[||Name] 33,211.41,42.63,23",
+  "LABEL[||Email] 38,304.41,40.77,23",
+  "INPUT[||] 24,288.41,342,56",
+  "SPAN[||Email] 33,283.41,40.77,23",
+  "BUTTON[||Cancel] 16,797.25,74.97,30.75",
+  "BUTTON[||Save] 98.97,797.25,64,30.75"
+ ]
+}

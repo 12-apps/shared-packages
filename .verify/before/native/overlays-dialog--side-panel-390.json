@@ -1,0 +1,21 @@
+{
+ "modals": 1,
+ "elements": 18,
+ "focus": "DIV[|dialog-backdrop|]",
+ "boxes": [
+  "DIV[|dialog-backdrop|] 0,0,390,844",
+  "DIV[|dialog|Courier on the wayThe courier ] 0,547.5,390,296.5",
+  "DIV[|dialog-grip|] 175,555.5,40,4",
+  "DIV[|dialog-title|Courier on the way] 0,563.5,390,72",
+  "H2[heading||Courier on the way] 24,583.5,183.83,32",
+  "BUTTON[button|dialog-close|Close panel] 326,579.5,40,40",
+  "svg[img|icon-Close|] 334,587.5,24,24",
+  "path[||] 339,592.5,14,14",
+  "DIV[|dialog-content|The courier picked the order u] 0,635.5,390,140",
+  "P[||The courier picked the order u] 24,647.5,342,48",
+  "P[||Arrives in about 12 minutes.] 24,711.5,342,24",
+  "DIV[|dialog-actions|CloseSend message] 0,775.5,390,68.5",
+  "BUTTON[||Close] 151.7,791.5,65.47,36.5",
+  "BUTTON[||Send message] 225.17,791.5,148.83,36.5"
+ ]
+}

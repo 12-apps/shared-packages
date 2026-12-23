@@ -1,0 +1,17 @@
+{
+ "modals": 1,
+ "elements": 15,
+ "focus": "DIV[|dialog-backdrop|]",
+ "boxes": [
+  "DIV[|dialog-backdrop|] 0,0,1280,800",
+  "DIV[|dialog|Glass DialogBeautiful glass mo] 240,282.73,800,234.52",
+  "DIV[|dialog-title|Glass DialogBeautiful glass mo] 241,283.73,798,80.02",
+  "H2[heading||Glass Dialog] 265,299.73,213.86,32",
+  "DIV[||Beautiful glass morphism effec] 265,335.73,213.86,20.02",
+  "DIV[|dialog-content|Experience the modern glass mo] 241,363.75,798,84",
+  "P[||Experience the modern glass mo] 265,375.75,750,48",
+  "DIV[|dialog-actions|CancelAccept] 241,447.75,798,68.5",
+  "BUTTON[||Cancel] 848.61,463.75,75.2,36.5",
+  "BUTTON[||Accept] 931.81,463.75,91.19,36.5"
+ ]
+}
