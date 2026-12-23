@@ -25,12 +25,20 @@ const PLACE: ViewStyle = {
   pointerEvents: 'none',
 };
 
+/** The web takes a CSS length and a named layer too; here only a number says where. */
+function placeAt(offsetTop: PullRefreshIndicatorProps['offsetTop'], zIndex: PullRefreshIndicatorProps['zIndex']): ViewStyle {
+  return {
+    top: typeof offsetTop === 'number' ? offsetTop : 0,
+    zIndex: typeof zIndex === 'number' ? zIndex : PULL_REFRESH_Z_INDEX,
+  };
+}
+
 /**
  * The chip alone, for a host that follows the finger itself: `PullRefresh` shows
  * the platform's own spinner. It is drawn out or away, by its phase.
  */
 export const PullRefreshIndicator = React.forwardRef<View, PullRefreshIndicatorProps>(
-  ({ phase, status, offsetTop = 0, zIndex = PULL_REFRESH_Z_INDEX, dataTestId }, ref) => {
+  ({ phase, status, offsetTop, zIndex, dataTestId }, ref) => {
     const { palette } = useUiTheme();
     const [said, setSaid] = React.useState('');
     React.useEffect(() => setSaid(status), [status]);
@@ -42,10 +50,7 @@ export const PullRefreshIndicator = React.forwardRef<View, PullRefreshIndicatorP
         testID={dataTestId}
         style={[
           PLACE,
-          {
-            top: typeof offsetTop === 'number' ? offsetTop : 0,
-            zIndex: typeof zIndex === 'number' ? zIndex : PULL_REFRESH_Z_INDEX,
-          },
+          placeAt(offsetTop, zIndex),
           // The box's own paint goes, not its opacity: iOS skips a live region in a clear view.
           phase === 'idle' ? null : { backgroundColor: palette.background.paper, boxShadow: ELEVATION_SHADOWS[PULL_REFRESH.elevation] },
         ]}

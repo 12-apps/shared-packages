@@ -182,6 +182,11 @@ function lineLimit(
   return noWrap ? { numberOfLines: 1 } : {};
 }
 
+/** The font size a text is written at: the caller's `style` first, then its own, then its step's. */
+function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize): number {
+  return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
+}
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
@@ -220,11 +225,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
       [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
-    const drawnSize = useTextDrawnSize(
-      StyleSheet.flatten(style)?.fontSize ?? resolved.fontSize ?? textStepOf(size).fontSize,
-      rest.allowFontScaling,
-      rest.maxFontSizeMultiplier,
-    );
+    const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 
     return (
       <RNText

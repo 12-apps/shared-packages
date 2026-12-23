@@ -141,6 +141,9 @@ function contentBox({ orientation, padding, empty, viewportWidth }: Pick<ScrollA
   return { padding, flexGrow: 1, minHeight: SCROLL_AREA.emptyMinHeight + 2 * padding, alignItems: 'center', justifyContent: 'center' };
 }
 
+/** A disabled or loading area keeps the pull, and cannot be pulled. */
+const canBePulled = (disabled: boolean, loading: boolean): boolean => !disabled && !loading;
+
 /**
  * The view that scrolls. It is the same one for every direction, so it keeps the
  * keyboard's focus, and its content what was typed, when the direction changes;
@@ -158,7 +161,7 @@ export function ScrollAreaViewport({
   const { inner, regionKeys, innerFocus } = useSidewaysKeys(disabled, position.scroller);
   const [viewportWidth, setViewportWidth] = React.useState(0);
   const { palette } = theme;
-  const { refreshControl, inside: scope } = useScrollerRefresh({ eligible: !sideways, pullable: !disabled && !loading });
+  const { refreshControl, inside: scope } = useScrollerRefresh({ eligible: !sideways, pullable: canBePulled(disabled, loading) });
   const text = { ...muiTypeStyle(theme, 'body1'), color: empty ? palette.text.secondary : palette.text.primary };
   const inside = Math.max(0, viewportWidth - 2 * padding);
 

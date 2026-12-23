@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type ScrollViewProps } from 'react-native';
 import { SafeAreaInsetsContext, SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { SCREEN_EDGES } from './Screen.base';
@@ -35,6 +35,14 @@ function ScreenBoundary({ children }: { children: React.ReactNode }): React.JSX.
     : <>{children}</>;
 }
 
+/** What the caller's `scrollViewProps` say first, and `Screen` says otherwise. */
+function viewportOwn(given: ScreenProps['scrollViewProps'], testID: string | undefined, refreshControl: ScrollViewProps['refreshControl']): ScrollViewProps {
+  return {
+    refreshControl: given?.refreshControl ?? refreshControl,
+    testID: given?.testID ?? (testID ? `${testID}-viewport` : undefined),
+  };
+}
+
 export const Screen = React.forwardRef<View, ScreenProps>(({
   children, scroll = true, safeAreaEdges = SCREEN_EDGES,
   keyboardAvoiding = true, keyboardVerticalOffset = 0, bg = 'default',
@@ -53,8 +61,7 @@ export const Screen = React.forwardRef<View, ScreenProps>(({
             behavior={keyboardBehavior(keyboardAvoiding)} keyboardVerticalOffset={keyboardVerticalOffset}>
             {scroll ? (
               <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={keyboardDismissMode()} {...scrollViewProps}
-                refreshControl={scrollViewProps?.refreshControl ?? refreshControl}
-                testID={scrollViewProps?.testID ?? (testID ? `${testID}-viewport` : undefined)}
+                {...viewportOwn(scrollViewProps, testID, refreshControl)}
                 style={styles.fill} contentContainerStyle={contentStyle}
                 horizontal={false} automaticallyAdjustKeyboardInsets={false}
                 automaticallyAdjustContentInsets={false} contentInsetAdjustmentBehavior="never">
