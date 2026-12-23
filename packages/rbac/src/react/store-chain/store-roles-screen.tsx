@@ -2,7 +2,6 @@
 
 import type { JSX } from 'react';
 
-import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 
@@ -18,6 +17,7 @@ import { RolesHeader, RolesScreen, useRolesGates, type RolesScreenProps } from '
 import type { StoreChainCopy } from './copy';
 import { storeName, type StoreChainOptions } from './options';
 import type { StoreChainSnapshot } from './types';
+import { unread, useHasFailed } from './unread';
 
 /**
  * Papéis of a store in a network (T-P3, R-P8 to R-P10): the store's own roles,
@@ -106,19 +106,18 @@ function StoreRoles(
 function ChainRoles(props: Props): JSX.Element {
   const { chain } = props;
   const { data, reload } = useNetworkLoad(chain.port);
-  if (data.status === 'loading') return <LoadingState dataTestId="roles-loading" />;
-  if (data.status === 'failed') {
-    return (
-      <ErrorState
-        message={chain.copy.loadFailed}
-        retryLabel={chain.copy.retry}
-        onRetry={() => void reload()}
-        dataTestId="store-chain-failed"
-      />
-    );
+  const hasFailed = useHasFailed(data.status === 'failed');
+  if (data.status === 'loading' && !hasFailed) return <LoadingState dataTestId="roles-loading" />;
+  if (data.status === 'ready' && data.snapshot) {
+    return <StoreRoles {...props} snapshot={data.snapshot} tree={data.tree} reload={reload} />;
   }
-  if (data.snapshot === null) return <RolesScreen {...props} />;
-  return <StoreRoles {...props} snapshot={data.snapshot} tree={data.tree} reload={reload} />;
+  // No network, a failed read and the retry after one all keep today's screen mounted.
+  return (
+    <>
+      <RolesScreen {...props} />
+      {data.status !== 'ready' && unread(data.status === 'failed', chain.copy, reload)}
+    </>
+  );
 }
 
 export function StoreRolesScreen(props: Props): JSX.Element {

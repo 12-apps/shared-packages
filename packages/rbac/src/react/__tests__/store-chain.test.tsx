@@ -160,6 +160,22 @@ function mountTeam(port?: StoreChainPort, invites?: Invites) {
   return api;
 }
 
+/** What today's roles screen lists for the store. */
+function rolesApi(): RbacApiClient {
+  const row = {
+    id: 'r1',
+    name: 'Voluntário',
+    description: null,
+    permissions: ['orders:read'],
+    kind: 'CUSTOM',
+    locked: false,
+  };
+  return {
+    ...fakeApi(),
+    listRoles: vi.fn(async () => ({ data: [row], pagination: PAGINATION })),
+  };
+}
+
 function mountRoles(
   port: StoreChainPort,
   permissions = ['roles:manage'],
@@ -170,7 +186,7 @@ function mountRoles(
     <MemoryRouter>
       <RbacProvider permissions={permissions}>
         <StoreRolesScreen
-          api={fakeApi()}
+          api={rolesApi()}
           tenantSlug="savassi"
           permissions={DEMO_CATALOG.permissions}
           governance={DEMO_CATALOG.governance}
@@ -472,13 +488,36 @@ describe('store Papéis in a network', () => {
     await waitFor(() => expect(screen.queryByTestId('network-roles-stores')).toBeNull());
   });
 
-  it('says the chain read failed and reads again', async () => {
+  it("keeps today's roles when the chain read fails, with a retry that reaches the chain", async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
     mountRoles(port);
     const failed = await screen.findByTestId('store-chain-failed');
+    expect(await screen.findByText('Voluntário')).toBeTruthy();
+    expect(screen.getByTestId('roles-grid')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByText(CHAIN.chainSection)).toBeNull());
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
+  });
+
+  it.each([
+    { then: 'keeps the screen up while it reads', value: undefined },
+    { then: "stays on today's screen when it answers no network", value: null },
+  ])('after a failed read, a retry $then', async ({ value }) => {
+    const port = fakePort();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    port.load.mockReturnValueOnce(value === null ? Promise.resolve(null) : new Promise(() => {}));
+    mountRoles(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    await screen.findByText('Voluntário');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    await waitFor(() => expect(screen.queryByTestId('store-chain-failed')).toBeNull());
+    expect(screen.getByText('Voluntário')).toBeTruthy();
+    await waitFor(() => {
+      expect(screen.queryAllByTestId('store-chain-loading')).toHaveLength(value === null ? 0 : 1);
+      expect(screen.queryByTestId('roles-loading')).toBeNull();
+    });
   });
 });
 

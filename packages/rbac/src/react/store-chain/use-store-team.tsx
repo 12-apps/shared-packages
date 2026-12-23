@@ -1,8 +1,6 @@
-import { useState, type JSX, type ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import type { DataViewsCopy } from '@12-apps/ui/data-display/DataViews';
-import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
-import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Input } from '@12-apps/ui/form/Input';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -12,6 +10,7 @@ import { useNetworkLoad } from '../network-team/use-network-load';
 import { ChainPeople } from './chain-people';
 import { storeName, type StoreChainOptions } from './options';
 import type { StoreChainPort, StoreChainSnapshot } from './types';
+import { unread, useHasFailed } from './unread';
 import { useUrlSearch } from './use-url-search';
 
 /** What the store's Equipe adds around its roster; all empty outside a network. */
@@ -59,23 +58,6 @@ function lines(...sentences: readonly (string | false)[]): JSX.Element {
   );
 }
 
-/** A failed read, or the retry after one: today's screen, with the retry under the roster. */
-function unread(
-  failed: boolean,
-  copy: StoreChainOptions['copy'],
-  reload: () => Promise<void>,
-): JSX.Element {
-  if (!failed) return <LoadingState variant="skeleton" dataTestId="store-chain-loading" />;
-  return (
-    <ErrorState
-      message={copy.loadFailed}
-      retryLabel={copy.retry}
-      onRetry={() => void reload()}
-      dataTestId="store-chain-failed"
-    />
-  );
-}
-
 /** The layout of a store in a network: one search over "Da loja" and "Da rede". */
 function inNetwork(
   copy: StoreChainOptions['copy'],
@@ -115,13 +97,6 @@ function inNetwork(
         ? null
         : lines(copy.onlyHere(store), snapshot.elsewhere.includes(userId) && copy.othersUnchanged),
   };
-}
-
-/** Stays true after a failed read, so reading again never takes the roster down. */
-function useHasFailed(failed: boolean): boolean {
-  const [hasFailed, setHasFailed] = useState(false);
-  if (failed && !hasFailed) setHasFailed(true);
-  return hasFailed;
 }
 
 export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam {
