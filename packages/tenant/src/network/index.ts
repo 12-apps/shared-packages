@@ -12,10 +12,16 @@ export {
   createApiTenantNetwork,
   type TenantNetworkApi,
   type TenantNetworkBulkResult,
+  type TenantNetworkBulkRowResult,
   type TenantNetworkLogger,
+  type TenantNetworkProblem,
+  type TenantNetworkProblemCode,
   type TenantNetworkServerConfig,
   type TenantNetworkTree,
+  type TenantNetworkTreePlace,
 } from './server';
+export { TENANT_NETWORK_BULK_LIMIT, TENANT_NETWORK_TREE_LIMIT } from './server-config';
+export type { TenantNetworkAccess, TenantNetworkGrant } from './access';
 export {
   TENANT_PLACE_HOOKS,
   TenantPlaceError,
