@@ -29,7 +29,7 @@ const RUNTIME = [
 
 describe('the inherit entry points', () => {
   it('`./inherit` is in the exports map and loads the inheritance surface', async () => {
-    const target = (packageJson.exports as Record<string, string>)['./inherit'];
+    const target = (packageJson.exports as unknown as Record<string, string>)['./inherit'];
     expect(target).toBe('./src/inherit/index.ts');
     const loaded = (await import(pathToFileURL(join(PACKAGE_ROOT, target as string)).href)) as Record<string, unknown>;
     for (const name of RUNTIME) expect(loaded[name], name).toBe((inherit as Record<string, unknown>)[name]);

@@ -71,8 +71,15 @@ export interface RichTextEditorLabels {
   limitReached?: string;
 }
 
-/** `Table`'s sort buttons and selection checkboxes. */
-export type TableLabels = Pick<DataGridCopy, 'sortBy' | 'selectRow' | 'selectAllRows'>;
+/** `Table`'s sort buttons and selection checkboxes, and the native column menu's button. */
+export type TableLabels = Pick<DataGridCopy, 'sortBy' | 'selectRow' | 'selectAllRows'> & {
+  /**
+   * The button that opens the column menu (native; the web's has no name of its own yet).
+   * Optional: a host's own `UiLabels` pack predates it, and the table says the
+   * English default where it is missing.
+   */
+  columnMenu?: string;
+};
 
 /** `Code`'s copy button, before and right after a copy. */
 export interface CodeLabels {

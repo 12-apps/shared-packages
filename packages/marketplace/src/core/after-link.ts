@@ -1,4 +1,6 @@
 import type { OutboundResult } from "./adapter";
+import { askIfBehind } from "./category-sync";
+import { renamesInPlace } from "./category-updates";
 import { listMarketplaceIntegrations, readOutboundConnection, saveMarketplaceIntegration, type MarketplaceIntegrationView, type SaveMarketplaceIntegrationInput } from "./integration";
 import { CredentialsUnopenedError } from "./link-store";
 import type { AfterLinkAdapter } from "./linking-port";
@@ -40,11 +42,15 @@ const afterLinkOf = (ctx: EngineContext, provider: string): AfterLinkAdapter["af
 const isOn = (view: MarketplaceIntegrationView): boolean => view.enabled && view.connected && view.archivedAt === null;
 
 /**
- * Queue what the marketplace must hear of a connection that is on. A refused
- * enqueue is logged: connecting or switching the store on again asks again.
+ * Queue what the marketplace must hear of a connection that is on: the
+ * categories renamed while it was not (FUT-7684), and the adapter's own word.
+ * A refused enqueue is logged: connecting or switching the store on again asks
+ * again.
  */
 export async function connectionCameOn(ctx: EngineContext, clientId: string, view: MarketplaceIntegrationView): Promise<void> {
-  if (!afterLinkOf(ctx, view.provider) || !isOn(view)) return;
+  if (!isOn(view)) return;
+  await askIfBehind(ctx, { clientId, provider: view.provider });
+  if (!afterLinkOf(ctx, view.provider)) return;
   const payload: AfterLinkJobPayload = { clientId, provider: view.provider };
   const dedupeKey = `${MARKETPLACE_AFTER_LINK_JOB}:${view.provider}:${clientId}:${ctx.ports.clock.now().getTime()}`;
   const outcome = await ctx.ports.enqueue.enqueue(MARKETPLACE_AFTER_LINK_JOB, payload, { dedupeKey });
@@ -65,8 +71,9 @@ export function cameOn(before: MarketplaceIntegrationView | undefined, after: Ma
 export async function saveConnection(ctx: EngineContext, input: SaveMarketplaceIntegrationInput): Promise<MarketplaceIntegrationView> {
   const credentialsSaved = input.credentials !== undefined;
   // What it was is read only where the answer depends on it.
+  const heard = afterLinkOf(ctx, input.provider) !== undefined || renamesInPlace(ctx, await ctx.ports.db(), input.provider);
   const [before] =
-    afterLinkOf(ctx, input.provider) && !credentialsSaved
+    heard && !credentialsSaved
       ? await listMarketplaceIntegrations(ctx, input.clientId, { providers: [input.provider], includeArchived: true })
       : [];
   const after = await guardMerchantClaim(ctx, { ...input, merchantId: input.externalMerchantId }, async () =>
