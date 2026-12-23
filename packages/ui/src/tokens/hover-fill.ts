@@ -54,6 +54,15 @@ const isVisibleShift = (rest: string, fill: string): boolean => {
   }
 };
 
+/** The first step of `rest` that shows as another state and still holds `ink`; none where the walk ends first. */
+const firstShift = (rest: string, shift: typeof lighten, ink: string, min: number): string | undefined => {
+  for (let step = 1; step <= MAX_STEPS; step += 1) {
+    const candidate = shift(rest, step * STEP);
+    if (isVisibleShift(rest, candidate) && holdsAt(candidate, ink, min)) return candidate;
+  }
+  return undefined;
+};
+
 /**
  * `dark` stepped until `ink` reads on it at `min`; a `dark` that already holds
  * is kept. Where the held shade lands on `rest` (a strict ratio leaves little
@@ -63,13 +72,7 @@ const isVisibleShift = (rest: string, fill: string): boolean => {
 export function hoverUnderInk(rest: string, dark: string, ink: string, min: number = DEFAULT_CONTRAST.text): string {
   const held = fillUnderInk(dark, ink, ABSOLUTE_INK, min);
   if (isTranslucent(dark) || isVisibleShift(rest, held)) return held;
-  for (const shift of [lighten, darken]) {
-    for (let step = 1; step <= MAX_STEPS; step += 1) {
-      const candidate = shift(rest, step * STEP);
-      if (isVisibleShift(rest, candidate) && holdsAt(candidate, ink, min)) return candidate;
-    }
-  }
-  return held;
+  return firstShift(rest, lighten, ink, min) ?? firstShift(rest, darken, ink, min) ?? held;
 }
 
 /**

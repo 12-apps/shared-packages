@@ -165,6 +165,13 @@ export function solidAtRest(
   return { ink, fill: fillUnderInk(fill, ink, absolutes, min) };
 }
 
+/** The ink over a see-through fill as `painted`: the incumbent, else the other where it reads better, in full black where the softer dark one misses `min`. */
+function seeThroughInk(painted: readonly string[], [incumbent, other]: readonly [string, string], absolutes: Absolutes, min: number): string {
+  const worst = (ink: string): number => worstRatio(ink, painted, min);
+  const ink = worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other;
+  return ink === DARK_TEXT_PRIMARY && worst(ink) < min ? absolutes.black : ink;
+}
+
 /**
  * THE REST PAIR OF A PALETTE ROLE, WHOSE FILL IS ALSO INK ON THE PAGE (FUT-8028).
  *
@@ -197,9 +204,7 @@ export function roleAtRest(
   const other = incumbent === LIGHT_TEXT_PRIMARY ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY;
   if (isTranslucent(fill)) {
     const painted = paintedOver([fill], [page, paper].filter((ground) => ground !== undefined));
-    const worst = (ink: string): number => worstRatio(ink, painted, min);
-    const ink = worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other;
-    return { ink: ink === DARK_TEXT_PRIMARY && worst(ink) < min ? absolutes.black : ink, fill };
+    return { ink: seeThroughInk(painted, [incumbent, other], absolutes, min), fill };
   }
   if (holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
   for (const ink of [incumbent, other]) {

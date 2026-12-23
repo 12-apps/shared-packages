@@ -35,6 +35,13 @@ export function augmentColor(seed: UiPaletteSeed): UiPaletteColor {
   };
 }
 
+/** `role` in the pair it is held at, with the one it was declared in where that moved or is see-through. */
+const withPair = (role: UiPaletteColor, ink: string, fill: string): UiPaletteColor => {
+  const { main, contrastText: incumbent } = role;
+  if (fill === main && ink === incumbent && !isTranslucent(fill)) return role;
+  return { ...role, main: fill, contrastText: ink, declared: { main, contrastText: incumbent } };
+};
+
 /**
  * {@link augmentColor}, with the pair a fill is read in (`main` under
  * `contrastText`) held at `min`, the theme's `contrast.text` (FUT-8028).
@@ -53,9 +60,7 @@ export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.
   if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min);
   const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTE_INK, min, { page, paper });
   const seeThrough = isTranslucent(fill);
-  const moved = seeThrough || fill !== role.main || ink !== role.contrastText;
-  const declared = { main: role.main, contrastText: role.contrastText };
-  const held = { ...role, main: fill, contrastText: ink, ...(moved ? { declared } : {}) };
+  const held = withPair(role, ink, fill);
   // A fill that did not move keeps its `dark`; one that did may have landed on it.
   if (fill === role.main && !seeThrough) return withHover(held, min);
   const { main, dark } = paper ? opaqueRole({ palette: { background: { paper } }, contrast: { text: min } }, held) : held;
