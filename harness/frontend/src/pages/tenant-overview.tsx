@@ -28,7 +28,9 @@ import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
  * `?mode=dark` draws the dark palette. `?state=` picks a read: `loading`,
  * `failed`, `failed-final` (no retry), `empty` (no store yet), `quiet` (no
  * notice), `few` (six stores with notices: no "Mais"), `group` (opened at a
- * group), `deep` (a group two levels down) and `long` (a long store name).
+ * group), `deep` (a group two levels down), `long` (a long store name),
+ * `two-groups` (a grant at two groups, no network above them) and `stores`
+ * (a grant at three stores only).
  */
 const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 const state = params.get('state') ?? '';
@@ -164,11 +166,19 @@ const NOTICES: readonly TenantOverviewNotice[] = [
 ];
 const FEW = new Set(['centro', 'moema', 'tatu', 'pampulha', 'smat', 'savassi']);
 
+/** What a person granted below the network sees: two groups, or three stores. */
+const GRANTS: Readonly<Record<string, ReadonlySet<string>>> = {
+  'two-groups': new Set(['bh', 'centro', 'savassi', 'pampulha', 'buritis', 'sp', 'pinh', 'moema', 'tatu', 'vmar']),
+  stores: new Set(['centro', 'betim', 'moema']),
+};
+
 function readFor(retry: () => void): TenantOverviewRead {
   if (state === 'loading') return { state: 'loading' };
   if (state === 'failed') return { state: 'failed', onRetry: retry };
   if (state === 'failed-final') return { state: 'failed' };
   if (state === 'empty') return { state: 'ready', places: [PLACES[0]!], values: {}, notices: [] };
+  const granted = GRANTS[state];
+  if (granted) return { state: 'ready', places: PLACES.filter((p) => granted.has(p.id)), values: VALUES, notices: NOTICES };
   const notices = state === 'quiet' ? [] : state === 'few' ? NOTICES.filter((n) => FEW.has(n.placeId)) : NOTICES;
   return { state: 'ready', places: PLACES, values: VALUES, notices };
 }
