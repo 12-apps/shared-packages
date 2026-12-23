@@ -13,6 +13,10 @@ import type { MerchantRef } from './types';
  * was answered or consulted. An attempt 1 that got no answer, or was lost with
  * its process, may have moved money nothing has consulted yet (review S2), and
  * so may an older ask the series opened over (FUT-8058): the claim is kept.
+ *
+ * A row that names an AMOUNT keeps it at every attempt (FUT-8764). A whole
+ * refund asked again takes only what is left on the charge; a part asked again
+ * takes its amount again, out of money the store owes nobody.
  */
 export async function endRefundSeriesFor(
   store: RefundRetryStore,
@@ -26,7 +30,7 @@ export async function endRefundSeriesFor(
   let clearClaim = rows.length > 0;
   for (const row of rows) {
     const inFlight = claimHeld(row, now);
-    const unconsulted = row.attempt <= 1 && refusalLeft(row) === 'UNKNOWN';
+    const unconsulted = refusalLeft(row) === 'UNKNOWN' && (row.attempt <= 1 || row.amountCents !== null);
     if (inFlight || unconsulted) clearClaim = false;
     const saved = await store.saveIf(
       { ...row, refusal: refusalLeft(row), settledAt: now.toISOString(), settledHow: 'ENDED', nextAt: null, claimedAt: null },

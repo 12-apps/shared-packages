@@ -3,7 +3,7 @@ import { CredentialsError, UnsupportedOperationError } from './errors';
 import { isProviderEndpointFailure, reportProviderFailure } from './provider-failure';
 import { afterRefusal, isNothingToRefund, REFUND_ATTEMPT_DEADLINE_MS, REFUND_CLAIM_TTL_MS, refundRefusalOf, type RefundRefusal, type RefundRetryState } from './refund-retry';
 import type { RefundRetrierDeps } from './refund-series';
-import { answeredLate, askedBefore, baselineOf, deferredPart, fencedOff, inDoubt, instantAfter, isPart, NO_BASELINE, sentUnanswered, siblingsOf, weighPart, type PartTurn } from './refund-series-part';
+import { answeredLate, askedBefore, baselineOf, deferredPart, fencedOff, inDoubt, instantAfter, isPart, namedAskNeverLanded, NO_BASELINE, sentUnanswered, siblingsOf, weighPart, type PartTurn } from './refund-series-part';
 import type { RefundSeriesRow, RefundSeriesSettlement } from './refund-series-store';
 import type { RefundInput } from './refund-input';
 import type { RefundSnapshot } from './types';
@@ -279,4 +279,25 @@ export async function attempt(ctx: SeriesContext, claimed: RefundSeriesRow, turn
   if (!isPart(claimed)) return sendOne(ctx, claimed, signal, { cents: null, said: saidBy(claimed), siblings: [], olderLost: claimed.refusal === 'UNKNOWN' && seen.readBack === null });
   if (seen.readBack === null) return sendBlind(ctx, claimed, signal, turn);
   return sendPart(ctx, claimed, signal, { readBack: seen.readBack, readAt }, turn);
+}
+
+/**
+ * The WHOLE charge pressed over a named ask that got no answer, whose amount and baseline `claimed` still carries
+ * (FUT-8764). It is sent only when the refunded total proves that ask never landed; else nothing is sent, the row
+ * keeps what it knew, and a person finishes it.
+ */
+export async function attemptOverNamedAsk(ctx: SeriesContext, claimed: RefundSeriesRow): Promise<void> {
+  const whole = { ...claimed, amountCents: null };
+  if (!(await ctx.host.stillOwed(whole))) {
+    await settle(ctx, claimed, 'ENDED');
+    return;
+  }
+  const signal = deadline(ctx);
+  const seen = await consult(ctx, whole, signal);
+  if (seen.kind === 'BACK') return adopt(ctx, whole, seen.refundedCents);
+  if (seen.kind === 'UNKNOWN') return void (await refusedAttempt(ctx, claimed, 'UNKNOWN', seen.error, true));
+  if (!namedAskNeverLanded(claimed, seen.readBack)) return leaveForAPerson(ctx, claimed, 'an earlier refund of a named amount got no answer, and may have been paid');
+  const nextAt = claimExpiry(new Date(claimed.claimedAt!));
+  const asked = await ctx.store.saveIf({ ...whole, ...NO_BASELINE, lastSentCents: null, refusal: null, exhausted: false, nextAt }, claimed.version);
+  if (asked) await sendOne(ctx, asked, signal, { cents: null, said: saidBy(asked), siblings: [], olderLost: false });
 }

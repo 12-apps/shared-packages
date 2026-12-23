@@ -1,7 +1,7 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, refusalBefore, refusalLeft, type RefundRetryState } from './refund-retry';
 import type { OpenDueOptions, RefundSeriesView } from './refund-series';
-import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
-import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import { adopt, attempt, attemptOverNamedAsk, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, namedAskOpen, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
@@ -48,6 +48,12 @@ const ownRow = (stored: RefundSeriesRow | null, key: RefundSeriesKey): RefundSer
 const live = (row: RefundSeriesRow | null, key: RefundSeriesKey): row is RefundSeriesRow =>
   row !== null && row.settledAt === null && row.boundTo === key.boundTo;
 
+/** `key` asks the whole charge over a named ask that may have been paid (FUT-8764). */
+const wholeOverNamed = (stored: RefundSeriesRow | null, key: RefundSeriesKey): boolean => !isPartKey(key) && namedAskOpen(stored);
+
+/** What a series of the whole charge keeps of that ask: its amount, its doubt, and no attempt by itself. */
+const namedAskKept = (stored: RefundSeriesRow) => ({ amountCents: stored.amountCents, refusal: 'UNKNOWN' as const, exhausted: true, nextAt: null });
+
 /** Open (or re-open, for a new cancel) the series of `key` in `state`; null when the row found is not to be `taken`. */
 export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: RefundRetryState, taken: (found: RefundSeriesRow) => boolean = () => true): Promise<RefundSeriesRow | null> {
   // Insert first: a charge's first series is one write (the host's query budget); only a re-cancel finds a row.
@@ -57,7 +63,8 @@ export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: Refu
   if (!stored || !taken(stored)) return null;
   // An older ask of this whole charge whose answer was lost: nothing was read since, so its doubt outlives this answer (FUT-8058).
   const refusal = (isPartKey(key) ? null : refusalBefore(stored, null)) ?? state.refusal;
-  return ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, refusal, of: state.of, ...baselineFor(stored, key) }, stored.version);
+  const kept = wholeOverNamed(stored, key) ? namedAskKept(stored) : {};
+  return ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, refusal, of: state.of, ...baselineFor(stored, key), ...kept }, stored.version);
 }
 
 /** The series is out of attempts, for a person; a part no attempt of which got to its send keeps saying so, and a press may send it. */
@@ -179,6 +186,7 @@ function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, curr
   const state: RefundRetryState = { ...firstClaim(now, current), refusal, reported: false, nextAt: claimExpiry(now) };
   if (!stored) return ctx.store.insert(newRow(key, state));
   const claimed = { ...stored, ...rowFields(key), ...state, of: undefined, ...baselineFor(stored, key) };
+  if (wholeOverNamed(stored, key)) return ctx.store.saveIf({ ...claimed, ...namedAskKept(stored) }, stored.version);
   const unread = isPart(claimed) && (baselineOf(claimed) !== null || sentUnanswered(stored)) ? { exhausted: true, nextAt: null } : {};
   return ctx.store.saveIf({ ...claimed, ...unread }, stored.version);
 }
@@ -187,6 +195,10 @@ function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, curr
 export async function startSeries(ctx: SeriesContext, key: RefundSeriesKey, start: SeriesStart, refusal: RefundRetryState['refusal']): Promise<boolean> {
   const claimed = await claimNewSeries(ctx, key, start, refusal);
   if (!claimed) return false;
+  if (wholeOverNamed(start.stored, key)) {
+    await attemptOverNamedAsk(ctx, claimed);
+    return true;
+  }
   const before = ownRow(start.stored, key);
   await attempt(ctx, claimed, { siblings: start.siblings, before, stored: start.stored });
   return true;

@@ -166,6 +166,16 @@ const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDE
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
   stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== NEVER_SENT && !moneyBack(stored);
 
+/**
+ * A row that names an amount whose ask got no answer, whatever the claim: it may have been paid. A refund of the
+ * WHOLE charge asked over it would send what is left on top (FUT-8764).
+ */
+export const namedAskOpen = (stored: RefundSeriesRow | null): boolean =>
+  stored !== null && isPart(stored) && stored.refusal === 'UNKNOWN' && !moneyBack(stored);
+
+/** The refunded total is what it was before the open named ask, so nothing of it went back; false when nobody can tell. */
+export const namedAskNeverLanded = (row: RefundSeriesRow, readBack: number | null): boolean => readBack !== null && baselineOf(row) === readBack;
+
 /** The provider answered the last ask of the row, "no" or "not yet"; a release that marked no send cannot say so. */
 const answeredNo = (row: RefundSeriesRow): boolean => markedCents(row) !== null && row.refusal !== 'UNKNOWN';
 
