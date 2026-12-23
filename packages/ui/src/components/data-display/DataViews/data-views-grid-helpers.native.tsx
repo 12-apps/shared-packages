@@ -11,13 +11,12 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { Button } from '../../form/Button/index.native';
 import { Box } from '../../layout/Box/Box.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
-import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
 import type { GridColumn } from '../DataGrid/DataGrid.types';
 import { BREAKPOINTS } from '../../../tokens/breakpoints';
 
 import type { ActionsColumnBuild } from './data-views-columns.core';
 import { useDataViewsCopy } from './data-views-copy-context';
-import { bulkMenuItems, isActionsColumn } from './data-views-grid-helpers.core';
+import { bulkMenuItems, isActionsColumn, rowMenuItems } from './data-views-grid-helpers.core';
 import type { DataViewColumn, RowAction } from './data-views-types';
 
 export {
@@ -90,14 +89,7 @@ function RowKebab<T extends Record<string, unknown>>({
   testID: string;
 }): React.JSX.Element | null {
   const copy = useDataViewsCopy();
-  const items: DropdownMenuItem[] = actions
-    .filter((action) => action.isVisible?.(row) ?? true)
-    .map((action) => ({
-      id: action.id,
-      label: action.rowLabel ? action.rowLabel(row) : action.label,
-      color: action.color,
-      onClick: () => void action.onSelect([row]),
-    }));
+  const items = rowMenuItems(actions, row);
   if (items.length === 0) return null;
   return (
     <DropdownMenu

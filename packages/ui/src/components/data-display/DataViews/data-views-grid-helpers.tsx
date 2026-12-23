@@ -7,9 +7,9 @@ import type { GridColumn } from "../DataGrid/DataGrid.types";
 import { Box } from "../../../mui/Box";
 import { rem, sxRem } from "../../../tokens/relative";
 import { Button } from "../../form/Button";
-import { DropdownMenu, type DropdownMenuItem } from "../../navigation/DropdownMenu";
+import { DropdownMenu } from "../../navigation/DropdownMenu";
 
-import { bulkMenuItems, isActionsColumn } from "./data-views-grid-helpers.core";
+import { bulkMenuItems, isActionsColumn, rowMenuItems } from "./data-views-grid-helpers.core";
 
 import type { DataViewColumn, RowAction } from "./data-views-types";
 
@@ -109,14 +109,7 @@ function renderAutoKebab<T extends Record<string, unknown>>(
   getRowId: (row: T) => string | number,
 ): React.ReactNode {
   const copy = useDataViewsCopy();
-  const items: DropdownMenuItem[] = kebabActions
-    .filter((action) => action.isVisible?.(row) ?? true)
-    .map((action) => ({
-      id: action.id,
-      label: action.rowLabel ? action.rowLabel(row) : action.label,
-      color: action.color,
-      onClick: () => void action.onSelect([row]),
-    }));
+  const items = rowMenuItems(kebabActions, row);
   if (items.length === 0) return null;
   return (
     <DropdownMenu
