@@ -52,7 +52,7 @@ const rows = (count: number): Row[] => Array.from({ length: count }, (_, index) 
 const draw = (props: Partial<TableProps> = {}) =>
   render(
     <UiProvider>
-      <Table columns={columns} data={rows(1000)} virtualScrolling containerHeight={400} {...props} />
+      <Table emptyText="Nada aqui" columns={columns} data={rows(1000)} virtualScrolling containerHeight={400} {...props} />
     </UiProvider>,
   );
 

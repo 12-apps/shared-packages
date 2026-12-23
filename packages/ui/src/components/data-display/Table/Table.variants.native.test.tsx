@@ -37,7 +37,7 @@ const data: Row[] = [0, 1, 2, 3].map((id) => ({ id, name: `Linha ${id + 1}` }));
 const draw = (props: Partial<TableProps> = {}) =>
   render(
     <UiProvider>
-      <Table columns={columns} data={data} {...props} />
+      <Table emptyText="Nada aqui" columns={columns} data={data} {...props} />
     </UiProvider>,
   );
 const box = (testID: string) => boxes.get(testID) ?? {};

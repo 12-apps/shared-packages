@@ -41,7 +41,7 @@ const priorities = [1, 2, 3, 4];
 const draw = (props: Partial<TableProps> = {}) =>
   render(
     <UiProvider>
-      <Table columns={columns} data={data} responsive columnPriorities={priorities} {...props} />
+      <Table emptyText="Nada aqui" columns={columns} data={data} responsive columnPriorities={priorities} {...props} />
     </UiProvider>,
   );
 
@@ -86,7 +86,7 @@ describe('native Table, responsive columns', () => {
     expect(headerLabels()).toContain('Preço');
     rerender(
       <UiProvider>
-        <Table columns={columns} data={data} responsive columnPriorities={[1, 2, 3, 4]} />
+        <Table emptyText="Nada aqui" columns={columns} data={data} responsive columnPriorities={[1, 2, 3, 4]} />
       </UiProvider>,
     );
     expect(headerLabels()).toContain('Preço');

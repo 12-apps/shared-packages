@@ -47,6 +47,7 @@ import {
   LoadingSection,
   NotificationStatusNoticeSection,
 } from './StateSections';
+import { TableSection } from './TableSection';
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import { HeadingSection, LayoutSection as SpacingSection, ParagraphSection } from './TypographySections';
@@ -233,6 +234,7 @@ export function Gallery(): React.JSX.Element {
       <RegionMapSection />
       <SidebarSection />
       <VirtualListSection />
+      <TableSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
