@@ -21,6 +21,7 @@ import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 
 import { webLoggerFor, webWiringHost } from '../wiring-web';
+import { httpClient } from './tenant-network-client';
 
 /**
  * `@12-apps/tenant` — the network screen (FUT-8348, its units FUT-8349),
@@ -31,6 +32,8 @@ import { webLoggerFor, webWiringHost } from '../wiring-web';
  * client. The client here answers from memory over a demo network, with the
  * server's refusals (a taken address, a code in use, a move into itself, a
  * group still holding a unit), so every state can be driven with no backend.
+ * With `?state=api` the client is instead `httpClient()`, the package's own
+ * routes mounted in `harness/backend`: what the packaged journeys run on.
  *
  * `?mode=dark` draws the dark palette. `?state=` picks a read:
  * `empty`, `failed`, `forbidden`, `lost`, `readonly`, `truncated`, `slow`, and
@@ -274,7 +277,7 @@ const log = webLoggerFor('@12-apps/tenant');
 const config: TenantNetworkWebConfig = {
   isEnabled: () => true,
   copy: COPY,
-  client: memoryClient(),
+  client: state === 'api' ? httpClient() : memoryClient(),
   notify: (message) => {
     toast.success(message, { testId: 'host-toast' });
   },
@@ -289,6 +292,9 @@ const config: TenantNetworkWebConfig = {
 };
 
 const { surface } = webWiringHost.adoptWeb({
+  // Bound, not declined: this harness answers for the world in
+  // `tests/e2e/steps/tenant-network-world.ts`.
+  e2e: { featuresRoot: '.features-gen' },
   manifest: tenantManifest,
   web: tenantWebManifest,
   bindings: { surface: { config } },

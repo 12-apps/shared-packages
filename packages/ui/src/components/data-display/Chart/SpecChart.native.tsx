@@ -4,6 +4,7 @@ import { Chart } from './Chart.native';
 import type { ChartDataPoint, ChartProps } from './Chart.types.native';
 import type { ChartSemanticColor, ChartSpec } from './ChartSpec.types';
 import { specColorToken, specToChartProps } from './spec-kinds.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, type TestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -35,4 +36,6 @@ export function SpecChart({ spec, data, size, fillHeight, loading, onClick, styl
   );
 }
 
+/** Loading, its `Chart` draws only a spinner, and a rule on `Chart` is not inherited. */
+(SpecChart as NoPressRuled<SpecChartProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
 (SpecChart as InlineLevel).inlineLevel = false;
