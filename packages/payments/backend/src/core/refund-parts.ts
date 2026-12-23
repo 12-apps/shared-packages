@@ -118,7 +118,7 @@ function withReturned(
   return changed ? next : stored;
 }
 
-export interface AppliedRefund {
+interface AppliedRefund {
   /** The row to store: the SAME object when the refund changes nothing. */
   snapshot: ChargeSnapshot;
   standing: RefundStanding;

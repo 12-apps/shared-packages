@@ -12,7 +12,7 @@ import { positiveCents, type StoneCharge } from './stone-orders';
  * a figure the total cannot be below.
  */
 
-export interface StoneRefundOperation {
+interface StoneRefundOperation {
   id: string;
   cents: number;
   /** The money is back, as opposed to asked for. */
