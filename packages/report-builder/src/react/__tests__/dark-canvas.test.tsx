@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Box } from "@12-apps/ui/mui/Box";
 import { createTheme, ThemeProvider } from "@12-apps/ui/mui/styles";
 
+import { BlockSpecSentence } from "../lib/block-panel-chrome";
 import { canvasGround, EDITOR_SURFACE_SX, useReportSurfaceSx } from "../lib/report-surface";
 
 /**
@@ -40,5 +41,14 @@ describe("the reports canvas", () => {
 
   it("keeps its grey in light", () => {
     expect(grounds("light")).toEqual(["rgb(245, 245, 245)", "rgb(245, 245, 245)"]);
+  });
+
+  it.each([["dark", "rgb(18, 18, 18)"], ["light", "rgb(245, 245, 245)"]] as const)("is under the editor's sentence too, in %s", (mode, ground) => {
+    render(
+      <ThemeProvider theme={createTheme({ palette: { mode } })}>
+        <BlockSpecSentence parts={[{ text: "soma de exemplares", strong: true }]} testId="panel" />
+      </ThemeProvider>,
+    );
+    expect(getComputedStyle(screen.getByTestId("panel-sentence")).backgroundColor).toBe(ground);
   });
 });

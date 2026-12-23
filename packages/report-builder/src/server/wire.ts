@@ -14,9 +14,8 @@ import { reportWorkingCopySchema } from './working-copy';
  */
 
 /**
- * Re-exported from `./range`, which owns the period rules now that the
- * endpoints resolving them live here too. The names stay on this module
- * because it is the wire contract every host imports.
+ * Re-exported from `./range`, which owns the period rules. The names stay on
+ * this module because it is the wire contract every host imports.
  */
 export { REPORT_MAX_RANGE_DAYS, REPORT_RANGE_PRESETS };
 
@@ -181,6 +180,7 @@ export const reportRenderSchema = z.discriminatedUnion('kind', [
     rows: z.array(reportRowSchema),
     /** What the chart is drawn from when it is not `rows`: labels for codes, a folded pie. */
     chartRows: z.array(reportRowSchema).optional(),
+    foldedRow: z.number().int().optional(),
   }),
   /** Single-number tile (FUT-309): the whole-period figure, pre-labeled. */
   z.object({

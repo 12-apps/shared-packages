@@ -60,3 +60,18 @@ describe("ReportRenderView: the rows a chart is drawn from", () => {
     expect(cells).toEqual(["Romance", "8", "Poesia", "7"]);
   });
 });
+
+describe("ReportRenderView: the legend of a donut in a block with a chosen height", () => {
+  /** Whether the chart's own box carries the rule that hides the legend in a low plot. */
+  const hidesLegendWhenLow = (fill: boolean): boolean => {
+    render(<ReportRenderView render={CHART} dataTestId="r" fill={fill} />);
+    const styles = [...document.head.querySelectorAll("style")].map((style) => style.textContent ?? "").join("");
+    return [...screen.getByTestId("r").classList].some((name) => new RegExp(`@container [^{]+\\{\\.${name} \\.recharts-legend-wrapper`).test(styles));
+  };
+
+  it("follows the plot's height there, and only there", () => {
+    expect(hidesLegendWhenLow(true)).toBe(true);
+    cleanup();
+    expect(hidesLegendWhenLow(false)).toBe(false);
+  });
+});

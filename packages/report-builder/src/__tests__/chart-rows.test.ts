@@ -89,6 +89,17 @@ describe('chart rows — a coded value reads as its label', () => {
     expect(names(model.rows).sort()).toEqual(['NOV', 'POE']);
   });
 
+  it('gives the table of a split chart the labels too, over the same codes', () => {
+    const { model } = chart('bar', loans().slice(0, 2), { dimensions: [{ field: 'genre' }, { field: 'shelf' }] });
+    expect(names(model.rows).sort()).toEqual(['NOV', 'POE']);
+    expect(model.tableColumns[0]?.valueLabels).toMatchObject({ NOV: 'Romance', POE: 'Poesia' });
+  });
+
+  it('adds no labels to the table of a split chart over a plain field', () => {
+    const { model } = chart('bar', loans().slice(0, 2), { dimensions: [{ field: 'shelf' }, { field: 'genre' }] });
+    expect(model.tableColumns[0]).not.toHaveProperty('valueLabels');
+  });
+
   it('carries no second row set when there is nothing to rename or fold', () => {
     const { model } = chart('bar', loans(), { dimensions: [{ field: 'shelf' }] });
     expect(model).not.toHaveProperty('chartRows');
@@ -144,6 +155,58 @@ describe('chart rows — a pie never spends one colour twice', () => {
     const older = { ...EN_US_REPORT_ENGINE_COPY.labels, foldedSlices: undefined };
     expect(names(chart('pie', loans(), {}, EN_US_REPORT_ENGINE_COPY.labels).drawn).at(-1)).toBe('Remaining (3)');
     expect(names(chart('pie', loans(), {}, older).drawn).at(-1)).toBe('Other (3)');
+  });
+});
+
+describe('chart rows — a refund is never netted into the fold', () => {
+  /** One loan per amount, on the plain field, so each name is its position. */
+  const pie = (amounts: number[]) =>
+    chart('pie', amounts.map((copies, index) => ({ shelf: `S${index}`, copies })), { dimensions: [{ field: 'shelf' }] });
+  const drawnOf = (amounts: number[]) => pie(amounts).drawn.map((row) => [row.shelf, row.total]);
+
+  it.each([
+    [[90, 80, 70, 60, 50, 30, -50]],
+    [[90, 80, 70, 60, 50, 50, -50]],
+  ])('draws every positive value of %j as its own slice, the refund after them', (amounts) => {
+    expect(drawnOf(amounts)).toEqual(amounts.map((amount, index) => [`S${index}`, amount]));
+  });
+
+  it('moves a refund after the slices and folds only what is positive', () => {
+    const { model, drawn } = pie([-50, 90, 80, 70, 60, 50, 30, 20]);
+    expect(drawn.map((row) => [row.shelf, row.total])).toEqual([
+      ['S1', 90], ['S2', 80], ['S3', 70], ['S4', 60], ['S5', 50], ['Demais (2)', 50], ['S0', -50],
+    ]);
+    expect(model.foldedRow).toBe(5);
+    expect(sum(drawn)).toBe(sum(model.rows));
+  });
+});
+
+describe('chart rows — the leftover the query already made', () => {
+  const limited = (amounts: number[], limit: number, name = (index: number) => `S${index}`) =>
+    chart(
+      'pie',
+      amounts.map((copies, index) => ({ shelf: name(index), copies })),
+      { dimensions: [{ field: 'shelf' }], sort: [{ by: 'total', direction: 'desc' }], limit },
+    );
+
+  it.each([
+    ['small', [100, 90, 80, 70, 60, 50, 40, 3, 2, 2, 1, 1], 99],
+    ['larger than every slice', [100, 90, 80, 70, 60, 50, 40, 39, 38, 37, 36, 35], 275],
+  ])('merges a %s remainder into the one leftover slice, with no number', (_size, amounts, rest) => {
+    const { model, drawn } = limited(amounts, 7);
+    expect(drawn.map((row) => row.shelf)).toEqual(['S0', 'S1', 'S2', 'S3', 'S4', 'Outros']);
+    expect(drawn.at(-1)?.total).toBe(rest);
+    expect(sum(drawn)).toBe(sum(model.rows));
+  });
+
+  it('leaves the remainder as it is while the slices fit', () => {
+    const { drawn } = limited([100, 90, 80, 70, 60, 50, 40], 5);
+    expect(drawn.map((row) => [row.shelf, row.total])).toEqual([['S0', 100], ['S1', 90], ['S2', 80], ['S3', 70], ['S4', 60], ['Outros', 90]]);
+  });
+
+  it('still counts the fold when the limit cut nothing, though a value is called "Outros"', () => {
+    const { drawn } = limited([100, 90, 80, 70, 60, 50, 40], 7, (index) => (index === 6 ? 'Outros' : `S${index}`));
+    expect(drawn.at(-1)).toEqual({ shelf: 'Demais (2)', total: 90 });
   });
 });
 

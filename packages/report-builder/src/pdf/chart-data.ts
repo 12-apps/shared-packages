@@ -39,10 +39,11 @@ export function chartData(ctx: PdfPaintContext, model: ChartModel): ChartData {
   const scheme = spec.colorScheme && spec.colorScheme.length > 0 ? spec.colorScheme : DEFAULT_CHART_SCHEME;
   return {
     total: points.length,
-    categories: rows.map((row) => {
+    categories: rows.map((row, index) => {
       const raw = row[spec.xAxis.key];
       // Chart rows already carry labels; a second lookup could rename one that is another value's code.
-      if (axisColumn) return cellText(raw, model.chartRows ? { ...axisColumn, valueLabels: {} } : axisColumn, ctx);
+      // The folded slice is named by a word: the host's formatter only ever receives the axis's values.
+      if (axisColumn && index !== model.foldedRow) return cellText(raw, model.chartRows ? { ...axisColumn, valueLabels: {} } : axisColumn, ctx);
       return raw === null || raw === undefined ? '' : String(raw);
     }),
     series: spec.series.map((series, index) => ({

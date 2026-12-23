@@ -71,6 +71,8 @@ export type ReportRenderModel =
       rows: ReportRow[];
       /** What the chart is DRAWN from when it is not `rows`: see `chart-rows.ts`. */
       chartRows?: ReportRow[];
+      /** Which of `chartRows` is the pie's folded slice: its name is a word, never a value to format. */
+      foldedRow?: number;
     }
   | {
       kind: 'kpi';
@@ -259,6 +261,7 @@ function toSplitChartModel(
         key: axis.alias,
         label: dimensionLabel(entity.fields[axis.field], axis.alias, copy, axis.timeGrain),
         format: 'text' as const,
+        ...valueLabelsOf(entity.fields[axis.field]),
       },
       ...pivot.series.map((series) => ({
         key: series.key,
@@ -344,16 +347,20 @@ export function renderReport(
   };
 }
 
+/** The names of a coded field's values, for the column that shows them. */
+function valueLabelsOf(field: FieldDef | undefined): Pick<ReportTableColumn, 'valueLabels'> {
+  const values = field?.values;
+  if (!values || values.length === 0) return {};
+  return { valueLabels: Object.fromEntries(values.map((option) => [option.value, option.label])) };
+}
+
 /** One dimension's column: heading, and how its values read (FUT-4063). */
 function dimensionColumn(dimension: CompiledDimension, field: FieldDef | undefined, copy: RenderLabelCopy): ReportTableColumn {
-  const values = field?.values;
   return {
     key: dimension.alias,
     label: dimension.label ?? dimensionLabel(field, dimension.alias, copy, dimension.timeGrain),
     format: 'text',
-    ...(values && values.length > 0
-      ? { valueLabels: Object.fromEntries(values.map((option) => [option.value, option.label])) }
-      : {}),
+    ...valueLabelsOf(field),
     ...(dimension.bucketFormat !== undefined
       ? { bucketFormat: dimension.bucketFormat, ...(dimension.timeGrain ? { grain: dimension.timeGrain } : {}) }
       : {}),
