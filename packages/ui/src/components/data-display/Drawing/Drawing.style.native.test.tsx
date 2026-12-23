@@ -482,9 +482,85 @@ describe('a style with no attribute beside it', () => {
 });
 
 describe('a style with an attribute beside it', () => {
+  // Which declaration CSS chooses is in doubt, or it is one not taken: as on `main`.
+  it.each([
+    ['fill="lime"', 'fill:red;fill:LIME'],
+    ['fill="lime"', 'fill:red;fill:color(srgb 0 1 0)'],
+    ['fill="lime"', 'fill:red;fill:var(--x,lime)'],
+    ['fill="lime"', 'fill:red;fill:rgb(0 255 0 / 100%)'],
+    ['fill="blue"', 'fill:red;FILL:blue'],
+    ['fill="blue"', 'fill:red;Fill:blue'],
+    ['font-size="20"', 'font-size:12px;font-size:calc(20px)'],
+    ['font-size="20"', 'font-size:12px;font:20px Arial'],
+    ['font-size="20"', 'font:20px Arial;font-size:12px'],
+    ['font-weight="bold"', 'font-weight:400;font:bold 20px Arial'],
+    ['stroke-width="2"', 'stroke-width:5;stroke-width:calc(2px)'],
+    ['transform="translate(30 0)"', 'transform:scale(2);transform:translate(30px,0)'],
+    ['transform="translate(30 0)"', 'transform:none;transform:translate(30px,0)'],
+    ['marker-start="url(#q)"', 'marker-start:none;marker:url(#q)'],
+    ['marker-start="none"', 'marker-start:url(#q);marker:none'],
+    ['fill="red"', 'fill:red !important;fill:blue'],
+    ['fill="green"', 'fill:red !important;fill:blue'],
+    ['stroke-width="2"', 'stroke-width:5 !important;stroke-width:2'],
+    ['fill="lime"', 'fill:red;fill:inherit'],
+    ['fill="lime"', 'fill:red;all:unset'],
+    ['fill="lime"', 'all:unset;fill:red'],
+    ['font-size="20"', 'font-size:12px;font-size:20vw'],
+    ['fill="lime"', 'fill:red;fill:url(x:y#z)'],
+    ['fill="lime"', 'fill:red;fill:junk'],
+    ['fill="lime"', 'fill:red;fill:'],
+    ['stroke-width="2"', 'stroke-width:5;stroke-width:-1'],
+    ['fill="lime"', 'fill:red;-webkit-mask:none;FONT:x;fill:junk'],
+    ['font-variant-ligatures="none"', 'font-variant-ligatures:normal;font-variant:none'],
+    ['alignment-baseline="middle"', 'alignment-baseline:hanging;vertical-align:middle'],
+    ['text-decoration="underline"', 'text-decoration:none;text-decoration-line:underline'],
+    ['clip-path="url(#q)"', 'clip-path:none;-webkit-clip-path:url(#q)'],
+    ['fill="lime"', '\u00a0fill:red'],
+    ['fill="lime"', 'fill:red;constructor:x;__proto__:y;fill:junk'],
+  ])('keeps %s beside %s', (attribute, style) => {
+    const given = handed('tspan', `${attribute} style="${style}"`);
+    expect({ ...given, style: {} }).toStrictEqual({ ...handed('tspan', attribute), style: {} });
+  });
+
+  it.each([
+    'fill:red;fill:blue',
+    'fill:junk;fill:blue',
+    'FONT-SIZE:2px;fill:blue',
+    'fill:blue !important',
+    '--fill:red;--Fill:red;fill:blue',
+    'fill-opacity:.5;fill:blue;fill-rule:evenodd',
+    'font:20px Arial;fill:blue;marker:none',
+  ])('gives way to the last declaration: %s', (style) => {
+    expect(handed('rect', `fill="red" style="${style}"`)).not.toHaveProperty('fill');
+    expect(handed('rect', `fill="red" style="${style}"`).style).toHaveProperty('fill', 'blue');
+  });
+
+  // Chromium refuses a keyword of CSS as a name, whatever its case.
+  it.each([
+    'Default',
+    'DEFAULT',
+    'Arial, Default',
+    'Default, Arial',
+    'Arial, INHERIT',
+    'Revert-Layer',
+    'INHERIT',
+    'Initial',
+    'UNSET',
+    'Revert',
+  ])('keeps the font of a text beside font-family:%s', (value) => {
+    for (const tag of ['text', 'g', 'tspan']) {
+      expect(handed(tag, `font-family="Courier" style="font-family:${value}"`)).toHaveProperty('fontFamily', 'Courier');
+    }
+  });
+
+  it.each(['Default Sans', 'inherit Sans', "'Default'", 'Serif', 'System-UI'])('takes the font %s', (value) => {
+    const style = value.includes("'") ? `"font-family:${value}"` : `'font-family:${value}'`;
+    expect(handed('text', `font-family="Courier" style=${style}`)).not.toHaveProperty('fontFamily');
+  });
+
   it('takes the last declaration of two it can read', () => {
     expect(handed('rect', 'fill="red" style="fill:green;fill:blue"').style).toStrictEqual({ fill: 'blue' });
-    expect(handed('rect', 'fill="red" style="fill:green;fill:junk"').style).toStrictEqual({ fill: 'green' });
+    expect(handed('rect', 'style="fill:green;fill:junk"').style).toStrictEqual({ fill: 'green' });
   });
 
   it.each(['use', 'clipPath'])('gives way on a %s', (tag) => {
@@ -494,12 +570,15 @@ describe('a style with an attribute beside it', () => {
   });
 
   // A browser reads none of these as a declaration of `fill`, or not as this one.
-  it.each(["font-family:'a;fill:blue;b:c'", '/* a:b;fill:blue;c:d */', 'x:(;fill:blue', "x:'a;fill:blue", 'fill:blue\\'])(
-    'stays beside a style a browser cuts elsewhere: %s',
-    (style) => {
-      expect(handed('rect', `fill="red" style="${style}"`)).toHaveProperty('fill', 'red');
-    },
-  );
+  it.each([
+    "font-family:'a;fill:blue;b:c'",
+    '/* a:b;fill:blue;c:d */',
+    'x:(;fill:blue',
+    "x:'a;fill:blue",
+    'fill:blue\\',
+  ])('stays beside a style a browser cuts elsewhere: %s', (style) => {
+    expect(handed('rect', `fill="red" style="${style}"`)).toHaveProperty('fill', 'red');
+  });
 
   it.each(['fill:blue;font-family:"Open Sans"', 'fill:blue;x:url("#a")', "fill:blue;x:'a(b)'"])(
     'gives way beside whole quotes and brackets: %s',

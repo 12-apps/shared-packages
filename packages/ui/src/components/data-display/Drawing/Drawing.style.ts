@@ -90,7 +90,7 @@ const transform = matches(whole(`none|${CALL}(?:${W}${CALL})*`));
 /** A font's name is text in quotes or words; a keyword of CSS is no name. */
 const NAME = String.raw`(?:"[^"]*"|'[^']*'|-?[\p{L}_][\p{L}\p{N}_-]*(?: +-?[\p{L}_][\p{L}\p{N}_-]*)*)`;
 const FAMILY = whole(`${NAME}(?:${COMMA}${NAME})*`, 'u');
-const KEYWORD = /(?:^|,)\s*(?:inherit|initial|unset|revert|revert-layer|default)\s*(?:,|$)/;
+const KEYWORD = /(?:^|,)\s*(?:inherit|initial|unset|revert|revert-layer|default)\s*(?:,|$)/i;
 const family: Accepts = (value) => FAMILY.test(value) && !KEYWORD.test(value);
 
 /** `normal`, or a list of quoted four-letter tags, each with what follows it. */
@@ -229,26 +229,55 @@ export function unimportant(value: string): string {
   return marked ? value.slice(0, mark).trimEnd() : value;
 }
 
-/**
- * The values a `style` gives each property it writes as CSS does (`font-size`,
- * never `fontSize`), in the order written, keyed and cut as the parser does it.
- */
-function declared(styles: string): Map<string, string[]> {
-  const all = new Map<string, string[]>();
-  for (const declaration of styles.split(';')) {
-    const [property = '', value = '', ...more] = declaration.split(':');
-    const written = property.trim();
-    // A second colon is one CSS refuses, and the parser cuts the value at it.
-    if (more.length > 0 || written === '' || written !== written.toLowerCase()) continue;
-    const name = written.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
-    const values = all.get(name) ?? [];
-    values.push(unimportant(value.trim()));
-    all.set(name, values);
-  }
-  return all;
+interface Declaration {
+  /** In lower case, as CSS matches it. */
+  name: string;
+  value: string;
+  /** Written in another case, which the parser keys apart. */
+  cased: boolean;
+  important: boolean;
 }
 
-/** The last value both CSS and the device take: an earlier one stands when a later is not, as in CSS. */
+/** A `style` cut as the parser does it. */
+function declarations(styles: string): Declaration[] {
+  return styles.split(';').map((declaration) => {
+    const [property = '', value = '', ...more] = declaration.split(':');
+    const written = property.trim();
+    const name = written.toLowerCase();
+    const bare = unimportant(value.trim());
+    // A second colon is one CSS refuses, and the parser cuts the value at it.
+    return { name, value: more.length > 0 ? '' : bare, cased: written !== name, important: bare !== value.trim() };
+  });
+}
+
+/** The other names that set a property: shorthands, and the long name of `text-decoration`. */
+const ALSO_SET = new Map([
+  ['all', /./],
+  ['font', /^font-/],
+  ['font-variant', /^font-variant-/],
+  ['marker', /^marker-/],
+  ['vertical-align', /^(?:alignment-baseline|baseline-shift)$/],
+  ['text-decoration-line', /^text-decoration$/],
+]);
+
+function sets(other: string, name: string): boolean {
+  // An old prefixed spelling is an alias.
+  const plain = other.replace(/^-(?:webkit|moz)-/, '');
+  return plain === name || (ALSO_SET.get(plain)?.test(name) ?? false);
+}
+
+/**
+ * What may be drawn over an attribute: the last declaration, and nothing where
+ * which one CSS chooses is in doubt.
+ */
+function certain(all: Declaration[], name: string): string[] {
+  const touches = all.filter((one) => sets(one.name, name));
+  const several = touches.length > 1;
+  const doubt = touches.some((one) => one.name !== name || one.cased || (several && one.important));
+  return doubt ? [] : touches.slice(-1).map((one) => one.value);
+}
+
+/** The last of these both CSS and the device take: an earlier one stands when a later is not, as in CSS. */
 function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => unknown): unknown {
   for (let at = values.length - 1; at >= 0; at -= 1) {
     const value = values[at] as string;
@@ -260,19 +289,27 @@ function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => 
 }
 
 /**
- * A `style` this reading would cut where a browser does not: a comment, an
- * escape, or a `;` inside quotes or brackets.
+ * A `style` this reading would cut or trim where a browser does not: a comment,
+ * an escape, a `;` inside quotes or brackets, or white space CSS does not know.
  */
 const unsplittable = (styles: string): boolean =>
+  /[^\S\t\n\f\r ]/.test(styles) ||
   /["'()[\]{}\\]|\/\*/.test(styles.replace(/"[^";]*"|'[^';]*'|\((?:[^();'"]|"[^";]*"|'[^';]*')*\)/g, ''));
 
 export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled): void {
   const style = props.style as Record<string, unknown> | undefined;
   if (style === undefined || styles === undefined || unsplittable(styles)) return;
   const attributes = props as Record<string, unknown>;
-  for (const [name, values] of declared(styles)) {
+  const all = declarations(styles);
+  for (const written of new Set(all.map((one) => one.name))) {
+    const name = written.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
     const accepts = acceptsOf(tag, name);
-    const winner = accepts && lastRead(values, accepts, (value) => ruled(name, value, tag));
+    if (!accepts) continue;
+    const values =
+      name in attributes
+        ? certain(all, written)
+        : all.filter((one) => one.name === written && !one.cased).map((one) => one.value);
+    const winner = lastRead(values, accepts, (value) => ruled(name, value, tag));
     if (winner === undefined) continue;
     style[name] = winner;
     delete attributes[name];
