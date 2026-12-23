@@ -11,6 +11,8 @@ import {
   REFUND_CLAIM_TTL_MS,
   refundDueNow,
   refundRefusalOf,
+  refusalBefore,
+  refusalLeft,
   type RefundRefusal,
   type RefundRetryState,
 } from './refund-retry';
@@ -287,12 +289,9 @@ async function close(ctx: SeriesContext, claimed: RefundSeriesRow, siblings: rea
   const seen = await consult(ctx, claimed, deadline(ctx));
   if (seen.kind === 'BACK') return adopt(ctx, claimed, seen.refundedCents);
   if (seen.kind === 'OWED' && provenBack(claimed, seen.readBack, siblings)) return adopt(ctx, claimed, claimed.amountCents);
-  const refusal = claimed.refusal ?? 'UNKNOWN';
-  const saved = await ctx.store.saveIf(
-    { ...claimed, refusal, exhausted: true, nextAt: null, claimedAt: null, reported: true },
-    claimed.version,
-  );
-  if (saved && !claimed.reported) report(ctx, saved, refusal, null);
+  // Nothing proves the lost attempt either way: its answer is not the one before it (FUT-8058).
+  const saved = await ctx.store.saveIf({ ...claimed, refusal: 'UNKNOWN', exhausted: true, nextAt: null, claimedAt: null, reported: true }, claimed.version);
+  if (saved && !claimed.reported) report(ctx, saved, 'UNKNOWN', null);
 }
 
 async function runRow(ctx: SeriesContext, row: RefundSeriesRow): Promise<void> {
@@ -304,8 +303,8 @@ async function runRow(ctx: SeriesContext, row: RefundSeriesRow): Promise<void> {
   const blockers = blockersOf(row, siblings, now);
   if (blockers.length > 0) return void (await ctx.store.saveIf({ ...row, nextAt: deferredUntil(blockers, now) }, row.version));
   const state = due === 'CLOSE' ? { ...row, claimedAt: now.toISOString() } : nextClaim(now, row);
-  // The claim's expiry is its `nextAt`, so the sweep finds a dead claimant.
-  const claimed = await ctx.store.saveIf(withState(row, { ...state, nextAt: claimExpiry(now) }), row.version);
+  // The claim's expiry is its `nextAt`, so the sweep finds a dead claimant; a claim taken over one lost its answer.
+  const claimed = await ctx.store.saveIf(withState(row, { ...state, refusal: refusalLeft(row), nextAt: claimExpiry(now) }), row.version);
   if (!claimed) return;
   return due === 'CLOSE' ? close(ctx, claimed, siblings) : attempt(ctx, claimed, siblings);
 }
@@ -339,7 +338,7 @@ export function seriesView(ctx: SeriesContext, row: RefundSeriesRow | null): Ref
 /** Claim a NEW series' attempt 1 behind the stored row (or as its insert). */
 function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, stored: RefundSeriesRow | null, current: RefundSeriesRow | null) {
   const now = ctx.clock();
-  const state: RefundRetryState = { ...firstClaim(now, current), reported: false, nextAt: claimExpiry(now) };
+  const state: RefundRetryState = { ...firstClaim(now, current), refusal: refusalBefore(stored, current), reported: false, nextAt: claimExpiry(now) };
   return stored
     ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: undefined, ...baselineFor(stored, key) }, stored.version)
     : ctx.store.insert({ ...rowFields(key), ...state });
@@ -370,14 +369,14 @@ export async function settleSeriesByHand(ctx: SeriesContext, key: RefundSeriesKe
   const row = await findLive(ctx, key);
   if (!row) return true;
   if (claimHeld(row, ctx.clock())) return false;
-  return (await settle(ctx, row, 'BY_HAND')) !== null;
+  return (await settle(ctx, row, 'BY_HAND', { refusal: refusalLeft(row) })) !== null;
 }
 
 /** The pedido moved on (an undo): the series ends, whatever runs (C29). */
 export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<void> {
   for (let tries = 0; tries < 3; tries += 1) {
     const row = await findLive(ctx, key);
-    if (!row || (await settle(ctx, row, 'ENDED'))) return;
+    if (!row || (await settle(ctx, row, 'ENDED', { refusal: refusalLeft(row) }))) return;
   }
 }
 

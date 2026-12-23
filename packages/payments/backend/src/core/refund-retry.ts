@@ -101,6 +101,10 @@ export interface RefundRetryState {
   nextAt: string | null;
   /** No automatic attempt is left: out of attempts, or the provider refused for good. */
   exhausted: boolean;
+  /**
+   * With no claim, the answer to the last attempt that was SENT; null when none
+   * was. An attempt lost with its process reads UNKNOWN ({@link refusalLeft}).
+   */
   refusal: RefundRefusal | null;
   /** When an attempt claimed the right to send its cancel, while it has not answered. */
   claimedAt: string | null;
@@ -124,6 +128,27 @@ export const attemptsOf = (state: Pick<RefundRetryState, 'of'>): number => state
 /** The claim is in force: its attempt may still be running. */
 export function claimHeld(state: Pick<RefundRetryState, 'claimedAt'>, now: Date): boolean {
   return state.claimedAt !== null && now.getTime() < new Date(state.claimedAt).getTime() + REFUND_CLAIM_TTL_MS;
+}
+
+/**
+ * What the row says once its claim is let go by anyone but the attempt that holds
+ * it: UNKNOWN while there is one, for that attempt may have been sent and its
+ * answer is lost (FUT-8058); with none, the last answer stands.
+ */
+export const refusalLeft = (state: Pick<RefundRetryState, 'claimedAt' | 'refusal'>): RefundRefusal | null =>
+  state.claimedAt === null ? state.refusal : 'UNKNOWN';
+
+/**
+ * What a NEW series says until its attempt 1 answers: the live series' refusal
+ * or, over one that ended, only an answer it lost. Without it, a series ended
+ * before sending anything would read "never sent" over that lost attempt.
+ */
+export function refusalBefore(
+  stored: { settledHow: string | null; refusal: RefundRefusal | null } | null,
+  current: Pick<RefundRetryState, 'refusal'> | null,
+): RefundRefusal | null {
+  if (current) return current.refusal;
+  return stored?.settledHow === 'ENDED' && stored.refusal === 'UNKNOWN' ? 'UNKNOWN' : null;
 }
 
 /** A new series' state: attempt 1 claimed now, the previous series' refusal kept for the screen. */

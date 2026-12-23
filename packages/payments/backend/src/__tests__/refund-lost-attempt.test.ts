@@ -221,4 +221,13 @@ describe.each(STORES)('an answered attempt keeps its answer (FUT-8058) · %s sto
     expect(w.refund).not.toHaveBeenCalled();
     expect(await w.row()).toMatchObject({ settledHow: 'ENDED', attempt: 1, refusal: null });
   });
+
+  it('a press over an ended series that was answered shows no old answer', async () => {
+    const w = world(newStore(), WHOLE);
+    await w.opens();
+    await w.retrier.end(WHOLE);
+    w.host.stillOwed.mockResolvedValue(false);
+    await w.retrier.press(WHOLE);
+    expect(await w.row()).toMatchObject({ settledHow: 'ENDED', attempt: 1, refusal: null });
+  });
 });
