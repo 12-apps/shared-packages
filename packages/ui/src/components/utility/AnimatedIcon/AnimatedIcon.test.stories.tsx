@@ -35,15 +35,12 @@ export const BasicInteraction: Story = {
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
-    const animatedIcon = canvas.getByRole('img');
+    // A pressable icon is a button on native and still an img on the web.
+    const animatedIcon = canvas.getByTestId('animated-icon-basic');
 
-    // Test that component renders
+    // Test that component renders, under a role a screen reader announces
     await expect(animatedIcon).toBeInTheDocument();
-
-    // Test data-testid attribute
-    await expect(animatedIcon).toHaveAttribute('data-testid', 'animated-icon-basic');
-    const iconByTestId = canvas.getByTestId('animated-icon-basic');
-    await expect(iconByTestId).toBeInTheDocument();
+    await expect(['img', 'button']).toContain(animatedIcon.getAttribute('role'));
 
     // Test click functionality
     await userEvent.click(animatedIcon);
