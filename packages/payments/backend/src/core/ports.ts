@@ -1,9 +1,11 @@
 import type { AttemptOutcome, FailureBucket, ProbeResult } from './failover';
+import type { RefundStanding } from './refund-part';
 import type {
   ChargeSnapshot,
   MerchantRef,
   NormalizedWebhookEvent,
   ProviderName,
+  RefundSnapshot,
   WebhookDelivery,
 } from './types';
 
@@ -106,6 +108,25 @@ export interface ChargeStore {
    * cannot run manual providers, and the gateway says so.
    */
   transitionPending?(merchant: MerchantRef, snapshot: ChargeSnapshot): Promise<PendingTransition>;
+  /**
+   * Record a refund on the stored charge, once however often it is told: one
+   * atomic compare-and-set, merchant-scoped like the upsert, that never lowers
+   * a total or a status (`core/refund-parts.ts` has the rules, FUT-8477).
+   * `told: true` also marks the part as known to the host. Null when the
+   * charge is unknown or another merchant's. Optional: without it a part is
+   * judged by the notice alone, and nothing is recorded.
+   */
+  recordRefundPart?(
+    merchant: MerchantRef,
+    refund: RefundSnapshot,
+    options?: { told?: boolean },
+  ): Promise<RecordedRefund | null>;
+}
+
+/** What `recordRefundPart` did: the row as it now stands, and what that means. */
+export interface RecordedRefund {
+  charge: StoredCharge;
+  standing: RefundStanding;
 }
 
 /**
