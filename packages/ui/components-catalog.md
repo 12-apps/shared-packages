@@ -1213,6 +1213,7 @@ General-purpose utility components.
 **Purpose**: Icons with animations
 **Use Cases**: Interactive icons, loading indicators, state transitions
 **Features**: Multiple animation types, customizable timing, trigger controls
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/AnimatedIcon`
 **Docs**: `src/components/utility/AnimatedIcon/AnimatedIcon.md`
 
@@ -1291,6 +1292,7 @@ General-purpose utility components.
 **Purpose**: Animated transitions for component state
 **Use Cases**: Show/hide animations, route transitions, state changes
 **Features**: Multiple animation types, timing control, callbacks
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/Transition`
 **Docs**: `src/components/utility/Transition/Transition.md`
 
