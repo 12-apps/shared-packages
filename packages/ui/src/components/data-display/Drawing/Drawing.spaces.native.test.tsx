@@ -16,6 +16,11 @@ describe('Drawing (native) and the white space in a text', () => {
 
   it.each([
     [
+      'the space written before a preserved run, at the end of the text',
+      '<text><a>1 </a><a xml:space="preserve">2</a></text>',
+      '<text><a>1 </a><a xml:space="preserve">2</a></text>',
+    ],
+    [
       'a line break and indentation as one space',
       '<text>\n  <a>1</a>\n\t <a>2</a>\n</text>',
       `<text><a>1</a>${SPACE}<a>2</a></text>`,

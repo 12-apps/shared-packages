@@ -584,6 +584,19 @@ describe('a style with an attribute beside it', () => {
     expect(style).toHaveProperty(property, 'red');
   });
 
+  it.each(['fill', 'stroke'])('with no attribute gives the %s no colour written for another property', (property) => {
+    const { style } = handed('rect', `style="${property}:var(--q);color:blue"`);
+    expect(style).toHaveProperty(property, 'var(--q)');
+  });
+
+  it.each([
+    ['rect', 'stroke-miterlimit', '1'],
+    ['text', 'font-weight', '1'],
+    ['text', 'font-weight', '1000'],
+  ])('takes on a %s the %s at its limit, %s', (tag, property, value) => {
+    expect(handed(tag, `${property}="500" style="${property}:${value}"`)).not.toHaveProperty(camel(property));
+  });
+
   const D = '1'.repeat(100);
   it('keeps the attribute beside a long run of digits, at once', { timeout: 2000 }, () => {
     expect(handed('rect', `fill="red" style="fill:rgb(${D} ${D} ${D} / ${D}%)"`)).toHaveProperty('fill', 'red');
