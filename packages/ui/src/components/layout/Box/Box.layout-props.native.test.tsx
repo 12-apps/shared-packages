@@ -6,6 +6,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { Box } from './Box.native';
 import { contentWidth } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout } from './box-layout';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -425,6 +426,13 @@ describe('Box (native): grid and container', () => {
     const { style } = screen.getByTestId('paper');
     expect([style.borderTopWidth, style.borderTopStyle || style.borderStyle]).toEqual(['1px', 'dashed']);
     expect(nativeBoxLayout(resolveBoxLayout({ bordered: true, borderStyle: 'dashed' }, theme))).toMatchObject({ borderStyle: 'dashed', borderWidth: 1 });
+  });
+
+  it('draws the field edge a resting input draws', () => {
+    const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
+    expect(nativeBoxLayout(resolveBoxLayout({ bordered: true, borderColor: 'field' }, theme))).toMatchObject({ borderColor: edge, borderWidth: 1 });
+    render(<Box bordered borderColor="field" dataTestId="chip" />);
+    expect(screen.getByTestId('chip').style.borderTopWidth).toBe('1px');
   });
 
   it('draws opacity, and scale as React Native\'s transform about its origin', () => {

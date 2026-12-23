@@ -12,6 +12,7 @@ import { Stack } from "../../../mui/Stack";
 import { Text } from "../../typography/Text";
 
 import type { SavedViewSummary } from "./data-views-types";
+import { viewTags } from "./manage-views-tags";
 
 interface ManageViewsDialogProps {
   /** The confirm dialog's words. REQUIRED — this package ships no default copy. */
@@ -22,16 +23,6 @@ interface ManageViewsDialogProps {
   onEdit: (view: SavedViewSummary) => void;
   onDelete: (view: SavedViewSummary) => void;
   testIdPrefix?: string;
-}
-
-function tags(view: SavedViewSummary): string[] {
-  const copy = useDataViewsCopy();
-  const list: string[] = [];
-  if (view.isDefault) list.push(copy.manageViews.defaultTag);
-  if (view.pinned) list.push("Fixada");
-  if (view.shared) list.push("Compartilhada");
-  if (!view.isOwner) list.push(copy.manageViews.otherUserTag);
-  return list;
 }
 
 /**
@@ -57,6 +48,7 @@ function ManageViewRow({
     [confirmCopy],
   );
   const copy = useDataViewsCopy();
+  const tags = viewTags(view, copy);
   return (
     <Stack
       direction="row"
@@ -73,9 +65,9 @@ function ManageViewRow({
             {view.description}
           </Text>
         )}
-        {tags(view).length > 0 && (
+        {tags.length > 0 && (
           <Text variant="caption" as="p" color="secondary">
-            {tags(view).join(" · ")}
+            {tags.join(" · ")}
           </Text>
         )}
       </Box>
