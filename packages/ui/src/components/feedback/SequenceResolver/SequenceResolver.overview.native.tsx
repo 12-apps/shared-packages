@@ -49,6 +49,7 @@ export function SequenceOverviewBody(props: OverviewProps): React.JSX.Element {
               variant="outline"
               color="primary"
               size="md"
+              wrapLabel
               onClick={() => onPick(category)}
               disabled={!canPick(category)}
               aria-label={`${pickLabel}: ${category.label}`}
@@ -61,7 +62,7 @@ export function SequenceOverviewBody(props: OverviewProps): React.JSX.Element {
         ))}
       </View>
       <View style={overviewFooterStyle(theme)}>
-        <Button variant="solid" color="primary" size="md" onClick={onContinue} style={actionStyle(touch, false)} dataTestId={`${testId}-continue`}>
+        <Button variant="solid" color="primary" size="md" wrapLabel onClick={onContinue} style={actionStyle(touch, false)} dataTestId={`${testId}-continue`}>
           {continueLabel}
         </Button>
       </View>

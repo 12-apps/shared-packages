@@ -14,6 +14,23 @@ async function openResolver(page: Page, width: number, mode: 'light' | 'dark' = 
   await expect(page.getByRole('dialog', { name: '3 problemas a resolver' })).toBeVisible();
 }
 
+/** The words of `el` that run past its edges (an ellipsis or a clip cuts them). */
+function cutWords(el: Element): string[] {
+  const edge = el.getBoundingClientRect();
+  const out: string[] = [];
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+      const range = el.ownerDocument.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const r = range.getBoundingClientRect();
+      if (r.right > edge.right + 0.5 || r.left < edge.left - 0.5) out.push(word[0]);
+    }
+  }
+  return out;
+}
+
 test.describe('the native SequenceResolver', () => {
   for (const width of [320, 390]) {
     test(`is a flush bottom sheet with its handle at ${width}px, every control at least 44px high`, async ({ page }) => {
@@ -75,12 +92,24 @@ test.describe('the native SequenceResolver', () => {
     await expect(page.getByTestId('sequence-closed')).toHaveText('Resolvidos: 1 de 3');
   });
 
-  test('puts the step label under the bar when the see-all header is narrow (320px)', async ({ page }) => {
-    await openResolver(page, 320);
-    await page.getByTestId('sequence-start-all').click();
-    const label = await page.getByTestId('sequence-step-label').boundingBox();
-    const bar = await page.getByTestId('sequence-progress').boundingBox();
-    expect(label && bar && label.y > bar.y).toBe(true);
-    await page.screenshot({ path: 'test-results/sequence-resolver--step--320--light.png' });
-  });
+  for (const width of [320, 390]) {
+    test(`puts the step label whole on its own line under the bar on a phone (${width}px)`, async ({ page }) => {
+      await openResolver(page, width);
+      await page.getByTestId('sequence-start-all').click();
+      await page.getByTestId('sequence-primary').click();
+      const label = page.getByTestId('sequence-step-label');
+      const bar = page.getByTestId('sequence-progress');
+      await expect(label).toHaveText('Problema 2 de 3 · Avisou que não vai');
+      // Both boxes are read inside the poll: the label moves under the bar after the header's first layout.
+      await expect
+        .poll(async () => {
+          const [l, b] = await Promise.all([label.boundingBox(), bar.boundingBox()]);
+          return l && b ? l.y - (b.y + b.height) : -1;
+        })
+        .toBeGreaterThanOrEqual(0);
+      // Word by word, as the `cut` helper of SequenceResolver.header.test.stories.tsx: no word past the label's edges.
+      await expect.poll(() => label.evaluate(cutWords)).toEqual([]);
+      if (width === 320) await page.screenshot({ path: 'test-results/sequence-resolver--step--320--light.png' });
+    });
+  }
 });

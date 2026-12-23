@@ -52,7 +52,8 @@ export function saveStep(item: Problem, api: SequenceStepApi<string>, extra: Par
 
 export type Props = SequenceResolverProps<Problem, string>;
 
-export function renderResolver(overrides: Partial<Props> = {}) {
+/** `wrapper`: what the resolver renders inside, a theme provider say. */
+export function renderResolver(overrides: Partial<Props> = {}, wrapper?: React.JSXElementConstructor<{ children: React.ReactNode }>) {
   const props: Props = {
     open: true,
     onClose: vi.fn(),
@@ -67,7 +68,7 @@ export function renderResolver(overrides: Partial<Props> = {}) {
     dataTestId: 'sr',
     ...overrides,
   };
-  const view = render(<SequenceResolver {...props} />);
+  const view = render(<SequenceResolver {...props} />, { wrapper });
   const rerender = (next: Partial<Props>): void => view.rerender(<SequenceResolver {...props} {...next} />);
   return { props, rerender, unmount: view.unmount };
 }

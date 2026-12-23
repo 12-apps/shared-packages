@@ -48,12 +48,6 @@ export type DialogProps = DialogBaseProps &
 
 export type DialogHeaderProps = NativeSlotProps<DialogHeaderBaseProps>;
 
-export type DialogContentProps = NativeSlotProps<DialogContentBaseProps> & {
-  /**
-   * The scrolled content's own box, in place of the body's padding: a body
-   * that lays its children out itself (gaps, its own sides) sets it whole.
-   */
-  contentContainerStyle?: StyleProp<ViewStyle>;
-};
+export type DialogContentProps = NativeSlotProps<DialogContentBaseProps>;
 
 export type DialogActionsProps = NativeSlotProps<DialogActionsBaseProps>;

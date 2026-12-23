@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Modal, View, type ModalProps, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Backdrop } from './backdrop.native';
+import { moveKeyboardFocus } from './focus.native';
 import { claimFocus } from './focused-field.native';
 import { useKeyboardOverlap } from './keyboard-overlap.native';
 import { NoRefreshScope } from './refresh-scope.native';
@@ -40,6 +41,48 @@ export interface ModalLayerProps
   children: React.ReactNode | ((overlap: number) => React.ReactNode);
 }
 
+/** The part of a browser `useReturnFocus` reads; React Native's own types have none of it. */
+interface FocusDocument {
+  activeElement: unknown;
+  body: unknown;
+  contains: (node: unknown) => boolean;
+}
+
+function browserDocument(): FocusDocument | null {
+  const holder = globalThis as { document?: FocusDocument };
+  return holder.document ?? null;
+}
+
+/**
+ * Gives the keyboard's focus back to what had it when the layer opened.
+ *
+ * react-native-web's focus trap records the element to restore in its own
+ * mount effect, which runs AFTER the paper's: a paper that focuses its title
+ * on mount (the SequenceResolver) made the trap record that title, and closing
+ * left focus on `<body>`. The opener is read here in a layout effect, before
+ * any effect of the paper's, and given back once the modal is gone (`onDismiss`,
+ * or the layer unmounting), only when focus fell to the page: a caller that
+ * sent it somewhere on close keeps that. A device has no `document`: nothing
+ * runs there.
+ */
+function useReturnFocus(open: boolean): () => void {
+  const opener = React.useRef<unknown>(null);
+  React.useLayoutEffect(() => {
+    const doc = browserDocument();
+    if (open && doc) opener.current = doc.activeElement;
+  }, [open]);
+  const giveBack = React.useCallback((): void => {
+    const doc = browserDocument();
+    const target = opener.current;
+    opener.current = null;
+    if (!doc || !target || target === doc.body || !doc.contains(target)) return;
+    if (doc.activeElement && doc.activeElement !== doc.body) return;
+    moveKeyboardFocus(target);
+  }, []);
+  React.useEffect(() => giveBack, [giveBack]);
+  return giveBack;
+}
+
 /**
  * THE MODAL EVERY OVERLAY WITH A PAPER STANDS ON (`Dialog`, `Drawer`).
  *
@@ -61,12 +104,18 @@ export function ModalLayer({
   liftStyle,
   layerTestID,
   children,
+  onDismiss,
   ...modalProps
 }: ModalLayerProps): React.JSX.Element {
   const keyboard = useKeyboardOverlap();
   const portals = useModalPortals(onRequestBack ?? onRequestDismiss);
+  const giveFocusBack = useReturnFocus(open);
+  const dismissed = React.useCallback((): void => {
+    giveFocusBack();
+    onDismiss?.();
+  }, [giveFocusBack, onDismiss]);
   return (
-    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} {...modalProps}>
+    <Modal visible={open} transparent onRequestClose={portals.onRequestClose} onDismiss={dismissed} {...modalProps}>
       {/* A field in here is not in whatever renders this layer, a drawer say. */}
       <NoRefreshScope>
         <PortalRoot store={portals.store} onFocus={claimFocus}>

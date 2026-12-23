@@ -7,7 +7,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
 import { handleStyle, headerRowStyle, headerStartStyle, stepLabelStyle, titleStyle } from './SequenceResolver.look.native';
-import { headingProps } from './SequenceResolver.parts.native';
+import { ResolverTitle } from './SequenceResolver.parts.native';
 import type { SequenceHeaderScreen } from './SequenceResolver.run';
 
 /** The glyph in the close button; its target is `closeSize` around it. */
@@ -116,9 +116,9 @@ function PlainHeader(props: HeaderProps): React.JSX.Element {
         <View style={headerStartStyle(theme)}>
           {back ? <BackButton back={back} touch={props.touch} testId={testId} /> : null}
           {title ? (
-            <RNText ref={title.ref} {...headingProps(title.id)} style={titleStyle(theme, M.overviewTitle, 1.3)}>
+            <ResolverTitle ref={title.ref} id={title.id} style={titleStyle(theme, M.overviewTitle, 1.3)}>
               {title.text}
-            </RNText>
+            </ResolverTitle>
           ) : (
             <StepLabel label={label} testId={testId} wraps />
           )}
@@ -142,12 +142,14 @@ function useNarrowChrome(): [boolean, (event: LayoutChangeEvent) => void] {
 /**
  * The header of a run with "Ver todos (N)": Back · label · "Ver todos (N)" ·
  * close on one line, the bar under it. On a narrow chrome Back is its chevron
- * alone and the label takes its own line under the bar, whole.
+ * alone and the label takes its own line under the bar, whole. On a phone
+ * (`touch`, under 600px) the label takes that line too, so it is never cut.
  */
 function SeeAllHeader(props: HeaderProps & { seeAll: NonNullable<HeaderProps['seeAll']> }): React.JSX.Element {
   const { touch, label, back, testId, seeAll } = props;
   const theme = useUiTheme();
   const [narrow, onLayout] = useNarrowChrome();
+  const ownLine = narrow || touch;
   const gap = theme.spacing(1.5);
   return (
     <View onLayout={onLayout} testID={`${testId}-header`} style={{ gap: theme.spacing(2.25), minWidth: 0 }}>
@@ -158,7 +160,7 @@ function SeeAllHeader(props: HeaderProps & { seeAll: NonNullable<HeaderProps['se
           </View>
         ) : null}
         <View style={{ flexGrow: 1, flexShrink: 1, minWidth: 0 }}>
-          {narrow ? null : <StepLabel label={label} testId={testId} wraps={false} />}
+          {ownLine ? null : <StepLabel label={label} testId={testId} wraps={false} />}
         </View>
         <Button
           variant="text"
@@ -177,7 +179,7 @@ function SeeAllHeader(props: HeaderProps & { seeAll: NonNullable<HeaderProps['se
         </View>
       </View>
       <Bar {...props} />
-      {narrow ? (
+      {ownLine ? (
         <View style={{ marginTop: -theme.spacing(1.25) }}>
           <StepLabel label={label} testId={testId} wraps />
         </View>

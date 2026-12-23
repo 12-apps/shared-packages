@@ -1,12 +1,12 @@
-import React, { useEffect, useRef } from 'react';
-import { Pressable, Text as RNText, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Pressable, Text as RNText, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { Alert } from '../../data-display/Alert/Alert.native';
 import { Button } from '../../form/Button/Button.native';
 import CheckCircleOutline from '../../../icons/glyphs/CheckCircleOutline';
 import { Icon } from '../../../icons/Icon.native';
+import { Heading } from '../../typography/Heading/Heading.native';
 import { focusOn, moveKeyboardFocus } from '../../../platform/focus.native';
-import { webAria } from '../../../platform/aria';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
 import {
@@ -27,10 +27,31 @@ import type { SequenceAction, SequenceDone, SequenceIntro, SequenceStep } from '
 /** A node a screen moves focus to: its title (a `Text`) or its body (a `View`). */
 export type Focusable = RNText | View;
 
-/** The heading's own props, as the web's `<h2 id tabIndex={-1}>`. */
-export function headingProps(id: string): object {
-  return { role: 'heading', nativeID: id, id, accessible: true, ...webAria({ 'aria-level': 2 }), tabIndex: -1 };
+interface TitleProps {
+  id: string;
+  style: StyleProp<TextStyle>;
+  children: React.ReactNode;
 }
+
+/**
+ * The resolver's own title (intro, end screen, overview): the library's
+ * `Heading` (the theme's font, an `h2` for the reader), as the web's
+ * `<h2 id tabIndex={-1}>`. Its focus is moved there for the reader, so it is a
+ * focus stop only until focus leaves it: react-native-web's trap, when Tab
+ * goes round the dialog, lands on the first node that takes `.focus()`,
+ * `tabIndex -1` included, and the overview's title comes before close.
+ */
+export const ResolverTitle = React.forwardRef<RNText, TitleProps>(({ id, style, children }, ref) => {
+  const [stop, setStop] = useState(true);
+  // `onBlur` reaches the host node; react-native-web's `Text` passes it on, the props type leaves it out.
+  const own = { nativeID: id, id, accessible: true, onBlur: () => setStop(false), ...(stop ? { tabIndex: -1 } : {}) } as object;
+  return (
+    <Heading ref={ref} level="h2" {...own} style={style}>
+      {children}
+    </Heading>
+  );
+});
+ResolverTitle.displayName = 'ResolverTitle';
 
 /**
  * Moves focus, and the screen reader's, to `target` (else `fallback`)
@@ -119,9 +140,9 @@ export function SequenceIntroBody({ intro, titleId, testId, screenKey }: IntroPr
   return (
     <>
       <View style={{ gap: theme.spacing(0.5) }}>
-        <RNText ref={titleRef} {...headingProps(titleId)} style={titleStyle(theme, M.title, 1.25)}>
+        <ResolverTitle ref={titleRef} id={titleId} style={titleStyle(theme, M.title, 1.25)}>
           {intro.title}
-        </RNText>
+        </ResolverTitle>
         {intro.description ? <RNText style={secondaryTextStyle(theme)}>{intro.description}</RNText> : null}
       </View>
       <View role="list" style={introListStyle(theme)}>
@@ -136,6 +157,7 @@ export function SequenceIntroBody({ intro, titleId, testId, screenKey }: IntroPr
         color="primary"
         size="lg"
         fullWidth
+        wrapLabel
         minTapHeight={M.startAllHeight}
         onClick={intro.onStartAll}
         dataTestId={`${testId}-start-all`}
@@ -162,6 +184,7 @@ function ActionButton({ action, busy, touch, variant, testId, split = false }: A
       variant={variant}
       color={variant === 'outline' ? 'neutral' : 'primary'}
       size="md"
+      wrapLabel
       onClick={action.onClick}
       disabled={busy || action.disabled}
       minTapHeight={touch ? M.touchTarget : undefined}
@@ -254,9 +277,9 @@ export function SequenceDoneBody({ done, titleId, error, touch, onConfirm, testI
   return (
     <View style={doneStyle(theme)} testID={`${testId}-done`}>
       <Icon glyph={CheckCircleOutline} size={M.doneIcon} color={theme.palette.success.main} aria-hidden />
-      <RNText ref={titleRef} {...headingProps(titleId)} style={[titleStyle(theme, M.doneTitle, 1.3), { textAlign: 'center' }]}>
+      <ResolverTitle ref={titleRef} id={titleId} style={[titleStyle(theme, M.doneTitle, 1.3), { textAlign: 'center' }]}>
         {done.title}
-      </RNText>
+      </ResolverTitle>
       {done.description ? (
         <RNText style={[secondaryTextStyle(theme), { textAlign: 'center' }]}>{done.description}</RNText>
       ) : null}
@@ -266,6 +289,7 @@ export function SequenceDoneBody({ done, titleId, error, touch, onConfirm, testI
         color="primary"
         size="md"
         fullWidth={touch}
+        wrapLabel
         minTapHeight={M.touchTarget}
         onClick={onConfirm}
         dataTestId={`${testId}-done-confirm`}

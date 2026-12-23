@@ -281,3 +281,17 @@ describe('on a phone (native)', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
   });
 });
+
+describe("the body's box (native)", () => {
+  it('lays the body out flush under the chrome with the Dialog body sides, through the plain DialogContent', async () => {
+    renderResolver();
+    const body = await waitFor(() => screen.getByTestId('sr-body'));
+    const content = body.firstElementChild as HTMLElement;
+    const box = content.firstElementChild as HTMLElement;
+    const px = (el: HTMLElement, side: string): number => Number.parseFloat(getComputedStyle(el).getPropertyValue(side) || '0');
+    const net = (side: 'top' | 'left' | 'right' | 'bottom'): number =>
+      px(content, `padding-${side}`) + px(box, `margin-${side}`) + px(box, `padding-${side}`);
+    expect([net('top'), net('left'), net('right'), net('bottom')]).toEqual([0, 24, 24, 20]);
+    expect(getComputedStyle(box).getPropertyValue('gap')).toBe('18px');
+  });
+});

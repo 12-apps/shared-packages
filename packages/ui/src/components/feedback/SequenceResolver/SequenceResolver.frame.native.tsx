@@ -52,8 +52,8 @@ export function ResolverFrame(props: ResolverFrameProps): React.JSX.Element {
           testId={testId}
         />
       </View>
-      <DialogContent testID={`${testId}-body`} contentContainerStyle={bodyContentStyle(theme)}>
-        {screen.body}
+      <DialogContent testID={`${testId}-body`} dense>
+        <View style={bodyContentStyle(theme)}>{screen.body}</View>
       </DialogContent>
     </Dialog>
   );

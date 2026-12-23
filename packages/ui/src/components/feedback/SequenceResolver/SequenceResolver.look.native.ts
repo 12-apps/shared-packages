@@ -1,6 +1,6 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 
-import { DIALOG_BODY_PADDING_UNITS } from '../Dialog/Dialog.metrics';
+import { DIALOG_BODY_PADDING_UNITS, DIALOG_CONTENT_PADDING_UNITS } from '../Dialog/Dialog.metrics';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
 import { blend } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -30,12 +30,21 @@ export function chromeStyle(theme: UiTheme): ViewStyle {
   };
 }
 
-/** The body's scrolling content: the screen's parts, a gap between each. */
+/** The `dense` `DialogContent`'s own padding on every side, which the body's box below sits inside. */
+const DENSE = DIALOG_CONTENT_PADDING_UNITS.dense;
+
+/**
+ * The body's box inside a `dense` `DialogContent`: the screen's parts, a gap
+ * between each, flush under the chrome (the chrome's gap is the space), the
+ * Dialog body's sides and bottom. It takes back the dense padding on top and
+ * tops up the rest, so the Dialog needs no native-only prop for it.
+ */
 export function bodyContentStyle(theme: UiTheme): ViewStyle {
   return {
     gap: theme.spacing(COLUMN_GAP_UNITS),
-    paddingHorizontal: theme.spacing(DIALOG_BODY_PADDING_UNITS.horizontal),
-    paddingBottom: theme.spacing(DIALOG_BODY_PADDING_UNITS.bottom),
+    marginTop: -theme.spacing(DENSE),
+    paddingHorizontal: theme.spacing(DIALOG_BODY_PADDING_UNITS.horizontal - DENSE),
+    paddingBottom: theme.spacing(DIALOG_BODY_PADDING_UNITS.bottom - DENSE),
   };
 }
 
@@ -59,12 +68,22 @@ export function stepLabelStyle(theme: UiTheme): TextStyle {
 }
 
 /**
- * The intro's and the end screen's title, and the overview's. Focus is moved
- * onto it for a screen reader, not by a key press, so it draws no ring: the
- * web's `outline: none`.
+ * The intro's and the end screen's title, and the overview's, over the
+ * library `Heading`'s step: the web's size and weight. Focus is moved onto it
+ * for a screen reader, not by a key press, so it draws no ring: the web's
+ * `outline: none`. Chromium's ring is `outline-style: auto`, which ignores a
+ * width of 0, so the style is set as well.
  */
 export function titleStyle(theme: UiTheme, size: number, lineHeight: number): TextStyle {
-  return { fontSize: size, lineHeight: size * lineHeight, fontWeight: medium(theme), color: theme.palette.text.primary, outlineWidth: 0 };
+  return {
+    fontSize: size,
+    lineHeight: size * lineHeight,
+    letterSpacing: 0,
+    fontWeight: medium(theme),
+    color: theme.palette.text.primary,
+    outlineStyle: 'solid',
+    outlineWidth: 0,
+  };
 }
 
 export function secondaryTextStyle(theme: UiTheme): TextStyle {
