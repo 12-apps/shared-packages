@@ -189,19 +189,50 @@ describe('Collapsible (native)', () => {
     expect(styleOf(region()).height).toBe('0px');
   });
 
-  it('keeps the measured height through the zero a hidden panel reports', async () => {
+  /** Opens at 120px, closes, and leaves the box out of layout. Returns how to render it next. */
+  const closedAfter120 = async (keepMounted: boolean) => {
     allowMotion();
     const finish = holdAnimations();
-    const { rerender } = render(panel(true, { duration: 40, keepMounted: true }));
+    const next = (open: boolean, children: React.ReactNode = <Counter />) => (
+      <Collapsible open={open} testID="region" duration={40} keepMounted={keepMounted}>
+        {children}
+      </Collapsible>
+    );
+    const { rerender } = render(next(true));
     await settle();
-    layOut(200);
-
-    rerender(panel(false, { duration: 40, keepMounted: true }));
+    layOut(120);
+    rerender(next(false));
     finish();
+    return { rerender, next };
+  };
+
+  it.each([true, false])('opens to the height its content has now (keepMounted %s)', async (keepMounted) => {
+    const { rerender, next } = await closedAfter120(keepMounted);
     layOut(0);
-    rerender(panel(true, { duration: 40, keepMounted: true }));
+
+    rerender(next(true));
+    layOut(80);
     moveTo(0.5);
-    expect(styleOf(region()).height).toBe('100px');
+    expect(styleOf(region()).height).toBe('40px');
+  });
+
+  it.each([true, false])('stays at nothing when emptied while closed (keepMounted %s)', async (keepMounted) => {
+    const { rerender, next } = await closedAfter120(keepMounted);
+    layOut(0);
+
+    // Empty content is 0 tall, as the hidden box was: the device reports nothing new.
+    rerender(next(false, null));
+    rerender(next(true, null));
+    moveTo(0.5);
+    expect(styleOf(region()).height).toBe('0px');
+  });
+
+  it.each([true, false])('keeps its height where a hidden box reports nothing (keepMounted %s)', async (keepMounted) => {
+    const { rerender, next } = await closedAfter120(keepMounted);
+
+    rerender(next(true));
+    moveTo(0.5);
+    expect(styleOf(region()).height).toBe('60px');
   });
 
   it.each([
