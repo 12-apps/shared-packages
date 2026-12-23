@@ -147,6 +147,21 @@ describe.each(Object.entries(stores))('recordRefundPart in the %s store', (_name
     expect((await snapshot())?.refundParts).toHaveLength(2);
   });
 
+  it('a refresh naming a smaller total lowers it to what is recorded as returned, never below', async () => {
+    const { store, record, snapshot } = await paidCharge(build);
+    const read = (status: ChargeSnapshot['status'], cents: number) =>
+      store.upsertByProviderChargeId(TENANT, { ...PAID, status, refundedAmount: { amountCents: cents, currency: 'BRL' } });
+    await read('PAID', 2_000);
+    await read('PAID', 0);
+    expect(await snapshot()).toMatchObject({ status: 'PAID', refundedAmount: { amountCents: 0 } });
+    await record(part('r1', 1_000));
+    await read('PARTIALLY_REFUNDED', 3_000);
+    await read('PARTIALLY_REFUNDED', 1_000);
+    expect(await snapshot()).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: { amountCents: 1_000 } });
+    await read('PAID', 0);
+    expect(await snapshot()).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: { amountCents: 1_000 } });
+  });
+
   it('two different parts at once: both are counted', async () => {
     const { record, snapshot } = await paidCharge(build);
     const both = await Promise.all([record(part('r1', 3_000)), record(part('r2', 4_100))]);
