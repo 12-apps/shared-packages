@@ -248,19 +248,14 @@ const clickThenKey = async (page: Page, size: string) => {
   );
   assert.equal(ring, 'true false', `${size}: click then key took another way to the ring`);
   const away = await labelDamage(page, rest, await label.screenshot());
+  assert.ok(away.letters > 0, `${size}: no letters found in the label`);
   await step.hover();
   const onStep = await labelDamage(page, rest, await label.screenshot());
   return damageLines(size, { 'clicked, key, pointer away': away, 'clicked, key, pointer on the step': onStep });
 };
 
-/**
- * FUT-7124: a vertical step's label sits right under its circle, and neither the
- * focus ring nor its halo may take anything from the letters. One stepper per
- * size, each in a `label-<size>` box. Selected by `parameters.trustedStepLabel: 'tab'`.
- */
-const runTabbedStepLabel = async (page: Page) => {
-  await page.mouse.move(0, 0);
-  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+/** Tab onto each step in turn, then the pointer over the focused step. */
+const tabThenHover = async (page: Page) => {
   const reached: string[] = [];
   for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
     const step = page.getByTestId(`label-${size}`).getByTestId('stepper-step-icon-0');
@@ -282,24 +277,28 @@ const runTabbedStepLabel = async (page: Page) => {
     assert.ok(focused.letters > 0, `${size}: no letters found in the label`);
     reached.push(...damageLines(size, { focused, 'focused and hovered': hovered }));
   }
-  assert.deepEqual(reached, [], 'the focus ring reaches the label');
+  return reached;
 };
 
-/** The same, with the ring a click and then a key draw. Selected by `parameters.trustedStepLabel: 'click-key'`. */
-const runClickedStepLabel = async (page: Page) => {
+const clickThenKeyEach = async (page: Page) => {
   const reached: string[] = [];
   for (const size of ['xs', 'sm', 'md', 'lg', 'xl']) {
     // eslint-disable-next-line no-await-in-loop -- one pointer and one keyboard
     reached.push(...(await clickThenKey(page, size)));
   }
-  assert.deepEqual(reached, [], 'the focus ring reaches the label');
+  return reached;
 };
 
 /**
- * One way to the ring per story: each takes 15 screenshots, and both in one story
- * ran past the test runner's 15 s on a loaded CI machine.
+ * FUT-7124: a vertical step's label sits right under its circle, and neither the
+ * focus ring nor its halo may take anything from the letters. One stepper per
+ * size, each in a `label-<size>` box. `way` is `parameters.trustedStepLabel`, one
+ * story for each way to the ring: the clicks alone wait out five ripples, and both
+ * ways in one story ran past the test's time limit on a loaded CI runner.
  */
-export const runTrustedStepLabel = async (page: Page, way: unknown) => {
-  assert.ok(way === 'tab' || way === 'click-key', `trustedStepLabel: no way called ${String(way)}`);
-  await (way === 'tab' ? runTabbedStepLabel(page) : runClickedStepLabel(page));
+export const runTrustedStepLabel = async (page: Page, way: 'tab' | 'click-then-key') => {
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  const reached = way === 'tab' ? await tabThenHover(page) : await clickThenKeyEach(page);
+  assert.deepEqual(reached, [], 'the focus ring reaches the label');
 };

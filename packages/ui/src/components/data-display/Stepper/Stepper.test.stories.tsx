@@ -773,8 +773,9 @@ export const VerticalFocusLabel: Story = {
   ),
 };
 
-/** The same label under the ring a click and then a key draw, in a story of its own to stay well under the runner's 15 s. */
+/** The same labels with the ring reached by a click and then a key. */
 export const VerticalClickThenKeyLabel: Story = {
   ...VerticalFocusLabel,
-  parameters: { trustedStepLabel: 'click-key' },
+  tags: ['native-skip'],
+  parameters: { trustedStepLabel: 'click-then-key' },
 };
