@@ -12,6 +12,7 @@ import { Card } from "../../layout/Card";
 import { Box } from "../../../mui/Box";
 import { Text } from "../../typography/Text";
 
+import { CardBodyContent, CardMedia } from "./base-card-slots";
 import { DragHandle, useDragItem } from "./data-views-drag";
 import {
   CARD_RADIUS,
@@ -66,6 +67,13 @@ export interface BaseCardProps extends CardSurfaceProps {
 /**
  * The outlined-tile style: fixed ratio, scaled padding, selected/dimmed states.
  *
+ * The ratio is the tile's size while its content fits, and its MINIMUM when it
+ * does not: the tile then grows to hold what it was given. That is why the
+ * overflow is `clip` and not `hidden`: `hidden` makes a scroll container, whose
+ * automatic minimum height is zero, so a long caption was cut, or took the
+ * media's room. `clip` brings the automatic minimum WIDTH back too, and a title
+ * is one unbroken line, so `minWidth` keeps the tile as narrow as its parent.
+ *
  * See the note on the row: `zoom` scales EVERY length in the subtree, including
  * the MUI internals (checkbox, chip, icon button) that no prop of ours reaches.
  * The grid still sizes the track to BASE_CARD_WIDTH x scale, so the tile fills
@@ -86,7 +94,8 @@ const cardSx = (opts: {
     aspectRatio: String(CARD_ASPECT_RATIOS[aspectRatio]),
     display: "flex",
     flexDirection: "column",
-    overflow: "hidden",
+    overflow: "clip",
+    minWidth: 0,
     p: pad,
     cursor: draggable ? "grab" : interactive ? "pointer" : undefined,
     ...(draggable ? { touchAction: "none", "&:active": { cursor: "grabbing" } } : {}),
@@ -159,59 +168,6 @@ function CardOverlays({
   );
 }
 
-/**
- * Media region: fills the tile above the caption; centers `imageFallback` when
- * there is no image so title-only entities still fill the ratio box and mixed
- * grids stay aligned.
- */
-function CardMedia({ image, imageFallback }: Pick<BaseCardProps, "image" | "imageFallback">): React.JSX.Element {
-  return (
-    <Box
-      sx={{
-        flex: 1,
-        minHeight: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
-        borderRadius: 1,
-        "& img": { width: "100%", height: "100%", objectFit: "cover" },
-      }}
-    >
-      {image ?? imageFallback}
-    </Box>
-  );
-}
-
-/** The body slot (chips/meta); fills remaining space when there is no media. */
-function CardBodyContent({
-  children,
-  fill,
-  topGap,
-}: {
-  children: ReactNode;
-  fill: boolean;
-  topGap: number;
-}): React.JSX.Element {
-  return (
-    <Box
-      sx={{
-        flex: fill ? 1 : "none",
-        minHeight: 0,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 0.75,
-        mt: topGap,
-        overflow: "hidden",
-      }}
-    >
-      {children}
-    </Box>
-  );
-}
-
 /** The title/subtitle caption. */
 function CardCaption({
   title,
@@ -243,7 +199,8 @@ function CardCaption({
         </Text>
       )}
       {subtitle != null && (
-        <Text variant="caption" size="xs" color="secondary" as="p">
+        // Unfaded: the caption's dimming takes the secondary colour under 4.5:1.
+        <Text variant="caption" size="xs" color="secondary" as="p" wrapAnywhere fade={false}>
           {subtitle}
         </Text>
       )}
@@ -286,7 +243,7 @@ function CardContents({
  * the ONLY card component that lives in `@12-apps/ui` — every domain "kind card"
  * (product, mesa, role, …) lives in the app and composes this envelope. See the
  * per-slot helpers above; this shell just assembles them within a fixed-ratio
- * tile. Reads no context, so it renders standalone as well as inside the grid.
+ * tile, which grows only when its content does not fit. Reads no context, so it renders standalone as well as inside the grid.
  */
 /**
  * Everything the tile derives from its props before it can render — pulled out

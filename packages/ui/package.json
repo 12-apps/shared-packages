@@ -297,6 +297,10 @@
       "default": "./dist/data-display/ShareBar.js"
     },
     "./data-display/SectionOnboarding": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/SectionOnboarding/index.native.d.ts",
+        "default": "./dist/native/data-display/SectionOnboarding.js"
+      },
       "types": "./dist/types/components/data-display/SectionOnboarding/index.d.ts",
       "default": "./dist/data-display/SectionOnboarding.js"
     },
@@ -317,6 +321,10 @@
       "default": "./dist/data-display/StatusMark.js"
     },
     "./data-display/StepCardList": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StepCardList/index.native.d.ts",
+        "default": "./dist/native/data-display/StepCardList.js"
+      },
       "types": "./dist/types/components/data-display/StepCardList/index.d.ts",
       "default": "./dist/data-display/StepCardList.js"
     },
@@ -525,6 +533,10 @@
       "default": "./dist/feedback/TutorialOverlay.js"
     },
     "./feedback/UploadProgress": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/UploadProgress/index.native.d.ts",
+        "default": "./dist/native/feedback/UploadProgress.js"
+      },
       "types": "./dist/types/components/feedback/UploadProgress/index.d.ts",
       "default": "./dist/feedback/UploadProgress.js"
     },
@@ -541,6 +553,10 @@
       "default": "./dist/form/AddressAutocomplete.js"
     },
     "./form/Autocomplete": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Autocomplete/index.native.d.ts",
+        "default": "./dist/native/form/Autocomplete.js"
+      },
       "types": "./dist/types/components/form/Autocomplete/index.d.ts",
       "default": "./dist/form/Autocomplete.js"
     },
@@ -581,6 +597,10 @@
       "default": "./dist/form/CodeEditor.js"
     },
     "./form/Command": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Command/index.native.d.ts",
+        "default": "./dist/native/form/Command.js"
+      },
       "types": "./dist/types/components/form/Command/index.d.ts",
       "default": "./dist/form/Command.js"
     },
@@ -765,6 +785,10 @@
       "default": "./dist/form/FilePicker.js"
     },
     "./form/UploadButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/UploadButton/index.native.d.ts",
+        "default": "./dist/native/form/UploadButton.js"
+      },
       "types": "./dist/types/components/form/UploadButton/index.d.ts",
       "default": "./dist/form/UploadButton.js"
     },
@@ -1017,6 +1041,10 @@
       "default": "./dist/navigation/Breadcrumbs.js"
     },
     "./navigation/CommandPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/CommandPalette/index.native.d.ts",
+        "default": "./dist/native/navigation/CommandPalette.js"
+      },
       "types": "./dist/types/components/navigation/CommandPalette/index.d.ts",
       "default": "./dist/navigation/CommandPalette.js"
     },
