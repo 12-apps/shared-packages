@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useDragWindow, useTrailingClick } from '../ScheduleGrid/drag-session';
 import {
@@ -46,6 +46,13 @@ interface TrackNode {
   closest?: (selector: string) => { getBoundingClientRect: () => TrackBox } | null;
 }
 
+/** Whether there is a window to listen to: a browser's. A device has none. */
+const HAS_WINDOW = typeof (globalThis as { addEventListener?: unknown }).addEventListener === 'function';
+
+/** What reports a drag of this mode. */
+const reporterOf = ({ mode }: RulerDrag, handlers: RulerHandlers): unknown =>
+  mode === 'create' ? handlers.onCreate : mode === 'move' ? handlers.onMove : handlers.onResize;
+
 /** The box of the track an element is on — a block's or a handle's included. */
 function trackBoxOf(target: unknown): TrackBox | null {
   const node = target as TrackNode | null;
@@ -59,16 +66,17 @@ function trackBoxOf(target: unknown): TrackBox | null {
  * ruler. Window listeners while a drag runs (a release anywhere commits); the
  * hour comes from the pointer's x over the track's box as it was when the drag
  * started. Escape, the window losing focus, or a move with no button down
- * abandons the drag and puts the block back.
+ * abandons the drag and puts the block back. So does a handler that is gone
+ * while the drag runs (read-only, loading): it stays abandoned if it returns.
  */
 export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDragApi {
   const [drag, setDrag] = useState<RulerDrag | null>(null);
   const live = useRef<LiveDrag | null>(null);
-  // The window is listened to for a mouse or a pen only: a device has no window.
+  // The window's pointer is a mouse's or a pen's drag only; its Escape abandons a held one too.
   const [byPointer, setByPointer] = useState(false);
-  const latest = useRef({ scale, handlers });
-  latest.current = { scale, handlers };
   const click = useTrailingClick();
+  const latest = useRef({ scale, handlers, click });
+  latest.current = { scale, handlers, click };
 
   const set = useCallback((value: LiveDrag | null) => {
     live.current = value;
@@ -87,19 +95,29 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     return current !== null && finishDrag(current.drag, current.origin, latest.current.scale, latest.current.handlers);
   };
 
-  useDragWindow(byPointer && drag !== null, {
+  useDragWindow(HAS_WINDOW && drag !== null, {
     // `clientX` by hand: the native type program has no DOM.
-    move: (event) => over((event as unknown as { clientX: number }).clientX),
+    move: (event) => {
+      if (byPointer) over((event as unknown as { clientX: number }).clientX);
+    },
     up: () => {
-      if (drop()) click.arm(true);
+      if (byPointer && drop()) click.arm(true);
     },
     // Abandoned: nothing reported, the block back at its own hours, the
     // preview gone. With the button still down, its release is not a click.
     abort: (reason) => {
+      if (!byPointer && reason !== 'escape') return;
       set(null);
-      if (reason === 'escape' || reason === 'blur') click.arm(false);
+      if (byPointer && (reason === 'escape' || reason === 'blur')) click.arm(false);
     },
   });
+
+  const refused = drag !== null && !reporterOf(drag, handlers);
+  useEffect(() => {
+    if (!refused) return;
+    set(null);
+    if (byPointer) latest.current.click.arm(false);
+  }, [refused, byPointer, set]);
 
   const begin = (event: React.PointerEvent<Element>, grab: RulerGrab): void => {
     const box = trackBoxOf(event.currentTarget);

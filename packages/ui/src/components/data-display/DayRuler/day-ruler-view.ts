@@ -3,7 +3,7 @@ import { Fragment, isValidElement } from 'react';
 
 import type { RulerAbilities, RulerScale } from './DayRuler.keyboard';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
-import type { RulerDrag } from './day-ruler-drag';
+import type { RulerDrag, RulerHandlers } from './day-ruler-drag';
 import { formatHour, formatRange, hitBoundsOf, percentOf, type BlockTextFit, type TrackSpan } from './day-ruler-model';
 import type { DayRulerBlock, DayRulerFooterCell, DayRulerProps, DayRulerRow, RulerHour } from './DayRuler.types';
 
@@ -87,6 +87,13 @@ export function scaleOf(props: DayRulerProps): RulerScale {
 export function abilitiesOf(props: DayRulerProps): RulerAbilities {
   const open = !props.readOnly && !props.loading;
   return { create: open && Boolean(props.onCreate), move: open && Boolean(props.onMove), resize: open && Boolean(props.onResize) };
+}
+
+/** What a drag reports to: nothing where the gesture is not allowed now, or the host shows its error instead. */
+export function reportersOf(props: DayRulerProps): RulerHandlers {
+  const can = abilitiesOf(props);
+  const when = <Handler>(allowed: boolean, handler: Handler): Handler | undefined => (allowed && !props.error ? handler : undefined);
+  return { onCreate: when(can.create, props.onCreate), onMove: when(can.move, props.onMove), onResize: when(can.resize, props.onResize) };
 }
 
 /** The points of a trend over the hours' centres, in a 100 × 40 box: the highest value near the top, `null` breaks nothing (it is skipped). */

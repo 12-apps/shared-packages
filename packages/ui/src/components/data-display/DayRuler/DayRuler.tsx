@@ -13,7 +13,7 @@ import { GroupFooter } from './DayRuler.footer';
 import { Axis, Coverage, RulerRow, type RowContext } from './DayRuler.parts';
 import { groupTitleSx, rootSx, rowSx, skeletonNameSx, skeletonTrackSx } from './DayRuler.styles';
 import type { DayRulerProps } from './DayRuler.types';
-import { abilitiesOf, grouped, scaleOf } from './day-ruler-view';
+import { abilitiesOf, grouped, reportersOf, scaleOf } from './day-ruler-view';
 import { useRulerDrag } from './useRulerDrag';
 
 /** A group's lines under its rows, when the host gives any (`groupFooter`). */
@@ -74,7 +74,7 @@ export function DayRuler(props: DayRulerProps): React.JSX.Element {
   const labels = resolveLabels(EN_US_DAY_RULER_LABELS, props.labels);
   const scale = scaleOf(props);
   const can = abilitiesOf(props);
-  const dragApi = useRulerDrag(scale, { onCreate, onMove, onResize });
+  const dragApi = useRulerDrag(scale, reportersOf(props));
   const { text: announcement, say } = useAnnouncer();
 
   const ctx: RowContext = {

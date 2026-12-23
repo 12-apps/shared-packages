@@ -83,8 +83,8 @@ export function useRulerGestures({ root, scale, handlers, touchOn, has }: RulerG
   });
 
   const { cancel, held, land } = touch;
-  // A live host took the block away while a finger holds it: there is nothing left to put anywhere.
-  const gone = held && api.drag?.blockId !== undefined && !has(api.drag.blockId);
+  // The drag was abandoned under the finger, or a live host took its block away: there is nothing left to put anywhere.
+  const gone = held && (api.drag === null || (api.drag.blockId !== undefined && !has(api.drag.blockId)));
   React.useEffect(() => {
     if (gone) cancel();
   }, [gone, cancel]);

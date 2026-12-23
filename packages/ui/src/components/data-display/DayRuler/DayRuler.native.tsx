@@ -7,7 +7,7 @@ import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { Axis, Coverage, RulerRow, type RulerContext } from './DayRuler.parts.native';
 import { actionTextStyle, groupTitleStyle, rowStyle, skeletonNameStyle, skeletonTrackStyle, type RulerLook } from './DayRuler.styles.native';
 import type { DayRulerProps } from './DayRuler.types.native';
-import { abilitiesOf, grouped, scaleOf } from './day-ruler-view';
+import { abilitiesOf, grouped, reportersOf, scaleOf } from './day-ruler-view';
 import { EN_US_RULER_WORDS } from './day-ruler-words.native';
 import { useRulerGestures } from './useRulerGestures.native';
 import { useAnnouncement } from '../../../platform/announce.native';
@@ -110,7 +110,7 @@ export function DayRuler(props: DayRulerProps): React.JSX.Element {
   const gestures = useRulerGestures({
     root,
     scale,
-    handlers: { onCreate, onMove, onResize },
+    handlers: reportersOf(props),
     touchOn: touchDrags(props.touchDrag, window.width) && (can.create || can.move || can.resize),
     has: (blockId) => props.rows.some((row) => row.blocks.some((block) => block.id === blockId)),
   });

@@ -80,6 +80,9 @@ function pressAndMove(from: Element, hour: number, to: number, pointerType = 'mo
 }
 const release = (): boolean => fireEvent.pointerUp(window, { pointerType: 'mouse' });
 
+/** What a host draws when it stops the ruler's changes, and with which prop. */
+const LOCKS = [['read-only', { readOnly: true }], ['loading', { loading: true }], ['in error', { error: 'Falhou' }]] as const;
+
 /** A finger that rests on `on` until it holds, then goes to another hour without lifting. */
 function holdAndMove(on: Element, hour: number, to: number): void {
   touch(on, 'touchstart', [xOf(hour), 20], 1000);
@@ -323,6 +326,18 @@ describe('DayRuler (native) under a pointer, a key or a reader', () => {
       expect(on.onMove).not.toHaveBeenCalled();
     });
 
+    it.each(LOCKS)('reports nothing once the ruler is %s, nor when it is back before the release', (_, lock) => {
+      const { on, props } = host();
+      const { again } = draw(props);
+      pressAndMove(at('block-p1'), 10, 12);
+      again({ ...props, ...lock });
+      again(props);
+      expect(at('block-p1')).toHaveTextContent('08:00–14:00');
+      release();
+      fireEvent.click(at('block-p1'));
+      for (const report of Object.values(on)) expect(report).not.toHaveBeenCalled();
+    });
+
     it('leaves alone what the host did not allow', () => {
       const { on, props } = host();
       const { again } = draw(props);
@@ -404,6 +419,40 @@ describe('DayRuler (native) under a pointer, a key or a reader', () => {
       lift(document.body, 12);
       expect(on.onMove).not.toHaveBeenCalled();
       expect(find('preview')).toBeNull();
+    });
+
+    it.each(LOCKS)('reports nothing once the ruler is %s, nor when it is back before the lift', (_, lock) => {
+      const { on, props } = host();
+      const shown = { ...props, touchDrag: 'always' as const };
+      const { again } = draw(shown);
+      holdAndMove(at('block-p1'), 10, 12);
+      again({ ...shown, ...lock });
+      again(shown);
+      const block = at('block-p1');
+      expect(block).toHaveTextContent('08:00–14:00');
+      lift(block, 12);
+      for (const report of Object.values(on)) expect(report).not.toHaveBeenCalled();
+    });
+
+    it('gives it up on Escape, which goes no further, and the block goes back', () => {
+      const { on, props } = host();
+      draw({ ...props, touchDrag: 'always' });
+      const block = at('block-p1');
+      holdAndMove(block, 10, 12);
+      expect(fireEvent.keyDown(window, { key: 'Escape' })).toBe(false);
+      expect(block).toHaveTextContent('08:00–14:00');
+      touch(block, 'touchmove', [xOf(13), 20], 2000);
+      lift(block, 13);
+      expect(on.onMove).not.toHaveBeenCalled();
+    });
+
+    it('reads its hour from the window’s corner when the page has scrolled sideways', () => {
+      const { on, props } = host();
+      vi.stubGlobal('scrollX', 3 * TRACK.hour);
+      draw({ ...props, touchDrag: 'always' });
+      holdAndMove(at('track-bia'), 15, 18);
+      lift(at('track-bia'), 18);
+      expect(on.onCreate).toHaveBeenCalledExactlyOnceWith('bia', 12, 15);
     });
 
     it('keeps what it holds when its host draws again', () => {
