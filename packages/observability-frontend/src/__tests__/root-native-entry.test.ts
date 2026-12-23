@@ -316,8 +316,10 @@ describe("no more than the web's event carries", () => {
 
   it("five linked errors at most, as the web SDK links, however long the chain", () => {
     const reporter = bind();
-    let chain = new Error("cause 0");
-    for (let index = 1; index <= 20_000; index += 1) chain = new Error(`cause ${String(index)}`, { cause: chain });
+    const chain = Array.from({ length: 20_000 }, (_, index) => `cause ${String(index + 1)}`).reduce(
+      (cause, message) => new Error(message, { cause }),
+      new Error("cause 0"),
+    );
     native.reportError(chain);
 
     const messages: string[] = [];
