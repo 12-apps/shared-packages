@@ -3,7 +3,7 @@
  * package names nothing of the host's business, so even "the units" column
  * header and the "more" line come from it.
  */
-import { TenantConfigError } from '../../validate';
+import { assertCopyWords } from '../copy-words';
 
 export interface TenantOverviewCopy {
   /** The heading at a top (a network, or the group a grant starts at). */
@@ -55,16 +55,5 @@ const FUNCTIONS = ['unitCount', 'toggle', 'seeLabel', 'more'] as const satisfies
 
 /** Refuses a copy with a missing or empty word, naming the key. */
 export function assertOverviewCopy(value: unknown, prefix: string): asserts value is TenantOverviewCopy {
-  if (value === undefined || value === null) throw new TenantConfigError(prefix, 'is required and missing');
-  if (typeof value !== 'object' || Array.isArray(value)) throw new TenantConfigError(prefix, 'must be an object');
-  const copy = value as Record<string, unknown>;
-  for (const key of STRINGS) {
-    const word = copy[key];
-    if (typeof word !== 'string' || word.trim() === '') {
-      throw new TenantConfigError(`${prefix}.${key}`, 'must be a non-empty string');
-    }
-  }
-  for (const key of FUNCTIONS) {
-    if (typeof copy[key] !== 'function') throw new TenantConfigError(`${prefix}.${key}`, 'must be a function');
-  }
+  assertCopyWords(value, prefix, STRINGS, FUNCTIONS);
 }
