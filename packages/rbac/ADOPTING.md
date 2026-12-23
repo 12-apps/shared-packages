@@ -380,6 +380,33 @@ permissions, so every gate refuses them.
 | DELETE | `/team/:userId/roles/:role` | `roles:manage` | revoke (idempotent); an owner role the member holds follows the removal's owner rules |
 | DELETE | `/team/invites/:inviteId` | `team:manage` + invites port | cancel a pending invite |
 | POST | `/team/invites/:inviteId/resend` | `team:manage` + `invites.resend` | mail a pending invite a fresh link: `{ data: { status: 'resent', email } }`; 404 (`inviteNotFound`) when no longer pending, 502 (`inviteNotSent`) when the mail did not leave, 501 without `resend` |
+| GET | `/network-team` | `team:read` at some place of the network (judged per place) | mounted only with the `network` and `levels` ports; `view=person` (default) or `view=place`: each access at its origin, the people from above a place counted, nearest first |
+| POST | `/network-team/accesses` | `team:manage` at each place written (judged per place) | `{ validateOnly?, people: [{ userId, grant, revoke }] }`, one act: all or none (422 with a `path` per problem), see "The network team" below |
+
+
+## The network team (FUT-8305)
+
+Bind `network: { places, messages }` (the host's tree, `RbacNetworkPort`) next
+to `levels` and two routes mount. An access is a role at a place: at a store it
+is a membership link, at a group or the network root an `org:<id>` grant whose
+role resolves by the chain rule (the live role at the place, else the root's).
+
+- **One act.** A save is judged whole before anything is written, then written
+  in one transaction with bulk statements: missing store memberships
+  (`membership.createMany`, skipDuplicates), the links, the `org:` grants, and
+  the removals. One audit event per access changed; the enrolment has none.
+- **Enrolment.** Giving a store access to a person with no membership at that
+  store enrols them there. Taking their last store access off removes the link
+  only; the membership stays (removal is `DELETE /team/:userId`). People who
+  do not exist yet are invites, not this route.
+- **Owner roles follow the store, no wider.** Nobody gives an owner role
+  through the network team, owner or platform, at any level: it is refused
+  exactly as `POST /team/:userId/roles` refuses it (`checkOwnerProtected`,
+  `governance.ownerProtected`). Taking one off a store runs the store's own
+  rules under its ownership lock (only a counted owner of that store or the
+  platform, never the last owner); at the network root the last owner stays
+  (`lastNetworkOwner`). Ownership moves remain the host's (see the owner lock
+  above).
 
 ## Minimal host (Hono)
 
