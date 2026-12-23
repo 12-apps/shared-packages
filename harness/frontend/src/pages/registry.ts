@@ -6,8 +6,6 @@ import { BillingPlanPage } from './billing-plan';
 import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
-import { TenantNetworkPage } from './tenant-network';
-import { TenantSwitcherPage } from './tenant-switcher';
 import { McpAiConnectPage } from './mcp-ai-connect';
 import { DeviceCopyPage } from './device-copy';
 import { MediaPlayerPage } from './media-player';
@@ -20,6 +18,7 @@ import { ImpersonationPage } from './impersonation';
 import { IntegrationDiagnosticsPage } from './integration-diagnostics';
 import { LifecycleAdminPage } from './lifecycle-admin';
 import { MARKETPLACE_PAGES } from './marketplace-pages';
+import { TENANT_NETWORK_PAGES } from './tenant-network-pages';
 import { NotificationsCenterPage } from './notifications-center';
 import { ObservabilityPage } from './observability';
 import { OnboardingGuidedPage } from './onboarding-guided';
@@ -257,20 +256,6 @@ export const PAGES: readonly HarnessPage[] = [
     Component: DiscountsPage,
   },
   {
-    slug: 'tenant-network',
-    title: 'Network',
-    pkg: '@12-apps/tenant',
-    group: 'backoffice',
-    Component: TenantNetworkPage,
-  },
-  {
-    slug: 'tenant-switcher',
-    title: 'Store switcher',
-    pkg: '@12-apps/tenant',
-    group: 'backoffice',
-    Component: TenantSwitcherPage,
-  },
-  {
     slug: 'mcp-ai-connect',
     title: 'Connect an assistant',
     pkg: '@12-apps/mcp',
@@ -405,4 +390,5 @@ export const PAGES: readonly HarnessPage[] = [
     Component: IntegrationDiagnosticsPage,
   },
   ...MARKETPLACE_PAGES,
+  ...TENANT_NETWORK_PAGES,
 ];
