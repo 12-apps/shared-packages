@@ -12,11 +12,14 @@ import type { UiTheme } from '../../../tokens/theme';
 const rowHeight = (theme: UiTheme, sheet: boolean): number =>
   px(theme, sheet ? METRICS.sheetRowHeightPx : METRICS.rowHeightPx);
 
-/** Capped as on the web, and never shorter than one row however little room is left. */
+/** Against the tray's 1: next to all of what is missing is taken from the list. */
+const LIST_GIVES_WAY = 1000;
+
+/** Capped as on the web. In a short room it gives way before the tray does, down to nothing. */
 export const listStyle = (theme: UiTheme, sheet: boolean): ViewStyle => ({
   flexGrow: 0,
-  flexShrink: 1,
-  minHeight: rowHeight(theme, sheet),
+  flexShrink: LIST_GIVES_WAY,
+  minHeight: 0,
   maxHeight: px(theme, sheet ? METRICS.sheetListMaxHeightPx : METRICS.listMaxHeightPx),
 });
 

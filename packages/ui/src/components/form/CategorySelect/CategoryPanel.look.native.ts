@@ -85,11 +85,12 @@ export function panelStyle(theme: UiTheme, room: { width: number; height: number
 
 // The head ------------------------------------------------------------------
 
-export const headStyle = (theme: UiTheme, sheet: boolean): ViewStyle => ({
+/** Over the quick actions it ends with them: their press takes the room of the foot's padding. */
+export const headStyle = (theme: UiTheme, sheet: boolean, single: boolean): ViewStyle => ({
   flexShrink: 0,
   paddingTop: px(theme, sheet ? PANEL_HEAD.sheetPaddingTop : PANEL_HEAD.paddingTop),
   paddingHorizontal: px(theme, PANEL_HEAD.paddingX),
-  paddingBottom: px(theme, PANEL_HEAD.paddingBottom),
+  paddingBottom: single ? px(theme, PANEL_HEAD.paddingBottom) : 0,
   borderBottomWidth: 1,
   borderStyle: 'solid',
   borderBottomColor: theme.palette.divider,
@@ -161,8 +162,10 @@ export const quickRowStyle = (theme: UiTheme): ViewStyle => ({
   flexWrap: 'wrap',
   alignItems: 'center',
   columnGap: px(theme, 10),
-  marginTop: px(theme, 8),
 });
+
+/** A finger's height under the search field, never over it. */
+export const quickActionStyle: ViewStyle = { minHeight: TOUCH, justifyContent: 'center', outlineWidth: 0 };
 
 export const quickTextStyle = (theme: UiTheme, state: PressState & { disabled: boolean }): TextStyle => ({
   ...type(theme, 12, state.disabled ? theme.palette.text.disabled : theme.palette.primary.main),
@@ -170,16 +173,21 @@ export const quickTextStyle = (theme: UiTheme, state: PressState & { disabled: b
   textDecorationLine: state.pressed || state.focused ? 'underline' : 'none',
 });
 
-/** A line of 12px text takes a finger's height through its hit slop. */
-export const QUICK_REACH = { top: 12, bottom: 12, left: 4, right: 4 };
+/** Into the gap on each side of the dot, and no further. */
+export const QUICK_REACH = { left: 4, right: 4 };
 
 export const quickDotStyle = (theme: UiTheme): TextStyle => type(theme, 12, theme.palette.divider);
 
 // The pinned tray -----------------------------------------------------------
 
+/**
+ * It gives way once the list has, so the foot is never pushed out. Its vertical
+ * padding is its children's: a box is never shorter than its own.
+ */
 export const trayStyle = (theme: UiTheme): ViewStyle => ({
-  flexShrink: 0,
-  paddingVertical: px(theme, PINNED.paddingY),
+  flexShrink: 1,
+  minHeight: 0,
+  overflow: 'hidden',
   paddingHorizontal: px(theme, PINNED.paddingX),
   borderBottomWidth: 1,
   borderStyle: 'solid',
@@ -187,12 +195,16 @@ export const trayStyle = (theme: UiTheme): ViewStyle => ({
   backgroundColor: accent(theme, ACCENT_ALPHA.pinnedTray),
 });
 
-export const trayLabelStyle = (theme: UiTheme): TextStyle =>
-  capsStyle(theme, PINNED.labelFontSize, PINNED.labelLetterSpacingEm);
+export const trayLabelStyle = (theme: UiTheme): TextStyle => ({
+  ...capsStyle(theme, PINNED.labelFontSize, PINNED.labelLetterSpacingEm),
+  flexShrink: 0,
+  paddingTop: px(theme, PINNED.paddingY),
+});
 
 export const trayScrollStyle = (theme: UiTheme): ViewStyle => ({
   flexGrow: 0,
   marginTop: px(theme, PINNED.labelMarginBottom),
+  marginBottom: px(theme, PINNED.paddingY),
   maxHeight: px(theme, PINNED.chipsMaxHeight),
 });
 
@@ -219,7 +231,12 @@ export const chipStyle = (theme: UiTheme): ViewStyle => ({
   backgroundColor: accent(theme, ACCENT_ALPHA.soft),
 });
 
-export const chipTextStyle = (theme: UiTheme): TextStyle => ({ ...type(theme, CHIP.fontSize, chipInk(theme)), flexShrink: 1 });
+/** It wraps inside the chip, a word longer than the chip too. */
+export const chipTextStyle = (theme: UiTheme): TextStyle => ({
+  ...type(theme, CHIP.fontSize, chipInk(theme)),
+  flexShrink: 1,
+  minWidth: 0,
+});
 
 export const chipRemoveSize = (theme: UiTheme): number => px(theme, CHIP.removeSize);
 
@@ -267,6 +284,7 @@ export const emptyTitleStyle = (theme: UiTheme): TextStyle => ({
   ...type(theme, EMPTY.titleFontSize, theme.palette.text.primary),
   fontWeight: '700',
   textAlign: 'center',
+  maxWidth: '100%',
   marginBottom: px(theme, EMPTY.titleMarginBottom),
 });
 
@@ -278,11 +296,15 @@ export const emptyBodyStyle = (theme: UiTheme): TextStyle => ({
 });
 
 export const buttonRowStyle = (theme: UiTheme): ViewStyle => ({
+  alignSelf: 'stretch',
   flexDirection: 'row',
   flexWrap: 'wrap',
   justifyContent: 'center',
   gap: px(theme, 6),
 });
+
+/** The width a message's button wraps its label in. */
+export const messageButtonStyle: ViewStyle = { maxWidth: '100%' };
 
 /** `safeBottom`: the part of the window's foot the system draws over. */
 export const footerStyle = (theme: UiTheme, safeBottom: number): ViewStyle => ({

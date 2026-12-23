@@ -3,7 +3,7 @@ import { FlatList, ScrollView, Text, View, type ListRenderItemInfo } from 'react
 
 import { categoryCheckState, flattenRows, isLeafCategory, leavesOf, type CategoryRowRef } from './category-tree';
 import { CategorySectionHeading, CategoryTreeRow } from './CategoryRows.native';
-import { buttonRowStyle, emptyBodyStyle, emptyStyle, emptyTitleStyle } from './CategoryPanel.look.native';
+import { buttonRowStyle, emptyBodyStyle, emptyStyle, emptyTitleStyle, messageButtonStyle } from './CategoryPanel.look.native';
 import { listContentStyle, listStyle, skeletonsStyle } from './CategoryRows.look.native';
 import { px } from './CategorySelect.look.native';
 import { METRICS } from './CategorySelect.metrics';
@@ -73,7 +73,7 @@ function EmptyCatalogue({ onCreateCategory, dataTestId, copy }: PanelListProps):
   return (
     <Message title={copy.emptyTitle} body={copy.purpose} testID={`${dataTestId}-empty-catalogue`}>
       {onCreateCategory ? (
-        <Button size="sm" onPress={() => onCreateCategory()}>
+        <Button size="sm" wrapLabel style={messageButtonStyle} onPress={() => onCreateCategory()}>
           {copy.createCategory}
         </Button>
       ) : null}
@@ -86,11 +86,17 @@ function NoResults({ state, onClearQuery, onCreateCategory, dataTestId, copy }: 
   const name = state.query.trim();
   return (
     <Message title={copy.noResults.title(state.query)} body={copy.noResults.hint} testID={`${dataTestId}-no-results`}>
-      <Button size="sm" variant="outline" onPress={onClearQuery}>
+      <Button size="sm" variant="outline" wrapLabel style={messageButtonStyle} onPress={onClearQuery}>
         {copy.noResults.clearSearch}
       </Button>
       {onCreateCategory ? (
-        <Button size="sm" onPress={() => onCreateCategory(name)} data-testid={`${dataTestId}-create`}>
+        <Button
+          size="sm"
+          wrapLabel
+          style={messageButtonStyle}
+          onPress={() => onCreateCategory(name)}
+          data-testid={`${dataTestId}-create`}
+        >
           {copy.noResults.create(name)}
         </Button>
       ) : null}

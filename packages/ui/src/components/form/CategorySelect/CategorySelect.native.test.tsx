@@ -36,9 +36,11 @@ vi.mock('react-native', async (importOriginal) => {
     );
   return {
     ...actual,
+    FlatList: record(actual.FlatList, 'FlatList'),
     Platform: { ...actual.Platform, get OS() { return actual.Platform.OS; } },
     Modal: record(actual.Modal, 'Modal'),
     Pressable: record(actual.Pressable, 'Pressable'),
+    ScrollView: record(actual.ScrollView, 'ScrollView'),
     TextInput: record(actual.TextInput, 'TextInput'),
     View: record(actual.View, 'View'),
   };
@@ -323,6 +325,26 @@ describe('CategorySelect on React Native: the surface', () => {
     expect(resting - footerFoot()).toBe(34);
   });
 
+  it.each([
+    ['sheet', 390],
+    ['panel', 844],
+  ])('gives up the list and then the tray in a short room, never the search or the foot: %s', (_shape, width) => {
+    setWindow({ width, height: 260 });
+    open(<Multi start={['water', 'pasta', 'gift']} />);
+    const shrink = (node: Element | null): number => Number(getComputedStyle(node as Element).flexShrink);
+    const [list, tray] = [at('list'), at('pinned')];
+    const head = [...at('panel').children].find((part) => part.contains(at('search')));
+    expect(shrink(head ?? null)).toBe(0);
+    expect(shrink(at('footer'))).toBe(0);
+    expect(shrink(list)).toBeGreaterThanOrEqual(1000 * shrink(tray));
+    expect(shrink(tray)).toBe(1);
+    // The chips scroll in what is left of the tray, and nothing holds either open.
+    expect(shrink(tray.lastElementChild)).toBe(1);
+    expect(list).toHaveStyle({ minHeight: '0px' });
+    const { minHeight, paddingVertical, paddingTop, paddingBottom } = styleOf('c-pinned');
+    expect([minHeight, paddingVertical, paddingTop, paddingBottom]).toEqual([0, undefined, undefined, undefined]);
+  });
+
   it('moves the panel up by what the soft keyboard covers of it', () => {
     setWindow(BROWSER);
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(200, 100, 120, 40));
@@ -429,6 +451,37 @@ describe('CategorySelect on React Native: picking several', () => {
     expect(at('clear')).toHaveAttribute('aria-disabled', 'true');
   });
 
+  it('writes a long name whole in its chip, with a × still 44px wide', () => {
+    const name = 'Molhos especiais da casa para massas longas e curtas';
+    open(<Multi options={[{ id: 'sauce', name }]} start={['sauce']} />);
+    const words = within(at('pinned')).getByText(name);
+    expect(getComputedStyle(words).whiteSpace).not.toBe('nowrap');
+    expect(words).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+    expect(styleOf('c-unpin-sauce')).toMatchObject({ width: 44 });
+  });
+
+  it('takes a finger on 44px for each quick action, all of it under the search', () => {
+    open(<Multi />);
+    ['select-all', 'expand-all'].forEach((action) => {
+      expect(Number(styleOf(`c-${action}`).minHeight)).toBeGreaterThanOrEqual(44);
+      // Sideways alone, and short of the other action over the 10px gaps.
+      expect(last(`c-${action}`).hitSlop).toEqual({ left: 4, right: 4 });
+    });
+  });
+
+  it.each([
+    ['sheet', 390, 38],
+    ['panel', 1280, 32],
+  ])('takes a finger on 44px for the foot’s buttons: %s', (_shape, width, height) => {
+    setWindow({ width, height: 844 });
+    open(<Multi />);
+    ['clear', 'apply'].forEach((button) => {
+      expect(styleOf(`c-${button}`)).toMatchObject({ minHeight: height });
+      const { top, bottom } = last(`c-${button}`).hitSlop as { top: number; bottom: number };
+      expect(height + top + bottom).toBeGreaterThanOrEqual(44);
+    });
+  });
+
   it('shows the item counts only when asked', () => {
     open(<Multi />);
     expect(at('option-water')).toHaveTextContent(/^Águas$/);
@@ -518,6 +571,59 @@ describe('CategorySelect on React Native: the search', () => {
     expect(rows()).toHaveLength(6);
   });
 
+  it.each([
+    ['multi', <Multi key="m" />, copy.search.placeholderMulti],
+    ['single', <Single key="s" />, copy.search.placeholderSingle],
+  ])('is named by its own words: %s', (_mode, field, words) => {
+    open(field);
+    // The placeholder names it in a browser; a device reads the label alone.
+    expect(at('search')).toHaveAttribute('aria-label', words);
+  });
+
+  it.each([
+    ['its rows', undefined],
+    ['its messages', 'vinhos'],
+  ])('takes the first tap on %s while the keyboard is up', (_what, query) => {
+    open(<Multi />);
+    if (query) search(query);
+    const list = query ? recorded.filter((props) => props.kind === 'ScrollView') : recorded.filter((props) => props.kind === 'FlatList');
+    expect(list.at(-1)).toMatchObject({ testID: 'c-list', keyboardShouldPersistTaps: 'handled' });
+  });
+
+  it('keeps the caret in the field on Enter in a browser, and puts a device’s keyboard away', () => {
+    vi.useFakeTimers();
+    try {
+      open(<Multi />);
+      focusOn('search');
+      fireEvent.keyDown(at('search'), { key: 'Enter' });
+      // react-native-web lets go of the field a task later.
+      act(() => vi.runAllTimers());
+      // eslint-disable-next-line test-flakiness/no-focus-check -- the subject is the focus Enter leaves in the field
+      expect(at('search')).toHaveFocus();
+    } finally {
+      vi.useRealTimers();
+    }
+    cleanup();
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    open(<Multi />);
+    expect(last('c-search')).toMatchObject({ blurOnSubmit: true });
+  });
+
+  it.each([
+    ['the create button', /^Criar/],
+    ['the way back', copy.noResults.clearSearch],
+  ])('breaks a long label into lines inside the message: %s', (_what, name) => {
+    open(<Multi onCreateCategory={vi.fn()} />);
+    search('Molho de tomate assado com manjericão da horta do sítio');
+    const button = within(at('no-results')).getByRole('button', { name });
+    expect(button).toHaveStyle({ maxWidth: '100%' });
+    expect(button.parentElement).toHaveStyle({ alignSelf: 'stretch' });
+    const label = within(button).getByText(name);
+    expect(getComputedStyle(label).whiteSpace).not.toBe('nowrap');
+    expect(label).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
+    expect(screen.getByText(/^Nada encontrado/)).toHaveStyle({ maxWidth: '100%' });
+  });
+
   it('offers no creation to a caller that has none', () => {
     open(<Multi />);
     search('vinhos');
@@ -541,6 +647,10 @@ describe('CategorySelect on React Native: with no rows yet, and with very many',
     fireEvent.click(screen.getByRole('button', { name: copy.createCategory }));
     expect(onCreateCategory).toHaveBeenCalledExactlyOnceWith();
     expect(at('select-all')).toHaveAttribute('aria-disabled', 'true');
+    // A long label wraps in the message's width.
+    const create = screen.getByRole('button', { name: copy.createCategory });
+    expect(create).toHaveStyle({ maxWidth: '100%' });
+    expect(getComputedStyle(within(create).getByText(copy.createCategory)).whiteSpace).not.toBe('nowrap');
   });
 
   it('draws the first rows of a long catalogue, not all of them', () => {

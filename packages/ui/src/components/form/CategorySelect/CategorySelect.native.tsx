@@ -29,7 +29,7 @@ interface PanelProps {
   safeBottom: number;
 }
 
-/** The search and the footer stay put; the list between them gives way. */
+/** The search and the footer stay whole; in a short room the list between them gives way, then the tray. */
 function CategoryPanel({ props, state, actions, sheet, focus, safeBottom }: PanelProps): React.JSX.Element {
   const { copy } = props;
   const { single, loading, showCounts, allowParentSelection, dataTestId } = resolveConfig(props);

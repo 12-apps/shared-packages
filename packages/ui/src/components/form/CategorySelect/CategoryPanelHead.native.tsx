@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { collectBranchIds, collectLeafIds } from './category-tree';
 import {
@@ -12,6 +12,7 @@ import {
   chipTextStyle,
   chipWrapStyle,
   headStyle,
+  quickActionStyle,
   quickDotStyle,
   quickRowStyle,
   quickTextStyle,
@@ -55,7 +56,7 @@ function QuickAction({ label, onPress, disabled = false, testID }: QuickActionPr
       hitSlop={QUICK_REACH}
       testID={testID}
       {...handlers}
-      style={{ outlineWidth: 0 }}
+      style={quickActionStyle}
     >
       {({ pressed }) => <Text style={quickTextStyle(theme, { pressed, focused, disabled })}>{label}</Text>}
     </Pressable>
@@ -111,7 +112,7 @@ export function CategoryPanelHead(props: PanelHeadProps): React.JSX.Element {
   const [focused, setFocused] = React.useState(false);
   const words = single ? copy.search.placeholderSingle : copy.search.placeholderMulti;
   return (
-    <View style={headStyle(theme, sheet)}>
+    <View style={headStyle(theme, sheet, single)}>
       <View style={{ justifyContent: 'center' }}>
         <View style={searchGlyphStyle(theme)}>
           <Icon name="Search" size={searchGlyphSize(theme)} color={theme.palette.text.primary} />
@@ -129,6 +130,9 @@ export function CategoryPanelHead(props: PanelHeadProps): React.JSX.Element {
           autoComplete="off"
           autoCorrect={false}
           returnKeyType="search"
+          // The key puts a device's keyboard away, to show more of the list; in
+          // a browser Enter leaves the caret in the field.
+          blurOnSubmit={Platform.OS !== 'web'}
           testID={`${dataTestId}-search`}
           style={searchFieldStyle(theme, focused)}
         />
@@ -170,9 +174,7 @@ export function CategoryPinnedTray({ chips, onRemove, dataTestId, copy }: Pinned
       >
         {chips.map((chip) => (
           <View key={chip.id} style={chipStyle(theme)}>
-            <Text numberOfLines={1} style={chipTextStyle(theme)}>
-              {chip.label}
-            </Text>
+            <Text style={chipTextStyle(theme)}>{chip.label}</Text>
             <View style={{ width: chipRemoveSize(theme), height: chipRemoveSize(theme) }} />
             <GlyphButton
               label={copy.search.removeChip(chip.label)}

@@ -56,3 +56,29 @@ test('stands beside the field on a wider window', async ({ page }) => {
     .toBe(true);
   await page.screenshot({ path: 'test-results/category-select-panel.png' });
 });
+
+// 180 is about what a soft keyboard leaves of a phone on its side.
+for (const [shape, width, height] of [['panel', 844, 180], ['sheet', 320, 308]] as const) {
+  test(`keeps the foot whole and in reach in a short room (${shape})`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const part = (name: string) => page.getByTestId(`category-select-${name}`);
+    await part('trigger').click();
+    await part('option-waters').click();
+    await part('option-acai').click();
+    await page.setViewportSize({ width, height });
+    const bottomOf = async (name: string): Promise<number> => {
+      const box = await part(name).boundingBox();
+      return box ? box.y + box.height : Number.POSITIVE_INFINITY;
+    };
+    await expect.poll(() => bottomOf('panel')).toBeLessThanOrEqual(height);
+    await expect.poll(async () => (await bottomOf('panel')) - (await bottomOf('footer'))).toBeGreaterThanOrEqual(0);
+    // The quick actions start where the search ends, and take a finger's height.
+    const actions = await part('select-all').boundingBox();
+    expect(actions?.height).toBeGreaterThanOrEqual(44);
+    expect(actions?.y).toBeGreaterThanOrEqual(await bottomOf('search'));
+    await page.screenshot({ path: `test-results/category-select-short-${shape}.png` });
+    await part('apply').click();
+    await expect(part('value')).toHaveText('Aplicadas: waters, acai');
+  });
+}
