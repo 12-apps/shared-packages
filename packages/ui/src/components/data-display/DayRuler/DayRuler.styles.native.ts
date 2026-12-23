@@ -24,6 +24,10 @@ export interface RulerLook {
 const TAP_FLOOR = 44;
 /** A block's border. */
 export const BORDER = 1;
+
+const FULL_HEIGHT = { position: 'absolute', top: 0, bottom: 0 } as const satisfies ViewStyle;
+/** Over the whole of its parent. */
+export const FILL = { ...FULL_HEIGHT, left: 0, right: 0 } as const satisfies ViewStyle;
 /** How much of a block's own width each of its ends may take from the middle, which moves it. */
 const END_SHARE = 0.25;
 
@@ -168,20 +172,14 @@ export function trackStyle(look: RulerLook, interactive: boolean): ViewStyle {
 
 /** The hour lines' box: cut to the track's corners, and never what is pressed. */
 export const hourLinesStyle = (look: RulerLook): ViewStyle => ({
-  position: 'absolute',
-  top: 0,
-  right: 0,
-  bottom: 0,
-  left: 0,
+  ...FILL,
   borderRadius: trackRadius(look),
   overflow: 'hidden',
   pointerEvents: 'none',
 });
 
 export const hourLineStyle = ({ theme }: RulerLook, at: number): ViewStyle => ({
-  position: 'absolute',
-  top: 0,
-  bottom: 0,
+  ...FULL_HEIGHT,
   left: percent(at),
   width: 1,
   backgroundColor: theme.palette.divider,
@@ -339,20 +337,14 @@ export function barRingStyle({ theme, scale }: RulerLook): ViewStyle {
 
 /** The break's box: cut to the bar's corners. */
 export const breakClipStyle = ({ scale }: RulerLook): ViewStyle => ({
-  position: 'absolute',
+  ...FILL,
   pointerEvents: 'none',
-  top: 0,
-  right: 0,
-  bottom: 0,
-  left: 0,
   borderRadius: scale(M.block.radius) - BORDER,
   overflow: 'hidden',
 });
 
 export const breakStyle = ({ at, share }: Span): ViewStyle => ({
-  position: 'absolute',
-  top: 0,
-  bottom: 0,
+  ...FULL_HEIGHT,
   left: percent(at),
   width: percent(share),
   overflow: 'hidden',

@@ -8,6 +8,7 @@ import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import {
   actionsStyle,
   actionTextStyle,
+  FILL,
   actualLabelBoxStyle,
   actualLabelStyle,
   actualStyle,
@@ -121,7 +122,7 @@ function CreateLayer({ row, track, ctx }: { row: DayRulerRow; track: React.RefOb
         if (nativeEvent.actionName === 'activate') ctx.createOn(row);
       }}
       testID={`${ctx.testId}-create-${row.id}`}
-      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}
+      style={FILL}
     />
   );
 }
