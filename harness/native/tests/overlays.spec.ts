@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — Modal, StackedModal, UsableModal,
- * Drawer, TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * Drawer, TopLayer, Popover, MultiSelectDropdown, ContentToolbar and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -406,5 +406,75 @@ test.describe('the overlays of the native build', () => {
     await page.mouse.click(315, 890);
     await expect(paper).toHaveCount(0);
     await expect(page.locator('[data-testid=roles]:focus')).toHaveCount(1);
+  });
+  test('ContentToolbar: a partial checkbox below md, the text button from md, and the filter trigger', async ({ page }) => {
+    await openOverlays(page, 360);
+    const section = page.getByTestId('section-content-toolbar');
+    const box = section.getByTestId('toolbar-select-all-checkbox');
+    await expect(box).toHaveAttribute('aria-label', 'Selecionar todos os aparelhos');
+    await expect(box).toHaveAttribute('aria-checked', 'false');
+    await section.getByTestId('toolbar-pick-one').click();
+    await expect(box).toHaveAttribute('aria-checked', 'mixed');
+    await expect(section.getByTestId('selected-count-indicator')).toHaveText('1 selecionado');
+    await box.click();
+    await expect(box).toHaveAttribute('aria-checked', 'true');
+    await expect(section.getByTestId('selected-count-indicator')).toHaveText('3 selecionados');
+    await section.getByTestId('toolbar-clear-all').click();
+    await expect(section.getByTestId('selected-count-indicator')).toHaveCount(0);
+    // Nothing of the bar ends past the 360 width: its own box and the filters at its right edge.
+    for (const id of ['content-toolbar', 'toolbar-filters']) {
+      const edge = await section.getByTestId(id).boundingBox();
+      expect(edge).not.toBeNull();
+      expect((edge?.x ?? 0) + (edge?.width ?? 0)).toBeLessThanOrEqual(360);
+    }
+
+    const filters = section.getByTestId('toolbar-filters');
+    await expect(filters).toHaveAttribute('aria-expanded', 'false');
+    await expect(section.getByTestId('toolbar-filters-count')).toHaveText('2');
+    await filters.click();
+    await expect(filters).toHaveAttribute('aria-expanded', 'true');
+
+    await openOverlays(page, 1280);
+    await expect(page.getByTestId('toolbar-select-all-checkbox')).toHaveCount(0);
+    await expect(page.getByTestId('toolbar-select-all')).toHaveText('Selecionar todos nesta página');
+  });
+
+  test('ContentToolbar on a 320 phone: Clear All and the count stay clear of four leading controls, in whole words', async ({ page }) => {
+    await openOverlays(page, 320);
+    const section = page.getByTestId('section-content-toolbar-leading');
+    const clear = await section.getByTestId('leading-clear-all').boundingBox();
+    const count = await section.getByTestId('selected-count-indicator').boundingBox();
+    const leading = await section.getByTestId('content-toolbar-leading').boundingBox();
+    expect(clear).not.toBeNull();
+    expect(count).not.toBeNull();
+    expect(leading).not.toBeNull();
+    // The selection's boxes end before the leading group starts: nothing is drawn over it.
+    for (const own of [clear, count]) {
+      expect((own?.x ?? 0) + (own?.width ?? 0)).toBeLessThanOrEqual(leading?.x ?? 0);
+    }
+    // The count is read whole: one line with an ellipsis is how a cut shows.
+    const cut = await section.getByTestId('selected-count-indicator').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.whiteSpace === 'nowrap' || style.textOverflow === 'ellipsis';
+    });
+    expect(cut).toBe(false);
+    // Squeezed by four leading controls, each label wraps by whole words, as the web's does: no word spans two lines.
+    for (const id of ['leading-clear-all', 'selected-count-indicator']) {
+      const broken = await section.getByTestId(id).evaluate((el) => {
+        const split: string[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const lines = new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top)));
+            if (lines.size > 1) split.push(word[0]);
+          }
+        }
+        return split;
+      });
+      expect(broken).toEqual([]);
+    }
   });
 });
