@@ -36,15 +36,9 @@ const allowMotion = (): void => {
 
 /** react-native-web finishes every animation at once under a test: hold them until told. */
 const holdAnimations = (): (() => void) => {
-  let done: Animated.EndCallback | undefined;
-  vi.spyOn(Animated, 'timing').mockReturnValue({
-    start: (callback) => {
-      done = callback;
-    },
-    stop: () => undefined,
-    reset: () => undefined,
-  });
-  return () => act(() => done?.({ finished: true }));
+  const start = vi.fn<(callback?: Animated.EndCallback) => void>();
+  vi.spyOn(Animated, 'timing').mockReturnValue({ start, stop: () => undefined, reset: () => undefined });
+  return () => act(() => start.mock.lastCall?.[0]?.({ finished: true }));
 };
 
 afterEach(() => {
@@ -63,7 +57,7 @@ describe('Collapsible (native)', () => {
 
   it('follows `open` alone', () => {
     const { rerender } = render(panel(false));
-    expect(screen.queryByText('contou 0')).toBeNull();
+    expect(screen.queryAllByText('contou 0')).toHaveLength(0);
 
     rerender(panel(true));
     expect(screen.getByText('contou 0')).toBeTruthy();
@@ -74,7 +68,7 @@ describe('Collapsible (native)', () => {
     fireEvent.click(screen.getByTestId('counter'));
 
     rerender(panel(false));
-    expect(screen.queryByTestId('counter')).toBeNull();
+    expect(screen.queryAllByTestId('counter')).toHaveLength(0);
 
     rerender(panel(true));
     expect(screen.getByText('contou 0')).toBeTruthy();
@@ -146,7 +140,7 @@ describe('Collapsible (native)', () => {
     expect(styleOf(region()).display).not.toBe('none');
     expect(screen.getByTestId('counter')).toBeTruthy();
     finish();
-    expect(screen.queryByTestId('counter')).toBeNull();
+    expect(screen.queryAllByTestId('counter')).toHaveLength(0);
     expect(styleOf(region()).display).toBe('none');
 
     rerender(panel(true, { duration: 40 }));
@@ -172,7 +166,7 @@ describe('Collapsible (native)', () => {
     await settle();
 
     rerender(panel(false));
-    expect(screen.queryByTestId('counter')).toBeNull();
+    expect(screen.queryAllByTestId('counter')).toHaveLength(0);
   });
 
   it('pads `CollapsibleContent` by two spacing units', () => {

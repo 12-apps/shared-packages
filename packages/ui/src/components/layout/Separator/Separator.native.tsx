@@ -94,6 +94,41 @@ function labelledRule(isHorizontal: boolean, thickness: number, length: Separato
     : { ...across, height: along, flexShrink: 0 };
 }
 
+/** A rule on each side of the label. `box` is what the separator itself carries. */
+function labelled(
+  theme: UiTheme,
+  rule: RuleProps,
+  length: SeparatorProps['length'],
+  children: React.ReactNode,
+  box: React.ComponentProps<typeof View> & { ref: React.Ref<View> },
+  [crossMargin, style]: [ViewStyle, SeparatorProps['style']],
+): React.ReactElement {
+  const { isHorizontal, thickness } = rule;
+  const { fill, drawn } = lineFill(rule);
+  const line = [fill, labelledRule(isHorizontal, thickness, length)];
+  const stretched = !isHorizontal && (!length || isRelativeLength(length));
+  return (
+    <View
+      {...box}
+      style={[
+        styles.group,
+        crossMargin,
+        { flexDirection: isHorizontal ? 'row' : 'column', gap: theme.spacing(2) },
+        stretched ? styles.stretch : null,
+        style,
+      ]}
+    >
+      <View style={line}>{drawn}</View>
+      <View style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}>
+        <Text variant="body" size="sm" color="secondary" align="center">
+          {children}
+        </Text>
+      </View>
+      <View style={line}>{drawn}</View>
+    </View>
+  );
+}
+
 /**
  * The native `Separator`. `role="separator"` and `aria-orientation` are what
  * react-native-web draws; a device screen reader has no such role.
@@ -126,30 +161,7 @@ export const Separator = React.forwardRef<View, SeparatorProps>((props, ref) => 
     ...withoutTestIdProps(others),
   };
 
-  if (children) {
-    const line = [fill, labelledRule(isHorizontal, thickness, length)];
-    const stretched = !isHorizontal && (!length || isRelativeLength(length));
-    return (
-      <View
-        {...shared}
-        style={[
-          styles.group,
-          crossMargin,
-          { flexDirection: isHorizontal ? 'row' : 'column', gap: theme.spacing(2) },
-          stretched ? styles.stretch : null,
-          style,
-        ]}
-      >
-        <View style={line}>{drawn}</View>
-        <View style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}>
-          <Text variant="body" size="sm" color="secondary" align="center">
-            {children}
-          </Text>
-        </View>
-        <View style={line}>{drawn}</View>
-      </View>
-    );
-  }
+  if (children) return labelled(theme, rule, length, children, shared, [crossMargin, style]);
 
   const along = ruleLength(length);
   return (

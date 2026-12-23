@@ -35,7 +35,7 @@ describe('HeaderButton (native)', () => {
     render(<HeaderButton text="Voltar" icon={icon} />);
 
     expect(screen.getByTestId('glyph')).toBeInTheDocument();
-    expect(screen.queryByText('Voltar')).toBeNull();
+    expect(screen.queryAllByText('Voltar')).toHaveLength(0);
     expect(button()).toBeInTheDocument();
   });
 
