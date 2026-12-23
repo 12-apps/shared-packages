@@ -121,7 +121,7 @@ describe('native DataGrid', () => {
     const header = screen.getByTestId('datagrid-header-name');
     expect(header.getAttribute('aria-sort')).toBe('none');
     const button = screen.getByTestId('datagrid-header-name-sort');
-    expect(button.getAttribute('aria-label')).toBe(EN_US_DATA_GRID_COPY.sortBy('Name'));
+    expect(button.getAttribute('aria-label')).toBe(`${EN_US_DATA_GRID_COPY.sortBy('Name')}, ${EN_US_DATA_GRID_COPY.notSorted}`);
     fireEvent.click(button);
     expect(screen.getByTestId('datagrid-header-name').getAttribute('aria-sort')).toBe('ascending');
     expect(textOf('datagrid-cell-0-name')).toBe('Coxinha');

@@ -8,8 +8,11 @@ import React from 'react';
 import { Pressable, View, type ViewStyle } from 'react-native';
 
 import { Icon } from '../../../icons/Icon.native';
+import { ICON_SIZES } from '../../../icons/Icon.types';
 import UnfoldMore from '../../../icons/glyphs/UnfoldMore';
 import { webAria } from '../../../platform/aria';
+import { ariaSortOf, sortedLabel } from '../../../platform/sort-a11y';
+import { TAP_FLOOR_PX, tapReach } from '../../../platform/tap-reach';
 import { plainText } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
 import type { UiTheme } from '../../../tokens/theme';
@@ -74,11 +77,6 @@ const ControlCell: React.FC<{ width: number; children?: React.ReactNode }> = ({ 
 );
 
 /** `aria-sort`'s three values, which are not the same words as `SortDirection`. */
-const ariaSort = (dir: GridSort['dir'] | undefined): 'none' | 'ascending' | 'descending' => {
-  if (!dir) return 'none';
-  return dir === 'asc' ? 'ascending' : 'descending';
-};
-
 /** The glyph for a column's sort state; unsorted is drawn quiet. */
 const SortIcon: React.FC<{ dir: GridSort['dir'] | undefined; testID: string }> = ({ dir, testID }) => {
   if (!dir) {
@@ -110,6 +108,22 @@ const headerContent = <T extends Record<string, unknown>>(drawn: GridDrawn<T>, c
   );
 };
 
+/** The sort button: a row of label and icon, never under the tap floor either way. */
+const sortButtonBox = (theme: UiTheme): ViewStyle => ({
+  flexDirection: 'row',
+  alignItems: 'center',
+  gap: dp(theme, GRID_HEADER_GAP),
+  minHeight: dp(theme, TAP_FLOOR_PX),
+  minWidth: dp(theme, TAP_FLOOR_PX),
+});
+
+/**
+ * How far the expand chevron's press area reaches past it, to the tap floor.
+ * The icon is drawn unscaled and the floor scales with the density, so the
+ * reach is taken in screen px; a row is never grown to hold it.
+ */
+export const expandTapReach = (theme: UiTheme): number => tapReach(ICON_SIZES.md / theme.density.factor) * theme.density.factor;
+
 const HeaderCell = <T extends Record<string, unknown>>({
   drawn,
   column,
@@ -128,7 +142,7 @@ const HeaderCell = <T extends Record<string, unknown>>({
     <View
       testID={testID}
       role="columnheader"
-      {...webAria({ 'aria-sort': ariaSort(dir) })}
+      {...webAria({ 'aria-sort': ariaSortOf(dir) })}
       {...webData({ slot: 'header-cell', sort: dir ?? 'none' })}
       style={cellBox(theme, width)}
     >
@@ -136,9 +150,9 @@ const HeaderCell = <T extends Record<string, unknown>>({
         <Pressable
           testID={`${testID}-sort`}
           role="button"
-          aria-label={column.ariaLabel ?? props.copy.sortBy(String(column.header))}
+          aria-label={sortedLabel(column.ariaLabel ?? props.copy.sortBy(String(column.header)), dir, props.copy)}
           onPress={() => state.onSort(column.id)}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: dp(theme, GRID_HEADER_GAP) }}
+          style={sortButtonBox(theme)}
         >
           {headerContent(drawn, column)}
           <SortIcon dir={dir} testID={testID} />
@@ -334,6 +348,7 @@ export const RowControls = <T extends Record<string, unknown>>({
                   : (expansion.expandLabel ?? props.copy.expandRow)
               }
               {...webData({ slot: 'expand-toggle' })}
+              hitSlop={expandTapReach(drawn.theme)}
               onPress={() => state.onToggleExpansion(rowId)}
             >
               <Icon name={expanded ? 'ExpandLess' : 'ExpandMore'} size="md" />

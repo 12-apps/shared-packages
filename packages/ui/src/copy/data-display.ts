@@ -106,6 +106,13 @@ export interface TimingDiagramCopy {
 export interface DataGridCopy {
   /** A sortable header button's accessible name, unless the column's own `ariaLabel` wins. */
   sortBy: (header: string) => string;
+  /**
+   * A sortable header's state, said after its name on a device, where
+   * `aria-sort` is not read: "Ordenar por Nome, ordem crescente".
+   */
+  sortedAscending: string;
+  sortedDescending: string;
+  notSorted: string;
   /** A row's selection checkbox, unless `selection` is off. */
   selectRow: (rowNumber: number) => string;
   /** The header's select-all checkbox. */

@@ -37,6 +37,9 @@ export const EN_US_LIGHTBOX_COPY: LightboxCopy = {
 
 export const EN_US_DATA_GRID_COPY: DataGridCopy = {
   sortBy: (header) => `Sort by ${header}`,
+  sortedAscending: "sorted ascending",
+  sortedDescending: "sorted descending",
+  notSorted: "not sorted",
   selectRow: (rowNumber) => `Select row ${rowNumber}`,
   selectAllRows: "Select all rows",
   expandRow: "Expand row",
