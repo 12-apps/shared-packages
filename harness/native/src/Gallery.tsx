@@ -19,6 +19,7 @@ import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { RegionMapSection } from './RegionMapSection';
+import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
@@ -222,6 +223,7 @@ export function Gallery(): React.JSX.Element {
       <DrawingSection />
       <StatCardSection />
       <ChartSection />
+      <ResizeAndScrollSection />
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
