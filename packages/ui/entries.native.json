@@ -10,6 +10,7 @@
   "data-display/Chart": "src/components/data-display/Chart/index.native.ts",
   "data-display/Chip": "src/components/data-display/Chip/index.native.ts",
   "data-display/DataGrid": "src/components/data-display/DataGrid/index.native.ts",
+  "data-display/DayRuler": "src/components/data-display/DayRuler/index.native.ts",
   "data-display/DescriptionItem": "src/components/data-display/DescriptionItem/index.native.ts",
   "data-display/Drawing": "src/components/data-display/Drawing/index.native.ts",
   "data-display/EmptyState": "src/components/data-display/EmptyState/index.native.ts",

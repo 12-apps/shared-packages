@@ -233,6 +233,10 @@
       "default": "./dist/data-display/DataViews/wire.js"
     },
     "./data-display/DayRuler": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DayRuler/index.native.d.ts",
+        "default": "./dist/native/data-display/DayRuler.js"
+      },
       "types": "./dist/types/components/data-display/DayRuler/index.d.ts",
       "default": "./dist/data-display/DayRuler.js"
     },
