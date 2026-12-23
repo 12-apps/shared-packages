@@ -14,6 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
+import { writePx, type BoxPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
@@ -60,7 +61,7 @@ export interface BoxLayout {
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
-  minHeight?: BoxDimension;
+  minHeight?: BoxDimension | BoxPx;
   minWidth?: BoxDimension;
   maxWidth?: BoxDimension;
   aspectRatio?: number;
@@ -216,7 +217,7 @@ function flexItemLayout(props: BoxBaseProps): BoxLayout {
   return { ...self, flexGrow: props.grow ?? 0, flexShrink: props.shrink ?? 1, flexBasis: props.basis ?? 'auto' };
 }
 
-const SIZE_KEYS = ['width', 'height', 'minHeight', 'minWidth', 'maxWidth'] as const;
+const SIZE_KEYS = ['width', 'height', 'minWidth', 'maxWidth'] as const;
 
 const BORDER_SIDE_WIDTH = {
   top: 'borderTopWidth',
@@ -319,6 +320,7 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
     const size = props[key];
     if (size !== undefined) layout[key] = size;
   }
+  if (props.minHeight !== undefined) layout.minHeight = props.minHeight;
   if (props.area !== undefined) layout.gridArea = props.area;
   return { ...layout, ...placementLayout(props, theme) };
 }
@@ -328,8 +330,16 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
+type NativeOffset = Exclude<BoxOffset, BoxPx>;
+
 /** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'> {
+export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position' | 'minHeight' | (typeof OFFSETS)[number]> {
+  /** A `px(N)` is its number here (`box-px.ts`). */
+  minHeight?: BoxDimension;
+  top?: NativeOffset;
+  right?: NativeOffset;
+  bottom?: NativeOffset;
+  left?: NativeOffset;
   cursor?: 'pointer' | 'auto';
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
@@ -347,7 +357,7 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
-  const native: NativeBoxLayout = rest;
+  const native = writePx(rest, (px) => px) as NativeBoxLayout;
   if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];
