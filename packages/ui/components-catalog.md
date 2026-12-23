@@ -265,7 +265,8 @@ Components for displaying data, visualizations, and information to users.
 ### Sheet
 **Purpose**: Display content in a slide-out panel
 **Use Cases**: Side panels, filters, details view, forms
-**Features**: Multiple positions (left, right, top, bottom), overlay, animations
+**Features**: Multiple positions (left, right, top, bottom), overlay, animations; native: bottom and right, `md`/`lg`/`xl`, pinned header and footer around one scroller, no gestures
+**Native**: yes
 **Location**: `src/components/data-display/Sheet`
 **Docs**: `src/components/data-display/Sheet/Sheet.md`
 
