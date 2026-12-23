@@ -293,12 +293,53 @@ describe('ContextMenu (native), a browser', () => {
     document.removeEventListener('keyup', behind);
   });
 
+  it('draws the rows it is given while it is open, down to none, and still closes', async () => {
+    const onClick = vi.fn();
+    const onClose = vi.fn();
+    const { rerender } = render(draw({ onClose }));
+    rightClick(row());
+    await screen.findByRole('menuitem', { name: /Edit/ });
+    rerender(draw({ onClose, items: [] }));
+    expect(menus()).toHaveLength(1);
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
+    rerender(draw({ onClose, items: [{ id: 'copy', label: 'Copy', onClick }] }));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    pressWithMouse(screen.getByRole('menuitem', { name: 'Copy' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(menus()).toHaveLength(0));
+  });
+
   it('gives the focus back to its trigger', async () => {
     render(draw());
     rightClick(row());
     await screen.findByRole('menu');
     fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape' });
     await waitFor(() => expect(document.activeElement).toBe(row()));
+  });
+
+  it('gives the focus back to its trigger, not to a page that had it', async () => {
+    render(draw());
+    document.body.tabIndex = -1;
+    focusOn(document.body);
+    rightClick(row());
+    const edit = await screen.findByRole('menuitem', { name: /Edit/ });
+    fireEvent.keyUp(edit, { key: 'Escape' });
+    await waitFor(() => expect(row()).toHaveFocus());
+    document.body.removeAttribute('tabindex');
+  });
+
+  it('gives the focus back to its trigger when the field that had it is gone', async () => {
+    const field = <TextInput key="field" aria-label="Note" />;
+    const button = (children: React.ReactNode) => draw({ children: <Pressable role="button" aria-label="Row">{children}</Pressable> });
+    const { rerender } = render(button(field));
+    const note = screen.getByRole('textbox', { name: 'Note' });
+    focusOn(note);
+    rightClick(note);
+    const edit = await screen.findByRole('menuitem', { name: /Edit/ });
+    rerender(button(null));
+    fireEvent.keyUp(edit, { key: 'Escape' });
+    await waitFor(() => expect(row()).toHaveFocus());
   });
 
   it('gives the focus back to the field inside its trigger that had it, each time it opens', async () => {

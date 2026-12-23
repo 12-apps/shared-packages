@@ -18,7 +18,13 @@ import { isLeaf, MenuEntry, menuRowSize } from '../DropdownMenu/MenuPaper.native
 /** What takes the keyboard's focus on a DOM-backed renderer. */
 interface FocusableNode {
   focus?: () => void;
+  isConnected?: boolean;
+  nodeName?: string;
 }
+
+/** Whether a node can have the focus back: it is still there, and is not the page, which holds it for nobody. */
+const takesFocusBack = (node: FocusableNode | null | undefined): boolean =>
+  node?.isConnected === true && node.nodeName !== 'BODY';
 
 const CORNER: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
 
@@ -40,7 +46,7 @@ function useFocusReturn(open: boolean, trigger: React.RefObject<View | null>) {
     const closing = wasOpen.current && !open;
     wasOpen.current = open;
     if (!closing) return undefined;
-    const target = from.current ?? (trigger.current as FocusableNode | null);
+    const target = takesFocusBack(from.current) ? from.current : (trigger.current as FocusableNode | null);
     from.current = undefined;
     // After the `Modal`'s own restore, which runs a tick behind its unmount.
     const timer = setTimeout(() => target?.focus?.(), 0);
