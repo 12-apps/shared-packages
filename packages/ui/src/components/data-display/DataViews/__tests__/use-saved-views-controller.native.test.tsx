@@ -88,4 +88,13 @@ describe("useSavedViewsController (native)", () => {
     act(() => result.current.clearMutationError());
     expect(result.current.mutationError).toBeNull();
   });
+
+  it("falls back to its own sentence when the host refuses with an empty reason", async () => {
+    const { result, router } = setup({
+      remove: vi.fn(async () => ({ ok: false as const, error: "" })),
+    });
+    await act(() => result.current.handleDelete(pagos));
+    expect(result.current.mutationError).toBe(PT_BR_DATA_VIEWS_COPY.nav.saveFailed);
+    expect(router.refresh).not.toHaveBeenCalled();
+  });
 });
