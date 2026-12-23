@@ -65,7 +65,7 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   sticky?: boolean;
 }
 
-/** "{matched} de {total}", then the rule dividing the reading of the list from the controls. */
+/** The result counter (`copy.display.counter`), then the rule dividing the reading of the list from the controls. */
 function Counter({
   matched,
   total,
@@ -75,10 +75,11 @@ function Counter({
   total: number;
   testIdPrefix: string;
 }): React.JSX.Element {
+  const copy = useDataViewsCopy();
   return (
     <>
       <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter`}>
-        {`${matched} de ${total}`}
+        {copy.display.counter(matched, total)}
       </Text>
       <Box mx={0.5} height={20} bordered="left" borderColor="divider" />
     </>

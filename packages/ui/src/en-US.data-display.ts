@@ -187,6 +187,7 @@ export const EN_US_DATA_VIEWS_COPY: DataViewsCopy = {
     fieldHeading: "Field",
     formatHeading: "Format",
     cardZoom: "Card size",
+    counter: (matchedCount, totalCount) => `${matchedCount} of ${totalCount}`,
   },
   export: {
     formats: {

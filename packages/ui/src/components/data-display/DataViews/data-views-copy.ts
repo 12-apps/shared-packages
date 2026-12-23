@@ -130,6 +130,8 @@ export interface DataViewsDisplayCopy {
   formatHeading: string;
   /** The card-grid zoom slider, which carries a glyph at each end and no label. */
   cardZoom: string;
+  /** The toolbar's result counter: how many rows match, of how many there are. */
+  counter(matchedCount: number, totalCount: number): string;
 }
 
 export interface DataViewsExportCopy {
