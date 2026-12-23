@@ -5,10 +5,11 @@
  * chain seam (`roles.level`, `role_assignments.role_client_id`) over the SAME
  * rows, so a role written through the role routes is the role the chain reads.
  *
- * Self-contained on purpose (no import of a file FUT-8301 adds): the read and
- * write contracts load on main's engine, where `levels` is ignored, and fail
- * there by assertion, not by a missing module.
+ * Written in the R1 review to load on main's engine too (where `levels` was
+ * ignored and the NEW cases failed by assertion); typed against the chain seam
+ * now that it lives beside it.
  */
+import type { RbacChainDb } from '../../chain-db';
 import type { FakeRbacState } from '../fake-db';
 
 type Level = 'every_store' | 'management' | 'one_store';
@@ -34,8 +35,8 @@ interface Key {
 }
 
 export interface StateChain {
-  /** The chain seam over `state` (typed loosely: main has no `RbacChainDb`). */
-  db: unknown;
+  /** The chain seam over `state`. */
+  db: RbacChainDb;
   /** `roles.level` by role id; a row absent here reads the DB default. */
   levels: Map<string, Level>;
   /** `role_assignments.role_client_id` by `userId|roleName|scope`. */
@@ -76,7 +77,7 @@ export function stateChainDb(state: FakeRbacState): StateChain {
     (where.roleClientId === undefined || (owners.get(keyOf(a)) ?? null) === where.roleClientId) &&
     (where.scope === undefined || a.scope.startsWith(where.scope.startsWith));
 
-  const db = {
+  const db: RbacChainDb = {
     role: {
       findMany: async ({ where }: { where: RoleWhere }) =>
         state.roles
@@ -88,10 +89,10 @@ export function stateChainDb(state: FakeRbacState): StateChain {
               matches(r.name, where.name),
           )
           .map(roleRow),
-      updateMany: async ({ where, data }: { where: { id: string }; data: { level: Level } }) => {
+      updateMany: async ({ where, data }: { where: { id: string }; data: { level: string } }) => {
         const hit = state.roles.find((r) => r.id === where.id && r.archivedAt === null);
         if (!hit) return { count: 0 };
-        levels.set(hit.id, data.level);
+        levels.set(hit.id, data.level as Level);
         return { count: 1 };
       },
     },

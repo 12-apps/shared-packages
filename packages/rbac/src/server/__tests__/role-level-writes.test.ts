@@ -24,7 +24,7 @@ function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientI
 
 const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Bruno' };
 
-function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
+function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = [], archiveFails = false) {
   const chain = createFakeChainDb(roles);
   const record = (row: FakeChainRole): RoleRecord => ({
     id: row.id,
@@ -45,6 +45,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
       return Promise.resolve(record(chain.roles[index]!));
     },
     remove: (id: string) => {
+      if (archiveFails) return Promise.reject(new Error('still lost'));
       const index = chain.roles.findIndex((r) => r.id === id);
       chain.roles[index] = { ...chain.roles[index]!, archivedAt: new Date(0) };
       return Promise.resolve(true);
@@ -266,9 +267,8 @@ describe('a create whose level cannot be stored (R1-code-2)', () => {
   });
 
   it('reports both errors when the undo fails too', async () => {
-    const { chain, writes, inner } = setup([]);
+    const { chain, writes } = setup([], [], true);
     chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
-    inner.remove = () => Promise.reject(new Error('still lost'));
     const error: unknown = await writes.create('org:R', input('Gerente regional', 'management')).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(AggregateError);
     expect((error as AggregateError).errors.map((e: Error) => e.message)).toEqual(['connection lost', 'still lost']);

@@ -144,7 +144,7 @@ describe('a held role is not archived (C-P5)', () => {
 describe('the level is never left broader than asked', () => {
   it('FINDING R1-code-2: when the level write fails, no live role is left at the default every_store', async () => {
     const { h, chain } = await world();
-    (chain.db.role as { updateMany: unknown }).updateMany = () => Promise.reject(new Error('connection lost'));
+    chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
     const response = await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') }).catch(
       () => null,
     );

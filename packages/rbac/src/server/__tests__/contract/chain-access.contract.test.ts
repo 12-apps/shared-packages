@@ -229,7 +229,7 @@ describe('standalone store, unchanged', () => {
   it('GUARD: with the port unbound, a legacy org: grant reads the template as before', async () => {
     const fake = createFakeRbacDb();
     assignRole(fake.state, 'ana', 'SELECTOR', 'org:G');
-    const rbac = createRbac<DemoPermission>({
+    const unbound = createRbac<DemoPermission>({
       permissions: DEMO_CATALOG.permissions,
       roles: DEMO_CATALOG.roleTemplates,
       resolver: async (actorId) => [
@@ -238,6 +238,6 @@ describe('standalone store, unchanged', () => {
       globalScope: 'GLOBAL',
       scopeParent,
     });
-    await expect(rbac.can('ana', 'acquisitions:write', null, { scope: 'S1' })).resolves.toBe(true);
+    await expect(unbound.can('ana', 'acquisitions:write', null, { scope: 'S1' })).resolves.toBe(true);
   });
 });
