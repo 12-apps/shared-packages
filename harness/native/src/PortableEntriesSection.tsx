@@ -2,6 +2,8 @@ import { loadRouteChunk } from '@12-apps/app-shell';
 import { ApiError } from '@12-apps/app-shell/api';
 import { openPlanCompare, subscribeToUpsell } from '@12-apps/entitlements/react/plan-compare';
 import { bindErrorReporter, reportError } from '@12-apps/observability-frontend/report';
+import { basketSignature, HOSTED_ORDER_STORAGE_KEY, hostedCheckoutReturnPending } from '@12-apps/payments-frontend/hosted-return';
+import { EN_US_PAYMENT_LIST_COPY } from '@12-apps/payments-frontend/locales';
 import { createRbacLabels } from '@12-apps/rbac/react/labels';
 import { Button } from '@12-apps/ui/form/Button';
 import { useUiTheme } from '@12-apps/ui/provider';
@@ -22,11 +24,15 @@ import { Section } from './Section';
  * `@12-apps/app-shell` root, whose native build settles with the loader instead
  * of reloading a document. `@12-apps/ui/utils` (FUT-7868) answers the reveal
  * arithmetic and `withDefaults`, and `@12-apps/ui/tokens/layers` lifts a
- * stacked overlay above the theme's modal layer. The android export bundling them
+ * stacked overlay above the theme's modal layer. `@12-apps/payments-frontend`
+ * (FUT-7155) answers its copy packs from `./locales` and, from
+ * `./hosted-return`, whether a buyer is coming back from a provider's page:
+ * `false` here, where nothing is parked and no link was opened. The android export bundling them
  * is the proof that none reaches a web-only module; the spec reads what they
  * answered on the react-native-web render.
  */
 const labels = createRbacLabels({ roles: { OPERATOR: 'Operator' } });
+const basket = { signature: basketSignature([]), ready: true };
 
 export function PortableEntriesSection(): React.JSX.Element {
   const [reported, setReported] = React.useState('none');
@@ -65,6 +71,8 @@ export function PortableEntriesSection(): React.JSX.Element {
       <Text testID="entries-opened">{opened}</Text>
       <Text testID="entries-chunk">{chunk}</Text>
       <Text testID="entries-reveal">{`${String(revealDelta({ top: 550, bottom: 700 }, { top: 0, bottom: 600 }))} ${String(filled.gap)} ${typeof exportRows}`}</Text>
+      <Text testID="entries-payments-copy">{EN_US_PAYMENT_LIST_COPY.payer('Ana', 'CNPJ')}</Text>
+      <Text testID="entries-payments-return">{`${HOSTED_ORDER_STORAGE_KEY} ${String(hostedCheckoutReturnPending('shop', basket))}`}</Text>
       <Text testID="entries-layer">{String(stackedOverlayZIndex(theme) - theme.zIndex.modal)}</Text>
     </Section>
   );

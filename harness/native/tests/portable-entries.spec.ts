@@ -33,3 +33,15 @@ test('the portable entries answer on the native build', async ({ page }) => {
   await page.getByTestId('entries-compare').click();
   await expect(page.getByTestId('entries-opened')).toHaveText('reports.export: reports.export');
 });
+
+/**
+ * FUT-7155: the two native-safe entries of `@12-apps/payments-frontend`. The
+ * copy pack speaks, and the return question answers "no" with nothing parked.
+ */
+test('the payments entries answer on the native build', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('section-portable-entries').scrollIntoViewIfNeeded();
+
+  await expect(page.getByTestId('entries-payments-copy')).toHaveText('Paying as Ana · CNPJ ✓');
+  await expect(page.getByTestId('entries-payments-return')).toHaveText('payments.checkout.hostedOrder false');
+});
