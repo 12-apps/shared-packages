@@ -10,6 +10,7 @@ import type { LatLng, MapType } from './MapPreview.types';
 import { Icon } from '../../../icons/Icon.native';
 import LocationOn from '../../../icons/glyphs/LocationOn';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { alpha } from '../../../tokens/color';
 import { MAP_SURFACE } from '../../../tokens/ink.core';
 

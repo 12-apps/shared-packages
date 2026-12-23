@@ -11,6 +11,7 @@ import { Icon } from '../../../icons/Icon.native';
 import Navigation from '../../../icons/glyphs/Navigation';
 import Search from '../../../icons/glyphs/Search';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { alpha } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { Input } from '../../form/Input/Input.native';
