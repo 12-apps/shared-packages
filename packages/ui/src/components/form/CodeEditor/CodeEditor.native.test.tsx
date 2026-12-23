@@ -348,14 +348,13 @@ describe('CodeEditor (native)', () => {
     const gap = Number.parseFloat((({ columnGap, gap: all }) => columnGap || all || '0')(getComputedStyle(screen.getByTestId('code-editor-actions'))));
     expect(gap).toBeGreaterThanOrEqual(0);
     // Between two neighbours: the first's end margin, the gap and the second's start margin, less any hitSlop either reaches with.
-    const names = ['wrap', 'copy', 'fullscreen'] as const;
+    const neighbours = [['wrap', 'copy'], ['copy', 'fullscreen']] as const;
     const margin = (box: ReactNative.ViewStyle, side: 'Start' | 'End'): number =>
       Number(box[`margin${side}`] ?? box[side === 'Start' ? 'marginLeft' : 'marginRight'] ?? box.marginHorizontal ?? box.margin ?? 0);
     const slop = (name: string): number => Number(pressableOf(name)?.hitSlop ?? 0);
-    const between = names.slice(1).map((name, index) => {
-      const before = names[index];
-      return margin(boxOf(before), 'End') + gap + margin(boxOf(name), 'Start') - slop(before) - slop(name);
-    });
+    const between = neighbours.map(
+      ([before, name]) => margin(boxOf(before), 'End') + gap + margin(boxOf(name), 'Start') - slop(before) - slop(name),
+    );
     expect(Math.min(...between)).toBeGreaterThanOrEqual(0);
   });
 
