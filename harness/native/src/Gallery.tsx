@@ -205,6 +205,18 @@ function IconSection(): React.JSX.Element {
   );
 }
 
+/** The fields a person types in. */
+function TypedFieldSections(): React.JSX.Element {
+  return (
+    <>
+      <InputSection />
+      <FormSection />
+      <CepFieldSection />
+      <TextareaSection />
+    </>
+  );
+}
+
 /** Every ported component, every state a shared story exercises, one test id each. */
 export function Gallery(): React.JSX.Element {
   const [presses, setPresses] = React.useState(0);
@@ -272,10 +284,7 @@ export function Gallery(): React.JSX.Element {
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
-      <InputSection />
-      <FormSection />
-      <CepFieldSection />
-      <TextareaSection />
+      <TypedFieldSections />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />

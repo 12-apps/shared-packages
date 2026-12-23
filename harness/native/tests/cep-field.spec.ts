@@ -16,6 +16,7 @@ for (const mode of ['light', 'dark'] as const) {
     await page.keyboard.type('01310100');
     await expect(field).toHaveValue('01310-100');
     await expect(page.getByTestId('cep-field-postalCode-loading')).toBeVisible();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(field).toBeFocused();
     await expect(field).toBeEditable();
     await section.screenshot({ path: `test-results/cep-field-looking-up-${mode}.png` });
