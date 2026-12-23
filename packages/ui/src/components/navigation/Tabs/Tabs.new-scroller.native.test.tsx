@@ -324,19 +324,29 @@ describe('Tabs (native): a tab that moved and kept its size', () => {
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it('is not shown for the move alone, reported or not, nor by a render or a swipe after it', () => {
+  it('is shown when it reports the new place itself, once', () => {
+    swiped();
+    settled();
+    layOut(screen.getByTestId('strip-tab-2'), GROWN.z);
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 580, top: 0, behavior: 'smooth' });
+    fireEvent.scroll(scroller(), { target: { scrollLeft: 0 } });
+    tell(screen.getByTestId('strip-tab-2'), GROWN.z);
+    settled();
+    expect(scroll).toHaveBeenCalledOnce();
+  });
+
+  it('is not shown for the layouts of other tabs alone, nor by a swipe or a render', () => {
     const { rerender } = swiped();
     settled();
-    layOut(screen.getByTestId('strip-tab-0'), GROWN.a);
-    draw(GROWN);
-    layTabs([GROWN.a, GROWN.b, GROWN.z]);
-    rerender(strip({ items: [...items] }));
     fireEvent.scroll(scroller(), { target: { scrollLeft: 0 } });
+    layTabs([GROWN.a, GROWN.b]);
+    draw(GROWN);
+    rerender(strip({ items: [...items] }));
     settled();
     expect(scroll).not.toHaveBeenCalled();
   });
 
-  it('is not shown for a reorder that keeps the selection', () => {
+  it('is not shown for a reorder that keeps the selection and reports nothing', () => {
     const { rerender } = swiped();
     settled();
     rerender(strip({ items: reversed }));

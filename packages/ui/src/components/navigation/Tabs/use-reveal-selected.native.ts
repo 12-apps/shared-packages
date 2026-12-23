@@ -39,13 +39,13 @@ export interface RevealSelected {
  * KEEPS THE SELECTED TAB IN VIEW.
  *
  * On the first layout (at once), when the selection moves (animated), and when
- * the selected tab or the strip changes size. A swipe changes none of those, so
- * the strip never pulls a shopper back while they look at the other tabs. With
- * nothing selected it stays where it is.
+ * the selected tab reports a new place or size, or the strip a new size. A swipe
+ * changes none of those, so the strip never pulls a shopper back while they look
+ * at the other tabs. With nothing selected it stays where it is.
  *
  * A selection or a new strip size ASKS the tab where it is. Its last layout can
  * be the place it left: a browser reports none for a tab that moved and kept its
- * size. A tab that only moved, by a reorder or an earlier tab's size, is left there.
+ * size. So there a tab that only moved is not followed; on a device it is.
  *
  * A new scroller starts at 0 and lays its tabs out again, so nothing known of
  * the one before it counts. Compared with the last one seen, because React runs
@@ -117,9 +117,10 @@ export function useRevealSelected({ enabled, value, vertical, tabs }: RevealArgs
   const onTabLayout = (id: string, event: LayoutChangeEvent): void => {
     const { x, y, width, height } = event.nativeEvent.layout;
     const next: Span = vertical ? { start: y, length: height } : { start: x, length: width };
-    const resized = spans.current.get(id)?.length !== next.length;
+    const known = spans.current.get(id);
+    if (known?.start === next.start && known.length === next.length) return;
     spans.current.set(id, next);
-    if (id === value && resized) reveal();
+    if (id === value) reveal();
   };
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
