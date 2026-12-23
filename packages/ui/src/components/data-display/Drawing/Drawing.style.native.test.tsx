@@ -122,12 +122,14 @@ const ROWS: Row[] = [
     unread: ['junk', '3.'],
   },
   {
+    tag: 'path',
     property: 'fill-rule',
     attribute: 'evenodd',
     wins: ['nonzero'],
     unread: ['junk', 'inherit'],
   },
   {
+    tag: 'path',
     property: 'clip-rule',
     attribute: 'evenodd',
     wins: ['nonzero'],
@@ -195,18 +197,21 @@ const ROWS: Row[] = [
     unread: ['blur(2px)'],
   },
   {
+    tag: 'path',
     property: 'marker-start',
     attribute: 'url(#a)',
     wins: ['url(#b)'],
     unread: ['junk'],
   },
   {
+    tag: 'path',
     property: 'marker-mid',
     attribute: 'url(#a)',
     wins: ['url(#b)'],
     unread: ['junk'],
   },
   {
+    tag: 'path',
     property: 'marker-end',
     attribute: 'url(#a)',
     wins: ['url(#b)'],
@@ -598,10 +603,42 @@ describe('a style with an attribute beside it', () => {
     expect(handed('rect', 'transform="scale(2)" style="transform:none"')).toStrictEqual({ style: {} });
   });
 
-  it.each(['use', 'clipPath'])('gives way on a %s', (tag) => {
-    expect(handed(tag, 'fill="red" style="fill:blue"')).toStrictEqual({
-      style: { fill: 'blue' },
-    });
+  it.each([
+    ['use', 'fill'],
+    ['clipPath', 'clip-rule'],
+  ])('gives way on a %s', (tag, property) => {
+    const [from, to] = property === 'fill' ? ['red', 'blue'] : ['evenodd', 'nonzero'];
+    expect(handed(tag, `${property}="${from}" style="${property}:${to}"`)).not.toHaveProperty(camel(property));
+  });
+
+  // Chromium applies none of these there, or `contents` hides the element.
+  it.each([
+    ['rect', 'display="none"', 'display:contents'],
+    ['text', 'display="none"', 'display:contents'],
+    ['tspan', 'transform="scale(1)"', 'transform:scale(.4)'],
+    ['textPath', 'transform="scale(1)"', 'transform:scale(.4)'],
+    ['mask', 'transform="scale(1)"', 'transform:scale(.4)'],
+    ['mask', 'opacity="1"', 'opacity:.5'],
+    ['mask', 'clip-path="none"', 'clip-path:url(#c)'],
+    ['rect', 'marker-start="none"', 'marker-start:url(#k)'],
+    ['circle', 'marker="none"', 'marker:url(#k)'],
+    ['ellipse', 'marker-end="none"', 'marker-end:url(#k)'],
+    ['line', 'marker-mid="none"', 'marker-mid:url(#k)'],
+    ['line', 'fill="red"', 'fill:blue'],
+    ['circle', 'stroke-linejoin="miter"', 'stroke-linejoin:round'],
+    ['rect', 'fill-rule="evenodd"', 'fill-rule:nonzero'],
+    ['rect', 'clip-rule="evenodd"', 'clip-rule:nonzero'],
+    ['g', 'vector-effect="none"', 'vector-effect:non-scaling-stroke'],
+    ['image', 'stroke="red"', 'stroke:blue'],
+    ['image', 'color="red"', 'color:blue'],
+    ['clipPath', 'fill="red"', 'fill:blue'],
+  ])('stays on a %s: %s beside %s', (tag, attribute, style) => {
+    const given = handed(tag, `${attribute} style="${style}"`);
+    expect({ ...given, style: {} }).toStrictEqual({ ...handed(tag, attribute), style: {} });
+  });
+
+  it.each(['g', 'use', 'tspan'])('takes display:contents on a %s', (tag) => {
+    expect(handed(tag, 'display="none" style="display:contents"')).not.toHaveProperty('display');
   });
 
   // A browser reads none of these as a declaration of `fill`, or not as this one.

@@ -128,7 +128,6 @@ const PAINTED: Record<string, Accepts> = {
     'inline',
     'block',
     'inline-block',
-    'contents',
     'flex',
     'inline-flex',
     'grid',
@@ -202,8 +201,30 @@ const on = (tags: string, checks: Record<string, Accepts>) => ({
   checks,
 });
 
-/** What the library reads from `style`, and on which elements. */
+const pair = (tags: string, names: string) => ({ tags: new Set(tags.split(' ')), names: new Set(names.split(' ')) });
+const STROKES =
+  'stroke strokeWidth strokeOpacity strokeDasharray strokeDashoffset strokeLinecap strokeLinejoin strokeMiterlimit';
+const MARKERS = 'marker markerStart markerMid markerEnd';
+/** What Chromium does not apply, or draws nothing by, on an element the library would still hand it to. */
+const UNAPPLIED = [
+  pair('svg g use text tspan image foreignObject mask clipPath', 'vectorEffect'),
+  pair('svg g rect circle ellipse line text tspan textPath use image foreignObject mask', 'clipRule'),
+  pair('rect circle ellipse line text tspan textPath image foreignObject clipPath', 'fillRule'),
+  pair('line image foreignObject clipPath', 'fill fillOpacity'),
+  pair('image foreignObject clipPath', STROKES),
+  pair('circle ellipse line', 'strokeLinejoin strokeMiterlimit'),
+  pair('image clipPath', 'color'),
+  pair('rect circle ellipse text tspan textPath image foreignObject clipPath', MARKERS),
+  pair('line', 'markerMid'),
+  pair('mask clipPath', 'opacity mask filter'),
+  pair('mask', 'clipPath'),
+  pair('tspan textPath mask', 'transform'),
+];
+
+/** What the library reads from `style`, and on which elements. The first entry found wins. */
 const READS = [
+  // `contents` draws what these hold; on any other element it hides it.
+  on('g use tspan', { display: or(PAINTED.display as Accepts, 'contents') }),
   on(
     'svg g path rect circle ellipse line polygon polyline text tspan textPath use image foreignObject mask clipPath',
     PAINTED,
@@ -214,8 +235,10 @@ const READS = [
   on('mask', MASK),
 ];
 
-const acceptsOf = (tag: string, name: string): Accepts | undefined =>
-  READS.find(({ tags, checks }) => tags.has(tag) && Object.hasOwn(checks, name))?.checks[name];
+function acceptsOf(tag: string, name: string): Accepts | undefined {
+  if (UNAPPLIED.some(({ tags, names }) => tags.has(tag) && names.has(name))) return undefined;
+  return READS.find(({ tags, checks }) => tags.has(tag) && Object.hasOwn(checks, name))?.checks[name];
+}
 
 /** A value without CSS's `!important`, which the device reads as part of it. */
 export function unimportant(value: string): string {
