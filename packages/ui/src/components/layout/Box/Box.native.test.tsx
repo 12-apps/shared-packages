@@ -89,6 +89,12 @@ describe('Box (native)', () => {
     );
   });
 
+  it('washes a brand as typed, not the fill its contrast moved, so muted text on it reads as before', () => {
+    const held = createUiTheme({ contrast: { text: 7 }, palette: { primary: '#7da112' } });
+    expect(held.palette.primary.main).not.toBe('#7da112');
+    expect(resolveBoxLayout({ tint: { color: 'primary', alpha: 0.15 } }, held).backgroundColor).toBe(alpha('#7da112', 0.15));
+  });
+
   it('writes all three flex-item longhands or none, so Yoga shrinks as the web does', () => {
     expect(resolveBoxLayout({ flex: 1 }, theme)).toEqual({ flex: 1 });
     expect(resolveBoxLayout({ grow: 1, shrink: 0, basis: 'auto' }, theme)).toEqual({

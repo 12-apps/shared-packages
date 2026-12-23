@@ -15,6 +15,7 @@ import {
   type BoxTransformOrigin,
 } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -127,9 +128,9 @@ function background(theme: UiTheme, bg: NonNullable<BoxBaseProps['bg']>): string
   return theme.palette[bg].main;
 }
 
-/** The wash's colour at its alpha: `alpha` from the tokens, the same string on both renderers. */
-function tintOf(theme: UiTheme, tint: BoxTint): string {
-  return alpha(tint.color === 'text' ? theme.palette.text.primary : theme.palette[tint.color].main, tint.alpha);
+/** The wash's colour at its alpha, the same string on both renderers: the brand as typed, so a fill that moved does not darken it. */
+function washOf(theme: UiTheme, tint: BoxTint): string {
+  return alpha(tint.color === 'text' ? theme.palette.text.primary : tintOf(theme.palette[tint.color]), tint.alpha);
 }
 
 type SpacingKey = keyof Pick<
@@ -310,7 +311,7 @@ const radiusPx = (radius: BoxBaseProps['radius'], theme: UiTheme): number | unde
 function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = flexItemLayout(props);
   if (props.bg !== undefined) layout.backgroundColor = background(theme, props.bg);
-  if (props.tint !== undefined) layout.backgroundColor = tintOf(theme, props.tint);
+  if (props.tint !== undefined) layout.backgroundColor = washOf(theme, props.tint);
   const radius = radiusPx(props.radius, theme);
   if (radius !== undefined) layout.borderRadius = radius;
   Object.assign(layout, borderLayout(props, theme));
