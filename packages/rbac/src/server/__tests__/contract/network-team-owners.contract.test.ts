@@ -15,7 +15,7 @@ import { describe, expect, it } from 'vitest';
 import { DEMO_CATALOG } from '../../../__tests__/demo-catalog';
 import * as ptBR from '../../pt-BR';
 import { enrolMember } from '../fake-db';
-import { superActor } from '../server-fixtures';
+import { memberActor, superActor } from '../server-fixtures';
 
 import { problemsOf, save, say, world, type World } from './network-team-world';
 
@@ -42,7 +42,11 @@ async function withStoreOwner(): Promise<World> {
   return seeded;
 }
 
-const takeSd = ({ h }: World, by: string) => save(h, by, [{ userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] }]);
+/** `userId` under a preview whose ceiling holds every permission: only the preview itself differs. */
+const previewing = (userId: string) => ({ ...memberActor('S1', userId), permissionCeiling: new Set<string>(DEMO_CATALOG.ids) });
+type By = string | ReturnType<typeof previewing>;
+
+const takeSd = ({ h }: World, by: By) => save(h, by, [{ userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] }]);
 
 describe('NT12 owner roles follow the store: nobody gives one', () => {
   it('the network owner cannot give an owner role at the root, a group or a store, and nothing is written', async () => {
@@ -115,5 +119,39 @@ describe('NT12 taking an owner role off a store runs the store rules', () => {
     const response = await takeSd(w, 'sd2');
     expect(response.status).toBe(200);
     await expect(w.holds('sd', 'S1', 'budget:manage')).resolves.toBe(false);
+  });
+});
+
+describe('NT12 R1: the owner paths a preview and a batch cannot bend', () => {
+  it('R1-code-2 the network owner previewing a lower tier is no owner at a group: taking its owner off is refused', async () => {
+    const w = await world();
+    w.orgGrant('gm', 'DIRECTOR', 'G');
+    const response = await save(w.h, previewing('own'), [{ userId: 'gm', revoke: [{ place: 'G', role: 'DIRECTOR' }] }]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([{ path: 'people.0.revoke.0', message: say('ownerOnly', 'DIRECTOR') }]);
+    await expect(w.holds('gm', 'org:G', 'budget:manage')).resolves.toBe(true);
+  });
+
+  it('R1-code-3 one save taking both owners off S1 is refused (409): the second sees the first gone', async () => {
+    const w = await withStoreOwner();
+    enrolMember(w.h.state, 'S1', 'sd2', 'DIRECTOR');
+    const before = writesOf(w);
+    const response = await save(w.h, superActor('S1'), [
+      { userId: 'sd2', revoke: [{ place: 'S1', role: 'DIRECTOR' }] },
+      { userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] },
+    ]);
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({ error: COPY.lastOwner });
+    expect(writesOf(w)).toEqual(before);
+  });
+
+  it('R1-code-4 a counted owner of S1 previewing a lower tier cannot take the other owner off (403)', async () => {
+    const w = await withStoreOwner();
+    enrolMember(w.h.state, 'S1', 'sd2', 'DIRECTOR');
+    const before = writesOf(w);
+    const response = await takeSd(w, previewing('sd2'));
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({ error: COPY.onlyOwnerRemovesOwner });
+    expect(writesOf(w)).toEqual(before);
   });
 });

@@ -53,6 +53,8 @@ export interface RbacNetworkMessages {
   ownerOnly: (role: string) => string;
   /** The person holds an access above the place, at a place the writer does not reach. */
   fromAbove: (name: string) => string;
+  /** A store grant on the person's disabled membership there: the store turns it back on. */
+  memberDisabled: (name: string) => string;
   /** The user id is no user the directory knows. */
   unknownPerson: string;
   /** One role given and taken at the same place in one save. */

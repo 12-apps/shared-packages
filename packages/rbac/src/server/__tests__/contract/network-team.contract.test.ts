@@ -52,6 +52,22 @@ describe('NT2 item 11: a store access enrols the person at the store', () => {
     await expect(w.holds('ana', 'S3')).resolves.toBe(false);
   });
 
+  it('R1-code-1 a grant on a disabled membership is refused whole: nothing written, nothing audited', async () => {
+    const w = await world();
+    enrolMember(w.h.state, 'S2', 'bia', 'HEAD_LIBRARIAN', { active: false });
+    const counts = () => ({ links: w.h.state.membershipRoles.length, memberships: w.h.state.memberships.length });
+    const before = counts();
+    const response = await save(w.h, 'own', [
+      { userId: 'ana', grant: [{ place: 'S3', role: 'Sommelier' }] },
+      { userId: 'bia', grant: [{ place: 'S2', role: 'Sommelier' }] },
+    ]);
+    expect(response.status).toBe(422);
+    expect(problemsOf(response)).toEqual([{ path: 'people.1.grant.0', message: say('memberDisabled', 'Bia Lima') }]);
+    expect(counts()).toEqual(before);
+    expect(w.h.state.memberships.find((m) => m.userId === 'bia' && m.clientId === 'S2')).toMatchObject({ active: false });
+    expect(w.h.audits).toEqual([]);
+  });
+
   it('the enrolment and the links are one bulk statement each, in one transaction', async () => {
     const w = await world();
     const before = w.h.calls.length;

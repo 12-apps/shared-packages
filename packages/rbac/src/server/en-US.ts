@@ -79,6 +79,7 @@ export const EN_US_RBAC_NETWORK_MESSAGES: RbacNetworkMessages = {
   roleNotHeld: (role) => `${role} has permissions you do not hold here.`,
   ownerOnly: (role) => `Only an owner takes ${role} off.`,
   fromAbove: (name) => `${name} has access above this place. Only who manages it there can change it.`,
+  memberDisabled: (name) => `${name} is disabled at this store. Turn them back on in the store's team.`,
   unknownPerson: 'Person not found.',
   grantAndRevoke: (role) => `${role} was both given and taken at the same place. Choose one.`,
   lastNetworkOwner: 'The network needs at least one owner.',

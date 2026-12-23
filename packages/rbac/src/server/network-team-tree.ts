@@ -102,11 +102,13 @@ export interface NetworkHolding {
   role: string;
 }
 
-/** The active memberships at the tree's stores, the save's enrolment check. */
+/** The memberships at the tree's stores, the save's enrolment check. */
 interface NetworkHoldings {
   holdings: NetworkHolding[];
   /** `"<userId> <storeId>"` of every active membership at a store of the tree. */
   members: ReadonlySet<string>;
+  /** `"<userId> <storeId>"` of every disabled membership: the store's own call, never the network's. */
+  disabled: ReadonlySet<string>;
 }
 
 const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
@@ -114,7 +116,8 @@ const memberKey = (userId: string, storeId: string): string => `${userId} ${stor
 /**
  * Who holds what in the tree: the membership links at its stores (an active
  * membership, never the customer tier) and the `org:` grants at its groups and
- * root. Three reads, whatever the tree's size.
+ * root, with the disabled memberships the save refuses to grant on. Three
+ * reads, whatever the tree's size.
  */
 export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Promise<NetworkHoldings> {
   const storeIds = tree.places.filter((place) => place.kind === 'store').map((place) => place.id);
@@ -123,7 +126,7 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
   const [memberships, links, grants] = await Promise.all([
     storeIds.length === 0
       ? Promise.resolve([])
-      : db.membership.findMany({ where: { clientId: { in: storeIds }, active: true }, select: MEMBERSHIP_SELECT }),
+      : db.membership.findMany({ where: { clientId: { in: storeIds } }, select: MEMBERSHIP_SELECT }),
     storeIds.length === 0
       ? Promise.resolve([])
       : db.membershipRole.findMany({
@@ -137,7 +140,9 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
           select: CHAIN_ASSIGNMENT_SELECT,
         }),
   ]);
-  const members = new Set(memberships.map((row) => memberKey(row.userId, row.clientId)));
+  const keysOf = (active: boolean) =>
+    new Set(memberships.filter((row) => row.active === active).map((row) => memberKey(row.userId, row.clientId)));
+  const members = keysOf(true);
   const customer = ctx.config.customerRole;
   const atStores = links
     .filter((link) => members.has(memberKey(link.membership.userId, link.membership.clientId)))
@@ -148,5 +153,5 @@ export async function readHoldings(ctx: NetworkTeamCtx, tree: NetworkTree): Prom
     placeId: chainPlace(grant.scope) ?? grant.scope,
     role: grant.roleName,
   }));
-  return { holdings: [...atStores, ...atOrgs], members };
+  return { holdings: [...atStores, ...atOrgs], members, disabled: keysOf(false) };
 }

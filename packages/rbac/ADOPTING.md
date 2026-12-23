@@ -399,6 +399,9 @@ role resolves by the chain rule (the live role at the place, else the root's).
   store enrols them there. Taking their last store access off removes the link
   only; the membership stays (removal is `DELETE /team/:userId`). People who
   do not exist yet are invites, not this route.
+  A store access for a person whose membership there is disabled is refused
+  (`memberDisabled`, the whole save 422s): turning them back on is the store's
+  call, never a side effect of the network save.
 - **Owner roles follow the store, no wider.** Nobody gives an owner role
   through the network team, owner or platform, at any level: it is refused
   exactly as `POST /team/:userId/roles` refuses it (`checkOwnerProtected`,

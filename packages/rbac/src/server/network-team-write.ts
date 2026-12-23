@@ -87,6 +87,8 @@ async function writeStoreGrants(tx: RbacChainTx, plan: NetworkSavePlan, grants: 
     where: {
       userId: { in: [...new Set(grants.map((grant) => grant.userId))] },
       clientId: { in: [...new Set(grants.map((grant) => grant.place.id))] },
+      // Never a link on a disabled membership: the plan refused those grants.
+      active: true,
     },
     select: MEMBERSHIP_SELECT,
   });

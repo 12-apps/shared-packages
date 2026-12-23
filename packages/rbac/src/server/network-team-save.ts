@@ -79,27 +79,51 @@ interface Judged {
   role: ChainRoleRow | null;
 }
 
+/** What the batch is judged against: who holds what, the disabled memberships, the names. */
+interface Standing {
+  holdings: readonly NetworkHolding[];
+  disabled: ReadonlySet<string>;
+  nameOf: (userId: string) => string;
+}
+
+/**
+ * The person's own refusal at the place: a store grant on a disabled membership
+ * (turning it back on is the store's call, never a silent side effect), or an
+ * access above the place the viewer does not manage (item 15).
+ */
+function personProblem(
+  ctx: NetworkTeamCtx,
+  tree: NetworkTree,
+  viewer: NetworkViewer,
+  standing: Standing,
+  { entry, place }: Judged,
+): string | null {
+  if (entry.kind === 'grant' && standing.disabled.has(`${entry.userId} ${place.id}`)) {
+    return ctx.words.memberDisabled(standing.nameOf(entry.userId));
+  }
+  const above = heldFromAbove(ctx, tree, viewer, standing.holdings, { userId: entry.userId, placeId: place.id });
+  return above ? ctx.words.fromAbove(standing.nameOf(entry.userId)) : null;
+}
+
 /** The problems of the batch's entries, each at its own path. */
 function entryProblems(
   ctx: NetworkTeamCtx,
   tree: NetworkTree,
   viewer: NetworkViewer,
   judged: readonly Judged[],
-  holdings: readonly NetworkHolding[],
-  nameOf: (userId: string) => string,
+  standing: Standing,
 ): InputProblem[] {
   const granted = new Set(
     judged.filter((j) => j.entry.kind === 'grant').map((j) => holdingKey(j.entry.userId, j.place.id, j.entry.role)),
   );
-  return judged.flatMap(({ entry, place, role }) => {
+  return judged.flatMap((item) => {
+    const { entry, place, role } = item;
     const message =
       (entry.kind === 'revoke' && granted.has(holdingKey(entry.userId, place.id, entry.role))
         ? ctx.words.grantAndRevoke(entry.role)
         : null) ??
       judgeAtPlace(ctx, tree, viewer, { kind: entry.kind, place, roleName: entry.role, role }) ??
-      (heldFromAbove(ctx, tree, viewer, holdings, { userId: entry.userId, placeId: place.id })
-        ? ctx.words.fromAbove(nameOf(entry.userId))
-        : null);
+      personProblem(ctx, tree, viewer, standing, item);
     return message === null ? [] : [{ path: entry.path, message }];
   });
 }
@@ -114,7 +138,7 @@ export async function planNetworkSave(
   input: NetworkAccessSaveInput,
 ): Promise<NetworkSavePlan> {
   const tree = await readTree(ctx, actor);
-  const [permissions, { holdings, members }] = await Promise.all([
+  const [permissions, { holdings, members, disabled }] = await Promise.all([
     viewerPermissions(ctx, actor, tree),
     readHoldings(ctx, tree),
   ]);
@@ -140,7 +164,8 @@ export async function planNetworkSave(
   const unknown = input.people.flatMap((person, i) =>
     known.has(person.userId) ? [] : [{ path: `people.${i}.userId`, message: ctx.words.unknownPerson }],
   );
-  const problems = [...unknown, ...outside, ...entryProblems(ctx, tree, viewer, judged, holdings, (id) => known.get(id) ?? id)];
+  const nameOf = (id: string) => known.get(id) ?? id;
+  const problems = [...unknown, ...outside, ...entryProblems(ctx, tree, viewer, judged, { holdings, disabled, nameOf })];
   if (problems.length > 0) throw new RbacApiError(422, ctx.words.saveRefused, problems);
   const tier: RbacActorTier = {
     role: null,
