@@ -1,0 +1,234 @@
+import { Progress as ProgressBar } from '@12-apps/ui/data-display/Progress';
+import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
+import { ScrollArea } from '@12-apps/ui/layout/ScrollArea';
+import { Text } from '@12-apps/ui/typography/Text';
+
+import type { TenderSplitCopy } from './copy';
+import type { TenderSplitState } from './math';
+import { PickedTender, TenderChoice } from './tender-cards.native';
+import { confirmText, launchedPercent, type MoneyFormats, type TenderSplitProps } from './tender-split.base';
+import { useTenderSplit } from './use-tender-split';
+
+export type { TenderSplitProps };
+
+/** Under this width the pinned actions stack, the confirm on top. */
+const NARROW_ACTIONS = 400;
+
+/**
+ * "How was it paid?" on a device: the web panel's cards, words and cents (the
+ * rule is in `./math`, the state in `./use-tender-split`), drawn with
+ * `@12-apps/ui`. It opens no overlay of its own, so the hardware back button
+ * belongs to the host's sheet or screen.
+ */
+export function TenderSplit<T extends string>({
+  tenders,
+  totalCents,
+  copy,
+  locale,
+  currency,
+  onConfirm,
+  onCancel,
+  pinActions = false,
+  dataTestId = 'tender-split',
+}: TenderSplitProps<T>) {
+  const { state, money, cards } = useTenderSplit({ tenders, totalCents, locale, currency });
+  const panel = (
+    <Box direction="column" gap={2}>
+      <Progress state={state} copy={copy} money={money} testId={dataTestId} />
+      <Box columns={2} gap={1.25}>
+        {cards.map((card) =>
+          card.picked ? (
+            <PickedTender
+              key={card.tender.id}
+              tender={card.tender}
+              value={card.value}
+              shared={card.shared}
+              currencySign={money.sign}
+              copy={copy}
+              testId={`${dataTestId}-picked-${card.tender.id}`}
+              autoFocus={card.autoFocus}
+              onType={card.onType}
+              onRemove={card.onRemove}
+            />
+          ) : (
+            <TenderChoice
+              key={card.tender.id}
+              tender={card.tender}
+              price={card.price}
+              testId={`${dataTestId}-option-${card.tender.id}`}
+              autoFocus={card.autoFocus}
+              onPick={card.onPick}
+            />
+          ),
+        )}
+      </Box>
+      {state.changeCents > 0 ? (
+        <ChangeLine cents={state.changeCents} copy={copy} money={money} testId={dataTestId} />
+      ) : null}
+    </Box>
+  );
+  const { answer } = state;
+  return (
+    <Box direction="column" gap={pinActions ? 0 : 2} testID={dataTestId} {...(pinActions ? { shrink: 1, minHeight: 0 } : {})}>
+      {pinActions ? (
+        <ScrollArea regionLabel={copy.progressLabel} testId={`${dataTestId}-cards`}>
+          {panel}
+        </ScrollArea>
+      ) : (
+        panel
+      )}
+      <Actions
+        label={confirmText(state, state.dueCents, copy, money)}
+        onConfirm={answer === null ? null : () => onConfirm(answer)}
+        onCancel={onCancel}
+        copy={copy}
+        pinned={pinActions}
+        testId={dataTestId}
+      />
+    </Box>
+  );
+}
+
+/** The bar, and under it what is recorded and what is still missing. */
+function Progress<T extends string>({
+  state,
+  copy,
+  money,
+  testId,
+}: {
+  state: TenderSplitState<T>;
+  copy: TenderSplitCopy;
+  money: MoneyFormats;
+  testId: string;
+}) {
+  return (
+    <Box direction="column" gap={0.75}>
+      <ProgressBar
+        size="lg"
+        value={launchedPercent(state)}
+        color={state.outcome === 'READY' ? 'success' : 'primary'}
+        aria-label={copy.progressLabel}
+      />
+      <Box direction="row" justify="between" gap={1}>
+        <Box shrink={1} minWidth={0}>
+          <Text variant="caption" color="secondary" tabularNums testID={`${testId}-launched`}>
+            {copy.launchedLabel} <Text variant="caption" weight="bold" tabularNums>{money.full(state.launchedCents)}</Text>
+          </Text>
+        </Box>
+        <Box shrink={1} minWidth={0}>
+          <Rest state={state} copy={copy} money={money} testId={`${testId}-rest`} />
+        </Box>
+      </Box>
+    </Box>
+  );
+}
+
+/** What is left of the bill: covered, passed, or how much is missing. */
+function Rest<T extends string>({
+  state,
+  copy,
+  money,
+  testId,
+}: {
+  state: TenderSplitState<T>;
+  copy: TenderSplitCopy;
+  money: MoneyFormats;
+  testId: string;
+}) {
+  if (state.outcome === 'READY') {
+    return (
+      <Text variant="caption" color="success" weight="medium" testID={testId}>
+        {copy.coveredLabel}
+      </Text>
+    );
+  }
+  if (state.restCents < 0) {
+    return (
+      <Text variant="caption" color="danger" align="end" tabularNums testID={testId}>
+        {copy.over(money.full(-state.restCents))}
+      </Text>
+    );
+  }
+  return (
+    <Text variant="caption" color="secondary" align="end" tabularNums testID={testId}>
+      {copy.missingLabel} <Text variant="caption" weight="bold" tabularNums>{money.full(state.restCents)}</Text>
+    </Text>
+  );
+}
+
+/** The change to hand back, on its own tinted line. */
+function ChangeLine({
+  cents,
+  copy,
+  money,
+  testId,
+}: {
+  cents: number;
+  copy: TenderSplitCopy;
+  money: MoneyFormats;
+  testId: string;
+}) {
+  return (
+    <Box
+      testID={`${testId}-change`}
+      direction="row"
+      justify="between"
+      gap={1}
+      px={1.5}
+      py={1}
+      radius={4}
+      tint={{ color: 'success', alpha: 0.12 }}
+    >
+      <Box shrink={1} minWidth={0}>
+        <Text color="success" ink="onTint" weight="medium">
+          {copy.changeLabel}
+        </Text>
+      </Box>
+      <Text color="success" ink="onTint" weight="medium" tabularNums>
+        {money.full(cents)}
+      </Text>
+    </Box>
+  );
+}
+
+/** Cancel (when the host handles it) and the confirm that names the figure. */
+function Actions({
+  label,
+  onConfirm,
+  onCancel,
+  copy,
+  pinned,
+  testId,
+}: {
+  label: string;
+  onConfirm: (() => void) | null;
+  onCancel: (() => void) | undefined;
+  copy: TenderSplitCopy;
+  pinned: boolean;
+  testId: string;
+}) {
+  const row = (
+    <Box
+      direction="row"
+      justify={onCancel ? 'between' : 'end'}
+      gap={1}
+      {...(pinned ? { below: { width: NARROW_ACTIONS, container: 'tender-actions', direction: 'column-reverse' as const } } : {})}
+    >
+      {onCancel ? (
+        <Button variant="text" color="neutral" onClick={onCancel} testID={`${testId}-cancel`}>
+          {copy.cancel}
+        </Button>
+      ) : null}
+      <Button variant="solid" color="primary" wrapLabel disabled={onConfirm === null} onClick={onConfirm ?? undefined} testID={`${testId}-confirm`}>
+        {label}
+      </Button>
+    </Box>
+  );
+  if (!pinned) return row;
+  return (
+    <Box container="tender-actions" bg="paper" py={1} shrink={0}>
+      {row}
+    </Box>
+  );
+}

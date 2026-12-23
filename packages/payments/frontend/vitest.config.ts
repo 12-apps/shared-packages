@@ -11,6 +11,8 @@ export default defineConfig({
     // "// @vitest-environment jsdom" comment at the top of the file.
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // The native lane has its own config: `vitest.native.config.ts`.
+    exclude: ['**/node_modules/**', 'src/**/*.native.test.{ts,tsx}'],
     setupFiles: ['./src/__tests__/setup.ts'],
     // Above the 15s `asyncUtilTimeout` that setup file installs, so a query
     // that never resolves reports as Testing Library's error — naming the
