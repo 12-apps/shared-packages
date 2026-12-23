@@ -221,6 +221,7 @@ const WEB: Record<string, Row[]> = {
   SettingsSectionChips: line,
   SettingsStatusMarker: ['ok', 'off', 'new', 'attention', 'locked'].map((status): Row => [{ status }, 'shares']),
   ShareBar: line,
+  Sheet: nothingInPlace,
   Sidebar: [...line, ...['fixed', 'glass', 'collapsible'].map((variant): Row => [{ variant }, 'line']), [{ variant: 'floating' }, 'shares']],
   SidebarContent: line,
   SidebarFooter: line,
