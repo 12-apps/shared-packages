@@ -180,6 +180,39 @@ describe('HeaderButton (native)', () => {
     expect(faded()).toBe(true);
   });
 
+  it.each([
+    ['a string', '+', '+'],
+    ['a number', 0, '0'],
+    ['a fragment', <>{'+'}{1}</>, '+1'],
+    ['a mix', <>+<Text testID="dot">.</Text></>, '+'],
+  ])('writes %s given as either icon in a Text, in the ink of the button', (_, words, run) => {
+    atWidth(320);
+    const look = { variant: 'outlined', color: 'error' } as const;
+    const raw = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<HeaderButton text="Voltar" icon={words} endIcon={words} {...look} />);
+
+    const runs = screen.getAllByText(run);
+    expect(runs).toHaveLength(2);
+    for (const node of runs) expect(styleOf(node).color).toBe(painted(headerButtonInk(theme, look)));
+    expect(raw).not.toHaveBeenCalled();
+  });
+
+  it.each([false, null, ''])('draws no cell for the empty trailing icon %j', (empty) => {
+    atWidth(320);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
+    const markup = button().innerHTML;
+    rerender(<HeaderButton text="Voltar" icon={icon} endIcon={empty} />);
+    expect(button().innerHTML).toBe(markup);
+  });
+
+  it('keeps the icon mounted when it turns disabled', () => {
+    atWidth(320);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
+    const glyph = screen.getByTestId('glyph');
+    rerender(<HeaderButton text="Voltar" icon={icon} disabled />);
+    expect(screen.getByTestId('glyph')).toBe(glyph);
+  });
+
   it('says what it opens and whether it is open', () => {
     const { rerender } = render(<HeaderButton text="Voltar" icon={icon} aria-haspopup="menu" aria-expanded={false} />);
     expect(button()).toHaveAttribute('aria-haspopup', 'menu');

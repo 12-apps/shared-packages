@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { Text, View, type TextStyle } from 'react-native';
+import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 
 import { Button, paintFor } from '../Button/Button.native';
 import type { ButtonVariant } from '../Button/Button.base';
 import { BUTTON_FONT_WEIGHT, BUTTON_LINE_HEIGHT, buttonPalette } from '../Button/Button.metrics';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useBreakpointDown } from '../../../provider/use-breakpoint.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -33,20 +34,23 @@ const COLORS: Record<HeaderButtonColor, ColorValue> = {
   warning: 'warning',
 };
 
+/** The type of a button's own words, in `color`. */
+const typeIn = (theme: UiTheme, color: string): TextStyle => ({
+  color,
+  fontFamily: theme.typography.fontFamily,
+  fontSize: HEADER_BUTTON_FONT_SIZE,
+  lineHeight: HEADER_BUTTON_FONT_SIZE * BUTTON_LINE_HEIGHT,
+  fontWeight: String(BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
+});
+
 /**
  * The label of a `text` button that inherits: the page's own ink, which the
  * native `Button` has no colour for (its neutral is a grey).
  */
 function InheritedLabel({ theme, disabled, children }: { theme: UiTheme; disabled: boolean | undefined; children: React.ReactNode }): React.JSX.Element {
-  const style: TextStyle = {
-    color: disabled ? theme.palette.action.disabled : theme.palette.text.primary,
-    fontFamily: theme.typography.fontFamily,
-    fontSize: HEADER_BUTTON_FONT_SIZE,
-    lineHeight: HEADER_BUTTON_FONT_SIZE * BUTTON_LINE_HEIGHT,
-    fontWeight: String(BUTTON_FONT_WEIGHT) as TextStyle['fontWeight'],
-  };
+  const { action, text } = theme.palette;
   return (
-    <Text numberOfLines={1} style={style}>
+    <Text numberOfLines={1} style={typeIn(theme, disabled ? action.disabled : text.primary)}>
       {children}
     </Text>
   );
@@ -73,9 +77,16 @@ export function headerButtonInk(
   return String(paintFor(theme, VARIANTS[variant], house, buttonPalette(theme, house), false).label.color);
 }
 
-/** An icon as given, faded on a disabled button. */
-const iconOf = (icon: React.ReactNode, disabled: boolean | undefined): React.ReactNode =>
-  disabled ? <View style={{ opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY }}>{icon}</View> : icon;
+/**
+ * An icon as given, faded on a disabled button. Words in it (`▾`) get the
+ * `Text` React Native needs, in the button's ink; an empty one draws no cell.
+ */
+function iconOf(icon: React.ReactNode, style: TextStyle, disabled: boolean | undefined): React.JSX.Element | undefined {
+  if (plainText(icon) === '') return undefined;
+  return (
+    <View style={[styles.icon, disabled ? { opacity: HEADER_BUTTON_DISABLED_ICON_OPACITY } : null]}>{renderTextChildren(icon, style, 1)}</View>
+  );
+}
 
 /**
  * The native page-header action: icon and label from the `collapseBelow`
@@ -111,12 +122,14 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
     text
   );
   const shown = collapsed ? undefined : label;
+  const iconType = typeIn(theme, headerButtonInk(theme, { variant, color, disabled }));
+  const end = iconOf(endIcon, iconType, disabled);
   return (
     <Button
       ref={ref}
       variant={VARIANTS[variant]}
       color={COLORS[color]}
-      icon={iconOf(icon, disabled)}
+      icon={iconOf(icon, iconType, disabled)}
       disabled={disabled}
       onClick={onClick}
       dataTestId={dataTestId}
@@ -126,12 +139,12 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
       minTapHeight={HEADER_BUTTON_MIN_TAP}
       style={{ minWidth: tap, paddingHorizontal: padding, gap: theme.spacing(HEADER_BUTTON_GAP_UNITS) }}
     >
-      {endIcon == null ? (
+      {end === undefined ? (
         shown
       ) : (
         <>
           {shown}
-          <View>{iconOf(endIcon, disabled)}</View>
+          {end}
         </>
       )}
     </Button>
@@ -140,3 +153,7 @@ export const HeaderButton = React.forwardRef<View, HeaderButtonProps>(function H
 
 HeaderButton.displayName = 'HeaderButton';
 (HeaderButton as InlineLevel).inlineLevel = true;
+
+const styles = StyleSheet.create({
+  icon: { flexDirection: 'row', alignItems: 'center' },
+});

@@ -164,6 +164,18 @@ describe('HeaderActions (native)', () => {
     expect(window.getComputedStyle(screen.getByTestId('new')).borderTopColor).toBe(hexToRgb(theme.palette.secondary.main));
   });
 
+  it.each([
+    ['a string', '+'],
+    ['a number', 7],
+    ['a fragment', <>+</>],
+  ])('writes %s given as the primary icon in a Text, in the ink of its button', (_, words) => {
+    const raw = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<HeaderActions actions={[{ ...NEW, variant: 'outlined', icon: words }]} moreLabel={MORE} />);
+    const run = screen.getByText(typeof words === 'number' ? '7' : '+');
+    expect(window.getComputedStyle(run).color).toBe(headerButtonInk(theme, { variant: 'outlined' }));
+    expect(raw).not.toHaveBeenCalled();
+  });
+
   it('draws the two glyphs of the trigger in the ink of its button', () => {
     render(<HeaderActions actions={[NEW, EXPORT]} moreLabel={MORE} />);
     const fills = [...trigger().querySelectorAll('path')].map((shape) => shape.getAttribute('fill'));
