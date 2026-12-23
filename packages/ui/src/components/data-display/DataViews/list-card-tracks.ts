@@ -106,6 +106,7 @@ function shareFlexible(widths: number[], weights: readonly (number | null)[], fr
     const unit = pool / flexible.reduce((sum, index) => sum + (weights[index] as number), 0);
     const floored = flexible.filter((index) => (widths[index] as number) > (weights[index] as number) * unit);
     if (floored.length === 0) {
+      // eslint-disable-next-line no-restricted-syntax -- bounded: a row has at most a dozen tracks, and each pass of the outer loop removes at least one
       for (const index of flexible) widths[index] = (weights[index] as number) * unit;
       return;
     }

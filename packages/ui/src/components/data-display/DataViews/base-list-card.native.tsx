@@ -230,6 +230,21 @@ function TrackedLine({ card, shell, scope, slots }: { card: BaseListCardProps; s
   );
 }
 
+/** What a stacked row shows on its two lines: the first cell (or the caption), a kept cell and the value. */
+function stackedParts(card: BaseListCardProps, scope: ListScope, scale: number, expandable: boolean) {
+  const cells = scope.cells != null && card.row != null ? scope.cells : null;
+  const place = stackPlacement(cells, expandable);
+  const cellOf = (id: string | null | undefined): React.ReactNode => {
+    const config = cells?.find((cell) => cell.id === id);
+    return config == null || card.row == null ? null : <Cell config={config} row={card.row} scale={scale} />;
+  };
+  if (cells == null) {
+    const value = card.value != null && <ListCardValue value={card.value} scale={scale} />;
+    return { first: <ListCardCaption title={card.title} subtitle={card.subtitle} scale={scale} />, kept: null, value, expandable: place.expandable };
+  }
+  return { first: cellOf(place.firstCell), kept: cellOf(place.keptCell), value: cellOf(place.valueCell), expandable: place.expandable };
+}
+
 /**
  * The two-line row at `STACK_BREAK` and below. Line 1: the checkbox, the
  * marker, the title (or first cell) and the actions. Line 2: the disclosure,
@@ -238,33 +253,26 @@ function TrackedLine({ card, shell, scope, slots }: { card: BaseListCardProps; s
  */
 function StackedLines({ card, shell, scope, opens }: { card: BaseListCardProps; shell: RowShell; scope: ListScope; opens: boolean }): React.JSX.Element {
   const { disclosure, slot, scale } = shell;
-  const cells = scope.cells != null && card.row != null ? scope.cells : null;
-  const place = stackPlacement(cells, disclosure.expandable);
-  const cellOf = (id: string | null | undefined): React.ReactNode => {
-    const config = cells?.find((cell) => cell.id === id);
-    return config == null || card.row == null ? null : <Cell config={config} row={card.row} scale={scale} />;
-  };
-  const value = cells == null ? card.value != null && <ListCardValue value={card.value} scale={scale} /> : cellOf(place.valueCell);
-  const kept = cellOf(place.keptCell);
-  const second = place.expandable || kept != null || Boolean(value);
+  const parts = stackedParts(card, scope, scale, disclosure.expandable);
+  const second = parts.expandable || parts.kept != null || Boolean(parts.value);
   return (
     <Box direction="column" gap={0.5} testID={slot("stacked")}>
       <Box direction="row" align="center" gap={1.5}>
         {shell.selectable && <SelectSlot selected={card.selected ?? false} onToggleSelect={card.onToggleSelect} testId={slot("checkbox")} />}
         {card.leading}
         <Box grow={1} minWidth={0}>
-          {cells == null ? <ListCardCaption title={card.title} subtitle={card.subtitle} scale={scale} /> : cellOf(place.firstCell)}
+          {parts.first}
         </Box>
         <ListCardActions actions={card.actions} menu={card.menu} opens={opens} slot={slot} />
       </Box>
       {second && (
         <Box direction="row" align="center" gap={1.5}>
-          {place.expandable && (
+          {parts.expandable && (
             <DiscloseSlot expanded={disclosure.expanded} onToggle={disclosure.toggle} controls={disclosure.regionId} testId={slot("disclose")} />
           )}
-          {kept}
+          {parts.kept}
           <Box grow={1} minWidth={0} align="end" testID={slot("value")}>
-            {value}
+            {parts.value}
           </Box>
         </Box>
       )}
@@ -294,17 +302,16 @@ function pressOf(card: BaseListCardProps, shell: RowShell): (() => void) | undef
   return isOpenable(href, { external }) ? () => shell.move(href, external) : undefined;
 }
 
-function ListRow({ card, scope }: { card: BaseListCardProps; scope: ListScope }): React.JSX.Element {
-  const shell = useRowShell(card, scope);
+/** The row's tile: the card surface (or a divider line), its marks, its line or lines, and the body. */
+function RowTile({ card, shell, scope, opens }: { card: BaseListCardProps; shell: RowShell; scope: ListScope; opens: boolean }): React.JSX.Element {
   const { scale, slot, drag } = shell;
-  const configured = scope.cells != null && card.row != null;
-  const opens = rowOpens(card, shell, configured, shell.disclosure.expandable);
   const { color = "primary", emphasis = "none" } = card;
-  const radius = card.divider === true ? 0 : CARD_SURFACE.radius * scale;
-  const surface = card.divider === true
+  const divider = card.divider === true;
+  const radius = divider ? 0 : CARD_SURFACE.radius * scale;
+  const surface = divider
     ? { bordered: "bottom" as const, borderColor: "divider" as const }
     : cardSurfaceBox({ ...card, selectable: shell.selectable, state: drag.dragging ? "disabled" : card.state });
-  const tile = (
+  return (
     <Box position="relative" direction="column" px={shell.pad * scale} py={shell.padY * scale} radius={radius} {...surface}>
       {emphasis !== "none" && <AccentBar color={color} scale={scale} testID={slot("accent")} />}
       {emphasis === "attention" && <AttentionRing color={color} radius={radius} testID={slot("ring")} />}
@@ -317,6 +324,14 @@ function ListRow({ card, scope }: { card: BaseListCardProps; scope: ListScope })
       <ExpandableBody shell={shell}>{card.children}</ExpandableBody>
     </Box>
   );
+}
+
+function ListRow({ card, scope }: { card: BaseListCardProps; scope: ListScope }): React.JSX.Element {
+  const shell = useRowShell(card, scope);
+  const { drag } = shell;
+  const configured = scope.cells != null && card.row != null;
+  const opens = rowOpens(card, shell, configured, shell.disclosure.expandable);
+  const tile = <RowTile card={card} shell={shell} scope={scope} opens={opens} />;
   const press = pressOf(card, shell);
   const a11y = { "aria-label": card["aria-label"], "aria-disabled": shell.actionable ? undefined : true };
   return (
