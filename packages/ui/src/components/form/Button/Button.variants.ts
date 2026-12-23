@@ -62,10 +62,7 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): stri
 const gradientPair = (theme: Theme, color: string, palette: ColorPalette): HeldStops =>
   heldStops(gradientStops(theme, color, palette), declaredPair(palette).contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
 
-const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
-  const [from, to] = gradientPair(theme, color, palette).fills;
-  return `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
-};
+const gradientFor = ([from, to]: readonly string[]): string => `linear-gradient(135deg, ${from} 0%, ${to} 100%)`;
 
 /**
  * The label colour for the two variants that paint no background of their own.
@@ -239,12 +236,14 @@ const VARIANT_STYLES: Record<
     },
   }),
   gradient: (theme, palette, color) => ({
-    background: gradientFor(theme, color, palette),
+    background: gradientFor(gradientPair(theme, color, palette).fills),
     color: gradientPair(theme, color, palette).ink,
     // No colour eases. A gradient cannot fade: held or in progress it goes at once, and a
     // fill, an ink or a filter that faded after it left the label unreadable meanwhile.
     transition: 'transform 0.3s ease, box-shadow 0.3s ease',
     // Loading keeps the gradient, so its spinner writes in the gradient's ink, not in MUI's disabled grey.
+    // Turned off, it writes in that grey, which no stop was held for: a held one only comes nearer to it.
+    '&.Mui-disabled:not([aria-busy])': { background: gradientFor(gradientStops(theme, color, palette)) },
     '&.Mui-disabled[aria-busy]': { color: gradientPair(theme, color, palette).ink },
     '&:hover': {
       filter: `brightness(${gradientHoverBrightness(gradientPair(theme, color, palette).ink, gradientPair(theme, color, palette).fills, themeContrast(theme), pageGrounds(theme))})`,

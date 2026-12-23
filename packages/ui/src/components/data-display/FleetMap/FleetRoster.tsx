@@ -4,6 +4,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { useTheme, type SxProps, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { useHeldTheme } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 import { Skeleton } from '../../layout/Skeleton/Skeleton';
 
@@ -176,6 +177,8 @@ function FleetRow({
   testId,
 }: RowProps): React.JSX.Element {
   const theme = useTheme();
+  // The row's wash goes away from the name's inherited ink, on a gradient Card too (FUT-8028).
+  const washes = useHeldTheme();
   const color = freshnessColor(freshness, theme);
   const row = useKeptInView(selected, position);
 
@@ -188,7 +191,7 @@ function FleetRow({
       data-testid={testId}
       data-freshness={freshness}
       onClick={() => onSelect(unit.id)}
-      sx={rowSx(theme, selected)}
+      sx={rowSx(washes, selected)}
     >
       {/* The dot repeats what the freshness word beside it already says, so it
           is hidden rather than read twice — and colour is never the only

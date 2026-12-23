@@ -5,10 +5,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createTheme, ThemeProvider, useTheme, type Theme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { tintOf } from '../../../../tokens/declared-role';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
 import { Badge } from '../../../data-display/Badge';
 import { Chip } from '../../../data-display/Chip';
+import { FLEET, FLEET_COPY } from '../../../data-display/FleetMap/FleetMap.fixtures';
+import { FleetRoster } from '../../../data-display/FleetMap/FleetRoster';
 import { Button } from '../../../form/Button';
 import { Toggle } from '../../../form/Toggle';
 import { Modal } from '../../../feedback/Modal';
@@ -216,6 +219,34 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       for (const line of [ring, shut.borderTopColor]) expect(exactSeen(line, ground), `${line} on ${ground}`).toBeGreaterThanOrEqual(ui.contrast.nonText - near);
       expect(exactSeen(shut.color, laid(shut.backgroundColor, ground))).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }
+  });
+
+  it.each(Object.entries(THEMES))("%s: a selected FleetMap row holds the name written in the Card's ink", (_name, options) => {
+    const ui = createUiTheme(options);
+    const { ink, rest } = cardGradient(ui, [ui.palette.primary, ui.palette.secondary], false);
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
+        <Card variant="gradient">
+          <FleetRoster units={FLEET} copy={FLEET_COPY} selectedId={FLEET[0]?.id} onSelect={() => undefined} laggingAfterSeconds={60} staleAfterSeconds={600} loading={false} testId="fleet" onKeyDown={() => undefined} />
+        </Card>
+      </ThemeProvider>,
+    );
+    const [on, off] = screen.getAllByRole('option') as [HTMLElement, HTMLElement];
+    for (const wash of [written(on, '', 'background-color'), written(on, ':hover', 'background-color'), written(off, ':hover', 'background-color')]) {
+      for (const stop of rest) expect(exactSeen(ink, inkOn(wash, stop)), `${wash} on ${stop}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
+    }
+  });
+
+  it.each(Object.entries(THEMES))('%s: a gradient Button turned off greys over its stops as typed', (_name, options) => {
+    const ui = createUiTheme(options);
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
+        <Card variant="gradient"><Button variant="gradient" disabled dataTestId="off">a</Button></Card>
+      </ThemeProvider>,
+    );
+    const paper = ui.palette.background.paper;
+    const typed = [ui.palette.primary, ui.palette.secondary].map((role) => inkOn(tintOf(role), paper));
+    expect(written(screen.getByTestId('off'), '.Mui-disabled:not([aria-busy])', 'background')).toBe(`linear-gradient(135deg, ${typed[0]} 0%, ${typed[1]} 100%)`);
   });
 
   it('gives a plain Card and a dialog inside it the theme of the page', () => {
