@@ -48,24 +48,22 @@ describe.each(CASES)('$mode, declared $text, $primary', (one) => {
     render(<ThemeProvider theme={theme}>{node}</ThemeProvider>);
   };
 
-  it('a count on a selected pill holds its ink on the ground it paints', () => {
+  it.each(['neutral', 'warning'] as const)('a %s count on a selected pill holds its ink on the ground it paints', (tone) => {
     show(
       <Tabs
         variant="pills"
         value="a"
         onChange={() => undefined}
         closeTabLabel="Fechar"
-        items={(['neutral', 'warning'] as const).map((tone) => ({ id: tone, label: tone, count: { value: 2, tone }, content: null }))}
+        items={[{ id: 'a', label: tone, count: { value: 2, tone }, content: null }]}
       />,
     );
-    for (const pill of document.querySelectorAll('[data-tone]')) {
-      const { backgroundColor, color } = getComputedStyle(pill);
-      // Opaque, so neither the fill nor its hover shows through.
-      for (const under of [primary.main, themeHoverFill(theme, primary), background.paper]) {
-        expect(exactSeen(color, inkOn(backgroundColor, under))).toBeGreaterThanOrEqual(text);
-      }
-      expect(backgroundColor).toMatch(/^rgb\(|^#/);
+    const { backgroundColor, color } = getComputedStyle(screen.getByText('2'));
+    // Opaque, so neither the fill nor its hover shows through.
+    for (const under of [primary.main, themeHoverFill(theme, primary), background.paper]) {
+      expect(exactSeen(color, inkOn(backgroundColor, under))).toBeGreaterThanOrEqual(text);
     }
+    expect(backgroundColor).toMatch(/^rgb\(|^#/);
   });
 
   it.each(['primary', 'success'] as const)('the words of a gradient Command read on both its stops, %s', (color) => {
