@@ -327,6 +327,41 @@ describe("a category renamed back to the name its items were sent under", () => 
     expect(await changes(h)).toEqual([]);
   });
 
+  it.each<[string, (store: Store) => Promise<unknown>]>([
+    ["refused", (store) => renameTo(store, "Burgers", "refused")],
+    ["unanswered for a day", (store) => renameTo(store, "Burgers", "lost")],
+    [
+      "made with the connection off",
+      async ({ h, nameInStore }) => {
+        await save(h, false);
+        nameInStore("Burgers");
+        await ask(h);
+      },
+    ],
+  ])("is still to send for the items an older release sent, with no category id kept, when the rename back is %s", async (_label, back) => {
+    const store = await synced();
+    const { h, items } = store;
+    items["p-2"] = { ...BURGER };
+    await publish(h, "p-2");
+    const kept = h.memory.tables.marketplaceCataloguePublication.rows as { sentItem: { categoryId?: string } }[];
+    for (const { sentItem } of kept) delete sentItem.categoryId;
+    // One of them is sent again by this release, for its price; the other never is.
+    items["p-1"] = { ...items["p-1"]!, priceCents: 2600 };
+    store.nameInStore("Burgers");
+    await publish(h);
+    const nameItems = (categoryName: string) => {
+      items["p-2"] = { ...items["p-2"]!, categoryName };
+    };
+
+    nameItems("Lanches");
+    await renameTo(store, "Lanches", null);
+    nameItems("Burgers");
+    await back(store);
+
+    const listed = await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-1", "p-2"] });
+    expect(listed.map((item) => item.changes)).toEqual([[FROM_LANCHES], [FROM_LANCHES]]);
+  });
+
   it("is not asked for by a save that changes nothing of a connection already on", async () => {
     const store = await synced();
     await renameTo(store, "Lanches", "refused");

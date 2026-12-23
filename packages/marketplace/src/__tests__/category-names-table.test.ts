@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { CatalogueSentItem } from "../core/catalogue-port";
-import { asks, categoryRows, changes, mount, publish, run, stored } from "./category-sync-fixture";
+import { BURGER, ask as askForSync, asks, categoryRows, changes, mount, publish, run, stored } from "./category-sync-fixture";
 import { NOW, TENANT, type Harness } from "./harness";
 
 /**
@@ -107,5 +107,30 @@ describe("the category change of an item", () => {
     const { h } = await cellOf(sentAs("Burgers", "cat-gone"), "confirmed");
 
     expect(await changes(h)).toEqual(listed(""));
+  });
+
+  // The sync writes no id on an item when the name does not say for certain which category it went into.
+  it.each([
+    ["the row was written since the publish that created it", { updatedAt: new Date(NOW.getTime() + 3_600_000) }],
+    ["the row's name is not confirmed", { renameSentAt: NOW }],
+    ["an older category has the name too", { createdAt: NOW }, { hostCategoryId: "hc-9", name: "Burgers", externalId: "cat-9", createdAt: new Date(0) }],
+  ])("is still the one main shows after a rename, with no id kept, when %s", async (_why, row, other?: Record<string, unknown>) => {
+    const items = { "p-1": { ...BURGER } };
+    const host = [{ id: "hc-1", name: "Burgers" }];
+    const { h } = await mount({ host, items, held: [{ id: "cat-1", name: "Burgers" }] });
+    await publish(h);
+    sendWas(h, sentAs("Burgers"));
+    Object.assign(categoryRows(h)[0]!, row);
+    if (other) stored(h, other);
+    h.clock.at = new Date(NOW.getTime() + 2 * 3_600_000);
+
+    host[0] = { id: "hc-1", name: "Lanches" };
+    items["p-1"].categoryName = "Lanches";
+    await askForSync(h);
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+    expect(await changes(h)).toEqual([]);
   });
 });
