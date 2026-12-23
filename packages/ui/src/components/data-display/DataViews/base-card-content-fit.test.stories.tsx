@@ -19,6 +19,10 @@ import { CARD_ASPECT_RATIOS, type CardAspectRatio } from "./data-views-types";
  *   - a tile whose content fits is exactly its ratio, at every ratio and zoom;
  *   - a caption with more lines than the ratio has room for grows the tile, and
  *     the fallback beside it keeps its whole size;
+ *   - a body with more in it than the ratio has room for grows the tile too, and
+ *     one that fits leaves it at its ratio;
+ *   - a tile placed straight in a flex row or a `1fr` grid keeps its parent's
+ *     width, however long its title;
  *   - a picture never grows the tile, whatever its natural size;
  *   - a word wider than the tile breaks inside it;
  *   - on one column, a long title is cut by its ellipsis and the column stays
@@ -127,6 +131,55 @@ export const LongCaptionGrowsTheTile: Story = {
       const slot = drawn.parentElement?.getBoundingClientRect();
       await expect(slot?.height).toBeGreaterThanOrEqual(AVATAR);
     });
+  },
+};
+
+/** A body block of a known height. */
+const block = (height: number) => <Box sx={{ width: 40, height, flex: "none", bgcolor: "primary.main" }} />;
+
+export const TallBodyGrowsTheTile: Story = {
+  name: "Test: a body that does not fit grows the tile, and one that fits does not",
+  render: () => (
+    <Frame>
+      <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2, alignItems: "flex-start" }}>
+        {RATIOS.flatMap((ratio) => [
+          <Box key={`${ratio}-tall`} sx={{ width: WIDTH }}>
+            <BaseCard aspectRatio={ratio} testId={`tall-${ratio}`}>{block(400)}</BaseCard>
+          </Box>,
+          <Box key={`${ratio}-short`} sx={{ width: WIDTH }}>
+            <BaseCard aspectRatio={ratio} testId={`short-${ratio}`}>{block(20)}</BaseCard>
+          </Box>,
+        ])}
+      </Box>
+    </Frame>
+  ),
+  play: async ({ canvasElement, step }) => {
+    for (const ratio of RATIOS) {
+      await step(`${ratio}: the tall body is whole, the short one keeps the ratio`, async () => {
+        const slot = within(canvasElement).getByTestId(`tall-${ratio}`).firstElementChild as HTMLElement;
+        await expect(slot.offsetHeight).toBeGreaterThanOrEqual(400);
+        await expect(box(canvasElement, `tall-${ratio}`).lost).toBe(0);
+        const short = box(canvasElement, `short-${ratio}`).height;
+        await expect(Math.abs(short - WIDTH / CARD_ASPECT_RATIOS[ratio])).toBeLessThanOrEqual(1);
+      });
+    }
+  },
+};
+
+export const LongTitleKeepsTheParentsWidth: Story = {
+  name: "Test: a tile straight in a flex row or a 1fr grid keeps its parent's width",
+  render: () => (
+    <Frame>
+      {(["flex", "grid"] as const).map((display) => (
+        <Box key={display} sx={{ width: WIDTH, display, gridTemplateColumns: "1fr", mb: 2 }}>
+          <BaseCard aspectRatio="1:1" title={"Maria Aparecida ".repeat(6)} imageFallback={avatar} testId={display} />
+        </Box>
+      ))}
+    </Frame>
+  ),
+  play: async ({ canvasElement }) => {
+    await expect(box(canvasElement, "flex").width).toBe(WIDTH);
+    await expect(box(canvasElement, "grid").width).toBe(WIDTH);
   },
 };
 

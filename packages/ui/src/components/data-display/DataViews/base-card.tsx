@@ -70,7 +70,8 @@ export interface BaseCardProps extends CardSurfaceProps {
  * does not: the tile then grows to hold what it was given. That is why the
  * overflow is `clip` and not `hidden`: `hidden` makes a scroll container, whose
  * automatic minimum height is zero, so a long caption was cut, or took the
- * media's room.
+ * media's room. `clip` brings the automatic minimum WIDTH back too, and a title
+ * is one unbroken line, so `minWidth` keeps the tile as narrow as its parent.
  *
  * See the note on the row: `zoom` scales EVERY length in the subtree, including
  * the MUI internals (checkbox, chip, icon button) that no prop of ours reaches.
@@ -93,6 +94,7 @@ const cardSx = (opts: {
     display: "flex",
     flexDirection: "column",
     overflow: "clip",
+    minWidth: 0,
     p: pad,
     cursor: draggable ? "grab" : interactive ? "pointer" : undefined,
     ...(draggable ? { touchAction: "none", "&:active": { cursor: "grabbing" } } : {}),
@@ -194,7 +196,10 @@ function CardMedia({ image, imageFallback }: Pick<BaseCardProps, "image" | "imag
   );
 }
 
-/** The body slot (chips/meta); fills remaining space when there is no media. */
+/**
+ * The body slot (chips/meta); fills remaining space when there is no media, and
+ * is never squeezed below its content: the tile grows instead.
+ */
 function CardBodyContent({
   children,
   fill,
@@ -208,7 +213,7 @@ function CardBodyContent({
     <Box
       sx={{
         flex: fill ? 1 : "none",
-        minHeight: 0,
+        minHeight: "min-content",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",

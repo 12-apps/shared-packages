@@ -26,6 +26,17 @@ describe("BaseCard content", () => {
     expect(getComputedStyle(screen.getByTestId("tile")).overflow).toBe("clip");
   });
 
+  it("is as narrow as its parent, however long its title", () => {
+    renderCard({});
+    expect(getComputedStyle(screen.getByTestId("tile")).minWidth).toBe("0");
+  });
+
+  it("never squeezes the body below its content", () => {
+    renderCard({ children: <span data-testid="body" /> });
+    const slot = screen.getByTestId("body").parentElement as HTMLElement;
+    expect(getComputedStyle(slot).minHeight).toBe("min-content");
+  });
+
   it("never squeezes a fallback below its own size", () => {
     renderCard({ imageFallback: <span data-testid="fallback" /> });
     const slot = screen.getByTestId("fallback").parentElement as HTMLElement;
