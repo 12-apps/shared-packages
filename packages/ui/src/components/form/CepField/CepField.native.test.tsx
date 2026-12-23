@@ -79,6 +79,31 @@ function Controlled({ value: initial = '', onChange, ...rest }: Partial<CepField
   );
 }
 
+/** Filled in with what the test does to the boundary. */
+interface BoundaryHost {
+  hide?: () => void;
+  show?: () => void;
+}
+
+/** A field beside a part that loads late: React hides the field, still mounted, behind the fallback. */
+function InBoundary({ host, ...props }: Partial<CepFieldProps> & { host: BoundaryHost }) {
+  const [waits, setWaits] = React.useState(false);
+  const [late] = React.useState(() => {
+    const boundary: BoundaryHost = {};
+    const loaded = new Promise<{ default: () => React.JSX.Element }>((resolve) => {
+      Object.assign(boundary, { show: () => resolve({ default: () => <i>late</i> }) });
+    });
+    return { Part: React.lazy(() => loaded), boundary };
+  });
+  Object.assign(host, late.boundary, { hide: () => setWaits(true) });
+  return (
+    <React.Suspense fallback={<i>loading</i>}>
+      <Controlled {...props} />
+      {waits ? <late.Part /> : null}
+    </React.Suspense>
+  );
+}
+
 const field = () => screen.getByTestId(ID) as HTMLInputElement;
 /** Through the prototype: the flakiness lint flags `.focus()` (as `Autocomplete`'s tests do). */
 const focusOn = (element: HTMLElement) => HTMLElement.prototype.focus.call(element);
@@ -158,6 +183,11 @@ describe('CepField (native)', () => {
         );
         expect(screen.getByRole('textbox', { name: 'CEP da loja' })).toBe(field());
       });
+    });
+
+    it('draws a label that is an element, which a caller with no types may hand over', () => {
+      render(<Controlled label={(<i>CEP da loja</i>) as unknown as string} />);
+      expect(screen.getByText('CEP da loja')).toBeVisible();
     });
 
     it('focuses the field when its label is pressed', () => {
@@ -299,28 +329,27 @@ describe('CepField (native)', () => {
       expect(onNotFound).not.toHaveBeenCalled();
     });
 
-    it('drops an address that lands in the very commit that removes the field', async () => {
+    it.each([
+      ['an address', address(CEP_A), 'found', [[address(CEP_A)]], []],
+      ['a miss', null, 'notfound', [], [[]]],
+    ])('reports %s once when a Suspense boundary hides the field as it lands', async (_name, found, status, resolved, missed) => {
       const { onLookup, answer } = provider();
       const onResolved = vi.fn();
-      const page: { leave?: () => void; answered?: Promise<void> } = {};
-      function Page() {
-        const [open, setOpen] = React.useState(true);
-        page.leave = () => setOpen(false);
-        React.useLayoutEffect(() => {
-          if (!open) page.answered = answer('01310100', address(CEP_A));
-        }, [open]);
-        return open ? <Controlled value={CEP_A} onLookup={onLookup} onResolved={onResolved} /> : null;
-      }
-      render(<Page />);
+      const onNotFound = vi.fn();
+      const host: BoundaryHost = {};
+      render(<InBoundary host={host} value={CEP_A} onLookup={onLookup} onResolved={onResolved} onNotFound={onNotFound} />);
       await debounce();
-      // Outside `act`, which would run the passive effects before the answer.
-      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
-      page.leave?.();
-      await vi.waitFor(() => expect(page.answered).toBeDefined());
-      await page.answered;
-      vi.unstubAllGlobals();
+      expect(field()).toBeVisible();
+      act(() => host.hide?.());
+      expect(screen.getByText('loading')).toBeVisible();
+      expect(field().closest('[style*="display: none"]')).not.toBeNull();
+      await answer('01310100', found);
+      await act(async () => host.show?.());
+      expect(field()).toBeVisible();
       expect(onLookup).toHaveBeenCalledTimes(1);
-      expect(onResolved).not.toHaveBeenCalled();
+      expect(onResolved.mock.calls).toEqual(resolved);
+      expect(onNotFound.mock.calls).toEqual(missed);
+      expect(screen.getByTestId(`${ID}-${status}`)).toBeTruthy();
     });
 
     it('hands the address over under StrictMode, which mounts twice', async () => {

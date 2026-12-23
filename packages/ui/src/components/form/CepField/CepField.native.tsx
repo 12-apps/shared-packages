@@ -22,8 +22,8 @@ function useWhileMounted({ onResolved, onNotFound }: Pick<CepFieldProps, 'onReso
   onNotFound: () => void;
 } {
   const mounted = React.useRef(true);
-  // A layout effect: a passive one is cleaned a moment after the field has left.
-  React.useLayoutEffect(() => {
+  // Not a layout effect: a Suspense boundary that hides the field cleans those, and the field is still in the form.
+  React.useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
@@ -53,7 +53,7 @@ const fieldHint = (error: string | undefined, words: string, own: string | undef
  * the name a `FormField` around the field gives it.
  */
 const placedLabel = ({ label = 'CEP', labelPlacement = 'above' }: Pick<CepFieldProps, 'label' | 'labelPlacement'>): { above?: string; inside?: string } => {
-  if (!label || label.trim() === '') return {};
+  if (!label || (typeof label === 'string' && label.trim() === '')) return {};
   return labelPlacement === 'inside' ? { inside: label } : { above: label };
 };
 
