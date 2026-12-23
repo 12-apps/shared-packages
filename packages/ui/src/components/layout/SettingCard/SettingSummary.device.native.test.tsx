@@ -36,8 +36,9 @@ it('counts the lines on an unseen copy with no limit, and shows the [i] past two
   expect(counter().numberOfLines).toBeUndefined();
   const copies = screen.getAllByText(LONG);
   expect(copies).toHaveLength(2);
-  expect(copies[1].parentElement).toHaveAttribute('aria-hidden', 'true');
-  expect(copies[1].parentElement).toHaveStyle({ position: 'absolute', opacity: '0' });
+  const unseen = copies[1]?.parentElement;
+  expect(unseen).toHaveAttribute('aria-hidden', 'true');
+  expect(unseen).toHaveStyle({ position: 'absolute', opacity: '0' });
   laidOut(2);
   expect(info()).toBeNull();
   laidOut(3);

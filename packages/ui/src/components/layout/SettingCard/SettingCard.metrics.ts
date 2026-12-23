@@ -67,6 +67,10 @@ export const SETTING_SPACE = {
   controlGap: 1,
   /** Between the inactive hint's glyph and its sentence. */
   hintGap: 1,
+  /** Between the open card's form, disclosure, failure line and actions. */
+  bodyGap: 2,
+  /** Above the text a "learn more" opens. */
+  learnMoreGap: 1,
   /** Between Cancel and Save. */
   actionsGap: 1,
 } as const;
