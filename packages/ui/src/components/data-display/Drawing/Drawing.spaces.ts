@@ -43,7 +43,7 @@ function opened(parent: Open, name: string, attributes: string): Open {
   // A browser counts it on a `<text>` and inside one, and reads any other value as not `preserve`.
   const inherited = parent.drawn && parent.preserve;
   return {
-    preserve: space === undefined ? inherited : (space[2] ?? space[3]) === 'preserve',
+    preserve: space === undefined ? inherited : space[2] === 'preserve',
     drawn: (parent.drawn || name === 'text') && !UNSEEN.has(name),
   };
 }

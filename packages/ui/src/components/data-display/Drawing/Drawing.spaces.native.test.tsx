@@ -57,6 +57,21 @@ describe('Drawing (native) and the white space in a text', () => {
       '<text data-x=\' xml:space="preserve"\'><a>1</a></text>',
     ],
     [
+      'kept in a tspan under a text that says preserve',
+      '<text xml:space="preserve"><a> <b>1</b> </a></text>',
+      `<text xml:space="preserve"><a>${SPACE}<b>1</b><![CDATA[ ]]></a></text>`,
+    ],
+    [
+      'kept by a value in single quotes',
+      "<text xml:space='preserve'> <a>1</a></text>",
+      `<text xml:space='preserve'>${SPACE}<a>1</a></text>`,
+    ],
+    [
+      'collapsed by an attribute that only ends like xml:space',
+      '<text data-space="preserve"> <a>1</a> </text>',
+      '<text data-space="preserve"><a>1</a></text>',
+    ],
+    [
       'the default again where a tspan says so',
       '<text xml:space="preserve"><a xml:space="default"> <b>1</b> </a></text>',
       '<text xml:space="preserve"><a xml:space="default"><b>1</b></a></text>',
