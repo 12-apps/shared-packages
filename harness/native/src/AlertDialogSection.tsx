@@ -8,12 +8,13 @@ import { Section } from './Section';
 
 const RULES = Array.from({ length: 30 }, (_, index) => `${index + 1}. Os itens já pagos continuam no caixa.`);
 
-type Question = 'remove' | 'pin';
+type Question = 'remove' | 'pin' | 'long' | 'send';
 
 /**
- * Two questions a table screen asks: a removal, whose answers are written down
- * in the order they come, and a cancellation that waits for a PIN under a text
- * longer than a phone.
+ * What a table screen asks: a removal, whose answers are written down in the
+ * order they come; a cancellation that waits for a PIN under a text longer than
+ * a phone; one whose title and buttons take most of a small phone; and a removal
+ * that stays open while it is sent.
  */
 export function AlertDialogSection(): React.JSX.Element {
   const [open, setOpen] = React.useState<Question | null>(null);
@@ -38,6 +39,12 @@ export function AlertDialogSection(): React.JSX.Element {
       </Button>
       <Button onClick={() => ask('pin')} testID="alert-open-pin">
         Cancelar venda
+      </Button>
+      <Button onClick={() => ask('long')} testID="alert-open-long">
+        Cancelar tudo
+      </Button>
+      <Button onClick={() => ask('send')} testID="alert-open-send">
+        Remover e esperar
       </Button>
       <Text testID="alert-answers">{`Respostas: ${answers.join(', ')}`}</Text>
       <AlertDialog
@@ -75,6 +82,31 @@ export function AlertDialogSection(): React.JSX.Element {
       >
         <Input label="PIN do gerente" value={pin} onChangeText={setPin} testID="alert-pin-field" />
       </AlertDialog>
+      <AlertDialog
+        open={open === 'long'}
+        title="Tem certeza de que quer cancelar a comanda inteira da mesa 12 agora, com todos os itens que já foram para a cozinha e as bebidas do bar?"
+        description={RULES.join('\n')}
+        confirmText="Sim, cancelar a comanda inteira"
+        cancelText="Não, voltar para o atendimento da mesa"
+        closeLabel="Fechar"
+        onConfirm={() => note('cancelar')}
+        onCancel={() => note('voltar')}
+        onClose={close}
+        data-testid="alert-long"
+      />
+      <AlertDialog
+        open={open === 'send'}
+        variant="destructive"
+        title="Remover a comanda 12?"
+        description="Os itens dela saem da mesa."
+        confirmText="Remover"
+        cancelText="Manter"
+        closeLabel="Fechar"
+        loading={sending}
+        onConfirm={() => setSending(true)}
+        onClose={close}
+        data-testid="alert-send"
+      />
     </Section>
   );
 }
