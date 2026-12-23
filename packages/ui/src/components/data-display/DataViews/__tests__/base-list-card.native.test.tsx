@@ -296,10 +296,10 @@ describe("the native list's pure parts", () => {
   });
 
   it("parses the track strings the web hands its grid", () => {
-    expect(parseTrack("120px")).toEqual({ min: { kind: "px", px: 120 }, max: { kind: "px", px: 120 } });
-    expect(parseTrack("2rem")).toEqual({ min: { kind: "px", px: 32 }, max: { kind: "px", px: 32 } });
-    expect(parseTrack("50%", 400)).toEqual({ min: { kind: "px", px: 200 }, max: { kind: "px", px: 200 } });
-    expect(parseTrack("1fr")).toEqual({ min: { kind: "px", px: 0 }, max: { kind: "fr", fr: 1 } });
+    expect(parseTrack("120px")).toEqual({ min: { kind: "fixed", length: 120 }, max: { kind: "fixed", length: 120 } });
+    expect(parseTrack("2rem")).toEqual({ min: { kind: "fixed", length: 32 }, max: { kind: "fixed", length: 32 } });
+    expect(parseTrack("50%", 400)).toEqual({ min: { kind: "fixed", length: 200 }, max: { kind: "fixed", length: 200 } });
+    expect(parseTrack("1fr")).toEqual({ min: { kind: "fixed", length: 0 }, max: { kind: "fr", fr: 1 } });
     expect(parseTrack("minmax(max-content, 2fr)")).toEqual({ min: { kind: "content" }, max: { kind: "fr", fr: 2 } });
     expect(parseTrack("fit-content(10rem)")).toEqual({ min: { kind: "content" }, max: { kind: "content" } });
   });

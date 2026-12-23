@@ -13,7 +13,7 @@
  */
 
 /** One side of a track: a fixed length, a share of the spare width, or its content. */
-export type TrackSize = { kind: "px"; px: number } | { kind: "fr"; fr: number } | { kind: "content" };
+export type TrackSize = { kind: "fixed"; length: number } | { kind: "fr"; fr: number } | { kind: "content" };
 
 /** A track as `minmax(min, max)`. */
 export interface Track {
@@ -22,7 +22,7 @@ export interface Track {
 }
 
 const CONTENT: TrackSize = { kind: "content" };
-const ZERO: TrackSize = { kind: "px", px: 0 };
+const ZERO: TrackSize = { kind: "fixed", length: 0 };
 
 function parseSize(raw: string, width: number): TrackSize {
   const text = raw.trim();
@@ -30,9 +30,9 @@ function parseSize(raw: string, width: number): TrackSize {
   const value = Number.parseFloat(text);
   if (Number.isNaN(value)) return CONTENT;
   if (text.endsWith("fr")) return { kind: "fr", fr: value };
-  if (text.endsWith("rem")) return { kind: "px", px: value * 16 };
-  if (text.endsWith("%")) return { kind: "px", px: (value / 100) * width };
-  return { kind: "px", px: value };
+  if (text.endsWith("rem")) return { kind: "fixed", length: value * 16 };
+  if (text.endsWith("%")) return { kind: "fixed", length: (value / 100) * width };
+  return { kind: "fixed", length: value };
 }
 
 /**
@@ -79,7 +79,7 @@ export interface ResolvedTracks {
 }
 
 const sized = (size: TrackSize, measure: number): number =>
-  size.kind === "px" ? size.px : size.kind === "content" ? measure : 0;
+  size.kind === "fixed" ? size.length : size.kind === "content" ? measure : 0;
 
 /** Grows the non-flexible tracks from their floor toward their ceiling, sharing `free` by what each lacks. */
 function growToLimits(widths: number[], limits: readonly (number | null)[], free: number): number {
