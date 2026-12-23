@@ -7,10 +7,11 @@ import type { SortConfig, TableProps } from './Table.types.native';
 import { Box } from '../../layout/Box/Box.native';
 
 /**
- * The native table, part A (FUT-7903): sorting, selection, the loading and
+ * The native table. Part A (FUT-7903): sorting, selection, the loading and
  * empty states, a long pt-BR order list at 320, and a table wider than the
- * screen that scrolls sideways. Each sits on the theme's page ground, so the
- * night shots read as a screen does.
+ * screen that scrolls sideways. Part B (FUT-7904): a thousand virtual rows,
+ * responsive columns with their menu, the variants, and glow and pulse. Each
+ * sits on the theme's page ground, so the night shots read as a screen does.
  */
 const meta: Meta<typeof Table> = {
   title: 'Data Display/Table/Native',
@@ -91,5 +92,67 @@ export const WiderThanTheScreen: Story = {
       columns={[...COLUMNS, { key: 'obs', label: 'Observação', width: 480 }]}
       data={ROWS.map(row => ({ ...row, obs: 'Sem cebola, entregar na portaria' }))}
     />
+  ),
+};
+
+const MANY = Array.from({ length: 1000 }, (_, index) => ({
+  id: 2000 + index,
+  pedido: `#${2000 + index}`,
+  cliente: index % 3 === 0 ? 'Maria Aparecida dos Santos Oliveira' : `Cliente ${index + 1}`,
+  total: `R$ ${(9.9 + index).toFixed(2).replace('.', ',')}`,
+}));
+
+export const VirtualThousandRows: Story = {
+  render: () => <Orders data={MANY} virtualScrolling containerHeight={320} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText('#2000')).toBeInTheDocument();
+    await expect(canvas.queryByText('#2999')).toBeNull();
+  },
+};
+
+const WIDE_COLUMNS: NonNullable<TableProps['columns']> = [
+  ...COLUMNS,
+  { key: 'canal', label: 'Canal' },
+  { key: 'pagamento', label: 'Pagamento' },
+  { key: 'obs', label: 'Observação' },
+];
+const WIDE_ROWS = ROWS.map(row => ({ ...row, canal: 'Balcão', pagamento: 'Pix', obs: 'Sem cebola' }));
+
+export const ResponsiveColumnMenu: Story = {
+  render: () => <Orders columns={WIDE_COLUMNS} data={WIDE_ROWS} responsive columnPriorities={[1, 2, 3, 4, 5, 6]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    if (window.innerWidth >= 1200) return;
+    await userEvent.click(canvas.getByRole('button', { name: 'Show or hide columns' }));
+    await userEvent.click(await within(document.body).findByRole('menuitemcheckbox', { name: 'Observação' }));
+    await expect(canvas.getByTestId('table-header-obs')).toBeInTheDocument();
+  },
+};
+
+export const Variants: Story = {
+  render: () => (
+    <Box p={2} bg="default" flex={1} gap={2}>
+      {(['striped', 'glass', 'minimal', 'gradient'] as const).map(variant => (
+        <Table
+          key={variant}
+          testID={`table-${variant}`}
+          variant={variant}
+          stripeColor={variant === 'striped' ? 'primary' : undefined}
+          emptyText="Nenhum pedido ainda"
+          columns={COLUMNS}
+          data={ROWS}
+        />
+      ))}
+    </Box>
+  ),
+};
+
+export const GlowAndPulse: Story = {
+  render: () => (
+    <Box p={2} bg="default" flex={1} gap={2}>
+      <Table testID="table-glow" glow emptyText="Nenhum pedido ainda" columns={COLUMNS} data={ROWS} />
+      <Table testID="table-pulse" pulse emptyText="Nenhum pedido ainda" columns={COLUMNS} data={ROWS} />
+    </Box>
   ),
 };
