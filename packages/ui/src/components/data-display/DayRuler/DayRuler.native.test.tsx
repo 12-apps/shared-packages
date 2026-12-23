@@ -80,23 +80,18 @@ function pressAndMove(from: Element, hour: number, to: number, pointerType = 'mo
 }
 const release = (): boolean => fireEvent.pointerUp(window, { pointerType: 'mouse' });
 
-/** Whether a test's finger is on the screen now. */
-let down = false;
-
 /** A finger that rests on `on` until it holds, then goes to another hour without lifting. */
 function holdAndMove(on: Element, hour: number, to: number): void {
-  down = true;
   touch(on, 'touchstart', [xOf(hour), 20], 1000);
   act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
   touch(on, 'touchmove', [xOf(to), 20], 1500);
 }
 function lift(on: Element, hour: number): void {
-  down = false;
   touch(on, 'touchend', [xOf(hour), 20], 2500);
 }
 /** For `afterEach`: no test leaves a finger on the screen for the next one. */
 function liftAll(): void {
-  if (down) lift(document.body, 6);
+  lift(document.body, 6);
 }
 
 const actionsOf = (id: string) => (pressables as Pressed[]).filter(({ testID }) => testID === `dr-block-${id}`).at(-1);
@@ -109,11 +104,8 @@ const askFor = (id: string, actionName: string): void =>
 const said = (): string | null => at('live').textContent;
 /** Whether the browser may still act on the key. */
 const key = (on: Element, name: string, held: object = {}): boolean => {
-  let free = true;
-  act(() => {
-    free = fireEvent.keyDown(on, { key: name, ...held });
-    vi.advanceTimersByTime(20);
-  });
+  const free = fireEvent.keyDown(on, { key: name, ...held });
+  act(() => void vi.advanceTimersByTime(20));
   return free;
 };
 

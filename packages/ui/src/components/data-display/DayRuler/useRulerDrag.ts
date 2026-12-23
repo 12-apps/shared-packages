@@ -28,9 +28,9 @@ export interface HeldRulerDrag {
 export interface RulerDragApi {
   drag: RulerDrag | null;
   /** Pointer down on a row's empty track. */
-  startCreate: (event: React.PointerEvent<HTMLElement>, rowId: string) => void;
+  startCreate: (event: React.PointerEvent<Element>, rowId: string) => void;
   /** Pointer down on a block's middle (`move`) or on one of its end handles. */
-  startBlock: (event: React.PointerEvent<HTMLElement>, rowId: string, block: DayRulerBlock, mode: 'move' | 'start' | 'end') => void;
+  startBlock: (event: React.PointerEvent<Element>, rowId: string, block: DayRulerBlock, mode: 'move' | 'start' | 'end') => void;
   /** True once, for the click a finished drag leaves behind. */
   takeClick: () => boolean;
   held: HeldRulerDrag;
@@ -101,7 +101,7 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     },
   });
 
-  const begin = (event: React.PointerEvent<HTMLElement>, grab: RulerGrab): void => {
+  const begin = (event: React.PointerEvent<Element>, grab: RulerGrab): void => {
     const box = trackBoxOf(event.currentTarget);
     if (!box) return;
     click.reset();
@@ -109,7 +109,7 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     set(beginDrag(grab, event.clientX, box, latest.current.scale));
   };
 
-  const startCreate = (event: React.PointerEvent<HTMLElement>, rowId: string): void => {
+  const startCreate = (event: React.PointerEvent<Element>, rowId: string): void => {
     if (!startsDrag(event) || event.target !== event.currentTarget) return;
     event.preventDefault();
     begin(event, { mode: 'create', rowId });
