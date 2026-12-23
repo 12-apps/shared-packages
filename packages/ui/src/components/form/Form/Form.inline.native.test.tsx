@@ -159,6 +159,7 @@ const WEB: Record<string, Row[]> = {
   RegionMap: line,
   Resizable: line,
   RowButton: [...line, [{ current: true }, 'line']],
+  ScheduleGrid: line,
   Screen: line,
   ScrollArea: line,
   SearchPalette: line,
@@ -222,6 +223,8 @@ const WEB: Record<string, Row[]> = {
   UiProvider: asItHolds,
   UsableModal: nothingInPlace,
   VideoEmbed: line,
+  VirtualGrid: line,
+  VirtualList: line,
   VisuallyHidden: [[{ children: 'Mesa 4' }, 'shares'], [{ children: <Box /> }, 'shares']],
   WidthQuery: line,
 };
