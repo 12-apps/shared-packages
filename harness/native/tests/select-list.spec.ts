@@ -47,6 +47,11 @@ async function openDocument(page: Page): Promise<void> {
   await page.addStyleTag({ content: 'html, body, #root { height: auto } body { overflow: visible }' });
 }
 
+/** What is in the page becomes shorter than the window. */
+async function shortenPage(page: Page): Promise<void> {
+  await page.getByTestId('gallery-select-document').evaluate((content) => (content.style.height = '300px'));
+}
+
 async function boxOf(page: Page, id: string): Promise<{ x: number; y: number; width: number; height: number }> {
   return (await page.getByTestId(id).boundingBox()) ?? { x: NaN, y: NaN, width: NaN, height: NaN };
 }
@@ -247,6 +252,37 @@ test.describe("a Select's open list is above the page", () => {
     await expect.poll(() => unreachable(page, 'last')).toEqual([]);
   });
 
+  test('the list opened while a scroll of the box around the field still runs goes with the field', async ({ page }) => {
+    await openPage(page, 390, 844);
+    const scroller = page.getByTestId('list-scroller');
+    await scroller.evaluate((box) => (box.scrollTop = 100));
+    const before = (await boxOf(page, 'scrolled-select')).y;
+    // Both in one task of the page: the list opens before the scroll has moved anything, however fast either is.
+    await scroller.evaluate((box) => {
+      box.scrollBy({ top: 130, behavior: 'smooth' });
+      box.querySelector<HTMLElement>('[data-testid="scrolled-select"]')?.click();
+    });
+    await expect.poll(() => scroller.evaluate((box) => box.scrollTop)).toBe(230);
+    expect((await boxOf(page, 'scrolled-select')).y).toBeCloseTo(before - 130, 0);
+    await expectListOn(page, 'scrolled');
+  });
+
+  for (const [place, open, field, above] of [
+    ['a page whose document scrolls', openDocument, 'last', 'document-above'],
+    ['a scrolled box', (page: Page) => openPage(page, 390, 844), 'scrolled', 'scroller-above'],
+  ] as const) {
+    test(`in ${place}, the list goes with a field pushed down by what grows above it`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await open(page);
+      await openList(page, field);
+      await expectListOn(page, field);
+      const before = (await boxOf(page, `${field}-select`)).y;
+      await page.getByTestId(above).evaluate((content) => (content.style.height = `${content.clientHeight + 80}px`));
+      expect((await boxOf(page, `${field}-select`)).y).toBeCloseTo(before + 80, 0);
+      await expectListOn(page, field);
+    });
+  }
+
   test('the page does not scroll away from under an open list', async ({ page }) => {
     await openPage(page, 390, 500);
     const field = page.getByTestId('last-select');
@@ -341,6 +377,46 @@ test.describe("a Select's open list is above the page", () => {
       await browser.close();
     });
   }
+
+  for (const [change, act, css] of [
+    ['the window grows until the page needs no scrollbar', (page: Page) => page.setViewportSize({ width: 900, height: 3000 }), 'body { margin: 0 }'],
+    ['the content shrinks', shortenPage, 'body { margin: 0 }'],
+    ['the content shrinks in a body as tall as the window', shortenPage, 'html, body, #root { height: 100% }'],
+  ] as const) {
+    test(`with a scrollbar that takes room, the window has its whole width again once ${change}`, async ({ playwright, launchOptions, baseURL }) => {
+      const browser = await playwright.chromium.launch({ ...launchOptions, ignoreDefaultArgs: ['--hide-scrollbars'] });
+      const page = await browser.newPage({ baseURL, viewport: { width: 900, height: 700 } });
+      await openDocument(page);
+      await page.addStyleTag({ content: css });
+      const width = page.getByTestId('window-width');
+      await expect(width).toHaveText(String(await page.locator('html').evaluate((html) => html.clientWidth)));
+      await expect(width).not.toHaveText('900');
+      await openList(page, 'last');
+      await act(page);
+      await expect(width).toHaveText('900');
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toHaveCount(0);
+      await expect(width).toHaveText('900');
+      await browser.close();
+    });
+  }
+
+  test('on a phone with a page wider than its screen, the window keeps the width of the screen', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 500 }, isMobile: true, hasTouch: true });
+    const page = await context.newPage();
+    await openDocument(page);
+    await page.addStyleTag({ content: 'body { width: 600px }' });
+    await openList(page, 'last');
+    // The soft keyboard goes away.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect.poll(() => page.evaluate(() => window.visualViewport?.height)).toBe(844);
+    await expect(page.getByTestId('window-width')).toHaveText('390');
+    expect((await boxOf(page, 'last-option-alfa')).width).toBeGreaterThan(300);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('listbox')).toHaveCount(0);
+    await expect(page.getByTestId('window-width')).toHaveText('390');
+    await context.close();
+  });
 
   for (const [width, height] of [
     [390, 420],

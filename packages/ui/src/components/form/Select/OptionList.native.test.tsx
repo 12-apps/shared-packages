@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Keyboard, Text, UIManager } from 'react-native';
+import { Keyboard, Platform, Text, UIManager } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Select } from './Select.native';
@@ -195,9 +195,17 @@ describe('the open list (native): the field moves under it, in a browser', () =>
 
   it('measures nothing on a frame where the field stands still', async () => {
     await openAt();
+    moveField(20, 180);
+    await nextFrame();
     vi.mocked(UIManager.measureInWindow).mockClear();
     await nextFrame();
     expect(UIManager.measureInWindow).not.toHaveBeenCalled();
+  });
+
+  it('is watched by no frame on a device, whose field has no box to read', async () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    await openAt();
+    expect(frames.asked()).toBe(0);
   });
 
   it('is watched by no frame before it opens, nor once it is closed or gone', async () => {

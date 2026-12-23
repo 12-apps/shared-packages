@@ -245,8 +245,9 @@ describe('usePageLock (native, in a browser): the window changes under the list'
   });
 
   it('does not touch the page on a frame where nothing changed size', () => {
-    bar = 15;
     render(<List />);
+    sizes.scrollHeight = 5000;
+    frames.draw();
     vi.spyOn(body.style, 'setProperty');
     frames.draw();
     frames.draw();
