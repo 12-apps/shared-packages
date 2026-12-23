@@ -2,6 +2,7 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -79,6 +80,9 @@ function TextSection(): React.JSX.Element {
   return (
     <Section title="Text" testID="section-text">
       <Text testID="text-body">Corpo do texto, tamanho md.</Text>
+      <Text testID="text-break-after">
+        <BreakAfter text="webhook.charge.refunded" after="." />
+      </Text>
       {SIZES.map((size) => (
         <Text key={size} size={size} testID={`text-size-${size}`}>
           Tamanho {size}
