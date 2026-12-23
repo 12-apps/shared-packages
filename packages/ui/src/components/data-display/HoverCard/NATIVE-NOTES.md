@@ -1,0 +1,12 @@
+- There is no hover on touch: a press on the trigger opens the card, and the next one, a press outside, Android's Back or Escape in a browser closes it. The trigger's own `onPress` (or `onClick`) runs on each of its presses, the closing one included. VoiceOver closes it with its escape gesture.
+- `enterDelay`, `exitDelay`, `touchEnabled`, `className`, `sx`, `slotProps` and the other MUI `Popover` props are web-only. A native `aria-label` names the open card; left out, its title is read, else its description, else its plain text.
+- The open card is in a transparent `Modal`, so the page under it takes no touch until it closes (on the web it stays usable). There is no backdrop to see.
+- A card with no room on its side goes to the side across, else under or over the trigger, and stays 16 px off every edge of the window and off the keyboard; one taller than the window scrolls. With no room for the arrow between card and trigger, `showArrow` draws none. `placement` is read for its side alone, as on the web: `-start` and `-end` change nothing.
+- `offset` is the space between the trigger and the card. On the web it is a margin on the card's far side, so the card touches its trigger there.
+- `glass` is an opaque paper, since React Native has no `backdropFilter`, and `glow` is the halo alone, with none of the web's `brightness(1.05)`.
+- The six entrances are the web's. The card leaves at once, with no exit animation, and with reduced motion it also appears at once and does not pulse.
+- `disabled` while the card is open hides it and does not call `onClose`; enabled again, it is shown again.
+- With no `trigger` the content is the trigger too, as on the web. The trigger is wrapped in one view, so a `flex` set on it does not reach the parent's layout.
+- A string given as `children` or `loadingComponent` takes the card's ink; an element draws its own, a native `Text` with no colour in black.
+- Titles and texts have MUI's default type sizes: a host that re-themes `typography` moves the web's and not these. A `maxWidth` of 1 or less is a share of the window (of the parent on the web).
+- It needs React Native's New Architecture, as `Popover` does. What VoiceOver and TalkBack say was not heard on a device.

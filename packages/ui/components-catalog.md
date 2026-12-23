@@ -185,6 +185,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display content on hover
 **Use Cases**: User previews, additional information, contextual help
 **Features**: Positioning options, delay configuration, animations
+**Native**: yes
 **Location**: `src/components/data-display/HoverCard`
 **Docs**: `src/components/data-display/HoverCard/HoverCard.md`
 
@@ -192,6 +193,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display contextual information with click-to-pin functionality
 **Use Cases**: Data visualizations (heatmaps, charts), complex information display, interactive tables, status indicators
 **Features**: Click-to-pin, dual content modes (hover/pinned), outside click detection, multiple variants (default, dark, light, glass), size options, glow/pulse effects, callbacks
+**Native**: yes
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
 
