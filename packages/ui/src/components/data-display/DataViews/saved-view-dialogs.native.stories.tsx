@@ -170,6 +170,6 @@ export const ManageEmpty: Story = {
 /** Deleting a shared default view: the shared warning shows. */
 export const Delete: Story = {
   render: () => (
-    <DeleteViewDialog view={views[0] ?? null} onClose={noop} onConfirm={noop} entityLabel="pedidos" testIdPrefix="views" />
+    <DeleteViewDialog view={views[0] ?? null} onClose={noop} onConfirm={noop} entityLabel="Os pedidos" testIdPrefix="views" />
   ),
 };
