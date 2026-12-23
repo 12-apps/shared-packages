@@ -8,7 +8,7 @@ import { Portal } from '../Portal';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 import { setFixedLayerRoom } from './fixed-layer-room';
 
-export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
+export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerLevel, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 
 /** The web `FixedLayer`: the shared contract, nothing more. */
@@ -231,8 +231,9 @@ function useSurfaceColour(surface: FixedLayerSurface | undefined): string | unde
  * A layer held to an edge of the SCREEN (the viewport), not to the scroller
  * the caller sits in: a floating bar such as an undo receipt. Portalled to
  * `document.body` through `Portal`, so no ancestor's scroll, `transform` or
- * container query re-anchors it, and drawn at `zIndex.appBar`: above the
- * page's content, under a Drawer, every Dialog and every toast.
+ * container query re-anchors it (`disablePortal` draws it in place instead), and
+ * drawn at `zIndex.appBar`: above the page's content, under a Drawer, every
+ * Dialog and every toast. `layer="modal"` draws it level with a Dialog.
  *
  * It takes no room in the page (ADR 0121). It publishes its height instead —
  * `onHeightChange`, and the `--ui-fixed-layer-<edge>` variable that
@@ -253,6 +254,8 @@ export function FixedLayer({
   onHeightChange,
   label,
   surface,
+  layer: level = 'appBar',
+  disablePortal = false,
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
@@ -267,27 +270,28 @@ export function FixedLayer({
   const clearance = useAppBottomInset(anchor, edge);
   useHeightReport(layer, edge, onHeightChange);
 
-  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex.appBar, clearance, background });
+  const style = fixedLayerStyle({ edge, box, zIndex: theme.zIndex[level], clearance, background });
+
+  const drawn = (
+    <div
+      ref={setLayer}
+      role={label ? 'region' : undefined}
+      aria-label={label}
+      data-testid={resolveTestId(testIdProps)}
+      data-ui-overlay=""
+      data-fixed-layer-edge={edge}
+      style={style}
+    >
+      {children}
+    </div>
+  );
 
   return (
     <>
       {/* Takes no room: `display: none` is no box and no flex item, only the way to the column. */}
       <span ref={anchor} hidden style={{ display: 'none' }} data-fixed-layer-anchor="" />
-      {container ? (
-        <Portal container={container}>
-          <div
-            ref={setLayer}
-            role={label ? 'region' : undefined}
-            aria-label={label}
-            data-testid={resolveTestId(testIdProps)}
-            data-ui-overlay=""
-            data-fixed-layer-edge={edge}
-            style={style}
-          >
-            {children}
-          </div>
-        </Portal>
-      ) : null}
+      {disablePortal ? drawn : null}
+      {!disablePortal && container ? <Portal container={container}>{drawn}</Portal> : null}
     </>
   );
 }

@@ -166,6 +166,7 @@
   "utility/InstallPrompt": "src/components/utility/InstallPrompt/index.ts",
   "utility/Overflow": "src/components/utility/Overflow/index.ts",
   "utility/Portal": "src/components/utility/Portal/index.ts",
+  "utility/PullRefresh": "src/components/utility/PullRefresh/index.ts",
   "utility/Transition": "src/components/utility/Transition/index.ts",
   "utility/VirtualList": "src/components/utility/VirtualList/index.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.ts",
