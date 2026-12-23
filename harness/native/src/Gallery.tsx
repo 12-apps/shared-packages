@@ -5,18 +5,25 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { CalendarSection } from './CalendarSections';
+import { CardKitSection } from './CardKitSection';
+import { CardTerminalSection } from './CardTerminalSection';
+import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
-import { FormSection, InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
+import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
+import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
@@ -26,12 +33,13 @@ import {
   DashboardSection,
   DrawerSection,
   ModalSection,
-  MultiSelectSection,
   PopoverSection,
   StackedModalSection,
+  TooltipSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
+import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { ScheduleGridSection } from './ScheduleSections';
@@ -197,6 +205,8 @@ export function Gallery(): React.JSX.Element {
       <HtmlFrameSection />
       <ListPaneSection />
       <PortableEntriesSection />
+      <CardTerminalSection />
+      <RecordSections />
       <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
@@ -216,6 +226,8 @@ export function Gallery(): React.JSX.Element {
       <DialogSection />
       <ChipSection onCount={onCount} />
       <AvatarSection />
+      <UserAvatarSection />
+      <SocialLoginSection />
       <BadgeSection onCount={onCount} />
       <ProgressSection />
       <SkeletonSection />
@@ -225,11 +237,14 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ScheduleGridSection />
       <ChartSection />
+      <ChartRoundSection />
       <ResizeAndScrollSection />
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <NavigationMenuSection />
       <VirtualListSection />
+      <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
@@ -239,7 +254,9 @@ export function Gallery(): React.JSX.Element {
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
+      <SliderSection />
       <CalendarSection />
+      <DateRangePickerSection />
       <OverlaySections />
     </Stack>
   );
@@ -258,7 +275,10 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
+      <TooltipSection />
       <MultiSelectSection />
+      <ContentToolbarSection />
+      <ContentToolbarLeadingSection />
     </>
   );
 }

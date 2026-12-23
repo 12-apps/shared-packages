@@ -100,6 +100,8 @@ export const QuickRangeIsKeyboardOperable: Story = {
 // 2. The cap
 
 export const OverCapEntryIsDisabledWithItsReason: Story = {
+  // Clicks an `aria-disabled` button; the native entry is a disabled one that takes no pointer (DateRangePicker.native.test.tsx covers it).
+  tags: ['native-skip'],
   render: () => <Harness maxRangeDays={30} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { InfiniteScrollProps } from './InfiniteScroll.types';
 
@@ -55,65 +55,4 @@ export const useSentinel = ({ testMode, rootMargin, scrollableTarget }: Observer
   }, [testMode, rootMargin, scrollableTarget]);
 
   return { sentinelRef, isIntersecting };
-};
-
-type LoadArgs = Pick<
-  InfiniteScrollProps,
-  'hasMore' | 'loading' | 'error' | 'loadMore' | 'onError' | 'testTriggerRef'
-> & {
-  isIntersecting: boolean;
-  testMode: boolean;
-};
-
-/**
- * A ref rather than state guards re-entry, so a second intersection landing while
- * the first `loadMore` is still in flight is dropped rather than queued.
- */
-export const useLoadMore = ({
-  hasMore,
-  loading,
-  error,
-  loadMore,
-  onError,
-  isIntersecting,
-  testMode,
-  testTriggerRef,
-}: LoadArgs) => {
-  const loadingRef = useRef(false);
-
-  const handleLoadMore = useCallback(async () => {
-    if (loadingRef.current || !hasMore || error) {
-      return;
-    }
-
-    loadingRef.current = true;
-
-    try {
-      await loadMore();
-    } catch (err) {
-      const errorObj = err instanceof Error ? err : new Error('Unknown error');
-      onError?.(errorObj);
-    } finally {
-      loadingRef.current = false;
-    }
-  }, [hasMore, error, loadMore, onError]);
-
-  // Expose test trigger for test mode
-  useEffect(() => {
-    if (testMode && testTriggerRef) {
-      testTriggerRef.current = handleLoadMore;
-    }
-
-    return () => {
-      if (testMode && testTriggerRef) {
-        testTriggerRef.current = undefined;
-      }
-    };
-  }, [testMode, testTriggerRef, handleLoadMore]);
-
-  useEffect(() => {
-    if (isIntersecting && hasMore && !loading && !error) {
-      handleLoadMore();
-    }
-  }, [isIntersecting, hasMore, loading, error, handleLoadMore]);
 };
