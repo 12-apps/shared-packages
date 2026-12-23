@@ -16,6 +16,7 @@ import {
   placeholderInk,
 } from './Input.metrics';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -114,7 +115,7 @@ function backgroundFor(theme: UiTheme, variant: InputVariant, state: FieldState)
     case 'gradient':
       // The first stop of the web's 135° fill; React Native core has no gradient.
       return alpha(
-        theme.palette.primary.main,
+        tintOf(theme.palette.primary),
         state.focused ? INPUT_GRADIENT.fill.focused : INPUT_GRADIENT.fill.rest,
       );
     default:

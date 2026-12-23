@@ -2,18 +2,21 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { fieldLook } from './Input.look.native';
 import { Input } from './Input.native';
 import {
   ADORNMENT_GAP,
   HELPER_TEXT,
   INPUT_BORDER,
   INPUT_FONT_SIZE,
+  INPUT_GRADIENT,
   INPUT_LINE_HEIGHT,
   INPUT_LOADING,
   inputPadding,
 } from './Input.metrics';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { DEFAULT_FIELD_HEIGHT, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -280,5 +283,13 @@ describe('Input warning tone (native)', () => {
       const style = fieldOf(id).style;
       expect(style.borderBottomColor).not.toBe('');
     }
+  });
+});
+
+describe('the gradient field in a theme that moved the brand', () => {
+  it('is washed from the brand as typed, so the words on it read as before', () => {
+    const { box } = fieldLook(theme, 'gradient', 'md', { focused: false, disabled: false, error: false, warning: false });
+    expect(theme.palette.primary.main).not.toBe('#6366F1');
+    expect(box.backgroundColor).toBe(alpha('#6366F1', INPUT_GRADIENT.fill.rest));
   });
 });
