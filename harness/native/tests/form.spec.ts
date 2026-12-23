@@ -247,6 +247,20 @@ test.describe('the form components of the native build', () => {
     });
   }
 
+  /** At 320 `Complemento` is wider than its field and the gap together, so only its lines are looked at there. */
+  for (const { width, clear } of [{ width: 320, clear: ['Vencimento'] }, { width: 390, clear: ['Complemento', 'Vencimento'] }]) {
+    test(`a Label of one word is whole over a field narrower than it, three in a row, at ${width}`, async ({ page }) => {
+      await openAt(page, width);
+      for (const [long, next] of [['Complemento', 'Número'], ['Vencimento', 'CVV']]) {
+        const heightOf = async (name: string): Promise<number> => (await boxOf(page, `label-field-${name}`)).height;
+        await expect.poll(async () => (await heightOf(long)) - (await heightOf(next)), long).toBe(0);
+        if (!clear.includes(long)) continue;
+        const [drawn, beside] = [await boxOf(page, `label-field-${long}`), await boxOf(page, `label-field-${next}`)];
+        expect(drawn.x + drawn.width, `${long} is clear of ${next}`).toBeLessThanOrEqual(beside.x);
+      }
+    });
+  }
+
   test('a Label given wider insets later is as wide as one that had them from the start', async ({ page }) => {
     await openAt320(page);
     const widthOf = async (testId: string): Promise<number> => (await boxOf(page, testId)).width;

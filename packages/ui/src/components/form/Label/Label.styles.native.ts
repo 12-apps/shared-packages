@@ -69,7 +69,7 @@ export function labelBoxStyle(theme: UiTheme, look: LabelLook): ViewStyle {
   };
 }
 
-export type LabelTextStyle = TextStyle & { fontSize: number };
+export type LabelTextStyle = TextStyle & { fontSize: number; lineHeight: number };
 
 export function labelTextStyle(theme: UiTheme, look: LabelLook): LabelTextStyle {
   const { fontSize, lineHeight } = LABEL_SIZES[look.size] ?? LABEL_SIZES[LABEL_DEFAULTS.size];

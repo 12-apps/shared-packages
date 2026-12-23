@@ -12,8 +12,8 @@ import {
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
-import { HeldLabel, itemFloor, labelFloor, spinnerSize, useLabelMeasure, type LabelMeasure } from './Label.floor.native';
-import { itemsGiveWay, labelItems, type LabelItem } from './Label.items.native';
+import { HeldLabel, itemFloor, labelFloor, spinnerSize, useLabelMeasure, useNeedsFloor, type LabelMeasure } from './Label.floor.native';
+import { labelItems, type LabelItem } from './Label.items.native';
 import { LABEL_DEFAULTS, LABEL_GAP_UNITS, LABEL_PULSE } from './Label.metrics';
 import {
   labelBoxStyle,
@@ -200,27 +200,27 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
   const press = usePress({ onClick, onPress }, useFieldLabel(htmlFor, spokenName(label)));
   const beat = usePulse(pulse);
   const [measured, measure] = useLabelMeasure();
+  const look: LabelLook = { variant, size, color, weight, transform, align, error, disabled, glow };
+  const text = labelTextStyle(theme, look);
+  const items = labelItems(children);
+  const isMeasured = useNeedsFloor(items, measured, text);
 
   if (srOnly) return <VisuallyHidden testID={resolveTestId(others)}>{children}</VisuallyHidden>;
 
-  const look: LabelLook = { variant, size, color, weight, transform, align, error, disabled, glow };
-  const text = labelTextStyle(theme, look);
   const ownBox = labelBoxStyle(theme, look);
-  const items = labelItems(children);
   const parts = { items, required, loading, hasIcon: hasIcon(icon) };
-  const canShrink = itemsGiveWay(items);
-  const givesWay = canShrink ? labelFloor(measured, parts, style) : null;
+  const floor = isMeasured ? labelFloor(measured, parts, style) : null;
   const box = {
     // One stop for the words and their mark; a link inside keeps its own.
     accessible: plainText(children) !== null,
     ...withoutTestIdProps(others),
     testID: resolveTestId(others),
-    style: [ownBox, givesWay, { cursor: onClick || onPress ? 'pointer' : 'auto' } as const, beat, style],
+    style: [ownBox, floor, { cursor: onClick || onPress ? 'pointer' : 'auto' } as const, beat, style],
   };
   const body = (
     <>
-      <LabelBody label={label} items={items} floorOf={(at) => (canShrink ? itemFloor(measured, items, at) : {})} theme={theme} look={look} text={text} measure={measure} />
-      {canShrink ? <HeldLabel {...parts} theme={theme} text={text} box={[ownBox, style]} measure={measure} /> : null}
+      <LabelBody label={label} items={items} floorOf={(at) => (isMeasured ? itemFloor(measured, items, at) : {})} theme={theme} look={look} text={text} measure={measure} />
+      {isMeasured ? <HeldLabel {...parts} theme={theme} text={text} box={[ownBox, style]} measure={measure} /> : null}
     </>
   );
 

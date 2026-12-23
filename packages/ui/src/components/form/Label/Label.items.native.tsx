@@ -64,6 +64,10 @@ export function labelItems(children: React.ReactNode): LabelItem[] {
 /** Whether any of them can be drawn narrower than on one line. */
 export const itemsGiveWay = (items: LabelItem[]): boolean => items.some((item) => 'words' in item && canGiveWay(item.words));
 
+/** Whether all that is drawn is words that can be measured, with no element that is as wide as it is drawn. */
+export const itemsAreWords = (items: LabelItem[]): boolean =>
+  items.some((item) => 'words' in item) && items.every(({ kind }) => kind !== 'fixed');
+
 const TYPE_KEYS = /^(font|letterSpacing$|textTransform$)/;
 const BOX_KEYS = /^(padding|margin|border\w*Width$|width$|minWidth$|maxWidth$)/;
 

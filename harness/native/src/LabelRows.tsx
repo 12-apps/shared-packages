@@ -43,6 +43,12 @@ const PIECES = [
   { id: 'gap', beside: 140, children: 'Nome do local', required: true, style: { columnGap: 20 } },
 ] as const;
 
+/** Three fields side by side, each with a label of one word: on a phone a field is narrower than some of them. */
+const FIELD_ROWS = [
+  ['Complemento', 'Número', 'Bairro'],
+  ['Vencimento', 'CVV', 'Parcelas'],
+];
+
 /** A label whose insets change after its first layout, and the same label drawn with them from the start. */
 function LiveInsets(): React.JSX.Element {
   const [wide, setWide] = React.useState(false);
@@ -95,6 +101,16 @@ export function LabelRows(): React.JSX.Element {
             <Box style={{ width: 400, height: 24, flexShrink: 0 }} />
           </Stack>
         </React.Fragment>
+      ))}
+      {FIELD_ROWS.map((names) => (
+        <Stack key={names[0]} direction="row" gap={1}>
+          {names.map((name) => (
+            <FormControl key={name}>
+              <Label htmlFor={`field-${name}`} dataTestId={`label-field-${name}`}>{name}</Label>
+              <Input id={`field-${name}`} />
+            </FormControl>
+          ))}
+        </Stack>
       ))}
       <LiveInsets />
       <Stack direction="row" gap={1} dataTestId="label-given-row">

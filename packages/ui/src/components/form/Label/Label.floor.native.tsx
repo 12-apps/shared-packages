@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
-import { heldWords, type LabelItem } from './Label.items.native';
+import { heldWords, itemsAreWords, itemsGiveWay, type LabelItem } from './Label.items.native';
 import { LABEL_GAP_UNITS } from './Label.metrics';
 import type { LabelTextStyle } from './Label.styles.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -58,6 +58,22 @@ export function useLabelMeasure(): [Measured, LabelMeasure] {
     [handlers],
   );
   return [measured, measure];
+}
+
+/**
+ * Whether the label's least width is measured. Always where its words may take
+ * more lines, for it may shrink. A label of one piece never shrinks, but its
+ * parent can be narrower than the piece, as each of three fields in a row is,
+ * and stretches the label to its own width: the piece is then cut on two lines.
+ * Once that is seen it is measured for good, for a floor taken away would cut it
+ * again. How high one line of a `Text` is, is not known here: measured from the
+ * start. Beside an element as wide as it is drawn nothing is: a floor would
+ * widen the box that element is drawn in.
+ */
+export function useNeedsFloor(items: LabelItem[], measured: Measured, { lineHeight }: LabelTextStyle): boolean {
+  const [wasCut, setWasCut] = React.useState(false);
+  if (!wasCut && (measured.words ?? 0) > lineHeight * 1.5) setWasCut(true);
+  return itemsGiveWay(items) || (itemsAreWords(items) && (wasCut || items.some(({ kind }) => kind === 'words')));
 }
 
 const INSET_KEYS = /^(padding|border\w*Width$|gap$|columnGap$|rowGap$)/;
@@ -144,10 +160,11 @@ function drawnWidths(measured: Measured, { items, required, hasIcon }: LabelPart
  * `FormLabel` and `Text` do in a browser through CSS's `min-width: auto`. Yoga
  * has no such minimum, so there a view that may shrink ends at one letter a
  * line: the minimum is measured (`HeldLabel`) and given. `minHeight` is the same
- * for a column too short for the label.
+ * for a column too short for the label. A label of one piece does not shrink:
+ * it has the minimum width alone.
  *
- * UNTIL THE MEASURE LANDS the label does not shrink: its first frame has whole
- * words. In a row with room, that frame is the final one; in a tight one, the
+ * UNTIL THE MEASURE LANDS the label does not shrink: in a row its first frame has
+ * whole words; one piece in a column narrower than it is cut until then. In a row with room, that frame is the final one; in a tight one, the
  * control beside it moves in on the next. Shrinking from the start would draw
  * one letter a line for a frame, and would measure the height of that.
  */
@@ -157,12 +174,14 @@ export function labelFloor(measured: Measured, parts: LabelParts, style: StylePr
   // react-native-web reports the nearest whole pixel, which can be under the width: one more for each measure.
   const spare = Math.max(1, parts.items.filter((item) => 'words' in item).length) + drawn.length;
   const width = Math.ceil(measured.width) + drawn.reduce((sum, one) => sum + one, 0) + spare;
+  const own = StyleSheet.flatten(style) ?? {};
+  const minWidth = floorUnder(width, [own.width, own.maxWidth]);
+  if (!itemsGiveWay(parts.items)) return { minWidth };
   // The nearest whole pixel again, this time never over the words: a taller box would move what is under it.
   const height = Math.floor(measured.words - 0.5) + (measured.insets ?? 0);
-  const own = StyleSheet.flatten(style) ?? {};
   return {
     flexShrink: 1,
-    minWidth: floorUnder(width, [own.width, own.maxWidth]),
+    minWidth,
     minHeight: floorUnder(height, [own.height, own.maxHeight]),
   };
 }

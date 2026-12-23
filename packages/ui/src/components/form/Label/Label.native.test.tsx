@@ -613,7 +613,7 @@ describe('Label (native): how it is drawn', () => {
     const { rerender } = render(<Label dataTestId="label">Nome completo<Text>do cliente</Text></Label>);
     await layOut(heldItems()[0]!, 70);
     expect(words('Nome completo')).toHaveStyle({ minWidth: '70.5px' });
-    rerender(<Label dataTestId="label">Nome<Text>cliente</Text></Label>);
+    rerender(<Label dataTestId="label">Nome<Chip label="Novo" /></Label>);
     expect(words('Nome')).toHaveStyle({ minWidth: '0px' });
   });
 
@@ -697,6 +697,42 @@ describe('Label (native): how it is drawn', () => {
     draw({ children, size });
     expect(label()).toHaveStyle({ flexShrink: '0' });
     expect(label().querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
+  });
+
+  /** One line of `md` is 24 high: two, and the word is cut. */
+  it.each<[string, LabelProps, string, number]>([
+    ['one word', { children: 'Complemento' }, '107px', 0],
+    ['one word with its mark', { children: 'Complemento', required: true }, '116px', 8],
+    ['an amount', { children: 'R$\u00a01.234.567,00' }, '107px', 0],
+  ])('holds %s whole in a field narrower than it, once it is drawn on two lines', async (_case, props, floor, mark) => {
+    render(joined(props));
+    expect(label().querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
+    await layOut(drawnWords(), 75, 24);
+    expect(label().querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
+    await layOut(drawnWords(), 75, 48);
+    expect(measuredWords()).toEqual([props.children]);
+    if (mark) await layOut(words('*'), mark);
+    await layOut(heard(), 106, 12);
+    expect(label()).toHaveStyle({ flexShrink: '0', minWidth: floor });
+    expect(label().style.minHeight).toBe('');
+    // Whole again, it keeps the width that made it so.
+    await layOut(drawnWords(), 106, 24);
+    expect(label()).toHaveStyle({ minWidth: floor });
+  });
+
+  it('holds a text of one word whole from the start, its line being of a height of its own', async () => {
+    render(joined({ children: <Text size="xs">Complemento</Text> }));
+    expect(measuredWords()).toEqual(['Complemento']);
+    await layOutWords(80, 16);
+    expect(label()).toHaveStyle({ flexShrink: '0', minWidth: '81px' });
+  });
+
+  it('is not widened by its floor under an element as wide as it is drawn, which wraps by itself', async () => {
+    const Address = (): React.JSX.Element => <Text>Endereço de entrega</Text>;
+    render(joined({ children: <>CEP<Address /></> }));
+    await layOut(drawnWords(), 75, 96);
+    expect(label().querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
+    expect(label().style.minWidth).toBe('');
   });
 
   it('may break one long word inside its box', () => {
