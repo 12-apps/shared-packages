@@ -7,6 +7,7 @@ import { DARK_TEXT_PRIMARY, inkOver } from '../../../tokens/ink-over';
 import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
 import type { HeldStops } from '../../../tokens/pair';
 import { stopsOf, type SolidShades, type SolidTheme } from '../../../tokens/palette-role';
+import { askedOn, inkOnRoleFill, type RoleFill } from '../../../tokens/role-fill';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -143,6 +144,12 @@ export type GlyphTheme = GreyTheme & SolidTheme & { palette: { primary: SolidSha
 export const gradientFace = (theme: GlyphTheme): HeldStops => {
   const { primary, secondary } = theme.palette;
   return stopsOf(theme, [tintOf(primary), tintOf(secondary)], declaredPair(primary).contrastText);
+};
+
+/** The primary of an icon with no face of its own, on a Box a role fills: the mark that holds there. */
+export const primaryOn = (theme: GlyphTheme, fill: RoleFill | null | undefined): string => {
+  const { primary } = theme.palette;
+  return fill ? inkOnRoleFill(theme, fill, primary.main, tintOf(primary), askedOn(theme).nonText) : primary.main;
 };
 
 /**

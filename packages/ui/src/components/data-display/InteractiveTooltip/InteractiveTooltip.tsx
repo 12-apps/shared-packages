@@ -17,6 +17,7 @@ import {
 } from "./InteractiveTooltip.styles";
 import type { InteractiveTooltipProps } from "./InteractiveTooltip.types";
 import { TOOLTIP_WEIGHT } from "../Tooltip/Tooltip.metrics";
+import { offRoleFill } from "../../../provider/role-fill-context";
 
 /**
  * The bubble's own look, applied to the BUBBLE (FUT-3093) — see `Tooltip`'s
@@ -99,7 +100,7 @@ export const InteractiveTooltip = React.forwardRef<
     <div ref={wrapperRef} className={className}>
       <MuiTooltip
         ref={ref}
-        title={tooltipContent}
+        title={offRoleFill(tooltipContent)}
         open={isPinned ? isControlledOpen : hover.open}
         onOpen={hover.onOpen}
         onClose={hover.onClose}

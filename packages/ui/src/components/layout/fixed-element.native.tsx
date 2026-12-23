@@ -4,7 +4,7 @@ import { applyBelow } from './Box/box-below';
 import { useContainerWidths } from './Box/box-container.native';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from './Box/box-layout';
 import { useMaxHeight } from './Box/box-max-height.native';
-import { paintsPaper } from './Box/box-paper';
+import { paintedRole, paintsPaper } from './Box/box-paper';
 import { cornerStyle, elevationOf } from './Box/Box.native';
 import { BOX_INERT_OPACITY, type BoxBaseProps } from './Box/Box.base';
 import type { WithCorner } from './Box/Box.types.native';
@@ -67,7 +67,7 @@ export function useFixedElement<P extends WithCorner<BoxBaseProps>>(props: P) {
     style,
     rest,
     inert: layout.inert === true,
-    paper: paintsPaper(layout),
+    ground: { paper: paintsPaper(layout), fill: paintedRole(layout) },
     common: {
       testID: resolveTestId(layout),
       ...(layout.focusable ? { tabIndex: -1 as const } : {}),

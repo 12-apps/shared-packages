@@ -5,6 +5,7 @@ import React from "react";
 
 import { TOOLTIP_MAX_WIDTH, TOOLTIP_WEIGHT, tooltipSize } from "./Tooltip.metrics";
 import type { TooltipProps } from "./Tooltip.types";
+import { offRoleFill } from "../../../provider/role-fill-context";
 import { themeContrast } from "../../../tokens/contrast";
 import { holdContrast } from "../../../tokens/hold-contrast";
 import { absoluteInk, neutralTones } from "../../../tokens/ink";
@@ -181,6 +182,7 @@ export const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
           },
         }}
         {...props}
+        title={offRoleFill(props.title)}
       >
         {childWithTestId}
       </MuiTooltip>
