@@ -1,8 +1,7 @@
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Select from '@mui/material/Select';
-import Typography from '@mui/material/Typography';
-import { alpha } from '@mui/material/styles';
+import { Button } from '@12-apps/ui/form/Button';
+import { NativeSelect } from '@12-apps/ui/form/NativeSelect';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
 import { useState, type JSX } from 'react';
 
@@ -11,7 +10,7 @@ import { correlationRefs } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { Breakable } from './breakable';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
-import { BUTTON_FOCUS_RING, SELECT_FIELD_SX } from './segmented';
+import { EdgeBar } from './selected-row';
 import { StateMessage } from './state-message';
 import { useTimeline, type TimelineState } from './use-diagnostics-data';
 
@@ -34,53 +33,54 @@ interface RowProps {
 function TimelineRow({ item, current, messages, integrationName }: RowProps): JSX.Element {
   const refusedInbound = isRefusedInbound(item.outcome, item.direction);
   const refused = item.outcome === 'refused';
+  const weight = current ? 'bold' : 'normal';
+  const took = [messages.durationMs(item.durationMs), item.attempt > 1 ? messages.attemptNumber(item.attempt) : null]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Box
       component="li"
-      data-testid="integration-timeline-row"
+      dataTestId="integration-timeline-row"
       data-outcome={item.outcome}
       aria-current={current ? 'true' : undefined}
-      sx={{
-        display: 'flex',
-        flexWrap: 'wrap',
-        gap: 1.25,
-        alignItems: 'flex-start',
-        py: 1,
-        px: refused ? 1 : 0,
-        borderBottom: '1px dashed',
-        borderBottomColor: 'divider',
-        borderLeft: refused ? 4 : 0,
-        borderLeftColor: 'warning.main',
-        bgcolor: (theme) => (refused ? alpha(theme.palette.warning.main, 0.12) : 'transparent'),
-        fontWeight: current ? 700 : 400,
-      }}
+      position="relative"
+      direction="row"
+      wrap
+      gap={1.25}
+      align="start"
+      py={1}
+      pr={refused ? 1 : 0}
+      // The text's 8px, after the 4px bar.
+      pl={refused ? 1.5 : 0}
+      bordered="bottom"
+      borderStyle="dashed"
+      tint={refused ? { color: 'warning', alpha: 0.12 } : undefined}
     >
-      <Typography component="span" color="text.secondary" sx={{ width: 64, flex: 'none', fontVariantNumeric: 'tabular-nums' }}>
-        {messages.time(item.startedAt)}
-      </Typography>
-      <Box sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-        <Typography component="span" fontWeight={700}>
-          <Breakable text={integrationName(item.integration)} />
-        </Typography>{' '}
-        · <Breakable text={item.operation} />{' '}
-        <Typography component="span" variant="body2" color="text.secondary">
-          {[messages.durationMs(item.durationMs), item.attempt > 1 ? messages.attemptNumber(item.attempt) : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </Typography>
+      {refused ? <EdgeBar color="warning" width={4} /> : null}
+      <Box width={64} shrink={0}>
+        <Text color="secondary" align="start" tabularNums>
+          {messages.time(item.startedAt)}
+        </Text>
+      </Box>
+      <Box flex={1} minWidth={0}>
+        <Text weight={weight} align="start" wrapAnywhere>
+          <Text weight="bold">
+            <Breakable text={integrationName(item.integration)} />
+          </Text>{' '}
+          · <Breakable text={item.operation} />{' '}
+          <Text size="sm" lineHeight={1.43} color="secondary">
+            {took}
+          </Text>
+        </Text>
       </Box>
       <OutcomeChip outcome={item.outcome} messages={messages} />
       {refusedInbound ? (
         // The row's full width, under the time, the call and the chip: never one word per line.
-        <Typography
-          variant="body2"
-          color="text.primary"
-          fontWeight={700}
-          sx={{ flexBasis: '100%' }}
-          data-testid="integration-timeline-refused-note"
-        >
-          {messages.refusedInbound}
-        </Typography>
+        <Box basis="100%" dataTestId="integration-timeline-refused-note">
+          <Text size="sm" lineHeight={1.43} weight="bold" align="start">
+            {messages.refusedInbound}
+          </Text>
+        </Box>
       ) : null}
     </Box>
   );
@@ -106,7 +106,7 @@ function TimelineRows({ state, props }: { state: TimelineState; props: TimelineV
     return <StateMessage kind="empty" text={messages.timelineEmpty} testId="integration-timeline-empty" />;
   }
   return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
+    <Box component="ul" m={0} p={0}>
       {state.attempts.map((item) => (
         <TimelineRow
           key={item.id}
@@ -130,20 +130,17 @@ function RefPicker(props: {
 }): JSX.Element | null {
   if (props.refs.length < 2) return null;
   return (
-    <Select
-      native
-      size="small"
-      value={String(props.picked)}
-      onChange={(event) => props.onPick(Number(event.target.value))}
-      inputProps={{ 'aria-label': props.label, 'data-testid': 'integration-timeline-ref' }}
-      sx={{ ...SELECT_FIELD_SX, mb: 1, maxWidth: '100%' }}
-    >
-      {props.refs.map((option, index) => (
-        <option key={`${option.kind}:${option.value}`} value={String(index)}>
-          {props.correlationLabel(option)}
-        </option>
-      ))}
-    </Select>
+    <Box mb={1}>
+      <NativeSelect
+        aria-label={props.label}
+        size="sm"
+        fullWidth={false}
+        options={props.refs.map((option, index) => ({ value: String(index), label: props.correlationLabel(option) }))}
+        value={String(props.picked)}
+        onChange={(value) => props.onPick(Number(value))}
+        dataTestId="integration-timeline-ref"
+      />
+    </Box>
   );
 }
 
@@ -157,7 +154,7 @@ export function TimelineView(props: TimelineViewProps): JSX.Element {
 
   if (!ref) return <StateMessage kind="info" text={messages.noCorrelation} testId="integration-timeline-none" />;
   return (
-    <Box data-testid="integration-timeline">
+    <Box dataTestId="integration-timeline">
       <RefPicker
         refs={refs}
         picked={picked}
@@ -167,20 +164,25 @@ export function TimelineView(props: TimelineViewProps): JSX.Element {
       />
       <TimelineRows state={state} props={props} />
       {state.moreFailed ? (
-        <Typography role="alert" color="error" sx={{ mt: 1.5 }} data-testid="integration-timeline-more-error">
-          {messages.timelineLoadFailed}
-        </Typography>
+        <Box role="alert" mt={1.5} dataTestId="integration-timeline-more-error">
+          <Text color="danger" align="start">
+            {messages.timelineLoadFailed}
+          </Text>
+        </Box>
       ) : null}
       {state.canLoadMore || state.loadingMore ? (
-        <Button
-          variant="outlined"
-          disabled={state.loadingMore}
-          onClick={state.loadMore}
-          sx={{ mt: 1.5, minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
-          data-testid="integration-timeline-load-more"
-        >
-          {state.loadingMore ? messages.loading : state.moreFailed ? messages.retry : messages.loadMore}
-        </Button>
+        <Box direction="row" mt={1.5}>
+          <Button
+            variant="outline"
+            size="sm"
+            minTapHeight={40}
+            disabled={state.loadingMore}
+            onClick={state.loadMore}
+            dataTestId="integration-timeline-load-more"
+          >
+            {state.loadingMore ? messages.loading : state.moreFailed ? messages.retry : messages.loadMore}
+          </Button>
+        </Box>
       ) : null}
     </Box>
   );

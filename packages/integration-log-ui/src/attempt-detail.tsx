@@ -1,19 +1,18 @@
-import Alert from '@mui/material/Alert';
-import Box from '@mui/material/Box';
-import Button from '@mui/material/Button';
-import Paper from '@mui/material/Paper';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import Typography from '@mui/material/Typography';
+import { Alert } from '@12-apps/ui/data-display/Alert';
+import { Button } from '@12-apps/ui/form/Button';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
+import { Text } from '@12-apps/ui/typography/Text';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
-import { useLayoutEffect, useRef, type JSX, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ComponentRef, type JSX, type ReactNode } from 'react';
 
 import type { IntegrationDiagnosticsClient } from './client';
 import { ExchangePair } from './exchange-pair';
 import { correlationRefs } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
 import { OutcomeChip, isRefusedInbound } from './outcome-chip';
-import { BUTTON_FOCUS_RING, SEGMENT_SX } from './segmented';
+import { focusInView, heightOf } from './platform';
+import { SegmentTabs } from './segments';
 import { StateMessage } from './state-message';
 import { TimelineView } from './timeline-view';
 import { AttemptList } from './attempt-list';
@@ -46,61 +45,15 @@ interface AttemptDetailProps {
 
 /** Pinned under the screen's header, with its own scroll so its foot stays reachable. */
 function stickyPane(top: number) {
-  return { position: 'sticky', top, maxHeight: `calc(100vh - ${top + 8}px)`, overflowY: 'auto' } as const;
+  return { position: 'sticky', top: `px(${top})`, maxHeight: { viewportMinus: top + 8 }, scroll: true } as const;
 }
 
-/** Long ids, names and messages break anywhere rather than push the page sideways. */
-const WRAP = { overflowWrap: 'anywhere', minWidth: 0 } as const;
-
-const TABS: readonly DetailTab[] = ['exchange', 'timeline'];
-
-/** The tab pattern's arrow keys: Left and Right move between the two tabs and focus the new one. */
-function onTabKey(event: KeyboardEvent<HTMLElement>, tab: DetailTab, onTab: (tab: DetailTab) => void): void {
-  if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-  event.preventDefault();
-  const next = TABS[(TABS.indexOf(tab) + 1) % TABS.length] ?? tab;
-  onTab(next);
-  const list = event.currentTarget;
-  requestAnimationFrame(() => list.querySelector<HTMLElement>(`[data-tab="${next}"]`)?.focus());
-}
-
-function DetailTabs({ props, panelId }: { props: AttemptDetailProps; panelId: string }): JSX.Element {
-  const { messages, tab } = props;
-  const labels: Record<DetailTab, string> = { exchange: messages.tabExchange, timeline: messages.tabTimeline };
+/** A line of facts under the title: long ids and names break anywhere rather than push the page sideways. */
+function Facts({ text }: { text: string }): JSX.Element {
   return (
-    <ToggleButtonGroup
-      exclusive
-      size="small"
-      color="primary"
-      value={tab}
-      role="tablist"
-      aria-label={messages.tabsLabel}
-      onKeyDown={(event) => onTabKey(event, tab, props.onTab)}
-      onChange={(_event, value: DetailTab | null) => {
-        if (value) props.onTab(value);
-      }}
-      sx={{
-        mb: 1.5,
-        maxWidth: '100%',
-        '& .MuiToggleButton-root': { ...SEGMENT_SX, flex: '0 1 auto', px: 1, fontSize: '0.8125rem' },
-      }}
-    >
-      {TABS.map((value) => (
-        <ToggleButton
-          key={value}
-          value={value}
-          role="tab"
-          aria-pressed={undefined}
-          aria-selected={tab === value}
-          aria-controls={panelId}
-          tabIndex={tab === value ? 0 : -1}
-          data-tab={value}
-          data-testid={`integration-tab-${value}`}
-        >
-          {labels[value]}
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    <Text size="sm" lineHeight={1.43} color="secondary" align="start" wrapAnywhere>
+      {text}
+    </Text>
   );
 }
 
@@ -135,33 +88,42 @@ function AttemptBody({ attempt, props }: { attempt: IntegrationAttempt; props: A
   const facts = factsLine(attempt);
   const panelId = `integration-detail-panel-${attempt.id}`;
   return (
-    <Box data-testid="integration-attempt" data-outcome={attempt.outcome} sx={{ minWidth: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-        <Typography component="h2" fontWeight={700} sx={{ flex: 1, fontSize: 'inherit', ...WRAP }}>
-          {title}
-        </Typography>
+    <Box dataTestId="integration-attempt" data-outcome={attempt.outcome} minWidth={0}>
+      <Box direction="row" align="center" gap={1}>
+        <Box component="h2" m={0} flex={1} minWidth={0}>
+          <Text weight="bold" align="start" wrapAnywhere>
+            {title}
+          </Text>
+        </Box>
         <OutcomeChip outcome={attempt.outcome} messages={messages} testId="integration-attempt-outcome" />
       </Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: facts ? 0 : 1.5, ...WRAP }}>
-        {metaLine(attempt, props)}
-      </Typography>
+      <Box mt={0.5} mb={facts ? 0 : 1.5}>
+        <Facts text={metaLine(attempt, props)} />
+      </Box>
       {facts ? (
-        <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5, ...WRAP }} data-testid="integration-attempt-meta">
-          {facts}
-        </Typography>
+        <Box mb={1.5} dataTestId="integration-attempt-meta">
+          <Facts text={facts} />
+        </Box>
       ) : null}
       {isRefusedInbound(attempt.outcome, attempt.direction) ? (
-        <Alert
-          severity="warning"
-          variant="filled"
-          // Dark ink on amber: white on it is 3.1:1, under WCAG AA.
-          sx={{ mb: 1.5, color: 'common.black', '& .MuiAlert-icon': { color: 'common.black' } }}
-          data-testid="integration-attempt-refused"
-        >
-          {messages.refusedInbound}
-        </Alert>
+        <Box mb={1.5}>
+          <Alert variant="warning" dataTestId="integration-attempt-refused">
+            {messages.refusedInbound}
+          </Alert>
+        </Box>
       ) : null}
-      <DetailTabs props={props} panelId={panelId} />
+      <Box mb={1.5}>
+        <SegmentTabs
+          label={messages.tabsLabel}
+          segments={[
+            { value: 'exchange', label: messages.tabExchange, testId: 'integration-tab-exchange' },
+            { value: 'timeline', label: messages.tabTimeline, testId: 'integration-tab-timeline' },
+          ]}
+          value={props.tab}
+          onChange={props.onTab}
+          panelId={panelId}
+        />
+      </Box>
       <Box id={panelId} role="tabpanel" aria-label={props.tab === 'exchange' ? messages.tabExchange : messages.tabTimeline}>
         {props.tab === 'exchange' ? (
           <ExchangePair attempt={attempt} messages={messages} />
@@ -217,43 +179,46 @@ function content(props: AttemptDetailProps): ReactNode {
   );
 }
 
+/** The way back, drawn over the list: focus lands on it, which also scrolls the detail into view. */
+function BackButton({ label, onBack }: { label: string; onBack: () => void }): JSX.Element {
+  const button = useRef<ComponentRef<typeof Button>>(null);
+  useLayoutEffect(() => focusInView(button.current), []);
+  return (
+    <Box direction="row" mb={1.25}>
+      <Button ref={button} variant="outline" size="sm" minTapHeight={40} onClick={onBack} dataTestId="integration-detail-back">
+        {label}
+      </Button>
+    </Box>
+  );
+}
+
 /** The chosen group: every attempt it holds, then the chosen one's header and its exchange or timeline. */
 export function AttemptDetail(props: AttemptDetailProps): JSX.Element {
   // While the next group loads, the pane keeps the height it had: the list beside it does not jump.
-  const pane = useRef<HTMLDivElement>(null);
+  const pane = useRef<ComponentRef<typeof Box>>(null);
   const lastHeight = useRef(0);
+  const phone = useCompact(600);
   const loading = props.state.status === 'loading';
   useLayoutEffect(() => {
-    if (!loading && pane.current) lastHeight.current = pane.current.getBoundingClientRect().height;
+    if (!loading) lastHeight.current = heightOf(pane.current);
   });
   return (
-    <Paper
+    <Box
       ref={pane}
-      variant="outlined"
+      bg="paper"
+      bordered
+      radius="1x"
       aria-busy={loading}
-      sx={{
-        p: { xs: 1.25, sm: 1.75 },
-        minWidth: 0,
-        minHeight: loading && lastHeight.current > 0 ? `${lastHeight.current}px` : undefined,
-        // Beside the list: pinned to the top of the viewport with its own scroll, so a row
-        // far down the list opens a detail the person can see.
-        ...(props.stickyTop === undefined ? {} : stickyPane(props.stickyTop)),
-      }}
-      data-testid="integration-detail"
+      p={phone ? 1.25 : 1.75}
+      minWidth={0}
+      minHeight={loading && lastHeight.current > 0 ? `px(${lastHeight.current})` : undefined}
+      // Beside the list: pinned to the top of the viewport with its own scroll, so a row
+      // far down the list opens a detail the person can see.
+      {...(props.stickyTop === undefined ? {} : stickyPane(props.stickyTop))}
+      dataTestId="integration-detail"
     >
-      {props.onBack ? (
-        <Button
-          // Drawn over the list: focus lands on the way back, which also scrolls the detail into view.
-          autoFocus
-          variant="outlined"
-          onClick={props.onBack}
-          sx={{ mb: 1.25, minHeight: 40, textTransform: 'none', ...BUTTON_FOCUS_RING }}
-          data-testid="integration-detail-back"
-        >
-          {props.messages.back}
-        </Button>
-      ) : null}
+      {props.onBack ? <BackButton label={props.messages.back} onBack={props.onBack} /> : null}
       {content(props)}
-    </Paper>
+    </Box>
   );
 }
