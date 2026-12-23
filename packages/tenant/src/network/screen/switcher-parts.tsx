@@ -32,6 +32,14 @@ import type { TenantSwitcherTriggerShape } from './switcher-trigger';
 export interface TenantNetworkSwitcherProps {
   /** Where the person is now: the trigger shows its name and its row is marked. */
   readonly current: TenantSwitcherPlace;
+  /**
+   * The current place's whole name, for the trigger's tooltip and accessible
+   * name (`copy.open(label)`), when the trigger shows a shorter one. Absent,
+   * it is the name and its suffix.
+   */
+  readonly label?: string;
+  /** Drawn after the current place's name in the trigger and never cut: only the name gives way. */
+  readonly nameSuffix?: string;
   /** The ids opened last, newest first (the host keeps them, `rememberPlace` updates them). */
   readonly recent?: readonly string[];
   /** The places the person reaches outside any network of theirs. */

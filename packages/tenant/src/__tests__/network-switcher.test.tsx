@@ -186,6 +186,49 @@ describe('the trigger shape', () => {
   });
 });
 
+describe('the trigger label and name suffix', () => {
+  const tooltips = async (): Promise<(string | null)[]> => (await screen.findAllByRole('tooltip')).map((tip) => tip.textContent);
+
+  it('reads the label as its tooltip and accessible name, and shows the name', async () => {
+    mount(wide(), { current: { id: 'x', name: 'Extra' }, label: 'The Extra Place' });
+    const button = await trigger();
+    expect(within(button).getByTestId('switcher-trigger-name').textContent).toBe('Extra');
+    expect(button.getAttribute('aria-label')).toBe('«The Extra Place, switch»');
+    fireEvent.mouseOver(button);
+    expect(await tooltips()).toContain('The Extra Place');
+  });
+
+  it('draws the suffix after the name, whole and with its spaces, while only the name is cut', async () => {
+    mount(wide(), { current: { id: 'x', name: 'Extra' }, nameSuffix: ' · copy' });
+    const button = await trigger();
+    const name = within(button).getByTestId('switcher-trigger-name');
+    const suffix = within(button).getByTestId('switcher-trigger-suffix');
+    expect(name.compareDocumentPosition(suffix) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(suffix.textContent).toBe('\u00A0· copy');
+    expect(getComputedStyle(suffix).whiteSpace).toBe('nowrap');
+    expect(getComputedStyle(suffix).textOverflow).not.toBe('ellipsis');
+    expect(getComputedStyle(suffix.parentElement as HTMLElement).flexShrink).toBe('0');
+    expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+    expect(getComputedStyle(name.parentElement as HTMLElement).minWidth).toBe('0rem');
+  });
+
+  it('with a suffix and no label, reads the name and the suffix as its tooltip and accessible name', async () => {
+    mount(wide(), { current: { id: 'x', name: 'Extra' }, nameSuffix: ' · copy' });
+    const button = await trigger();
+    expect(button.getAttribute('aria-label')).toBe('«Extra · copy, switch»');
+    fireEvent.mouseOver(button);
+    expect(await tooltips()).toContain('Extra · copy');
+  });
+
+  it('draws no suffix when none is given', async () => {
+    mount(wide());
+    const button = await trigger();
+    expect(within(button).getByTestId('switcher-trigger-name')).toBeTruthy();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and the trigger is already drawn.
+    expect(within(button).queryByTestId('switcher-trigger-suffix')).toBeNull();
+  });
+});
+
 describe('the open signal', () => {
   it('tells the host when the switcher opens and closes, and nothing at mount', async () => {
     const onOpenChange = vi.fn<(open: boolean) => void>();
