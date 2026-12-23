@@ -24,8 +24,20 @@ vi.mock('react-native', async (importOriginal) => {
       sent.push(props as Record<string, unknown>);
       return React.createElement(Primitive, { ...props, ref } as P);
     });
-  return { ...actual, Pressable: record(actual.Pressable), View: record(actual.View) };
+  return { ...actual, Pressable: record(actual.Pressable), Text: record(actual.Text), View: record(actual.View) };
 });
+
+/** The words of every heading drawn so far. */
+function headingsDrawn(): unknown[] {
+  return [...new Set(sent.filter((props) => props.role === 'heading').map((props) => props.children))];
+}
+
+/** The last props a heading was drawn with, by its words. */
+function headingDrawn(title: string): Record<string, unknown> {
+  const found = sent.filter((props) => props.role === 'heading' && props.children === title).at(-1);
+  if (!found) throw new Error(`no heading was drawn as ${title}`);
+  return found;
+}
 
 /** The last props a primitive was drawn with, by its `testID`. */
 function drawnWith(testId: string): Record<string, unknown> {
@@ -107,11 +119,13 @@ describe('StepCardList (native)', () => {
 
   it('hands a device the current step as selected, and no other step', () => {
     render(<StepCardList items={steps(vi.fn())} />);
-    expect(drawnWith('step-card-list-flavour').accessibilityState).toEqual({ selected: true });
-    expect(drawnWith('step-card-list-size').accessibilityState).toBeUndefined();
-    expect(drawnWith('step-card-list-drink').accessibilityState).toBeUndefined();
+    // On the heading, the accessible element `focusOn` lands on; the list item is no accessibility element.
+    expect(headingDrawn('Sabor').accessibilityState).toEqual({ selected: true });
+    expect(drawnWith('step-card-list-flavour').accessibilityState).toBeUndefined();
+    expect(drawnWith('step-card-list-size-change').accessibilityState).toBeUndefined();
+    expect(headingsDrawn()).toEqual(['Sabor']);
     render(<StepCardList items={steps()} allOpen dataTestId="all" />);
-    expect(drawnWith('all-flavour').accessibilityState).toBeUndefined();
+    for (const title of ['Tamanho', 'Sabor', 'Bebida']) expect(headingDrawn(title).accessibilityState).toBeUndefined();
   });
 
   it('rings the change button in primary for a keyboard, inset 2px, and drops it on blur', async () => {

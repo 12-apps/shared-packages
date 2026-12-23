@@ -223,6 +223,8 @@ function CurrentBody({ item, number, arrived, quiet, headingLevel }: CurrentProp
           ref={heading}
           role="heading"
           {...webAria({ 'aria-level': headingLevel })}
+          // A device has no `aria-current`, and the list item is no accessibility element: the heading, where `focusOn` lands, carries the step's "selected", as the lib's tabs and pages do.
+          accessibilityState={quiet ? undefined : { selected: true }}
           {...({ tabIndex: -1 } as object)}
           style={headingStyle(theme)}
         >
@@ -261,8 +263,6 @@ function StepItem({ item, number, testId, errorId, narrow, allOpen, ...open }: S
       role="listitem"
       testID={testId}
       aria-current={isCurrent ? 'step' : undefined}
-      // A device has no `aria-current`: its screen reader hears the current step as selected, as the lib's tabs and pages do.
-      accessibilityState={isCurrent ? { selected: true } : undefined}
       {...({ dataSet: { state: allOpen ? 'open' : item.state } } as object)}
     >
       <Card variant="outlined" style={cardLook(theme, isOpen ? 'current' : item.state)}>

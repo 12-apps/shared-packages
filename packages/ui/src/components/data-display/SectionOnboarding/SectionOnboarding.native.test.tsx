@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Text as RNText } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
 
-import { configuredCardStyle, SectionOnboarding, summaryLineStyle, summaryTitleStyle } from './SectionOnboarding.native';
+import { configuredCardStyle, SectionOnboarding, stepsTrackWidth, summaryLineStyle, summaryTitleStyle } from './SectionOnboarding.native';
 import { summaryDirection } from './SectionOnboarding.metrics';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -76,6 +76,15 @@ describe('SectionOnboarding (native)', () => {
     expect(track.style.flexGrow).toBe('1');
     expect(content.style.flexGrow).toBe('1');
     expect(getComputedStyle(content).flexDirection).toBe('row');
+  });
+
+  it('fits three steps in the 288px scroller at 320, and scrolls eight', () => {
+    // A horizontal scroller lays its row out at max-content, so the labels never wrap: the track takes the scroller's width.
+    expect(stepsTrackWidth(3, 288)).toBe(288);
+    expect(stepsTrackWidth(3, 1248)).toBe(1248);
+    // Eight steps cannot fit their 56px minimum and connectors in 288: the track keeps that floor and the row scrolls.
+    expect(stepsTrackWidth(8, 288)).toBe(8 * 56 + 7 * 24);
+    expect(stepsTrackWidth(8, 288)).toBeGreaterThan(288);
   });
 
   it('keeps the configured form behind the toggle, unmounted while closed', async () => {
