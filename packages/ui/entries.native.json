@@ -91,6 +91,7 @@
   "media/QrCamera": "src/components/media/QrCamera/index.native.ts",
   "media/VideoEmbed": "src/components/media/VideoEmbed/index.native.ts",
   "navigation/Breadcrumbs": "src/components/navigation/Breadcrumbs/index.native.ts",
+  "navigation/CommandPalette": "src/components/navigation/CommandPalette/index.native.ts",
   "navigation/DropdownMenu": "src/components/navigation/DropdownMenu/index.native.ts",
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
