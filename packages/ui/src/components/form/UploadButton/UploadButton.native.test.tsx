@@ -75,6 +75,33 @@ function GoesInOneCommit({ how, picker, turn, onSelect }: GoesProps) {
   return <UploadButton copy={COPY} onSelect={onSelect} pickFiles={() => picker.promise} disabled={off} />;
 }
 
+interface HiddenProps extends Partial<UploadButtonProps> {
+  /** Filled in with what the test does to the host. */
+  host: { hide?: () => void; show?: () => void; remove?: () => void; disable?: () => void };
+}
+
+/** A button whose own boundary can suspend again: React hides it, still mounted, behind the fallback. */
+function InBoundary({ host, ...props }: HiddenProps) {
+  const [stage, setStage] = React.useState({ hidden: false, gone: false, disabled: false });
+  const [preview] = React.useState(() => {
+    const loaded = deferred<{ default: () => React.JSX.Element }>();
+    return { Preview: React.lazy(() => loaded.promise), show: () => loaded.resolve({ default: () => <i>preview</i> }) };
+  });
+  Object.assign(host, {
+    hide: () => setStage((now) => ({ ...now, hidden: true })),
+    show: preview.show,
+    remove: () => setStage((now) => ({ ...now, gone: true })),
+    disable: () => setStage((now) => ({ ...now, disabled: true })),
+  });
+  if (stage.gone) return null;
+  return (
+    <React.Suspense fallback={<i>loading</i>}>
+      <UploadButton copy={COPY} onSelect={vi.fn()} pickFiles={picks(PHOTO)} disabled={stage.disabled} {...props} />
+      {stage.hidden ? <preview.Preview /> : null}
+    </React.Suspense>
+  );
+}
+
 // A test that ends in `waitFor` goes back to the real clock first: it polls that one.
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
@@ -384,6 +411,88 @@ describe('UploadButton (native): uploading', () => {
     expect(screen.getByText(COPY.percentUploaded(45))).toBeInTheDocument();
     await press();
     expect(pickFiles).not.toHaveBeenCalled();
+  });
+});
+
+describe('UploadButton (native): hidden by a Suspense boundary above', () => {
+  const three = [file('a.jpg'), file('b.jpg'), file('c.jpg')];
+
+  it('sends every file of a selection whose callback hides it', async () => {
+    const host: HiddenProps['host'] = {};
+    const sent = three.map(() => deferred<void>());
+    const onUpload = vi.fn((picked: PickedFile) => sent[three.indexOf(picked)]?.promise ?? Promise.resolve());
+    render(
+      <InBoundary host={host} multiple pickFiles={picks(...three)} onSelectMany={() => host.hide?.()} onUpload={onUpload} />,
+    );
+    await press();
+    expect(screen.getByText('loading')).toBeInTheDocument();
+    await settle(() => sent[0]?.resolve());
+    expect(onUpload).toHaveBeenCalledTimes(2);
+    await settle(() => host.show?.());
+    await tick(300);
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
+    await settle(() => sent[1]?.resolve());
+    await settle(() => sent[2]?.resolve());
+    expect(onUpload.mock.calls.map(([picked]) => picked)).toEqual(three);
+    expect(button()).toHaveTextContent(COPY.buttonLabel);
+  });
+
+  it('hands over an answer that lands while it is hidden, and picks again once shown', async () => {
+    const host: HiddenProps['host'] = {};
+    const answer = deferred<PickedFile[]>();
+    const onSelect = vi.fn();
+    const pickFiles = vi.fn<PickFiles>().mockReturnValueOnce(answer.promise).mockResolvedValue([PHOTO]);
+    render(<InBoundary host={host} pickFiles={pickFiles} onSelect={onSelect} />);
+    await press();
+    await settle(() => host.hide?.());
+    expect(screen.getByText('loading')).toBeInTheDocument();
+    await settle(() => answer.resolve([PHOTO]));
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(PHOTO);
+    await settle(() => host.show?.());
+    await press();
+    expect(onSelect).toHaveBeenCalledTimes(2);
+  });
+
+  it('removed while hidden: drops the answer', async () => {
+    const host: HiddenProps['host'] = {};
+    const answer = deferred<PickedFile[]>();
+    const onSelect = vi.fn();
+    render(<InBoundary host={host} pickFiles={() => answer.promise} onSelect={onSelect} />);
+    await press();
+    await settle(() => host.hide?.());
+    await settle(() => host.remove?.());
+    await settle(() => answer.resolve([PHOTO]));
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('removed while hidden: starts no further file and leaves no timer', async () => {
+    const host: HiddenProps['host'] = {};
+    const first = deferred<void>();
+    const onUpload = vi.fn(() => first.promise);
+    render(
+      <InBoundary host={host} multiple pickFiles={picks(...three)} onSelectMany={() => host.hide?.()} onUpload={onUpload} />,
+    );
+    await press();
+    await settle(() => host.remove?.());
+    await settle(() => first.resolve());
+    await tick(3000);
+    expect(onUpload).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  // React keeps the new prop from the button until it is shown again, so only from there on can it count.
+  it('disabled while hidden: drops an answer that lands once it is shown again', async () => {
+    const host: HiddenProps['host'] = {};
+    const answer = deferred<PickedFile[]>();
+    const onSelect = vi.fn();
+    render(<InBoundary host={host} pickFiles={() => answer.promise} onSelect={onSelect} />);
+    await press();
+    await settle(() => host.hide?.());
+    await settle(() => host.disable?.());
+    await settle(() => host.show?.());
+    expect(button()).toBeDisabled();
+    await settle(() => answer.resolve([PHOTO]));
+    expect(onSelect).not.toHaveBeenCalled();
   });
 });
 

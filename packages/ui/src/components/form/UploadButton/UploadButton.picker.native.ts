@@ -21,8 +21,9 @@ function useUploadLifetime(): UploadLifetime {
   const cancelAll = React.useCallback(() => {
     for (const cancel of cancels.current.splice(0)) cancel();
   }, []);
-  // In the commit itself: a passive effect would let an answer in just after the button went.
-  React.useLayoutEffect(() => {
+  // Not a layout effect: a Suspense boundary above that hides the button cleans those up too, and
+  // would drop the files still to send. Not a passive one: it would let an answer in just after the button went.
+  React.useInsertionEffect(() => {
     live.current = true;
     return () => {
       live.current = false;
