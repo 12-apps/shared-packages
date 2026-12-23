@@ -3,10 +3,11 @@ import type { TextStyle } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
+import type { UiTheme } from '../../../tokens/theme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { Box } from '../../layout/Box/Box.native';
-import { Text } from '../../typography/Text/Text.native';
+import { Text, textStyle } from '../../typography/Text/Text.native';
 
 import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 
@@ -20,6 +21,24 @@ import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 
 /** The container the detail split folds by: two columns from `md` (900) up, one under it. */
 const DETAIL_COLUMNS_FOLD = 900;
+
+type RunArgs = Partial<Parameters<typeof textStyle>[1]>;
+
+/**
+ * The style a `Text` with these props draws, for the text runs of a mixed value: the runs
+ * take it from the same resolver, so they never drift from the part's plain-text `Text`.
+ */
+const runStyleOf = (theme: UiTheme, args: RunArgs): TextStyle =>
+  textStyle(theme, {
+    variant: 'body',
+    color: 'neutral',
+    size: 'md',
+    weight: 'normal',
+    italic: false,
+    underline: false,
+    strikethrough: false,
+    ...args,
+  });
 
 /**
  * A fact or ledger value drawn as the web draws it. Text and nothing else (a string, a
@@ -78,7 +97,7 @@ export function Fact({ label, value }: CardFactProps): JSX.Element {
       <Box shrink={1} minWidth={0}>
         <ValueCell
           value={value}
-          runStyle={{ ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.primary }}
+          runStyle={runStyleOf(theme, { size: 13 })}
           asText={(text) => (
             <Text size={13} align="end" wrapAnywhere>
               {text}
@@ -111,10 +130,7 @@ export function Ledger({
             </Text>
             <ValueCell
               value={line.value}
-              runStyle={{
-                ...muiTypeStyle(theme, 'body2'),
-                color: color === 'info' ? theme.palette.info.main : theme.palette.text.secondary,
-              }}
+              runStyle={runStyleOf(theme, { size: 13, color, tabularNums: true })}
               asText={(text) => (
                 <Text size={13} color={color} tabularNums>
                   {text}
@@ -128,7 +144,7 @@ export function Ledger({
         <Text weight="bold">{total.label}</Text>
         <ValueCell
           value={total.value}
-          runStyle={{ ...muiTypeStyle(theme, 'body1'), fontWeight: 'bold', color: theme.palette.text.primary }}
+          runStyle={runStyleOf(theme, { weight: 'bold', tabularNums: true })}
           asText={(text) => (
             <Text weight="bold" tabularNums>
               {text}

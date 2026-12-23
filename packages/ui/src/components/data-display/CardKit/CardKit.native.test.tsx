@@ -5,8 +5,8 @@
  * after `autoHideMs`, the timer restarting on every failure.
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState, type JSX } from 'react';
-import { Text as RNText, View } from 'react-native';
+import { createElement, forwardRef, useState, type ComponentType, type JSX } from 'react';
+import { StyleSheet, Text as RNText, type TextStyle, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_CONFIRM_ACTION_COPY } from '../../../pt-BR';
@@ -24,6 +24,18 @@ import {
   useRemoveConfirm,
   useRowConfirm,
 } from './index.native';
+
+// jsdom drops `font-variant` without a trace: only the props a `Text` was given can tell.
+const { textSpy } = vi.hoisted(() => ({ textSpy: vi.fn<(props: Record<string, unknown>) => void>() }));
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const Real = actual.Text as unknown as ComponentType<Record<string, unknown>>;
+  const Spied = forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    textSpy(props);
+    return createElement(Real, { ...props, ref });
+  });
+  return { ...actual, Text: Spied };
+});
 
 interface Row extends Record<string, unknown> {
   id: string;
@@ -144,6 +156,43 @@ describe('the expanded body parts', () => {
     expect(row).toBe(screen.getByTestId('chip-b').parentElement);
     expect(row?.closest(IN_A_TEXT)).toBeNull();
     expect(row).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap' });
+  });
+
+  it('N5e: the text run of a mixed value is set as the part sets its plain text', () => {
+    // A value mixing text and an element: its text run is drawn as the plain-text
+    // branch draws it (13px for a fact or ledger line, tabular figures on the ledger).
+    render(
+      <>
+        <Fact label="Itens" value={<>3 itens{status('mix-fact')}</>} />
+        <Fact label="Plano" value="Anual" />
+        <Ledger
+          lines={[
+            { label: 'Subtotal', value: <>R$ 10{status('mix-line')}</> },
+            { label: 'Frete', value: 'R$ 5' },
+          ]}
+          total={{ label: 'Total', value: <>R$ 15{status('mix-total')}</> }}
+        />
+        <Ledger lines={[]} total={{ label: 'Pago', value: 'R$ 0' }} />
+      </>,
+    );
+    /** The flattened style of the last `Text` that said `words`. */
+    const styleOf = (words: string): TextStyle => {
+      const calls = textSpy.mock.calls.filter(([props]) => [props.children].flat().join('') === words);
+      return StyleSheet.flatten(calls[calls.length - 1]?.[0].style as TextStyle);
+    };
+    const metrics = ({ fontSize, lineHeight, fontWeight, letterSpacing, fontVariant }: TextStyle) => ({
+      fontSize,
+      lineHeight,
+      fontWeight,
+      letterSpacing,
+      fontVariant,
+    });
+    expect(styleOf('3 itens').fontSize).toBe(13);
+    expect(metrics(styleOf('3 itens'))).toEqual(metrics(styleOf('Anual')));
+    expect(styleOf('R$ 10')).toMatchObject({ fontSize: 13, fontVariant: ['tabular-nums'] });
+    expect(metrics(styleOf('R$ 10'))).toEqual(metrics(styleOf('R$ 5')));
+    expect(styleOf('R$ 15').fontVariant).toEqual(['tabular-nums']);
+    expect(metrics(styleOf('R$ 15'))).toEqual(metrics(styleOf('R$ 0')));
   });
 
   it('N5f: a fact value with no spaces stretches across its column; only an element row is end-aligned', () => {
