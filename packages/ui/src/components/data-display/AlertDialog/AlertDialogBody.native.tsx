@@ -23,6 +23,25 @@ export function useScroller(): { at: React.RefObject<FieldScroller>; props: Scro
   return { at, props };
 }
 
+interface Heights {
+  header: number;
+  footer: number;
+  words: number;
+  /** What the window leaves the column. */
+  room: number;
+}
+
+/**
+ * The column's least height. The words give way down to one line before a
+ * button is cut. Where even that is too much the column has to scroll, and then
+ * the words keep a height a finger can scroll and a field can be read in.
+ */
+function columnMinHeight({ header, footer, words, room }: Heights): number {
+  const fixed = header + footer;
+  const tightest = fixed + Math.min(words, ALERT_DIALOG_NATIVE.bodyLineHeight);
+  return tightest <= room ? tightest : fixed + Math.min(words, ALERT_DIALOG_NATIVE.bodyMinHeight);
+}
+
 interface AlertDialogBodyProps {
   /** The X, over the column's corner. */
   close: React.ReactNode;
@@ -37,7 +56,7 @@ interface AlertDialogBodyProps {
 
 /**
  * The paper's column. The words scroll between the title and the buttons, which
- * stay in view. A window too short for the title, the buttons and a little of
+ * stay in view. A window too short for the title, the buttons and a line of
  * the words (a phone on its side, the keyboard up, a large system font) scrolls
  * the column as well, by what is missing: nothing is ever out of reach.
  */
@@ -51,14 +70,13 @@ export function AlertDialogBody({
   children,
 }: AlertDialogBodyProps): React.JSX.Element {
   const inner = useScroller();
-  const [heights, setHeights] = React.useState({ header: 0, footer: 0, words: 0 });
-  const measured = (part: keyof typeof heights, height: number): void =>
+  const [heights, setHeights] = React.useState<Heights>({ header: 0, footer: 0, words: 0, room: 0 });
+  const measured = (part: keyof Heights, height: number): void =>
     setHeights((was) => (Math.abs(was[part] - height) < 1 ? was : { ...was, [part]: height }));
   const onHeight =
-    (part: keyof typeof heights) =>
+    (part: keyof Heights) =>
     ({ nativeEvent }: LayoutChangeEvent): void =>
       measured(part, nativeEvent.layout.height);
-  const minHeight = heights.header + Math.min(heights.words, ALERT_DIALOG_NATIVE.bodyMinHeight) + heights.footer;
 
   // Less room means the keyboard opened, or grew. More room hides nothing.
   const room = React.useRef(0);
@@ -66,6 +84,7 @@ export function AlertDialogBody({
     const next = nativeEvent.layout.height;
     const shrank = next < room.current;
     room.current = next;
+    measured('room', next);
     if (shrank) void revealFocusedField([inner.at.current, outer.at.current]);
   };
 
@@ -73,7 +92,7 @@ export function AlertDialogBody({
     <ScrollView
       {...outer.props}
       style={styles.scroller}
-      contentContainerStyle={[styles.scroller, { minHeight }]}
+      contentContainerStyle={[styles.scroller, { minHeight: columnMinHeight(heights) }]}
       alwaysBounceVertical={false}
       keyboardShouldPersistTaps="handled"
       onLayout={onRoom}

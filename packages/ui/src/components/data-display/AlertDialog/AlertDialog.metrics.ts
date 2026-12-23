@@ -66,6 +66,8 @@ export const ALERT_DIALOG_NATIVE = {
   pulseOpacity: 0.3,
   /** Beside the safe area, and between the paper and the keyboard. */
   edgeGapUnits: 1,
-  /** Of a long body, what stays to scroll in however short the window is. */
+  /** Of a long body, what stays to scroll in when the column scrolls as well. */
   bodyMinHeight: 120,
+  /** One line of the body and its padding: as far as it gives way to keep the title and the buttons whole. */
+  bodyLineHeight: 48,
 } as const;
