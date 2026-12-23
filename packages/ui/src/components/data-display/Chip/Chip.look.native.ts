@@ -13,14 +13,14 @@ import {
   DELETE_ICON_ON_COLOR_ALPHA,
   OUTLINED_BORDER_ALPHA,
   OUTLINED_HOVER_ALPHA,
-  SOFT_GROUND_ALPHA,
-  SOFT_HOVER_ALPHA,
   type ChipMuiSize,
   type ChipSizeMetrics,
 } from './Chip.metrics';
-import { softInk } from './Chip.soft-ink';
+import { softPair } from './Chip.soft-ink';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { solidRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -39,8 +39,10 @@ export interface ChipPaint {
 const isAccented = (color: ChipColor): boolean => color !== 'neutral';
 
 /** An unaccented chip's hairline, which follows the mode rather than a hue. */
-const neutralBorder = (theme: UiTheme): string =>
-  theme.mode === 'light' ? theme.palette.grey[400] : theme.palette.grey[700];
+const neutralBorder = (theme: UiTheme): string => {
+  const line = theme.mode === 'light' ? theme.palette.grey[400] : theme.palette.grey[700];
+  return theme.grounds ? edgeOnSurfaces(line, theme.grounds, ABSOLUTE_INK, theme.contrast.nonText) : line;
+};
 
 function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   if (!isAccented(color)) {
@@ -71,10 +73,10 @@ function softPaint(theme: UiTheme, color: ChipColor): ChipPaint {
   }
   const accent = theme.palette[color];
   // The step nearest to one that reads on a 14% tint: `dark` over a light page, `light` over a dark one.
-  const ink = softInk(theme.mode === 'dark' ? accent.light : accent.dark, tintOf(accent), theme.palette.background, theme.contrast.text);
+  const { ink, rest, hover } = softPair(theme, theme.mode === 'dark' ? accent.light : accent.dark, tintOf(accent));
   return {
-    container: { backgroundColor: alpha(tintOf(accent), SOFT_GROUND_ALPHA) },
-    pressed: { backgroundColor: alpha(tintOf(accent), SOFT_HOVER_ALPHA) },
+    container: { backgroundColor: rest },
+    pressed: { backgroundColor: hover },
     label: { color: ink, fontWeight: '600' },
     deleteColor: ink,
   };

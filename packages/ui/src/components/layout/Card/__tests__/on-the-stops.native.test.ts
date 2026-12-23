@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+
+import { themeOnGrounds } from '../../../../provider/PageTheme.native';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { inkOn } from '../../../../tokens/hold-contrast';
+import { heldStops } from '../../../../tokens/pair';
+import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { chipPaint } from '../../../data-display/Chip/Chip.look.native';
+import { togglePaint } from '../../../form/Toggle/Toggle.look.native';
+import { countLook, tabsPaint, type TabsPaintArgs } from '../../../navigation/Tabs/Tabs.paint.native';
+import { cardGradient } from '../Card.gradient';
+
+/** What reads the theme's own text inks inside a gradient Card, and what paints a paper of its own there (FUT-8028). */
+const THEMES: Record<string, UiThemeOptions> = {
+  light: {},
+  dark: { mode: 'dark' },
+  'light at 7': { contrast: { text: 7 } },
+  'dark at 7': { mode: 'dark', contrast: { text: 7 } },
+  'text 3, nonText 1': { contrast: { text: 3, nonText: 1 } },
+  'a see-through brand': { palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
+  'a pale brand': { palette: { primary: '#A7F3D0' } },
+  'a green brand': { palette: { primary: '#00A859' } },
+};
+const near = 0.001;
+const laid = (fill: string, ground: string): string => (fill === 'transparent' ? ground : inkOn(fill, ground));
+const idle = { selected: false, disabled: false, pressed: false };
+const open = { ...idle, selected: true };
+
+describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options) => {
+  const page = createUiTheme(options);
+  const { grounds } = cardGradient(page, [page.palette.primary], true);
+  const theme = themeOnGrounds(page, grounds);
+  const { text, nonText } = page.contrast;
+  const reads = (ink: string, fill: string, least = text): void => {
+    for (const ground of grounds) expect(exactSeen(ink, laid(fill, ground)), `${ink} on ${fill} on ${ground}`).toBeGreaterThanOrEqual(least - near);
+  };
+  const tabs = (variant: TabsPaintArgs['variant']) =>
+    tabsPaint(theme, { variant, size: 'md', density: 'normal', color: 'primary', orientation: 'horizontal', scrollable: false, centered: false, viewportWidth: undefined });
+
+  it('holds the text inks on the stops and under the theme\'s own washes', () => {
+    const { text: inks, action } = theme.palette;
+    for (const wash of ['transparent', action.hover, action.selected]) for (const ink of [inks.primary, inks.secondary]) reads(ink, wash);
+    reads(action.active, 'transparent', nonText);
+  });
+
+  it('so an idle tab, toggle and unaccented chip read with nothing of their own', () => {
+    for (const variant of ['default', 'pills', 'underline'] as const) reads(String(tabs(variant).label(idle).color), 'transparent');
+    for (const variant of ['default', 'underline'] as const) reads(String(tabs(variant).label(open).color), 'transparent');
+    for (const variant of ['default', 'outline', 'soft'] as const) for (const color of ['neutral', 'primary'] as const) {
+      const { frame, ink } = togglePaint(theme, { variant, color, selected: false, disabled: false });
+      reads(ink, String(frame.backgroundColor));
+      if (variant !== 'soft') reads(String(frame.borderColor), 'transparent', nonText);
+    }
+    for (const color of ['neutral', 'primary', 'success', 'danger'] as const) {
+      const { container, pressed, label } = chipPaint(theme, 'soft', color, false);
+      for (const fill of [container, pressed]) reads(String(label.color), String(fill.backgroundColor));
+    }
+    const chip = chipPaint(theme, 'outlined', 'neutral', false);
+    reads(String(chip.label.color), String(chip.container.backgroundColor ?? 'transparent'));
+    reads(String(chip.container.borderColor), 'transparent', nonText);
+  });
+
+  it('and the open enclosed tab and the count pill are read on the page\'s paper', () => {
+    const { paper } = page.palette.background;
+    const tab = tabs('enclosed');
+    expect([tab.tab(open).backgroundColor, tab.label(open).color]).toEqual([paper, page.palette.primary.main]);
+    for (const tone of ['neutral', 'warning'] as const) expect(countLook(theme, tone)).toEqual(countLook(page, tone));
+  });
+});
+
+it('a stop that already holds is painted as typed, under the ink that leaves it alone', () => {
+  const { ink, fills } = heldStops(['#4caf50', '#a5d6a7'], '#fff', [], { text: 4.5, nonText: 3 });
+  expect([ink, fills]).toEqual(['rgba(0, 0, 0, 0.87)', ['#4caf50', '#a5d6a7']]);
+});

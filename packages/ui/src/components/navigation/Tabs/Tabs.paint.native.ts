@@ -19,10 +19,13 @@ import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over'
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { tintOf } from '../../../tokens/declared-role';
-import { roleAsText, solidRole } from '../../../tokens/palette-role';
+import { roleAsText, roleInk, solidRole } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
+
+/** The theme of the page, where this one stands on a gradient Card: the open enclosed tab and a count pill are papers of their own. */
+const pageOf = (theme: UiTheme): UiTheme => theme.pageTheme ?? theme;
 
 /** What one tab is, when it is drawn. */
 export interface TabState {
@@ -40,6 +43,8 @@ export interface TabsPaint {
   indicator: ViewStyle | null;
   /** The selected tab is a solid fill, so what sits on it takes the fill's ink. */
   solid: boolean;
+  /** The selected tab is a piece of the page's own paper. */
+  paper: boolean;
   /** The rule after a tab that has another after it. */
   divider: ViewStyle | null;
 }
@@ -94,7 +99,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
 }
 
 function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { action, background, divider } = theme.palette;
+  const { action, divider } = theme.palette;
   const radius = theme.spacing(ENCLOSED_TAB.radius);
   // The tokens as they are: the web resets their alpha to a half, which is a
   // mid grey in both modes and leaves the label under 4.5:1.
@@ -109,7 +114,7 @@ function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle
     // Over the list's own hairline, so the selected tab reads as open.
     marginBottom: -1,
     zIndex: selected ? 1 : 0,
-    backgroundColor: selected ? background.paper : idle,
+    backgroundColor: selected ? pageOf(theme).palette.background.paper : idle,
   };
 }
 
@@ -124,10 +129,11 @@ function selectedInk(theme: UiTheme, { variant, color }: TabsPaintArgs, { disabl
   const { palette } = theme;
   // These two name the selected ink themselves on the web, over MUI's disabled one.
   if (variant === 'pills') return solidRole(theme, palette.primary).contrastText;
-  if (variant === 'underline') return palette.primary.main;
+  if (variant === 'underline') return roleInk(theme, palette.primary);
   if (disabled) return palette.text.disabled;
+  if (variant === 'enclosed') return pageOf(theme).palette[color].main;
   // Pressed, the default tab lies on the hover wash.
-  return pressed && variant === 'default' ? roleAsText(theme, palette[color]) : palette[color].main;
+  return pressed && variant === 'default' ? roleAsText(theme, palette[color]) : roleInk(theme, palette[color]);
 }
 
 function labelInk(theme: UiTheme, args: TabsPaintArgs, state: TabState): string {
@@ -135,7 +141,7 @@ function labelInk(theme: UiTheme, args: TabsPaintArgs, state: TabState): string 
   const { selected, disabled, pressed } = state;
   if (selected) return selectedInk(theme, args, state);
   if (disabled) return palette.text.disabled;
-  if (pressed && args.variant === 'underline') return palette.primary.main;
+  if (pressed && args.variant === 'underline') return roleInk(theme, palette.primary);
   return palette.text.secondary;
 }
 
@@ -186,6 +192,7 @@ export function tabsPaint(theme: UiTheme, args: TabsPaintArgs): TabsPaint {
     }),
     indicator: indicatorOf(theme, args),
     solid: variant === 'pills',
+    paper: variant === 'enclosed',
     divider: ruled
       ? { borderRightWidth: 1, borderRightColor: alpha(theme.palette.divider, TAB_DIVIDER_ALPHA) }
       : null,
@@ -210,8 +217,8 @@ export function solidLook(theme: UiTheme, role: UiPaletteColor): Look {
  * selected pill the web's translucent ones let the brand colour through.
  */
 export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): Look {
-  const { action, background, danger, text, warning } = theme.palette;
-  if (tone === 'danger') return solidLook(theme, danger);
+  if (tone === 'danger') return solidLook(theme, theme.palette.danger);
+  const { action, background, text, warning } = pageOf(theme).palette;
   const warned = tone === 'warning';
   const ground = warned ? blend(background.paper, tintOf(warning), COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
   const own = warned ? warning.dark : text.secondary;

@@ -14,12 +14,12 @@ import {
   TOGGLE_SOFT_WASH,
 } from './Toggle.metrics';
 import { alpha, blend } from '../../../tokens/color';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { controlEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
-import { holdContrast } from '../../../tokens/hold-contrast';
+import { holdContrast, pageGrounds, softOnGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
-import { solidRole } from '../../../tokens/palette-role';
+import { roleOnGrounds, solidRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { fieldDisabledOf } from '../ToggleGroup/ToggleGroup.tones';
@@ -40,33 +40,33 @@ export interface TogglePaint {
 export function togglePalette(theme: UiTheme, color: ColorValue): UiPaletteColor {
   if (color !== 'neutral') return theme.palette[color] ?? theme.palette.primary;
   const { grey } = theme.palette;
-  return { main: grey[700], dark: grey[800], light: grey[500], contrastText: ABSOLUTE_INK.white };
+  return roleOnGrounds(theme, { main: grey[700], dark: grey[800], light: grey[500], contrastText: ABSOLUTE_INK.white });
 }
 
 /** `ink` where it reads on every ground, else stepped until it does; the primary token is the brand's own. */
 function readable(theme: UiTheme, ink: string, grounds: readonly string[], color: ColorValue): string {
-  return color === 'primary' ? ink : holdContrast(ink, grounds, theme.contrast.text, ABSOLUTE_INK);
+  return color === 'primary' && !theme.grounds ? ink : holdContrast(ink, grounds, theme.contrast.text, ABSOLUTE_INK);
 }
 
-/** The page and the paper a see-through toggle may stand on, each under the soft wash when there is one. */
+/** What a see-through toggle may stand on, each under the soft wash when there is one. */
 function seeThroughGrounds(theme: UiTheme, tone: UiPaletteColor, wash: number): string[] {
-  const { default: page, paper } = theme.palette.background;
-  return [page, paper].map((surface) => blend(surface, tintOf(tone), wash));
+  return pageGrounds(theme).map((surface) => blend(surface, tintOf(tone), wash));
 }
 
 /** A soft ink stands on a wash the toggle paints itself, so it is held for every colour, `primary` too. */
-function softInk(theme: UiTheme, tone: UiPaletteColor, wash: number): string {
-  return holdContrast(tone.main, seeThroughGrounds(theme, tone, wash), theme.contrast.text, ABSOLUTE_INK);
+function softLook(theme: UiTheme, tone: UiPaletteColor, share: number): { ground: string; ink: string } {
+  const { grounds, contrast } = theme;
+  const tint = tintOf(tone);
+  if (!grounds) return { ground: alpha(tint, share), ink: holdContrast(tone.main, seeThroughGrounds(theme, tone, share), contrast.text, ABSOLUTE_INK) };
+  const { ink, washes } = softOnGrounds(tone.main, tint, [share], grounds, contrast.text, ABSOLUTE_INK);
+  return { ground: washes.map((wash) => alpha(wash.color, wash.share)).join(), ink };
 }
 
 function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
   const { variant } = state;
   if (variant === 'soft') {
-    const wash = TOGGLE_SOFT_WASH.selected;
-    return {
-      frame: { backgroundColor: alpha(tintOf(tone), wash), borderWidth: 0 },
-      ink: softInk(theme, tone, wash),
-    };
+    const { ground, ink } = softLook(theme, tone, TOGGLE_SOFT_WASH.selected);
+    return { frame: { backgroundColor: ground, borderWidth: 0 }, ink };
   }
   const { main, contrastText } = solidRole(theme, tone);
   const { y, blur, alpha: shade } = TOGGLE_SELECTED_SHADOW;
@@ -84,20 +84,21 @@ function selectedPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor)
 
 function restPaint(theme: UiTheme, state: ToggleState, tone: UiPaletteColor): TogglePaint {
   const { variant, color } = state;
-  const { divider, background, text } = theme.palette;
-  const soft = variant === 'soft';
-  const backgroundColor = soft ? alpha(tintOf(tone), TOGGLE_SOFT_WASH.rest) : 'transparent';
+  const { text } = theme.palette;
+  if (variant === 'soft') {
+    const { ground, ink } = softLook(theme, tone, TOGGLE_SOFT_WASH.rest);
+    return { frame: { backgroundColor: ground, borderWidth: 0 }, ink };
+  }
+  const backgroundColor = 'transparent';
   if (variant === 'default') {
     return {
-      frame: { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: resolveFieldEdge(divider, background.paper, theme.contrast.nonText) },
+      frame: { backgroundColor, borderWidth: FIELD_BORDER_WIDTH, borderColor: controlEdge(theme, theme.contrast.nonText) },
       ink: text.primary,
     };
   }
   return {
-    frame: soft
-      ? { backgroundColor, borderWidth: 0 }
-      : { backgroundColor, borderWidth: TOGGLE_OUTLINE_BORDER_PX, borderColor: tone.main },
-    ink: soft ? softInk(theme, tone, TOGGLE_SOFT_WASH.rest) : readable(theme, tone.main, seeThroughGrounds(theme, tone, 0), color),
+    frame: { backgroundColor, borderWidth: TOGGLE_OUTLINE_BORDER_PX, borderColor: tone.main },
+    ink: readable(theme, tone.main, seeThroughGrounds(theme, tone, 0), color),
   };
 }
 

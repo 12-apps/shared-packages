@@ -5,31 +5,30 @@ import Divider from '@mui/material/Divider/index.js';
 import MuiTab from '@mui/material/Tab/index.js';
 import MuiTabs from '@mui/material/Tabs/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CustomTabPanel } from './TabsPanel';
 import {
   COUNT_PILL,
-  DISABLED_STRIP_OPACITY,
   drawsPanels,
   PANELS_GAP,
   TAB_BADGE,
   TAB_CLOSE,
   TAB_LABEL_GAP,
 } from './Tabs.metrics';
-import { TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
+import { buildTabsSx, TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
+import { OnPageTheme } from '../../../provider/PageTheme';
 
 const StyledTabs = styled(MuiTabs, {
   shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers }) }),
+  ({ theme, customVariant, size, density, showDividers, textColor }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, textColor }) }),
 );
 
 const CloseButton = styled(Box)(({ theme }) => ({
@@ -62,14 +61,17 @@ const CountPill = styled('span', {
 })<{ tone: NonNullable<TabCount['tone']>; onFill: boolean }>(({ theme, tone, onFill }) => {
   // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
   // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
-  const { action, background, text, warning } = theme.palette;
+  // On grounds that are not the page the pill is opaque, a piece of the page's own paper.
+  const page = theme.pageTheme ?? theme;
+  const opaque = onFill || page !== theme;
+  const { action, background, text, warning } = page.palette;
   const onPaper = (wash: string, own: string) => {
     const ground = inkOn(wash, background.paper);
     const seen = inkOn(own, ground);
-    const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(theme));
+    const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(page));
     // A see-through grey that misses gives way to the body's, see-through too: an opaque grey is lost on a coloured ground.
-    const faint = own === text.secondary && !onFill ? text.primary : held;
-    return { backgroundColor: onFill ? ground : wash, color: held === seen ? own : faint };
+    const faint = own === text.secondary && !opaque ? text.primary : held;
+    return { backgroundColor: opaque ? ground : wash, color: held === seen ? own : faint };
   };
   const look = {
     neutral: onPaper(action.selected, text.secondary),
@@ -180,33 +182,6 @@ const resolveScrollButtons = (
   if (typeof scrollButtons === 'boolean') return scrollButtons;
   return 'auto';
 };
-
-const buildTabsSx = ({
-  fullWidth,
-  sticky,
-  stickyOffset,
-  indicatorColor,
-  disabled }: {
-  fullWidth?: boolean;
-  sticky?: boolean;
-  /** The pinned list's `top`, already through the theme (the prop is design px). */
-  stickyOffset: (theme: Theme) => string;
-  indicatorColor?: string;
-  disabled?: boolean;
-}) => ({
-  ...(fullWidth && { width: '100%' }),
-  // Pin the tab list while panels scroll beneath it. Opaque background + bottom
-  // divider so scrolled content does not show through.
-  ...(sticky && {
-    position: 'sticky',
-    top: stickyOffset,
-    zIndex: 2,
-    backgroundColor: 'background.default',
-    borderBottom: 1,
-    borderColor: 'divider' }),
-  ...(indicatorColor && {
-    '& .MuiTabs-indicator': { backgroundColor: indicatorColor } }),
-  ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });
 
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
@@ -370,19 +345,23 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
       event.stopPropagation();
       onTabClose?.(tabId);
     };
+    // A pinned strip paints the page's own ground under itself, so it is read there.
+    const Strip = resolved.sticky ? OnPageTheme : React.Fragment;
 
     return (
       <Box className={className} ref={ref} data-testid={dataTestId || 'tabs'}>
-        <TabsBar
-          {...resolved}
-          // The destructuring above drops the props this component USES;
-          // `domPassthrough` drops the ones it merely OWNS. Both have to go:
-          // `rest` is spread onto the DOM node, and the second group is where
-          // 12-86's warnings came from.
-          rest={domPassthrough(rest as unknown as Record<string, unknown>)}
-          onChange={handleChange}
-          onCloseTab={handleTabClose}
-        />
+        <Strip>
+          <TabsBar
+            {...resolved}
+            // The destructuring above drops the props this component USES;
+            // `domPassthrough` drops the ones it merely OWNS. Both have to go:
+            // `rest` is spread onto the DOM node, and the second group is where
+            // 12-86's warnings came from.
+            rest={domPassthrough(rest as unknown as Record<string, unknown>)}
+            onChange={handleChange}
+            onCloseTab={handleTabClose}
+          />
+        </Strip>
 
         {showDividers && variant !== 'enclosed' && <Divider />}
 

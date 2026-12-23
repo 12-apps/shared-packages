@@ -2,8 +2,8 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { holdContrast } from './Button.hover';
 import { BUTTON_WASH_ALPHA } from './Button.metrics';
-import { blend } from '../../../tokens/color';
-import { absoluteAway, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { alpha, blend } from '../../../tokens/color';
+import { inkOn, pageGrounds, type Wash, washAway } from '../../../tokens/hold-contrast';
 import { declaredPair, tintOf } from '../../../tokens/declared-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { heldStops } from '../../../tokens/pair';
@@ -31,12 +31,16 @@ export interface Paint {
 export const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
   holdContrast(palette.main, pageGrounds(theme), theme.contrast.text, ABSOLUTE_INK);
 
-/** The colour of a quiet button's pressed wash: `typed` on the page, else the absolute away from the label (the web's rule). */
-export const washUnder = (theme: UiTheme, ink: string, typed: string): string => (theme.grounds ? absoluteAway(ink, ABSOLUTE_INK) : typed);
+/** A quiet button's pressed wash: `typed` on the page, and {@link washAway} on grounds that are not (the web's rule). */
+export const washOf = (theme: UiTheme, ink: string, typed: string, share = BUTTON_WASH_ALPHA): Wash =>
+  theme.grounds ? washAway(ink, { color: typed, share }, theme.grounds, ABSOLUTE_INK) : { color: typed, share };
+export const painted = ({ color, share }: Wash): string => alpha(color, share);
+/** Each ground with that wash laid on it. */
+export const washedOver = (grounds: readonly string[], { color, share }: Wash): string[] => grounds.map((ground) => blend(ground, color, share));
 
 /** `ink` over the pressed wash of `palette`, held on the page and the paper alike (the web's `washedLabel`). */
 export const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string =>
-  holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, washUnder(theme, ink, tintOf(palette)), BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
+  holdContrast(ink, washedOver(pageGrounds(theme), washOf(theme, ink, tintOf(palette))), theme.contrast.text, ABSOLUTE_INK);
 
 /** As the web's `gradientPair` (FUT-7096): one ink over both stops, each stop held under it. */
 export function gradientPaint(stops: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {

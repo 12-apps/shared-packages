@@ -11,11 +11,11 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { pageGrounds } from '../../../tokens/hold-contrast';
+import { softOnGrounds, pageGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
 import { heldStops } from '../../../tokens/pair';
-import { solidRole } from '../../../tokens/palette-role';
+import { roleInk, solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 const glowAnimation = (theme: Theme) => keyframes`
@@ -76,6 +76,14 @@ export const getColorFromTheme = (theme: Theme, color: string): TogglePalette =>
 const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
   const size = TOGGLE_SIZES[asFieldSize(customSize)];
   return { padding: rems(theme, ...size.paddingPx), fontSize: rem(theme, size.fontPx) };
+};
+
+/** A soft toggle: the role on its own tint, and held where the theme states grounds that are not the page. */
+const softLook = (theme: Theme, palette: TogglePalette, share: number): CSSObject => {
+  const tint = tintOf(palette);
+  if (!theme.grounds) return { backgroundColor: alpha(tint, share), color: palette.main };
+  const { ink, washes } = softOnGrounds(palette.main, tint, [share], theme.grounds, themeContrast(theme).text, absoluteInk(theme));
+  return { backgroundColor: washes.map((wash) => alpha(wash.color, wash.share))[0], color: ink };
 };
 
 /** The selected fill and the ink on it, calculated for this theme's grounds. */
@@ -171,7 +179,7 @@ export const variantStyles = (
       return {
         backgroundColor: 'transparent',
         border: `${rem(theme, TOGGLE_OUTLINE_BORDER_PX)} solid ${colorPalette.main}`,
-        color: colorPalette.main,
+        color: roleInk(theme, colorPalette),
 
         '&.Mui-selected': {
           ...selectedFill(theme, colorPalette),
@@ -182,13 +190,11 @@ export const variantStyles = (
       };
     case 'soft':
       return {
-        backgroundColor: alpha(tintOf(colorPalette), TOGGLE_SOFT_WASH.rest),
+        ...softLook(theme, colorPalette, TOGGLE_SOFT_WASH.rest),
         border: 'none',
-        color: colorPalette.main,
 
         '&.Mui-selected': {
-          backgroundColor: alpha(tintOf(colorPalette), TOGGLE_SOFT_WASH.selected),
-          color: colorPalette.main,
+          ...softLook(theme, colorPalette, TOGGLE_SOFT_WASH.selected),
         },
       };
     default:

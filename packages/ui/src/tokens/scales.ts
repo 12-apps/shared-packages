@@ -1,5 +1,6 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
+import { roleOnGrounds } from './palette-role';
 import type { ColorValue, MuiColor } from './vocabulary';
 
 /**
@@ -91,7 +92,7 @@ export interface Accent {
 export function accentFor(theme: Theme, color: ColorValue): Accent {
   if (color === 'neutral') {
     const grey = theme.palette.grey;
-    return {
+    return roleOnGrounds(theme, {
       // Explicit fallbacks: the ramp is indexed, and under
       // `noUncheckedIndexedAccess` every stop is `string | undefined`.
       main: grey[600] ?? '#757575',
@@ -99,7 +100,7 @@ export function accentFor(theme: Theme, color: ColorValue): Accent {
       dark: grey[800] ?? '#424242',
       // Grey 600 carries white text in both themes.
       contrastText: '#fff',
-    };
+    });
   }
   // Past the `neutral` return, `paletteKey` can only produce a `MuiColor` — but
   // its signature still admits `'grey'`, and TS cannot narrow a return type by

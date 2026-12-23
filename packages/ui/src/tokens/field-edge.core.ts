@@ -7,6 +7,8 @@ import {
   lighten,
   recomposeColor,
 } from './color';
+import { edgeOnSurfaces, type GroundedTheme, inkOn } from './hold-contrast';
+import { ABSOLUTE_INK } from './ink.core';
 
 /**
  * THE FIELD EDGE, WITH NO RENDERER BEHIND IT.
@@ -81,6 +83,16 @@ export function resolveFieldEdge(divider: string, surface: string, min: number):
   // Unreachable for any real surface — black clears 21:1 on white and white
   // clears it on black — but a caller must never be handed `undefined`.
   return getLuminance(ground) > 0.5 ? '#000000' : '#FFFFFF';
+}
+
+/**
+ * The resting boundary of a control in `theme`: {@link resolveFieldEdge} on the paper, or, where the theme states
+ * other `grounds` (inside a gradient Card), the divider held at `min` on those.
+ */
+export function controlEdge({ palette, grounds }: GroundedTheme & { palette: { divider: string } }, min: number): string {
+  const { divider, background } = palette;
+  if (!grounds) return resolveFieldEdge(divider, background.paper, min);
+  return edgeOnSurfaces(inkOn(divider, background.paper), grounds, ABSOLUTE_INK, min);
 }
 
 /** The finer step {@link resolveFieldEdgeOnAll} refines with, once the coarse walk is not enough. */

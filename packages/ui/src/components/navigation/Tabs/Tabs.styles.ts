@@ -1,9 +1,9 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
-import { COMPACT_TAB, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
+import { COMPACT_TAB, DISABLED_STRIP_OPACITY, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
 import { tintOf } from '../../../tokens/declared-role';
-import { solidRole } from '../../../tokens/palette-role';
+import { roleInk, solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 /** The close affordance's class, so the strip can ink it for the ground of its variant. */
@@ -47,8 +47,12 @@ const selectedPill = (theme: Theme): CSSObject => {
   };
 };
 
-const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
+const tabRole = (theme: Theme, color?: string) => theme.palette[color === 'secondary' ? 'secondary' : 'primary'];
+
+const compactVariantStyles = (theme: Theme, customVariant?: string, color?: string): CSSObject => ({
     ...(customVariant === 'default' && {
+      // MUI writes the selected label in the role as a fill; on a gradient Card that is not yet text.
+      ...(theme.grounds && { '& .MuiTab-root.Mui-selected:not(.Mui-disabled)': { color: roleInk(theme, tabRole(theme, color)) } }),
       '& .MuiTabs-indicator': {
         height: rem(theme, TAB_INDICATOR.default.height),
         borderRadius: rems(theme, TAB_INDICATOR.default.radius, TAB_INDICATOR.default.radius, 0, 0),
@@ -77,7 +81,22 @@ const compactVariantStyles = (theme: Theme, customVariant?: string): CSSObject =
     // Underline variant (minimal underline indicator)
 });
 
-const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
+/** The open enclosed tab is a paper of its own: on grounds that are not the page it is drawn, and read, as on the page. */
+const openTab = (theme: Theme, color?: string): CSSObject => {
+  const { palette } = theme.pageTheme ?? theme;
+  return {
+    backgroundColor: palette.background.paper,
+    borderColor: theme.palette.divider,
+    borderBottomColor: palette.background.paper,
+    ...(theme.pageTheme && {
+      color: tabRole(theme.pageTheme, color).main,
+      '&.Mui-disabled': { color: palette.text.disabled },
+      [`& .${TAB_CLOSE_CLASS}`]: { color: palette.action.active },
+    }),
+  };
+};
+
+const boxedVariantStyles = (theme: Theme, customVariant?: string, color?: string): CSSObject => ({
     ...(customVariant === 'underline' && {
       '& .MuiTabs-flexContainer': {
         gap: theme.spacing(UNDERLINE_TAB.gap),
@@ -93,10 +112,10 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
         padding: theme.spacing(UNDERLINE_TAB.py, UNDERLINE_TAB.px),
         minWidth: 'auto',
         '&:hover': {
-          color: theme.palette.primary.main,
+          color: roleInk(theme, theme.palette.primary),
         },
         '&.Mui-selected': {
-          color: theme.palette.primary.main,
+          color: roleInk(theme, theme.palette.primary),
           fontWeight: UNDERLINE_TAB.selectedWeight,
         },
       },
@@ -122,18 +141,16 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string): CSSObject => 
           backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.hoverGround),
         },
         '&.Mui-selected': {
-          backgroundColor: theme.palette.background.paper,
-          borderColor: theme.palette.divider,
-          borderBottomColor: theme.palette.background.paper,
+          ...openTab(theme, color),
           zIndex: 1,
         },
       },
     }),
 });
 
-const variantStyles = (theme: Theme, customVariant?: string): CSSObject => ({
-  ...compactVariantStyles(theme, customVariant),
-  ...boxedVariantStyles(theme, customVariant),
+const variantStyles = (theme: Theme, customVariant?: string, color?: string): CSSObject => ({
+  ...compactVariantStyles(theme, customVariant, color),
+  ...boxedVariantStyles(theme, customVariant, color),
 });
 
 // Vertical rules between tabs, for the variants that do not already have edges.
@@ -175,12 +192,14 @@ export const tabsRootStyles = ({
   size,
   showDividers,
   density,
+  textColor,
 }: {
   theme: Theme;
   customVariant?: string;
   size?: string;
   showDividers?: boolean;
   density?: string;
+  textColor?: string;
 }): CSSObject => ({
     position: 'relative',
 
@@ -194,7 +213,35 @@ export const tabsRootStyles = ({
 
     // Size variants
   ...sizeStyles(theme, size),
-  ...variantStyles(theme, customVariant),
+  ...variantStyles(theme, customVariant, textColor),
   ...dividerStyles(theme, customVariant, showDividers),
   ...densityStyles(theme, density),
 });
+
+/** What the strip's own props add: its width, the pinned list, the indicator's colour, the disabled strip. */
+export const buildTabsSx = ({
+  fullWidth,
+  sticky,
+  stickyOffset,
+  indicatorColor,
+  disabled }: {
+  fullWidth?: boolean;
+  sticky?: boolean;
+  /** The pinned list's `top`, already through the theme (the prop is design px). */
+  stickyOffset: (theme: Theme) => string;
+  indicatorColor?: string;
+  disabled?: boolean;
+}) => ({
+  ...(fullWidth && { width: '100%' }),
+  // Pin the tab list while panels scroll beneath it. Opaque background + bottom
+  // divider so scrolled content does not show through.
+  ...(sticky && {
+    position: 'sticky',
+    top: stickyOffset,
+    zIndex: 2,
+    backgroundColor: 'background.default',
+    borderBottom: 1,
+    borderColor: 'divider' }),
+  ...(indicatorColor && {
+    '& .MuiTabs-indicator': { backgroundColor: indicatorColor } }),
+  ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });

@@ -1,7 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { themeContrast } from './contrast';
-import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
+import { controlEdge, resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
 
 /**
  * THE EDGE THAT TELLS YOU WHERE A FIELD IS.
@@ -80,7 +80,8 @@ import { resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
  * as the pair it is given.
  */
 export function fieldEdge(theme: Theme, surface?: string): string {
-  return resolveFieldEdge(theme.palette.divider, surface ?? theme.palette.background.paper, themeContrast(theme).nonText);
+  const { nonText } = themeContrast(theme);
+  return surface ? resolveFieldEdge(theme.palette.divider, surface, nonText) : controlEdge(theme, nonText);
 }
 
 /**

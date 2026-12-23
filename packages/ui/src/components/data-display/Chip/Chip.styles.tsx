@@ -19,14 +19,13 @@ import {
   HOVER_LIFT_PX,
   HOVER_SHADOW,
   SOFT_FOCUS_RING,
-  SOFT_GROUND_ALPHA,
-  SOFT_HOVER_ALPHA,
 } from './Chip.metrics';
-import { softInk } from './Chip.soft-ink';
+import { softPair, type SoftPair } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
-import { shadowInk } from '../../../tokens/ink';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { absoluteInk, shadowInk } from '../../../tokens/ink';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems, sxRem } from '../../../tokens/relative';
 
@@ -99,31 +98,30 @@ const paletteKey = (color: NonNullable<ChipProps['color']>): 'primary' | 'second
   return color === 'danger' ? 'error' : color;
 };
 
+const softOf = (theme: Theme, key: Exclude<ReturnType<typeof paletteKey>, null>): SoftPair => {
+  const { light, dark } = theme.palette[key];
+  return softPair(theme, theme.palette.mode === 'dark' ? light : dark, tintOf(theme.palette[key]));
+};
+
 /**
  * `soft`: the colour's tint for a ground, and for ink the step that reads on it:
  * the `dark` step in light mode, the `light` step in dark mode (FUT-4442). The
  * ground is a 14% tint over the page, so on a near-black page the ink has to be
- * lighter than `main`. `softInk` then moves that step until it reads at the theme's
+ * lighter than `main`. `softPair` then moves that step until it reads at the theme's
  * `contrast.text` (light warning's `dark`, FUT-4464). The label, the icon and the
  * delete glyph all take it.
  */
 const softStyles = (color: NonNullable<ChipProps['color']>): SxProps<Theme> => {
   const key = paletteKey(color);
-  const ground = (theme: Theme): string =>
-    key ? alpha(tintOf(theme.palette[key]), SOFT_GROUND_ALPHA) : theme.palette.action.selected;
-  const ink = (theme: Theme): string => {
-    if (!key) return theme.palette.text.secondary;
-    const { light, dark } = theme.palette[key];
-    return softInk(theme.palette.mode === 'dark' ? light : dark, tintOf(theme.palette[key]), theme.palette.background, themeContrast(theme).text);
-  };
+  const ink = (theme: Theme): string => (key ? softOf(theme, key).ink : theme.palette.text.secondary);
   return {
-    backgroundColor: ground,
+    backgroundColor: (theme: Theme) => (key ? softOf(theme, key).rest : theme.palette.action.selected),
     color: ink,
     // A state is read at a glance: the label is set semibold.
     fontWeight: 600,
     '& .MuiChip-icon': { color: ink },
     '&.MuiChip-clickable:hover': {
-      backgroundColor: (theme: Theme) => (key ? alpha(tintOf(theme.palette[key]), SOFT_HOVER_ALPHA) : theme.palette.action.hover),
+      backgroundColor: (theme: Theme) => (key ? softOf(theme, key).hover : theme.palette.action.hover),
     },
     // `neutral` keeps MUI's glyph and focus exactly as they were.
     ...(key ? (accentedStates(key, ink) as object) : {}),
@@ -143,7 +141,7 @@ const accentedStates = (
 ): SxProps<Theme> => ({
   '& .MuiChip-deleteIcon': { color: ink, '&:hover': { color: ink } },
   '&.Mui-focusVisible': {
-    backgroundColor: (theme: Theme) => alpha(tintOf(theme.palette[key]), SOFT_GROUND_ALPHA),
+    backgroundColor: (theme: Theme) => softOf(theme, key).rest,
     outlineStyle: 'solid',
     outlineWidth: (theme: Theme) => rem(theme, SOFT_FOCUS_RING.width),
     outlineColor: ink,
@@ -191,6 +189,12 @@ const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme>
     borderStyle: 'dashed',
     borderColor: (theme: Theme) => (key ? theme.palette[key].main : theme.palette.text.secondary),
   };
+};
+
+/** An unaccented outline's hairline: MUI's own on the page, held at the theme's `nonText` on grounds that are not. */
+const neutralLine = (theme: Theme): string | undefined => {
+  const { grey, mode } = theme.palette;
+  return theme.grounds && edgeOnSurfaces(mode === 'dark' ? grey[700] : grey[400], theme.grounds, absoluteInk(theme), themeContrast(theme).nonText);
 };
 
 /** The label's weight under `weight`; the native label reads the same numbers. */
@@ -257,6 +261,7 @@ const chipLook = ({
       borderWidth: '1px',
       borderStyle: 'solid',
       backgroundColor: 'transparent',
+      ...(color === 'neutral' && { borderColor: neutralLine }),
     }),
     ...(selected &&
       variant === 'outlined' && {

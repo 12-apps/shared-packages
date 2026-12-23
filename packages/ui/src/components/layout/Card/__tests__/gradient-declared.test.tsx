@@ -7,7 +7,9 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { Chip } from '../../../data-display/Chip';
 import { Button } from '../../../form/Button';
+import { Toggle } from '../../../form/Toggle';
 import { Modal } from '../../../feedback/Modal';
 import { Card } from '../Card';
 import { cardGradient } from '../Card.gradient';
@@ -91,6 +93,32 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
         expect(exactSeen(written(button, '', 'border').replace('1px solid ', ''), ground), `${color} line`).toBeGreaterThanOrEqual(nonText - near);
         expect(exactSeen(written(button, ':hover', 'border-color'), washed), `${color} line hovered`).toBeGreaterThanOrEqual(nonText - near);
       }
+    }
+  });
+
+  it.each(Object.entries(THEMES))("%s: the page's text inks and the soft controls read on the stops of the web Card", (_name, options) => {
+    const ui = createUiTheme(options);
+    const seen: { theme?: Theme } = {};
+    const Probe = () => { seen.theme = useTheme(); return null; };
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
+        <Card variant="gradient">
+          <Probe />
+          <Toggle value="a" variant="soft" dataTestId="off">a</Toggle>
+          <Toggle value="a" variant="soft" selected dataTestId="on">a</Toggle>
+          <Chip label="a" variant="soft" color="danger" dataTestId="chip" />
+        </Card>
+      </ThemeProvider>,
+    );
+    const { grounds = [], palette } = seen.theme ?? {};
+    expect(grounds.length).toBeGreaterThan(1);
+    const pairs = ['off', 'on', 'chip'].map((id) => {
+      const style = window.getComputedStyle(screen.getByTestId(id));
+      return [style.color, style.backgroundColor] as const;
+    });
+    for (const ground of grounds) {
+      for (const ink of [palette?.text.primary, palette?.text.secondary]) expect(exactSeen(String(ink), ground)).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      for (const [ink, fill] of pairs) expect(exactSeen(ink, inkOn(fill, ground)), `${ink} on ${fill}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }
   });
 

@@ -25,7 +25,7 @@ import {
 } from './InputOTP.metrics';
 import type { InputOTPProps } from './InputOTP.types.native';
 import { webAria, webDisabled } from '../../../platform/aria';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { controlEdge } from '../../../tokens/field-edge.core';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
@@ -104,7 +104,7 @@ function useFitWidth(fit: InputOTPProps['fit'], side: number, length: number, se
 /** One box's paint: the web slot's square, border and type, from the same numbers. */
 function boxStyle(theme: UiTheme, size: SizeValue, accent: string, state: BoxState, footprint?: TextStyle): TextStyle {
   const side = fieldHeightPx(theme.fieldHeight, size);
-  const edge = resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
+  const edge = controlEdge(theme, theme.contrast.nonText);
   // Error and disabled outrank focus, as in MUI's outlined input (and the native `Input`).
   const borderColor = state.error
     ? theme.palette.danger.main

@@ -158,7 +158,9 @@ export const heldStops = (typed: readonly string[], incumbent: string, grounds: 
         const nearest = ladders.map((ladder) => holding(ink, ladder, ratios)[0]);
         return nearest.every((shade) => shade !== undefined) ? [{ ink, shades: nearest }] : [];
       });
-      const chosen = nearestOf(choices);
+      // The stated ink wins a difference nobody sees; among the others the nearest is taken as it is, so a stop that holds stays as typed.
+      const near = nearestOf(choices);
+      const chosen = near?.ink === incumbent ? near : [...choices].sort((a, b) => farthest(a) - farthest(b))[0];
       if (chosen) return paint(chosen);
     }
     return paint(bestOf(inks, laddersAt(WALKS[1]), ratios));

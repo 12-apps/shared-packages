@@ -1,5 +1,5 @@
 import { alpha } from '../../../tokens/color';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { controlEdge } from '../../../tokens/field-edge.core';
 import { worstRatio } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
@@ -34,13 +34,13 @@ export function triggerInks(theme: UiTheme): { text: string; muted: string; fiel
 
 /** The pill's paint: tinted and outlined in the primary hue while something is selected. */
 export function pillLook(theme: UiTheme, active: boolean): { ground: string; edge: string; text: string; cross: string } {
-  const { text, background, action, primary, divider } = theme.palette;
+  const { text, background, action, primary } = theme.palette;
   const grounds = active
     ? [inkOn(action.selected, background.paper), inkOn(action.selected, background.default)]
     : [background.paper];
   return {
     ground: active ? action.selected : background.paper,
-    edge: active ? primary.main : resolveFieldEdge(divider, background.paper, theme.contrast.nonText),
+    edge: active ? primary.main : controlEdge(theme, theme.contrast.nonText),
     text: label(theme, text.primary, grounds),
     cross: holdContrast(primary.main, grounds, theme.contrast.nonText, ABSOLUTE_INK),
   };

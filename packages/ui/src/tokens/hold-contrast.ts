@@ -129,6 +129,31 @@ export function holdContrast(
 export const absoluteAway = (ink: string, { white, black }: Absolutes): string =>
   worstRatio(white, [ink], 1) > worstRatio(black, [ink], 1) ? white : black;
 
+/** A quiet control's wash: its colour and how much of it is laid. */
+export interface Wash {
+  color: string;
+  share: number;
+}
+
+/**
+ * The wash of a quiet control on grounds that are not the page. A tint of `typed` can take the label under its number
+ * with no ink left to answer, so the wash is of the absolute away from `ink`, laid until it shows as well as the typed one did.
+ */
+export const washAway = (ink: string, typed: Wash, grounds: readonly string[], absolutes: Absolutes): Wash => {
+  const color = absoluteAway(ink, absolutes);
+  const shows = (wash: Wash): number[] => grounds.map((ground) => worstRatio(blend(ground, wash.color, wash.share), [ground], 1));
+  const wanted = shows(typed);
+  let share = typed.share;
+  while (share < 1 && shows({ color, share }).some((ratio, i) => ratio < (wanted[i] ?? 1))) share = Math.min(1, share + 0.01);
+  return { color, share: Number(share.toFixed(2)) };
+};
+
+/** A soft control on `grounds`: its ink held on them bare, and the {@link washAway} of its `tint` at each of `shares`. */
+export const softOnGrounds = (step: string, tint: string, shares: readonly number[], grounds: readonly string[], min: number, absolutes: Absolutes): { ink: string; washes: Wash[] } => {
+  const ink = holdContrast(step, grounds, min, absolutes);
+  return { ink, washes: shares.map((share) => washAway(ink, { color: tint, share }, grounds, absolutes)) };
+};
+
 /**
  * The label ink over a translucent wash: the wash is composited on each of `surfaces` first, as the eye sees it.
  *
