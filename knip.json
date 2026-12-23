@@ -243,6 +243,11 @@
         "src/react/index.ts"
       ]
     },
+    "packages/device-copy": {
+      "entry": [
+        "src/index.ts"
+      ]
+    },
     "packages/video-upload": {
       "entry": [
         "src/index.ts",

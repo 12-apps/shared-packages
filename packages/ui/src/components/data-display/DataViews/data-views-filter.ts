@@ -1,4 +1,4 @@
-import type { GridColumn } from "../DataGrid";
+import type { GridColumn } from "../DataGrid/DataGrid.types";
 
 import type {
   DataViewColumn,
