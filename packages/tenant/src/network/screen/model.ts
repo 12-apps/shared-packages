@@ -69,9 +69,15 @@ export function subtreeIds(node: TenantNetworkNode): Set<string> {
   return new Set(walk([node]).map(({ node: each }) => each.place.id));
 }
 
-/** The network a place belongs to: the top of its own tree. */
+/**
+ * The top a place belongs to: its network, or, for a caller whose grant is on
+ * a group, that group (the read answers only what is at or below a grant, so
+ * the group is a top row whose parent is not in the list). Every move and
+ * every new group stays inside it; the server still refuses one that leaves
+ * the network.
+ */
 export function networkOf(nodes: readonly TenantNetworkNode[], id: string): TenantNetworkNode | undefined {
-  return nodes.find((top) => top.place.kind === 'network' && findNode([top], id) !== undefined);
+  return nodes.find((top) => findNode([top], id) !== undefined);
 }
 
 /** One choice of "where it sits": the network itself or a group in it. */
@@ -100,9 +106,29 @@ export function parentChoices(network: TenantNetworkNode, movingId?: string): Te
     }));
 }
 
-/** The networks in which the caller may create a group (manages some place to hold it). */
+/**
+ * Where a group may move: the choices in its top, with its current parent
+ * first when the caller may not choose it (it is still where the group sits,
+ * so the field never reads as empty). `undefined` when the group IS a top (a
+ * grant's own group, or one whose parent was cut): its parent is not in the
+ * tree, so there is no move to offer, only the name and the delete.
+ */
+export function moveChoices(top: TenantNetworkNode, id: string): TenantNetworkParentChoice[] | undefined {
+  const parentId = findNode([top], id)?.place.parentId;
+  const current = parentId ? findNode([top], parentId) : undefined;
+  if (!current) return undefined;
+  const choices = parentChoices(top, id);
+  if (choices.some((choice) => choice.id === current.place.id)) return choices;
+  const kind = current.place.kind === 'network' ? 'network' : 'group';
+  return [{ id: current.place.id, kind, name: current.place.name, depth: 0 }, ...choices];
+}
+
+/**
+ * The tops in which the caller may create a group (manages some place to hold
+ * it): a network, or the group a grant starts at.
+ */
 export function networksToCreateIn(nodes: readonly TenantNetworkNode[]): TenantNetworkNode[] {
-  return nodes.filter((top) => top.place.kind === 'network' && parentChoices(top).length > 0);
+  return nodes.filter((top) => parentChoices(top).length > 0);
 }
 
 /** Where a refusal is drawn in a panel. */
@@ -114,15 +140,16 @@ export type TenantNetworkProblemSpot = 'name' | 'parent' | 'panel';
  * move refused because the new place already has that address or code is
  * drawn at "where it sits" too: the move is what failed, not the name.
  */
+const TAKEN_CODES: ReadonlySet<string> = new Set(['address-taken', 'code-taken']);
+const BAD_PARENT_CODES: ReadonlySet<string> = new Set(['cycle', 'not-a-group', 'other-network']);
+const NAME_FIELDS: ReadonlySet<string> = new Set(['name', 'address']);
+
 export function problemSpot(problem: TenantNetworkProblem, moved: boolean): TenantNetworkProblemSpot {
   const field = problem.path.replace(/^rows\[\d+\]\./, '');
   if (field === 'parentId') return 'parent';
-  if (moved && (problem.code === 'address-taken' || problem.code === 'code-taken')) return 'parent';
-  if (field === 'name' || field === 'address') return 'name';
-  if (moved && (problem.code === 'cycle' || problem.code === 'not-a-group' || problem.code === 'other-network')) {
-    return 'parent';
-  }
-  return 'panel';
+  if (moved && TAKEN_CODES.has(problem.code)) return 'parent';
+  if (NAME_FIELDS.has(field)) return 'name';
+  return moved && BAD_PARENT_CODES.has(problem.code) ? 'parent' : 'panel';
 }
 
 /** The places once a write was applied, with no re-read. */

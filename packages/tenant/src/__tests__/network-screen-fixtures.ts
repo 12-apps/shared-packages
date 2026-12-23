@@ -13,7 +13,7 @@ import type {
   TenantNetworkTree,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
-  TenantNetworkWriteResult,
+  TenantNetworkBulkResult,
 } from '../network/react';
 
 const say = (key: string): string => `«${key}»`;
@@ -113,12 +113,12 @@ export interface FakeClient extends TenantNetworkClient {
 }
 
 /** A client answering from `tree`; a write creates `new-1` or echoes the id. */
-export function fakeClient(tree: TenantNetworkTree = { places: PLACES, truncated: false }): FakeClient {
+export function fakeClient(tree: TenantNetworkTree = { places: [...PLACES], truncated: false }): FakeClient {
   const ok = <T>(data: T): Promise<TenantNetworkAnswer<T>> => Promise.resolve({ ok: true, data });
   return {
     readTree: vi.fn(() => ok(tree)),
     writePlaces: vi.fn((body) =>
-      ok<TenantNetworkWriteResult>({
+      ok<TenantNetworkBulkResult>({
         validateOnly: false,
         results: body.rows.map((row, index) => ({
           index,

@@ -8,9 +8,12 @@ import type {
   TenantNetworkAnswer,
   TenantNetworkClient,
   TenantNetworkCopy,
+  TenantNetworkCreateRow,
+  TenantNetworkPatchRow,
   TenantNetworkProblem,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
+  TenantNetworkBulkResult,
 } from '@12-apps/tenant/network/react';
 import { Box } from '@12-apps/ui/layout/Box';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
@@ -29,7 +32,8 @@ import { webLoggerFor, webWiringHost } from '../wiring-web';
  * store), so every state can be driven with no backend.
  *
  * `?mode=dark` draws the dark palette. `?state=` picks a read:
- * `empty`, `failed`, `forbidden`, `lost`, `readonly`, `truncated`, `slow`.
+ * `empty`, `failed`, `forbidden`, `lost`, `readonly`, `truncated`, `slow`, and
+ * `group` (a caller granted on one group: the tree starts at it).
  */
 const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 const state = params.get('state') ?? '';
@@ -128,26 +132,64 @@ type Fail = Extract<TenantNetworkAnswer<unknown>, { ok: false }>;
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 const fail = (status: number, ...problems: TenantNetworkProblem[]): Fail => ({ ok: false, status, problems });
 
+/** A place and everything under it, through an index of each place's children. */
+function subtree(places: readonly TenantNetworkTreePlace[], id: string): Set<string> {
+  const children = new Map<string, string[]>();
+  for (const place of places) {
+    if (place.parentId !== null) children.set(place.parentId, [...(children.get(place.parentId) ?? []), place.id]);
+  }
+  const out = new Set<string>();
+  const queue = [id];
+  while (queue.length > 0) {
+    const each = queue.shift();
+    if (each === undefined || out.has(each)) continue;
+    out.add(each);
+    queue.push(...(children.get(each) ?? []));
+  }
+  return out;
+}
+
+/**
+ * The places a read starts with. `group`: a caller whose grant is on
+ * "Belo Horizonte" only, so the read answers that group and what is under it
+ * (D5's `placesBelow(grantedId)`), its parent not in the list.
+ */
+function startPlaces(): TenantNetworkTreePlace[] {
+  if (state === 'empty') return [];
+  if (state !== 'group') return [...DEMO];
+  const granted = subtree(DEMO, 'bh');
+  return DEMO.filter((place) => granted.has(place.id));
+}
+
 /** The demo network's server, in memory: the same answers and refusals D5 gives. */
 function memoryClient(): TenantNetworkClient {
-  let places = state === 'empty' ? [] : [...DEMO];
+  let places = startPlaces();
   let next = 1;
-  const below = (id: string): Set<string> => {
-    const out = new Set([id]);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const place of places) {
-        if (place.parentId !== null && out.has(place.parentId) && !out.has(place.id)) {
-          out.add(place.id);
-          grew = true;
-        }
-      }
-    }
-    return out;
-  };
   const nameTaken = (parentId: string, name: string, self?: string): boolean =>
     places.some((p) => p.parentId === parentId && p.id !== self && p.name.toLowerCase() === name.toLowerCase());
+  const taken = (): Fail => fail(409, { path: 'rows[0].address', code: 'address-taken', message: 'taken' });
+
+  const patch = (row: TenantNetworkPatchRow): TenantNetworkAnswer<TenantNetworkBulkResult> => {
+    const current = places.find((p) => p.id === row.id);
+    if (!current) return fail(404, { path: 'rows[0].id', code: 'unknown-place', message: 'unknown' });
+    const parentId = row.parentId ?? current.parentId;
+    if (row.parentId !== undefined && subtree(places, row.id).has(row.parentId)) {
+      return fail(422, { path: 'rows[0].parentId', code: 'cycle', message: 'cycle' });
+    }
+    if (parentId !== null && nameTaken(parentId, row.name ?? current.name, row.id)) return taken();
+    places = places.map((p) => (p.id === row.id ? { ...p, name: row.name ?? p.name, parentId } : p));
+    return { ok: true, data: { validateOnly: false, results: [{ index: 0, id: row.id, action: 'updated' }] } };
+  };
+
+  const create = (row: TenantNetworkCreateRow): TenantNetworkAnswer<TenantNetworkBulkResult> => {
+    if (nameTaken(row.parentId, row.name)) return taken();
+    const id = `novo-${next++}`;
+    places = [
+      ...places,
+      { id, parentId: row.parentId, kind: row.kind, name: row.name, address: row.address, code: null, canManage: true },
+    ];
+    return { ok: true, data: { validateOnly: false, results: [{ index: 0, id, action: 'created' }] } };
+  };
 
   return {
     async readTree() {
@@ -161,32 +203,11 @@ function memoryClient(): TenantNetworkClient {
       await wait(400);
       const row = rows[0];
       if (!row) return fail(422, { path: 'rows', code: 'invalid', message: 'empty' });
-      if ('id' in row) {
-        const current = places.find((p) => p.id === row.id);
-        if (!current) return fail(404, { path: 'rows[0].id', code: 'unknown-place', message: 'unknown' });
-        const parentId = row.parentId ?? current.parentId;
-        if (row.parentId !== undefined && below(row.id).has(row.parentId)) {
-          return fail(422, { path: 'rows[0].parentId', code: 'cycle', message: 'cycle' });
-        }
-        if (parentId !== null && nameTaken(parentId, row.name ?? current.name, row.id)) {
-          return fail(409, { path: 'rows[0].address', code: 'address-taken', message: 'taken' });
-        }
-        places = places.map((p) => (p.id === row.id ? { ...p, name: row.name ?? p.name, parentId } : p));
-        return { ok: true, data: { validateOnly: false, results: [{ index: 0, id: row.id, action: 'updated' }] } };
-      }
-      if (nameTaken(row.parentId, row.name)) {
-        return fail(409, { path: 'rows[0].address', code: 'address-taken', message: 'taken' });
-      }
-      const id = `novo-${next++}`;
-      places = [
-        ...places,
-        { id, parentId: row.parentId, kind: row.kind, name: row.name, address: row.address, code: null, canManage: true },
-      ];
-      return { ok: true, data: { validateOnly: false, results: [{ index: 0, id, action: 'created' }] } };
+      return 'id' in row ? patch(row) : create(row);
     },
     async deletePlace(id) {
       await wait(400);
-      const gone = below(id);
+      const gone = subtree(places, id);
       if (places.some((p) => gone.has(p.id) && p.kind === 'unit')) {
         return fail(409, { path: 'id', code: 'has-units', message: 'has units' });
       }

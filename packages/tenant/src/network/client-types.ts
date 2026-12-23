@@ -1,60 +1,32 @@
-// FUT-8347: replace with the package's exported types once merged
 /**
- * The network endpoints' HTTP shapes, as the screens read them.
+ * What the screens send and receive: the network routes' bodies, as the
+ * screens read them.
  *
- * The endpoints (`GET /network/tree`, `POST /network/places/bulk`,
- * `DELETE /network/places/:id`) are built by FUT-8347, which is not on main
- * yet; these mirror its bodies field for field so that a rebase onto it
- * replaces this one file and nothing else. The host hands the screens a
- * {@link TenantNetworkClient} that speaks to those endpoints (its own fetch,
- * its own base path, its own session); the screens never build a URL.
+ * The answers' shapes are the routes' own (`TenantNetworkTree`,
+ * `TenantNetworkProblem`, `TenantNetworkBulkResult` from
+ * `@12-apps/tenant/network`); this file adds only what the server half has no
+ * name for: the rows a write sends, the delete's answer, the envelope and the
+ * client. The host hands the screens a {@link TenantNetworkClient} that speaks
+ * to the routes (its own fetch, its own base path, its own session); the
+ * screens never build a URL.
  */
+import type {
+  TenantNetworkBulkResult,
+  TenantNetworkProblem,
+  TenantNetworkProblemCode,
+  TenantNetworkTree,
+  TenantNetworkTreePlace,
+  TenantPlaceKind,
+} from './index';
 
-/** What a place in the network is. */
-export type TenantNetworkPlaceKind = 'network' | 'group' | 'unit';
-
-/** One place as `GET /network/tree` serves it. */
-export interface TenantNetworkTreePlace {
-  readonly id: string;
-  /** `null` for a network: the top of its own tree. */
-  readonly parentId: string | null;
-  readonly kind: TenantNetworkPlaceKind;
-  readonly name: string;
-  readonly address: string;
-  readonly code: string | null;
-  /** Whether the caller may change this place (a permission AT the place). */
-  readonly canManage: boolean;
-}
-
-/** `GET /network/tree`'s `data`: the places, shallowest first. */
-export interface TenantNetworkTree {
-  readonly places: readonly TenantNetworkTreePlace[];
-  /** The server cut the list at its cap: some places are not in it. */
-  readonly truncated: boolean;
-}
-
-/** The codes a refusal names; an unknown one is read as `invalid`. */
-export type TenantNetworkProblemCode =
-  | 'unknown-place'
-  | 'invalid'
-  | 'code-taken'
-  | 'address-taken'
-  | 'kind'
-  | 'not-a-group'
-  | 'has-units'
-  | 'confirm-required'
-  | 'cycle'
-  | 'moved'
-  | 'invalid-id'
-  | 'forbidden'
-  | 'other-network';
-
-/** One refusal: where (`rows[0].name`, `id`, `parentId`), which, and the server's sentence. */
-export interface TenantNetworkProblem {
-  readonly path: string;
-  readonly code: string;
-  readonly message: string;
-}
+export type {
+  TenantNetworkBulkResult,
+  TenantNetworkProblem,
+  TenantNetworkProblemCode,
+  TenantNetworkTree,
+  TenantNetworkTreePlace,
+  TenantPlaceKind,
+};
 
 /** A row with an `id` changes that place: only the keys it carries. */
 export interface TenantNetworkPatchRow {
@@ -80,16 +52,6 @@ export type TenantNetworkWriteRow = TenantNetworkPatchRow | TenantNetworkCreateR
 export interface TenantNetworkWriteBody {
   readonly rows: readonly TenantNetworkWriteRow[];
   readonly validateOnly?: boolean;
-}
-
-/** `POST /network/places/bulk`'s `data`, one result per row in order. */
-export interface TenantNetworkWriteResult {
-  readonly validateOnly: boolean;
-  readonly results: readonly {
-    readonly index: number;
-    readonly id: string;
-    readonly action: 'created' | 'updated' | 'unchanged';
-  }[];
 }
 
 /** `DELETE /network/places/:id`'s `data`: every place it removed. */
@@ -118,6 +80,6 @@ export type TenantNetworkAnswer<T> =
  */
 export interface TenantNetworkClient {
   readTree(): Promise<TenantNetworkAnswer<TenantNetworkTree>>;
-  writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkWriteResult>>;
+  writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkBulkResult>>;
   deletePlace(id: string, options: { readonly confirm: boolean }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
 }

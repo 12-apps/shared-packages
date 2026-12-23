@@ -9,6 +9,8 @@ import {
   applyPatch,
   buildTree,
   findNode,
+  moveChoices,
+  networkOf,
   networksToCreateIn,
   parentChoices,
   problemSpot,
@@ -61,6 +63,28 @@ describe('parentChoices', () => {
     const [net] = buildTree(places);
     expect(parentChoices(net!).map((choice) => choice.id)).toEqual(['leaf']);
     expect(networksToCreateIn(buildTree(places.map((place) => ({ ...place, canManage: false }))))).toEqual([]);
+  });
+});
+
+describe('a top that is a group (a grant on it)', () => {
+  const granted = () => buildTree(PLACES.filter((place) => ['north', 'u1', 'north-a', 'u2'].includes(place.id)));
+
+  it('is the scope of its own places, and a place to create in', () => {
+    const tops = granted();
+    expect(networkOf(tops, 'north-a')?.place.id).toBe('north');
+    expect(networksToCreateIn(tops).map((top) => top.place.id)).toEqual(['north']);
+  });
+
+  it('offers no move for the top group, and moves inside it for the rest', () => {
+    const [north] = granted();
+    expect(moveChoices(north!, 'north')).toBeUndefined();
+    expect(moveChoices(north!, 'north-a')?.map((choice) => [choice.id, choice.kind])).toEqual([['north', 'group']]);
+  });
+
+  it('still shows a parent the caller may not choose, so the field is never empty', () => {
+    const places = PLACES.map((place) => ({ ...place, canManage: place.id !== 'net' }));
+    const [net] = buildTree(places);
+    expect(moveChoices(net!, 'leaf')?.[0]).toEqual({ id: 'net', kind: 'network', name: 'Net', depth: 0 });
   });
 });
 

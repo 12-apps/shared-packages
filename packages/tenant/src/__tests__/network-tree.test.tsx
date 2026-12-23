@@ -41,8 +41,8 @@ describe('the tree', () => {
     const toggle = await screen.findByRole('button', { name: '«toggle North»' });
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(toggle);
-    expect(screen.queryByTestId('tenant-network-row-u1')).toBeNull();
-    expect(screen.queryByTestId('tenant-network-row-u2')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-row-u1')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-row-u2')).toBeNull());
     expect(screen.getByRole('button', { name: '«toggle North»' }).getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(screen.getByRole('button', { name: '«toggle North»' }));
     expect(row('u2')).toBeTruthy();
@@ -52,9 +52,9 @@ describe('the tree', () => {
     const places = PLACES.map((place) => ({ ...place, canManage: place.id === 'north' }));
     mount(fakeClient({ places, truncated: false }));
     await screen.findByTestId('tenant-network-tree');
-    expect(screen.queryByRole('button', { name: '«edit Net»' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: '«edit Net»' })).toBeNull());
     expect(screen.getByRole('button', { name: '«edit North»' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: '«edit North A»' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: '«edit North A»' })).toBeNull());
     expect(screen.getByTestId('tenant-network-new-group-open')).toBeTruthy();
   });
 
@@ -63,11 +63,11 @@ describe('the tree', () => {
     mount(fakeClient({ places, truncated: false }));
     await screen.findByTestId('tenant-network-tree');
     expect(screen.queryAllByRole('button', { name: /«edit/ })).toHaveLength(0);
-    expect(screen.queryByTestId('tenant-network-new-group-open')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-new-group-open')).toBeNull());
   });
 
   it('says when the server cut the list', async () => {
-    mount(fakeClient({ places: PLACES, truncated: true }));
+    mount(fakeClient({ places: [...PLACES], truncated: true }));
     expect((await screen.findByTestId('tenant-network-truncated')).textContent).toContain('«truncated»');
   });
 
@@ -91,7 +91,7 @@ describe('the tree’s own states', () => {
     mount(client);
     const error = await screen.findByTestId('tenant-network-error');
     expect(error.textContent).toContain('«readForbidden»');
-    expect(within(error).queryByRole('button')).toBeNull();
+    await waitFor(() => expect(within(error).queryByRole('button')).toBeNull());
   });
 
   it('a failed read says so, and retrying reads again', async () => {

@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
-import { config, fakeClient, refuse, type FakeClient } from './network-screen-fixtures';
+import { PLACES, config, fakeClient, refuse, type FakeClient } from './network-screen-fixtures';
 
 afterEach(cleanup);
 
@@ -28,6 +28,12 @@ const typeName = (value: string): void => {
 const choose = (option: string): void => {
   fireEvent.mouseDown(screen.getByRole('combobox', { name: '«parent»' }));
   fireEvent.click(screen.getByRole('option', { name: option }));
+};
+
+const confirmDelete = (panel: HTMLElement): void => {
+  fireEvent.click(within(panel).getByTestId('tenant-network-delete'));
+  const confirm = within(panel).getByTestId('tenant-network-delete-confirm');
+  fireEvent.click(within(confirm).getByRole('button', { name: '«deleteConfirm»' }));
 };
 
 const openEdit = (name: string): HTMLElement => {
@@ -159,6 +165,20 @@ describe('edit group', () => {
     fireEvent.click(within(panel).getByTestId('tenant-network-save'));
     expect(await within(panel).findByText('«r.badParent»')).toBeTruthy();
   });
+
+  it('says the answer was lost on a group’s edit when none came, reports it, and keeps what was typed', async () => {
+    const client = fakeClient();
+    const offline = new Error('offline');
+    client.writePlaces.mockImplementationOnce(() => Promise.reject(offline));
+    const { notify, onError } = await mount(client);
+    const panel = openEdit('Leaf');
+    typeName('Leaf two');
+    fireEvent.click(within(panel).getByTestId('tenant-network-save'));
+    expect((await within(panel).findByTestId('tenant-network-panel-refusal')).textContent).toContain('«r.lost»');
+    expect((screen.getByRole('textbox', { name: '«name»' }) as HTMLInputElement).value).toBe('Leaf two');
+    expect(onError).toHaveBeenCalledWith(offline, 'tenant-network.edit-group');
+    expect(notify).not.toHaveBeenCalled();
+  });
 });
 
 describe('delete group', () => {
@@ -166,7 +186,7 @@ describe('delete group', () => {
     await mount();
     const panel = openEdit('North');
     expect(within(panel).getByTestId('tenant-network-delete-blocked').textContent).toBe('«deleteBlocked»');
-    expect(within(panel).queryByTestId('tenant-network-delete')).toBeNull();
+    await waitFor(() => expect(within(panel).queryByTestId('tenant-network-delete')).toBeNull());
   });
 
   it('a leaf group asks first; cancelling sends nothing', async () => {
@@ -191,9 +211,48 @@ describe('delete group', () => {
     await waitFor(() => expect(notify).toHaveBeenCalledWith('«d.deleted»'));
     expect(client.deletePlace).toHaveBeenCalledWith('empty', { confirm: true });
     expect(client.deletePlace).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('tenant-network-row-empty')).toBeNull();
-    expect(screen.queryByTestId('tenant-network-row-empty-in')).toBeNull();
-    expect(screen.queryByTestId('tenant-network-edit-group')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-row-empty')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-row-empty-in')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-group')).toBeNull());
+  });
+
+  it("puts focus on the parent row's Editar after a delete, never on the page", async () => {
+    await mount();
+    confirmDelete(openEdit('Empty'));
+    const parentEdit = await screen.findByTestId('tenant-network-edit-net');
+    await waitFor(() => expect(document.activeElement).toBe(parentEdit));
+    await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+  });
+
+  it('puts focus on Novo grupo after a delete when the parent row has no Editar', async () => {
+    const places = PLACES.map((place) => (place.id === 'net' ? { ...place, canManage: false } : place));
+    await mount(fakeClient({ places, truncated: false }));
+    confirmDelete(openEdit('Empty'));
+    const newGroup = await screen.findByTestId('tenant-network-new-group-open');
+    await waitFor(() => expect(document.activeElement).toBe(newGroup));
+  });
+
+  it('puts focus on the heading after deleting the only group the caller manages', async () => {
+    const places = PLACES.filter((place) => place.id === 'leaf');
+    await mount(fakeClient({ places, truncated: false }));
+    confirmDelete(openEdit('Leaf'));
+    await screen.findByTestId('tenant-network-empty');
+    const heading = screen.getByRole('heading', { level: 1 });
+    await waitFor(() => expect(document.activeElement).toBe(heading));
+  });
+
+  it('says the answer was lost on a delete when none came, reports it, and keeps the group', async () => {
+    const client = fakeClient();
+    const offline = new Error('offline');
+    client.deletePlace.mockImplementationOnce(() => Promise.reject(offline));
+    const { notify, onError } = await mount(client);
+    const panel = openEdit('Leaf');
+    confirmDelete(panel);
+    const confirm = within(panel).getByTestId('tenant-network-delete-confirm');
+    expect(await within(confirm).findByText('«r.lost»')).toBeTruthy();
+    expect(onError).toHaveBeenCalledWith(offline, 'tenant-network.delete-group');
+    expect(screen.getByTestId('tenant-network-row-leaf')).toBeTruthy();
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it('a server refusal keeps the confirmation open with its words', async () => {
@@ -230,5 +289,19 @@ describe('edit network', () => {
     fireEvent.click(within(panel).getByTestId('tenant-network-save'));
     expect(await within(panel).findByText('«nameRequired»')).toBeTruthy();
     expect(client.writePlaces).not.toHaveBeenCalled();
+  });
+
+  it('says the answer was lost on the network’s name when none came, reports it, and keeps what was typed', async () => {
+    const client = fakeClient();
+    const offline = new Error('offline');
+    client.writePlaces.mockImplementationOnce(() => Promise.reject(offline));
+    const { notify, onError } = await mount(client);
+    const panel = openEdit('Net');
+    typeName('Net two');
+    fireEvent.click(within(panel).getByTestId('tenant-network-save'));
+    expect((await within(panel).findByTestId('tenant-network-panel-refusal')).textContent).toContain('«r.lost»');
+    expect((screen.getByRole('textbox', { name: '«networkName»' }) as HTMLInputElement).value).toBe('Net two');
+    expect(onError).toHaveBeenCalledWith(offline, 'tenant-network.edit-network');
+    expect(notify).not.toHaveBeenCalled();
   });
 });

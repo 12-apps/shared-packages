@@ -1002,6 +1002,11 @@ webHost.adoptWeb({
 
 #### The screen: the tree and its panels (`createWebTenantNetwork`)
 
+The config fields this version requires (`client`, `notify`, `addressFor`,
+`onError` and the full `copy`) are not a breaking change: the earlier
+`createWebTenantNetwork` skeleton (a heading behind a flag) was never adopted
+by a host, so no existing call loses its config, and this ships as a minor.
+
 The screen reads the tree once (`client.readTree()`), draws it at any depth
 (the network, its groups with how many units each holds, its units with their
 address and code) and changes it in place after each write, with no re-read.
@@ -1016,6 +1021,14 @@ reads sees the tree and no action.
   `{ id, name?, parentId? }` with only what changed (nothing changed: no call).
   "Where it sits" offers only the network and groups the caller manages, in
   the place's own network, never the group itself nor anything inside it.
+- **A caller granted on a group.** The read answers only what is at or below
+  each grant, so a grant on a group draws that group as a top row. Its places
+  are edited, moved and created in exactly as inside a network, within that
+  group; the group itself offers its name and its delete but no "where it
+  sits" (its parent is not in the tree).
+- **Focus.** Closing a panel returns focus to the control that opened it.
+  After a delete (that control is gone), focus lands on the "edit" of the row
+  the group sat in, else on "new group", else on the heading.
 - **Delete.** A group with a unit anywhere inside it cannot be deleted: the
   panel says `copy.deleteBlocked`. Any other group, a leaf included, is deleted
   only after the in-panel dangerous-action confirmation
