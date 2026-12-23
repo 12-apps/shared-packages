@@ -79,13 +79,10 @@ function labelledRule(isHorizontal: boolean, thickness: number, length: Separato
     ? { height: thickness, minWidth: LABELLED_RULE_MIN_PX }
     : { width: thickness };
   if (!length) {
-    return {
-      ...across,
-      flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: 0,
-      ...(isHorizontal ? null : { minHeight: LABELLED_RULE_MIN_PX }),
-    };
+    // Across a row no flex basis: Yoga then counts no `gap` when it sizes the group, and the label is squeezed.
+    return isHorizontal
+      ? { ...across, flexGrow: 1, flexShrink: 1 }
+      : { ...across, flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: LABELLED_RULE_MIN_PX };
   }
   const along = ruleLength(length);
   if (isHorizontal) return { ...across, width: along, flexShrink: 1000 };
@@ -109,14 +106,11 @@ interface LabelledProps {
 
 /** A rule on each side of the label. */
 function Labelled({ theme, rule, length, children, box, crossMargin, style }: LabelledProps): React.ReactElement {
-  const [labelHeight, setLabelHeight] = React.useState(0);
   const { isHorizontal, thickness } = rule;
   const { fill, drawn } = lineFill(rule);
   const line = [fill, labelledRule(isHorizontal, thickness, length)];
-  const relative = !length || isRelativeLength(length);
-  const stretched = !isHorizontal && relative;
-  // Beside neighbours a group of relative length gives way, as the web's does; a fixed one keeps its own.
-  const givesWay = isHorizontal && relative;
+  // Stretched with no length, and a vertical one with a relative length: unstretched, a row squeezes the label.
+  const stretched = !length || (!isHorizontal && isRelativeLength(length));
   return (
     <View
       {...box}
@@ -125,16 +119,11 @@ function Labelled({ theme, rule, length, children, box, crossMargin, style }: La
         crossMargin,
         { flexDirection: isHorizontal ? 'row' : 'column', gap: theme.spacing(2) },
         stretched ? styles.stretch : null,
-        // Only along a row: a column shares its shrink with the group too, so the label's height is its floor.
-        givesWay ? [styles.givesWay, { minHeight: labelHeight }] : null,
         style,
       ]}
     >
       <View style={line}>{drawn}</View>
-      <View
-        style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}
-        onLayout={(event) => setLabelHeight(event.nativeEvent.layout.height)}
-      >
+      <View style={{ flexShrink: 1, paddingHorizontal: theme.spacing(1) }}>
         <Text variant="body" size="sm" color="secondary" align="center">
           {children}
         </Text>
@@ -200,7 +189,8 @@ Separator.displayName = 'Separator';
 (Separator as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
-  group: { alignItems: 'center' },
+  // The group never shrinks: Yoga would squash a column's label, and it cannot tell a column from a row.
+  group: { alignItems: 'center', maxWidth: '100%' },
   stretch: { alignSelf: 'stretch' },
   givesWay: { flexShrink: 1 },
 });
