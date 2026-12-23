@@ -33,7 +33,10 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
   const source = React.useMemo(() => ({ html }), [html]);
 
   return (
-    <View testID={resolveTestId(ids, HTML_FRAME_TEST_ID)} style={{ width, height, backgroundColor: DOCUMENT_PAPER }}>
+    <View
+      testID={resolveTestId(ids, HTML_FRAME_TEST_ID)}
+      style={{ width, maxWidth: '100%', height, backgroundColor: DOCUMENT_PAPER }}
+    >
       <WebView
         source={source}
         accessibilityLabel={title}

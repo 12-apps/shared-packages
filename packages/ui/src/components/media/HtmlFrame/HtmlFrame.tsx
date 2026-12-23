@@ -23,6 +23,7 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
       style={{
         display: 'block',
         width: cssSize(theme, width),
+        maxWidth: '100%',
         height: cssSize(theme, height),
         border: 0,
         backgroundColor: DOCUMENT_PAPER,

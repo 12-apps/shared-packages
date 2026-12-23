@@ -19,7 +19,7 @@ export interface HtmlFrameBaseProps {
   html: string;
   /** What the document is, in the host's words: the frame's accessible name. */
   title: string;
-  /** Default `100%`. */
+  /** Default `100%`. Never wider than the parent, whatever is asked. */
   width?: HtmlFrameSize;
   /** The document scrolls inside it. A percentage needs a parent with a height of its own. */
   height: HtmlFrameSize;

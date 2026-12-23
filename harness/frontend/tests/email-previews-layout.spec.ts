@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * What only a real layout can show on the mail preview console: where the list
- * sits while the page scrolls, and whether anything is wider than the screen.
+ * sits while the page scrolls, how wide the "Mobile" frame is, and whether
+ * anything is wider than the screen.
  * jsdom lays nothing out, so both are read off the PUBLISHED build here.
  */
 const API = '/api/platform/email-previews';
@@ -30,6 +31,19 @@ async function openMessage(page: Page, width: number): Promise<void> {
   await page.getByTestId('email-preview-row-account.m2').click();
   await expect(page.getByTestId('email-preview-frame')).toBeVisible();
   await page.getByTestId('email-preview-view').evaluate((view) => view.scrollIntoView({ block: 'end' }));
+}
+
+/** The "Mobile" frame and the bordered box around it, as laid out. */
+async function mobileFrame(page: Page): Promise<{ left: number; right: number; width: number; box: { left: number; right: number } }> {
+  await page.getByTestId('email-preview-width-item-mobile').click();
+  await expect(page.getByTestId('email-preview-width-item-mobile')).toHaveAttribute('aria-pressed', 'true');
+  return page.getByTestId('email-preview-frame').evaluate((frame) => {
+    const edges = (element: Element) => {
+      const { left, right, width } = element.getBoundingClientRect();
+      return { left, right, width };
+    };
+    return { ...edges(frame), box: edges(frame.parentElement!) };
+  });
 }
 
 test('below the list, the message is never covered by it', async ({ page }) => {
@@ -60,3 +74,12 @@ test('no view of a message is wider than a 320 px screen', async ({ page }) => {
     expect(await fits()).toBe(true);
   }
 });
+
+for (const width of [320, 390]) {
+  test(`the Mobile frame lies whole inside its box on a ${width} px screen`, async ({ page }) => {
+    await openMessage(page, width);
+    const frame = await mobileFrame(page);
+    expect(frame.left).toBeGreaterThanOrEqual(frame.box.left);
+    expect(frame.right).toBeLessThanOrEqual(frame.box.right);
+  });
+}

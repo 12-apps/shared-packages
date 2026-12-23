@@ -77,6 +77,11 @@ describe('HtmlFrame (native)', () => {
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '320px', height: '50%' });
   });
 
+  it('is never wider than its parent', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width={390} height={640} testID="phone" />);
+    expect(screen.getByTestId('phone')).toHaveStyle({ maxWidth: '100%' });
+  });
+
   it('runs no script of the document', () => {
     expect(device.view?.javaScriptEnabled).toBe(false);
   });

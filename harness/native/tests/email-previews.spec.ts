@@ -45,6 +45,28 @@ const fits = (page: Page) =>
   // eslint-disable-next-line test-flakiness/no-viewport-dependent -- the point: nothing overflows the width under test, which the test itself sets.
   page.getByTestId('app-root').evaluate((root) => root.scrollWidth <= root.clientWidth);
 
+/** The page with one message open, at this width. */
+async function openMessage(page: Page, width: number): Promise<void> {
+  await serve(page);
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/?view=email-previews');
+  await page.getByTestId('email-preview-row-account.m2').click();
+  await expect(page.getByTestId('email-preview-frame')).toBeVisible();
+}
+
+/** The "Mobile" frame and the bordered box around it, as laid out. */
+async function mobileFrame(page: Page): Promise<{ left: number; right: number; width: number; box: { left: number; right: number } }> {
+  await page.getByTestId('email-preview-width-item-mobile').click();
+  await expect(page.getByTestId('email-preview-width-item-mobile')).toHaveAttribute('aria-pressed', 'true');
+  return page.getByTestId('email-preview-frame').evaluate((frame) => {
+    const edges = (element: Element) => {
+      const { left, right, width } = element.getBoundingClientRect();
+      return { left, right, width };
+    };
+    return { ...edges(frame), box: edges(frame.parentElement!) };
+  });
+}
+
 for (const mode of ['light', 'dark'] as const) {
   test(`the native mail preview page reads a message, ${mode}`, async ({ page }) => {
     const errors: string[] = [];
@@ -92,3 +114,12 @@ test('the native mail preview page says what failed and tries again', async ({ p
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByTestId('email-preview-row-account.m1')).toBeVisible();
 });
+
+for (const width of [320, 390]) {
+  test(`native: the Mobile frame lies whole inside its box on a ${width} px screen`, async ({ page }) => {
+    await openMessage(page, width);
+    const frame = await mobileFrame(page);
+    expect(frame.left).toBeGreaterThanOrEqual(frame.box.left);
+    expect(frame.right).toBeLessThanOrEqual(frame.box.right);
+  });
+}

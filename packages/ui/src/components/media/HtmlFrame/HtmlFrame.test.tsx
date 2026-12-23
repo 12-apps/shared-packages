@@ -38,4 +38,9 @@ describe('HtmlFrame (web)', () => {
     render(<HtmlFrame html={HTML} title="Welcome" width={320} height="50%" dataTestId="phone" />);
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '20rem', height: '50%' });
   });
+
+  it('is never wider than its parent', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width={390} height={640} />);
+    expect(screen.getByTestId('html-frame')).toHaveStyle({ maxWidth: '100%' });
+  });
 });

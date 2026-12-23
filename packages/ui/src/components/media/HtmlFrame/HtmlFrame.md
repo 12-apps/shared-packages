@@ -13,7 +13,7 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
 |---|---|---|
 | `html` | `string` | the whole document, `<!doctype html>` to `</html>` |
 | `title` | `string` | required: the frame's accessible name |
-| `width` | `number` `'50%'` | default `'100%'`; a number is design px, as `Box`'s `width` |
+| `width` | `number` `'50%'` | default `'100%'`; a number is design px, as `Box`'s `width`; never wider than the parent |
 | `height` | `number` `'50%'` | required; a longer document scrolls inside. A percentage needs a parent with a height of its own |
 | `testID` / `dataTestId` / `data-testid` | `string` | default `html-frame` |
 
@@ -39,6 +39,8 @@ import { HtmlFrame } from '@12-apps/ui/media/HtmlFrame';
 
 ## What to know
 
+- **It shrinks to the room there is.** On a parent narrower than `width`, the
+  frame is as wide as the parent and the document lays itself out in that.
 - **Keyboard scroll, on the web.** A long document with no link in it does not
   scroll by keyboard until it is clicked: Tab does not stop in it.
 
