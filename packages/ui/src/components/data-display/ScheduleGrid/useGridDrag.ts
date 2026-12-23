@@ -43,7 +43,7 @@ function startsDrag(event: React.PointerEvent): boolean {
  * from the event's own target (a mouse is never captured, so it is the
  * element under the pointer). Escape, the window losing focus, or a move with
  * no button down abandons the drag: nothing is reported. So does a block, a
- * row or a group a live host took away: it stays abandoned if it returns.
+ * row, a group or a day a live host took away: it stays abandoned if it returns.
  */
 export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHandlers): GridDragApi {
   const [drag, setDrag] = useState<GridDrag | null>(null);
@@ -65,10 +65,7 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
   const drop = (): boolean => {
     const current = live.current;
     set(null);
-    if (!current) return false;
-    // Not allowed any more, it reports to nobody; the click it leaves is still not a click.
-    const { cell, can, stands } = latest.current;
-    return finishDrag(current, can[current.mode] && stands(current) ? latest.current : { cell, can, stands });
+    return current !== null && finishDrag(current, latest.current);
   };
 
   useDragWindow(byPointer && drag !== null, {

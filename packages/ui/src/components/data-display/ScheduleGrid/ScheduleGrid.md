@@ -39,8 +39,8 @@ lists events on one axis). For one day by the hour, or for a phone, use `DayRule
   window losing focus, or a move with no button down (released where the page could not see it)
   abandons it: nothing is reported, the ghost and the highlight go, and the click that release
   leaves behind is ignored. Only that click is: the next click on any block opens it.
-  So does a grid that shows an error, or no longer has the block, its row or its group while the drag
-  runs: it stays abandoned if they return.
+  So does a grid that shows an error, or no longer has the block, its row, its group or its day
+  (or the row or the day the drag is over) while the drag runs: it stays abandoned if they return.
 - A keyboard copy or move, and a refusal (taken, closed, past either end), are read by a polite
   live region; on a block that is not `copyable` / `movable` it reads `labels.notMovable` ("Este
   turno não muda por aqui"). With Ctrl or Meta held the keys are not the grid's. After a keyboard move, focus follows the block to its new cell once the host

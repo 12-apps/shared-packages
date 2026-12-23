@@ -9,6 +9,15 @@ const shift = (label: string) => (rowId: string, day: number): ScheduleGridCell 
 export const LIVE_WEEK = { groups: [KITCHEN, FLOOR], cell: shift('08:00–14:00') };
 export const NEW_HOURS = { cell: shift('09:00–15:00') };
 
+/** The week cut to its first `days`, by a host that looks its cells up in a table: a day it no longer has throws. */
+export const firstDays = (days: number): Required<Pick<ScheduleGridProps, 'cell' | 'columns'>> => ({
+  columns: ['Seg', 'Ter', 'Qua', 'Qui'].slice(0, days).map((label) => ({ label })),
+  cell: (rowId, day) => {
+    if (day >= days) throw new Error(`the week has no day ${day}`);
+    return LIVE_WEEK.cell(rowId, day);
+  },
+});
+
 /** Each drag: what the pointer is pressed on, the open cell it is carried to, and what the host hears of it. */
 export const DRAGS = [
   ['create', 'cell-ana-2', ['ana', 3], { onCreate: [['ana', [2, 3]]] }],
@@ -17,11 +26,15 @@ export const DRAGS = [
 ] as const;
 export type Drag = (typeof DRAGS)[number];
 
-const LOSSES: readonly (readonly [what: string, next: Pick<Partial<ScheduleGridProps>, 'cell' | 'groups' | 'error'>, not?: Drag[0][]])[] = [
+const LOSSES: readonly (readonly [what: string, next: Pick<Partial<ScheduleGridProps>, 'cell' | 'columns' | 'groups' | 'error'>, not?: Drag[0][]])[] = [
   ['its block', { cell: () => ({ blocks: [] }) }, ['create']],
   ['its row', { groups: [{ ...KITCHEN, rows: [] }, FLOOR] }],
   ['its group', { groups: [FLOOR] }],
   ['the row it is over', { groups: [KITCHEN] }, ['create', 'copy']],
+  ['its day', firstDays(1)],
+  ['the day it is over', firstDays(2), ['create']],
+  ['the last day, which it is over', firstDays(3), ['copy']],
+  ['every day', firstDays(0)],
   ['every row', { groups: [] }],
   ['the week, to an error', { error: 'Sem conexão' }],
 ];
