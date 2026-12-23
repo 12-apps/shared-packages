@@ -190,5 +190,9 @@
   "packages/ui/src/components/media/QrCamera/use-qr-camera.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "canvas.width/height set the off-screen frame-grab canvas's BACKING STORE in camera pixels (the frame plan's dw x dh), which is never drawn; it is the decoder's input resolution, not a CSS length"
+  },
+  "packages/ui/src/components/media/HtmlFrame/HtmlFrame.tsx — raw-length ×1": {
+    "kind": "exempt",
+    "why": "a size spelled px(N) is real px by contract: a mail is tried at a phone's own width, and through rem it would grow with the reader's text size past the mail's breakpoint; a plain number still goes through rem"
   }
 }

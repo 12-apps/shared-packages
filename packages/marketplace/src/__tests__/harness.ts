@@ -1,5 +1,6 @@
 import { createMarketplaceEngine } from "../core/engine";
 import type { LogisticsDriver } from "../core/logistics";
+import type { MarketplaceCategoriesPort } from "../core/category-sync-port";
 import type { MarketplaceOpeningHoursPort } from "../core/opening-hours-port";
 import type { ShippingPorts } from "../core/shipping";
 import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
@@ -108,6 +109,8 @@ interface HarnessOptions {
   shippingEvent?: ShippingPorts["shippingEvent"];
   /** The host's opening-hours port (FUT-7394); absent, not bound. */
   openingHours?: MarketplaceOpeningHoursPort;
+  /** The host's categories port (FUT-7684); absent, not bound. */
+  categories?: MarketplaceCategoriesPort;
   /** A database other than the in-memory one (the PGlite suite's). */
   store?: TestStore;
   /** Answer only the columns a query selects, as Prisma does (`./selected-columns.ts`). */
@@ -317,6 +320,7 @@ export function createHarness(options: HarnessOptions = {}) {
     ...(options.cancellationWindowMs === undefined ? {} : { cancellationWindowMs: options.cancellationWindowMs }),
     ...(options.catalogue ? { catalogue: options.catalogue } : {}),
     ...(options.openingHours ? { openingHours: options.openingHours } : {}),
+    ...(options.categories ? { categories: options.categories } : {}),
     ...(options.appCredentials ? { appCredentials: options.appCredentials } : {}),
     ...(options.logisticsCredentials ? { logisticsCredentials: options.logisticsCredentials } : {}),
     ...(options.shippingEvent ? { shippingEvent: options.shippingEvent } : {}),
