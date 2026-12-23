@@ -70,4 +70,8 @@ export const ALERT_DIALOG_NATIVE = {
   bodyMinHeight: 120,
   /** One line of the body and its padding: as far as it gives way to keep the title and the buttons whole. */
   bodyLineHeight: 48,
+  /** iOS draws a spinner in two sizes only: this is its small one. */
+  iosSpinnerPx: 20,
+  /** The least a `Button` with a label is wide. */
+  buttonMinWidth: 64,
 } as const;
