@@ -276,46 +276,38 @@ function NumberedLines({ source, text }: { source: string; text: TextStyle }): R
   );
 }
 
-export const Code = React.forwardRef<View, CodeProps>(
+type CodeBlockProps = Omit<CodeProps, 'variant' | 'size' | 'style'> & {
+  variant: 'block' | 'highlight';
+  size: NonNullable<CodeProps['size']>;
+  style: StyleProp<ViewStyle>;
+  rest: Record<string, unknown>;
+};
+
+/** `block` and `highlight`: a horizontal scroll that never wraps, with the badge and the copy button. */
+const CodeBlock = React.forwardRef<View, CodeBlockProps>(
   (
     {
-      variant = 'inline',
+      variant,
+      size,
       language,
       copyable = false,
       copyLabel = EN_US_UI_LABELS.code.copy,
       copiedLabel = EN_US_UI_LABELS.code.copied,
       lineNumbers = false,
-      size = 'md',
       children,
       style,
-      ...others
+      testID,
+      rest,
     },
     ref,
   ) => {
-    const rest = withoutTestIdProps(others);
-    const testID = resolveTestId(others);
     const theme = useUiTheme();
-
-    if (variant !== 'block' && variant !== 'highlight') {
-      return (
-        <RNText ref={ref as React.Ref<RNText>} testID={testID} style={[inlineCodeStyle(theme, size), style]} {...rest}>
-          <RNText {...webRole('code')}>{children}</RNText>
-        </RNText>
-      );
-    }
-
-    const showCopy = copyable;
     const showLanguage = Boolean(language);
     const text = codeTextStyle(theme, variant, size);
-    const padding = blockCodePadding(theme, { variant, size, copyable: showCopy, labelled: showLanguage });
+    const padding = blockCodePadding(theme, { variant, size, copyable, labelled: showLanguage });
 
     return (
-      <View
-        ref={ref}
-        testID={testID}
-        style={[blockCodeStyle(theme, variant), style as StyleProp<ViewStyle>]}
-        {...rest}
-      >
+      <View ref={ref} testID={testID} style={[blockCodeStyle(theme, variant), style]} {...rest}>
         {variant === 'highlight' ? <HighlightFill theme={theme} /> : null}
         <ScrollView horizontal contentContainerStyle={padding}>
           {lineNumbers && typeof children === 'string' ? (
@@ -338,8 +330,30 @@ export const Code = React.forwardRef<View, CodeProps>(
             </RNText>
           </View>
         ) : null}
-        {showCopy ? <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} /> : null}
+        {copyable ? <CodeCopyButton source={children} copyLabel={copyLabel} copiedLabel={copiedLabel} /> : null}
       </View>
+    );
+  },
+);
+CodeBlock.displayName = 'CodeBlock';
+
+export const Code = React.forwardRef<View, CodeProps>(
+  ({ variant = 'inline', size = 'md', children, style, ...others }, ref) => {
+    const testID = resolveTestId(others);
+    const { language, copyable, copyLabel, copiedLabel, lineNumbers, ...rest } = withoutTestIdProps(others);
+    const theme = useUiTheme();
+    if (variant === 'block' || variant === 'highlight') {
+      const block = { language, copyable, copyLabel, copiedLabel, lineNumbers, testID, rest };
+      return (
+        <CodeBlock ref={ref} variant={variant} size={size} style={style as StyleProp<ViewStyle>} {...block}>
+          {children}
+        </CodeBlock>
+      );
+    }
+    return (
+      <RNText ref={ref as React.Ref<RNText>} testID={testID} style={[inlineCodeStyle(theme, size), style]} {...rest}>
+        <RNText {...webRole('code')}>{children}</RNText>
+      </RNText>
     );
   },
 );
