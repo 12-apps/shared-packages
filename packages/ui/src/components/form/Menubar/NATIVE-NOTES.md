@@ -1,4 +1,4 @@
-- The bar pads its content once. The web paints its padding, border and glow on two boxes, one inside the other, so its bar is taller: 88 px at `md`, where this one is 72.
+- The bar pads its content once. The web paints its padding, border and glow on two boxes, one inside the other, so its bar is taller: 88 px at `md`, where this one is 72. While `loading` the spinner alone sets its height, 36 px at `md`, where the web's bar is 80.
 - A bar wider than its room scrolls sideways inside itself, where the web's runs past the page's edge. A vertical bar does not scroll: the screen around it does.
 - `fullWidth={false}` makes the bar as wide as its content. On the web it changes nothing.
 - `sticky` is web-only: a screen keeps the bar in place by drawing it outside its scroller. `blur`, `className` and `ripple` are web-only too, and `variant="glass"` draws a translucent paper with no blur.
