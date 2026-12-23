@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { MarketplaceHttpRequest } from "../core/adapter";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
-import type { CatalogueItem } from "../core/catalogue-port";
+import type { CatalogueItem, CatalogueSentItem } from "../core/catalogue-port";
 import type { CategorySyncJobPayload } from "../core/category-sync";
 import type { HostCategory } from "../core/category-sync-port";
 import { BURGER, MERCHANT, ask, mount } from "./category-sync-fixture";
@@ -11,8 +11,8 @@ import { TENANT, type Harness } from "./harness";
 /**
  * FUT-7684: whatever the order, iFood ends with ONE category per category of
  * the store, under the store's name. Every pair of steps (every three too),
- * from a store that never sent and from one that did, one after the other and
- * the second inside the first: as its publish read the product, and in each of
+ * from a store that never sent, one that did, and one whose last sends kept no
+ * category id, one after the other and the second inside the first: as its publish read the product, and in each of
  * its iFood calls. Then the connection is on, the queue is drained and the
  * sweep has passed. A rename iFood refused, or gave no answer to for a day, is
  * left for the next publish: until then the item's list says it, at every
@@ -57,7 +57,10 @@ function workerOf(h: Harness) {
   return { idle, work };
 }
 
-async function open(sent: boolean) {
+/** How the store stands before the first step. */
+type Start = "never sent" | "sent" | "sent before ids were kept";
+
+async function open(start: Start) {
   const host: HostCategory[] = [{ id: "hc-1", name: "Burgers" }, { id: "hc-2", name: "Drinks" }];
   const items: Record<string, CatalogueItem> = {
     "p-1": { ...BURGER },
@@ -69,6 +72,8 @@ async function open(sent: boolean) {
   /** Another step, fired inside the `at`-th iFood call from now. */
   const inside: { at: number; step: (() => Promise<unknown>) | null } = { at: 0, step: null };
   const created = { count: 0 };
+  /** The iFood category each item is in: the one of the last `PUT /items` iFood took. */
+  const isIn: Record<string, string> = {};
   const { h, ifood, during } = await mount({
     host,
     items,
@@ -86,8 +91,10 @@ async function open(sent: boolean) {
         return { status: 201, body: JSON.stringify(held.at(-1)) };
       }
       if (request.method === "PUT" && request.url.endsWith("/items")) {
-        const { categoryId } = (JSON.parse(request.body!) as { item: { categoryId: string } }).item;
-        return held.some(({ id }) => id === categoryId) ? null : { status: 400, body: `{"message":"category ${categoryId} not found"}` };
+        const { categoryId, externalCode } = (JSON.parse(request.body!) as { item: { categoryId: string; externalCode: string } }).item;
+        const known = held.some(({ id }) => id === categoryId);
+        if (known) isIn[externalCode] = categoryId;
+        return known ? null : { status: 400, body: `{"message":"category ${categoryId} not found"}` };
       }
       if (!isRename(request) || lose.next === null) return null;
       const category = held.find(({ id }) => request.url.endsWith(`/${id}`));
@@ -101,12 +108,24 @@ async function open(sent: boolean) {
   const tick = (ms: number) => {
     h.clock.at = new Date(h.clock.at.getTime() + ms);
   };
-  const store = { h, ifood, host, items, lose, inside, during, tick, ...workerOf(h) };
-  if (sent) {
+  const store = { h, ifood, host, items, isIn, lose, inside, during, tick, ...workerOf(h) };
+  if (start !== "never sent") {
     for (const productId of ["p-1", "p-3"]) await send(store, productId);
     await drain(store);
   }
+  if (start === "sent before ids were kept") await forgetIds(store);
   return store;
+}
+
+/** As an older release left it: no category id on what was sent, and no category row but the one a price-only publish of "p-1" makes. */
+async function forgetIds(store: Pick<Store, "h" | "items" | "work" | "tick">) {
+  const { marketplaceCataloguePublication: publications, marketplaceCatalogueCategory: categories } = store.h.memory.tables;
+  for (const { sentItem } of publications.rows) delete (sentItem as CatalogueSentItem).categoryId;
+  categories.rows.length = 0;
+  store.items["p-1"] = { ...store.items["p-1"]!, priceCents: 2600 };
+  store.tick(1000);
+  await send(store, "p-1");
+  await drain(store);
 }
 
 const send = ({ h }: Pick<Store, "h">, productId: string) => h.engine.publish({ clientId: TENANT, provider: "IFOOD", productId });
@@ -213,22 +232,26 @@ const askState = ({ h }: Store) => h.memory.tables.marketplaceCatalogueCategoryS
 
 /**
  * With nothing on its way, what the lists of the items get wrong: an item whose
- * category has another name on iFood must have something to send, and one whose
- * category is there under the store's name, confirmed, must not have it to send.
+ * category has another name on iFood must have it to send, and one whose
+ * category is there under the store's name, confirmed, must not. Two states the
+ * engine cannot know are left out: a category deleted on iFood's portal, which
+ * a publish finds, and an accepted rename of an item whose last send kept no
+ * category id, which may as well have been moved there (it stays to send).
  */
 async function wrongInLists(store: Store): Promise<string[]> {
-  const { h, ifood, items, idle } = store;
+  const { h, ifood, items, isIn, idle } = store;
   if (!idle() || askState(store) === "SENDING") return [];
   const { marketplaceCataloguePublication: publications, marketplaceCatalogueCategory: categories } = h.memory.tables;
   const lists = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(items) });
   return lists.flatMap(({ productId, changes }) => {
-    const sent = publications.rows.find((row) => row.productId === productId)?.sentItem as { categoryId?: string } | null;
-    const there = ifood.merchants[MERCHANT]!.find(({ id }) => id === sent?.categoryId);
+    const sent = publications.rows.find((row) => row.productId === productId)?.sentItem as CatalogueSentItem | null;
+    const there = ifood.merchants[MERCHANT]!.find(({ id }) => id === isIn[productId]);
     if (!there) return [];
     const wanted = items[productId]!.categoryName;
     const unconfirmed = categories.rows.some((row) => row.externalId === there.id && row.renameSentAt !== null);
     const said = changes.some(({ kind }) => kind === "category");
-    const wrong = there.name === wanted ? said && !unconfirmed : changes.length === 0;
+    const maybeMoved = sent !== null && sent?.categoryId === undefined && sent?.categoryName !== wanted;
+    const wrong = there.name === wanted ? said && !unconfirmed && !maybeMoved : !said;
     return wrong ? [`${productId} is in ${there.name}, the store says ${wanted}, its list ${JSON.stringify(changes)}`] : [];
   });
 }
@@ -255,8 +278,8 @@ async function wrongOniFood(store: Store): Promise<string | null> {
   return held().join() === wanted.join() ? null : `after a publish: ${held().join(", ")}, not ${wanted.join(", ")}`;
 }
 
-async function afterSteps(sent: boolean, steps: string[]): Promise<string[]> {
-  const store = await open(sent);
+async function afterSteps(start: Start, steps: string[]): Promise<string[]> {
+  const store = await open(start);
   for (const name of steps) {
     store.tick(1000);
     await STEPS[name]!(store);
@@ -268,10 +291,10 @@ async function afterSteps(sent: boolean, steps: string[]): Promise<string[]> {
 }
 
 /** Every sequence of `length` steps, each on a store of its own: what went wrong. */
-async function afterEvery(sent: boolean, length: number): Promise<string[]> {
+async function afterEvery(start: Start, length: number): Promise<string[]> {
   const sequences = Array.from({ length }).reduce<string[][]>((all) => all.flatMap((before) => Object.keys(STEPS).map((name) => [...before, name])), [[]]);
   const wrong: string[] = [];
-  for (const steps of sequences) wrong.push(...(await afterSteps(sent, steps)));
+  for (const steps of sequences) wrong.push(...(await afterSteps(start, steps)));
   return wrong;
 }
 
@@ -279,10 +302,10 @@ async function afterEvery(sent: boolean, length: number): Promise<string[]> {
 const READ = -1;
 
 /** `second` once `first` read the product, then inside each iFood call it makes: how many there were, and what went wrong. */
-async function insideEach(sent: boolean, first: string, second: string) {
+async function insideEach(start: Start, first: string, second: string) {
   const wrong: string[] = [];
   for (let call = READ; ; call += 1) {
-    const store = await open(sent);
+    const store = await open(start);
     store.tick(1000);
     const step = () => {
       store.tick(1000);
@@ -299,33 +322,30 @@ async function insideEach(sent: boolean, first: string, second: string) {
 }
 
 /** Every step inside `first`, at each of its moments: how many calls it made in all, and what went wrong. */
-async function insideOf(sent: boolean, first: string) {
+async function insideOf(start: Start, first: string) {
   const found = { moments: 0, wrong: [] as string[] };
   for (const second of Object.keys(INNER)) {
-    const { calls, wrong } = await insideEach(sent, first, second);
+    const { calls, wrong } = await insideEach(start, first, second);
     found.moments += calls;
     found.wrong.push(...wrong);
   }
   return found;
 }
 
-describe.each([
-  ["never sent", false],
-  ["sent", true],
-])("a store that %s its menu ends with one category per category, under the store's name", (_label, sent) => {
+describe.each<Start>(["never sent", "sent", "sent before ids were kept"])("a store's menu, %s, ends with one category per category, under the store's name", (start) => {
   it("after every two steps", async () => {
-    expect(await afterEvery(sent, 2)).toEqual([]);
+    expect(await afterEvery(start, 2)).toEqual([]);
   });
 
   it("after every three steps", async () => {
-    expect(await afterEvery(sent, 3)).toEqual([]);
+    expect(await afterEvery(start, 3)).toEqual([]);
   }, 60_000);
 
   it.each(Object.keys(OUTER))("with a step inside %s, at any moment of it", async (first) => {
-    const { moments, wrong } = await insideOf(sent, first);
+    const { moments, wrong } = await insideOf(start, first);
 
     expect(wrong).toEqual([]);
     // A store with nothing there has no name to send: its sync makes no call.
-    expect(moments > 0).toBe(sent || first !== "a rename and its sync");
+    expect(moments > 0).toBe(start !== "never sent" || first !== "a rename and its sync");
   });
 });
