@@ -13,6 +13,7 @@
 import type { GovernanceCatalog } from '../governance';
 
 import { fencedAudit, type RbacAuditEntry, type RbacAuditSink } from './audit';
+import { isEmailAddress } from './email';
 import {
   inviteAccesses,
   inviteExpired,
@@ -96,7 +97,6 @@ export interface NetworkInviteUpsertInput {
   validateOnly?: boolean;
 }
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const KNOWN_CODES = new Set<string>([
   'UNKNOWN_ROLE',
   'PLACE_CEILING',
@@ -184,7 +184,7 @@ function shapeProblems(rows: readonly NetworkInviteRowInput[]): NetworkInvitePro
   rows.forEach((row, index) => {
     if (row.op === 'send') {
       const email = row.email.trim().toLowerCase();
-      if (!EMAIL.test(email)) problems.push({ index, code: 'INVALID_EMAIL', reason: 'INVALID_EMAIL: not an e-mail address' });
+      if (!isEmailAddress(email)) problems.push({ index, code: 'INVALID_EMAIL', reason: 'INVALID_EMAIL: not an e-mail address' });
       else if (emails.has(email)) problems.push({ index, code: 'DUPLICATE_EMAIL', reason: 'DUPLICATE_EMAIL: one invite per address in a call' });
       emails.add(email);
     } else if (inviteIds.has(row.inviteId)) {
