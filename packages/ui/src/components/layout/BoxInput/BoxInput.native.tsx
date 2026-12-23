@@ -3,6 +3,7 @@ import { TextInput } from 'react-native';
 
 import type { BoxInputProps } from './BoxInput.types.native';
 import { webAria, webDisabled } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { textChangeHandler } from '../../../platform/text-change.native';
@@ -41,6 +42,7 @@ export const BoxInput = React.forwardRef<TextInput, BoxInputProps>(({ style: own
   );
 });
 
+(BoxInput as KeepsTouch).keepsItsTouch = true;
 BoxInput.displayName = 'BoxInput';
 (BoxInput as NoPressRuled<BoxInputProps>).readsWhenOffAs = fieldValueRead;
 (BoxInput as RowReadable).rowReadable = true;

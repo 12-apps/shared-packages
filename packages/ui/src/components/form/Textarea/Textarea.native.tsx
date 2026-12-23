@@ -20,6 +20,7 @@ import type { TextareaProps } from './Textarea.types.native';
 import { fadedInk } from '../Input/Input.metrics';
 import { Line, fieldValueRead, useFocusState, useLabelledField } from '../Input/Input.native';
 import { webAria, webDisabled } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -115,6 +116,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
   );
 });
 
+(Textarea as KeepsTouch).keepsItsTouch = true;
 Textarea.displayName = 'Textarea';
 (Textarea as NoPressRuled<TextareaProps>).readsWhenOffAs = fieldValueRead;
 (Textarea as HintRuled<TextareaProps>).describingTextWith = ({ helperText }) => helperText || undefined;

@@ -14,6 +14,7 @@ import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } f
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { oncePerPress } from '../../../platform/once-per-press';
 import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -116,23 +117,6 @@ function levelOf(items: DropdownMenuItem[], trail: DropdownMenuItem[]): Dropdown
   const parent = trail[trail.length - 1];
   if (parent === undefined) return items;
   return [{ id: BACK_ID, label: `\u2039 ${parent.label}` }, ...(parent.children ?? [])];
-}
-
-/**
- * The trigger answers one press with `onClick`, `onPress` or both (the house
- * `Button` calls both, in one turn): whichever handlers it reads are given the
- * same `toggle`, which runs once per turn, so no press opens and closes at once.
- */
-function oncePerPress(toggle: () => void): () => void {
-  let pressing = false;
-  return () => {
-    if (pressing) return;
-    pressing = true;
-    queueMicrotask(() => {
-      pressing = false;
-    });
-    toggle();
-  };
 }
 
 function wrapTrigger(
