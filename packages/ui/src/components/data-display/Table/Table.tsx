@@ -27,6 +27,7 @@ import {
   virtualHeight,
 } from './Table.helpers';
 import { useTableSelection, useVirtualScrolling } from './Table.hooks';
+import { TABLE_SKELETON_HEIGHT, TABLE_SKELETON_ROWS } from './Table.metrics';
 import { EnhancedTableBody, EnhancedTableHeader } from './TableParts';
 import { EmptyRow, NoDataPlaceholder } from './TableStates';
 import { tableStyles } from './Table.styles';
@@ -103,7 +104,7 @@ const TableShell: React.FC<{
   </TableContainer>
 );
 
-const SKELETON_ROW_COUNT = 5;
+const SKELETON_ROW_COUNT = TABLE_SKELETON_ROWS;
 
 const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[] }> = ({ columns }) => {
   const theme = useTheme();
@@ -113,7 +114,7 @@ const LoadingSkeletonRows: React.FC<{ columns?: ColumnConfig[] }> = ({ columns }
         <TableRow key={index}>
           {columns?.map((column) => (
             <TableCell key={column.key}>
-              <Skeleton height={rem(theme, 20)} />
+              <Skeleton height={rem(theme, TABLE_SKELETON_HEIGHT)} />
             </TableCell>
           ))}
         </TableRow>

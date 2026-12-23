@@ -194,6 +194,8 @@ const renderLeafMenuItem = (
     <StyledMenuItem
       key={item.id}
       disabled={item.disabled}
+      role={item.checked === undefined ? undefined : 'menuitemcheckbox'}
+      aria-checked={item.checked}
       onClick={!item.disabled ? () => handleItemClick(item) : undefined} // ← change
       color={item.color}
       showIconSpace={showIconSpace && !hasIcon}
