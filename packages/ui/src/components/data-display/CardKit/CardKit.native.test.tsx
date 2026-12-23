@@ -6,6 +6,7 @@
  */
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState, type JSX } from 'react';
+import { Text as RNText, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PT_BR_CONFIRM_ACTION_COPY } from '../../../pt-BR';
@@ -89,6 +90,45 @@ describe('the expanded body parts', () => {
     );
     for (const text of ['Detalhes', 'Código', 'ABC-1', 'Estoque', '12']) {
       expect(screen.getByText(text)).toBeInTheDocument();
+    }
+  });
+
+  /** react-native-web draws every `Text` with `dir="auto"`, and a `View` without it. */
+  const IN_A_TEXT = '[dir="auto"]';
+
+  it('N5b: a bare string or number in a detail slot is drawn inside a Text, never loose in a View', () => {
+    render(<DetailColumns left="Só o código" right={42} />);
+    expect(screen.getByText('Só o código', { selector: IN_A_TEXT })).toBeInTheDocument();
+    expect(screen.getByText('42', { selector: IN_A_TEXT })).toBeInTheDocument();
+  });
+
+  it('N5c: an element value of a fact or a ledger is drawn as given, never nested inside a Text', () => {
+    const status = (id: string): JSX.Element => (
+      <View testID={id}>
+        <RNText>Ativo</RNText>
+      </View>
+    );
+    render(
+      <>
+        <Fact label="Situação" value={status('fact-value')} />
+        <Ledger lines={[{ label: 'Imposto', value: status('line-value') }]} total={{ label: 'Total', value: status('total-value') }} />
+      </>,
+    );
+    for (const id of ['fact-value', 'line-value', 'total-value']) {
+      expect(screen.getByTestId(id).closest(IN_A_TEXT)).toBeNull();
+    }
+    expect(screen.getByText('Situação', { selector: IN_A_TEXT })).toBeInTheDocument();
+  });
+
+  it('N5d: a string value of a fact or a ledger is still set in its Text', () => {
+    render(
+      <>
+        <Fact label="Código" value="ABC-1" />
+        <Ledger lines={[{ label: 'Subtotal', value: 'R$ 10,00' }]} total={{ label: 'Total', value: 'R$ 8,00' }} />
+      </>,
+    );
+    for (const text of ['ABC-1', 'R$ 10,00', 'R$ 8,00']) {
+      expect(screen.getByText(text, { selector: IN_A_TEXT })).toBeInTheDocument();
     }
   });
 });
