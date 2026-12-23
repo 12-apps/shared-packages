@@ -923,6 +923,10 @@
     "kind": "exempt",
     "why": "a leaf presentational library: a source in, a muted looping picture and one failure signal out. It mounts nothing, owns no models, reads no env, calls no route and schedules no work (the host owns the slide timer), so there is no seam for a host to wire and a manifest here would be noise."
   },
+  "@12-apps/br-lookup": {
+    "kind": "exempt",
+    "why": "a server library with no route, job or table of its own: a typed address, a CNPJ or a product name in, a public registry's answer out. It reads no env and mounts nothing: the host hands in the network, the User-Agent, the address re-spelling and the GTIN reader as factory arguments, so there is no seam for a host to wire and a manifest here would be noise."
+  },
   "@12-apps/device-copy": {
     "kind": "exempt",
     "why": "a leaf client library: a device keeps its own copy of a document the host reads. It mounts nothing, owns no models, reads no env and calls no route: the read, the blob download, the hint subscription and the timer are all handed in, so there is no seam for a host to wire and a manifest here would be noise."

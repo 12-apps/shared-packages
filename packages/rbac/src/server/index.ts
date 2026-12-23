@@ -83,6 +83,7 @@ export {
   chainPlace,
   chainRootOf,
   grantChainRole,
+  judgePlacedGrant,
   reresolveChainGrants,
   resolveChainRole,
   resolveChainRoles,
@@ -91,7 +92,37 @@ export {
   type ChainGrantInput,
   type ChainGrantResult,
   type ChainRoleRequest,
+  type PlacedGrant,
 } from './role-chain';
+export {
+  inviteAccesses,
+  inviteExpired,
+  networkInviteHolders,
+  readNetworkInvites,
+  type NetworkInviteAcceptedGrant,
+  type NetworkInviteAcceptWrite,
+  type NetworkInviteAccess,
+  type NetworkInviteActor,
+  type NetworkInvitePlan,
+  type NetworkInviteRecord,
+  type NetworkInviteSend,
+  type NetworkInviteView,
+  type RbacNetworkInvitesPort,
+} from './network-invites';
+export {
+  acceptNetworkInvite,
+  upsertNetworkInvites,
+  type NetworkInviteAcceptInput,
+  type NetworkInviteAcceptResult,
+  type NetworkInviteCode,
+  type NetworkInviteDeps,
+  type NetworkInviteGranters,
+  type NetworkInvitePlaceRole,
+  type NetworkInviteProblem,
+  type NetworkInviteRowInput,
+  type NetworkInviteUpsertInput,
+  type NetworkInviteUpsertResult,
+} from './network-invite-writes';
 
 export {
   isUniqueViolation,

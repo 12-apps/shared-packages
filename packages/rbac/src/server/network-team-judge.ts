@@ -2,7 +2,7 @@
  * Who may give or take which role where in a network (FUT-8305), shared by the
  * read (the viewer's `grantableRoles`) and the save. The rules are FUT-8301's
  * own: the role resolves by the chain rule (`resolveChainRoles`, R2-2), and
- * {@link judgeChainGrant} judges it at the place (the place ceiling, the owner
+ * {@link judgePlacedGrant} judges it at the place (the place ceiling, the owner
  * rule, the level, then the permission ceiling). Nothing here is a second
  * resolution rule.
  */
@@ -12,7 +12,7 @@ import type { NetworkHolding, NetworkTeamCtx, NetworkTree } from './network-team
 import { networkGates } from './network-team-tree';
 import type { RbacNetworkPlace } from './network-team-port';
 import { scopeOfPlace } from './network-team-port';
-import { judgeChainGrant } from './role-chain';
+import { judgePlacedGrant } from './role-chain';
 import { ownerRolesOf } from './roster-policy';
 
 /** What the viewer is, read once per request: permissions per place and what they hold. */
@@ -55,7 +55,7 @@ export function managesAt(ctx: NetworkTeamCtx, viewer: NetworkViewer, placeId: s
  * The refusal for giving or taking `role` at `place`, or null. `role` is what
  * the chain rule resolved there; null is the E-Q4 refusal. An owner role
  * follows the store's own rules ({@link judgeOwnerRole}); every other role is
- * judged by {@link judgeChainGrant}, the same for a grant and a revoke (item 14).
+ * judged by {@link judgePlacedGrant}, the same for a grant and a revoke (item 14).
  */
 export function judgeAtPlace(
   ctx: NetworkTeamCtx,
@@ -69,7 +69,7 @@ export function judgeAtPlace(
   const missing = isStore ? words.roleMissingAtStores(roleName) : words.roleMissingHere(roleName);
   if (role === null) return missing;
   if (ownerRolesOf(ctx.config).includes(roleName)) return judgeOwnerRole(ctx, tree, viewer, input);
-  const refusal = judgeChainGrant(
+  const refusal = judgePlacedGrant(
     {
       scope: scopeOfPlace(place),
       catalog: ctx.config.catalog.governance,
@@ -80,9 +80,8 @@ export function judgeAtPlace(
       },
     },
     role,
-    isStore,
   );
-  if (refusal === null || refusal.ok) return null;
+  if (refusal === null) return null;
   return refusalWords(ctx, refusal.reason, roleName, missing);
 }
 
@@ -106,7 +105,7 @@ function judgeOwnerRole(
   return ctx.words.ownerOnly(input.roleName);
 }
 
-/** The host's words for a {@link judgeChainGrant} reason code. */
+/** The host's words for a {@link judgePlacedGrant} reason code. */
 function refusalWords(ctx: NetworkTeamCtx, reason: string, roleName: string, missing: string): string {
   if (reason.startsWith('PLACE_CEILING')) return ctx.words.placeNotReached;
   // An owner-marker or wildcard set: the store's own sentence for it.

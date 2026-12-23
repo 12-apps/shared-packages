@@ -14,6 +14,7 @@ import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-
 import type { GrantGovernance } from './grant-governance';
 import type { RbacGuards } from './guards';
 import type { MemberDetailPayload } from './payloads';
+import { isEmailAddress } from './email';
 import { announceInvite } from './invite-announce';
 import { resolveInviteRoles } from './invite-roles';
 import type { RolesStore } from './roles-store';
@@ -29,8 +30,6 @@ import { parseBody, parseTeamListQuery, requireParam, type RoleWireSchemas } fro
  * captured as a member id. The array `teamRoutes` returns is that order;
  * adapters must mount it verbatim.
  */
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface TeamRouteDeps<P extends string> {
   config: RbacServerConfig<P>;
@@ -116,7 +115,7 @@ function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
         }
         const input = parseBody(deps.wire.inviteBody, body, messages);
         const email = input.email.trim().toLowerCase();
-        if (!EMAIL_RE.test(email)) {
+        if (!isEmailAddress(email)) {
           throw new RbacApiError(400, messages.invalidEmail);
         }
         // Judged BEFORE the port runs, so a refused role writes nothing.
