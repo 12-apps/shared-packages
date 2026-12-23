@@ -8,7 +8,7 @@ import React from 'react';
 import { rem } from '../../../tokens/relative';
 
 import { brandGradient, initialsOf } from './AppHeader.colors';
-import { INITIALS_RATIO, MARK_PX } from './AppHeader.metrics';
+import { INITIALS_RATIO, INITIALS_TRACKING_EM, MARK_PX } from './AppHeader.metrics';
 import type { AppHeaderBrandProps } from './AppHeader.types';
 
 /** The mark's box, lifted out of the component to keep it inside the complexity bar. */
@@ -33,7 +33,7 @@ function markSx(
     fontSize: rem(theme, Math.round(edge * INITIALS_RATIO)),
     fontWeight: 700,
     lineHeight: 1,
-    letterSpacing: '0.02em',
+    letterSpacing: `${INITIALS_TRACKING_EM}em`,
     userSelect: 'none',
   };
 }

@@ -14,7 +14,15 @@ import { accentFor, type SizeValue } from '../../../tokens/scales';
 
 import { AppHeaderBrand } from './AppHeader.brand';
 import { visibleItems } from './AppHeader.base';
-import { CHEVRON_PX, DOT_PX, SKELETON_PX, TITLE_PX } from './AppHeader.metrics';
+import {
+  CHEVRON_OPACITY,
+  CHEVRON_PX,
+  DOT_PX,
+  SKELETON_PX,
+  SKELETON_TITLE_RATIO,
+  TITLE_LINE_HEIGHT,
+  TITLE_PX,
+} from './AppHeader.metrics';
 import type { AppHeaderIdentityProps, AppHeaderStatusProps } from './AppHeader.types';
 
 /** One line, ellipsised — a long store name must not push the actions off-screen. */
@@ -101,7 +109,7 @@ const IdentityTitle: React.FC<
     <Typography
       component="span"
       data-testid={`${dataTestId}-title`}
-      sx={{ fontSize: sxRem(TITLE_PX[size]), fontWeight: 700, lineHeight: 1.2, ...ONE_LINE }}
+      sx={{ fontSize: sxRem(TITLE_PX[size]), fontWeight: 700, lineHeight: TITLE_LINE_HEIGHT, ...ONE_LINE }}
     >
       {title}
     </Typography>
@@ -112,7 +120,7 @@ const IdentityTitle: React.FC<
         sx={{
           flex: '0 0 auto',
           fontSize: sxRem(CHEVRON_PX),
-          opacity: 0.7,
+          opacity: CHEVRON_OPACITY,
           transition: 'transform 150ms ease',
           transform: disclosed ? 'rotate(180deg)' : 'none',
         }}
@@ -251,7 +259,7 @@ const IdentitySkeleton: React.FC<{ size: SizeValue; dataTestId: string }> = ({
         sx={{ flex: '0 0 auto' }}
       />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Skeleton variant="text" width={rem(theme, SKELETON_PX.title)} height={rem(theme, TITLE_PX[size] * 1.4)} />
+        <Skeleton variant="text" width={rem(theme, SKELETON_PX.title)} height={rem(theme, TITLE_PX[size] * SKELETON_TITLE_RATIO)} />
         <Skeleton variant="text" width={rem(theme, SKELETON_PX.line)} height={rem(theme, SKELETON_PX.lineHeight)} />
       </Box>
     </Box>

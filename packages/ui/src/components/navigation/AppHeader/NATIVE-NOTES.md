@@ -9,3 +9,8 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A `static` or `sticky` bar pads no safe-area inset: the `Screen` round it does.
 - The spacer of a `fixed` bar takes its height from `onLayout`, so it is 0 for the first frame.
 - `meta` is drawn in the theme's secondary ink, where the web's disabled ink is under 4.5:1, and on a line 1.2 times its size, so its accents are not cut.
+- The mark is painted flat in the seed: `brandGradient` returns a CSS string, which a native view does not paint. A seed that is not a colour paints the theme's primary.
+- The mark's initials reach 4.5:1 on the seed, where the web accepts 3:1, and do not grow with the reader's text size, since the mark is a picture of a fixed size.
+- The chevron turns at once, without the web's 150ms transition.
+- A `subtitle` or a status line that holds an element is a row whose words give way first, where the web ends the whole line in one ellipsis.
+- `aria-haspopup` reaches a browser only; a device announces the disclosure as a button that is expanded or collapsed.
