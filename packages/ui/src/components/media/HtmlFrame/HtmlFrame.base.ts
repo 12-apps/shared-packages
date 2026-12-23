@@ -24,8 +24,14 @@ export interface HtmlFrameBaseProps {
   html: string;
   /** What the document is, in the host's words: the frame's accessible name. */
   title: string;
-  /** Default `100%`. Never wider than the parent, whatever is asked. */
+  /** Default `100%`. */
   width?: HtmlFrameSize;
+  /**
+   * The widest it is drawn, none by default. `100%` keeps a fixed `width` inside
+   * a narrower parent; give it only where the parent has a width of its own
+   * (HtmlFrame.md).
+   */
+  maxWidth?: HtmlFrameSize;
   /** The document scrolls inside it. A percentage needs a parent with a height of its own. */
   height: HtmlFrameSize;
   testID?: string;

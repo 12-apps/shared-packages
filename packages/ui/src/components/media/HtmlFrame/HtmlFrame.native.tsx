@@ -29,14 +29,14 @@ const ownDocumentOnly = ({ url, navigationType }: { url: string; navigationType:
 const openNoWindow = (): void => undefined;
 
 /** The web's `HtmlFrame` on a device: the same document, in `react-native-webview`. */
-export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...ids }: HtmlFrameProps): React.JSX.Element {
+export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, maxWidth, height, ...ids }: HtmlFrameProps): React.JSX.Element {
   // Held while the document is the same: a new object could load it again.
   const source = React.useMemo(() => ({ html }), [html]);
 
   return (
     <View
       testID={resolveTestId(ids, HTML_FRAME_TEST_ID)}
-      style={{ width: pxAsDp(width), maxWidth: '100%', height: pxAsDp(height), backgroundColor: DOCUMENT_PAPER }}
+      style={{ width: pxAsDp(width), maxWidth: pxAsDp(maxWidth), height: pxAsDp(height), backgroundColor: DOCUMENT_PAPER }}
     >
       <WebView
         source={source}

@@ -193,6 +193,13 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       await waitFor(() => expect(width()).toBe('390px'));
     });
 
+    it('never draws the mail wider than the box around it', async () => {
+      open();
+      await press('email-preview-row-order.paid');
+      await press('email-preview-width-item-mobile');
+      expect(getComputedStyle(await screen.findByTestId('email-preview-frame')).maxWidth).toBe('100%');
+    });
+
     it('shows the three views, the widths on the first alone', async () => {
       open();
       await press('email-preview-row-order.paid');

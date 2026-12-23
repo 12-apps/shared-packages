@@ -82,9 +82,18 @@ describe('HtmlFrame (native)', () => {
     expect(screen.getByTestId('phone')).toHaveStyle({ width: '390px', height: '760.5px' });
   });
 
-  it('is never wider than its parent', () => {
-    render(<HtmlFrame html={HTML} title="Welcome" width="px(390)" height={640} testID="phone" />);
-    expect(screen.getByTestId('phone')).toHaveStyle({ maxWidth: '100%' });
+  it('writes no max width of its own', () => {
+    render(<HtmlFrame html={HTML} title="Welcome" width={320} height={640} testID="phone" />);
+    expect(getComputedStyle(screen.getByTestId('phone')).maxWidth).toBe('');
+  });
+
+  it.each([
+    ['100%', '100%'],
+    ['px(390)', '390px'],
+    [320, '320px'],
+  ] as const)('writes the max width it is given: %s', (maxWidth, written) => {
+    render(<HtmlFrame html={HTML} title="Welcome" width="px(800)" maxWidth={maxWidth} height={640} testID="phone" />);
+    expect(getComputedStyle(screen.getByTestId('phone')).maxWidth).toBe(written);
   });
 
   it('runs no script of the document', () => {

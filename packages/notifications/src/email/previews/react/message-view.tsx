@@ -70,6 +70,7 @@ function FramedMail({ html, width, title }: { html: string; width: PreviewWidth;
         title={title}
         html={html}
         width={width === 'mobile' ? MOBILE_WIDTH : '100%'}
+        maxWidth="100%"
         height={760}
       />
     </Box>

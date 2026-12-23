@@ -16,7 +16,7 @@ function cssSize(theme: Theme, size: HtmlFrameSize): string {
 }
 
 /** One HTML document, shown and nothing more. See HtmlFrame.md. */
-export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...ids }: HtmlFrameProps): JSX.Element {
+export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, maxWidth, height, ...ids }: HtmlFrameProps): JSX.Element {
   const theme = useTheme();
   return (
     <iframe
@@ -28,7 +28,7 @@ export function HtmlFrame({ html, title, width = HTML_FRAME_WIDTH, height, ...id
       style={{
         display: 'block',
         width: cssSize(theme, width),
-        maxWidth: '100%',
+        maxWidth: maxWidth === undefined ? undefined : cssSize(theme, maxWidth),
         height: cssSize(theme, height),
         border: 0,
         backgroundColor: DOCUMENT_PAPER,
