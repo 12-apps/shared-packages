@@ -488,25 +488,27 @@ describe("an item already sent, its category renamed", () => {
     return mounted;
   }
 
-  it("has nothing to send, before and after the sync", async () => {
+  it("has nothing to send while the sync is owed, nor after it", async () => {
     const { h } = await sent({ categoryName: "Lanches" });
     // The same host category elsewhere: another store's row, and this store's on another marketplace.
     for (const owner of [{ clientId: "tenant-2" }, { provider: "OTHER" }]) stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-9", ...owner });
 
-    expect(await changes(h)).toEqual([]);
     await ask(h);
+    expect(await changes(h)).toEqual([]);
     await run(h);
     expect(await changes(h)).toEqual([]);
   });
 
   it("goes out as its new price alone, and still has nothing to send after it", async () => {
     const { h, ifood } = await sent({ categoryName: "Lanches", priceCents: 2600 });
+    await ask(h);
     expect(await changes(h)).toEqual([{ kind: "price", from: 2500, to: 2600 }]);
 
     expect(await publish(h)).toMatchObject({ kind: "done" });
 
     expect(itemCalls(ifood)).toEqual(["PUT", "PATCH"]);
-    expect(h.memory.tables.marketplaceCataloguePublication.rows[0]).toMatchObject({ sentItem: { categoryName: "Lanches", categoryId: "cat-1" } });
+    // The name iFood has for the category: the sync has not brought the new one yet.
+    expect(h.memory.tables.marketplaceCataloguePublication.rows[0]).toMatchObject({ sentItem: { categoryName: "Burgers", categoryId: "cat-1" } });
     expect(await changes(h)).toEqual([]);
   });
 

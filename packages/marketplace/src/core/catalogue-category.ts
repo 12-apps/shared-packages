@@ -37,6 +37,8 @@ export interface CategoryRunState {
    * name. Only where categories are renamed in place.
    */
   unsure?: string;
+  /** The name the marketplace has for the category the item went into, where it is renamed in place. */
+  heldAs?: string;
 }
 
 type CategoryTable = NonNullable<MarketplaceDb["marketplaceCatalogueCategory"]>;
@@ -198,6 +200,7 @@ export async function resolveCategory(
   const askable = keepsId && hostCategoryId ? hostCategoryId : undefined;
   if (row?.externalId) {
     if (row.name !== trimmed || row.renameSentAt) state.unsure = askable;
+    state.heldAs = keepsId ? row.name : undefined;
     return { id: row.externalId };
   }
   if (!(await claim(table, key, trimmed, row, now))) {
@@ -215,7 +218,7 @@ export async function resolveCategory(
     // publish's or another's) goes on at once instead of waiting it out.
     await release(table, key, { name: trimmed, claimedAt: now, keepsId }, "id" in result ? result.id : null);
   }
-  if ("id" in result) state.unsure = askable;
+  if ("id" in result) Object.assign(state, { unsure: askable, heldAs: undefined });
   return result;
 }
 

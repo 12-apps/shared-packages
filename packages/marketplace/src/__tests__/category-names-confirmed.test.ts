@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { CatalogueItem } from "../core/catalogue-port";
-import { BURGER, FIRST, LAST, MERCHANT, ask, asks, categoryRows, mount, publish, run, stored } from "./category-sync-fixture";
-import { NOW } from "./harness";
+import { BURGER, FIRST, LAST, MERCHANT, ask, asks, categoryRows, changes, mount, publish, run, stateOf, stored, type Answer } from "./category-sync-fixture";
+import { NOW, TENANT, type Harness } from "./harness";
 
 /**
  * What the engine believes iFood calls a category (FUT-7684, round 1): a name
@@ -11,6 +11,10 @@ import { NOW } from "./harness";
  */
 
 const LANCHES: CatalogueItem = { ...BURGER, categoryName: "Lanches" };
+
+/** The store saves its connection: on or off, as the settings screen does. */
+const save = (h: Harness, enabled: boolean) =>
+  h.engine.saveIntegration({ clientId: TENANT, provider: "IFOOD", enabled, externalMerchantId: MERCHANT, autoAccept: false });
 
 describe("a publish holding an older name than the row", () => {
   it("never drops the id another publish stored between its read of the row and its reset", async () => {
@@ -116,6 +120,7 @@ describe("a publish that ends up holding a name the host no longer has", () => {
     expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
     expect(ifood.merchants[MERCHANT]).toMatchObject([{ name: "Lanches" }]);
     expect(ifood.posts()).toHaveLength(1);
+    expect(await changes(h)).toEqual([]);
   });
 
   it("asks once while the ask is still in the queue", async () => {
@@ -139,6 +144,101 @@ describe("a publish that ends up holding a name the host no longer has", () => {
 
     expect(await publish(h)).toEqual({ kind: "done", action: "publish" });
     expect(asks(h)).toEqual([]);
+  });
+});
+
+describe("a rename nobody asked iFood for", () => {
+  /** Published as "Burgers", then renamed with no ask that could reach iFood. */
+  async function renamedUnasked(answer?: Answer) {
+    const host = [{ id: "hc-1", name: "Burgers" }];
+    const mounted = await mount({ host, held: [{ id: "cat-1", name: "Burgers" }], answer });
+    stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await publish(mounted.h);
+    const rename = () => {
+      host[0] = { id: "hc-1", name: "Lanches" };
+      mounted.items["p-1"] = LANCHES;
+    };
+    return { ...mounted, rename };
+  }
+
+  it("shows in the item's list, and the next publish asks for it", async () => {
+    const { h, ifood, rename } = await renamedUnasked();
+    rename();
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
+
+    await publish(h);
+    expect(await changes(h)).toEqual([]);
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+    expect(await changes(h)).toEqual([]);
+  });
+
+  it("is asked for when the connection is switched on again", async () => {
+    const { h, ifood, rename } = await renamedUnasked();
+    await save(h, false);
+    rename();
+    expect(await ask(h)).toEqual({ marketplaces: [] });
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
+
+    await save(h, true);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+  });
+
+  it("is asked for when the connection gets its merchant", async () => {
+    const { h, ifood, rename } = await renamedUnasked();
+    h.memory.tables.marketplaceIntegration.rows[0]!.externalMerchantId = null;
+    rename();
+    expect(await ask(h)).toEqual({ marketplaces: [{ provider: "IFOOD", outcome: "not-connected" }] });
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
+
+    await save(h, true);
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+  });
+
+  it("is asked for when a bulk save switches the connection on, and not while it stays off", async () => {
+    const { h, ifood, rename } = await renamedUnasked();
+    await save(h, false);
+    rename();
+    const bulk = (operation: "archive" | "unarchive") =>
+      h.engine.upsertIntegrations({ clientId: TENANT, actorId: null, rows: [{ provider: "IFOOD", operation, reason: "seasonal" }] });
+    await bulk("archive");
+    await bulk("unarchive");
+    expect(asks(h)).toEqual([]);
+
+    await h.engine.upsertIntegrations({ clientId: TENANT, actorId: null, rows: [{ provider: "IFOOD", enabled: true }] });
+
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: "Lanches" }]);
+  });
+
+  it("is not asked for by a save that finds every name in place", async () => {
+    const { h } = await renamedUnasked();
+    await save(h, false);
+    await save(h, true);
+    expect(asks(h)).toEqual([]);
+  });
+
+  it("shows again once iFood refused it, also after a publish, and stays FAILED", async () => {
+    const { h, rename } = await renamedUnasked((request) =>
+      request.method === "PATCH" && request.url.includes("/categories/") ? { status: 400, body: '{"message":"no"}' } : null,
+    );
+    rename();
+    await ask(h);
+    expect(await changes(h)).toEqual([]);
+
+    expect(await run(h)).toEqual({ kind: "failed", code: "REFUSED" });
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
+
+    h.clock.at = new Date(NOW.getTime() + 1000);
+    await publish(h);
+    await run(h);
+    expect(await stateOf(h)).toMatchObject({ state: "FAILED", failureCode: "REFUSED" });
+    expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
   });
 });
 

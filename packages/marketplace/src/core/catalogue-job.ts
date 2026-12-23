@@ -24,7 +24,7 @@ import {
   type CatalogueTable,
 } from "./catalogue-store";
 import { askIfBehind } from "./category-sync";
-import { underCurrentCategoryNames } from "./category-sent-name";
+import { underCurrentCategoryNames, underHeldCategoryName } from "./category-sent-name";
 import { resolveLinkTargets } from "./menu-links";
 import type { EngineContext } from "./ports";
 import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
@@ -271,7 +271,9 @@ async function runFor(ctx: EngineContext, row: CatalogueRow, action: CatalogueAc
   if ("problem" in connection) return { code: connection.problem };
   try {
     const run = await callFor(ctx, row, action, catalogue, { ...connection, now: ctx.ports.clock.now() });
-    return "result" in run ? { ...run, waited: categoryState.waited } : run;
+    if ("code" in run) return run;
+    const sentItem = run.sentItem && underHeldCategoryName(run.sentItem, categoryState.heldAs);
+    return { ...run, sentItem, waited: categoryState.waited };
   } finally {
     if (categoryState.unsure) await askIfBehind(ctx, row, categoryState.unsure);
   }
