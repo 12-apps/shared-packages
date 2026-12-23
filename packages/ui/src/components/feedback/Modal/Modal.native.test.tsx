@@ -179,6 +179,99 @@ describe('Modal (native)', () => {
     expect(onCloseFirm).not.toHaveBeenCalled();
   });
 
+  describe('Escape before React Native\'s Modal is shown (FUT-8469)', () => {
+    // The panel is the dialog from the first render, but react-native-web's
+    // Escape listener ignores keys until `onShow` has made the modal active,
+    // one scheduler task later on a browser. An animated modal is never shown
+    // in jsdom, which holds that gap open for as long as the test needs.
+    const escape = (): void => {
+      fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    };
+
+    it('closes on an Escape pressed while it is already the dialog but not yet shown', () => {
+      const onClose = vi.fn();
+      render(
+        <Modal open animationType="fade" onClose={onClose} aria-label="Aviso" dataTestId="m">
+          corpo
+        </Modal>,
+      );
+      expect(screen.getByRole('dialog', { name: 'Aviso' })).toBe(screen.getByTestId('m'));
+      escape();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes on that Escape after a close and a reopen, as the harness drives it', async () => {
+      const onClose = vi.fn();
+      const ui = (open: boolean, animationType: 'none' | 'fade'): React.ReactElement => (
+        <Modal open={open} animationType={animationType} onClose={onClose} aria-label="Aviso" dataTestId="m">
+          corpo
+        </Modal>
+      );
+      const { rerender } = render(ui(true, 'none'));
+      await waitFor(() => expect(screen.getByTestId('m')).not.toHaveAttribute('role'));
+      rerender(ui(false, 'none'));
+      await waitFor(() => expect(screen.queryByTestId('m')).toBeNull());
+      rerender(ui(true, 'fade'));
+      expect(screen.getByRole('dialog', { name: 'Aviso' })).toBe(screen.getByTestId('m'));
+      escape();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps a persistent modal open, and the Escape away from the modal under it', async () => {
+      const onUnder = vi.fn();
+      const onFirm = vi.fn();
+      const ui = (firmOpen: boolean): React.ReactElement => (
+        <>
+          <Modal open onClose={onUnder} dataTestId="under">
+            fundo
+          </Modal>
+          <Modal open={firmOpen} persistent animationType="fade" onClose={onFirm} dataTestId="firm">
+            corpo
+          </Modal>
+        </>
+      );
+      const { rerender } = render(ui(false));
+      await waitFor(() => expect(screen.getByTestId('under')).not.toHaveAttribute('role'));
+      rerender(ui(true));
+      escape();
+      expect(onFirm).not.toHaveBeenCalled();
+      expect(onUnder).not.toHaveBeenCalled();
+    });
+
+    it('closes the opening modal alone, not the one already shown under it', async () => {
+      const onUnder = vi.fn();
+      const onTop = vi.fn();
+      const ui = (topOpen: boolean): React.ReactElement => (
+        <>
+          <Modal open onClose={onUnder} dataTestId="under">
+            fundo
+          </Modal>
+          <Modal open={topOpen} animationType="fade" onClose={onTop} dataTestId="top">
+            corpo
+          </Modal>
+        </>
+      );
+      const { rerender } = render(ui(false));
+      await waitFor(() => expect(screen.getByTestId('under')).not.toHaveAttribute('role'));
+      rerender(ui(true));
+      escape();
+      expect(onTop).toHaveBeenCalledTimes(1);
+      expect(onUnder).not.toHaveBeenCalled();
+    });
+
+    it('closes once, not twice, when Escape comes after it is shown', async () => {
+      const onClose = vi.fn();
+      render(
+        <Modal open onClose={onClose} dataTestId="m">
+          corpo
+        </Modal>,
+      );
+      await waitFor(() => expect(screen.getByTestId('m')).not.toHaveAttribute('role'));
+      escape();
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it.each(['center', 'top', 'bottom', 'glass'] as const)('closes %s on a backdrop press unless persistent', (variant) => {
     const onClose = vi.fn();
     const { rerender } = render(
