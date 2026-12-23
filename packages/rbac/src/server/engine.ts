@@ -7,8 +7,10 @@ import {
   RESOURCE_ASSIGNMENT_GRANT_SELECT,
   type RbacDbProvider,
 } from './db';
+import { chainMembershipAssignments, chainOrgAssignments } from './chain-grants';
 import { activeResourceIds, type RbacMembershipGrant, type RbacSubjectGrants } from './grants';
 import { parseRolePermissions, tenantRoleKey } from './permissions-format';
+import type { ChainDeps } from './role-chain';
 
 /**
  * The DB-backed engine wiring (12-13) — ported from the origin host's
@@ -18,6 +20,16 @@ import { parseRolePermissions, tenantRoleKey } from './permissions-format';
  */
 
 /** Whether a scope key is an org scope (`'org:<id>'`). */
+/** The chain deps of a config whose `levels` port is bound, else null. */
+function levelDeps(config: SubjectConfig): ChainDeps | null {
+  if (!config.levels) return null;
+  return {
+    chainDb: config.levels.db,
+    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
+  };
+}
+
 export function isOrgScope(scope: string): boolean {
   return scope.startsWith('org:');
 }
@@ -79,8 +91,11 @@ export async function getTenantRolesByName(
  *     roster's additive tenant custom-role grants. A tenant-scoped grant at an
  *     explicitly soft-disabled membership's tenant is NOT honored.
  */
+/** What reading a subject's grants needs: the seam, and the chain when levels are on. */
+type SubjectConfig = Pick<RbacServerConfig, 'db' | 'scopeParent' | 'warmScope' | 'levels'>;
+
 async function resolveAssignments(
-  config: Pick<RbacServerConfig, 'db'>,
+  config: SubjectConfig,
   actorId: string,
 ): Promise<RoleAssignment[]> {
   return (await resolveSubject(config, actorId)).assignments;
@@ -88,7 +103,7 @@ async function resolveAssignments(
 
 /** {@link resolveAssignments}, with the memberships it read beside it. */
 async function resolveSubject(
-  config: Pick<RbacServerConfig, 'db'>,
+  config: SubjectConfig,
   actorId: string,
 ): Promise<{ assignments: RoleAssignment[]; memberships: RbacMembershipGrant[] }> {
   const client = await config.db();
@@ -146,6 +161,17 @@ async function resolveSubject(
       ? { role: r.roleName, scope: r.scope }
       : { role: r.roleName, scope: r.scope, permissions };
   });
+  const levels = levelDeps(config);
+  if (levels) {
+    const [chainMemberships, chainOrg] = await Promise.all([
+      chainMembershipAssignments(levels, actorId, activeTenants),
+      chainOrgAssignments(levels, actorId),
+    ]);
+    return {
+      assignments: [...chainMemberships, ...fromAssignments.filter((a) => !isOrgScope(a.scope)), ...chainOrg],
+      memberships: memberships.map((m) => ({ clientId: m.clientId, role: m.role, active: m.active })),
+    };
+  }
   return {
     assignments: [...fromMemberships, ...fromAssignments],
     memberships: memberships.map((m) => ({ clientId: m.clientId, role: m.role, active: m.active })),
@@ -192,7 +218,7 @@ async function activeAssignmentIds(
  * ended. What a host's {@link RbacServerConfig.grants} port keeps.
  */
 export async function loadSubjectGrants(
-  config: Pick<RbacServerConfig, 'db'>,
+  config: SubjectConfig,
   subject: string,
   now: Date = new Date(),
 ): Promise<RbacSubjectGrants> {
