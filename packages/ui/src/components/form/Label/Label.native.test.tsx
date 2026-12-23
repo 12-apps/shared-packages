@@ -1,15 +1,17 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Platform, type View } from 'react-native';
+import { AccessibilityInfo, Platform, type View, type ViewStyle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { Chip } from '../../data-display/Chip/index.native';
 import { Dialog, DialogContent } from '../../feedback/Dialog/index.native';
 import { Link, NavigationProvider, type NavigationBinding } from '../../navigation/Link/index.native';
 import { Text } from '../../typography/Text/Text.native';
+import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 import { FormControl, FormField } from '../Form/index.native';
 import { Input } from '../Input/Input.native';
 import { NumberField } from '../NumberField/NumberField.native';
@@ -71,16 +73,23 @@ function drawn(color: string): string {
 }
 
 const label = (): HTMLElement => screen.getByTestId('label');
-/** The unseen box whose width is the widest word's, and the words it measures. */
+/** The unseen copy of the label, the box in it that is as narrow as the label may be, and the pieces it holds, item by item. */
 const unseen = (): HTMLElement => label().querySelector<HTMLElement>('[aria-hidden="true"]')!;
-const measuredWords = (): string[] => [...unseen().firstElementChild!.firstElementChild!.children].map((word) => word.textContent!);
+const narrowest = (): Element => unseen().firstElementChild!.firstElementChild!;
+const heldItems = (): Element[] => [...narrowest().firstElementChild!.children];
+const measuredWords = (): string[] => heldItems().flatMap((item) => [...item.children].map((word) => word.textContent!));
 /** The box round the drawn words: the first the label listens to, its mark and its icon aside. */
 const drawnWords = (): Element =>
   [...label().children].find((part) => layout.observed.has(part) && !/^[*#]$/.test(part.textContent!))!;
-/** The label laid out with its widest word at `width` and its drawn words at `height`. */
-const layOutWords = async (width: number, height = 24): Promise<void> => {
-  await layOut(unseen().firstElementChild!.firstElementChild!, width);
+/** The label laid out: its narrowest copy at `width`, with `insets` above and below, and its drawn words at `height`. */
+const layOutWords = async (width: number, height = 24, insets = 0): Promise<void> => {
+  await layOut(narrowest(), width, insets);
   await layOut(drawnWords(), width, height);
+};
+const binding: NavigationBinding = {
+  useNavigate: () => vi.fn(),
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
 };
 const words = (text = 'CEP'): HTMLElement => screen.getByText(text);
 const draw = (props: LabelProps = {}): ReturnType<typeof render> => render(<Label dataTestId="label" {...props}>{props.children ?? 'CEP'}</Label>);
@@ -255,11 +264,6 @@ describe('Label (native): what a screen reader stops at', () => {
   });
 
   it('leaves a link inside it a stop of its own', () => {
-    const binding: NavigationBinding = {
-      useNavigate: () => vi.fn(),
-      useLocation: () => ({ pathname: '/', search: '', hash: '' }),
-      useParams: () => ({}),
-    };
     const children = ['Aceito os ', <Link key="terms" to="/termos">termos</Link>];
     render(<NavigationProvider binding={binding}>{joined({ children })}</NavigationProvider>);
     expect(box.last.accessible).toBe(false);
@@ -390,30 +394,115 @@ describe('Label (native): how it is drawn', () => {
   });
 
   // The widths are given here: the `BesideAControl` story and the packed harness measure real ones.
-  it.each<[string, LabelProps, string[], number]>([
-    ['the longest word, whatever the label\'s length', { children: LONG }, ['Nome', 'completo', 'do', 'responsável', 'pelo', 'recebimento', 'da', 'encomenda', 'no', 'endereço', 'de', 'entrega'], 117],
-    ['its words and the space round them, xs', { children: 'Rua e número', size: 'xs' }, ['Rua', 'e', 'número'], 109],
-    ['its words and the space round them, xl', { children: 'Rua e número', size: 'xl' }, ['Rua', 'e', 'número'], 125],
-    ['its words and its border', { children: 'Rua e número', variant: 'outlined' }, ['Rua', 'e', 'número'], 119],
-    ['its words alone when minimal', { children: 'Rua e número', variant: 'minimal' }, ['Rua', 'e', 'número'], 101],
-    ['its words and its spinner', { children: 'Rua e número', loading: true }, ['Rua', 'e', 'número'], 141],
-    ['words inside an element', { children: <Text>Rua e número</Text> }, ['Rua', 'e', 'número'], 117],
-    ['a word of 19 letters, as one of 18', { children: 'a'.repeat(19) }, ['a'.repeat(18)], 117],
-    ['an e-mail, as 18 letters of it', { children: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br' }, ['financeiro.contasa'], 117],
-  ])('gives way in a row down to %s', async (_case, props, unbroken, floor) => {
+  it.each<[string, LabelProps, string[], Record<string, unknown>]>([
+    ['the longest word, whatever the label\'s length', { children: LONG }, ['Nome', 'completo', 'do', 'responsável', 'pelo', 'recebimento', 'da', 'encomenda', 'no', 'endereço', 'de', 'entrega'], { paddingLeft: '8px', paddingRight: '8px' }],
+    ['its words and the space round them, xs', { children: 'Rua e número', size: 'xs' }, ['Rua', 'e', 'número'], { paddingLeft: '4px', paddingRight: '4px' }],
+    ['its words and the space round them, xl', { children: 'Rua e número', size: 'xl' }, ['Rua', 'e', 'número'], { paddingLeft: '12px', paddingRight: '12px' }],
+    ['its words and its border', { children: 'Rua e número', variant: 'outlined' }, ['Rua', 'e', 'número'], { borderLeftWidth: '1px', borderRightWidth: '1px' }],
+    ['its words alone when minimal', { children: 'Rua e número', variant: 'minimal' }, ['Rua', 'e', 'número'], { paddingLeft: '0px', borderLeftWidth: '0px' }],
+    ['words inside an element', { children: <Text>Rua e número</Text> }, ['Rua', 'e', 'número'], { paddingLeft: '8px' }],
+    ['a word of 19 letters, as one of 18', { children: 'a'.repeat(19) }, ['a'.repeat(18)], { paddingLeft: '8px' }],
+    ['an e-mail, as 18 letters of it', { children: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br' }, ['financeiro.contasa'], { paddingLeft: '8px' }],
+    ['a code broken after its hyphen, never at its points', { children: 'CNPJ 12.345.678/0001-90' }, ['CNPJ', '12.345.678/0001-', '90'], { paddingLeft: '8px' }],
+    ['a price that a no-break space holds together', { children: 'Taxa de R$\u00a01.234,56' }, ['Taxa', 'de', 'R$\u00a01.234,56'], { paddingLeft: '8px' }],
+  ])('gives way in a row down to %s', async (_case, props, unbroken, insets) => {
     draw(props);
     expect(measuredWords()).toEqual(unbroken);
+    expect(narrowest()).toHaveStyle(insets);
     await layOutWords(100);
-    expect(label()).toHaveStyle({ flexShrink: '1', minWidth: `${floor}px` });
+    expect(label()).toHaveStyle({ flexShrink: '1', minWidth: '101px' });
+  });
+
+  it('holds the place of its spinner', () => {
+    draw({ children: 'Rua e número', loading: true });
+    expect(narrowest().lastElementChild).toHaveStyle({ width: '16px', marginLeft: '4px' });
   });
 
   it('gives way down to its widest word with its mark and its icon beside it', async () => {
     draw({ children: 'Rua e número', required: true, icon: '#' });
+    // The words, the mark's margin, and nothing where the icon's gap ends.
+    const [, mark, icon] = [...narrowest().children];
+    expect(mark).toHaveStyle({ marginLeft: '4px' });
+    expect(icon).toBeEmptyDOMElement();
     await layOutWords(100);
-    await layOut(words('*'), 7);
     await layOut(words('#').parentElement!, 30);
-    // 117 for the words, 8 + 4 + 4 for the mark, 31 + 4 for the icon.
-    expect(label()).toHaveStyle({ minWidth: '168px' });
+    expect(label()).toHaveStyle({ flexShrink: '0' });
+    // One mark alone: a screen that is asked for its `*` finds the one drawn.
+    await layOut(words('*'), 8);
+    // And one pixel for each of the three measures.
+    expect(label()).toHaveStyle({ minWidth: '141px' });
+  });
+
+  // jsdom knows no `paddingStart` and no `columnGap`: the packed harness holds those two.
+  it.each<[string, ViewStyle, Record<string, unknown>]>([
+    ['paddingLeft', { paddingLeft: 24 }, { paddingLeft: '24px' }],
+    ['paddingRight', { paddingRight: 24 }, { paddingRight: '24px' }],
+    ['paddingTop', { paddingTop: 24 }, { paddingTop: '24px' }],
+    ['borderLeftWidth', { borderLeftWidth: 12 }, { borderLeftWidth: '12px' }],
+  ])('measures its caller\'s %s with its words', (_case, style, measured) => {
+    draw({ children: 'Rua e número', style: [{ width: 300, marginLeft: 5 }, style] });
+    expect(narrowest()).toHaveStyle(measured);
+    expect(narrowest()).not.toHaveStyle({ width: '300px' });
+    expect(narrowest()).not.toHaveStyle({ marginLeft: '5px' });
+  });
+
+  it('leaves out of its measure a share of the row, unknown there', () => {
+    draw({ children: 'Rua e número', style: { paddingLeft: '10%', paddingRight: 24 } });
+    expect(narrowest()).toHaveStyle({ paddingRight: '24px' });
+    expect(narrowest()).not.toHaveStyle({ paddingLeft: '10%' });
+  });
+
+  it('keeps every word of a text beside another whole, each in its own type', async () => {
+    draw({ children: <>Total do pedido <Text weight="bold" size="lg">R$ 89,90</Text></> });
+    const [run, price] = heldItems();
+    expect(measuredWords()).toEqual(['Total', 'do', 'pedido', 'R$', '89,90']);
+    const { fontSize, fontWeight } = words('R$ 89,90').style;
+    expect(words('89,90').style).toMatchObject({ fontSize, fontWeight });
+    expect([fontSize, fontWeight]).toEqual(['18px', '700']);
+    await layOut(run!, 52);
+    await layOut(price!, 40);
+    await layOutWords(120);
+    expect(words('Total do pedido')).toHaveStyle({ flexShrink: '1', minWidth: '52.5px' });
+    expect(words('R$ 89,90')).toHaveStyle({ flexShrink: '1', minWidth: '40.5px' });
+    expect(label()).toHaveStyle({ minWidth: '122px' });
+  });
+
+  it('measures a text inside a text in the type of both', () => {
+    draw({ children: <Text size="lg">Aceito os <Text weight="bold">termos</Text></Text> });
+    expect(measuredWords()).toEqual(['Aceito', 'os', 'termos']);
+    const [outer, , inner] = [...heldItems()[0]!.children] as HTMLElement[];
+    expect(inner!.style.fontSize).toBe(outer!.style.fontSize);
+    expect((inner!.firstElementChild as HTMLElement).style.fontWeight).toBe('700');
+  });
+
+  it('measures the words of a link in the larger of the label\'s type and the body\'s', () => {
+    const children = <Link to="/termos">Termos de uso</Link>;
+    render(<NavigationProvider binding={binding}><Label dataTestId="label" size="xs">{children}</Label></NavigationProvider>);
+    expect(measuredWords()).toEqual(['Termos', 'de', 'uso']);
+    expect(words('uso').style.fontSize).toBe('16px');
+  });
+
+  it('keeps an element that is no text as wide as it is drawn', async () => {
+    draw({ children: <><Chip label="Novo" />Nome do estabelecimento</> });
+    const chip = screen.getByText('Novo').closest('[data-testid="label"] > div > div')!;
+    expect(chip).toHaveStyle({ flexShrink: '0', maxWidth: '100%' });
+    await layOutWords(130);
+    expect(label()).toHaveStyle({ flexShrink: '0' });
+    await layOut(chip, 60);
+    expect(label()).toHaveStyle({ flexShrink: '1', minWidth: '192px' });
+  });
+
+  it('counts nothing for words it only says', () => {
+    draw({ children: <>Rua e número<VisuallyHidden>campo obrigatório</VisuallyHidden></> });
+    expect(measuredWords()).toEqual(['Rua', 'e', 'número']);
+  });
+
+  it('forgets the width of longer words it had before', async () => {
+    const { rerender } = render(<Label dataTestId="label">Nome completo<Text>do cliente</Text></Label>);
+    await layOut(heldItems()[0]!, 70);
+    expect(words('Nome completo')).toHaveStyle({ minWidth: '70.5px' });
+    rerender(<Label dataTestId="label">Nome<Text>cliente</Text></Label>);
+    expect(words('Nome')).toHaveStyle({ minWidth: '0px' });
   });
 
   it('measures its words in the type it draws them in', () => {
@@ -448,13 +537,14 @@ describe('Label (native): how it is drawn', () => {
     draw({ children: 'Rua e número' });
     await layOutWords(100);
     await layOutWords(200);
-    expect(label()).toHaveStyle({ minWidth: '217px' });
+    expect(label()).toHaveStyle({ minWidth: '201px' });
   });
 
   it.each<[string, LabelProps['style'], string]>([
     ['a narrower width', { width: 90 }, '90px'],
     ['a narrower maxWidth, in a list of styles', [{ marginTop: 7 }, { maxWidth: 90 }], '90px'],
-    ['a wider width', { width: 300 }, '117px'],
+    ['a wider width', { width: 300 }, '101px'],
+    ['width that is "auto"', { width: 'auto' }, '101px'],
     ['a share of the row', { width: '30%' }, '0px'],
     ['a share of the row at most', { maxWidth: '30%' }, '0px'],
   ])('never holds more than its caller\'s %s', async (_case, style, floor) => {
@@ -468,15 +558,20 @@ describe('Label (native): how it is drawn', () => {
     ['words in an element', <Text key="words">Rua e número</Text>],
   ])('is not squashed under %s in a column too short for it', async (_case, children) => {
     draw({ children, variant: 'outlined' });
-    await layOutWords(100, 48);
-    // 47 for the words, 6 + 1 above and below.
+    await layOutWords(100, 48, 14);
+    // 47 for the words, 14 for the insets measured.
     expect(label()).toHaveStyle({ minHeight: '61px' });
   });
 
-  it('is as low as its caller asks', async () => {
-    draw({ children: 'Rua e número', style: { height: 20 } });
+  it.each([['height'], ['maxHeight']] as const)('is as low as its caller asks with %s', async (side) => {
+    draw({ children: 'Rua e número', style: { [side]: 20 } });
     await layOutWords(100, 48);
     expect(label()).toHaveStyle({ minHeight: '20px' });
+  });
+
+  it('draws no box for no words, which would add a gap beside its mark', () => {
+    draw({ children: '', required: true });
+    expect([...label().children].map((part) => part.textContent)).toEqual(['*']);
   });
 
   const Words = (): React.JSX.Element => <>{LONG}</>;

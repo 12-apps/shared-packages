@@ -170,7 +170,8 @@ export const BesideAControl: Story = {
     const canvas = within(canvasElement);
     const box = (id: string): DOMRect => canvas.getByTestId(id).getBoundingClientRect();
     for (const inside of [...canvas.getAllByTestId('row'), canvas.getByTestId('email')].flatMap((row) => [...row.querySelectorAll('*')]).filter((part) => !part.closest('[aria-hidden]'))) {
-      await expect(inside.getBoundingClientRect().right).toBeLessThanOrEqual(box('phone').right);
+      // The first frame has whole words: a tight row is in its place one frame later.
+      await waitFor(() => expect(inside.getBoundingClientRect().right).toBeLessThanOrEqual(box('phone').right));
     }
     for (const words of canvas.getAllByText(EMAIL)) {
       await expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(words.parentElement!.getBoundingClientRect().right);

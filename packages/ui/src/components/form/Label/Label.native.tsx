@@ -11,7 +11,8 @@ import {
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
-import { labelFloor, spinnerSize, unbrokenWords, useLabelMeasure, WidestWord, type LabelMeasure } from './Label.floor.native';
+import { HeldLabel, itemFloor, labelFloor, spinnerSize, useLabelMeasure, type LabelMeasure } from './Label.floor.native';
+import { itemsGiveWay, labelItems, type LabelItem } from './Label.items.native';
 import { LABEL_DEFAULTS, LABEL_GAP_UNITS, LABEL_PULSE } from './Label.metrics';
 import {
   labelBoxStyle,
@@ -32,7 +33,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { plainText, renderTextChildren, textContent } from '../../../platform/text-children';
-import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
+import { boxPresses, type TakesTooltipPress, type TooltipPressRuled } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -67,7 +68,38 @@ function spokenName({ children, icon, iconPosition, required, asteriskPlacement,
 
 const hasIcon = (icon: React.ReactNode): boolean => React.Children.toArray(icon).length > 0;
 
-interface LabelBodyProps {
+interface LabelWordsProps {
+  items: LabelItem[];
+  text: LabelTextStyle;
+  gap: number;
+  numberOfLines: number | undefined;
+  floorOf: (at: number) => TextStyle;
+  measure: LabelMeasure;
+}
+
+/** The label's children side by side. Every text may wrap, and beside another none gives up a word the other could keep whole. */
+function LabelWords({ items, text, gap, numberOfLines, floorOf, measure }: LabelWordsProps): React.JSX.Element | null {
+  // No box for no words: it would only add a gap beside the mark.
+  if (items.length === 0) return null;
+  const draw = (item: LabelItem, at: number): React.ReactNode => {
+    if (item.kind === 'run') {
+      return <RNText key={`text-${at}`} style={[text, floorOf(at)]} numberOfLines={numberOfLines}>{item.words}</RNText>;
+    }
+    if (item.kind === 'text') {
+      return React.cloneElement(item.element, { style: [styles.shrinks, floorOf(at), item.element.props.style] });
+    }
+    if (item.kind !== 'fixed' || items.length === 1) return item.element;
+    return <View key={item.element.key} style={styles.fixed} onLayout={measure({ width: `fixed${at}` })}>{item.element}</View>;
+  };
+  return (
+    // One box round whatever the words are, an element too, so that they have a height to hold.
+    <View style={[styles.line, styles.words, { gap }]} onLayout={measure({ height: 'words' })}>
+      {items.map(draw)}
+    </View>
+  );
+}
+
+interface LabelBodyProps extends Pick<LabelWordsProps, 'items' | 'floorOf'> {
   label: ResolvedProps;
   theme: UiTheme;
   look: LabelLook;
@@ -76,8 +108,8 @@ interface LabelBodyProps {
 }
 
 /** The mark and the icon on the side each was asked for, the words, and the spinner after it all. */
-function LabelBody({ label, theme, look, text, measure }: LabelBodyProps): React.JSX.Element {
-  const { children, icon, iconPosition, required, asteriskPlacement, loading, nowrap, truncate } = label;
+function LabelBody({ label, items, floorOf, theme, look, text, measure }: LabelBodyProps): React.JSX.Element {
+  const { icon, iconPosition, required, asteriskPlacement, loading, nowrap, truncate } = label;
   const margin = theme.spacing(LABEL_GAP_UNITS);
   const markAt = (side: Side): React.ReactNode => {
     if (!required || asteriskPlacement !== side) return null;
@@ -87,12 +119,12 @@ function LabelBody({ label, theme, look, text, measure }: LabelBodyProps): React
       color: labelMarkInk(theme, look),
       ...(side === 'start' ? { marginRight: margin } : { marginLeft: margin }),
     };
-    return <RNText style={mark} onLayout={measure.mark}>*</RNText>;
+    return <RNText style={mark} onLayout={measure({ width: 'mark' })}>*</RNText>;
   };
   const iconAt = (side: Side): React.ReactNode => {
     if (!hasIcon(icon) || iconPosition !== side) return null;
     return (
-      <View style={[styles.line, { gap: margin }]} onLayout={measure.icon}>
+      <View style={[styles.line, { gap: margin }]} onLayout={measure({ width: 'icon' })}>
         {renderTextChildren(icon, { ...text, flexShrink: 0 })}
       </View>
     );
@@ -102,10 +134,14 @@ function LabelBody({ label, theme, look, text, measure }: LabelBodyProps): React
     <>
       {markAt('start')}
       {iconAt('start')}
-      {/* One box round whatever the words are, an element too, so that they have a height to hold. */}
-      <View style={[styles.line, styles.words, { gap: margin }]} onLayout={measure.height}>
-        {renderTextChildren(children, text, nowrap || truncate ? 1 : undefined)}
-      </View>
+      <LabelWords
+        items={items}
+        text={text}
+        gap={margin}
+        numberOfLines={nowrap || truncate ? 1 : undefined}
+        floorOf={floorOf}
+        measure={measure}
+      />
       {iconAt('end')}
       {markAt('end')}
       {loading ? (
@@ -122,6 +158,8 @@ function LabelBody({ label, theme, look, text, measure }: LabelBodyProps): React
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center' },
   words: { flexShrink: 1, minWidth: 0 },
+  shrinks: { flexShrink: 1 },
+  fixed: { flexShrink: 0, maxWidth: '100%' },
 });
 
 /** The caller's handlers first, then the field, unless one of them prevented it: a browser's order. */
@@ -159,9 +197,10 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
   const look: LabelLook = { variant, size, color, weight, transform, align, error, disabled, glow };
   const text = labelTextStyle(theme, look);
   const ownBox = labelBoxStyle(theme, look);
-  const held = unbrokenWords(textContent(children));
-  const pieces = { required, loading, hasIcon: hasIcon(icon) };
-  const givesWay = held.length > 0 ? labelFloor(measured, { theme, box: ownBox, style, fontSize: text.fontSize, pieces }) : null;
+  const items = labelItems(children);
+  const parts = { items, required, loading, hasIcon: hasIcon(icon) };
+  const canShrink = itemsGiveWay(items);
+  const givesWay = canShrink ? labelFloor(measured, parts, style) : null;
   const box = {
     // One stop for the words and their mark; a link inside keeps its own.
     accessible: plainText(children) !== null,
@@ -171,15 +210,15 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
   };
   const body = (
     <>
-      <LabelBody label={label} theme={theme} look={look} text={text} measure={measure} />
-      {held.length > 0 ? <WidestWord words={held} text={text} onLayout={measure.words} /> : null}
+      <LabelBody label={label} items={items} floorOf={(at) => (canShrink ? itemFloor(measured, items, at) : {})} theme={theme} look={look} text={text} measure={measure} />
+      {canShrink ? <HeldLabel {...parts} theme={theme} text={text} box={[ownBox, style]} measure={measure} /> : null}
     </>
   );
 
   return (
     <>
       {press ? (
-        <AnimatedPressable ref={ref} tabIndex={-1} {...boxPresses(press, tooltipPress)} {...box}>
+        <AnimatedPressable ref={ref} tabIndex={-1} {...boxPresses(tooltipPress && label.disabled ? undefined : press, tooltipPress)} {...box}>
           {body}
         </AnimatedPressable>
       ) : (
@@ -195,6 +234,8 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
 Label.displayName = 'Label';
 /** Greyed, it is still text: with no role of its own, a `Tooltip` would read it as a button. */
 (Label as NoPressRuled<LabelProps>).readsWhenOffAs = () => ({ role: 'none' });
+// Its field's `Pressable` stays under the finger while it is disabled, and a tooltip opens in its place.
+(Label as TooltipPressRuled).takesTooltipPressOff = true;
 (Label as HintRuled<LabelProps>).describingTextWith = ({ helperText, srOnly }) => (srOnly ? undefined : helperText);
 // A block-level caption under it breaks the line on the web; the label alone shares it.
 (Label as InlineLevel).inlineLevel = ({ helperText, srOnly }) => !helperText || srOnly === true;

@@ -1,9 +1,10 @@
+import type * as React from 'react';
 import type { GestureResponderEvent } from 'react-native';
 
 /**
  * The press a `Tooltip` hands a child that has none of its own. A `Pressable`
  * with no handler still takes the touch, so nothing around it hears it: a
- * component drawn on one (`Chip`, `Avatar`) gives these to it. Neither says the
+ * component drawn on one (`Chip`, `Avatar`, `Label`) gives these to it. Neither says the
  * component acts, so its role, tab stop and pressed look stay as they are.
  */
 export interface TooltipPress {
@@ -13,6 +14,20 @@ export interface TooltipPress {
 
 export interface TakesTooltipPress {
   tooltipPress?: TooltipPress;
+}
+
+/**
+ * A component whose `Pressable` stays its own while it is `disabled` (a `Label`,
+ * whose tap goes to its field) says so here, and is handed the press then too.
+ * One drawn on a `Pressable` that `disabled` turns off needs none: the wrapper
+ * hears the touch.
+ */
+export interface TooltipPressRuled {
+  takesTooltipPressOff?: boolean;
+}
+
+export function takesTooltipPressOff(element: React.ReactElement): boolean {
+  return (element.type as unknown as TooltipPressRuled).takesTooltipPressOff === true;
 }
 
 /** A box's two presses: its own when it acts, else the one handed to it. */

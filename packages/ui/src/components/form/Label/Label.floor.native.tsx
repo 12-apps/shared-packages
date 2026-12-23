@@ -12,14 +12,15 @@ import {
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
+import { piecesOf, type LabelItem } from './Label.items.native';
 import { LABEL_GAP_UNITS } from './Label.metrics';
+import { heldPieces } from './Label.pieces';
+import type { LabelTextStyle } from './Label.styles.native';
+import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 
-/** Longer than a word of Portuguese or English on a form: an e-mail or a code, which breaks rather than cross the screen. */
-const UNBROKEN_WORD_LETTERS = 18;
-
-/** Wider than 18 capitals at `xl` in the largest system type, so that no word wraps where it is measured. */
-const UNWRAPPED_WIDTH = 2000;
+/** Wider than any label's widest pieces at `xl` in the largest system type, so that nothing wraps where it is measured. */
+const UNWRAPPED_WIDTH = 4000;
 
 /** The spinner's size: iOS has two, and `small` is 20. */
 export const spinnerSize = (fontSize: number): React.ComponentProps<typeof ActivityIndicator>['size'] =>
@@ -27,50 +28,99 @@ export const spinnerSize = (fontSize: number): React.ComponentProps<typeof Activ
 const spinnerWidth = (fontSize: number): number => (Platform.OS === 'ios' ? 20 : fontSize);
 
 /**
- * The words the label may not break, each once. None when it keeps its own
- * width: it is one word, or its words cannot be read (a component child).
+ * What was laid out: the unseen label's `width` and the height of its `insets`,
+ * the height of the drawn `words`, the drawn `mark` and `icon`, and by the item's place the
+ * widest piece of its words (`text0`) or its own width (`fixed0`).
  */
-export function unbrokenWords(words: string): string[] {
-  const all = words.split(/\s+/).filter(Boolean).map((word) => [...word]);
-  if (all.length < 2 && (all[0]?.length ?? 0) <= UNBROKEN_WORD_LETTERS) return [];
-  return [...new Set(all.map((letters) => letters.slice(0, UNBROKEN_WORD_LETTERS).join('')))];
-}
+type MeasuredKey = 'width' | 'insets' | 'words' | 'mark' | 'icon' | `text${number}` | `fixed${number}`;
+type Measured = Readonly<Partial<Record<MeasuredKey, number>>>;
+type OnLayout = (event: LayoutChangeEvent) => void;
+export type LabelMeasure = (noted: { width?: MeasuredKey; height?: MeasuredKey }) => OnLayout;
 
-interface Measured {
-  words: number;
-  mark: number;
-  icon: number;
-  /** Of the drawn words, wrapped as they are. */
-  height: number;
-}
-
-export type LabelMeasure = Record<keyof Measured, (event: LayoutChangeEvent) => void>;
-
-/** What the label drew, as laid out. The handlers keep their identity, so a render observes nothing anew. */
+/** The measures and the handlers that take them. A handler keeps its identity, so a render observes nothing anew. */
 export function useLabelMeasure(): [Measured, LabelMeasure] {
-  const [measured, setMeasured] = React.useState<Measured>({ words: 0, mark: 0, icon: 0, height: 0 });
-  const measure = React.useMemo<LabelMeasure>(() => {
-    const note = (key: keyof Measured, side: 'width' | 'height') => (event: LayoutChangeEvent): void => {
-      const value = event.nativeEvent.layout[side];
-      setMeasured((last) => (last[key] === value ? last : { ...last, [key]: value }));
-    };
-    return { words: note('words', 'width'), mark: note('mark', 'width'), icon: note('icon', 'width'), height: note('height', 'height') };
-  }, []);
+  const [measured, setMeasured] = React.useState<Measured>({});
+  const [handlers] = React.useState(() => new Map<string, OnLayout>());
+  const measure = React.useCallback<LabelMeasure>(
+    ({ width: widthKey, height: heightKey }) => {
+      const name = `${widthKey}/${heightKey}`;
+      const known = handlers.get(name);
+      if (known) return known;
+      const handler: OnLayout = ({ nativeEvent: { layout } }) => {
+        const next: Measured = {
+          ...(widthKey && { [widthKey]: layout.width }),
+          ...(heightKey && { [heightKey]: layout.height }),
+        };
+        const changed = (last: Measured): boolean => Object.entries(next).some(([key, value]) => last[key as MeasuredKey] !== value);
+        setMeasured((last) => (changed(last) ? { ...last, ...next } : last));
+      };
+      handlers.set(name, handler);
+      return handler;
+    },
+    [handlers],
+  );
   return [measured, measure];
 }
 
+const INSET_KEYS = /^(padding|border\w*Width$|gap$|columnGap$|rowGap$)/;
+
+/** What the label's own style and its caller's put round and between its parts. A share of the row cannot be known here. */
+function insetsOf(style: StyleProp<ViewStyle>): ViewStyle {
+  const given = Object.entries(StyleSheet.flatten(style) ?? {});
+  return Object.fromEntries(given.filter(([key, value]) => INSET_KEYS.test(key) && typeof value === 'number'));
+}
+
+interface LabelParts extends Pick<LabelBaseProps, 'required' | 'loading'> {
+  items: LabelItem[];
+  hasIcon: boolean;
+}
+
+interface HeldLabelProps extends LabelParts {
+  theme: UiTheme;
+  text: LabelTextStyle;
+  /** The label's box and the style its caller gave it. */
+  box: StyleProp<ViewStyle>;
+  measure: LabelMeasure;
+}
+
+/** The unbroken pieces of an item, in the type it is drawn in. */
+function heldWords(item: LabelItem, theme: UiTheme, text: LabelTextStyle): React.ReactNode[] {
+  if (item.kind === 'text') return piecesOf(item.element);
+  if (item.kind !== 'run' && item.kind !== 'other') return [];
+  const body = muiTypeStyle(theme, 'body1');
+  // An element of another kind mostly draws body text: measured in the larger of the two.
+  const larger = item.kind === 'other' && (body.fontSize ?? 0) > text.fontSize ? body : null;
+  return heldPieces(item.words).map((piece) => <RNText key={piece} style={[text, styles.whole, larger]}>{piece}</RNText>);
+}
+
 /**
- * Every word drawn once more, one a line, in the label's own type: this box is
- * as wide as the widest. It is out of the flow, clipped to nothing, takes no
- * touch and is not read, and its width never depends on the label's.
+ * THE LABEL ONCE MORE, UNSEEN AND AS NARROW AS IT MAY BE: the same insets and
+ * gaps, the caller's included, round each item's pieces one a line. So its width
+ * is one measured number, with nothing added up from styles. Its parts have no
+ * height, so its height is that of the insets alone. The icon and a `fixed` item
+ * are not drawn twice, nor is the mark, which a reader or a test looks for by its
+ * one sign: they hold their gap here and are measured where they are drawn. It is out of the flow, clipped to nothing, takes no touch, is not read,
+ * and its size never depends on the label's.
  */
-export function WidestWord({ words, text, onLayout }: { words: string[]; text: TextStyle; onLayout: LabelMeasure['words'] }): React.JSX.Element {
+export function HeldLabel({ items, required, loading, hasIcon, theme, text, box, measure }: HeldLabelProps): React.JSX.Element {
+  const margin = theme.spacing(LABEL_GAP_UNITS);
   return (
     // iOS reads a hidden view's words into the name of a pressable around it, unless the view has a name: a blank one.
     <View aria-hidden accessibilityLabel={Platform.OS === 'ios' ? ' ' : undefined} style={styles.unseen}>
       <View style={styles.unwrapped}>
-        <View onLayout={onLayout}>
-          {words.map((word) => <RNText key={word} style={[text, styles.whole]}>{word}</RNText>)}
+        <View style={[styles.row, insetsOf(box)]} onLayout={measure({ width: 'width', height: 'insets' })}>
+          <View style={[styles.row, styles.flat, { gap: margin }]}>
+            {items.map((item, at) =>
+              item.kind === 'unseen' ? null : (
+                <View key={`${at}`} style={styles.flat} onLayout={measure({ width: `text${at}` })}>
+                  {heldWords(item, theme, text)}
+                </View>
+              ),
+            )}
+          </View>
+          {required ? <View style={{ marginLeft: margin }} /> : null}
+          {hasIcon ? <View /> : null}
+          {loading ? <View style={{ width: spinnerWidth(text.fontSize), marginLeft: margin }} /> : null}
         </View>
       </View>
     </View>
@@ -80,13 +130,10 @@ export function WidestWord({ words, text, onLayout }: { words: string[]; text: T
 const styles = StyleSheet.create({
   unseen: { position: 'absolute', width: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' },
   unwrapped: { width: UNWRAPPED_WIDTH, alignItems: 'flex-start' },
+  row: { flexDirection: 'row' },
+  flat: { height: 0, alignItems: 'flex-start' },
   whole: { flexShrink: 0 },
 });
-
-const px = (value: unknown): number => (typeof value === 'number' ? value : 0);
-
-/** A width that surely holds what was measured: react-native-web reports the nearest whole pixel, which can be under it. */
-const holding = (width: number): number => Math.ceil(width) + 1;
 
 /** A floor wins over a size in Yoga, as in CSS, so it stops at the caller's, and is left out for one it cannot compare with. */
 function floorUnder(floor: number, sizes: unknown[]): number | undefined {
@@ -95,43 +142,43 @@ function floorUnder(floor: number, sizes: unknown[]): number | undefined {
   return Math.min(floor, ...(given as number[]));
 }
 
-interface FloorInput {
-  theme: UiTheme;
-  /** The label's own box, and the style its caller gave. */
-  box: ViewStyle;
-  style: StyleProp<ViewStyle>;
-  fontSize: number;
-  pieces: Pick<LabelBaseProps, 'required' | 'loading'> & { hasIcon: boolean };
+/** The widths measured where they are drawn, or `null` while one is missing. */
+function drawnWidths(measured: Measured, { items, required, hasIcon }: LabelParts): number[] | null {
+  const own = items.map((item, at) => (item.kind === 'fixed' ? measured[`fixed${at}`] : 0));
+  const widths = [...own, ...(required ? [measured.mark] : []), ...(hasIcon ? [measured.icon] : [])];
+  return widths.every((width) => width !== undefined) ? (widths as number[]).filter((width) => width > 0) : null;
 }
 
 /**
- * HOW A LABEL GIVES WAY IN A ROW: down to its widest word, as `FormLabel` and
- * `Text` do in a browser through CSS's `min-width: auto`. Yoga has no such
- * minimum, so there a view that may shrink ends at one letter a line: the
- * minimum is measured (`WidestWord`) and given. `minHeight` is the same for a
- * column too short for the label.
+ * HOW A LABEL GIVES WAY IN A ROW: down to its widest unbroken piece, as
+ * `FormLabel` and `Text` do in a browser through CSS's `min-width: auto`. Yoga
+ * has no such minimum, so there a view that may shrink ends at one letter a
+ * line: the minimum is measured (`HeldLabel`) and given. `minHeight` is the same
+ * for a column too short for the label.
  *
  * UNTIL THE MEASURE LANDS the label does not shrink: its first frame has whole
  * words. In a row with room, that frame is the final one; in a tight one, the
  * control beside it moves in on the next. Shrinking from the start would draw
  * one letter a line for a frame, and would measure the height of that.
  */
-export function labelFloor(measured: Measured, { theme, box, style, fontSize, pieces }: FloorInput): ViewStyle | null {
-  if (measured.words === 0 || measured.height === 0) return null;
-  const own = StyleSheet.flatten(style) ?? {};
-  const { paddingHorizontal, paddingVertical, borderWidth, gap } = { ...box, ...own };
-  const margin = theme.spacing(LABEL_GAP_UNITS);
-  const width =
-    holding(measured.words) +
-    (pieces.required ? holding(measured.mark) + margin + px(gap) : 0) +
-    (pieces.hasIcon ? holding(measured.icon) + px(gap) : 0) +
-    (pieces.loading ? spinnerWidth(fontSize) + margin + px(gap) : 0) +
-    2 * (px(paddingHorizontal) + px(borderWidth));
+export function labelFloor(measured: Measured, parts: LabelParts, style: StyleProp<ViewStyle>): ViewStyle | null {
+  const drawn = drawnWidths(measured, parts);
+  if (!measured.width || !measured.words || drawn === null) return null;
+  // react-native-web reports the nearest whole pixel, which can be under the width: one more for each measure.
+  const spare = Math.max(1, parts.items.filter((item) => 'words' in item).length) + drawn.length;
+  const width = Math.ceil(measured.width) + drawn.reduce((sum, one) => sum + one, 0) + spare;
   // The nearest whole pixel again, this time never over the words: a taller box would move what is under it.
-  const height = Math.floor(measured.height - 0.5) + 2 * (px(paddingVertical) + px(borderWidth));
+  const height = Math.floor(measured.words - 0.5) + (measured.insets ?? 0);
+  const own = StyleSheet.flatten(style) ?? {};
   return {
     flexShrink: 1,
     minWidth: floorUnder(width, [own.width, own.maxWidth]),
     minHeight: floorUnder(height, [own.height, own.maxHeight]),
   };
+}
+
+/** What one item is never narrower than beside another. Alone, the label's own minimum holds it, or the caller's width does. */
+export function itemFloor(measured: Measured, items: LabelItem[], at: number): TextStyle {
+  const width = measured[`text${at}`];
+  return items.length < 2 || !width ? {} : { minWidth: width + 0.5 };
 }

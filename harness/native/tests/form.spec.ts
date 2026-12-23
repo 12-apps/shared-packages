@@ -114,7 +114,7 @@ test.describe('the form components of the native build', () => {
     await expect(field).toHaveValue('12');
   });
 
-  // The next fourteen measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  // The next twenty-four measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
     for (const [row, one, two] of [
@@ -187,6 +187,56 @@ test.describe('the form components of the native build', () => {
         });
       await expect.poll(async () => (await lines()).all).toBeGreaterThan(1);
       expect((await lines()).each).toEqual(words.split(' ').map(() => 1));
+    });
+  }
+
+  // What each may not break: Chromium keeps `a/b` whole, so the slash is only held to its row and its box.
+  for (const [id, whole] of [
+    ['price', ['R$\u00a01.234,56']],
+    ['code', ['CNPJ', '12.345.678/0001-', '90']],
+    ['hyphen', ['Auto-', 'atendimento', 'loja']],
+    ['dash', ['Segunda\u2013', 'sexta', 's\u00e1bado\u2013', 'domingo']],
+    ['japanese', ['\u304a']],
+    ['slash', []],
+    ['text', ['Total', 'pedido', 'R$', '89,90']],
+    ['element', ['Novo', 'local']],
+    ['start', ['Nome', 'respons\u00e1vel']],
+    ['gap', ['Nome', 'local', '*']],
+  ] as const) {
+    test(`a Label keeps its pieces whole and its control in the row at 320: ${id}`, async ({ page }) => {
+      await openAt320(page);
+      const row = await boxOf(page, `label-piece-${id}-row`);
+      await expect
+        .poll(async () => {
+          const control = await boxOf(page, `label-piece-${id}-control`);
+          return control.x + control.width - (row.x + row.width);
+        })
+        .toBeLessThanOrEqual(1);
+      /** On how many lines each piece is drawn, and how far the words reach past the label's box. */
+      const drawn = await page.getByTestId(`label-tight-${id}`).evaluate((label, pieces) => {
+        const lines = Object.fromEntries(pieces.map((piece): [string, number] => [piece, 0]));
+        let past = 0;
+        const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.parentElement!.closest('[aria-hidden="true"]')) continue;
+          const rectsOf = (from: number, to: number): DOMRect[] => {
+            const range = document.createRange();
+            range.setStart(node!, from);
+            range.setEnd(node!, to);
+            return Array.from(range.getClientRects());
+          };
+          const words = node.textContent!;
+          const edge = label.getBoundingClientRect().right;
+          past = Math.max(past, ...rectsOf(0, words.length).map(({ right }) => right - edge));
+          for (const piece of pieces) {
+            const at = words.indexOf(piece);
+            if (at >= 0) lines[piece] = new Set(rectsOf(at, at + piece.length).map(({ top }) => Math.round(top))).size;
+          }
+        }
+        return { lines, past };
+      }, [...whole]);
+      expect(drawn.lines).toEqual(Object.fromEntries(whole.map((piece) => [piece, 1])));
+      expect(drawn.past).toBeLessThanOrEqual(1);
     });
   }
 

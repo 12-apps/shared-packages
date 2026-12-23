@@ -1,3 +1,4 @@
+import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Button } from '@12-apps/ui/form/Button';
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
@@ -42,6 +43,20 @@ const HELD_WORDS = [
   { id: 'capitals', children: 'Nome do estabelecimento', transform: 'uppercase', required: true },
 ] as const;
 
+/** Words with a sign, an element or an inset of their own: each beside a box `beside` wide, and beside one with no room left. */
+const PIECES = [
+  { id: 'price', beside: 150, children: 'Taxa de R$\u00a01.234,56' },
+  { id: 'code', beside: 125, children: 'CNPJ 12.345.678/0001-90' },
+  { id: 'hyphen', beside: 150, children: 'Auto-atendimento da loja' },
+  { id: 'dash', beside: 150, children: 'Segunda\u2013sexta e sábado\u2013domingo' },
+  { id: 'japanese', beside: 150, children: 'お届け先の住所と電話番号を入力' },
+  { id: 'slash', beside: 150, children: 'Entrega/retirada/consumo no local' },
+  { id: 'text', beside: 140, children: <>Total do pedido R$<Text>89,90</Text></> },
+  { id: 'element', beside: 120, children: <><Chip label="Novo" />do local</> },
+  { id: 'start', beside: 140, children: 'Nome do responsável', style: { paddingStart: 24 } },
+  { id: 'gap', beside: 140, children: 'Nome do local', required: true, style: { columnGap: 20 } },
+] as const;
+
 /** Long labels beside a control, and a short one beside a field. */
 function LabelRows(): React.JSX.Element {
   return (
@@ -65,6 +80,18 @@ function LabelRows(): React.JSX.Element {
           <Label dataTestId={`label-held-${id}`} {...held} />
           <Box style={{ width: 400, height: 24, flexShrink: 0 }} />
         </Stack>
+      ))}
+      {PIECES.map(({ id, beside, ...pieces }) => (
+        <React.Fragment key={id}>
+          <Stack direction="row" gap={1} dataTestId={`label-piece-${id}-row`}>
+            <Label dataTestId={`label-piece-${id}`} {...pieces} />
+            <Box dataTestId={`label-piece-${id}-control`} style={{ width: beside, height: 24, flexShrink: 0 }} />
+          </Stack>
+          <Stack direction="row" style={{ overflow: 'hidden' }}>
+            <Label dataTestId={`label-tight-${id}`} {...pieces} />
+            <Box style={{ width: 400, height: 24, flexShrink: 0 }} />
+          </Stack>
+        </React.Fragment>
       ))}
       <Stack direction="row" gap={1} dataTestId="label-given-row">
         <Label variant="outlined" style={{ width: 100 }} dataTestId="label-given">Nome do responsável</Label>
