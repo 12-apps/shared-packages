@@ -72,6 +72,9 @@ export const useLoadMore = ({
     }
   }, [isIntersecting, hasMore, loading, error, handleLoadMore]);
 
-  // Native asks from its scroll reports rather than through `isIntersecting`.
-  return handleLoadMore;
+  // Native asks from its scroll reports rather than through `isIntersecting`,
+  // and needs to know whether an ask would start a page before it spends one.
+  const ready = useCallback(() => !loadingRef.current && hasMore && !error, [hasMore, error]);
+
+  return { handleLoadMore, ready };
 };

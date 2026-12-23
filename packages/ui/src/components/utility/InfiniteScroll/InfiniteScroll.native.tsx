@@ -69,9 +69,8 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
   const horizontal = variant === 'horizontal';
   const reach = dp(theme, threshold ?? INFINITE_SCROLL.threshold);
   // `isIntersecting` stays false: a scroll report that finds the end asks
-  // instead, so a page that resolves at the end asks again only once its
-  // content is measured or the user scrolls (useEndReach).
-  const handleLoadMore = useLoadMore({
+  // instead, once per reach (useEndReach).
+  const { handleLoadMore, ready } = useLoadMore({
     hasMore,
     loading,
     error,
@@ -81,15 +80,21 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
     testMode,
     testTriggerRef,
   });
-  const latest = useRef({ handleLoadMore, loading });
+  const latest = useRef({ handleLoadMore, ready, loading });
   useLayoutEffect(() => {
-    latest.current = { handleLoadMore, loading };
+    latest.current = { handleLoadMore, ready, loading };
   });
+  // Answers whether a page was asked for: a report dropped while one is in
+  // flight, while `loading`, with an error or at the end does not spend the reach.
   const onReach = useCallback(() => {
-    if (!latest.current.loading) void latest.current.handleLoadMore();
+    const now = latest.current;
+    if (now.loading || !now.ready()) return false;
+    void now.handleLoadMore();
+    return true;
   }, []);
   const { onLayout, onContentSizeChange, onScroll } = useEndReach({
     horizontal,
+    prepends: variant === 'reverse',
     reach,
     off: testMode,
     onReach,

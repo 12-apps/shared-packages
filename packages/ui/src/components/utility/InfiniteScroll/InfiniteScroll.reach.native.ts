@@ -20,35 +20,63 @@ export const isNearEnd = ({ offset, viewport, content }: ScrollExtent, reach: nu
 
 interface ReachArgs {
   horizontal: boolean;
+  /** `reverse`: each page lands before the rows on screen, not after them. */
+  prepends: boolean;
   /** How close to the end, in dp, counts as reached. */
   reach: number;
   /** Test mode: the host triggers loads itself, so the scroll is not watched. */
   off: boolean;
-  /** Called on each measurement or scroll that finds the end within reach. */
-  onReach: () => void;
+  /** Called when a report finds the end within reach and the reach is armed; answers whether it asked for a page. */
+  onReach: () => boolean;
 }
 
 /**
  * The native stand-in for the web's sentinel observer: the scroll view reports
- * its size, its content's size and every scroll, and each report that finds
- * the end within reach calls `onReach`. Both `default` and `reverse` end at the
- * bottom (the tail is drawn there in both); `horizontal` ends at the right.
+ * its size, its content's size and every scroll. Both `default` and `reverse`
+ * end at the bottom (the tail is drawn there in both); `horizontal` ends at the
+ * right.
  *
- * It answers reports, never renders: a page that resolves while the scroll
- * still stands at the end asks for nothing until the taller content is
- * measured or the user scrolls. A `near` state read by an effect re-ran when
- * `loading` turned false and, still holding the measure taken before the page
- * arrived, asked for a second page (round 1, R1-ui-1).
+ * ONE REACH, ONE PAGE. A report that finds the end within reach asks once, and
+ * the reach is spent until the end it reached is gone: the user scrolled out of
+ * reach, or, after `default` and `horizontal` pages, which land after the rows
+ * on screen, the content is no longer as long as when it asked (a new end, even
+ * when a jump reaches it before its size is reported). Only content that does
+ * not fill the view asks on every report, until it does: a list too short to
+ * scroll can never be reached again.
+ *
+ * In `reverse` the page lands above the rows on screen, and a browser holds
+ * the view at the end (scroll anchoring) by moving the offset after the size
+ * report: the end the user stands at is the same one, so neither the longer
+ * content nor that report, read with the old offset, re-arms the reach; only a
+ * scroll report, whose offset and size are one reading, does (round 2,
+ * R2-ui-1).
+ *
+ * It answers reports, never renders: a `near` state read by an effect re-ran
+ * when `loading` turned false and asked for a second page (round 1, R1-ui-1).
  */
-export const useEndReach = ({ horizontal, reach, off, onReach }: ReachArgs) => {
+export const useEndReach = ({ horizontal, prepends, reach, off, onReach }: ReachArgs) => {
   const extent = useRef<ScrollExtent>({ offset: 0, viewport: 0, content: 0 });
+  const armed = useRef(true);
+  /** The content length when the reach was spent. */
+  const spentAt = useRef(0);
 
   const update = useCallback(
-    (next: Partial<ScrollExtent>) => {
+    (next: Partial<ScrollExtent>, scrolled = false) => {
       extent.current = { ...extent.current, ...next };
-      if (!off && isNearEnd(extent.current, reach)) onReach();
+      const now = extent.current;
+      if (off || now.viewport <= 0 || now.content <= 0) return;
+      if (!isNearEnd(now, reach)) {
+        if (scrolled || !prepends) armed.current = true;
+        return;
+      }
+      if (!prepends && now.content !== spentAt.current) armed.current = true;
+      const short = now.content <= now.viewport;
+      if ((armed.current || short) && onReach()) {
+        armed.current = false;
+        spentAt.current = now.content;
+      }
     },
-    [off, reach, onReach],
+    [off, prepends, reach, onReach],
   );
 
   const onLayout = useCallback(
@@ -77,6 +105,7 @@ export const useEndReach = ({ horizontal, reach, off, onReach }: ReachArgs) => {
               content: contentSize.height,
               viewport: layoutMeasurement.height,
             },
+        true,
       );
     },
     [horizontal, update],

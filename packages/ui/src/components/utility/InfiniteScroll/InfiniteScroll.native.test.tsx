@@ -227,6 +227,37 @@ describe('InfiniteScroll (native)', () => {
     expect(loadMore).toHaveBeenCalledTimes(2);
   });
 
+  it('asks for one page when a reverse page lands above a view held at the end', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore, variant: 'reverse' });
+    sizeAndScroll(2000, 1600);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    rerender({ loading: false });
+    // The page lands above the view and the browser keeps the view where it
+    // was: 1000 taller, scrolled 951 further, the end 49 away, within reach.
+    act(() => recorded.view!.onContentSizeChange(320, 3000));
+    scrollTo(2551, 3000);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    // Only a scroll that leaves the reach and comes back asks for the next.
+    scrollTo(2000, 3000);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    scrollTo(2600, 3000);
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
+  it('asks for the next page when a jump reaches the new end before its size is reported', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore });
+    sizeAndScroll(2000, 1600);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    rerender({ loading: false });
+    // Straight to the end of the longer content, its first report a scroll.
+    scrollTo(3600, 4000);
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
   it('shows the spinner and its text while loading', async () => {
     const { rerender } = draw({ loadingText: 'Carregando mais' });
     expect(screen.getByTestId('infinite-scroll-sentinel')).toBeTruthy();
