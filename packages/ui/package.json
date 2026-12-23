@@ -389,6 +389,10 @@
       "default": "./dist/data-display/Stepper.js"
     },
     "./data-display/Table": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Table/index.native.d.ts",
+        "default": "./dist/native/data-display/Table.js"
+      },
       "types": "./dist/types/components/data-display/Table/index.d.ts",
       "default": "./dist/data-display/Table.js"
     },

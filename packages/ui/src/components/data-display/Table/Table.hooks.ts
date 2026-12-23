@@ -11,6 +11,7 @@ import { remPx } from '../../../tokens/relative';
 
 import type { ColumnConfig, TableProps, VirtualWindow } from './Table.types';
 import { allRowKeys, toggleSelection } from './Table.model';
+import { priorityHidden, widthClassOf } from './Table.responsive';
 
 /**
  * The virtual window. `rowHeight` and `containerHeight` are design px: the
@@ -112,23 +113,7 @@ const useResponsive = (
   useEffect(() => {
     if (!columnPriorities) return;
     
-    let columnsToHide: number[] = [];
-    
-    if (isMobile) {
-      // Hide lowest priority columns on mobile
-      columnsToHide = columnPriorities
-        .map((priority, index) => ({ priority, index }))
-        .sort((a, b) => b.priority - a.priority)
-        .slice(0, Math.floor(columns.length / 2))
-        .map(item => item.index);
-    } else if (isTablet) {
-      // Hide some columns on tablet
-      columnsToHide = columnPriorities
-        .map((priority, index) => ({ priority, index }))
-        .sort((a, b) => b.priority - a.priority)
-        .slice(0, Math.floor(columns.length / 3))
-        .map(item => item.index);
-    }
+    const columnsToHide = priorityHidden(columnPriorities, columns.length, widthClassOf(isMobile, isTablet));
     
     setHiddenColumns(columnsToHide);
   }, [isMobile, isTablet, columnPriorities, columns.length]);
