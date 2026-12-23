@@ -232,3 +232,52 @@ describe('a failed re-resolve leaves no role write behind (R2-code-3)', () => {
     expect(ownerOf(held)).toBe('R');
   });
 });
+
+describe("the store's own undo of a failed rename (R4-code-1)", () => {
+  const renamed = {
+    name: 'Gerente regional',
+    description: 'depois',
+    permissions: ['titles:read:all', 'authors:read'],
+    level: 'every_store',
+  };
+  async function renameWorld() {
+    const { h, chain } = await world();
+    const id = createdId(await call(h, 'POST', '/roles', { actor: at('R'), body: body('Chefe regional', 'management') }));
+    h.state.roleAssignments.push({ id: 'ra-held', userId: 'bia', roleName: 'Gerente regional', scope: 'org:G' });
+    const patch = () => call(h, 'PATCH', '/roles/:id', { actor: at('R'), params: { id }, body: renamed });
+    const actionsOf = () => h.audits.filter((a) => a.resourceId === id).map((a) => a.action);
+    return { h, chain, id, patch, actionsOf };
+  }
+
+  it('FINDING R4-code-1: a failed rename is undone whole, and the undo is audited', async () => {
+    const { h, chain, id, patch, actionsOf } = await renameWorld();
+    loseChainWrites(chain);
+    await patch().catch(() => null);
+    expect(h.state.roles.find((r) => r.id === id)).toMatchObject({
+      name: 'Chefe regional',
+      description: null,
+      permissions: '["titles:read:all"]',
+      level: 'management',
+    });
+    expect(actionsOf()).toEqual(['role.create', 'role.update', 'role.update']);
+    const undoLine = h.audits.filter((a) => a.resourceId === id).at(-1);
+    expect([undoLine?.before?.name, undoLine?.after?.name]).toEqual(['Gerente regional', 'Chefe regional']);
+  });
+
+  it('FINDING R4-code-1: an edit committed before the settle fails survives the undo, which is told lost', async () => {
+    const { h, chain, id, patch, actionsOf } = await renameWorld();
+    const edited = '["titles:read:all","authors:read","copies:read"]';
+    chain.db.roleAssignment.updateMany = () => {
+      const index = h.state.roles.findIndex((r) => r.id === id);
+      h.state.roles.splice(index, 1, { ...h.state.roles[index]!, permissions: edited });
+      return Promise.reject(new Error('connection lost'));
+    };
+    const failure: unknown = await patch().then(
+      (response) => response,
+      (error: unknown) => error,
+    );
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect(h.state.roles.find((r) => r.id === id)).toMatchObject({ name: 'Gerente regional', permissions: edited });
+    expect(actionsOf()).toEqual(['role.create', 'role.update']);
+  });
+});
