@@ -3,26 +3,28 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { buildPlaceTree, type PlaceTree } from './tree';
-import type { NetworkTeamPort, NetworkTeamSnapshot } from './types';
+import type { NetworkPlace } from './types';
 
 /**
- * The screen's one read. After a write the screen reads again: the port's
- * answer is the truth, never a guess of what the server did. A read that
- * fails after the first one keeps what is on screen.
+ * A network screen's one read, over any port that loads places. After a write
+ * it reads again: the port's answer is the truth, never a guess of what the
+ * server did. A read that fails after the first one keeps what is on screen.
  */
-export type NetworkTeamData =
+export type NetworkData<Snapshot> =
   | { status: 'loading' }
   | { status: 'failed' }
-  | { status: 'ready'; snapshot: NetworkTeamSnapshot; tree: PlaceTree };
+  | { status: 'ready'; snapshot: Snapshot; tree: PlaceTree };
 
-interface NetworkTeamLoad {
-  data: NetworkTeamData;
+interface NetworkLoad<Snapshot> {
+  data: NetworkData<Snapshot>;
   /** Reads again. A first read that failed shows loading while it runs. */
   reload: () => Promise<void>;
 }
 
-export function useNetworkTeam(port: NetworkTeamPort): NetworkTeamLoad {
-  const [data, setData] = useState<NetworkTeamData>({ status: 'loading' });
+export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] }>(port: {
+  load(): Promise<Snapshot>;
+}): NetworkLoad<Snapshot> {
+  const [data, setData] = useState<NetworkData<Snapshot>>({ status: 'loading' });
   const mounted = useRef(true);
 
   const reload = useCallback(async () => {
