@@ -50,6 +50,14 @@ for (const mode of ['light', 'dark'] as const) {
       expect((await rect(page, 'sep-vertical')).height).toBe(40);
       expect((await rect(page, 'sep-vertical-labelled')).height).toBeCloseTo(120, 0);
 
+      // A relative length leaves the row its own height: each rule a quarter of it.
+      expect((await rect(page, 'sep-unsized-row')).height).toBeCloseTo(120, 0);
+      const relative = await page
+        .getByTestId('sep-vertical-relative')
+        .evaluate((el) => Array.from(el.children).map((child) => child.getBoundingClientRect().height));
+      expect(relative[0]).toBeCloseTo(30, 0);
+      expect(relative[2]).toBeCloseTo(30, 0);
+
       await section.screenshot({ path: `${SHOTS}/separator-${mode}-${width}.png` });
     });
   }
