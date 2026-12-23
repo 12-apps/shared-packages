@@ -1618,9 +1618,17 @@ below keeps that behaviour.
   (README, "iFood"), so show a FAILED state to the store.
 - **What a rename no longer does.** The items of a renamed category are not listed by
   `engine.catalogueChanges` for its name, and a publish does not send them again for it,
-  while the sync is `SENDING` and once the marketplace took the name. After a refusal, or
-  where nothing was asked (the connection was off, or the port bound later), they are
-  listed, as before.
+  while the sync is `SENDING` and once the marketplace took the name. After a refusal, a
+  sync with no answer, or where nothing was asked (the connection was off, or the port
+  bound later), they are listed, from the name the marketplace has, also when the store
+  went back to the name they were sent under. That `from` is `""` when the name is the
+  store's but the marketplace never answered to a rename: word it as not known. The list
+  takes one read of the category rows, whatever the number of products.
+- **What a refusal costs.** While the marketplace refuses the name, each publish of an
+  item in that category sends the item whole and asks for the sync once more.
+- **Rows with no host category.** Where a category row stored by name alone shares its
+  marketplace category with one of the store's, renaming that one is not done in place:
+  its next publish finds or creates a second category, as without the port.
 - **Two categories sharing one id.** An older version could store one marketplace
   category's id for two of the store's. Neither is renamed on the marketplace; the renamed
   one lets go of the id, and its next publish finds or creates one of its own.

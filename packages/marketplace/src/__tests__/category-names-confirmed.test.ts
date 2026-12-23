@@ -242,6 +242,105 @@ describe("a rename nobody asked iFood for", () => {
   });
 });
 
+describe("a category renamed back to the name its items were sent under", () => {
+  type Store = Awaited<ReturnType<typeof synced>>;
+  type Fate = "refused" | "lost" | "taken, answer lost" | null;
+
+  /** Published as "Burgers"; `fate` is what becomes of every rename from now on. */
+  async function synced() {
+    const host = [{ id: "hc-1", name: "Burgers" }];
+    const fate: { is: Fate } = { is: null };
+    const mounted = await mount({
+      host,
+      held: [{ id: "cat-1", name: "Burgers" }],
+      answer: (request) => {
+        if (request.method !== "PATCH" || !request.url.includes("/categories/") || fate.is === null) return null;
+        if (fate.is === "refused") return { status: 400, body: '{"message":"no"}' };
+        if (fate.is === "taken, answer lost") mounted.ifood.merchants[MERCHANT]![0]!.name = (JSON.parse(request.body!) as { name: string }).name;
+        throw new Error("timeout");
+      },
+    });
+    stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await publish(mounted.h);
+    const nameInStore = (name: string) => {
+      mounted.h.clock.at = new Date(mounted.h.clock.at.getTime() + 60_000);
+      host[0] = { id: "hc-1", name };
+      mounted.items["p-1"] = { ...mounted.items["p-1"]!, categoryName: name };
+    };
+    return { ...mounted, fate, nameInStore };
+  }
+
+  /** Renames it and lets the sync run; an ask with no answer is given up a day later. */
+  async function renameTo({ h, fate, nameInStore }: Store, name: string, is: Fate) {
+    fate.is = is;
+    nameInStore(name);
+    await ask(h);
+    await run(h);
+    h.clock.at = new Date(h.clock.at.getTime() + 25 * 60 * 60_000);
+    await h.engine.sweepOutbound();
+    fate.is = null;
+  }
+
+  const FROM_LANCHES = { kind: "category", from: "Lanches", to: "Burgers" };
+
+  it.each<[string, (store: Store) => Promise<unknown>, object]>([
+    ["iFood refused", (store) => renameTo(store, "Burgers", "refused"), FROM_LANCHES],
+    ["iFood never answered", (store) => renameTo(store, "Burgers", "lost"), FROM_LANCHES],
+    ["nobody asked for", async ({ nameInStore }) => nameInStore("Burgers"), FROM_LANCHES],
+    [
+      "made with the connection off",
+      async ({ h, nameInStore }) => {
+        await save(h, false);
+        nameInStore("Burgers");
+        await ask(h);
+        // On again by another path than a save, so nothing asks before the publish.
+        h.memory.tables.marketplaceIntegration.rows[0]!.enabled = true;
+      },
+      FROM_LANCHES,
+    ],
+    [
+      "nobody asked for, after a rename iFood took without answering",
+      async (store) => {
+        await renameTo(store, "Lanches 2", "taken, answer lost");
+        // The row's name is the store's again, and still nobody's word.
+        store.nameInStore("Lanches");
+      },
+      { kind: "category", from: "", to: "Lanches" },
+    ],
+  ])("is still to send when the rename back is one %s, and the next publish repairs it", async (_label, back, change) => {
+    const store = await synced();
+    const { h, ifood, items } = store;
+    await renameTo(store, "Lanches", null);
+    expect(await changes(h)).toEqual([]);
+
+    await back(store);
+
+    expect(await changes(h)).toEqual([change]);
+    items["p-1"] = { ...items["p-1"]!, priceCents: 2600 };
+    const before = ifood.http.requests.length;
+    expect(await publish(h)).toMatchObject({ kind: "done" });
+    const sent = ifood.http.requests.slice(before).filter(({ url }) => url.includes("/items"));
+    expect(sent.map(({ method, url }) => `${method} ${url.split("/").at(-1)}`)).toEqual(["PUT items", "PATCH price"]);
+    expect(await changes(h)).toEqual([]);
+    expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
+    expect(ifood.merchants[MERCHANT]).toEqual([{ id: "cat-1", name: items["p-1"]!.categoryName }]);
+    expect(await changes(h)).toEqual([]);
+  });
+
+  it("is not asked for by a save that changes nothing of a connection already on", async () => {
+    const store = await synced();
+    await renameTo(store, "Lanches", "refused");
+    const before = asks(store.h).length;
+
+    for (const _save of [1, 2, 3]) {
+      store.h.clock.at = new Date(store.h.clock.at.getTime() + 1000);
+      await save(store.h, true);
+    }
+
+    expect(asks(store.h)).toHaveLength(before);
+  });
+});
+
 describe("a category whose id was dropped while the sync was on its way to it", () => {
   it("is not renamed by the id that was read: the job retries", async () => {
     const { h, ifood } = await mount({

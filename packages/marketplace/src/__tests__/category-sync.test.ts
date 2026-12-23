@@ -526,13 +526,24 @@ describe("an item already sent, its category renamed", () => {
     expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
   });
 
-  it("reads no category row while no category's name changed", async () => {
-    const { h } = await sent({ priceCents: 2600 });
-    const read = vi.spyOn(h.memory.tables.marketplaceCatalogueCategory, "findMany");
+  /** Many products of one category, sent as "Burgers"; how many reads of the category rows and of the asks their list takes. */
+  async function readsOfAList(options: Parameters<typeof mount>[0]["options"]) {
+    const items = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`p-${index}`, { ...BURGER }]));
+    const { h } = await mount({ host: [{ id: "hc-1", name: "Burgers" }], held: [{ id: "cat-1", name: "Burgers" }], items, options });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    for (const productId of Object.keys(items)) await publish(h, productId);
+    const rows = vi.spyOn(h.memory.tables.marketplaceCatalogueCategory, "findMany");
+    const owed = vi.spyOn(h.memory.tables.marketplaceCatalogueCategorySync, "findMany");
+    const list = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(items) });
+    return { products: list.length, rows: rows.mock.calls.length, asks: owed.mock.calls.length };
+  }
 
-    await changes(h);
+  it("takes one read of the category rows for a list of many products, and none of the asks while iFood has every name", async () => {
+    expect(await readsOfAList({})).toEqual({ products: 20, rows: 1, asks: 0 });
+  });
 
-    expect(read).not.toHaveBeenCalled();
+  it("takes no such read where the host has not bound the port", async () => {
+    expect(await readsOfAList({ categories: undefined })).toEqual({ products: 20, rows: 0, asks: 0 });
   });
 });
 
