@@ -12,6 +12,7 @@ import { Modal } from '../../feedback/Modal/index.native';
 import { StackedModal, StackedModalProvider } from '../../feedback/StackedModal/index.native';
 import { UsableModal } from '../../feedback/UsableModal/index.native';
 import { ToastHost } from '../../feedback/toast-host/ToastHost.native';
+import { Select } from '../../form/Select/index.native';
 import { AppFrame } from '../../layout/AppFrame/index.native';
 import { Drawer } from '../../layout/Drawer/index.native';
 import { Screen } from '../../layout/Screen/index.native';
@@ -229,6 +230,13 @@ describe('PullRefresh (native)', () => {
     windowOf(390);
     render(<Pull>{overlay}</Pull>);
     expect(await screen.findByText('Mesa 4')).toBeInTheDocument();
+    expect(controls()).toHaveLength(0);
+  });
+
+  it('does not reach the list a Select opens', async () => {
+    render(<Pull><Select options={[{ value: '4', label: 'Mesa 4' }]} /></Pull>);
+    fireEvent.click(screen.getByRole('combobox'));
+    expect(await screen.findByRole('option', { name: 'Mesa 4' })).toBeInTheDocument();
     expect(controls()).toHaveLength(0);
   });
 });
