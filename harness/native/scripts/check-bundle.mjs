@@ -43,6 +43,10 @@ const MUST_CONTAIN = [
   // ApiError's default message, from @12-apps/app-shell/api's core/api chunk:
   // the portable non-UI entries resolved and were bundled (FUT-6996).
   ['@12-apps/app-shell/api', 'API request failed with status'],
+  // One sentence of the English packs, and the key a parked order is kept under:
+  // the two native-safe entries of payments-frontend were bundled (FUT-7155).
+  ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
+  ['@12-apps/payments-frontend/hosted-return', 'payments.checkout.hostedOrder'],
   // The mail preview page was bundled. It is one page for both platforms, so
   // the MUI and emotion lines below are what say it drew the native pieces.
   ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
