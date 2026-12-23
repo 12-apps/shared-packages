@@ -157,22 +157,32 @@ describe("CollapsedSearch (native)", () => {
     expect((CollapsedSearch as InlineLevel).inlineLevel).toBe(true);
   });
 
-  it.each(["light", "dark"] as const)("goes heavier than its selected ground while an applied magnifier is pressed, keeping its glyph at 3:1 (%s)", async (mode) => {
+  it.each(["light", "dark"] as const)("goes heavier than its selected ground while an applied magnifier is pressed (%s)", async (mode) => {
     const themed = createUiTheme({ mode });
-    const inMode = (node: ReactNode): React.JSX.Element => (
-      <UiProvider theme={themed}>
-        <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>{node}</DataViewsCopyProvider>
-      </UiProvider>
-    );
-    const { unmount } = render(inMode(<Box bg="selected" testID="ground" />));
-    const selected = screen.getByTestId("ground").style.backgroundColor;
-    unmount();
+    const inMode = inTheme(themed);
+    // The expected held wash, built here from the theme's own grounds: the text colour at the selected alpha plus half the hover alpha.
+    const selected = groundIn(inMode, <Box bg="selected" testID="ground" />);
+    const hover = groundIn(inMode, <Box bg="hover" testID="ground" />);
+    const heavier = groundIn(inMode, <Box tint={{ color: "text", alpha: alphaOf(selected) + alphaOf(hover) / 2 }} testID="ground" />);
     render(inMode(<CollapsedSearch active onOpen={vi.fn()} testId="busca" />));
     const button = screen.getByTestId("busca-collapsed");
     const square = button.firstElementChild as HTMLElement;
     expect(square.style.backgroundColor).toBe(selected);
     fireEvent.mouseDown(button);
-    await waitFor(() => expect(alphaOf(square.style.backgroundColor)).toBeGreaterThan(alphaOf(selected)));
+    await waitFor(() => expect(square.style.backgroundColor).toBe(heavier));
+    expect(alphaOf(heavier)).toBeGreaterThan(alphaOf(selected));
+    fireEvent.mouseUp(button);
+    await waitFor(() => expect(square.style.backgroundColor).toBe(selected));
+  });
+
+  it.each(["light", "dark"] as const)("keeps the primary glyph at 3:1 on the held wash of an applied magnifier (%s)", async (mode) => {
+    const themed = createUiTheme({ mode });
+    render(inTheme(themed)(<CollapsedSearch active onOpen={vi.fn()} testId="busca" />));
+    const button = screen.getByTestId("busca-collapsed");
+    const square = button.firstElementChild as HTMLElement;
+    const rest = square.style.backgroundColor;
+    fireEvent.mouseDown(button);
+    await waitFor(() => expect(alphaOf(square.style.backgroundColor)).toBeGreaterThan(alphaOf(rest)));
     // The held wash flattened onto the paper it sits on, against the primary glyph drawn over it.
     const held = square.style.backgroundColor;
     const onPaper = blend(themed.palette.background.paper, held, alphaOf(held));
@@ -180,7 +190,6 @@ describe("CollapsedSearch (native)", () => {
     expect(glyph).toBe(themed.palette.primary.main);
     expect(getContrastRatio(glyph, onPaper)).toBeGreaterThanOrEqual(3);
     fireEvent.mouseUp(button);
-    await waitFor(() => expect(square.style.backgroundColor).toBe(selected));
   });
 
   it("grounds the magnifier in the theme's hover while pressed", async () => {
@@ -193,6 +202,23 @@ describe("CollapsedSearch (native)", () => {
     await waitFor(() => expect(square.style.backgroundColor).toBe(hover));
   });
 });
+
+/** Wraps a node in the given theme, with the DataViews copy. */
+function inTheme(themed: ReturnType<typeof createUiTheme>): (node: ReactNode) => React.JSX.Element {
+  return (node) => (
+    <UiProvider theme={themed}>
+      <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>{node}</DataViewsCopyProvider>
+    </UiProvider>
+  );
+}
+
+/** The ground a reference Box paints in that theme, read and unmounted. */
+function groundIn(inMode: (node: ReactNode) => React.JSX.Element, box: React.JSX.Element): string {
+  const { unmount } = render(inMode(box));
+  const ground = screen.getByTestId("ground").style.backgroundColor;
+  unmount();
+  return ground;
+}
 
 /** The colour as jsdom writes it back, so a theme string compares with an element's style. */
 function toRgb(colour: string, scope: HTMLElement): string {
