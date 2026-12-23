@@ -143,3 +143,23 @@ describe.each(ELEMENTS)('a full-width Button beside a %s (native)', (_name, _par
     expect(getComputedStyle(screen.getByTestId('filled')).flexGrow).toBe('1');
   });
 });
+
+describe('the height cap of an element box (native)', () => {
+  it.each([
+    ['a length', { maxHeight: 200 }, '200px'],
+    ['a fraction of the parent', { maxHeight: 0.5 }, '50%'],
+    ['a minHeight above it', { maxHeight: 100, minHeight: 150 }, '150px'],
+  ] as const)('is the cap the layout Box draws: %s', (_name, given, drawn) => {
+    render(
+      <>
+        <Box testID="box" {...given} />
+        <BoxButton testID="button" {...given} />
+        <BoxForm testID="form" {...given} />
+        <BoxInput testID="input" {...given} />
+        <BoxImage testID="image" {...given} src="/a.png" alt="A pizza" />
+      </>,
+    );
+    const caps = ['box', 'button', 'form', 'input', 'image'].map((id) => screen.getByTestId(id).style.maxHeight);
+    expect(caps).toEqual([drawn, drawn, drawn, drawn, drawn]);
+  });
+});

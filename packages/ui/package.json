@@ -262,6 +262,10 @@
       "default": "./dist/data-display/FleetMap.js"
     },
     "./data-display/RegionMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/RegionMap/index.native.d.ts",
+        "default": "./dist/native/data-display/RegionMap.js"
+      },
       "types": "./dist/types/components/data-display/RegionMap/index.d.ts",
       "default": "./dist/data-display/RegionMap.js"
     },
@@ -442,10 +446,18 @@
       "default": "./dist/feedback/InlineConfirm.js"
     },
     "./feedback/Modal": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/Modal/index.native.d.ts",
+        "default": "./dist/native/feedback/Modal.js"
+      },
       "types": "./dist/types/components/feedback/Modal/index.d.ts",
       "default": "./dist/feedback/Modal.js"
     },
     "./feedback/NotificationStatusNotice": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/NotificationStatusNotice/index.native.d.ts",
+        "default": "./dist/native/feedback/NotificationStatusNotice.js"
+      },
       "types": "./dist/types/components/feedback/NotificationStatusNotice/index.d.ts",
       "default": "./dist/feedback/NotificationStatusNotice.js"
     },
@@ -510,6 +522,10 @@
       "default": "./dist/form/Button.js"
     },
     "./form/Calendar": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Calendar/index.native.d.ts",
+        "default": "./dist/native/form/Calendar.js"
+      },
       "types": "./dist/types/components/form/Calendar/index.d.ts",
       "default": "./dist/form/Calendar.js"
     },
@@ -782,6 +798,10 @@
       "default": "./dist/layout/Panel.js"
     },
     "./layout/Resizable": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Resizable/index.native.d.ts",
+        "default": "./dist/native/layout/Resizable.js"
+      },
       "types": "./dist/types/components/layout/Resizable/index.d.ts",
       "default": "./dist/layout/Resizable.js"
     },
@@ -826,6 +846,10 @@
       "default": "./dist/layout/RowButton.js"
     },
     "./layout/ScrollArea": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/ScrollArea/index.native.d.ts",
+        "default": "./dist/native/layout/ScrollArea.js"
+      },
       "types": "./dist/types/components/layout/ScrollArea/index.d.ts",
       "default": "./dist/layout/ScrollArea.js"
     },
@@ -1180,6 +1204,14 @@
       },
       "types": "./dist/types/components/media/VideoEmbed/index.d.ts",
       "default": "./dist/media/VideoEmbed.js"
+    },
+    "./media/HtmlFrame": {
+      "react-native": {
+        "types": "./dist/types-native/components/media/HtmlFrame/index.native.d.ts",
+        "default": "./dist/native/media/HtmlFrame.js"
+      },
+      "types": "./dist/types/components/media/HtmlFrame/index.d.ts",
+      "default": "./dist/media/HtmlFrame.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",
