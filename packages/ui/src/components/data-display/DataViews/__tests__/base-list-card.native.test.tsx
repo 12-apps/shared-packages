@@ -17,7 +17,7 @@ import { DataViewsCopyProvider } from "../data-views-copy-context";
 import { CardBody } from "../data-views-card-body.native";
 import type { ListCardCellConfig } from "../list-card-cells.core";
 import { ListCardGroup, droppableGutters, listBand } from "../list-card-group.native";
-import { parseTrack, resolveTracks } from "../list-card-tracks";
+import { layoutIsOwnWidth, parseTrack, resolveTracks, slotMode } from "../list-card-tracks";
 
 type Layout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
 const layouts = new Map<string, Layout>();
@@ -182,6 +182,7 @@ describe("BaseListCard (native) in a group: the list owns the columns", () => {
     // A held box lays out at the track's width: that is not the title's, and it changes nothing.
     lay(`a-track-${CAPTION}-content`, track);
     expect(widthOf(`a-track-${CAPTION}`)).toBe(track);
+    expect(styleOf(`a-track-${CAPTION}-content`).flexDirection).toBe("column");
     // Narrower than the track is the title's own width again.
     lay(`a-track-${CAPTION}-content`, 100);
     expect(widthOf(`a-track-${CAPTION}`)).toBe(100);
@@ -363,6 +364,37 @@ describe("the native list's pure parts", () => {
     expect(droppableGutters(8, false, false)).toEqual([true, true, true, false, false, false, false, false]);
     expect(droppableGutters(8, true, false)).toEqual(Array(8).fill(false));
     expect(droppableGutters(8, true, true)).toEqual([false, true, false, false, false, false, false, false]);
+  });
+
+  it("picks a content-sized slot's mode from its track and its own width", () => {
+    // Not measured yet: laid out at its own width.
+    expect(slotMode("max-content", 100, null)).toBe("measure");
+    // A track narrower than the content holds it.
+    expect(slotMode("max-content", 80, 100)).toBe("squeezed");
+    expect(slotMode("minmax(0, auto)", 80, 100)).toBe("squeezed");
+    // A content track wider than its content (a shorter total in the value rail) keeps it at its own width, so it sits on the track's edge.
+    expect(slotMode("max-content", 120, 100)).toBe("measure");
+    // Only an fr track wider than the content stretches it.
+    expect(slotMode("minmax(max-content, 2fr)", 120, 100)).toBe("fill");
+    expect(slotMode("minmax(max-content, 2fr)", 100, 100)).toBe("measure");
+    // Under half a pixel either way is the same width: layout rounds.
+    expect(slotMode("minmax(max-content, 1fr)", 100.3, 100)).toBe("measure");
+    expect(slotMode("minmax(max-content, 1fr)", 99.7, 100)).toBe("measure");
+    expect(slotMode("minmax(max-content, 1fr)", 100.7, 100)).toBe("fill");
+    expect(slotMode("minmax(max-content, 1fr)", 99.3, 100)).toBe("squeezed");
+  });
+
+  it("takes a layout as the content's own width only when the box's mode lets it differ from the track", () => {
+    // Measuring: every layout is the content's own.
+    expect(layoutIsOwnWidth("measure", 100, 60)).toBe(true);
+    // Held: a layout at the track's width is the box, not the text; narrower is the text again.
+    expect(layoutIsOwnWidth("squeezed", 100, 100)).toBe(false);
+    expect(layoutIsOwnWidth("squeezed", 99.7, 100)).toBe(false);
+    expect(layoutIsOwnWidth("squeezed", 80, 100)).toBe(true);
+    // Stretched: a layout at the track's width is the box; wider is the content overflowing it.
+    expect(layoutIsOwnWidth("fill", 100, 100)).toBe(false);
+    expect(layoutIsOwnWidth("fill", 100.3, 100)).toBe(false);
+    expect(layoutIsOwnWidth("fill", 130, 100)).toBe(true);
   });
 
   it("parses the track strings the web hands its grid", () => {
