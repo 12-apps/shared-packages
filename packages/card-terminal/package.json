@@ -23,7 +23,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.native.json"
   },
   "peerDependencies": {
-    "@12-apps/ui": ">=6.188.0",
+    "@12-apps/ui": ">=6.194.0",
     "react": ">=19.0.0",
     "react-dom": ">=19.0.0",
     "react-native": ">=0.79.0"
