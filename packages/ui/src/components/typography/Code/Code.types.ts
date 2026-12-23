@@ -1,17 +1,8 @@
-import type { SizeValue } from '../../../tokens/scales';
 import type React from 'react';
 
-export type CodeVariant = 'inline' | 'block' | 'highlight';
+import type { CodeBaseProps } from './Code.base';
 
-export interface CodeProps extends React.HTMLAttributes<HTMLElement> {
-  variant?: CodeVariant;
-  language?: string;
-  copyable?: boolean;
-  /** The copy button's tooltip and name; defaults to `UI_LABELS['en-US'].code.copy`. */
-  copyLabel?: string;
-  /** The same button right after a copy; defaults to `UI_LABELS['en-US'].code.copied`. */
-  copiedLabel?: string;
-  lineNumbers?: boolean;
-  size?: SizeValue;
-  children: React.ReactNode;
-}
+export type { CodeBaseProps, CodeVariant } from './Code.base';
+
+/** The web `Code`: the shared contract, plus everything its `<span>` or `<div>` accepts. */
+export interface CodeProps extends CodeBaseProps, Omit<React.HTMLAttributes<HTMLElement>, 'children'> {}

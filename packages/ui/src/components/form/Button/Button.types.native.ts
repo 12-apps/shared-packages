@@ -2,6 +2,7 @@ import type {
   GestureResponderEvent,
   NativeSyntheticEvent,
   PressableProps,
+  PressableStateCallbackType,
   StyleProp,
   TargetedEvent,
   ViewStyle,
@@ -37,5 +38,10 @@ export type ButtonProps = ButtonBaseProps &
     type?: 'button' | 'submit' | 'reset';
     /** The busy spinner's accessible name; defaults to the labels pack's `loading`. */
     loadingLabel?: string;
-    style?: StyleProp<ViewStyle>;
+    /**
+     * Last over the button's own paint. A function of the press state, as
+     * Pressable's own `style` is, for a caller whose fill changes when pressed
+     * (a provider's brand colour on `SocialLoginButton`, FUT-7869).
+     */
+    style?: StyleProp<ViewStyle> | ((state: PressableStateCallbackType) => StyleProp<ViewStyle>);
   };
