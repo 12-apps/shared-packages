@@ -300,6 +300,12 @@ function certain(all: Declaration[], name: string): string[] {
   return doubt ? [] : touches.slice(-1).map((one) => one.value);
 }
 
+/** Beside an attribute, the one certain declaration; with none, each one written in the name's own case. */
+function candidates(all: Declaration[], name: string, beside: boolean): string[] {
+  if (beside) return certain(all, name);
+  return all.filter((one) => one.name === name && !one.cased).map((one) => one.value);
+}
+
 /** Painted with nothing when the library cannot read the value, so an earlier colour it can read loses nothing. */
 const PAINTS = new Set(['fill', 'stroke', 'stopColor']);
 
@@ -333,9 +339,7 @@ export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled): void {
     const beside = name in attributes;
     // With no attribute, every other declaration stays the library's to read, as it parsed it.
     if (!accepts || (!beside && !PAINTS.has(name))) continue;
-    const values = beside
-      ? certain(all, written)
-      : all.filter((one) => one.name === written && !one.cased).map((one) => one.value);
+    const values = candidates(all, written, beside);
     const winner = lastRead(values, accepts, (value) => ruled(name, value, tag));
     if (winner === undefined) continue;
     style[name] = winner;
