@@ -11,7 +11,9 @@ import { Text } from '../components/typography/Text';
 import { Separator } from '../components/layout/Separator';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_UI_LABELS } from '../en-US.labels';
-import { uiInk, type UiInk } from '../tokens/ink';
+import { BOUNDARY_MIN_CONTRAST, holdContrast } from '../components/form/Button/Button.hover';
+import { blend } from '../tokens/color';
+import { absoluteInk, uiInk, type UiInk } from '../tokens/ink';
 import { rem, sxRem } from '../tokens/relative';
 import {
   SOCIAL_PROVIDER_LOOK,
@@ -106,6 +108,26 @@ const GOOGLE_LOGO_WHEN_DISABLED_SX = {
 } as const;
 
 /**
+ * The ink of a Google button that cannot be pressed: its label and its spinner
+ * (`color="inherit"`), on the white fill it keeps.
+ *
+ * MUI's disabled ink is the theme's: in dark it is white at 30%, which on
+ * Google's white fill read 1.03:1, a blank box with neither label nor spinner
+ * (FUT-7869). Google's own text faded by the theme's `disabledOpacity`, held
+ * at 3:1 on the fill (stepped darker until it does), reads the same in light
+ * and dark: still visibly inactive, never invisible.
+ */
+const googleInactiveInk = (theme: Theme): string => {
+  const { background, text } = uiInk(theme).socialBrand.google;
+  const faded = blend(background, text, theme.palette.action.disabledOpacity);
+  return holdContrast(faded, [background], BOUNDARY_MIN_CONTRAST, absoluteInk(theme));
+};
+
+const GOOGLE_INK_WHEN_DISABLED_SX = {
+  '&.Mui-disabled': { color: googleInactiveInk },
+} as const;
+
+/**
  * Facebook's logo in its button's own colour (FUT-2393).
  *
  * `FacebookIcon` is the blue roundel, drawn in #1877F2 with the "f" cut out of
@@ -145,6 +167,7 @@ const providerConfig: Record<SocialProvider, ProviderConfig> = {
         borderColor: brand((c) => c.google.hoverBorder),
       },
       ...GOOGLE_LOGO_WHEN_DISABLED_SX,
+      ...GOOGLE_INK_WHEN_DISABLED_SX,
     },
   },
   facebook: {
