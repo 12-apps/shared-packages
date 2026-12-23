@@ -294,10 +294,11 @@ describe("an item sent before ids were kept, once another category has the freed
 
   it("has the id of its own category when that one was minutes in the making, whoever takes the name next", async () => {
     const store = await sentBefore();
+    const { tick, renameAndAsk } = store;
     const [row] = categoryRows(store.h);
     row!.updatedAt = new Date(store.h.clock.at.getTime() + 4 * 60_000);
-    store.tick(5 * 60_000);
-    await store.renameAndAsk("Lanches");
+    tick(5 * 60_000);
+    await renameAndAsk("Lanches");
     await run(store.h);
     await freedNameRenamed(store, "hc-3");
 

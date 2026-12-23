@@ -152,12 +152,10 @@ const TRIPLES = NAMED.flatMap((a) => NAMED.flatMap((b) => NAMED.map((c) => [a, b
 
 /** The same 1,000 sequences of five steps on every run: a fixed linear congruential draw. */
 function sampleOfFive(): string[][] {
-  let seed = 7684;
-  const draw = () => {
-    seed = (seed * 1_103_515_245 + 12_345) % 2_147_483_648;
-    return NAMED[Math.floor((seed / 2_147_483_648) * NAMED.length)]!;
-  };
-  return Array.from({ length: 1000 }, () => Array.from({ length: 5 }, draw));
+  const drawn: number[] = [7684];
+  while (drawn.length <= 5000) drawn.push((drawn.at(-1)! * 1_103_515_245 + 12_345) % 2_147_483_648);
+  const names = drawn.slice(1).map((value) => NAMED[Math.floor((value / 2_147_483_648) * NAMED.length)]!);
+  return Array.from({ length: 1000 }, (_, at) => names.slice(at * 5, at * 5 + 5));
 }
 
 describe.each(STARTS)("an item sent with no category id, its category %s", (start) => {

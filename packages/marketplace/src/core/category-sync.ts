@@ -270,6 +270,12 @@ async function renameOne(run: Run, { update, connection, ...names }: Reach, { ro
   return { kind: "renamed" };
 }
 
+/** When the store first asked for its names, whatever came of that ask. */
+async function firstAskOf({ host, payload: { clientId, provider } }: Run): Promise<Date | null> {
+  const ask = (await host.asks.findFirst({ where: { clientId, provider } })) as { createdAt: Date } | null;
+  return ask?.createdAt ?? null;
+}
+
 /**
  * Rename what is behind, one category at a time; a refused one does not hold
  * back the others. The host's list is read once the run holds the connection,
@@ -286,8 +292,7 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   let refusal: string | null = null;
   const categories = await run.host.port.list(payload.clientId);
   const stored = await storedCategories(run.host.rows, payload);
-  const ask = (await run.host.asks.findFirst({ where: { clientId: payload.clientId, provider: payload.provider } })) as { createdAt?: Date } | null;
-  const firstAskedAt = ask?.createdAt ?? null;
+  const firstAskedAt = await firstAskOf(run);
   for (const rename of renamesOwed(categories, stored)) {
     if (!(await hold(run))) return notHeld(run);
     const outcome = await renameOne(run, { update, connection, stored, firstAskedAt }, rename);
