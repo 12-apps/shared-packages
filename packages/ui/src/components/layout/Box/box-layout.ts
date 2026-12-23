@@ -14,6 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
+import { isSurface, SURFACE_SLOT } from './box-paper';
 import { alpha, blend } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
