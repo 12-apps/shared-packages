@@ -2,7 +2,10 @@
   "name": "@12-apps/payments-e2e",
   "version": "1.0.0",
   "type": "module",
-  "sideEffects": ["**/steps-platform/**","**/steps/**"],
+  "sideEffects": [
+    "**/steps-platform/**",
+    "**/steps/**"
+  ],
   "description": "The payments buyer journeys, as Gherkin a host runs against its own app",
   "repository": {
     "type": "git",
@@ -39,8 +42,8 @@
     "playwright-bdd": ">=8.0.0"
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
     "@playwright/test": "^1.56.1",
     "playwright-bdd": "^8.4.1",
     "typescript": "5.9.2",

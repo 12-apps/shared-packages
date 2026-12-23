@@ -37,8 +37,8 @@
     }
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
     "@anthropic-ai/sdk": "^1.6.0",
     "@google/genai": "^3.1.0",
     "@types/node": "^22.10.6",

@@ -31,8 +31,8 @@
     "lint": "eslint src --max-warnings 0"
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
     "@types/node": "^22.10.2",
     "eslint": "^9.39.1",
     "typescript": "^5.9.2",
