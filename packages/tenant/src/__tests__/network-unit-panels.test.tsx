@@ -12,7 +12,14 @@ import type { TenantNetworkAddressCheck, TenantNetworkAnswer } from '../network/
 import { createWebTenantNetwork } from '../network/react';
 import { UNITS, config, fakeClient, refuse, type FakeClient } from './network-screen-fixtures';
 
-afterEach(cleanup);
+/** The textboxes this test already found, by name. */
+const found = new Map<string, HTMLInputElement>();
+
+afterEach(() => {
+  vi.useRealTimers();
+  found.clear();
+  cleanup();
+});
 
 const LIVE = { timeout: 2000 };
 
@@ -25,7 +32,19 @@ const mount = async (client: FakeClient = fakeClient()) => {
   return { client, notify, onError };
 };
 
-const field = (name: string): HTMLInputElement => screen.getByRole('textbox', { name }) as HTMLInputElement;
+/**
+ * A textbox by its role and accessible name, looked up again only once it left
+ * the page. In jsdom each such lookup reads the computed style of all it names,
+ * about 40 ms here, and these cases ask for the same field up to five times
+ * (FUT-8535).
+ */
+const field = (name: string): HTMLInputElement => {
+  const known = found.get(name);
+  if (known?.isConnected) return known;
+  const input = screen.getByRole<HTMLInputElement>('textbox', { name });
+  found.set(name, input);
+  return input;
+};
 const type = (name: string, value: string): void => {
   fireEvent.change(field(name), { target: { value } });
 };
@@ -44,8 +63,10 @@ const create = (panel: HTMLElement): void => {
   fireEvent.click(within(panel).getByTestId('tenant-network-create-unit'));
 };
 
-const openEdit = (name: string): HTMLElement => {
-  fireEvent.click(screen.getByRole('button', { name: `«edit ${name}»` }));
+/** Opens a unit's edit from its own row, so only that row's buttons are named (FUT-8535). */
+const openEdit = (id: string, name: string): HTMLElement => {
+  const row = within(screen.getByTestId(`tenant-network-row-${id}`));
+  fireEvent.click(row.getByRole('button', { name: `«edit ${name}»` }));
   return screen.getByTestId('tenant-network-edit-unit');
 };
 
@@ -231,10 +252,19 @@ describe('new unit', () => {
   it('asks once for fast typing, when the typing stops', async () => {
     const { client } = await mount();
     openNew();
-    for (const value of ['L', 'Lo', 'Lou', 'Lour']) type('«unitName»', value);
-    await waitFor(() => expect(client.checkAddress).toHaveBeenCalledTimes(1), LIVE);
+    // The debounce's clock is the test's, so a slow machine neither adds a check nor waits for one.
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const pause = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    for (const value of ['L', 'Lo', 'Lou', 'Lour']) {
+      type('«unitName»', value);
+      await pause(300);
+    }
+    expect(client.checkAddress).not.toHaveBeenCalled();
+    await pause(50);
+    expect(client.checkAddress).toHaveBeenCalledTimes(1);
     type('«unitName»', 'Lourdes');
-    await waitFor(() => expect(client.checkAddress).toHaveBeenLastCalledWith({ parentId: 'net', address: 'shop-lourdes' }), LIVE);
+    await pause(350);
+    expect(client.checkAddress).toHaveBeenLastCalledWith({ parentId: 'net', address: 'shop-lourdes' });
     expect(client.checkAddress.mock.calls.map(([query]) => query.address)).toEqual(['shop-lour', 'shop-lourdes']);
   });
 
@@ -258,7 +288,7 @@ describe('new unit', () => {
 describe('edit unit', () => {
   it('shows the unit’s address, and sends only a changed code, and says it was saved', async () => {
     const { client, notify } = await mount();
-    const panel = openEdit('Unit one');
+    const panel = openEdit('u1', 'Unit one');
     expect(within(panel).getByText('«prefix»addr-u1')).toBeTruthy();
     expect(within(panel).getByText('«codeHint»')).toBeTruthy();
     type('«code»', ' 021 ');
@@ -271,7 +301,7 @@ describe('edit unit', () => {
 
   it('a cleared code is sent as none', async () => {
     const { client } = await mount();
-    const panel = openEdit('Unit two');
+    const panel = openEdit('u2', 'Unit two');
     expect(field('«code»').value).toBe('014');
     type('«code»', '');
     save(panel);
@@ -280,7 +310,7 @@ describe('edit unit', () => {
 
   it('a move sends only the parent, with the move’s hint, and says it was moved', async () => {
     const { client, notify } = await mount();
-    const panel = openEdit('Unit one');
+    const panel = openEdit('u1', 'Unit one');
     expect(within(panel).getByText('«unitMoveHint»')).toBeTruthy();
     choose('Leaf');
     save(panel);
@@ -292,7 +322,7 @@ describe('edit unit', () => {
 
   it('saving with no change closes with no call', async () => {
     const { client } = await mount();
-    const panel = openEdit('Unit one');
+    const panel = openEdit('u1', 'Unit one');
     save(panel);
     await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-unit')).toBeNull());
     expect(client.writePlaces).not.toHaveBeenCalled();
@@ -304,18 +334,19 @@ describe('edit unit', () => {
       refuse(409, [{ path: 'rows[0].address', code: 'address-taken', message: 'x' }]),
     );
     await mount(client);
-    const panel = openEdit('Unit one');
+    const panel = openEdit('u1', 'Unit one');
     choose('Leaf');
     save(panel);
     expect(await within(panel).findByText('«moveAddressTaken»')).toBeTruthy();
   });
 
-  it('draws a code in use at the code when the code changed, and at "where it sits" when only the place did', async () => {
+  const codeTaken = () => refuse(409, [{ path: 'rows[0].code', code: 'code-taken', message: 'x' }]);
+
+  it('draws a code in use at the code when the code changed, and closes', async () => {
     const client = fakeClient();
-    const taken = () => refuse(409, [{ path: 'rows[0].code', code: 'code-taken', message: 'x' }]);
-    client.writePlaces.mockImplementationOnce(taken).mockImplementationOnce(taken);
+    client.writePlaces.mockImplementationOnce(codeTaken);
     await mount(client);
-    let panel = openEdit('Unit one');
+    const panel = openEdit('u1', 'Unit one');
     type('«code»', '014');
     save(panel);
     expect(await within(panel).findByText('«r.codeTaken»')).toBeTruthy();
@@ -324,7 +355,13 @@ describe('edit unit', () => {
     await waitFor(() => expect(document.activeElement).toBe(field('«code»')));
     fireEvent.click(within(panel).getByRole('button', { name: '«close»' }));
     await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-unit')).toBeNull());
-    panel = openEdit('Unit two');
+  });
+
+  it('draws a code in use at "where it sits" when only the place changed', async () => {
+    const client = fakeClient();
+    client.writePlaces.mockImplementationOnce(codeTaken);
+    await mount(client);
+    const panel = openEdit('u2', 'Unit two');
     choose('North');
     save(panel);
     expect(await within(panel).findByText('«r.codeTaken»')).toBeTruthy();
@@ -337,7 +374,7 @@ describe('edit unit', () => {
     const offline = new Error('offline');
     client.writePlaces.mockImplementationOnce(() => Promise.reject(offline));
     const { notify, onError } = await mount(client);
-    const panel = openEdit('Unit one');
+    const panel = openEdit('u1', 'Unit one');
     type('«code»', '021');
     save(panel);
     expect((await within(panel).findByTestId('tenant-network-panel-refusal')).textContent).toContain('«r.lost»');
