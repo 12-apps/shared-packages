@@ -3,6 +3,7 @@ import type { ViewStyle } from 'react-native';
 
 import { NATIVE_SELECT_MIN_WIDTH, NATIVE_SELECT_SIZE, NATIVE_SELECT_TEST_ID } from './NativeSelect.metrics';
 import type { NativeSelectProps } from './NativeSelect.types.native';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { Select } from '../Select/Select.native';
@@ -40,5 +41,6 @@ export function NativeSelect({
   );
 }
 
+(NativeSelect as KeepsTouch).keepsItsTouch = true;
 // The web's field is an `inline-flex` box: it shares its line unless it fills it.
 (NativeSelect as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;

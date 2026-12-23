@@ -233,6 +233,10 @@
       "default": "./dist/data-display/DataViews/wire.js"
     },
     "./data-display/DayRuler": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DayRuler/index.native.d.ts",
+        "default": "./dist/native/data-display/DayRuler.js"
+      },
       "types": "./dist/types/components/data-display/DayRuler/index.d.ts",
       "default": "./dist/data-display/DayRuler.js"
     },
@@ -333,10 +337,18 @@
       "default": "./dist/data-display/StepCardList.js"
     },
     "./data-display/HoverCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/HoverCard/index.native.d.ts",
+        "default": "./dist/native/data-display/HoverCard.js"
+      },
       "types": "./dist/types/components/data-display/HoverCard/index.d.ts",
       "default": "./dist/data-display/HoverCard.js"
     },
     "./data-display/InteractiveTooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/InteractiveTooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/InteractiveTooltip.js"
+      },
       "types": "./dist/types/components/data-display/InteractiveTooltip/index.d.ts",
       "default": "./dist/data-display/InteractiveTooltip.js"
     },

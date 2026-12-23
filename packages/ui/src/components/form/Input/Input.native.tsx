@@ -21,6 +21,7 @@ import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
@@ -314,6 +315,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
 (Input as NoPressRuled<InputProps>).takesNoPressWith = inputTakesNoPress;
 (Input as NoPressRuled<InputProps>).readsWhenOffAs = fieldValueRead;
 (Input as HintRuled<InputProps>).describingTextWith = fieldDescribingText;
+(Input as KeepsTouch).keepsItsTouch = true;
 Input.displayName = 'Input';
 (Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
