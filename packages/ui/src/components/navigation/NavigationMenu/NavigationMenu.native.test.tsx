@@ -627,7 +627,7 @@ describe('NavigationMenu (native): what the look says', () => {
       // The glyph hides itself; what counts is the box round it, which may hold any node of the caller's.
       expect(hidden(glyph.parentElement!)).toBe(true);
     }
-    expect(hidden(screen.getAllByRole('listitem')[1]!.firstElementChild!)).toBe(true);
+    expect(hidden(row('home').closest('[role="listitem"]')!.firstElementChild!)).toBe(true);
     again(SECTIONS, { variant: 'mega' });
     const [strip, title, rule] = [...screen.getByTestId('navigation-menu-section-store').children] as [Element, Element, Element];
     expect([strip, title, rule].map(hidden)).toEqual([true, false, true]);
