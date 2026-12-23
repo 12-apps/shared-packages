@@ -55,16 +55,16 @@ const withPair = (role: UiPaletteColor, ink: string, fill: string): UiPaletteCol
  * and `dark` derive from the SEED, not from the held fill, so a text or a border
  * built on them stays; `hover` is the shade a hovered fill paints under the ink.
  */
-export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.text, page?: string, paper = page): UiPaletteColor {
+export function paletteRole(seed: UiPaletteSeed, min: number, page: string, paper: string): UiPaletteColor {
   const role = augmentColor(seed);
-  if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min);
+  if (typeof seed !== 'string' && seed.contrastText) return withHover(role, min, [page, paper]);
   const { ink, fill } = roleAtRest(role.main, role.contrastText, ABSOLUTE_INK, min, { page, paper });
   const seeThrough = isTranslucent(fill);
   const held = withPair(role, ink, fill);
   // A fill that did not move keeps its `dark`; one that did may have landed on it.
-  if (fill === role.main && !seeThrough) return withHover(held, min);
-  const { main, dark } = paper ? opaqueRole({ palette: { background: { paper } }, contrast: { text: min } }, held) : held;
-  return { ...held, hover: role.hover ?? hoverUnderInk(main, dark, ink, min) };
+  if (fill === role.main && !seeThrough) return withHover(held, min, [page, paper]);
+  const { main, dark } = opaqueRole({ palette: { background: { paper } }, contrast: { text: min } }, held);
+  return { ...held, hover: role.hover ?? hoverUnderInk(main, dark, ink, min, [page, paper]) };
 }
 
 /**
@@ -81,7 +81,7 @@ export function opaqueRole<T extends Omit<UiPaletteColor, 'light'> & { light?: s
   if (!isTranslucent(role.main)) return role;
   const shown = (shade?: string) => shade && inkOn(shade, theme.palette.background.paper);
   const main = inkOn(role.main, theme.palette.background.paper);
-  return { ...role, main: role.declared ? fillUnderInk(main, role.contrastText, ABSOLUTE_INK, theme.contrast?.text) : main, dark: shown(role.dark), light: shown(role.light), hover: shown(role.hover) };
+  return { ...role, main: role.declared ? fillUnderInk(main, role.contrastText, ABSOLUTE_INK, Math.max(theme.contrast?.text ?? 0, DEFAULT_CONTRAST.text)) : main, dark: shown(role.dark), light: shown(role.light), hover: shown(role.hover) };
 }
 
 type TextTheme = { palette: Pick<UiTheme['palette'], 'background'> & { action: { hover: string } }; contrast?: UiContrastOptions };
@@ -98,4 +98,4 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
 };
 
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
-export const withHover = (role: UiPaletteColor, min: number = DEFAULT_CONTRAST.text): UiPaletteColor => ({ ...role, hover: hoverFill(role, min) });
+export const withHover = (role: UiPaletteColor, min: number, grounds: readonly string[]): UiPaletteColor => ({ ...role, hover: hoverFill(role, min, grounds) });

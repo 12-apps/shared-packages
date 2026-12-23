@@ -26,6 +26,7 @@ import {
 import { softInk } from './Chip.soft-ink';
 import type { ChipProps, ChipWeight } from './Chip.types';
 import { themeContrast } from '../../../tokens/contrast';
+import { pageGrounds } from '../../../tokens/hold-contrast';
 import { filledPair, tintOf } from '../../../tokens/hover-fill';
 import { shadowInk } from '../../../tokens/ink';
 import { opaqueRole } from '../../../tokens/palette-role';
@@ -166,7 +167,7 @@ const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme):
   if (!key) return {};
   const { text } = themeContrast(theme);
   const role = opaqueRole({ palette: theme.palette, contrast: { text } }, theme.palette[key]);
-  const { ink, hover } = filledPair(role, text);
+  const { ink, hover } = filledPair(role, text, pageGrounds(theme));
   const ownGround = key === 'primary' || key === 'secondary';
   return {
     ...(role.main !== theme.palette[key].main && { backgroundColor: role.main }),

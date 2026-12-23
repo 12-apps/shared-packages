@@ -17,9 +17,10 @@ import {
 import { alpha, blend } from '../../../tokens/color';
 import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
-import { holdContrast, inkOn, LABEL_MIN_CONTRAST, solidAtRest } from '../../form/Button/Button.hover';
+import { holdContrast, inkOn, solidAtRest } from '../../form/Button/Button.hover';
+import { pageGrounds } from '../../../tokens/hold-contrast';
 import { hoverFill, tintOf } from '../../../tokens/hover-fill';
-import { roleAsText } from '../../../tokens/palette-role';
+import { opaqueRole, roleAsText } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
@@ -88,7 +89,7 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   if (!selected) return { ...frame, backgroundColor: pressed ? alpha(tintOf(theme.palette.primary), PILL_TAB.hoverWash) : 'transparent' };
   return {
     ...frame,
-    backgroundColor: pressed ? hoverFill(theme.palette.primary, theme.contrast.text) : main,
+    backgroundColor: pressed ? hoverFill(theme.palette.primary, theme.contrast.text, pageGrounds(theme)) : main,
     boxShadow: `0px ${y}px ${blur}px ${alpha(main, opacity)}`,
   };
 }
@@ -198,9 +199,10 @@ export interface Look {
   ink: string;
 }
 
-/** Text on a palette colour's own fill, at `min`: the look a native solid `Button` has at rest. */
-export function solidLook({ main, contrastText }: UiPaletteColor, min = LABEL_MIN_CONTRAST): Look {
-  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS, undefined, min);
+/** Text on a palette colour's own fill, at the theme's ratio: the look a native solid `Button` has at rest. */
+export function solidLook(theme: UiTheme, role: UiPaletteColor): Look {
+  const { main, contrastText } = opaqueRole(theme, role);
+  const { ink, fill } = solidAtRest(main, contrastText, INK_ENDS, undefined, theme.contrast.text, pageGrounds(theme));
   return { ground: fill, ink };
 }
 
@@ -211,7 +213,7 @@ export function solidLook({ main, contrastText }: UiPaletteColor, min = LABEL_MI
  */
 export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): Look {
   const { action, background, danger, text, warning } = theme.palette;
-  if (tone === 'danger') return solidLook(danger, theme.contrast.text);
+  if (tone === 'danger') return solidLook(theme, danger);
   const warned = tone === 'warning';
   const ground = warned ? blend(background.paper, warning.main, COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
   const own = warned ? warning.dark : text.secondary;

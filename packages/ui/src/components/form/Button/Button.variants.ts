@@ -8,17 +8,15 @@ import {
   holdContrast,
   inkOverWash,
   solidAtRest,
-  stopsUnderInk,
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldBorder } from '../../../tokens/field-height';
-import { inkOn } from '../../../tokens/hold-contrast';
+import { heldPair, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { declaredPair, solidHover, tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, inkPair } from '../../../tokens/ink';
 import { opaqueRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
-import { inkOver } from '../../../tokens/theme';
 
 export interface ColorPalette {
   main: string;
@@ -41,7 +39,7 @@ const GRADIENT_PAIRS: Record<string, (theme: Theme) => [string, string]> = {
 
 /** Each stop as it shows on the paper, as {@link opaqueRole} paints a solid. */
 const gradientStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
-  (GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark]).map((stop) => inkOn(stop, paper(theme)));
+  (GRADIENT_PAIRS[color]?.(theme) ?? [palette.main, palette.dark]);
 
 /**
  * The label colour for `gradient`, which used to be `#fff` outright (FUT-1924).
@@ -57,17 +55,14 @@ const gradientStops = (theme: Theme, color: string, palette: ColorPalette): stri
  * light-to-dark, and an ink chosen against `main` says nothing about the end
  * the gradient actually reaches. Both stops go in, and the ink has to survive
  * the worse of them.
+ *
+ * Each stop is held at AA under it (FUT-4894): the better ink of two stops could
+ * still miss 4.5:1 on one of them (white on the default primary-to-secondary pair read 4.47 and 4.23:1).
  */
-const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string =>
-  inkOver(gradientStops(theme, color, palette), palette.contrastText || absoluteInk(theme).white, inkPair(theme));
-
-/**
- * The stops a gradient paints, each held at AA under its label (FUT-4894):
- * the better ink of two stops could still miss 4.5:1 on one of them (white on
- * the default primary-to-secondary pair read 4.47 and 4.23:1).
- */
-const heldStops = (theme: Theme, color: string, palette: ColorPalette): string[] =>
-  stopsUnderInk(gradientStops(theme, color, palette), gradientInk(theme, color, palette), absoluteInk(theme), themeContrast(theme).text);
+const gradientPair = (theme: Theme, color: string, palette: ColorPalette) =>
+  heldPair(gradientStops(theme, color, palette).map((stop) => inkOn(stop, paper(theme))), palette.contrastText || absoluteInk(theme).white, absoluteInk(theme), inkPair(theme), themeContrast(theme).text, pageGrounds(theme), gradientStops(theme, color, palette));
+const gradientInk = (theme: Theme, color: string, palette: ColorPalette): string => gradientPair(theme, color, palette).ink;
+const heldStops = (theme: Theme, color: string, palette: ColorPalette): string[] => gradientPair(theme, color, palette).fills;
 
 const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string => {
   const [from, to] = heldStops(theme, color, palette);
@@ -140,12 +135,12 @@ const VARIANT_STYLES: Record<
     const palette = opaqueRole(theme, typed);
     const absolutes = absoluteInk(theme);
     const min = themeContrast(theme).text;
-    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absolutes.white, absolutes, inkPair(theme), min);
+    const { ink, fill } = solidAtRest(palette.main, palette.contrastText || absolutes.white, absolutes, inkPair(theme), min, pageGrounds(theme));
     return {
       backgroundColor: fill,
       color: ink,
       '&:hover': {
-        backgroundColor: solidHover(palette, { ink, fill }, min),
+        backgroundColor: solidHover(palette, { ink, fill }, min, pageGrounds(theme)),
         transform: `translateY(${rem(theme, -2)})`,
         boxShadow: theme.shadows[8],
       },
@@ -220,7 +215,7 @@ const VARIANT_STYLES: Record<
     // Loading keeps the gradient, so its spinner writes in the gradient's ink, not in MUI's disabled grey.
     '&.Mui-disabled[aria-busy]': { color: gradientInk(theme, color, palette) },
     '&:hover': {
-      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette), themeContrast(theme).text)})`,
+      filter: `brightness(${gradientHoverBrightness(gradientInk(theme, color, palette), heldStops(theme, color, palette), themeContrast(theme).text, pageGrounds(theme))})`,
       transform: `translateY(${rem(theme, -2)})`,
       boxShadow: theme.shadows[12],
     },

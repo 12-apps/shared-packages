@@ -291,7 +291,7 @@ const semantic = (
   min: number,
   ground: UiPalette['background'],
 ): UiPaletteColor =>
-  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min) : paletteRole(seed, min, ground.default, ground.paper);
+  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min, [ground.default, ground.paper]) : paletteRole(seed, min, ground.default, ground.paper);
 
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {
@@ -357,7 +357,7 @@ export function createUiTheme(options: UiThemeOptions = {}): UiTheme {
     warning: semantic(mode, 'warning', seeds.warning, contrast.text, background),
     info: semantic(mode, 'info', seeds.info, contrast.text, background),
     danger: semantic(mode, 'danger', seeds.danger, contrast.text, background),
-    neutral: withHover(NEUTRAL, contrast.text),
+    neutral: withHover(NEUTRAL, contrast.text, [background.default, background.paper]),
     text: defaults.text,
     background,
     divider: defaults.divider,

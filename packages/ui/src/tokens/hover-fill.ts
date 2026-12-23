@@ -1,9 +1,8 @@
 import { darken, lighten } from './color';
-import { DEFAULT_CONTRAST } from './contrast.core';
 import { linearRgb } from './exact-luminance';
-import { fillUnderInk, holdsAt, isTranslucent, rgbaValues, solidAtRest } from './hold-contrast';
+import { fillUnderInk, holdsAt, isTranslucent, readsOnGrounds, rgbaValues, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
-import { DARK_TEXT_PRIMARY } from './ink-over';
+import { DARK_TEXT_PRIMARY, inkOver } from './ink-over';
 
 /**
  * THE FILL A HOVERED OR PRESSED SOLID PAINTS UNDER ITS INK (FUT-8028).
@@ -54,25 +53,28 @@ const isVisibleShift = (rest: string, fill: string): boolean => {
   }
 };
 
-/** The first step of `rest` that shows as another state and still holds `ink`; none where the walk ends first. */
-const firstShift = (rest: string, shift: typeof lighten, ink: string, min: number): string | undefined => {
-  for (let step = 1; step <= MAX_STEPS; step += 1) {
-    const candidate = shift(rest, step * STEP);
-    if (isVisibleShift(rest, candidate) && holdsAt(candidate, ink, min)) return candidate;
-  }
-  return undefined;
+/** The first step of `rest`, lighter and then darker, that `serves`; none where both walks end first. */
+const firstShift = (rest: string, serves: (candidate: string) => boolean): string | undefined => {
+  const steps = Array.from({ length: MAX_STEPS }, (_, i) => (i + 1) * STEP);
+  return [lighten, darken].flatMap((shift) => steps.map((step) => shift(rest, step))).find(serves);
 };
 
 /**
  * `dark` stepped until `ink` reads on it at `min`; a `dark` that already holds
  * is kept. Where the held shade lands on `rest` (a strict ratio leaves little
  * room beside it) the shift is taken from `rest` itself, the first step, lighter
- * and then darker, that shows and still holds, so a hover never disappears. A translucent `dark` is kept as typed.
+ * and then darker, that shows and still holds, so a hover never disappears. The same walk
+ * replaces a shade that sinks into the `grounds` (under 3:1, and under `rest`). A translucent `dark` is kept as typed.
  */
-export function hoverUnderInk(rest: string, dark: string, ink: string, min: number = DEFAULT_CONTRAST.text): string {
+export function hoverUnderInk(rest: string, dark: string, ink: string, min: number, grounds: readonly string[]): string {
   const held = fillUnderInk(dark, ink, ABSOLUTE_INK, min);
-  if (isTranslucent(dark) || isVisibleShift(rest, held)) return held;
-  return firstShift(rest, lighten, ink, min) ?? firstShift(rest, darken, ink, min) ?? held;
+  const shows = (fill: string): boolean => isVisibleShift(rest, fill) && holdsAt(fill, ink, min);
+  const stands = (fill: string): boolean => readsOnGrounds(fill, rest, grounds);
+  if (isTranslucent(dark) || (isVisibleShift(rest, held) && stands(held))) return held;
+  const shift = firstShift(rest, (fill) => shows(fill) && stands(fill));
+  if (shift) return shift;
+  if (!holdsAt(rest, ink, min) && holdsAt(dark, ink, worstRatio(ink, [rest], min)) && stands(dark)) return dark;
+  return isVisibleShift(rest, held) ? held : (firstShift(rest, shows) ?? held);
 }
 
 /**
@@ -80,10 +82,10 @@ export function hoverUnderInk(rest: string, dark: string, ink: string, min: numb
  * role read off a bare MUI theme carries none, and one whose `dark` already
  * holds keeps that `dark`, the shade MUI paints.
  */
-export const hoverFill = (role: HoverRole, min: number = DEFAULT_CONTRAST.text): string => {
+export const hoverFill = (role: HoverRole, min: number, grounds: readonly string[]): string => {
   if (role.hover) return role.hover;
-  if (holdsAt(role.dark, role.contrastText, min)) return role.dark;
-  return hoverUnderInk(role.main, role.dark, role.contrastText, min);
+  if (holdsAt(role.dark, role.contrastText, min) && readsOnGrounds(role.dark, role.main, grounds)) return role.dark;
+  return hoverUnderInk(role.main, role.dark, role.contrastText, min, grounds);
 };
 
 interface Pair {
@@ -106,11 +108,11 @@ export const tintOf = (role: { main: string; declared?: { main: string } }): str
  * the role's `hover` wherever that still reads and shows, so a button and a
  * selected page hover on one colour; else the same walk from its own pair.
  */
-export function solidHover(role: HoverRole, rest: { ink: string; fill: string }, min: number = DEFAULT_CONTRAST.text): string {
-  const own = hoverFill(role, min);
+export function solidHover(role: HoverRole, rest: { ink: string; fill: string }, min: number, grounds: readonly string[]): string {
+  const own = hoverFill(role, min, grounds);
   if (rest.ink === role.contrastText && rest.fill === role.main) return own;
-  const serves = holdsAt(own, rest.ink, min) && isVisibleShift(rest.fill, own);
-  return serves ? own : hoverUnderInk(rest.fill, role.dark, rest.ink, min);
+  const serves = holdsAt(own, rest.ink, min) && isVisibleShift(rest.fill, own) && readsOnGrounds(own, rest.fill, grounds);
+  return serves ? own : hoverUnderInk(rest.fill, role.dark, rest.ink, min, grounds);
 }
 
 /**
@@ -119,9 +121,9 @@ export function solidHover(role: HoverRole, rest: { ink: string; fill: string },
  * where that reads 3.11 (light warning). A pair that holds `min` is the role's own; where
  * the softer dark ink misses it (a declared 7), full black, as in `roleAtRest`.
  */
-export const filledPair = (role: HoverRole, min: number): { ink: string; hover: string } => {
-  const rest = solidAtRest(role.main, role.contrastText, ABSOLUTE_INK, undefined, min);
-  const falls = rest.ink === DARK_TEXT_PRIMARY && !isTranslucent(role.main) && !holdsAt(role.main, rest.ink, min);
-  const ink = falls ? ABSOLUTE_INK.black : rest.ink;
-  return { ink, hover: solidHover(role, { ink, fill: role.main }, min) };
+export const filledPair = (role: HoverRole, min: number, grounds: readonly string[]): { ink: string; hover: string } => {
+  const holds = (own: string): boolean => isTranslucent(role.main) || holdsAt(role.main, own, min);
+  const chosen = holds(role.contrastText) ? role.contrastText : inkOver([role.main], role.contrastText);
+  const ink = chosen === DARK_TEXT_PRIMARY && !holds(chosen) ? ABSOLUTE_INK.black : chosen;
+  return { ink, hover: solidHover(role, { ink, fill: role.main }, min, grounds) };
 };

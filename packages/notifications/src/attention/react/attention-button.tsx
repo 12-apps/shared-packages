@@ -20,7 +20,7 @@ import type { JSX, MouseEvent, ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/mui/Box';
 import { alpha, darken, keyframes, type Theme } from '@12-apps/ui/mui/styles';
-import { absoluteInk, solidAtRest, surfaces, themeContrast } from '@12-apps/ui/tokens';
+import { absoluteInk, pageGrounds, solidAtRest, surfaces, themeContrast } from '@12-apps/ui/tokens';
 
 import { pulseOf, type AttentionEntry, type AttentionPulse, type AttentionSeverity } from '../core';
 
@@ -39,7 +39,7 @@ const spentMix = (amber: string): string => `color-mix(in srgb, ${amber} 78%, bl
 function spentPair(theme: Theme): { readonly ink: string; readonly fill: string } {
   const { main, contrastText, declared } = theme.palette.warning;
   const heldFrom = (amber: string): { ink: string; fill: string } =>
-    solidAtRest(darken(amber, 0.22), contrastText, absoluteInk(theme), undefined, themeContrast(theme).text);
+    solidAtRest(darken(amber, 0.22), contrastText, absoluteInk(theme), undefined, themeContrast(theme).text, pageGrounds(theme));
   const { ink, fill } = heldFrom(main);
   return fill === darken(main, 0.22) ? { ink, fill: spentMix(main) } : heldFrom(declared?.main ?? main);
 }

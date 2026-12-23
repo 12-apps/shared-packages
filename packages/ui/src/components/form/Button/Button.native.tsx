@@ -28,7 +28,7 @@ import {
   quietInk,
 } from './Button.metrics';
 import type { ButtonProps, ButtonVariant } from './Button.types.native';
-import { edgeOnSurfaces, fillUnderInk, holdContrast, solidAtRest } from './Button.hover';
+import { edgeOnSurfaces, holdContrast, solidAtRest } from './Button.hover';
 import { ButtonContent, loadingName, Spinner } from './Button.native.loading';
 import { ProgressContent, ProgressLabel } from './Button.native.progress';
 import { Pulse } from './Button.native.pulse';
@@ -41,12 +41,12 @@ import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { alpha, blend } from '../../../tokens/color';
-import { inkOn, pageGrounds } from '../../../tokens/hold-contrast';
+import { heldPair, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { solidHover, tintOf } from '../../../tokens/hover-fill';
 import { opaqueRole } from '../../../tokens/palette-role';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
-import { inkOver, type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
+import { type UiPaletteColor, type UiTheme } from '../../../tokens/theme';
 
 /** MUI's `min-width` for a button that carries a label. */
 const MIN_WIDTH = 64;
@@ -76,24 +76,24 @@ const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
 const washedInk = (ink: string, palette: UiPaletteColor, theme: UiTheme): string =>
   holdContrast(ink, pageGrounds(theme).map((ground) => blend(ground, tintOf(palette), BUTTON_WASH_ALPHA)), theme.contrast.text, ABSOLUTE_INK);
 
-/** As the web's `gradientInk` + `heldStops` (FUT-7096): ink by inkOver over both stops, each stop held under it. */
+/** As the web's `gradientInk` + `heldStops` (FUT-7096): one ink over both stops, each stop held under it. */
 function gradientPaint(stops: readonly [string, string], palette: UiPaletteColor, theme: UiTheme): Paint {
-  const min = theme.contrast.text;
-  const [from, to] = stops.map((stop) => inkOn(stop, theme.palette.background.paper)) as [string, string];
-  const ink = inkOver([from, to], palette.contrastText || ABSOLUTE_INK.white);
+  const shown = stops.map((stop) => inkOn(stop, theme.palette.background.paper));
+  const { ink, fills } = heldPair(shown, palette.contrastText || ABSOLUTE_INK.white, ABSOLUTE_INK, undefined, theme.contrast.text, pageGrounds(theme), stops);
   return {
-    container: { backgroundColor: fillUnderInk(from, ink, ABSOLUTE_INK, min) },
-    pressed: { backgroundColor: fillUnderInk(to, ink, ABSOLUTE_INK, min) },
+    container: { backgroundColor: fills[0] },
+    pressed: { backgroundColor: fills[1] },
     label: { color: ink },
   };
 }
 
 /** A solid fill: its rest pair held at AA too, not only the pressed one (FUT-4894). */
-function solidPaint(palette: UiPaletteColor, min: number): Paint {
-  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTE_INK, undefined, min);
+function solidPaint(palette: UiPaletteColor, theme: UiTheme): Paint {
+  const [min, grounds] = [theme.contrast.text, pageGrounds(theme)];
+  const { ink, fill } = solidAtRest(palette.main, palette.contrastText || '#fff', ABSOLUTE_INK, undefined, min, grounds);
   return {
     container: { backgroundColor: fill },
-    pressed: { backgroundColor: solidHover(palette, { ink, fill }, min) },
+    pressed: { backgroundColor: solidHover(palette, { ink, fill }, min, grounds) },
     label: { color: ink },
   };
 }
@@ -169,7 +169,7 @@ export function paintFor(
     case 'gradient':
       return gradientPaint(gradientStops(theme, color, palette), palette, theme);
     default:
-      return solidPaint(opaqueRole(theme, palette), theme.contrast.text);
+      return solidPaint(opaqueRole(theme, palette), theme);
   }
 }
 

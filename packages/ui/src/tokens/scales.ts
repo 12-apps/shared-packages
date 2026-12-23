@@ -55,7 +55,7 @@ export {
 // The contrast a theme declares and the one walk that holds a pair at it
 // (FUT-8028); `UiContrast` is already exported above, through `./theme`.
 export { DEFAULT_CONTRAST, resolveContrast, themeContrast, themeHoverFill } from './contrast';
-export { holdContrast, solidAtRest, type Absolutes } from './hold-contrast';
+export { holdContrast, pageGrounds, solidAtRest, type Absolutes } from './hold-contrast';
 // The fill of a hovered solid (FUT-8028), and MUI's own solids put on it.
 export { hoverFill, type HoverRole } from './hover-fill';
 export { hoverFillOverrides } from './hover-overrides';

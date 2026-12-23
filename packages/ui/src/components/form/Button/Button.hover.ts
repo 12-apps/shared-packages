@@ -1,6 +1,6 @@
 import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { exactRatio, type Rgb } from '../../../tokens/exact-luminance';
-import { rgbaValues } from '../../../tokens/hold-contrast';
+import { readsOnGrounds, rgbaValues } from '../../../tokens/hold-contrast';
 
 // The walk moved to `tokens/` (FUT-8028); this path keeps every name it had.
 export {
@@ -54,17 +54,19 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
  * paints white as #e6e6e6, and measuring it unscaled let a hovered light
  * primary read 4.32:1. With a white label near AA every factor but 1 loses
  * contrast, so when no rung holds the filter is 1: the held stops hold there
- * by construction. Only a pair that fails even at 1 gets the best rung seen.
+ * by construction. A rung that sinks a stop into the `grounds` is skipped. Only a pair that fails even at 1 gets the best rung seen.
  */
 export function gradientHoverBrightness(
   ink: string,
   stops: readonly string[],
-  min: number = LABEL_MIN_CONTRAST,
+  min: number,
+  grounds: readonly string[],
 ): number {
   let best = 1;
   let bestRatio = -1;
+  const stands = (factor: number): boolean => stops.every((stop) => readsOnGrounds(`rgb(${litOver(stop, factor, [0, 0, 0]).join(', ')})`, stop, grounds));
   try {
-    for (const factor of [...BRIGHTNESS_LADDER, 1]) {
+    for (const factor of [...BRIGHTNESS_LADDER.filter(stands), 1]) {
       const ratio = worstUnderFilter(ink, stops, stops, factor);
       if (ratio >= min) return factor;
       if (ratio > bestRatio) {

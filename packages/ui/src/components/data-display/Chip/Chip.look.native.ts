@@ -21,6 +21,7 @@ import {
 } from './Chip.metrics';
 import { softInk } from './Chip.soft-ink';
 import { alpha, darken } from '../../../tokens/color';
+import { pageGrounds } from '../../../tokens/hold-contrast';
 import { filledPair, tintOf } from '../../../tokens/hover-fill';
 import { opaqueRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
@@ -53,7 +54,7 @@ function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {
     };
   }
   const accent = opaqueRole(theme, theme.palette[color]);
-  const { ink, hover } = filledPair(accent, theme.contrast.text);
+  const { ink, hover } = filledPair(accent, theme.contrast.text, pageGrounds(theme));
   return {
     container: { backgroundColor: accent.main },
     pressed: { backgroundColor: hover },

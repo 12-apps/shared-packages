@@ -4,7 +4,7 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { oppositeAbsolute } from './Button.ripple';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
-import { fillUnderInk, holdContrast, inkOn, worstRatio } from '../../../tokens/hold-contrast';
+import { fillUnderInk, holdContrast, inkOn, pageGrounds, worstRatio } from '../../../tokens/hold-contrast';
 import { filledPair, tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { opaqueRole } from '../../../tokens/palette-role';
@@ -125,7 +125,7 @@ interface FilledGround {
 export const filledGround = (theme: Theme, color: ColorValue, within: string, gradient?: 'main' | 'light'): FilledGround => {
   const min = themeContrast(theme).text;
   const { main, light, ...role } = opaqueRole(theme, accentFor(theme, color));
-  const { ink, hover } = filledPair({ main, ...role }, min);
+  const { ink, hover } = filledPair({ main, ...role }, min, pageGrounds(theme));
   const from = gradient === 'light' ? fillUnderInk(light, ink, absoluteInk(theme), min) : main;
   return { from, hover, ink, inks: { color: ink, ...pageInksOn(theme, { within, fills: gradient ? [from, hover] : [from], ink, hover }) } };
 };

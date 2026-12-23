@@ -1,6 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
+import { pageGrounds } from './hold-contrast';
 import { hoverFill, type HoverRole } from './hover-fill';
 
 /**
@@ -37,4 +38,4 @@ declare module '@mui/material/styles' {
 export const themeContrast = (theme: Theme): UiContrast => resolveContrast(theme.contrast);
 
 /** {@link hoverFill} at the ratio `theme` declares: the fill a hovered solid of `role` paints. */
-export const themeHoverFill = (theme: Theme, role: HoverRole): string => hoverFill(role, themeContrast(theme).text);
+export const themeHoverFill = (theme: Theme, role: HoverRole): string => hoverFill(role, themeContrast(theme).text, pageGrounds(theme));
