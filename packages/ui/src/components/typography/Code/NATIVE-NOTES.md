@@ -10,3 +10,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - An inline `Code` nested in a parent `Text` loses its padding and border on iOS, where a nested `Text` is a run and takes no box of its own.
 - On a device the copy uses React Native's `Clipboard` (deprecated, but the only one this package may depend on); under react-native-web it uses the browser's `navigator.clipboard`.
 - An inline `Code` at the top level renders a `<div>` under react-native-web (a top-level `Text`), not the web's `<span>`; nested in a `Text` it renders a `<span>`. The stories that assert the tag name are skipped on native for that reason.
+- A block never wraps: `style={{ whiteSpace: 'pre-wrap' }}`, which wraps a web block by overriding its `white-space: pre`, has no React Native equivalent, so the native block always scrolls its long lines (the `LongCodeWithWrap` story's second block).
