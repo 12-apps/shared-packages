@@ -58,6 +58,18 @@ for (const mode of ['light', 'dark'] as const) {
       expect(relative[0]).toBeCloseTo(30, 0);
       expect(relative[2]).toBeCloseTo(30, 0);
 
+      // Between two words in a row, or two lines in a short column, nothing is pushed out.
+      for (const [id, axis] of [
+        ['sep-tight-row', 'Width'],
+        ['sep-tight-labelled-row', 'Width'],
+        ['sep-tight-column', 'Height'],
+      ] as const) {
+        const over = await page
+          .getByTestId(id)
+          .evaluate((el, side) => el[`scroll${side}`] - el[`client${side}`], axis);
+        expect(over, id).toBeLessThanOrEqual(0);
+      }
+
       await section.screenshot({ path: `${SHOTS}/separator-${mode}-${width}.png` });
     });
   }

@@ -150,6 +150,35 @@ describe('Separator (native)', () => {
     }
   });
 
+  // The web's flex items shrink by default; React Native's do not.
+  it.each([
+    ['horizontal', undefined, 'minHeight'],
+    ['horizontal', 200, 'minHeight'],
+    ['horizontal', '50%', 'minHeight'],
+    ['vertical', undefined, 'minWidth'],
+    ['vertical', 200, 'minWidth'],
+  ] as const)('gives way in a tight %s run of length %s, never thinner than itself', (orientation, length, floor) => {
+    render(<Separator data-testid="rule" orientation={orientation} length={length} />);
+
+    expect(styleOf(rule()).flexShrink).toBe('1');
+    expect(styleOf(rule())[floor]).toBe('3px');
+  });
+
+  // As on the web: a labelled group is as wide as a numeric length asks.
+  it.each([
+    [undefined, '1'],
+    ['50%', '1'],
+    [200, '0'],
+  ] as const)('gives way beside neighbours with a labelled length of %s: %s', (length, shrink) => {
+    render(
+      <Separator data-testid="rule" length={length}>
+        ou
+      </Separator>,
+    );
+
+    expect(styleOf(rule()).flexShrink).toBe(shrink);
+  });
+
   it('takes a line of its own beside fields', () => {
     expect((Separator as InlineLevel).inlineLevel).toBe(false);
   });
