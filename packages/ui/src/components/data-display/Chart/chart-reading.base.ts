@@ -1,36 +1,57 @@
-import type { ChartDataPoint, ChartSeries } from './Chart.types';
+import type { ChartDataPoint, ChartProps, ChartSeries } from './Chart.types';
 import { numberOf } from './chart-cartesian';
 
-export interface ChartReadingInput {
-  data: readonly ChartDataPoint[];
+/** One row in words: where it is, and each value on it with its name. */
+export interface RowWords {
+  /** The row's category; empty when it has none, or when it names the value itself. */
+  place: string;
+  values: Array<{ name: string; value: string; /** The series' position, or a slice's row. */ index: number }>;
+}
+
+export interface RowWordsInput {
   series: readonly ChartSeries[];
   xAxisKey: string;
-  xAxisLabel?: string;
-  yAxisLabel?: string;
   formatValue: (value: number) => string;
 }
 
 export const seriesName = (series: ChartSeries): string => series.name ?? series.dataKey;
 
-function rowReading(row: ChartDataPoint, { series, xAxisKey, formatValue }: ChartReadingInput): string[] {
-  const values = series.flatMap((one) => {
-    const value = numberOf(row[one.dataKey]);
-    return value === null ? [] : [`${seriesName(one)} ${formatValue(value)}`];
-  });
-  if (values.length === 0) return [];
+/** A category as text. */
+export const placeOf = (row: ChartDataPoint, xAxisKey: string): string => {
   const category = row[xAxisKey];
-  const place = category === null || category === undefined ? '' : `${category}: `;
-  return [place + values.join(', ')];
+  return category === null || category === undefined ? '' : String(category);
+};
+
+/** A row of a chart with series; `null` when it has no value to say. */
+export function rowWords(row: ChartDataPoint, { series, xAxisKey, formatValue }: RowWordsInput): RowWords | null {
+  const values = series.flatMap((one, index) => {
+    const value = numberOf(row[one.dataKey]);
+    return value === null ? [] : [{ name: seriesName(one), value: formatValue(value), index }];
+  });
+  return values.length === 0 ? null : { place: placeOf(row, xAxisKey), values };
 }
+
+/** A row of a pie, which is one slice: its category is the value's own name. */
+export function sliceWords(row: ChartDataPoint, index: number, { series, xAxisKey, formatValue }: RowWordsInput): RowWords | null {
+  const value = numberOf(row[series[0]?.dataKey ?? 'value']);
+  return value === null ? null : { place: '', values: [{ name: placeOf(row, xAxisKey), value: formatValue(value), index }] };
+}
+
+/** A pie's centre, as text. */
+export const centreWords = (centre: ChartProps['centerLabel']): string =>
+  typeof centre === 'object' ? `${centre.label} ${centre.value}` : (centre ?? '');
+
+const rowReading = ({ place, values }: RowWords): string =>
+  (place ? `${place}: ` : '') + values.map(({ name, value }) => `${name} ${value}`.trim()).join(', ');
 
 /**
  * THE CHART, SAID: each row's category and every value on it, in the caller's
  * own words and format. This file adds punctuation and no word. Empty when
  * there is no value to say.
  */
-export function chartReading(input: ChartReadingInput): string {
-  const rows = input.data.flatMap((row) => rowReading(row, input));
-  if (rows.length === 0) return '';
-  const axes = [input.xAxisLabel, input.yAxisLabel].filter((name) => Boolean(name)).join(', ');
-  return [...(axes ? [axes] : []), ...rows].join('; ');
+export function chartReading(heads: ReadonlyArray<string | undefined>, rows: ReadonlyArray<RowWords | null>): string {
+  const said = rows.flatMap((row) => (row ? [rowReading(row)] : []));
+  if (said.length === 0) return '';
+  const head = heads.filter((name) => Boolean(name)).join(', ');
+  return [...(head ? [head] : []), ...said].join('; ');
 }
