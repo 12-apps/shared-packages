@@ -11,6 +11,7 @@ import { Drawer, DrawerContent, DrawerHeader } from './index.native';
 import { MapPreview } from '../../data-display/MapPreview/index.native';
 import { Popover } from '../../data-display/Popover/index.native';
 import { Dialog } from '../../feedback/Dialog/index.native';
+import { Modal } from '../../feedback/Modal/index.native';
 import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
 import { UsableModal } from '../../feedback/UsableModal/index.native';
 import { PickerSheet } from '../../form/PickerSheet/index.native';
@@ -583,6 +584,7 @@ describe('Drawer (native) scrolling', () => {
 
     it.each<[string, (open: boolean, field: React.ReactElement) => React.ReactElement]>([
       ['Dialog', (open, field) => <Dialog open={open} onClose={vi.fn()}>{field}</Dialog>],
+      ['Modal', (open, field) => <Modal open={open} onClose={vi.fn()}>{field}</Modal>],
       ['TopLayer', (open, field) => <TopLayer open={open} onClose={vi.fn()} label="Camada">{field}</TopLayer>],
       [
         'StackedModal',
