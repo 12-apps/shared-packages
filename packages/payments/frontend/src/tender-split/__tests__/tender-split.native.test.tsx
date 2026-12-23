@@ -38,14 +38,14 @@ function mount(props: Props = {}) {
 }
 
 const at = (part: string): HTMLElement => screen.getByTestId(`tender-split-${part}`);
-const absent = (part: string): boolean => screen.queryByTestId(`tender-split-${part}`) === null;
+const absent = (part: string): boolean => screen.queryAllByTestId(`tender-split-${part}`).length === 0;
 const amount = (tender: Tender): HTMLInputElement => at(`picked-${tender}-amount`) as HTMLInputElement;
 /** Intl puts a no-break space after "R$"; compare on plain spaces. */
 const read = (part: string): string => (at(part).textContent ?? '').replace(/\s/gu, ' ');
 const disabled = (part: string): boolean => at(part).getAttribute('aria-disabled') === 'true';
 const pick = (...tenders: Tender[]): void => tenders.forEach((tender) => fireEvent.click(at(`option-${tender}`)));
 const remove = (tender: Tender): void => void fireEvent.click(at(`picked-${tender}-remove`));
-const type = (tender: Tender, value: string): void => void fireEvent.change(amount(tender), { target: { value } });
+const enter = (tender: Tender, value: string): void => void fireEvent.change(amount(tender), { target: { value } });
 
 describe('the entry', () => {
   it('hands the web entry’s names, and no web renderer', async () => {
@@ -86,7 +86,7 @@ describe('TenderSplit on native', () => {
   it('keeps a typed amount and shares what it leaves', () => {
     const { onConfirm } = mount();
     pick('CASH', 'CREDIT');
-    type('CASH', '200');
+    enter('CASH', '200');
     expect(amount('CREDIT').value).toBe('244,40');
     expect(read('picked-CASH')).not.toContain('dividido');
     fireEvent.click(at('confirm'));
@@ -99,7 +99,7 @@ describe('TenderSplit on native', () => {
   it('says what is missing and refuses', () => {
     const { onConfirm } = mount();
     pick('CREDIT');
-    type('CREDIT', '400');
+    enter('CREDIT', '400');
     expect([read('rest'), read('confirm'), disabled('confirm')]).toEqual(['Falta R$ 44,40', 'Falta R$ 44,40', true]);
     fireEvent.click(at('confirm'));
     expect(onConfirm).not.toHaveBeenCalled();
@@ -108,7 +108,7 @@ describe('TenderSplit on native', () => {
   it('says what is over for a tender that gives no change, and refuses', () => {
     mount();
     pick('CREDIT');
-    type('CREDIT', '500');
+    enter('CREDIT', '500');
     expect([read('rest'), read('confirm'), disabled('confirm')]).toEqual(['Passou R$ 55,60', 'Passou R$ 55,60', true]);
     expect(absent('change')).toBe(true);
   });
@@ -116,14 +116,14 @@ describe('TenderSplit on native', () => {
   it('refuses an amount it cannot read', () => {
     mount();
     pick('CREDIT');
-    type('CREDIT', 'abc');
+    enter('CREDIT', 'abc');
     expect([read('confirm'), disabled('confirm')]).toEqual(['Valor inválido', true]);
   });
 
   it('shows the change of cash typed above the bill and sends the bill', () => {
     const { onConfirm } = mount();
     pick('CASH');
-    type('CASH', '500');
+    enter('CASH', '500');
     expect(read('change')).toBe('TrocoR$ 55,60');
     fireEvent.click(at('confirm'));
     expect(onConfirm).toHaveBeenCalledExactlyOnceWith({ legs: [{ tender: 'CASH', amountCents: 44440 }], changeCents: 5560 });
@@ -132,7 +132,7 @@ describe('TenderSplit on native', () => {
   it('lets a typed amount go only with its card', () => {
     mount();
     pick('CASH', 'CREDIT');
-    type('CASH', '200');
+    enter('CASH', '200');
     remove('CASH');
     expect(amount('CREDIT').value).toBe('444,40');
     pick('CASH');
@@ -142,16 +142,16 @@ describe('TenderSplit on native', () => {
   it('reads the first key typed over a selected share', () => {
     mount();
     pick('CASH', 'CREDIT');
-    type('CREDIT', '222,205');
+    enter('CREDIT', '222,205');
     expect([amount('CREDIT').value, amount('CASH').value]).toEqual(['5', '439,40']);
   });
 
-  it('moves the focus to the amount picked, and back to the choice removed', () => {
+  it('moves the focus to the amount picked, and back to the choice removed', async () => {
     mount();
     pick('CASH');
-    expect(document.activeElement).toBe(amount('CASH'));
+    await waitFor(() => expect(document.activeElement).toBe(amount('CASH')));
     remove('CASH');
-    expect(document.activeElement).toBe(at('option-CASH'));
+    await waitFor(() => expect(document.activeElement).toBe(at('option-CASH')));
   });
 
   it('names every field and every remove control', () => {

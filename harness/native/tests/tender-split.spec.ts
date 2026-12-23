@@ -13,6 +13,7 @@ test('the tender split shares the bill and answers in cents on the native build'
 
   await expect(page.getByTestId('tender-split-confirm')).toHaveText('Escolha a forma');
   await page.getByTestId('tender-split-option-CASH').click();
+  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
   await expect(amount('CASH')).toBeFocused();
   await page.getByTestId('tender-split-option-CREDIT').click();
   await page.getByTestId('tender-split-option-PIX').click();
@@ -22,6 +23,7 @@ test('the tender split shares the bill and answers in cents on the native build'
   await amount('CASH').fill('50');
   await expect(amount('CREDIT')).toHaveValue('25,00');
   await page.getByTestId('tender-split-picked-PIX-remove').click();
+  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
   await expect(page.getByTestId('tender-split-option-PIX')).toBeFocused();
 
   await page.getByTestId('tender-split-confirm').click();
