@@ -3,7 +3,8 @@
  *
  * R1-C2: `aria-sort` reaches only the web, so a device's reader must hear the
  * direction in the sort button's own name. R1-U1: the sort button and the
- * expand chevron were drawn smaller than the 40 px tap floor.
+ * expand chevron were drawn smaller than the 40 px tap floor. R2-U1: the
+ * floor must fit inside the header's and the row's own height, never grow them.
  */
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
@@ -15,6 +16,7 @@ import { PT_BR_DATA_GRID_COPY } from '../../../pt-BR.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
+import { GRID_HEADER_HEIGHT, GRID_ROW_HEIGHT } from './DataGrid.metrics';
 import { DataGrid } from './DataGrid.native';
 import type { DataGridCopy } from '../../../copy';
 import type { DataGridProps, GridColumn } from './DataGrid.types.native';
@@ -107,5 +109,26 @@ describe('DataGrid (native) — controls a finger can hit', () => {
       expect(reach(pressables[id], 'height')).toBeGreaterThanOrEqual(floor);
       expect(reach(pressables[id], 'width')).toBeGreaterThanOrEqual(floor);
     }
+  });
+});
+
+/** A box's least height from its drawn styles alone: jsdom lays nothing out, and a text leaf counts as nothing. */
+const leastHeight = (element: Element): number => {
+  const style = getComputedStyle(element);
+  const px = (value: string) => Number.parseFloat(value) || 0;
+  const children = [...element.children].map(child => leastHeight(child));
+  const content = style.flexDirection === 'row' ? Math.max(0, ...children) : children.reduce((sum, h) => sum + h, 0);
+  const box =
+    px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth) + content;
+  return Math.max(box, px(style.minHeight), px(style.height)) + px(style.marginTop) + px(style.marginBottom);
+};
+
+describe('DataGrid (native) — the tap floor fits inside the rows it sits in', () => {
+  it('keeps the header at 56 and an expandable row at 52 at the default density', () => {
+    draw({ sorting: { mode: 'client' }, expansion: { render: () => null }, selection: { mode: 'multi' } });
+    expect(GRID_HEADER_HEIGHT).toBe(56);
+    expect(GRID_ROW_HEIGHT).toBe(52);
+    expect(leastHeight(screen.getByTestId('datagrid-header'))).toBe(56);
+    expect(leastHeight(screen.getByTestId('datagrid-row-0'))).toBe(52);
   });
 });

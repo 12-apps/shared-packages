@@ -10,6 +10,6 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The header stays put over the rows through `ScrollView`'s `stickyHeaderIndices` (the web uses CSS `position: sticky`), so `stickyHeader` holds on the plain body; the virtual body's header is drawn above the list and always stays.
 - An unsorted sortable column shows the quiet `UnfoldMore` glyph at all times, as there is no hover; a sorted one shows its arrow in the primary colour.
 - `aria-sort` reaches only the web. On a device the sort button's name carries the direction instead ("Ordenar por Nome, ordem crescente"), from `sortedLabel` in `platform/sort-a11y.ts` and the copy's `sortedAscending`, `sortedDescending` and `notSorted`.
-- The sort button is drawn at least 40 px each way. The expand press area is the whole control cell (48 px by the row's height); a row shorter than 40 px reaches the rest through `hitSlop` and is never grown to hold it.
+- The sort button is drawn at least 40 px each way, reaching over its cell's vertical padding so the header stays 56 px. The expand press area is the control column (48 px) by the row's base height above its 1 px rule, so the row stays 52 px; a row shorter than 40 px reaches the rest through `hitSlop` and is never grown to hold it.
 - Keyboard cell navigation is the browser's on react-native-web (each cell is `tabIndex -1`, as on the web); a device has no keyboard for it.
 - The pinned row's faint fill is left out in dark mode, as on the web; its accent bar and its spoken label stay.

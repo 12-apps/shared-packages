@@ -106,31 +106,41 @@ const headerContent = <T extends Record<string, unknown>>(drawn: GridDrawn<T>, c
   );
 };
 
-/** The sort button: a row of label and icon, never under the tap floor either way. */
+/** The rule under the header and every row: `bordered`'s default width, in px. */
+const GRID_RULE_WIDTH = 1;
+
+/**
+ * The sort button: a row of label and icon, never under the tap floor either
+ * way. It reaches over its cell's vertical padding (R2-U1), so the floor fits
+ * inside the header's own height and never grows it.
+ */
 const sortButtonBox = (theme: UiTheme): ViewStyle => ({
   flexDirection: 'row',
   alignItems: 'center',
   gap: dp(theme, GRID_HEADER_GAP),
   minHeight: dp(theme, TAP_FLOOR_PX),
   minWidth: dp(theme, TAP_FLOOR_PX),
+  marginVertical: -dp(theme, GRID_CELL_PADDING[0]),
 });
 
 /**
- * The expand chevron's press area: the whole control cell, its column's width
- * by its row's height, so a finger needs no aim at the 24 px glyph. A compact
- * row under the tap floor reaches the rest above and below through `hitSlop`,
- * and is never grown to hold it.
+ * The expand chevron's press area: the control cell, its column's width by
+ * its row's height above the rule (R2-U1), so a finger needs no aim at the
+ * 24 px glyph and the row keeps its height. A compact row under the tap floor
+ * reaches the rest above and below through `hitSlop`, and is never grown to
+ * hold it.
  */
 export const expandBox = (drawn: { control: number; rowHeight: number }): ViewStyle => ({
   width: drawn.control,
-  height: drawn.rowHeight,
+  height: drawn.rowHeight - GRID_RULE_WIDTH,
   alignItems: 'center',
   justifyContent: 'center',
 });
 
 /** What a compact row's expand area reaches past the row, above and below, to the tap floor. */
 export const expandTapReach = (drawn: { theme: UiTheme; rowHeight: number }): { top: number; bottom: number } => {
-  const reach = Math.max(0, Math.ceil((dp(drawn.theme, TAP_FLOOR_PX) - drawn.rowHeight) / 2));
+  const drawnHeight = drawn.rowHeight - GRID_RULE_WIDTH;
+  const reach = Math.max(0, Math.ceil((dp(drawn.theme, TAP_FLOOR_PX) - drawnHeight) / 2));
   return { top: reach, bottom: reach };
 };
 
