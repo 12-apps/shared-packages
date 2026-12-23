@@ -68,7 +68,9 @@ describe('Button with progress', () => {
   });
 
   it('paints a track and a fill that hold the contrast the theme declares (FUT-8028)', () => {
-    const strict = createTheme(muiThemeOptionsFrom(createUiTheme({ contrast: { text: 7 } })));
+    // A pair the host states is kept, so this fill does not reach 7 before the bar moves it.
+    const info = { main: '#0288d1', contrastText: '#fff' };
+    const strict = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { info }, contrast: { text: 7 } })));
     const { main, contrastText } = strict.palette.info;
     const bar = buttonProgressColors(main, contrastText, 7);
     expect(bar.track).not.toBe(buttonProgressColors(main, contrastText).track);
