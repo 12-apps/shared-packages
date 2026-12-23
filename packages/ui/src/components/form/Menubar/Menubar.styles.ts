@@ -3,11 +3,14 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import type { MenubarProps } from './Menubar.types';
 import { blend } from '../../../tokens/color';
-import { themeContrast } from '../../../tokens/contrast';
-import { holdContrast } from '../../../tokens/hold-contrast';
+import { DEFAULT_CONTRAST, themeContrast } from '../../../tokens/contrast';
+import { fillUnderInk, holdContrast, holdsAt } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { accentFor, rem } from '../../../tokens/scales';
-import { filledGround } from '../Button/Button.on-ground';
+import { COLOR_VALUES } from '../../../tokens/vocabulary';
+import { SOFT_GROUND_ALPHA } from '../../data-display/Chip/Chip.metrics';
+import { filledGround, pageInksOn } from '../Button/Button.on-ground';
 
 type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
@@ -39,8 +42,32 @@ const seeThroughInk = (theme: Theme, paper: number): string => {
   return holdContrast(text.primary, grounds, themeContrast(theme).text, absoluteInk(theme));
 };
 
+/**
+ * Where a gradient bar starts, with room for a soft Chip's tint: stopped where the ink just makes a
+ * declared 7, the start left 6.76 to a Chip that lays its own tint over it (FUT-8225). At the default
+ * ratio the start is as it was.
+ */
+const roomForChips = (theme: Theme, from: string, ink: string): string => {
+  const { text } = themeContrast(theme);
+  if (text <= DEFAULT_CONTRAST.text) return from;
+  const tints = COLOR_VALUES.map((color) => tintOf(accentFor(theme, color)));
+  for (let ask = text; ask < text * 1.5; ask += 0.1) {
+    const start = fillUnderInk(from, ink, absoluteInk(theme), ask);
+    if (tints.every((tint) => holdsAt(blend(start, tint, SOFT_GROUND_ALPHA), ink, text))) return start;
+  }
+  return from;
+};
+
+const BAR = '.MuiToolbar-root';
+
 /** A bar filled with a role. A menu is a portal, or its own paper. */
-const onFill = (theme: Theme, color: Color, gradient = false) => filledGround(theme, color, '.MuiToolbar-root', gradient ? 'light' : undefined);
+const onFill = (theme: Theme, color: Color, gradient = false) => {
+  const ground = filledGround(theme, color, BAR, gradient ? 'light' : undefined);
+  const { hover, ink } = ground;
+  const from = gradient ? roomForChips(theme, ground.from, ink) : ground.from;
+  // What sits on the bar is held on the start it is given.
+  return from === ground.from ? ground : { from, hover, inks: { color: ink, ...pageInksOn(theme, { within: BAR, fills: [from, hover], ink, hover }) } };
+};
 
 const colorStyles = (theme: Theme, color: Color, transparent: boolean): CSSObject => {
   if (transparent) return { backgroundColor: 'transparent', color: seeThroughInk(theme, 0) };
