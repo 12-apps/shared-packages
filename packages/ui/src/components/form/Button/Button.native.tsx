@@ -361,6 +361,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
 });
 
 (Button as NoPressRuled<ButtonProps>).takesNoPressWith = buttonTakesNoPress;
+(Button as NoPressRuled<ButtonProps>).readsWhenOffAs = ({ progress }) => (progress ? { 'aria-busy': true } : {});
 Button.displayName = 'Button';
 (Button as FillsRow).fillsRow = true;
 (Button as FillsRow).inlineLevel = ({ fullWidth }) => fullWidth !== true;

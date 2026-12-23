@@ -32,6 +32,7 @@ import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-pr
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webKeyDown, type WebKeyHandler } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 
 interface SlotArgs {
   metrics: ChipSizeMetrics;
@@ -312,5 +313,6 @@ export const Chip = React.forwardRef<View, ChipProps>((props, ref) => {
   );
 });
 
+(Chip as NoPressRuled<ChipProps>).readsWhenOffAs = ({ selectable, selected }) => (selectable ? { 'aria-selected': Boolean(selected) } : {});
 Chip.displayName = 'Chip';
 (Chip as InlineLevel).inlineLevel = true;

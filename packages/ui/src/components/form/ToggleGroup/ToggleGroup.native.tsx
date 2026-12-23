@@ -20,6 +20,7 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
+import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 
 /** The web's per-size padding (px) and type size, `ToggleGroup.tsx`'s `sizeMap`. */
 const SIZE: Record<SizeValue, { px: number; fontSize: number }> = {
@@ -396,5 +397,8 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
   );
 });
 
+/** The group is read as one while it is off, so it says what is chosen in it. */
+(ToggleGroup as NoPressRuled<ToggleGroupProps>).readsWhenOffAs = ({ options, value }) =>
+  readsValue(options.filter((option) => isChosen(value, option.value)).map((option) => option.ariaLabel ?? option.label).join(', '));
 ToggleGroup.displayName = 'ToggleGroup';
 (ToggleGroup as { inlineLevel?: (props: ToggleGroupProps) => boolean }).inlineLevel = ({ fullWidth }) => fullWidth !== true;

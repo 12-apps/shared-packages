@@ -42,6 +42,7 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -367,6 +368,9 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 (Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
 /** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
+/** The description is drawn only under a label. */
+(Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
+  [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
 (Switch as InlineLevel).inlineLevel = false;
 
