@@ -143,11 +143,12 @@ describe('an answer lost before a row was kept (O2)', () => {
     expect((await w.row(A))?.refundedBeforeCents ?? null).toBeNull();
   });
 
-  it('less than the part unaccounted for: it was not this part, which is sent', async () => {
+  it('less than the part unaccounted for: nobody can tell whose it is, so nothing is sent and a person looks', async () => {
     const w = world();
     w.provider.back = 999;
-    await w.retrier.press(A);
-    expect(w.provider.sent).toEqual([1_000]);
+    expect(await w.retrier.press(A)).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', nextAt: null });
+    await w.sweepFor(30);
+    expect(w.provider.sent).toEqual([]);
   });
 
   it('all of it a sibling\'s, proven back: the part is sent', async () => {
@@ -157,6 +158,28 @@ describe('an answer lost before a row was kept (O2)', () => {
     w.clock.at += MIN;
     await w.retrier.press(A);
     expect(w.provider.sent).toEqual([2_000, 1_000]);
+  });
+
+  const settled = (settledHow: RefundSeriesRow['settledHow']) => ({ settledAt: new Date(T0 - MIN).toISOString(), settledHow, nextAt: null, refusal: null });
+  const neverAsked = { attempt: 0, refusal: null, refundedBeforeCents: null, refundedBeforeAt: null };
+  it.each([
+    ['refunded, and the total is its amount', settled('REFUNDED'), 700, [1_000]],
+    ['adopted, and the total is its amount', settled('ADOPTED'), 700, [1_000]],
+    ['refunded, and the total is one cent more', settled('REFUNDED'), 701, []],
+    ['refunded, and the total is one cent less', settled('REFUNDED'), 699, []],
+    ['refunded, and the total is zero', settled('REFUNDED'), 0, []],
+    ['refunded with no amount recorded', { ...settled('REFUNDED'), amountCents: null }, 700, []],
+    ['settled by hand', settled('BY_HAND'), 700, []],
+    ['ended', settled('ENDED'), 700, []],
+    ['out of attempts, its answer unknown', { exhausted: true, nextAt: null }, 700, []],
+    ['pending, never asked', neverAsked, 700, []],
+  ])('only a settled sibling explains money, and exactly: %s', async (_what, sibling, total, sent) => {
+    const { provider, retrier, store } = world();
+    await store.insert(inDoubtRow(B, T0 - 10 * MIN, sibling));
+    provider.back = total;
+    const pressed = await retrier.press(A);
+    expect(provider.sent).toEqual(sent);
+    if (sent.length === 0) expect(pressed).toMatchObject({ exhausted: true, refusal: 'UNKNOWN', nextAt: null });
   });
 });
 

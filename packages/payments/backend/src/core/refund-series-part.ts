@@ -161,7 +161,7 @@ export function deferredPart(claimed: RefundSeriesRow, blockers: readonly Refund
   return { ...before, version: claimed.version, settledAt: null, settledHow: null, exhausted: true, nextAt: null, claimedAt: null };
 }
 
-/** What siblings proven back account for in the charge's refunded total. */
+/** What siblings proven back account for in the charge's refunded total; one pending, unknown or settled by hand accounts for nothing. */
 const explainedCents = (siblings: readonly RefundSeriesRow[]): number =>
   siblings
     .filter((other) => other.settledHow === 'REFUNDED' || other.settledHow === 'ADOPTED')
@@ -181,9 +181,9 @@ function unprovenCents(row: PartRow, refundedNow: number, siblings: readonly Ref
 export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[]): number | string {
   const asked = row.amountCents ?? 0;
   if (baselineOf(row) === null) {
-    // It may have been asked with nothing kept of it: money nobody accounts for could be this part's.
-    const mayBeBack = row.refusal === 'UNKNOWN' && refundedNow - explainedCents(siblings) >= asked;
-    return mayBeBack ? 'the charge shows refunded money no part accounts for' : asked;
+    // It may have been asked with nothing kept of it: only a total its siblings explain exactly proves it did not leave.
+    const unproven = row.refusal === 'UNKNOWN' && refundedNow !== explainedCents(siblings);
+    return unproven ? 'the refunded total of the charge is not the sum of its settled parts' : asked;
   }
   // A sibling adopted since, whose money may have landed before or after this baseline.
   if (ambiguousSince(row, siblings)) return 'a sibling refund adopted since the baseline';
