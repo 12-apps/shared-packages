@@ -1,0 +1,35 @@
+import { render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { Pressable, Text, type View } from 'react-native';
+import { describe, expect, it } from 'vitest';
+
+import { useKeptFocus } from './kept-focus.native';
+
+const Button = React.forwardRef<View, { off: boolean }>(function Button({ off }, ref) {
+  return (
+    <Pressable role="button" {...useKeptFocus(ref, off)}>
+      <Text>b</Text>
+    </Pressable>
+  );
+});
+
+describe('useKeptFocus', () => {
+  it('says a button is off without the `disabled` that drops its focus', () => {
+    const { rerender } = render(<Button off={false} />);
+    const button = screen.getByRole('button');
+    expect(button).not.toHaveAttribute('aria-disabled');
+    button.focus();
+    rerender(<Button off />);
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    expect(button).toBeEnabled();
+    expect(button).toHaveFocus();
+    rerender(<Button off={false} />);
+    expect(button).not.toHaveAttribute('aria-disabled');
+  });
+
+  it("hands the button to the caller's ref", () => {
+    const ref = React.createRef<View>();
+    render(<Button off ref={ref} />);
+    expect(ref.current).toBe(screen.getByRole('button'));
+  });
+});
