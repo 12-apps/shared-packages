@@ -27,7 +27,7 @@ import {
 } from '../../../platform/press-holder.native';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
-import type { TakesTooltipPress } from '../../../platform/tooltip-press';
+import { takesTooltipPressOff, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -152,9 +152,11 @@ function asOffControl(child: React.ReactElement<ChildProps>): PressableProps {
 /**
  * A child with no press of its own, handed the one that opens the bubble: a
  * `Chip` or an `Avatar` takes the touch even so, and the wrapper never hears it.
+ * One that is off lets the wrapper hear it, unless it says it does not.
  */
 function withBubblePress(child: React.ReactElement<ChildProps>, { toggle, show }: ReturnType<typeof useBubble>): React.ReactElement<ChildProps> {
-  return takesNoPress(child) ? child : React.cloneElement(child, { tooltipPress: { onPress: toggle, onLongPress: show } });
+  if (takesNoPress(child) && !takesTooltipPressOff(child)) return child;
+  return React.cloneElement(child, { tooltipPress: { onPress: toggle, onLongPress: show } });
 }
 
 /**

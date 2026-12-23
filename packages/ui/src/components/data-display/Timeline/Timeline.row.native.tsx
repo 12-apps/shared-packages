@@ -28,7 +28,7 @@ import type { TimelineLabels } from '../../../copy/labels';
 import { Icon, type IconProps } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { webAria } from '../../../platform/aria';
-import { CSS_EASE, useEntrance } from '../../../platform/entrance.native';
+import { CSS_EASE, easeEachHalf, useEntrance } from '../../../platform/entrance.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -36,8 +36,6 @@ import { muiTypeStyle } from '../../../tokens/mui-type';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** CSS eases each half of the pulse by itself: out to the full size, then back. */
-const easeEachHalf = (lap: number): number => (lap < 0.5 ? CSS_EASE(lap * 2) / 2 : (1 + CSS_EASE(lap * 2 - 1)) / 2);
 const thereAndBack = (from: number, to: number) => ({ inputRange: [0, 0.5, 1], outputRange: [from, to, from] });
 
 export interface TimelineRowProps {
