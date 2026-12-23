@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView } from 'react-native';
+import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
 
 interface Span {
   start: number;
@@ -22,6 +22,8 @@ interface RevealArgs {
   enabled: boolean;
   value: string | false;
   vertical: boolean;
+  /** The drawn tabs by id: the selected one is asked where it is. */
+  tabs?: React.RefObject<Map<string, View>>;
 }
 
 export interface RevealSelected {
@@ -41,11 +43,15 @@ export interface RevealSelected {
  * the strip never pulls a shopper back while they look at the other tabs. With
  * nothing selected it stays where it is.
  *
+ * A selection or a new strip size ASKS the tab where it is. Its last layout can
+ * be the place it left: a browser reports none for a tab that moved and kept its
+ * size. A tab that only moved, by a reorder or an earlier tab's size, is left there.
+ *
  * A new scroller starts at 0 and lays its tabs out again, so nothing known of
  * the one before it counts. Compared with the last one seen, because React runs
  * layout effects again when a Suspense boundary shows the same scroller again.
  */
-export function useRevealSelected({ enabled, value, vertical }: RevealArgs): RevealSelected {
+export function useRevealSelected({ enabled, value, vertical, tabs }: RevealArgs): RevealSelected {
   const scrollRef = React.useRef<ScrollView | null>(null);
   const spans = React.useRef(new Map<string, Span>());
   const offset = React.useRef(0);
@@ -53,6 +59,7 @@ export function useRevealSelected({ enabled, value, vertical }: RevealArgs): Rev
   const revealed = React.useRef(false);
   const seen = React.useRef({ enabled, vertical });
   const [viewportWidth, setViewportWidth] = React.useState<number>();
+  const [length, setLength] = React.useState(0);
 
   // Before the new scroller says where anything is.
   React.useLayoutEffect(() => {
@@ -75,24 +82,44 @@ export function useRevealSelected({ enabled, value, vertical }: RevealArgs): Rev
     scrollRef.current?.scrollTo(vertical ? { y: target, animated } : { x: target, animated });
   }, [enabled, value, vertical]);
 
-  React.useEffect(reveal, [reveal]);
+  // After the render that gives the tabs the strip's new width, hence `length`.
+  React.useEffect(() => {
+    if (!enabled || value === false || viewport.current === 0) return;
+    const tab = tabs?.current.get(value);
+    if (tab === undefined) {
+      reveal();
+      return;
+    }
+    let asked = true;
+    tab.measure((x, y, width, height) => {
+      const span: Span = vertical ? { start: y, length: height } : { start: x, length: width };
+      // No length is a tab that is not drawn, so it has no place to show.
+      if (!asked || span.length === 0) return;
+      spans.current.set(value, span);
+      reveal();
+    });
+    return () => {
+      asked = false;
+    };
+  }, [enabled, value, vertical, tabs, length, reveal]);
 
   const onViewportLayout = (event: LayoutChangeEvent): void => {
     const { width, height } = event.nativeEvent.layout;
     setViewportWidth(width);
-    const length = vertical ? height : width;
-    if (length === viewport.current) return;
-    viewport.current = length;
-    reveal();
+    const next = vertical ? height : width;
+    const first = viewport.current === 0;
+    viewport.current = next;
+    setLength(next);
+    // At once: a new scroller's tabs have just said where they are.
+    if (first) reveal();
   };
 
   const onTabLayout = (id: string, event: LayoutChangeEvent): void => {
     const { x, y, width, height } = event.nativeEvent.layout;
     const next: Span = vertical ? { start: y, length: height } : { start: x, length: width };
-    const known = spans.current.get(id);
-    if (known?.start === next.start && known.length === next.length) return;
+    const resized = spans.current.get(id)?.length !== next.length;
     spans.current.set(id, next);
-    if (id === value) reveal();
+    if (id === value && resized) reveal();
   };
 
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {

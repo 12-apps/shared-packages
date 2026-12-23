@@ -53,6 +53,17 @@ afterEach(() => {
   Reflect.deleteProperty(HTMLElement.prototype, 'scroll');
 });
 
+/** Draws the tabs there: what each answers when it is asked for its place. No layout is reported. */
+function draw(layouts: Record<string, LayoutRectangle>): void {
+  Object.entries(layouts).forEach(([id, { x, y, width, height }]) => {
+    const place = { offsetLeft: x, offsetTop: y, offsetWidth: width, offsetHeight: height };
+    Object.entries(place).forEach(([name, value]) => Object.defineProperty(document.getElementById(`tab-${id}`), name, { configurable: true, value }));
+  });
+}
+
+/** Lets a tab that was asked for its place answer. */
+const settled = (): void => act(() => void vi.runAllTimers());
+
 /** Suspends while it is given a promise that has not settled, as a sibling that loads. */
 function Loads({ until }: { until: Promise<void> | null }): null {
   if (until) React.use(until);
@@ -120,15 +131,15 @@ describe('Tabs (native): a new scroller starts at 0', () => {
 });
 
 describe('Tabs (native): turned to the other orientation', () => {
-  it('counts on the new axis from 0, and knows every tab there', () => {
+  it('counts on the new axis from 0, and knows every tab there', async () => {
     const { rerender } = swiped();
     rerender(strip({ orientation: 'vertical' }));
     layTabs(COLUMN);
     layStrip();
     expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 448, behavior: 'auto' });
-    // `a` is laid out the same on both axes.
+    draw({ a: down(0) });
     rerender(strip({ orientation: 'vertical', value: 'a' }));
-    expect(scroll).toHaveBeenLastCalledWith({ left: 0, top: 0, behavior: 'smooth' });
+    await waitFor(() => expect(scroll).toHaveBeenLastCalledWith({ left: 0, top: 0, behavior: 'smooth' }));
   });
 
   it('and back', () => {
@@ -229,7 +240,116 @@ describe('Tabs (native): the same scroller', () => {
     const { until, settle } = deferred();
     await act(async () => rerender(page(until, 'a')));
     await act(async () => settle());
+    draw({ b: across(300) });
     rerender(page(null, 'b'));
-    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 300, top: 0, behavior: 'smooth' });
+    await waitFor(() => expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 300, top: 0, behavior: 'smooth' }));
+  });
+});
+
+describe('Tabs (native): a tab that moved and kept its size', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** `a` grew by 200, and only `a` reported it. */
+  const GROWN = { a: { ...across(0), width: 300 }, b: across(500), z: across(800) };
+  const REVERSED = { z: across(0), b: across(300), a: across(600) };
+  const reversed = [...items].reverse();
+
+  /** A strip at 0 in which `a` then grew. */
+  function grown(props: Partial<TabsProps> = {}) {
+    const view = render(strip({ value: 'a', ...props }));
+    swipe(0);
+    layOut(screen.getByTestId('strip-tab-0'), GROWN.a);
+    draw(GROWN);
+    settled();
+    scroll.mockClear();
+    return view;
+  }
+
+  it('is shown where it is now when it is selected after an earlier tab grew', () => {
+    const { rerender } = grown();
+    rerender(strip({ value: 'z' }));
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 580, top: 0, behavior: 'smooth' });
+  });
+
+  it('is shown where it is now when it is selected after the tabs were reordered', () => {
+    const { rerender } = render(strip());
+    swipe(500);
+    rerender(strip({ items: reversed }));
+    draw(REVERSED);
+    rerender(strip({ items: reversed, value: 'a' }));
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+    rerender(strip({ items: reversed, value: 'z' }));
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 0, behavior: 'smooth' });
+  });
+
+  it.each([
+    ['horizontal', GROWN, { ...WINDOW, width: 400 }, { left: 500, top: 0 }],
+    ['vertical', { a: { ...down(0), height: 300 }, b: down(500), z: down(800) }, { ...WINDOW, height: 100 }, { left: 0, top: 748 }],
+  ] as const)('is shown where it is now when the %s strip changes size', (orientation, places, size, target) => {
+    render(strip({ orientation }));
+    layTabs(orientation === 'vertical' ? COLUMN : ROW);
+    layStrip();
+    settled();
+    scroll.mockClear();
+    draw(places);
+    layStrip(size);
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ ...target, behavior: 'smooth' });
+  });
+
+  it('is shown where it is now when it changes size itself', () => {
+    grown({ value: 'z' });
+    layOut(screen.getByTestId('strip-tab-2'), { ...across(800), width: 150 });
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 630, top: 0, behavior: 'smooth' });
+  });
+
+  it.each([
+    ['another tab is selected', { value: 'a' }],
+    ['nothing is selected', { value: false }],
+    ['the strip stops scrolling', { value: 'z', scrollable: false }],
+    ['the strip turns', { value: 'z', orientation: 'vertical' }],
+  ] as const)('says where it is too late once %s', (_name, props) => {
+    const { rerender } = grown();
+    rerender(strip({ value: 'z' }));
+    rerender(strip(props));
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('is not shown for the move alone, reported or not, nor by a render or a swipe after it', () => {
+    const { rerender } = swiped();
+    settled();
+    layOut(screen.getByTestId('strip-tab-0'), GROWN.a);
+    draw(GROWN);
+    layTabs([GROWN.a, GROWN.b, GROWN.z]);
+    rerender(strip({ items: [...items] }));
+    fireEvent.scroll(scroller(), { target: { scrollLeft: 0 } });
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('is not shown for a reorder that keeps the selection', () => {
+    const { rerender } = swiped();
+    settled();
+    rerender(strip({ items: reversed }));
+    draw(REVERSED);
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('has no place to show while it is not drawn', () => {
+    const { rerender } = grown();
+    draw({ z: { x: 0, y: 0, width: 0, height: 0 } });
+    rerender(strip({ value: 'z' }));
+    settled();
+    expect(scroll).not.toHaveBeenCalled();
   });
 });
