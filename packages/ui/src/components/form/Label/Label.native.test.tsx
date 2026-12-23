@@ -312,8 +312,11 @@ describe('Label (native): how it is drawn', () => {
   });
 
   it('glows in its own ink', () => {
-    draw({ glow: true, color: 'success' });
-    expect(words().style.textShadow).toContain('0px 0px 10px');
+    const { rerender } = draw({ glow: true, color: 'success' });
+    // The theme's success ink at half its strength, as react-native-web writes it.
+    expect(words().style.textShadow).toBe('0px 0px 10px rgba(46,125,50,0.50)');
+    rerender(<Label testID="label">CEP</Label>);
+    expect(words().style.textShadow).toBe('');
   });
 
   it('draws its helper under it, in the secondary ink, and in the danger one on error', () => {
@@ -340,6 +343,12 @@ describe('Label (native): how it is drawn', () => {
     render(<Label ref={ref} testID="label" nativeID="rotulo" style={{ marginTop: 7 }}>CEP</Label>);
     expect(label()).toHaveStyle({ marginTop: '7px' });
     expect(label()).toHaveAttribute('id', 'rotulo');
+    expect(ref.current).toBe(label());
+  });
+
+  it('gives its box the ref when it can be pressed', () => {
+    const ref = React.createRef<View>();
+    render(<Label ref={ref} dataTestId="label" onClick={vi.fn()}>CEP</Label>);
     expect(ref.current).toBe(label());
   });
 });
