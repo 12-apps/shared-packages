@@ -14,17 +14,14 @@ import React from 'react';
 import { rem } from '../../../tokens/relative';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 
+import { effectiveEmphasis, focusesCancel, inSlotOrder } from './AlertDialog.base';
+import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_BUTTON_HEIGHT, ALERT_DIALOG_NARROW_BELOW } from './AlertDialog.metrics';
 import type { AlertDialogProps } from './AlertDialog.types';
+
+export { ALERT_DIALOG_NARROW_BELOW } from './AlertDialog.metrics';
 
 /** The query container the dialog's narrow layout reads: its `.MuiDialog-container`. */
 export const ALERT_DIALOG_CONTAINER = 'alert-dialog';
-
-/**
- * Below this width of the space the dialog is given, it lays out for a phone:
- * the icon above the title, the buttons each across the row. 480px covers
- * every phone (320–430) and leaves a tablet's dialog as it was.
- */
-export const ALERT_DIALOG_NARROW_BELOW = 480;
 
 /** `@container` for a dialog given less than {@link ALERT_DIALOG_NARROW_BELOW}. Never a media query. */
 export function narrowDialog(theme: Theme): string {
@@ -62,14 +59,19 @@ export function narrowDialog(theme: Theme): string {
 const StyledDialogActions = styled(DialogActions, {
   shouldForwardProp: (prop) => prop !== 'fill',
 })<{ fill: boolean }>(({ theme, fill }) => ({
-  padding: theme.spacing(2, 3, 3, 3),
+  padding: theme.spacing(
+    ALERT_DIALOG_ACTIONS.topUnits,
+    ALERT_DIALOG_ACTIONS.sideUnits,
+    ALERT_DIALOG_ACTIONS.bottomUnits,
+    ALERT_DIALOG_ACTIONS.sideUnits,
+  ),
   flexWrap: 'wrap-reverse',
-  columnGap: theme.spacing(2),
-  rowGap: theme.spacing(1),
+  columnGap: theme.spacing(ALERT_DIALOG_ACTIONS.columnGapUnits),
+  rowGap: theme.spacing(ALERT_DIALOG_ACTIONS.rowGapUnits),
   // A 40px tap target, the floor the kit's own Button keeps (FUT-3269): MUI's
   // medium button is 37px, short of it on a phone.
-  '& > .MuiButton-root': { minHeight: rem(theme, 40) },
-  ...(fill && { '& > .MuiButton-root': { flexGrow: 1, minHeight: rem(theme, 40) } }),
+  '& > .MuiButton-root': { minHeight: rem(theme, ALERT_DIALOG_BUTTON_HEIGHT) },
+  ...(fill && { '& > .MuiButton-root': { flexGrow: 1, minHeight: rem(theme, ALERT_DIALOG_BUTTON_HEIGHT) } }),
   // A PAIR only: a lone button (`showCancel={false}`) keeps its own width.
   [narrowDialog(theme)]: { '& > .MuiButton-root:not(:only-child)': { flexGrow: 1 } },
 }));
@@ -101,33 +103,6 @@ const buttonLooks = (
         cancel: { variant: 'outlined', color: 'inherit' },
         confirm: { variant: 'contained', color: confirmButtonColor(variant) },
       };
-
-/**
- * The emphasis that applies: `cancel` only while the cancel is shown. A hidden
- * cancel with the confirm stepped down would leave a dialog with no primary.
- */
-const effectiveEmphasis = (
-  emphasis: AlertDialogProps['emphasis'],
-  showCancel: boolean,
-): NonNullable<AlertDialogProps['emphasis']> =>
-  emphasis === 'cancel' && showCancel ? 'cancel' : 'confirm';
-
-/**
- * Whether the cancel owns focus on open: what `initialFocus` says, and when it
- * says nothing, the emphasised button — so Enter on a steered question keeps
- * the work instead of completing the loss.
- */
-const focusesCancel = (
-  initialFocus: AlertDialogProps['initialFocus'],
-  emphasis: NonNullable<AlertDialogProps['emphasis']>,
-): boolean => (initialFocus ?? emphasis) === 'cancel';
-
-/** The two buttons in slot order: the emphasised one LAST, the primary slot. */
-const inSlotOrder = (
-  emphasis: AlertDialogProps['emphasis'],
-  cancel: React.ReactNode,
-  confirm: React.ReactNode,
-): React.ReactNode[] => (emphasis === 'cancel' ? [confirm, cancel] : [cancel, confirm]);
 
 /**
  * Focus the button that owns focus when the dialog opens.
@@ -213,7 +188,7 @@ export function AlertDialogFooter({
       startIcon={
         loading ? (
           <CircularProgress
-            size={rem(theme, 16)}
+            size={rem(theme, ALERT_DIALOG_ACTIONS.spinnerPx)}
             color="inherit"
             data-testid={`${dataTestId}-loading-spinner`}
           />
