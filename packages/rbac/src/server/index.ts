@@ -38,6 +38,43 @@ export { EN_US_RBAC_MESSAGES } from './en-US';
 export { RBAC_MESSAGES } from './locales';
 
 export {
+  type RbacLevelInviteHolder,
+  type RbacLevelMessages,
+  type RbacLevelsPort,
+} from './levels';
+export { PT_BR_RBAC_LEVEL_MESSAGES } from './pt-BR';
+export { EN_US_RBAC_LEVEL_MESSAGES } from './en-US';
+export {
+  CHAIN_ASSIGNMENT_SELECT,
+  CHAIN_MEMBERSHIP_ROLE_SELECT,
+  CHAIN_ROLE_SELECT,
+  type ChainAssignmentDelegate,
+  type ChainAssignmentKey,
+  type ChainAssignmentRow,
+  type ChainAssignmentWhere,
+  type ChainMembershipRoleDelegate,
+  type ChainMembershipRoleRow,
+  type ChainRoleDelegate,
+  type ChainRoleRow,
+  type ChainRoleWhere,
+  type RbacChainDb,
+  type RbacChainDbProvider,
+} from './chain-db';
+export {
+  chainPlace,
+  chainRootOf,
+  grantChainRole,
+  reresolveChainGrants,
+  resolveChainRole,
+  resolveChainRoles,
+  type ChainDeps,
+  type ChainGranter,
+  type ChainGrantInput,
+  type ChainGrantResult,
+  type ChainRoleRequest,
+} from './role-chain';
+
+export {
   isUniqueViolation,
   type MembershipDelegate,
   type MembershipOrderBy,

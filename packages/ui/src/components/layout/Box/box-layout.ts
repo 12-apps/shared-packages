@@ -180,6 +180,11 @@ function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 /** A box with `columns` or `rows`: a grid, which `box-grid.ts` lays out per renderer. */
 export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== undefined || props.rows !== undefined;
 
+/** A box with any flex prop, which makes it a flex container. */
+export const isBoxFlex = (props: BoxBaseProps): boolean =>
+  [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
+  props.wrap === true;
+
 /**
  * A flex container whenever any flex prop is set; a plain box otherwise. A
  * grid takes the gaps and the alignment but is not made a flex column: each
@@ -187,10 +192,7 @@ export const isBoxGrid = (props: BoxBaseProps): boolean => props.columns !== und
  */
 function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  const isFlex =
-    [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
-    props.wrap === true;
-  if (!isFlex) return layout;
+  if (!isBoxFlex(props)) return layout;
 
   if (!isBoxGrid(props)) {
     layout.display = 'flex';

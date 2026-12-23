@@ -3,6 +3,8 @@ import { BoxButton } from '@12-apps/ui/layout/BoxButton';
 import { BoxForm } from '@12-apps/ui/layout/BoxForm';
 import { BoxImage } from '@12-apps/ui/layout/BoxImage';
 import { BoxInput } from '@12-apps/ui/layout/BoxInput';
+import { BoxLink } from '@12-apps/ui/layout/BoxLink';
+import { NavigationProvider, type NavigateFunction, type NavigateOptions, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -17,6 +19,44 @@ const PICTURE = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60"><rect width="80" height="60" fill="#f59e0b"/><circle cx="40" cy="30" r="20" fill="#b45309"/></svg>',
 )}`;
 const DAYS = ['Mon', 'Tue', 'Wed'];
+
+/** A stand-in host router: it says where the app was sent. */
+function useRecordingRouter(): { binding: NavigationBinding; last: string } {
+  const [last, setLast] = React.useState('Nowhere yet');
+  const binding = React.useMemo<NavigationBinding>(() => {
+    const navigate = ((to: string | number, options?: NavigateOptions) =>
+      setLast(`${options?.replace ? 'Replaced' : 'Pushed'} ${to}`)) as NavigateFunction;
+    return {
+      useNavigate: () => navigate,
+      useLocation: () => ({ pathname: '/orders', search: '', hash: '' }),
+      useParams: () => ({}),
+      useHref: (to) => `#/ui-element-boxes?at=${to}`,
+    };
+  }, []);
+  return { binding, last };
+}
+
+/** FUT-7896: `BoxLink` as a row, as a link to the current screen, and as a plain address. */
+function Links(): React.JSX.Element {
+  const { binding, last } = useRecordingRouter();
+  return (
+    <NavigationProvider binding={binding}>
+      <Box gap={1} maxWidth={320} testID="element-links">
+        <BoxLink to="/orders/7" direction="row" gap={2} px={2} py={1} radius="md" bordered bg="paper" testID="element-link-row">
+          <Text weight="bold">Order 7</Text>
+          <Text>Table 4</Text>
+        </BoxLink>
+        <BoxLink to="/orders" aria-label="This screen" px={2} py={1} radius="md" bg="selected" testID="element-link-here">
+          <Text>Orders</Text>
+        </BoxLink>
+        <BoxLink href="#help" testID="element-link-address">
+          <Text>Help</Text>
+        </BoxLink>
+      </Box>
+      <Text testID="element-link-last">{last}</Text>
+    </NavigationProvider>
+  );
+}
 
 export function ElementBoxesSection(): React.JSX.Element {
   const [day, setDay] = React.useState('Mon');
@@ -72,6 +112,7 @@ export function ElementBoxesSection(): React.JSX.Element {
         </BoxButton>
       </BoxForm>
       <Text testID="element-sent">{sent}</Text>
+      <Links />
     </Section>
   );
 }
