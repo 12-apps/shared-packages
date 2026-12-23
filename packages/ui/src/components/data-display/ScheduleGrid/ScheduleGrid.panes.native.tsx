@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, View } from 'react-native';
+import { Platform, ScrollView, View } from 'react-native';
 
 import {
   Corner,
@@ -101,7 +101,7 @@ function ScrolledLine({ line, draw, pad = 0, children, ...view }: {
  * headers, rows and totals, so nothing has to be moved to keep pace with a
  * finger. Each line's two halves agree on a height (`useRowHalf`): a long name
  * can be the taller one, or its blocks. While the days fit, the same two panes
- * do not scroll, so a turned device keeps what is focused, pressed and scrolled.
+ * have nowhere to scroll, so a turned device keeps what is focused, pressed and scrolled.
  */
 export function GridPanes({ draw, corner, groups, lines, across, scroll, frame }: PanesProps): React.JSX.Element {
   const { look, testId } = draw;
@@ -124,7 +124,8 @@ export function GridPanes({ draw, corner, groups, lines, across, scroll, frame }
       <ScrollView
         {...webData({ sgScroll: '' })}
         horizontal
-        scrollEnabled={scrolls && !draw.context.gestures.touch.held}
+        // react-native-web takes every touch from a scroller that is off, so a finger here would not scroll the page.
+        scrollEnabled={(scrolls || Platform.OS === 'web') && !draw.context.gestures.touch.held}
         ref={scroll.ref}
         onLayout={scroll.onLayout}
         onScroll={scroll.onScroll}

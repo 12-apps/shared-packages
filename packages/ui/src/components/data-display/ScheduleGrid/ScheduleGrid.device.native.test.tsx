@@ -40,6 +40,15 @@ describe('ScheduleGrid (native) on a device', () => {
     expect(at('grip-l-s1')).toBeInTheDocument();
   });
 
+  it('scrolls the days only while they do not fit', () => {
+    draw();
+    expect(at('scroll')).toHaveStyle({ overflowX: 'hidden' });
+    cleanup();
+    windowOf(390);
+    draw();
+    expect(at('scroll')).toHaveStyle({ overflowX: 'auto' });
+  });
+
   it('never listens for a mouse', () => {
     const { on, props } = host();
     draw(props);

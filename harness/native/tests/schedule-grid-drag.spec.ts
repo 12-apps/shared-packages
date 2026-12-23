@@ -90,7 +90,7 @@ test.describe('a finger', () => {
       await expect(page.getByTestId(`${grid}-scroll`)).toHaveCSS('overflow-x', 'auto');
     });
 
-    test(`that does not rest scrolls ${grid} sideways and the page, and reports nothing, ${width} wide`, async ({ page }) => {
+    test(`that does not rest scrolls ${grid} sideways, and reports nothing, ${width} wide`, async ({ page }) => {
       await open(page, width, grid);
       const finger = await fingerOn(page);
       const from = await middleOf(page, `${grid}-block-a1`);
@@ -98,15 +98,25 @@ test.describe('a finger', () => {
       await slide(finger, from, { x: from.x - 120, y: from.y });
       await finger('touchEnd');
       await expect.poll(() => daysAt(page, grid)).toBeGreaterThan(60);
-
-      const top = await topOf(page, grid);
-      const start = await middleOf(page, `${grid}-cell-bia-1`);
-      await finger('touchStart', start);
-      await slide(finger, start, { x: start.x, y: start.y - 160 });
-      await finger('touchEnd');
-      await expect.poll(() => topOf(page, grid)).toBeLessThan(top - 60);
       await expect(last(page, grid)).toHaveText('nada');
     });
+  }
+
+  // The first grid leaves `touchDrag` out. At 1280 every day fits, so the days have nothing to scroll themselves.
+  for (const width of [390, 768, 1280]) {
+    for (const grid of ['schedule-week', 'schedule-drag', 'schedule-drag-always']) {
+      test(`scrolls the page from the days of ${grid}, ${width} wide`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.goto('/');
+        await page.getByTestId(`${grid}-row-bia`).scrollIntoViewIfNeeded();
+        const finger = await fingerOn(page);
+        const start = await middleOf(page, `${grid}-cell-bia-1`);
+        await finger('touchStart', start);
+        await slide(finger, start, { x: start.x, y: start.y - 160 });
+        await finger('touchEnd');
+        await expect.poll(async () => (await middleOf(page, `${grid}-cell-bia-1`)).y).toBeLessThan(start.y - 60);
+      });
+    }
   }
 
   test('drags nothing in a narrow window that asked for wide ones only, and a tap opens the block', async ({ page }) => {
