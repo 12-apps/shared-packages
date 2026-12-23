@@ -431,6 +431,7 @@ Components for providing feedback to users about system state and actions.
 **Purpose**: Display guided tours and onboarding experiences
 **Use Cases**: Feature introduction, user onboarding, interactive tutorials
 **Features**: Step-by-step guidance, highlighting, skip options
+**Native**: yes. A step names its target by a `TutorialTarget` key or a ref, not a CSS selector; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/TutorialOverlay`
 **Docs**: `src/components/feedback/TutorialOverlay/TutorialOverlay.md`
 
