@@ -206,26 +206,47 @@ function reachesAll(record: NetworkInviteRecord, granters: ReadonlyMap<string, C
   return scopes.every((scope) => granters.get(scope)?.reaches === true);
 }
 
+/**
+ * The trail says WHAT each invite gives, not merely that it moved (as the
+ * store invite's `team.invite`): a send and a resend carry the e-mail and the
+ * accesses after, an edit the accesses before and after; a cancel its id.
+ */
 function auditEntries(plan: NetworkInvitePlan, sent: readonly string[], records: ReadonlyMap<string, NetworkInviteRecord>): RbacAuditEntry[] {
   const at = (id: string): string => records.get(id)?.clientId ?? plan.actor.tenantId;
-  const entry = (clientId: string, action: RbacAuditEntry['action'], resourceId: string): RbacAuditEntry => ({
-    clientId,
-    action,
-    resourceType: 'membership',
-    resourceId,
-  });
+  const entry = (
+    clientId: string,
+    action: RbacAuditEntry['action'],
+    resourceId: string,
+    trail: Pick<RbacAuditEntry, 'before' | 'after'> = {},
+  ): RbacAuditEntry => ({ clientId, action, resourceType: 'membership', resourceId, ...trail });
+  const held = (id: string) => {
+    const record = records.get(id);
+    return { email: record?.email ?? '', accesses: record ? inviteAccesses(record) : [] };
+  };
   return [
-    ...sent.map((id) => entry(plan.actor.tenantId, 'team.invite', id)),
-    ...plan.resend.map(({ inviteId }) => entry(at(inviteId), 'team.invite_resend', inviteId)),
+    ...sent.map((id, i) =>
+      entry(plan.actor.tenantId, 'team.invite', id, {
+        after: { email: plan.send[i]?.email ?? '', accesses: plan.send[i]?.accesses ?? [] },
+      }),
+    ),
+    ...plan.edit.map(({ inviteId, accesses }) =>
+      entry(at(inviteId), 'team.invite', inviteId, {
+        before: held(inviteId),
+        after: { email: held(inviteId).email, accesses },
+      }),
+    ),
+    ...plan.resend.map(({ inviteId }) => entry(at(inviteId), 'team.invite_resend', inviteId, { after: held(inviteId) })),
     ...plan.cancel.map(({ inviteId }) => entry(at(inviteId), 'team.invite_cancel', inviteId)),
   ];
 }
 
 /**
- * The invite bulk upsert: send, edit, resend and cancel, judged whole. Any
- * problem refuses the call and writes nothing; `validateOnly` stops there.
- * Otherwise the host writes the plan in one act, and each send, resend and
- * cancel writes one audit event at the invite's place.
+ * The invite bulk upsert: send, edit, resend and cancel, judged whole. A send
+ * and an edit judge their new accesses, a resend the invite's accesses, each
+ * against the ACTOR, who becomes the inviter (R-Q5: a resend re-arms every
+ * grant the invite gives). Any problem refuses the call and writes nothing;
+ * `validateOnly` stops there. Otherwise the host writes the plan in one act,
+ * and each send, edit, resend and cancel writes one audit event.
  */
 export async function upsertNetworkInvites(
   deps: NetworkInviteDeps,
@@ -238,9 +259,11 @@ export async function upsertNetworkInvites(
   const pending = ids.length > 0 ? await deps.invites.pending(ids) : [];
   const records = new Map(pending.map((record) => [record.id, record]));
 
-  const items = rows.flatMap((row, index) =>
-    row.op === 'send' || row.op === 'edit' ? [{ index, accesses: grouped(row.accesses) }] : [],
-  );
+  const items = rows.flatMap((row, index) => {
+    if (row.op === 'send' || row.op === 'edit') return [{ index, accesses: grouped(row.accesses) }];
+    const record = row.op === 'resend' ? records.get(row.inviteId) : undefined;
+    return record ? [{ index, accesses: inviteAccesses(record) }] : [];
+  });
   const scopes = new Set([
     ...items.flatMap((item) => item.accesses.map((access) => access.scope)),
     ...pending.flatMap((record) => [record.clientId, ...inviteAccesses(record).map((access) => access.scope)]),

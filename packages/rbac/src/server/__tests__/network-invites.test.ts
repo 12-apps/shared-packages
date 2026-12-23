@@ -10,6 +10,7 @@ import {
 
 const NOW_MS = Date.parse('2026-12-23T12:00:00Z');
 const DAY = 24 * 60 * 60 * 1000;
+const TZ = 'America/Sao_Paulo';
 
 function invite(over: Partial<NetworkInviteRecord> & { id: string }): NetworkInviteRecord {
   return {
@@ -67,7 +68,7 @@ describe('readNetworkInvites — state, order (E-Q3) and search', () => {
       invite({ id: 'a', email: 'a@example.com' }),
       invite({ id: 'gone', sentAt: new Date(NOW_MS - 9 * DAY), expiresAt: new Date(NOW_MS - 2 * DAY) }),
     ];
-    const views = readNetworkInvites(records, { now: new Date(NOW_MS) });
+    const views = readNetworkInvites(records, { now: new Date(NOW_MS), timeZone: TZ });
     expect(views.map((view) => [view.id, view.expired])).toEqual([
       ['gone', true],
       ['a', false],
@@ -76,10 +77,21 @@ describe('readNetworkInvites — state, order (E-Q3) and search', () => {
     ]);
   });
 
+  it("same shown day in the store's time zone: by e-mail A-Z, whatever the hour (E-Q3)", () => {
+    const records = [
+      // 23/12 13:00 and 09:00 in São Paulo: one day, so the e-mail decides.
+      invite({ id: 'z', email: 'z@example.com', sentAt: new Date(Date.parse('2026-12-23T16:00:00Z')) }),
+      invite({ id: 'a', email: 'a@example.com', sentAt: new Date(Date.parse('2026-12-23T12:00:00Z')) }),
+      // 02:00 UTC on 23/12 is still 22/12 (23:00) in São Paulo: an older day.
+      invite({ id: 'eve', email: 'aa@example.com', sentAt: new Date(Date.parse('2026-12-23T02:00:00Z')) }),
+    ];
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS), timeZone: TZ }).map((view) => view.id)).toEqual(['a', 'z', 'eve']);
+  });
+
   it('keeps the invites whose e-mail holds the search, case-insensitive (FUT-8314)', () => {
     const records = [invite({ id: 'x', email: 'Nina@Example.com' }), invite({ id: 'y', email: 'joao@example.com' })];
-    expect(readNetworkInvites(records, { now: new Date(NOW_MS), search: ' NINA ' }).map((view) => view.id)).toEqual(['x']);
-    expect(readNetworkInvites(records, { now: new Date(NOW_MS), search: '' })).toHaveLength(2);
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS), search: ' NINA ', timeZone: TZ }).map((view) => view.id)).toEqual(['x']);
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS), search: '', timeZone: TZ })).toHaveLength(2);
   });
 });
 

@@ -62,13 +62,20 @@ export interface NetworkInviteSend {
   accesses: NetworkInviteAccess[];
 }
 
-/** Every change of one call, judged whole, for the host to write in ONE act. */
+/**
+ * Every change of one call, judged whole, for the host to write in ONE act.
+ *
+ * A send, an edit and a resend make `actor` the INVITER (`invitedBy` =
+ * `actor.userId`): each was judged against the actor (R-Q5), and the
+ * acceptance is judged against the inviter, so it is never judged as a person
+ * who did not approve the invite's current accesses.
+ */
 export interface NetworkInvitePlan {
   actor: NetworkInviteActor;
   send: NetworkInviteSend[];
-  /** The invite's accesses become exactly these. */
+  /** The invite's accesses become exactly these; the actor becomes its inviter. */
   edit: { inviteId: string; accesses: NetworkInviteAccess[] }[];
-  /** A new link and term, dated today; the old link stops working. */
+  /** A new link and term, dated today; the old link stops working; the actor becomes its inviter. */
   resend: { inviteId: string }[];
   /** The link stops working at once; the invite is never pending again. */
   cancel: { inviteId: string }[];
@@ -103,11 +110,20 @@ export interface RbacNetworkInvitesPort {
   pending(ids: readonly string[]): Promise<NetworkInviteRecord[]>;
   /**
    * Write the whole plan in one transaction: all of it or none. The host makes
-   * each sent or resent link (token, term, mail) and answers the new invites'
-   * ids in the order of `plan.send`.
+   * each sent or resent link (token, term, mail), sets `invitedBy` to the
+   * actor on every send, edit and resend, and answers the new invites' ids in
+   * the order of `plan.send`. An edit, resend or cancel acts only on an invite
+   * still pending in that transaction; one that is not refuses the act whole.
    */
   apply(plan: NetworkInvitePlan): Promise<{ sent: readonly string[] }>;
-  /** Write every grant and mark the invite accepted, in one transaction. */
+  /**
+   * Write every grant and mark the invite accepted, in one transaction, by
+   * compare-and-set: the host first claims the row only while it is still
+   * pending AND unchanged since {@link RbacNetworkInvitesPort.pending} read it
+   * (not cancelled, not accepted, not edited or resent since; e.g. `WHERE id
+   * AND accepted_at IS NULL AND updated_at = <read>`). When the claim matches
+   * no row it writes NOTHING: the grants were judged from the row as read.
+   */
   accept(write: NetworkInviteAcceptWrite): Promise<void>;
 }
 
@@ -137,31 +153,42 @@ export function inviteExpired(record: Pick<NetworkInviteRecord, 'expiresAt'>, no
 
 /**
  * The pending invites as the screens list them (E-Q3): expired first, then the
- * newest sent, then the e-mail A-Z. `search` keeps the invites whose e-mail
- * holds it, case-insensitive (FUT-8314). A list, never a count: an invite
- * counts in no number until it is accepted.
+ * newest sent DAY (the date shown, in the store's `timeZone`), and within one
+ * day the e-mail A-Z, whatever the hour. `search` keeps the invites whose
+ * e-mail holds it, case-insensitive (FUT-8314). A list, never a count: an
+ * invite counts in no number until it is accepted.
  */
 export function readNetworkInvites(
   records: readonly NetworkInviteRecord[],
-  options: { now: Date; search?: string },
+  options: { now: Date; timeZone: string; search?: string },
 ): NetworkInviteView[] {
   const needle = options.search?.trim().toLowerCase() ?? '';
+  const dayOf = new Intl.DateTimeFormat('en-CA', {
+    timeZone: options.timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  });
   return records
     .filter((record) => needle === '' || record.email.toLowerCase().includes(needle))
     .map((record) => ({
-      id: record.id,
-      email: record.email,
-      sentAt: record.sentAt,
-      expiresAt: record.expiresAt,
-      expired: inviteExpired(record, options.now),
-      accesses: inviteAccesses(record),
+      day: dayOf.format(record.sentAt),
+      view: {
+        id: record.id,
+        email: record.email,
+        sentAt: record.sentAt,
+        expiresAt: record.expiresAt,
+        expired: inviteExpired(record, options.now),
+        accesses: inviteAccesses(record),
+      },
     }))
     .sort(
       (a, b) =>
-        Number(b.expired) - Number(a.expired) ||
-        b.sentAt.getTime() - a.sentAt.getTime() ||
-        a.email.localeCompare(b.email),
-    );
+        Number(b.view.expired) - Number(a.view.expired) ||
+        b.day.localeCompare(a.day) ||
+        a.view.email.localeCompare(b.view.email),
+    )
+    .map(({ view }) => view);
 }
 
 /**

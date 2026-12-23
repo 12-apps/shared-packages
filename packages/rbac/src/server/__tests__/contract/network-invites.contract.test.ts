@@ -197,7 +197,21 @@ describe('send — an invite over several places', () => {
         ],
       },
     ]);
-    expect(w.audit).toEqual([{ clientId: 'R', action: 'team.invite', resourceType: 'membership', resourceId: 'inv-1' }]);
+    expect(w.audit).toEqual([
+      {
+        clientId: 'R',
+        action: 'team.invite',
+        resourceType: 'membership',
+        resourceId: 'inv-1',
+        after: {
+          email: 'nina@example.com',
+          accesses: [
+            { scope: 'org:G', roles: ['Gerente regional'] },
+            { scope: 'S3', roles: ['Gerente'] },
+          ],
+        },
+      },
+    ]);
   });
 
   it('validateOnly judges every row and writes nothing, audits nothing', async () => {
@@ -282,8 +296,8 @@ describe('send — an invite over several places', () => {
     const w = world();
     w.role('R', 'Gerente', 'every_store');
     w.role('R', 'Gerente regional', 'management');
-    w.invites.legacy('old-1', 'S1', 'ADMIN', []);
-    w.invites.legacy('old-2', 'S2', 'ADMIN', []);
+    w.invites.legacy('old-1', 'S1', 'Gerente', []);
+    w.invites.legacy('old-2', 'S2', 'Gerente', []);
     const result = await w.upsert([
       { op: 'send', email: 'a@example.com', accesses: [{ scope: 'S1', role: 'Gerente' }, { scope: 'org:G', role: 'Gerente regional' }] },
       { op: 'send', email: 'b@example.com', accesses: [{ scope: 'S3', role: 'Gerente' }] },
@@ -306,13 +320,22 @@ describe('edit, resend and cancel — only a pending invite, only within reach',
     return result.results[0]?.inviteId ?? '';
   }
 
-  it("edit replaces the invite's accesses, through the same guards, and is not audited", async () => {
+  it("edit replaces the invite's accesses, through the same guards, audited with the accesses before and after", async () => {
     const w = world();
     const id = await sent(w);
     const result = await w.upsert([{ op: 'edit', inviteId: id, accesses: [{ scope: 'S1', role: 'Gerente' }, { scope: 'S1', role: 'Gerente' }] }]);
     expect(result).toMatchObject({ ok: true, results: [{ op: 'edit', inviteId: id }] });
     expect(w.invites.rows.get(id)?.accesses).toEqual([{ scope: 'S1', roles: ['Gerente'] }]);
-    expect(w.audit).toEqual([]);
+    expect(w.audit).toEqual([
+      {
+        clientId: 'R',
+        action: 'team.invite',
+        resourceType: 'membership',
+        resourceId: id,
+        before: { email: 'nina@example.com', accesses: [{ scope: 'org:G', roles: ['Gerente regional'] }] },
+        after: { email: 'nina@example.com', accesses: [{ scope: 'S1', roles: ['Gerente'] }] },
+      },
+    ]);
     const refused = await w.upsert([{ op: 'edit', inviteId: id, accesses: [{ scope: 'S1', role: 'Gerente regional' }] }]);
     expect(refused).toMatchObject({ ok: false, problems: [{ index: 0, code: 'SCOPE_CEILING' }] });
   });
@@ -322,7 +345,42 @@ describe('edit, resend and cancel — only a pending invite, only within reach',
     const id = await sent(w);
     await expect(w.upsert([{ op: 'resend', inviteId: id }])).resolves.toMatchObject({ ok: true });
     expect(w.invites.plans.at(-1)?.resend).toEqual([{ inviteId: id }]);
-    expect(w.audit).toEqual([{ clientId: 'R', action: 'team.invite_resend', resourceType: 'membership', resourceId: id }]);
+    expect(w.audit).toEqual([
+      {
+        clientId: 'R',
+        action: 'team.invite_resend',
+        resourceType: 'membership',
+        resourceId: id,
+        after: { email: 'nina@example.com', accesses: [{ scope: 'org:G', roles: ['Gerente regional'] }] },
+      },
+    ]);
+  });
+
+  it('resend is judged like an edit, as the resender: a non-owner cannot bring back an owner-role invite (OWNER_PROTECTED)', async () => {
+    const w = world();
+    w.role('R', 'DIRECTOR', 'every_store', ['titles:write']);
+    // An owner-role invite exists only as the host wrote it (no send grants an owner role).
+    w.invites.legacy('owner-invite', 'S1', 'DIRECTOR', []);
+    const id = 'owner-invite';
+    const weak = { permissions: ['titles:write'], reaches: true, isOwner: false };
+    await expect(w.upsert([{ op: 'resend', inviteId: id }], { granter: weak })).resolves.toMatchObject({
+      ok: false,
+      problems: [{ index: 0, code: 'OWNER_PROTECTED' }],
+    });
+    expect(w.invites.calls.apply).toBe(0);
+  });
+
+  it('resend is judged like an edit: a resender lacking a role\'s permissions is refused (ESCALATION), nothing written', async () => {
+    const w = world();
+    w.role('R', 'Sommelier', 'every_store', ['titles:write', 'loans:void']);
+    const sentByOwner = await w.upsert([{ op: 'send', email: 'nina@example.com', accesses: [{ scope: 'org:G', role: 'Sommelier' }] }]);
+    const id = sentByOwner.ok ? (sentByOwner.results[0]?.inviteId ?? '') : '';
+    const weak = { permissions: ['titles:write'], reaches: true, isOwner: false };
+    await expect(w.upsert([{ op: 'resend', inviteId: id }], { granter: weak })).resolves.toMatchObject({
+      ok: false,
+      problems: [{ index: 0, code: 'ESCALATION' }],
+    });
+    expect(w.invites.calls.apply).toBe(1);
   });
 
   it('cancel is audited as team.invite_cancel, and the link stops working at once', async () => {
@@ -471,7 +529,7 @@ describe('R2-1 — the deploy window: an invite with no access row reads at its 
     const w = world();
     w.invites.legacy('old', 'S1', 'ADMIN', ['Gerente', 'ADMIN']);
     const records = [...w.invites.rows.values()];
-    expect(readNetworkInvites(records, { now: new Date(NOW_MS) })).toMatchObject([
+    expect(readNetworkInvites(records, { now: new Date(NOW_MS), timeZone: 'America/Sao_Paulo' })).toMatchObject([
       { id: 'old', expired: false, accesses: [{ scope: 'S1', roles: ['ADMIN', 'Gerente'] }] },
     ]);
     expect(networkInviteHolders(records)).toEqual([
