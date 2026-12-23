@@ -11,8 +11,13 @@ import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Carousel } from '../../data-display/Carousel/index.native';
 import { Popover } from '../../data-display/Popover/index.native';
+import { StatCard } from '../../data-display/StatCard/index.native';
+import { Table } from '../../data-display/Table/index.native';
 import { SonnerToast } from '../../feedback/Sonner/SonnerToast.native';
 import { Toast } from '../../feedback/Toast/Toast.native';
+import { Menubar } from '../../form/Menubar/index.native';
+import { Breadcrumbs } from '../../navigation/Breadcrumbs/index.native';
+import { NavigationMenu } from '../../navigation/NavigationMenu/index.native';
 import { FixedLayer } from '../../utility/FixedLayer/index.native';
 import { Accordion, AccordionDetails, AccordionSummary } from '../Accordion/index.native';
 import { SettingsLayout } from '../SettingsLayout/index.native';
@@ -21,6 +26,7 @@ import { TableFilter } from '../TableFilter/index.native';
 
 afterEach(() => { vi.restoreAllMocks(); });
 
+const CRUMB_COPY = { showMore: 'm', moreItems: 'i' };
 const none = (): void => undefined;
 const rail = (variant: 'card' | 'divided') => (probe: React.ReactNode) => (
   <SettingsLayout title="s" railVariant={variant} groups={[{ id: 'g', label: 'g', items: [{ id: 'a', label: 'a', icon: probe }] }]} activeItemId="a">{null}</SettingsLayout>
@@ -44,8 +50,15 @@ const PAPERS: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
   'a Toast': (probe) => <Toast id="t" message={<>{probe}</>} onClose={none} />,
   'a Sonner toast': (probe) => <SonnerToast toast={{ id: 't', title: <>{probe}</>, visible: true } as never} closable={false} onDismiss={none} />,
   'a painted FixedLayer': (probe) => <FixedLayer surface="paper">{probe}</FixedLayer>,
+  'a StatCard': (probe) => <StatCard label="l" value="1" icon={probe} />,
+  'elevated Breadcrumbs': (probe) => <Breadcrumbs variant="elevated" copy={CRUMB_COPY} items={[{ label: 'a', icon: probe }]} />,
+  'a Menubar': (probe) => <Menubar ariaLabel="m" items={[]} endContent={probe} />,
+  'a NavigationMenu': (probe) => <NavigationMenu items={[]} endContent={probe} />,
 };
 const CLEAR: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
+  'a Table, whose rows paint nothing': (probe) => <Table emptyText="e" columns={[{ key: 'a', label: 'a', render: () => <>{probe}</> }] as never} data={[{ id: '1', a: 1 }] as never} />,
+  'a transparent Menubar': (probe) => <Menubar ariaLabel="m" items={[]} transparent endContent={probe} />,
+  'a minimal NavigationMenu': (probe) => <NavigationMenu items={[]} minimal endContent={probe} />,
   'a collapsible Sidebar': (probe) => <Sidebar variant="collapsible">{probe}</Sidebar>,
   'a divided settings rail': rail('divided'),
   'a plain slide': slide('default'),

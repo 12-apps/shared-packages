@@ -16,6 +16,7 @@ import { collapseItems } from './Breadcrumbs.collapse';
 import { resolveBreadcrumbsProps } from './Breadcrumbs.defaults';
 import { DEFAULT_SEPARATOR_PX, SEPARATOR_ALPHA } from './Breadcrumbs.metrics';
 import type { BreadcrumbsProps } from './Breadcrumbs.types';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { sxRem } from '../../../tokens/relative';
 
 // Animation keyframes
@@ -94,37 +95,39 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
       collapseBehavior });
 
     return (
-      <StyledBreadcrumbs
-        ref={ref}
-        separator={finalSeparator}
-        maxItems={shouldCollapse ? undefined : effectiveMaxItems}
-        size={size}
-        color={color}
-        visualStyle={variant}
-        elevation={elevation}
-        aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
-        role="navigation"
-        data-testid={dataTestId || 'breadcrumbs'}
-        {...props}
-      >
-        {displayItems.map((item, index) => (
-          <BreadcrumbEntry
-            copy={copy}
-            key={index}
-            item={item}
-            index={index}
-            itemCount={displayItems.length}
-            collapsedItems={collapsedItems}
-            collapseBehavior={collapseBehavior}
-            separator={finalSeparator}
-            showHomeIcon={showHomeIcon}
-            iconSize={iconSize}
-            size={size}
-            variant={variant}
-            dataTestId={dataTestId}
-          />
-        ))}
-      </StyledBreadcrumbs>
+      <OnPageTheme paper={variant === 'elevated'}>
+        <StyledBreadcrumbs
+          ref={ref}
+          separator={finalSeparator}
+          maxItems={shouldCollapse ? undefined : effectiveMaxItems}
+          size={size}
+          color={color}
+          visualStyle={variant}
+          elevation={elevation}
+          aria-label={ariaLabel || EN_US_UI_LABELS.breadcrumbs.navigation}
+          role="navigation"
+          data-testid={dataTestId || 'breadcrumbs'}
+          {...props}
+        >
+          {displayItems.map((item, index) => (
+            <BreadcrumbEntry
+              copy={copy}
+              key={index}
+              item={item}
+              index={index}
+              itemCount={displayItems.length}
+              collapsedItems={collapsedItems}
+              collapseBehavior={collapseBehavior}
+              separator={finalSeparator}
+              showHomeIcon={showHomeIcon}
+              iconSize={iconSize}
+              size={size}
+              variant={variant}
+              dataTestId={dataTestId}
+            />
+          ))}
+        </StyledBreadcrumbs>
+      </OnPageTheme>
     );
   },
 );

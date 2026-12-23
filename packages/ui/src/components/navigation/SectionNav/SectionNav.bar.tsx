@@ -3,6 +3,7 @@ import { alpha, useTheme, type SxProps, type Theme } from '@mui/material/styles/
 import { useState, type ElementType, type ReactNode } from 'react';
 
 import type { SectionNavCopy } from '../../../copy';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import { stackedOverlayZIndex } from '../../../tokens/layers';
 import { rem } from '../../../tokens/scales';
@@ -353,15 +354,17 @@ export function SectionNavBar({
         data-testid={dataTestId}
         sx={barSx(theme, open !== null, compact, animate)}
       >
-        {barSlots(destinations, more !== undefined, primary !== undefined).map((slot) => (
-          <BarSlotView
-            key={slot.kind === 'destination' ? `dest-${slot.destination.id}` : `menu-${slot.kind}`}
-            slot={slot}
-            primary={primary}
-            more={more}
-            context={{ open, toggle, close, linkComponent, copy, dataTestId, compact }}
-          />
-        ))}
+        <OnPageTheme>
+          {barSlots(destinations, more !== undefined, primary !== undefined).map((slot) => (
+            <BarSlotView
+              key={slot.kind === 'destination' ? `dest-${slot.destination.id}` : `menu-${slot.kind}`}
+              slot={slot}
+              primary={primary}
+              more={more}
+              context={{ open, toggle, close, linkComponent, copy, dataTestId, compact }}
+            />
+          ))}
+        </OnPageTheme>
       </Box>
       {sheetMenu ? (
         <SectionNavSheet

@@ -12,6 +12,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 export { MenubarSeparator };
@@ -121,7 +122,11 @@ export function Menubar(props: MenubarProps): React.JSX.Element {
     barPadding(theme, size),
     { gap: theme.spacing(1) },
   ];
-  const content = <BarContent {...props} {...inks} />;
+  const content = (
+    <OnPageTheme paper={props.variant !== 'glass' && !props.transparent}>
+      <BarContent {...props} {...inks} />
+    </OnPageTheme>
+  );
 
   return (
     <Animated.View

@@ -8,6 +8,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { webData } from '../../../platform/web-data';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
@@ -127,23 +128,25 @@ export const StatCard: React.FC<StatCardProps> = React.memo(
           minWidth: 0,
         }}
       >
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(M.labelGap) }}>
-          {icon ? (
-            <View aria-hidden testID={`${testId}-icon`}>
-              {renderTextChildren(icon, captionStyle(theme))}
-            </View>
+        <OnPageTheme>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing(M.labelGap) }}>
+            {icon ? (
+              <View aria-hidden testID={`${testId}-icon`}>
+                {renderTextChildren(icon, captionStyle(theme))}
+              </View>
+            ) : null}
+            {/* A device never lands on the group, only on its texts: the label is what says "busy" there. */}
+            <Text nativeID={labelId} aria-busy={busy} testID={`${testId}-label`} style={captionStyle(theme)}>
+              {label}
+            </Text>
+          </View>
+          <Figures value={value} delta={delta} loading={loading} testId={testId} />
+          {hint ? (
+            <Text testID={`${testId}-hint`} style={captionStyle(theme)}>
+              {hint}
+            </Text>
           ) : null}
-          {/* A device never lands on the group, only on its texts: the label is what says "busy" there. */}
-          <Text nativeID={labelId} aria-busy={busy} testID={`${testId}-label`} style={captionStyle(theme)}>
-            {label}
-          </Text>
-        </View>
-        <Figures value={value} delta={delta} loading={loading} testId={testId} />
-        {hint ? (
-          <Text testID={`${testId}-hint`} style={captionStyle(theme)}>
-            {hint}
-          </Text>
-        ) : null}
+        </OnPageTheme>
       </View>
     );
   },
