@@ -589,6 +589,10 @@
       "default": "./dist/form/Calendar.js"
     },
     "./form/CategorySelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CategorySelect/index.native.d.ts",
+        "default": "./dist/native/form/CategorySelect.js"
+      },
       "types": "./dist/types/components/form/CategorySelect/index.d.ts",
       "default": "./dist/form/CategorySelect.js"
     },
