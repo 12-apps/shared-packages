@@ -217,6 +217,10 @@
       "default": "./dist/data-display/Chip.js"
     },
     "./data-display/DataGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DataGrid/index.native.d.ts",
+        "default": "./dist/native/data-display/DataGrid.js"
+      },
       "types": "./dist/types/components/data-display/DataGrid/index.d.ts",
       "default": "./dist/data-display/DataGrid.js"
     },

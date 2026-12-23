@@ -125,6 +125,7 @@ const WEB: Record<string, Row[]> = {
   'Dashboard.Body': line,
   'Dashboard.Header': line,
   'Dashboard.Spacer': line,
+  DataGrid: line,
   DateRangePicker: [[{}, 'shares'], [{ fieldsPlacement: 'beside' }, 'line']],
   DescriptionItem: line,
   Dialog: nothingInPlace,

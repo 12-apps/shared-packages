@@ -13,6 +13,7 @@ import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { CommandSection } from './CommandSection';
+import { DataGridSection } from './DataGridSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { CodeEditorSection } from './CodeEditorSections';
@@ -205,6 +206,18 @@ function IconSection(): React.JSX.Element {
   );
 }
 
+/** The data grid, the native menus and the table, kept in their gallery order. */
+function GridAndMenuSections(): React.JSX.Element {
+  return (
+    <>
+      <DataGridSection />
+      <MenubarSection />
+      <ContextMenuSection />
+      <TableSection />
+    </>
+  );
+}
+
 /** Every ported component, every state a shared story exercises, one test id each. */
 export function Gallery(): React.JSX.Element {
   const [presses, setPresses] = React.useState(0);
@@ -265,9 +278,7 @@ export function Gallery(): React.JSX.Element {
       <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
-      <MenubarSection />
-      <ContextMenuSection />
-      <TableSection />
+      <GridAndMenuSections />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
