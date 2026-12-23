@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import type { EditorLanguage } from './CodeEditor.base';
 import { actionInk, badgeStyle, badgeTextStyle, captionStyle, toolbarStyle } from './CodeEditor.look.native';
@@ -13,7 +13,9 @@ import FullscreenExit from '../../../icons/glyphs/FullscreenExit';
 import WrapText from '../../../icons/glyphs/WrapText';
 import type { IconGlyph } from '../../../icons/Icon.types';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { BREAKPOINTS } from '../../../tokens/breakpoints';
 
 interface ActionProps {
   glyph: IconGlyph;
@@ -24,15 +26,22 @@ interface ActionProps {
   onPress: () => void;
   /** A toggle says whether it is on. */
   pressed?: boolean;
+  /** The button itself, for focus to come back to. */
+  actionRef?: React.Ref<View>;
 }
 
+/** Below `sm`, a phone's width, a button is a full tap target and not the web's 30px. */
+const phoneTarget = { minWidth: TAP_FLOOR_PX, minHeight: TAP_FLOOR_PX, alignItems: 'center', justifyContent: 'center' } as const;
+
 /** A `size="small"` `IconButton`: the glyph in its round, pressed and focused states. */
-function Action({ glyph, label, tone, testID, onPress, pressed }: ActionProps): React.JSX.Element {
+function Action({ glyph, label, tone, testID, onPress, pressed, actionRef }: ActionProps): React.JSX.Element {
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
+  const isPhone = useWindowDimensions().width < BREAKPOINTS.sm;
   return (
     <Pressable
       {...handlers}
+      ref={actionRef}
       role="button"
       aria-label={label}
       aria-pressed={pressed}
@@ -40,6 +49,7 @@ function Action({ glyph, label, tone, testID, onPress, pressed }: ActionProps): 
       onPress={onPress}
       style={({ pressed: down }) => [
         styles.action,
+        isPhone ? phoneTarget : null,
         down ? { backgroundColor: theme.palette.action.hover } : null,
         { outlineColor: theme.palette.primary.main, outlineWidth: focused ? 2 : 0 },
       ]}
@@ -62,6 +72,8 @@ export interface EditorToolbarProps {
   onCopy: () => void;
   onWrapToggle: () => void;
   onFullscreenToggle: () => void;
+  /** The fullscreen button, for focus to come back to as fullscreen closes. */
+  fullscreenRef?: React.Ref<View>;
 }
 
 /** The language badge and the read-only marker on the start side. */
@@ -113,6 +125,7 @@ export function EditorToolbar(props: EditorToolbarProps): React.JSX.Element {
           tone="default"
           testID={testId('fullscreen-btn')}
           onPress={props.onFullscreenToggle}
+          actionRef={props.fullscreenRef}
         />
       </View>
     </View>

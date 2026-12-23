@@ -10,7 +10,9 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The line numbers are read from the lines drawn a second time, clear, under the field, in the same font and width. A platform that lays the field's text out differently from a `Text` (Android's font padding, iOS's text container inset) can put a wrapped line's number a row off; react-native-web proves the alignment, no device was tried.
 - The body scrolls the field, which never scrolls itself; it follows the caret's logical line, so in a wrapped line the caret can sit below the view until the next keystroke.
 - Copy uses the browser's `navigator.clipboard`, so it works under react-native-web. A device has no clipboard without a native module, which this package does not depend on, so there the copy button is not drawn.
-- Fullscreen opens the editor in a React Native `Modal` over the whole window, inside the safe area and above the keyboard; Back on Android and Escape on the web leave it, as Escape does on the web. The toolbar comes along, so its exit button stays reachable.
+- Fullscreen opens the editor in the library's `ModalLayer` over the whole window, inside the safe area and above the keyboard; Back on Android and Escape under react-native-web leave it, as Escape does on the web. The toolbar comes along, so its exit button stays reachable, and focus comes back to the fullscreen button as it closes (in a browser: a device's `focus()` on a view does nothing).
+- Below 600 dp of window width each toolbar button is a 40 dp tap target; the web's stay `IconButton size="small"`, 30 px.
+- The placeholder is drawn in the theme's `text.secondary` for 4.5:1 contrast; the web's overlay uses `text.disabled`.
 - There is no loading state: nothing is fetched, so `copy.loading` is never shown.
 - The field has no accessible name of its own: the web's comes from Monaco, in English, and the shared copy has none to give.
 - The test stories that drive Monaco (its `.monaco-editor` node, its tokens, its keybindings) are tagged `native-skip`; the shared `FormInteraction` story and `CodeEditor.native.test.tsx` prove the native build.

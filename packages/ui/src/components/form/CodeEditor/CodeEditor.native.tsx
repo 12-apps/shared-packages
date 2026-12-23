@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Modal, View, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 
 import { makeTestId, resolveEditorScheme } from './CodeEditor.base';
 import { frameStyle } from './CodeEditor.look.native';
@@ -8,7 +8,7 @@ import type { CodeEditorProps } from './CodeEditor.types.native';
 import { EditorBody } from './CodeEditorBody.native';
 import { EditorToolbar } from './CodeEditorToolbar.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
+import { ModalLayer } from '../../../platform/modal-layer.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -58,25 +58,45 @@ function useCopy(text: string) {
   return { isCopied, copy, canCopy: clipboard() !== undefined };
 }
 
-/** The layer the editor fills while fullscreen: the window, less its insets and the keyboard over it. */
-function FullscreenLayer({ onClose, background, children }: { onClose: () => void; background: string; children: React.ReactNode }) {
+/** The layer the editor fills while fullscreen: the window, less its insets and the keyboard over it (ADR 0497). */
+function FullscreenLayer({ onClose, background, testID, children }: { onClose: () => void; background: string; testID: string; children: React.ReactNode }) {
   const insets = useOptionalSafeAreaInsets();
-  const keyboard = useKeyboardOverlap();
-  const layer: ViewStyle = {
-    flex: 1,
-    backgroundColor: background,
-    paddingTop: insets.top,
-    paddingBottom: Math.max(insets.bottom, keyboard.overlap),
-    paddingLeft: insets.left,
-    paddingRight: insets.right,
-  };
   return (
-    <Modal visible animationType="none" onRequestClose={onClose}>
-      <View style={layer} onLayout={keyboard.onLayout}>
-        {children}
-      </View>
-    </Modal>
+    <ModalLayer
+      open
+      onRequestDismiss={onClose}
+      backdrop={null}
+      animationType="none"
+      layerTestID={testID}
+      layerStyle={{
+        flex: 1,
+        backgroundColor: background,
+        paddingTop: insets.top,
+        paddingLeft: insets.left,
+        paddingRight: insets.right,
+      }}
+      liftStyle={(overlap) => ({ paddingBottom: Math.max(insets.bottom, overlap) })}
+    >
+      {children}
+    </ModalLayer>
   );
+}
+
+/**
+ * Back on the fullscreen button once fullscreen closes, by its toggle or by
+ * Back and Escape, as the web's does. A tick later, as `MultiSelectMenu`'s: the
+ * inline editor's button is mounted by then, and the modal's focus trap is gone.
+ * On a device React Native's `focus()` on a view does nothing.
+ */
+function useFocusReturn(isFullscreen: boolean) {
+  const button = React.useRef<View>(null);
+  React.useEffect(() => {
+    if (!isFullscreen) return undefined;
+    return () => {
+      setTimeout(() => button.current?.focus(), 0);
+    };
+  }, [isFullscreen]);
+  return button;
 }
 
 /**
@@ -98,6 +118,7 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
   const [isFullscreen, setIsFullscreen] = React.useState(false);
   const copier = useCopy(draft);
   const toggleFullscreen = (): void => setIsFullscreen((open) => !open);
+  const fullscreenButton = useFocusReturn(isFullscreen);
   // The place the editor leaves while fullscreen keeps its height, so the screen under it does not move.
   const [placeHeight, setPlaceHeight] = React.useState(0);
 
@@ -120,6 +141,7 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
           onCopy={copier.copy}
           onWrapToggle={() => setIsWrapped((wrapped) => !wrapped)}
           onFullscreenToggle={toggleFullscreen}
+          fullscreenRef={fullscreenButton}
         />
       ) : null}
       <EditorBody
@@ -139,8 +161,12 @@ export function CodeEditor(rawProps: CodeEditorProps): React.JSX.Element {
 
   if (!isFullscreen) return editor(false);
   return (
-    <View style={{ height: placeHeight }}>
-      <FullscreenLayer onClose={() => setIsFullscreen(false)} background={theme.palette.background.paper}>
+    <View testID={testId('place')} style={{ height: placeHeight }}>
+      <FullscreenLayer
+        onClose={() => setIsFullscreen(false)}
+        background={theme.palette.background.paper}
+        testID={testId('fullscreen')}
+      >
         {editor(true)}
       </FullscreenLayer>
     </View>

@@ -111,6 +111,8 @@ interface LinesProps {
   active: number;
   chrome: EditorChrome;
   field: React.ReactNode;
+  /** The sideways scroller's id, unwrapped. */
+  scrollerId: string;
 }
 
 /** Wrapped: one row a line, its number beside it, so a line that wraps takes its number down with it. */
@@ -135,7 +137,7 @@ function WrappedLines({ lines, text, numbers, gutter, active, chrome, field }: L
 }
 
 /** Unwrapped: the numbers stay put while the code scrolls sideways, as Monaco's do. */
-function UnwrappedLines({ lines, text, numbers, gutter, active, chrome, field }: LinesProps) {
+function UnwrappedLines({ lines, text, numbers, gutter, active, chrome, field, scrollerId }: LinesProps) {
   return (
     <View style={styles.row}>
       {numbers ? (
@@ -147,7 +149,7 @@ function UnwrappedLines({ lines, text, numbers, gutter, active, chrome, field }:
           ))}
         </View>
       ) : null}
-      <ScrollView horizontal style={styles.code} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled">
+      <ScrollView horizontal testID={scrollerId} style={styles.sideways} contentContainerStyle={styles.grow} keyboardShouldPersistTaps="handled">
         <View style={[styles.grow, codeInset]}>
           {lines.map((line, index) => (
             <Mirror key={index} line={line} text={text} />
@@ -196,7 +198,7 @@ export function EditorBody(props: EditorBodyProps): React.JSX.Element {
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
       >
-        <Lines lines={lines} text={text} numbers={lineNumbers ? lineNumberStyle(chrome) : null} gutter={gutter} active={active} chrome={chrome} field={field} />
+        <Lines lines={lines} text={text} numbers={lineNumbers ? lineNumberStyle(chrome) : null} gutter={gutter} active={active} chrome={chrome} field={field} scrollerId={testId('code-scroller')} />
       </ScrollView>
       {placeholder && value === '' ? (
         <Text testID={testId('placeholder')} style={[text, placeholderStyle(theme), styles.placeholder, { left: gutter + CODE_EDITOR_GUTTER_PADDING }]}>
@@ -211,6 +213,9 @@ const styles = StyleSheet.create({
   fill: { flex: 1 },
   row: { flexDirection: 'row' },
   code: { flex: 1 },
+  // No width of its own, so the longest line never widens the editor (a grid
+  // column, a narrow card): the code scrolls sideways inside it instead.
+  sideways: { flex: 1, width: 0 },
   grow: { flexGrow: 1 },
   clear: { color: 'transparent' },
   strip: { position: 'absolute', top: 0, bottom: 0, left: 0 },

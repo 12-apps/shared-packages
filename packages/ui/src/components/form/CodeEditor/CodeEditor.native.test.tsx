@@ -1,11 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import * as ReactNative from 'react-native';
+import { Keyboard, type EmitterSubscription, type KeyboardEvent, type LayoutRectangle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { CODE_EDITOR_DEFAULT_HEIGHT, CODE_EDITOR_MIN_HEIGHT, editorHeight, editorLines, gutterWidth } from './CodeEditor.metrics';
 import { CodeEditor } from './CodeEditor.native';
 import type { CodeEditorProps } from './CodeEditor.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { PT_BR_CODE_EDITOR_COPY as copy } from '../../../pt-BR.form';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { CODE_EDITOR_CHROME } from '../../../tokens/ink.core';
@@ -24,6 +27,24 @@ const absent = (testId: string): Promise<void> => waitFor(() => expect(screen.qu
 /** The clipboard a browser has; a device has none. */
 const withClipboard = (writeText: (text: string) => Promise<void>): void => {
   vi.stubGlobal('navigator', { ...globalThis.navigator, clipboard: { writeText } });
+};
+
+/** Hands a node the layout a device would: jsdom measures nothing. */
+type LaidOut = HTMLElement & { __reactLayoutHandler?: (event: { nativeEvent: { layout: LayoutRectangle } }) => void };
+const layOut = (node: HTMLElement, height: number): void => {
+  act(() => (node as LaidOut).__reactLayoutHandler?.({ nativeEvent: { layout: { x: 0, y: 0, width: 360, height } } }));
+};
+
+/** Puts the caret at `offset` in the field, as a tap or an arrow key does. */
+const caretAt = (offset: number): void => {
+  const field = screen.getByRole('textbox') as HTMLTextAreaElement;
+  field.setSelectionRange(offset, offset);
+  fireEvent.select(field);
+};
+
+/** A window this many dp wide. */
+const windowWidth = (width: number): void => {
+  vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
 };
 
 afterEach(() => {
@@ -170,6 +191,98 @@ describe('CodeEditor (native)', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'a\nb' } });
     fireEvent.click(screen.getByTestId('code-editor-fullscreen-btn'));
     expect(screen.getByRole('textbox')).toHaveValue('a\nb');
+  });
+
+  it('gives focus back to the fullscreen button as fullscreen closes, by its toggle and by Escape', async () => {
+    render(editor());
+    const button = () => screen.getByTestId('code-editor-fullscreen-btn');
+    fireEvent.click(button());
+    fireEvent.click(button());
+    await waitFor(() => expect(document.activeElement).toBe(button()));
+
+    // Opening unmounts the inline button that had focus: the one it comes back to is new.
+    fireEvent.click(button());
+    fireEvent.keyUp(document, { key: 'Escape', code: 'Escape' });
+    await waitFor(() => expect(document.activeElement).toBe(button()));
+    expect(button()).toHaveAttribute('aria-label', copy.enterFullscreen);
+  });
+
+  it('keeps the place it leaves as tall as it was, so the screen under it does not move', () => {
+    render(editor());
+    layOut(screen.getByTestId('code-editor'), 480);
+    fireEvent.click(screen.getByTestId('code-editor-fullscreen-btn'));
+    expect(screen.getByTestId('code-editor-place')).toHaveStyle({ height: '480px' });
+  });
+
+  it('lifts the fullscreen editor off the keyboard, and gives the room back when it goes', async () => {
+    const WINDOW = 640;
+    const KEYBOARD = 300;
+    const listeners = new Map<string, (event: KeyboardEvent) => void>();
+    vi.spyOn(Keyboard, 'addListener').mockImplementation((name, listener) => {
+      listeners.set(name, listener);
+      return { remove: () => listeners.delete(name) } as unknown as EmitterSubscription;
+    });
+    const keyboard = (event: 'keyboardDidShow' | 'keyboardDidHide', screenY: number): void => {
+      act(() => listeners.get(event)?.({ endCoordinates: { screenX: 0, screenY, width: 360, height: WINDOW - screenY } } as KeyboardEvent));
+    };
+    render(editor());
+    fireEvent.click(screen.getByTestId('code-editor-fullscreen-btn'));
+    const layer = screen.getByTestId('code-editor-fullscreen');
+    layOut(layer, WINDOW);
+    expect(layer).toHaveStyle({ paddingBottom: '0px' });
+
+    keyboard('keyboardDidShow', WINDOW - KEYBOARD);
+    await waitFor(() => expect(layer).toHaveStyle({ paddingBottom: `${KEYBOARD}px` }));
+    keyboard('keyboardDidHide', WINDOW);
+    await waitFor(() => expect(layer).toHaveStyle({ paddingBottom: '0px' }));
+  });
+
+  it("marks the caret's line number, as Monaco does", () => {
+    render(editor());
+    const number = (n: string) => screen.getByText(n);
+    caretAt(code.indexOf('const b'));
+    expect(number('2')).toHaveStyle({ color: CODE_EDITOR_CHROME.light.lineNumberActive });
+    expect(number('1')).toHaveStyle({ color: CODE_EDITOR_CHROME.light.lineNumber });
+    caretAt(0);
+    expect(number('1')).toHaveStyle({ color: CODE_EDITOR_CHROME.light.lineNumberActive });
+    expect(number('2')).toHaveStyle({ color: CODE_EDITOR_CHROME.light.lineNumber });
+  });
+
+  it("scrolls the body to keep the caret's line in view, down and back up", () => {
+    const long = Array.from({ length: 30 }, (_, index) => `line ${index + 1}`).join('\n');
+    render(editor({ value: long, fontSize: 14 }));
+    const scroller = [...screen.getByTestId('code-editor-editor-wrapper').querySelectorAll<HTMLElement>('*')].find(
+      (node) => (node as LaidOut).__reactLayoutHandler !== undefined,
+    ) as HTMLElement;
+    const scrollTo = vi.fn();
+    Object.assign(scroller, { scroll: scrollTo });
+    layOut(scroller, 100);
+    // Line 20 (index 19) at 16 + 19 * 21 = 415, so its bottom 436 shows at a scroll of 436 - 100 + 16.
+    caretAt(long.indexOf('line 20'));
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 352 }));
+    fireEvent.scroll(scroller, { target: { scrollTop: 352 } });
+    caretAt(0);
+    expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ top: 0 }));
+    expect(scrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes the width it is given, however long a line, and scrolls the code sideways inside it', () => {
+    // A grid column or a narrow card sizes to its content's least width: the
+    // longest line must not count, or the editor pushes the screen wider.
+    render(editor({ value: 'x'.repeat(400) }));
+    expect(screen.getByTestId('code-editor-code-scroller')).toHaveStyle({ width: '0px', flexGrow: '1' });
+  });
+
+  it('makes each toolbar button a full tap target on a phone, and leaves the web size above it', () => {
+    windowWidth(390);
+    const { unmount } = render(editor());
+    for (const name of ['wrap', 'fullscreen']) {
+      expect(screen.getByTestId(`code-editor-${name}-btn`)).toHaveStyle({ minWidth: `${TAP_FLOOR_PX}px`, minHeight: `${TAP_FLOOR_PX}px` });
+    }
+    unmount();
+    windowWidth(1280);
+    render(editor());
+    expect(screen.getByTestId('code-editor-wrap-btn')).not.toHaveStyle({ minWidth: `${TAP_FLOOR_PX}px` });
   });
 
   it("draws the web editor's colours, auto following the theme's mode", () => {
