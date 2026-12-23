@@ -73,3 +73,20 @@ function ToggleCardsDemo() {
   );
 }
 
+
+function CurrentRowDemo() {
+  const [open, setOpen] = React.useState('Welcome');
+  return (
+    <Box width={260} bordered radius="md" bg="paper">
+      {['Welcome', 'Receipt', 'Password reset'].map((name, index) => (
+        <RowButton key={name} aria-label={`Open ${name}`} current={open === name} onClick={() => setOpen(name)}
+          bg={open === name ? 'selected' : undefined} bordered={index === 0 ? undefined : 'top'} px={2} py={1.25} dataTestId={`mail-${index}`}>
+          <Text weight={open === name ? 'bold' : 'normal'}>{name}</Text>
+        </RowButton>
+      ))}
+    </Box>
+  );
+}
+
+/** `current`: the row whose detail is open beside the list, told to a screen reader; the ground is the caller's. */
+export const CurrentRow: Story = { render: () => <CurrentRowDemo /> };
