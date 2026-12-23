@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
-import { BackHandler } from 'react-native';
+import { BackHandler, Modal } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { Calendar } from './Calendar.native';
@@ -119,5 +119,52 @@ describe('Calendar (native): focus through a month change', () => {
     fireEvent.keyDown(day(31), { key: 'ArrowRight' });
     await waitFor(() => expect(day(1)).toHaveFocus());
     expect(day(1)).toHaveAttribute('aria-label', '1 de abril de 2026');
+  });
+});
+
+describe('Calendar (native): Escape inside a react-native Modal, in a browser', () => {
+  /** What holds the focus when the key goes down: the open grid's own option, or the button that opened it. */
+  const GRIDS = [
+    ['months', 'calendar-month-select', 'calendar-months-2'],
+    ['months', 'calendar-month-select', 'calendar-month-select'],
+    ['years', 'calendar-year-select', 'calendar-years-2026'],
+    ['years', 'calendar-year-select', 'calendar-year-select'],
+  ] as const;
+
+  const openIn = (button: string, on: string) => {
+    const onClose = vi.fn();
+    render(
+      <Modal visible onRequestClose={onClose}>
+        <Calendar ariaLabel="Datas" locale="pt-BR" value={MARCH_14} captionLayout="selectors" />
+      </Modal>,
+    );
+    fireEvent.click(screen.getByTestId(button));
+    focus(screen.getByTestId(on));
+    return onClose;
+  };
+  /** On whatever holds the focus by then, as a browser sends it. */
+  const holder = (): Element => must(document.activeElement);
+  const down = (repeat = false): boolean => fireEvent.keyDown(holder(), { key: 'Escape', repeat });
+  const up = (): boolean => fireEvent.keyUp(holder(), { key: 'Escape' });
+
+  it.each(GRIDS)('closes the %s that %s opened, from %s, and the next Escape the modal', (grid, button, on) => {
+    const onClose = openIn(button, on);
+    down();
+    expect(screen.queryByTestId(`calendar-${grid}`)).not.toBeInTheDocument();
+    expect(screen.getByTestId(button)).toHaveFocus();
+    down(true);
+    up();
+    expect(onClose).not.toHaveBeenCalled();
+    down();
+    up();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the modal at the next Escape when the first one came up in another window', () => {
+    const onClose = openIn('calendar-year-select', 'calendar-years-2026');
+    down();
+    down();
+    up();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
