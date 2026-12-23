@@ -6,6 +6,7 @@ import {
   COLLAPSIBLE_DISABLED_OPACITY,
   COLLAPSIBLE_DURATION_MS,
 } from './Collapsible.metrics';
+import { useToggleReport } from './Collapsible.toggle';
 import type { CollapsibleContentProps, CollapsibleProps } from './Collapsible.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -83,13 +84,6 @@ function boxStyle(
     moving && !shown ? UNTOUCHABLE : null,
     shown || moving ? null : HIDDEN,
   ];
-}
-
-/** Reports `open` as it changes, unless the panel is disabled. */
-function useToggleReport(open: boolean, disabled: boolean, onToggle: CollapsibleProps['onToggle']): void {
-  React.useEffect(() => {
-    if (onToggle && !disabled) onToggle(open);
-  }, [open, onToggle, disabled]);
 }
 
 /**

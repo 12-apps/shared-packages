@@ -11,6 +11,7 @@ import {
   transitionSettings,
 } from './Collapsible.helpers';
 import { COLLAPSIBLE_CONTENT_SPACE, COLLAPSIBLE_DURATION_MS } from './Collapsible.metrics';
+import { useToggleReport } from './Collapsible.toggle';
 import type { CollapsibleContentProps, CollapsibleProps } from './Collapsible.types';
 
 export { CollapsibleTrigger } from './Collapsible.trigger';
@@ -137,12 +138,7 @@ export const Collapsible: React.FC<CollapsibleProps> = ({
   const theme = useTheme();
   const { open } = rest;
 
-  // Trigger onToggle callback when open state changes
-  useEffect(() => {
-    if (onToggle && !disabled) {
-      onToggle(open);
-    }
-  }, [open, onToggle, disabled]);
+  useToggleReport(open, disabled, onToggle);
 
   const variantProps: VariantProps = {
     ...rest,
