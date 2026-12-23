@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 /**
  * THE NATIVE AlertDialog, DRIVEN — from the PUBLISHED tarball through Metro and
@@ -85,6 +85,50 @@ test.describe('the native AlertDialog', () => {
       }).toPass();
     }
   });
+
+  test('keeps two-line buttons whole under a six-line title on a 320 phone, and a scroll away with the keyboard up', async ({ page }) => {
+    await openQuestion(page, 'alert-open-long', { width: 320, height: 568 });
+    const paper = page.getByRole('alertdialog');
+    const buttons = ['alert-long-confirm-button', 'alert-long-cancel-button'].map((id) => page.getByTestId(id));
+    /** How far the button's foot is above the paper's: a cut one is under it. */
+    const above = async (button: Locator): Promise<number> => {
+      const [outer, inner] = [await paper.boundingBox(), await button.boundingBox()];
+      return (outer?.y ?? 0) + (outer?.height ?? 0) - (inner?.y ?? 0) - (inner?.height ?? 0);
+    };
+    for (const button of buttons) await expect.poll(() => above(button)).toBeGreaterThanOrEqual(24);
+    // The words still have a line of their own to scroll in.
+    expect((await page.getByTestId('alert-long-content').boundingBox())?.height).toBeGreaterThanOrEqual(48);
+    await page.setViewportSize({ width: 320, height: 300 });
+    await page.mouse.move(160, 150);
+    for (const button of buttons) {
+      await expect(async () => {
+        await page.mouse.wheel(0, 60);
+        expect(await above(button)).toBeGreaterThanOrEqual(0);
+        await expect(button).toBeInViewport({ ratio: 1, timeout: 200 });
+      }).toPass();
+    }
+  });
+
+  for (const width of [320, 390]) {
+    test(`moves nothing at ${width} px when the tapped confirm starts to load`, async ({ page }) => {
+      await openQuestion(page, 'alert-open-send', { width, height: 568 });
+      const place = (id: string) => page.getByTestId(id).boundingBox();
+      const tops = async (): Promise<unknown> => {
+        const paper = await place('alert-send');
+        const rows = await Promise.all(['close', 'cancel', 'confirm'].map((id) => place(`alert-send-${id}-button`)));
+        return [paper, ...rows.map((box) => [box?.y, box?.height])];
+      };
+      await expect(page.getByTestId('alert-send-confirm-button')).toBeFocused();
+      const before = await tops();
+      const [cancel, confirm] = [await place('alert-send-cancel-button'), await place('alert-send-confirm-button')];
+      // No room for the spinner beside "Manter" at 320: stacked from the start, the filled one on top.
+      if (width === 320) expect(cancel?.y).toBeGreaterThan(confirm?.y ?? 0);
+      else expect(cancel?.y).toBe(confirm?.y);
+      await page.getByTestId('alert-send-confirm-button').click();
+      await expect(page.getByTestId('alert-send-loading-spinner')).toBeVisible();
+      expect(await tops()).toEqual(before);
+    });
+  }
 
   test('holds the confirm until the PIN is typed, and both buttons while it sends', async ({ page }) => {
     await openQuestion(page, 'alert-open-pin');
