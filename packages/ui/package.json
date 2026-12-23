@@ -34,10 +34,18 @@
       "default": "./dist/charts.js"
     },
     "./social-login-button": {
+      "react-native": {
+        "types": "./dist/types-native/social-login-button/index.native.d.ts",
+        "default": "./dist/native/social-login-button.js"
+      },
       "types": "./dist/types/social-login-button/index.d.ts",
       "default": "./dist/social-login-button.js"
     },
     "./user-avatar": {
+      "react-native": {
+        "types": "./dist/types-native/user-avatar/index.native.d.ts",
+        "default": "./dist/native/user-avatar.js"
+      },
       "types": "./dist/types/user-avatar/index.d.ts",
       "default": "./dist/user-avatar.js"
     },
