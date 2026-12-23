@@ -31,6 +31,8 @@ import {
   walk,
   type TenantNetworkNode,
 } from './model';
+import { EditStorePanel } from './edit-store-panel';
+import { NewStorePanel } from './new-store-panel';
 import { EditGroupPanel, EditNetworkPanel, NewGroupPanel } from './panels';
 import { refusalText, type TenantNetworkPanelResult } from './panel-parts';
 
@@ -44,16 +46,22 @@ type Ready = Extract<Read, { state: 'ready' }>;
 type Panel =
   | { readonly kind: 'new-group' }
   | { readonly kind: 'edit-group'; readonly id: string }
-  | { readonly kind: 'edit-network'; readonly id: string };
+  | { readonly kind: 'edit-network'; readonly id: string }
+  | { readonly kind: 'new-store' }
+  | { readonly kind: 'edit-store'; readonly id: string };
 
 const NEW_GROUP_OPEN = 'tenant-network-new-group-open';
+const NEW_STORE_OPEN = 'tenant-network-new-store-open';
 const editTestId = (id: string): string => `tenant-network-edit-${id}`;
+const EDIT_KIND = { network: 'edit-network', group: 'edit-group', unit: 'edit-store' } as const;
 
 interface RowProps {
   readonly copy: TenantNetworkCopy;
   readonly node: TenantNetworkNode;
   readonly depth: number;
   readonly open: boolean;
+  /** Whether a store's row has its edit: only when the host turned the stores on. */
+  readonly storesOn: boolean;
   readonly onToggle: () => void;
   readonly onEdit: () => void;
 }
@@ -64,7 +72,7 @@ function rowDetail(copy: TenantNetworkCopy, node: TenantNetworkNode): string {
   return place.code ? `${place.address} · ${place.code}` : place.address;
 }
 
-function Row({ copy, node, depth, open, onToggle, onEdit }: RowProps): JSX.Element {
+function Row({ copy, node, depth, open, storesOn, onToggle, onEdit }: RowProps): JSX.Element {
   const { place } = node;
   const unit = place.kind === 'unit';
   return (
@@ -92,7 +100,7 @@ function Row({ copy, node, depth, open, onToggle, onEdit }: RowProps): JSX.Eleme
             {rowDetail(copy, node)}
           </Text>
         </Stack>
-        {!unit && place.canManage ? (
+        {place.canManage && (!unit || storesOn) ? (
           <Button variant="text" aria-label={copy.editLabel(place.name)} onClick={onEdit} dataTestId={editTestId(place.id)}>
             {copy.edit}
           </Button>
@@ -145,8 +153,11 @@ function applyResult(read: Ready, result: TenantNetworkPanelResult): Ready {
   return { ...read, places: applyDelete(read.places, result.ids) };
 }
 
-function doneText(copy: TenantNetworkCopy, result: TenantNetworkPanelResult): string {
-  if (result.kind === 'created') return copy.done.created;
+function doneText(config: TenantNetworkWebConfig, result: TenantNetworkPanelResult): string {
+  const { copy, stores } = config;
+  if (result.kind === 'created') {
+    return result.place.kind === 'unit' && stores ? stores.copy.storeCreated : copy.done.created;
+  }
   if (result.kind === 'deleted') return copy.done.deleted;
   return result.patch.parentId !== undefined ? copy.done.moved : copy.done.saved;
 }
@@ -164,13 +175,18 @@ interface TreePanelProps {
 function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanelProps): JSX.Element | null {
   if (!panel) return null;
   const shared = { copy: config.copy, client: config.client, onError: config.onError, onClose, onDone };
+  const { stores } = config;
   if (panel.kind === 'new-group') {
     return <NewGroupPanel {...shared} networks={createIn} addressFor={config.addressFor} />;
   }
+  if (panel.kind === 'new-store') return stores ? <NewStorePanel {...shared} networks={createIn} stores={stores} /> : null;
   const node = findNode(tree, panel.id);
   const top = node ? networkOf(tree, node.place.id) : undefined;
   if (!node || !top) return null;
   if (panel.kind === 'edit-network') return <EditNetworkPanel key={node.place.id} {...shared} network={node} />;
+  if (panel.kind === 'edit-store') {
+    return stores ? <EditStorePanel key={node.place.id} {...shared} network={top} store={node} stores={stores} /> : null;
+  }
   return <EditGroupPanel key={node.place.id} {...shared} network={top} group={node} />;
 }
 
@@ -202,7 +218,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
     if (result.kind === 'deleted') deletedFrom.current = result.parentId;
     setPanel(null);
     setRead(applyResult(read, result));
-    config.notify(doneText(copy, result));
+    config.notify(doneText(config, result));
   };
 
   const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
@@ -215,9 +231,18 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
         else next.delete(id);
         setClosed(next);
       };
-      const edit = (): void => setPanel({ kind: kind === 'network' ? 'edit-network' : 'edit-group', id });
+      const edit = (): void => setPanel({ kind: EDIT_KIND[kind], id });
       return [
-        <Row key={id} copy={copy} node={node} depth={depth} open={open} onToggle={toggle} onEdit={edit} />,
+        <Row
+          key={id}
+          copy={copy}
+          node={node}
+          depth={depth}
+          open={open}
+          storesOn={config.stores !== undefined}
+          onToggle={toggle}
+          onEdit={edit}
+        />,
         ...(open ? rows(node.children, depth + 1) : []),
       ];
     });
@@ -229,9 +254,16 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
           {copy.unitCount(units)}
         </Text>
         {createIn.length > 0 ? (
-          <Button variant="outline" onClick={() => setPanel({ kind: 'new-group' })} dataTestId={NEW_GROUP_OPEN}>
-            {copy.newGroup}
-          </Button>
+          <Stack direction="row" gap={1} wrap>
+            <Button variant="outline" onClick={() => setPanel({ kind: 'new-group' })} dataTestId={NEW_GROUP_OPEN}>
+              {copy.newGroup}
+            </Button>
+            {config.stores ? (
+              <Button variant="solid" onClick={() => setPanel({ kind: 'new-store' })} dataTestId={NEW_STORE_OPEN}>
+                {config.stores.copy.addStore}
+              </Button>
+            ) : null}
+          </Stack>
         ) : null}
       </Box>
       {read.truncated ? <Alert variant="info" description={copy.truncated} dataTestId="tenant-network-truncated" /> : null}

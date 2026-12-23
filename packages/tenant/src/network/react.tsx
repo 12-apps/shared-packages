@@ -14,6 +14,12 @@
  * place needs one, and the address scheme is the host's). Each control shows
  * only where the caller may act: a permission AT the place (`canManage`),
  * never a role (ADR 0117).
+ *
+ * With `stores`, the screen also adds a store ("Adicionar loja": its name, the
+ * address proposed from it and checked live, where it sits, and the optional
+ * e-mail of who looks after it, handed to the host's after-create hook in the
+ * create row; the package sends nothing) and edits one (its code, and "where
+ * it sits" to move it). Without it, the screen is the groups' alone.
  */
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -23,10 +29,22 @@ import { useRef, type JSX } from 'react';
 import { TenantConfigError } from '../validate';
 import type { TenantNetworkClient, TenantNetworkTreePlace } from './client-types';
 import { assertNetworkCopy, type TenantNetworkCopy } from './screen/copy';
+import { assertStoreCopy, type TenantNetworkStoreCopy } from './screen/store-copy';
 import { NetworkTree } from './screen/tree';
 
 export type * from './client-types';
 export type { TenantNetworkCopy, TenantNetworkDoneCopy, TenantNetworkRefusalCopy } from './screen/copy';
+export type { TenantNetworkStoreCopy } from './screen/store-copy';
+
+/** The store panels' half of the config: their words and the host's address scheme. */
+export interface TenantNetworkStoresConfig {
+  /** Every word the store panels show. */
+  copy: TenantNetworkStoreCopy;
+  /** The address a new store is proposed, from its name and where it sits, until the person types one. */
+  addressFor(input: { readonly name: string; readonly parent: TenantNetworkTreePlace }): string;
+  /** What the person typed in the address, made a valid address as they type (accents, spaces, capitals). */
+  normalizeAddress(typed: string): string;
+}
 
 export interface TenantNetworkWebConfig {
   /** The closed feature flag, read by the host on every render. `false` hides the screen. */
@@ -45,6 +63,11 @@ export interface TenantNetworkWebConfig {
    * connection was lost. Never swallowed.
    */
   onError(error: unknown, context: string): void;
+  /**
+   * The store panels. Given, the toolbar adds a store and each store the
+   * caller manages has its edit; the client must then answer `checkAddress`.
+   */
+  stores?: TenantNetworkStoresConfig;
 }
 
 export interface TenantNetworkSurface {
@@ -67,6 +90,18 @@ function assertWebConfig(config: TenantNetworkWebConfig): void {
     if (typeof (client as Record<string, unknown>)[method] !== 'function') {
       throw new TenantConfigError(`network.client.${method}`, 'must be a function');
     }
+  }
+  if (config.stores !== undefined) assertStoresConfig(config.stores, client as Record<string, unknown>);
+}
+
+function assertStoresConfig(stores: TenantNetworkStoresConfig, client: Record<string, unknown>): void {
+  if (stores === null || typeof stores !== 'object') throw new TenantConfigError('network.stores', 'must be an object');
+  for (const key of ['addressFor', 'normalizeAddress'] as const) {
+    if (typeof stores[key] !== 'function') throw new TenantConfigError(`network.stores.${key}`, 'must be a function');
+  }
+  assertStoreCopy(stores.copy, 'network.stores.copy');
+  if (typeof client.checkAddress !== 'function') {
+    throw new TenantConfigError('network.client.checkAddress', 'must be a function when stores is given');
   }
 }
 

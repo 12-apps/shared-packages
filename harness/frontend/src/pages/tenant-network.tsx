@@ -11,6 +11,7 @@ import type {
   TenantNetworkCreateRow,
   TenantNetworkPatchRow,
   TenantNetworkProblem,
+  TenantNetworkStoreCopy,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
   TenantNetworkBulkResult,
@@ -22,14 +23,14 @@ import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 import { webLoggerFor, webWiringHost } from '../wiring-web';
 
 /**
- * `@12-apps/tenant` — the network screen (FUT-8348), adopted through the
- * wiring consumer's WEB half.
+ * `@12-apps/tenant` — the network screen (FUT-8348, its stores FUT-8349),
+ * adopted through the wiring consumer's WEB half.
  *
  * The host supplies the flag, every word (pt-BR here, the prototype
- * contract's), its toast, the address a new group gets, and the client. The
- * client here answers from memory over a demo network, with the server's
- * refusals (a taken address, a move into itself, a group still holding a
- * store), so every state can be driven with no backend.
+ * contract's), its toast, the address a new group or store gets, and the
+ * client. The client here answers from memory over a demo network, with the
+ * server's refusals (a taken address, a code in use, a move into itself, a
+ * group still holding a store), so every state can be driven with no backend.
  *
  * `?mode=dark` draws the dark palette. `?state=` picks a read:
  * `empty`, `failed`, `forbidden`, `lost`, `readonly`, `truncated`, `slow`, and
@@ -90,6 +91,30 @@ const COPY: TenantNetworkCopy = {
   done: { created: 'Grupo criado', moved: 'Lugar mudado', deleted: 'Grupo apagado', saved: 'Salvo' },
 };
 
+/** The store words: C-J3's "Loja nova" and C-J8's "Editar loja". */
+const STORE_COPY: TenantNetworkStoreCopy = {
+  addStore: 'Adicionar loja',
+  storeName: 'Nome da loja',
+  storeNamePlaceholder: 'Ex.: Lourdes',
+  address: 'Endereço da loja',
+  addressPrefix: 'paladira.com/',
+  addressFree: (address) => `✓ paladira.com/${address} está livre`,
+  addressTaken: (address) => `"${address}" já está em uso. Escolha outro.`,
+  addressRequired: 'Escreva um endereço.',
+  contact: 'Quem cuida da loja (opcional)',
+  contactPlaceholder: 'nome@exemplo.com',
+  contactInvalid: 'Confira o e-mail.',
+  storeHint: 'A loja nasce no plano da rede. Sem ninguém aqui, quem cuida dela é a rede.',
+  createStore: 'Criar loja',
+  code: 'Código da loja (opcional)',
+  codePlaceholder: 'Ex.: 014',
+  codeHint: 'O número que a rede usa para esta loja.',
+  storeMoveHint:
+    'Ao mudar de lugar, quem tem acesso ao grupo novo passa a ver esta loja, e quem só tinha pelo grupo antigo deixa de ver.',
+  moveAddressTaken: 'Onde ela ficaria já existe uma loja com esse endereço.',
+  storeCreated: 'Loja criada',
+};
+
 const slug = (text: string): string =>
   text
     .normalize('NFD')
@@ -97,6 +122,15 @@ const slug = (text: string): string =>
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
+
+/** What is typed in the address, made an address as it is typed: a hyphen at the end is kept for the next word. */
+const typedAddress = (text: string): string =>
+  text
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-/, '');
 
 const at = (
   id: string,
@@ -168,6 +202,9 @@ function memoryClient(): TenantNetworkClient {
   const nameTaken = (parentId: string, name: string, self?: string): boolean =>
     places.some((p) => p.parentId === parentId && p.id !== self && p.name.toLowerCase() === name.toLowerCase());
   const taken = (): Fail => fail(409, { path: 'rows[0].address', code: 'address-taken', message: 'taken' });
+  const addressTaken = (address: string, self?: string): boolean => places.some((p) => p.id !== self && p.address === address);
+  const codeTaken = (parentId: string | null, code: string, self: string): boolean =>
+    places.some((p) => p.parentId === parentId && p.id !== self && p.code?.toLowerCase() === code.toLowerCase());
 
   const patch = (row: TenantNetworkPatchRow): TenantNetworkAnswer<TenantNetworkBulkResult> => {
     const current = places.find((p) => p.id === row.id);
@@ -177,12 +214,16 @@ function memoryClient(): TenantNetworkClient {
       return fail(422, { path: 'rows[0].parentId', code: 'cycle', message: 'cycle' });
     }
     if (parentId !== null && nameTaken(parentId, row.name ?? current.name, row.id)) return taken();
-    places = places.map((p) => (p.id === row.id ? { ...p, name: row.name ?? p.name, parentId } : p));
+    const code = row.code === undefined ? current.code : row.code;
+    if (code !== null && codeTaken(parentId, code, row.id)) {
+      return fail(409, { path: 'rows[0].code', code: 'code-taken', message: 'code taken' });
+    }
+    places = places.map((p) => (p.id === row.id ? { ...p, name: row.name ?? p.name, code, parentId } : p));
     return { ok: true, data: { validateOnly: false, results: [{ index: 0, id: row.id, action: 'updated' }] } };
   };
 
   const create = (row: TenantNetworkCreateRow): TenantNetworkAnswer<TenantNetworkBulkResult> => {
-    if (nameTaken(row.parentId, row.name)) return taken();
+    if (nameTaken(row.parentId, row.name) || addressTaken(row.address)) return taken();
     const id = `novo-${next++}`;
     places = [
       ...places,
@@ -204,6 +245,10 @@ function memoryClient(): TenantNetworkClient {
       const row = rows[0];
       if (!row) return fail(422, { path: 'rows', code: 'invalid', message: 'empty' });
       return 'id' in row ? patch(row) : create(row);
+    },
+    async checkAddress({ address, exceptId }) {
+      await wait(150);
+      return { ok: true, data: { address, free: !addressTaken(address, exceptId) } };
     },
     async deletePlace(id) {
       await wait(400);
@@ -227,6 +272,11 @@ const config: TenantNetworkWebConfig = {
     toast.success(message, { testId: 'host-toast' });
   },
   addressFor: ({ name, parent }) => `${parent.address}-${slug(name)}`,
+  stores: {
+    copy: STORE_COPY,
+    addressFor: ({ name }) => `sabordavila-${slug(name)}`,
+    normalizeAddress: typedAddress,
+  },
   onError: (error: unknown, context: string) => log.error(context, error),
 };
 

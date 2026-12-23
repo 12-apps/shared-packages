@@ -10,6 +10,8 @@ import type {
   TenantNetworkClient,
   TenantNetworkCopy,
   TenantNetworkDeleteResult,
+  TenantNetworkStoreCopy,
+  TenantNetworkStoresConfig,
   TenantNetworkTree,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
@@ -64,6 +66,35 @@ export const PACK: TenantNetworkCopy = {
   done: { created: say('d.created'), moved: say('d.moved'), deleted: say('d.deleted'), saved: say('d.saved') },
 };
 
+export const STORE_PACK: TenantNetworkStoreCopy = {
+  addStore: say('addStore'),
+  storeName: say('storeName'),
+  storeNamePlaceholder: say('storeNamePlaceholder'),
+  address: say('address'),
+  addressPrefix: say('prefix'),
+  addressFree: (address) => `«${address} is free»`,
+  addressTaken: (address) => `«${address} is taken»`,
+  addressRequired: say('addressRequired'),
+  contact: say('contact'),
+  contactPlaceholder: say('contactPlaceholder'),
+  contactInvalid: say('contactInvalid'),
+  storeHint: say('storeHint'),
+  createStore: say('createStore'),
+  code: say('code'),
+  codePlaceholder: say('codePlaceholder'),
+  codeHint: say('codeHint'),
+  storeMoveHint: say('storeMoveHint'),
+  moveAddressTaken: say('moveAddressTaken'),
+  storeCreated: say('storeCreated'),
+};
+
+/** The host's store words and addresses: a store's address is its name's, lower-cased, with no spaces. */
+export const STORES: TenantNetworkStoresConfig = {
+  copy: STORE_PACK,
+  addressFor: ({ name }) => `shop-${name.toLowerCase().replace(/\s+/g, '-')}`,
+  normalizeAddress: (typed) => typed.toLowerCase().replace(/\s+/g, '-'),
+};
+
 const place = (
   id: string,
   parentId: string | null,
@@ -110,7 +141,11 @@ export interface FakeClient extends TenantNetworkClient {
   readTree: ReturnType<typeof vi.fn<TenantNetworkClient['readTree']>>;
   writePlaces: ReturnType<typeof vi.fn<TenantNetworkClient['writePlaces']>>;
   deletePlace: ReturnType<typeof vi.fn<TenantNetworkClient['deletePlace']>>;
+  checkAddress: ReturnType<typeof vi.fn<NonNullable<TenantNetworkClient['checkAddress']>>>;
 }
+
+/** The addresses `checkAddress` answers as in use. */
+export const TAKEN_ADDRESSES = new Set(['addr-u1', 'shop-taken']);
 
 /** A client answering from `tree`; a write creates `new-1` or echoes the id. */
 export function fakeClient(tree: TenantNetworkTree = { places: [...PLACES], truncated: false }): FakeClient {
@@ -127,6 +162,7 @@ export function fakeClient(tree: TenantNetworkTree = { places: [...PLACES], trun
         })),
       }),
     ),
+    checkAddress: vi.fn((query) => ok({ address: query.address, free: !TAKEN_ADDRESSES.has(query.address) })),
     deletePlace: vi.fn((id) => {
       const below = tree.places.filter((each) => each.parentId === id).map((each) => each.id);
       return ok<TenantNetworkDeleteResult>({ deleted: [id, ...below] });

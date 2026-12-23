@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The network's screen (FUT-8345, grown by FUT-8348): the host's heading
+ * The network's screen (FUT-8345, grown by FUT-8348 and FUT-8349): the host's heading
  * behind the host's closed flag, and the config it refuses to build without.
  * An invented word proves the heading is config.
  */
@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
 import { TenantConfigError } from '../validate';
-import { PACK, config, fakeClient } from './network-screen-fixtures';
+import { PACK, STORES, STORE_PACK, config, fakeClient } from './network-screen-fixtures';
 
 afterEach(cleanup);
 
@@ -58,5 +58,23 @@ describe('createWebTenantNetwork', () => {
     expect(without('notify')).toThrow(/network\.notify/);
     expect(without('addressFor')).toThrow(/network\.addressFor/);
     expect(without('onError')).toThrow(/network\.onError/);
+  });
+
+  it('names each missing piece of the stores: a word, a sentence, the address functions, the address check', () => {
+    const client = fakeClient();
+    const build = (stores: unknown, withClient: unknown = client): (() => unknown) => () =>
+      createWebTenantNetwork({ ...config(withClient as never), stores } as never);
+    expect(build(STORES)).not.toThrow();
+    expect(build(undefined)).not.toThrow();
+    expect(build('stores')).toThrow(/network\.stores/);
+    expect(build({ ...STORES, copy: { ...STORE_PACK, addStore: ' ' } })).toThrow(/network\.stores\.copy\.addStore/);
+    expect(build({ ...STORES, copy: { ...STORE_PACK, addressFree: 'free' } })).toThrow(
+      /network\.stores\.copy\.addressFree/,
+    );
+    expect(build({ ...STORES, copy: undefined })).toThrow(/network\.stores\.copy/);
+    expect(build({ ...STORES, addressFor: undefined })).toThrow(/network\.stores\.addressFor/);
+    expect(build({ ...STORES, normalizeAddress: 'x' })).toThrow(/network\.stores\.normalizeAddress/);
+    expect(build(STORES, { ...client, checkAddress: undefined })).toThrow(/network\.client\.checkAddress/);
+    expect(build(STORES, { ...client, checkAddress: undefined })).toThrow(TenantConfigError);
   });
 });
