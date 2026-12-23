@@ -162,7 +162,7 @@ describe.each(PIECES)('%s (native), round a button of the package that hides its
     render(
       draw(
         <MultiSelectDropdown
-          dataTestId="multi" label="Forma" options={OPTIONS} selected={new Set<string>()} onToggle={vi.fn()} onClear={vi.fn()}
+          data-testid="multi" label="Forma" options={OPTIONS} selected={new Set<string>()} onToggle={vi.fn()} onClear={vi.fn()}
           clearText="Limpar" clearLabel="Limpar" extraOptionsHeading="Mais"
         />,
       ),
