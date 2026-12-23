@@ -10,7 +10,7 @@ import { RbacApiError } from '../context';
 import type { RbacLevelInviteHolder } from '../levels';
 import { PT_BR_RBAC_LEVEL_MESSAGES, PT_BR_RBAC_MESSAGES } from '../pt-BR';
 import type { RoleRecord, RoleWriteInput } from '../roles-store';
-import { withRoleLevels, type LevelledRoleWrites, type RoleWrites } from '../roles-store-levels';
+import { withRoleLevels, type LevelledRoleWrites } from '../roles-store-levels';
 
 import { createFakeChainDb, type FakeChainRole } from './fake-chain-db';
 
@@ -26,6 +26,8 @@ const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Bruno' };
 
 function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
   const chain = createFakeChainDb(roles);
+  /** The chain walks: how many warmed at once at most (they yield once each). */
+  const walks = { inFlight: 0, most: 0 };
   /** The level each insert or update statement carried, in order. */
   const stored: (string | undefined)[] = [];
   const record = (row: FakeChainRole): RoleRecord => ({
@@ -54,6 +56,13 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
       chain.roles[index] = { ...chain.roles[index]!, name: input.name, ...(level === undefined ? {} : { level }) };
       return Promise.resolve(record(chain.roles[index]!));
     },
+    discard: (id: string) => {
+      chain.roles.splice(
+        chain.roles.findIndex((r) => r.id === id),
+        1,
+      );
+      return Promise.resolve();
+    },
     remove: (id: string) => {
       const index = chain.roles.findIndex((r) => r.id === id);
       chain.roles[index] = { ...chain.roles[index]!, archivedAt: new Date(0) };
@@ -69,7 +78,12 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
         pendingInvites: () => Promise.resolve(invites),
       },
       scopeParent,
-      warmScope: () => Promise.resolve(),
+      warmScope: async () => {
+        walks.inFlight += 1;
+        walks.most = Math.max(walks.most, walks.inFlight);
+        await Promise.resolve();
+        walks.inFlight -= 1;
+      },
       directory: {
         getUsers: (ids) =>
           Promise.resolve(ids.map((id) => ({ id, email: `${id}@x.test`, name: NAMES[id] ?? null, image: null }))),
@@ -77,7 +91,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
     },
     inner,
   );
-  return { chain, writes: levelWrites, stored };
+  return { chain, writes: levelWrites, stored, walks };
 }
 
 const input = (name: string, level?: string): RoleWriteInput => ({
@@ -258,10 +272,11 @@ describe('re-resolution after a write (R2-2)', () => {
 
 describe('the port unbound', () => {
   it('returns the writes untouched', () => {
-    const inner: RoleWrites = {
+    const inner: LevelledRoleWrites = {
       create: () => Promise.reject(new Error('unused')),
       update: () => Promise.resolve(null),
       remove: () => Promise.resolve(false),
+      discard: () => Promise.resolve(),
     };
     expect(withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner)).toBe(inner);
   });
@@ -281,12 +296,79 @@ describe('the level is written by the role write itself (R1-code-2)', () => {
     expect(stored).toEqual(['one_store']);
   });
 
-  it('a created role whose grants cannot be re-resolved keeps the level asked, live', async () => {
+  it('a created role whose grants cannot be re-resolved is never left live at another level', async () => {
     const { chain, writes } = setup([]);
     chain.assignments.push({ userId: 'u1', roleName: 'Gerente regional', scope: 'org:G', roleClientId: null });
     chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
     await expect(writes.create('org:R', input('Gerente regional', 'management'))).rejects.toThrow('connection lost');
-    const live = chain.roles.filter((r) => r.name === 'Gerente regional' && r.archivedAt === null);
-    expect(live.map((r) => r.level)).toEqual(['management']);
+    expect(chain.roles.filter((r) => r.level !== 'management')).toEqual([]);
+  });
+});
+
+/** Counts the role reads that resolve by owner (`clientId: { in }`), the R2-2 read. */
+function countResolutions(chain: ReturnType<typeof createFakeChainDb>): { count: number } {
+  const reads = { count: 0 };
+  const findMany = chain.db.role.findMany;
+  chain.db.role.findMany = (args) => {
+    const clientId = args.where.clientId;
+    if (typeof clientId === 'object' && clientId !== null && 'in' in clientId) reads.count += 1;
+    return findMany(args);
+  };
+  return reads;
+}
+
+describe('the holder and name reads are batched (R2-code-1, R2-code-2)', () => {
+  it('the pending invites of a role are resolved in one read', async () => {
+    const { chain, writes } = setup(
+      [role({ id: 'r-root', clientId: 'R', name: 'Caixa' })],
+      [
+        { email: 'a@x.test', scope: 'S1', roleNames: ['Caixa'] },
+        { email: 'b@x.test', scope: 'S2', roleNames: ['Caixa'] },
+        { email: 'c@x.test', scope: 'org:G', roleNames: ['Caixa'] },
+      ],
+    );
+    const reads = countResolutions(chain);
+    expect((await refusal(writes.remove('r-root', 'org:R'))).status).toBe(409);
+    expect(reads.count).toBe(1);
+  });
+
+  it("the name check walks the other places' chains at once", async () => {
+    const { writes, walks } = setup([
+      role({ id: 'r-s1', clientId: 'S1', name: 'Caixa', level: 'one_store' }),
+      role({ id: 'r-s2', clientId: 'S2', name: 'Caixa', level: 'one_store' }),
+    ]);
+    expect((await refusal(writes.create('org:R', input('Caixa', 'every_store')))).status).toBe(409);
+    expect(walks.most).toBeGreaterThan(1);
+  });
+});
+
+describe('a failed re-resolve leaves no role write behind (R2-code-3)', () => {
+  it('a create is taken back, the error kept, and a retry creates it', async () => {
+    const { chain, writes } = setup([]);
+    chain.assignments.push({ userId: 'u1', roleName: 'Gerente', scope: 'org:G', roleClientId: null });
+    const update = chain.db.roleAssignment.updateMany;
+    chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
+    await expect(writes.create('org:R', input('Gerente', 'management'))).rejects.toThrow('connection lost');
+    expect(chain.roles).toEqual([]);
+    expect(chain.assignments[0]?.roleClientId).toBeNull();
+
+    chain.db.roleAssignment.updateMany = update;
+    await writes.create('org:R', input('Gerente', 'management'));
+    expect(chain.assignments[0]?.roleClientId).toBe('R');
+  });
+
+  it('a rename takes its old name back, the error kept', async () => {
+    const { chain, writes } = setup([role({ id: 'r-root', clientId: 'R', name: 'Chefe', level: 'management' })]);
+    chain.assignments.push({ userId: 'u1', roleName: 'Gerente', scope: 'org:G', roleClientId: null });
+    chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
+    await expect(writes.update('r-root', 'org:R', input('Gerente'))).rejects.toThrow('connection lost');
+    expect(chain.roles.map((r) => [r.name, r.archivedAt])).toEqual([['Chefe', null]]);
+    expect(chain.assignments[0]?.roleClientId).toBeNull();
+  });
+
+  it('an update that keeps the name re-resolves nothing', async () => {
+    const { chain, writes } = setup([role({ id: 'r-root', clientId: 'R', name: 'Chefe', level: 'management' })]);
+    chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
+    await expect(writes.update('r-root', 'org:R', input('Chefe', 'every_store'))).resolves.toMatchObject({ name: 'Chefe' });
   });
 });

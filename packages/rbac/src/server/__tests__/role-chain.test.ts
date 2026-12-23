@@ -14,6 +14,7 @@ import {
   grantChainRole,
   reresolveChainGrants,
   resolveChainRole,
+  resolveChainRoles,
   type ChainDeps,
 } from '../role-chain';
 
@@ -242,6 +243,73 @@ describe('reresolveChainGrants', () => {
     fake.assignments.push({ userId: 'u2', roleName: 'Outro', scope: 'org:G', roleClientId: null });
     expect(await reresolveChainGrants(deps, ['Caixa'])).toBe(0);
     expect(await reresolveChainGrants(deps, [])).toBe(0);
+    expect(fake.assignments.map((a) => a.roleClientId)).toEqual([null, null]);
+  });
+});
+
+describe('the chain reads and writes in batches (R2-code-2)', () => {
+  /** Deps whose warm yields once, so walks that overlap are counted. */
+  function overlapping(fake: ReturnType<typeof createFakeChainDb>) {
+    const walks = { warmed: [] as string[], inFlight: 0, most: 0 };
+    const deps: ChainDeps = {
+      chainDb: () => Promise.resolve(fake.db),
+      scopeParent,
+      warmScope: async (scope) => {
+        walks.warmed.push(scope);
+        walks.inFlight += 1;
+        walks.most = Math.max(walks.most, walks.inFlight);
+        await Promise.resolve();
+        walks.inFlight -= 1;
+      },
+    };
+    return { deps, walks };
+  }
+
+  it('resolveChainRoles walks each scope once, all the walks at once', async () => {
+    const fake = createFakeChainDb([role({ id: 'r-root', clientId: 'R', name: 'Caixa' })]);
+    const { deps, walks } = overlapping(fake);
+    const resolved = await resolveChainRoles(deps, [
+      { name: 'Caixa', scope: 'S1' },
+      { name: 'Gerente', scope: 'S1' },
+      { name: 'Caixa', scope: 'S2' },
+    ]);
+    expect(resolved.get('S1 Caixa')?.id).toBe('r-root');
+    expect(resolved.get('S2 Caixa')?.id).toBe('r-root');
+    expect(walks.warmed.filter((scope) => scope === 'S1')).toEqual(['S1']);
+    expect(walks.most).toBeGreaterThan(1);
+  });
+
+  it('reresolveChainGrants moves the grants of one name to one owner in one statement, in one transaction', async () => {
+    const { deps, fake } = setup([role({ id: 'r-root', clientId: 'R', name: 'Caixa', level: 'management' })]);
+    for (const [userId, scope] of [['u1', 'org:G'], ['u2', 'org:G'], ['u3', 'org:R']] as const) {
+      fake.assignments.push({ userId, roleName: 'Caixa', scope, roleClientId: null });
+    }
+    const updates: unknown[] = [];
+    const update = fake.db.roleAssignment.updateMany;
+    fake.db.roleAssignment.updateMany = (args) => {
+      updates.push(args);
+      return update(args);
+    };
+    expect(await reresolveChainGrants(deps, ['Caixa'])).toBe(3);
+    expect(fake.assignments.map((a) => a.roleClientId)).toEqual(['R', 'R', 'R']);
+    expect(updates).toHaveLength(1);
+    expect(fake.counts.transactions).toBe(1);
+  });
+
+  it('a re-resolve that fails half way moves no grant', async () => {
+    const { deps, fake } = setup([
+      role({ id: 'r-caixa', clientId: 'R', name: 'Caixa', level: 'management' }),
+      role({ id: 'r-chefe', clientId: 'R', name: 'Chefe', level: 'management' }),
+    ]);
+    fake.assignments.push({ userId: 'u1', roleName: 'Caixa', scope: 'org:G', roleClientId: null });
+    fake.assignments.push({ userId: 'u2', roleName: 'Chefe', scope: 'org:G', roleClientId: null });
+    const update = fake.db.roleAssignment.updateMany;
+    const seen = { updates: 0 };
+    fake.db.roleAssignment.updateMany = (args) => {
+      seen.updates += 1;
+      return seen.updates === 2 ? Promise.reject(new Error('connection lost')) : update(args);
+    };
+    await expect(reresolveChainGrants(deps, ['Caixa', 'Chefe'])).rejects.toThrow('connection lost');
     expect(fake.assignments.map((a) => a.roleClientId)).toEqual([null, null]);
   });
 });

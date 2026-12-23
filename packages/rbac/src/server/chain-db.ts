@@ -77,9 +77,15 @@ export interface ChainAssignmentDelegate {
     select: typeof CHAIN_ASSIGNMENT_SELECT;
   }): Promise<ChainAssignmentRow>;
   updateMany(args: {
-    where: ChainAssignmentKey;
+    where: ChainAssignmentGroup;
     data: { roleClientId: string | null };
   }): Promise<{ count: number }>;
+}
+
+/** The `org:` grants of one role name at some scopes: the unit a re-resolve moves in one statement. */
+interface ChainAssignmentGroup {
+  roleName: string;
+  scope: { in: string[] };
 }
 
 /** A membership's link to a role, with what the chain needs of each side. */
@@ -105,6 +111,16 @@ export interface RbacChainDb {
   role: ChainRoleDelegate;
   roleAssignment: ChainAssignmentDelegate;
   membershipRole: ChainMembershipRoleDelegate;
+  /**
+   * Every statement of `fn` commits together or not at all: a re-resolve moves
+   * all its grants or none. A Prisma client's interactive `$transaction` fits.
+   */
+  $transaction<T>(fn: (tx: RbacChainTx) => Promise<T>): Promise<T>;
+}
+
+/** What a chain transaction writes through. */
+export interface RbacChainTx {
+  roleAssignment: Pick<ChainAssignmentDelegate, 'updateMany'>;
 }
 
 /** Deferred like `RbacDbProvider`. */

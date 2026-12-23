@@ -20,7 +20,7 @@ import {
 import { parseRolePermissions, serializeRolePermissions } from './permissions-format';
 import { createRoleDisplay, type RoleDisplay, type RoleDisplayWords } from './role-display';
 import { listRolesPage } from './roles-list';
-import { withRoleLevels, type RoleLevelsConfig } from './roles-store-levels';
+import { discardCreatedRole, withRoleLevels, type RoleLevelsConfig } from './roles-store-levels';
 import { resetTemplateRole, templateSeedFor, upsertTemplateOverride } from './template-store';
 
 /**
@@ -373,6 +373,7 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
     create: (tenantId, input, locale, level) => createTenantRole(ctxFor(locale), tenantId, input, level),
     update: (id, tenantId, input, locale, level) => updateTenantRole(ctxFor(locale), id, tenantId, input, level),
     remove: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    discard: (id, tenantId) => discardCreatedRole(config.db, id, tenantId),
   });
   return {
     listRolesPage: (tenantId, query, locale) => listRolesPage(ctxFor(locale), tenantId, query),

@@ -166,7 +166,7 @@ describe('the level is never left broader than asked', () => {
     await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') }).catch(() => null);
     expect(levelsWritten(h, { name: 'Gerente regional' })).toEqual(['management']);
     const rows = h.state.roles.filter((r) => r.name === 'Gerente regional');
-    expect(rows.map((r) => chain.levels.get(r.id))).toEqual(['management']);
+    expect(rows.filter((r) => chain.levels.get(r.id) !== 'management')).toEqual([]);
   });
 
   it('FINDING R1-code-2: an updated role is stored only at the level asked, even when the chain seam write fails', async () => {
@@ -179,5 +179,50 @@ describe('the level is never left broader than asked', () => {
     );
     expect(levelsWritten(h, { id })).toEqual(['management']);
     expect(chain.levels.get(id)).toBe('management');
+  });
+});
+
+/** The chain seam's grant writes fail until the returned function restores them. */
+function loseChainWrites(chain: StateChain): () => void {
+  const kept = chain.db.roleAssignment.updateMany;
+  chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
+  return () => {
+    chain.db.roleAssignment.updateMany = kept;
+  };
+}
+
+describe('a failed re-resolve leaves no role write behind (R2-code-3)', () => {
+  it('FINDING R2-code-3: a create whose grants cannot move is taken back, and its retry creates it and moves them', async () => {
+    const { h, chain } = await world();
+    const held = { userId: 'bia', roleName: 'Gerente regional', scope: 'org:G' };
+    const { ownerOf } = chain;
+    h.state.roleAssignments.push({ id: 'ra-held', ...held });
+    const restore = loseChainWrites(chain);
+    await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') }).catch(() => null);
+    expect(h.state.roles.filter((r) => r.name === 'Gerente regional')).toEqual([]);
+    expect(ownerOf(held) ?? null).toBeNull();
+
+    restore();
+    const retried = await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') });
+    expect(retried.status).toBe(200);
+    expect(ownerOf(held)).toBe('R');
+  });
+
+  it('FINDING R2-code-3: a rename whose grants cannot move takes its old name back, and its retry moves them', async () => {
+    const { h, chain } = await world();
+    const id = createdId(await call(h, 'POST', '/roles', { actor: at('R'), body: body('Chefe regional', 'management') }));
+    const held = { userId: 'bia', roleName: 'Gerente regional', scope: 'org:G' };
+    const { ownerOf } = chain;
+    h.state.roleAssignments.push({ id: 'ra-held', ...held });
+    const restore = loseChainWrites(chain);
+    const patchName = () =>
+      call(h, 'PATCH', '/roles/:id', { actor: at('R'), params: { id }, body: body('Gerente regional', 'management') });
+    await patchName().catch(() => null);
+    expect(h.state.roles.find((r) => r.id === id)?.name).toBe('Chefe regional');
+    expect(ownerOf(held) ?? null).toBeNull();
+
+    restore();
+    expect((await patchName()).status).toBe(200);
+    expect(ownerOf(held)).toBe('R');
   });
 });

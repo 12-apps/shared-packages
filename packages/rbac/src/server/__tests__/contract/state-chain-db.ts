@@ -124,11 +124,28 @@ export function stateChainDb(state: FakeRbacState): StateChain {
         }
         return assignmentRow(key);
       },
-      updateMany: async ({ where, data }: { where: Key; data: { roleClientId: string | null } }) => {
-        const hits = state.roleAssignments.filter((a) => keyOf(a) === keyOf(where));
+      updateMany: async ({
+        where,
+        data,
+      }: {
+        where: { roleName: string; scope: { in: string[] } };
+        data: { roleClientId: string | null };
+      }) => {
+        const hits = state.roleAssignments.filter((a) => a.roleName === where.roleName && where.scope.in.includes(a.scope));
         for (const hit of hits) owners.set(keyOf(hit), data.roleClientId);
         return { count: hits.length };
       },
+    },
+    // Rolls `role_client_id` back when `fn` throws, as Postgres does.
+    $transaction: async (fn) => {
+      const before = new Map(owners);
+      try {
+        return await fn({ roleAssignment: db.roleAssignment });
+      } catch (error) {
+        owners.clear();
+        for (const [key, owner] of before) owners.set(key, owner);
+        throw error;
+      }
     },
     membershipRole: {
       findMany: async ({ where }: { where: { membership: { userId: string } } | { roleId: string } }) =>

@@ -23,20 +23,9 @@ import {
   type ChainRoleRow,
 } from './chain-db';
 import { parseRolePermissions } from './permissions-format';
-import { chainPlace, chainRootOf, type ChainDeps } from './role-chain';
+import { chainPlace, chainRootsOf, type ChainDeps } from './role-chain';
 
 const NOTHING: readonly string[] = [];
-
-/**
- * The root of each scope, every chain walked at once (each walk warms its own
- * edges). A cold edge stops its walk early: the root then reads as the place
- * itself, which only narrows what a grant may name (deny-safe).
- */
-async function chainRootsOf(scopes: Iterable<string>, deps: ChainDeps): Promise<Map<string, string>> {
-  const unique = [...new Set(scopes)];
-  const roots = await Promise.all(unique.map((scope) => chainRootOf(scope, deps)));
-  return new Map(unique.map((scope, index) => [scope, roots[index] as string]));
-}
 
 /**
  * What an `org:` grant's stored role gives at its scope. The stored owner must

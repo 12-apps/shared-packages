@@ -16,7 +16,13 @@
 import { validateGrant, type GovernanceCatalog } from '../governance';
 import { isRoleLevel, validatePlaceGrant } from '../role-levels';
 
-import { CHAIN_ASSIGNMENT_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow, type RbacChainDbProvider } from './chain-db';
+import {
+  CHAIN_ASSIGNMENT_SELECT,
+  CHAIN_ROLE_SELECT,
+  type ChainAssignmentRow,
+  type ChainRoleRow,
+  type RbacChainDbProvider,
+} from './chain-db';
 import { GLOBAL_SCOPE } from './context';
 import { parseRolePermissions } from './permissions-format';
 
@@ -52,22 +58,33 @@ export async function chainRootOf(scope: string, deps: ChainDeps): Promise<strin
   return current;
 }
 
+/**
+ * The root of each scope, every chain walked at once and each scope once (each
+ * walk warms its own edges). A cold edge stops its walk early: the root then
+ * reads as the place itself, which only narrows (deny-safe).
+ */
+export async function chainRootsOf(scopes: Iterable<string>, deps: ChainDeps): Promise<Map<string, string>> {
+  const unique = [...new Set(scopes)];
+  const roots = await Promise.all(unique.map((scope) => chainRootOf(scope, deps)));
+  return new Map(unique.map((scope, index) => [scope, roots[index] as string]));
+}
+
 /** A role named at a place, the unit {@link resolveChainRoles} answers. */
 export interface ChainRoleRequest {
   name: string;
   scope: string;
 }
 
-function requestKey(request: ChainRoleRequest): string {
+/** The key {@link resolveChainRoles} answers a request under. */
+export function chainRoleKey(request: ChainRoleRequest): string {
   return `${request.scope} ${request.name}`;
 }
 
 /** The place and root owner ids of a scope, or null at GLOBAL. */
-async function ownersOf(scope: string, deps: ChainDeps): Promise<{ place: string; root: string } | null> {
+function ownersOf(scope: string, roots: ReadonlyMap<string, string>): { place: string; root: string } | null {
   const place = chainPlace(scope);
   if (place === null) return null;
-  const root = chainPlace(await chainRootOf(scope, deps)) ?? place;
-  return { place, root };
+  return { place, root: chainPlace(roots.get(scope) ?? scope) ?? place };
 }
 
 function pick(rows: readonly ChainRoleRow[], name: string, owners: { place: string; root: string }): ChainRoleRow | null {
@@ -89,9 +106,14 @@ export async function resolveChainRoles(
 ): Promise<Map<string, ChainRoleRow | null>> {
   const resolved = new Map<string, ChainRoleRow | null>();
   const owned: { request: ChainRoleRequest; owners: { place: string; root: string } }[] = [];
+  const placed = requests.filter((request) => chainPlace(request.scope) !== null);
+  const roots = await chainRootsOf(
+    placed.map((request) => request.scope),
+    deps,
+  );
   for (const request of requests) {
-    const owners = await ownersOf(request.scope, deps);
-    if (owners === null) resolved.set(requestKey(request), null);
+    const owners = ownersOf(request.scope, roots);
+    if (owners === null) resolved.set(chainRoleKey(request), null);
     else owned.push({ request, owners });
   }
   if (owned.length === 0) return resolved;
@@ -104,7 +126,7 @@ export async function resolveChainRoles(
     select: CHAIN_ROLE_SELECT,
   });
   for (const { request, owners } of owned) {
-    resolved.set(requestKey(request), pick(rows, request.name, owners));
+    resolved.set(chainRoleKey(request), pick(rows, request.name, owners));
   }
   return resolved;
 }
@@ -116,7 +138,7 @@ export async function resolveChainRole(
   scope: string,
 ): Promise<ChainRoleRow | null> {
   const request = { name, scope };
-  return (await resolveChainRoles(deps, [request])).get(requestKey(request)) ?? null;
+  return (await resolveChainRoles(deps, [request])).get(chainRoleKey(request)) ?? null;
 }
 
 /** Who gives a chain grant, as the host's guards see them at the place. */
@@ -192,11 +214,31 @@ export async function grantChainRole(deps: ChainDeps, input: ChainGrantInput): P
   return { ok: true, roleClientId: role.clientId };
 }
 
+/** The grants a re-resolve moves, grouped by role name and the owner they land on. */
+function groupMoves(
+  grants: readonly ChainAssignmentRow[],
+  resolved: ReadonlyMap<string, ChainRoleRow | null>,
+): { groups: Map<string, { roleName: string; roleClientId: string | null; scopes: Set<string> }>; moved: number } {
+  const groups = new Map<string, { roleName: string; roleClientId: string | null; scopes: Set<string> }>();
+  let moved = 0;
+  for (const grant of grants) {
+    const role = resolved.get(chainRoleKey({ name: grant.roleName, scope: grant.scope })) ?? null;
+    if (role === null || role.clientId === grant.roleClientId) continue;
+    const key = `${grant.roleName} ${role.clientId ?? ''}`;
+    const group = groups.get(key) ?? { roleName: grant.roleName, roleClientId: role.clientId, scopes: new Set() };
+    group.scopes.add(grant.scope);
+    groups.set(key, group);
+    moved += 1;
+  }
+  return { groups, moved };
+}
+
 /**
  * Recompute `roleClientId` of every `org:` grant naming one of `names`, after a
  * role of that name was created, renamed, archived or deleted. A grant whose
- * role resolves to nothing keeps its owner (it grants nothing). Answers how
- * many grants moved.
+ * role resolves to nothing keeps its owner (it grants nothing). The grants move
+ * in one statement per name and owner, all in one transaction: all of them or
+ * none. Answers how many grants moved.
  */
 export async function reresolveChainGrants(deps: ChainDeps, names: readonly string[]): Promise<number> {
   if (names.length === 0) return 0;
@@ -209,13 +251,15 @@ export async function reresolveChainGrants(deps: ChainDeps, names: readonly stri
     deps,
     grants.map((grant) => ({ name: grant.roleName, scope: grant.scope })),
   );
-  let moved = 0;
-  for (const grant of grants) {
-    const role = resolved.get(requestKey({ name: grant.roleName, scope: grant.scope })) ?? null;
-    if (role === null || role.clientId === grant.roleClientId) continue;
-    const key = { userId: grant.userId, roleName: grant.roleName, scope: grant.scope };
-    await client.roleAssignment.updateMany({ where: key, data: { roleClientId: role.clientId } });
-    moved += 1;
-  }
+  const { groups, moved } = groupMoves(grants, resolved);
+  if (moved === 0) return 0;
+  await client.$transaction(async (tx) => {
+    for (const group of groups.values()) {
+      await tx.roleAssignment.updateMany({
+        where: { roleName: group.roleName, scope: { in: [...group.scopes] } },
+        data: { roleClientId: group.roleClientId },
+      });
+    }
+  });
   return moved;
 }

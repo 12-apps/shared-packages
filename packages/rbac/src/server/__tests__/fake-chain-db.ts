@@ -28,6 +28,8 @@ interface FakeChainDb {
   roles: FakeChainRole[];
   assignments: ChainAssignmentRow[];
   memberships: FakeMembership[];
+  /** How many chain transactions ran. */
+  counts: { transactions: number };
 }
 
 function matchesValue(
@@ -70,6 +72,7 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
   const roles = [...initial];
   const assignments: ChainAssignmentRow[] = [];
   const memberships: FakeMembership[] = [];
+  const counts = { transactions: 0 };
 
   const db: RbacChainDb = {
     role: {
@@ -90,7 +93,7 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
         return Promise.resolve({ ...next });
       },
       updateMany: ({ where, data }) => {
-        const hits = assignments.filter((a) => sameKey(a, where));
+        const hits = assignments.filter((a) => a.roleName === where.roleName && where.scope.in.includes(a.scope));
         for (const hit of hits) assignments[assignments.indexOf(hit)] = { ...hit, ...data };
         return Promise.resolve({ count: hits.length });
       },
@@ -108,7 +111,18 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
         return Promise.resolve(rows);
       },
     },
+    // Rolls the grants back when `fn` throws, as Postgres does.
+    $transaction: async (fn) => {
+      counts.transactions += 1;
+      const before = assignments.map((a) => ({ ...a }));
+      try {
+        return await fn({ roleAssignment: db.roleAssignment });
+      } catch (error) {
+        assignments.splice(0, assignments.length, ...before);
+        throw error;
+      }
+    },
   };
 
-  return { db, roles, assignments, memberships };
+  return { db, roles, assignments, memberships, counts };
 }

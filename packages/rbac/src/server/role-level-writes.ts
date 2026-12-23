@@ -31,7 +31,15 @@ import {
 } from '../role-levels';
 
 import { CHAIN_ASSIGNMENT_SELECT, CHAIN_MEMBERSHIP_ROLE_SELECT, CHAIN_ROLE_SELECT, type ChainRoleRow } from './chain-db';
-import { chainPlace, chainRootOf, reresolveChainGrants, resolveChainRole, type ChainDeps } from './role-chain';
+import {
+  chainPlace,
+  chainRoleKey,
+  chainRootOf,
+  chainRootsOf,
+  reresolveChainGrants,
+  resolveChainRoles,
+  type ChainDeps,
+} from './role-chain';
 
 type LevelConfig = Pick<RbacServerConfig, 'levels' | 'scopeParent' | 'warmScope' | 'directory' | 'messages'>;
 
@@ -100,14 +108,19 @@ async function namedRoles(
     where: { name: { equals: name, mode: 'insensitive' }, archivedAt: null },
     select: CHAIN_ROLE_SELECT,
   });
+  const candidates = rows.filter(
+    (row): row is ChainRoleRow & { clientId: string; level: RoleLevel } =>
+      row.id !== excludeId && row.clientId !== null && isRoleLevel(row.level),
+  );
+  // A store elsewhere in the network matters only to a role of the root: its
+  // chains are walked once each, all at once.
+  const elsewhere = candidates.filter((row) => row.clientId !== owner.id && row.clientId !== owner.rootId);
+  const roots = owner.isRoot ? await chainRootsOf(elsewhere.map((row) => row.clientId), ctx.deps) : new Map<string, string>();
   const named: NamedRole[] = [];
-  for (const row of rows) {
-    if (row.id === excludeId || row.clientId === null || !isRoleLevel(row.level)) continue;
+  for (const row of candidates) {
     const sameOwner = row.clientId === owner.id;
     const ownerIsRoot = row.clientId === owner.rootId;
-    // A store elsewhere in the network matters only to a role of the root.
-    const inNetwork =
-      sameOwner || ownerIsRoot || (owner.isRoot && (await chainRootOf(row.clientId, ctx.deps)) === `org:${owner.rootId}`);
+    const inNetwork = sameOwner || ownerIsRoot || roots.get(row.clientId) === `org:${owner.rootId}`;
     if (inNetwork) named.push({ name: row.name, level: row.level, ownerIsRoot, sameOwner });
   }
   return named;
@@ -183,16 +196,20 @@ async function userLabels(ctx: LevelWriteCtx, ids: readonly string[]): Promise<M
 
 async function inviteHolders(ctx: LevelWriteCtx, role: ChainRoleRow): Promise<RoleHolder[]> {
   if (!ctx.port.pendingInvites) return [];
-  const invites = await ctx.port.pendingInvites([role.name]);
-  const holders: RoleHolder[] = [];
-  for (const invite of invites) {
-    if (!invite.roleNames.includes(role.name)) continue;
-    const resolved = await resolveChainRole(ctx.deps, role.name, invite.scope);
-    if (resolved?.id !== role.id) continue;
-    const isLeaf = !invite.scope.startsWith('org:');
-    holders.push({ label: invite.email, isLeaf, ownerIsPlace: chainPlace(invite.scope) === role.clientId });
-  }
-  return holders;
+  const invites = (await ctx.port.pendingInvites([role.name])).filter((invite) => invite.roleNames.includes(role.name));
+  if (invites.length === 0) return [];
+  // One read for every invite: each holds `role` only where it resolves to it.
+  const resolved = await resolveChainRoles(
+    ctx.deps,
+    invites.map((invite) => ({ name: role.name, scope: invite.scope })),
+  );
+  return invites
+    .filter((invite) => resolved.get(chainRoleKey({ name: role.name, scope: invite.scope }))?.id === role.id)
+    .map((invite) => ({
+      label: invite.email,
+      isLeaf: !invite.scope.startsWith('org:'),
+      ownerIsPlace: chainPlace(invite.scope) === role.clientId,
+    }));
 }
 
 /** Everybody who holds `role`: members, `org:` grants, and pending invites. */
