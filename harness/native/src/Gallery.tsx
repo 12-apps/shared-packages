@@ -20,6 +20,7 @@ import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
+import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -29,6 +30,7 @@ import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
+import { CollapsibleSection, HeaderButtonSection, SeparatorSection } from './SmallPieceSections';
 import {
   DashboardSection,
   DrawerSection,
@@ -63,6 +65,7 @@ import {
   LayoutSection as SpacingSection,
   ParagraphSection,
 } from './TypographySections';
+import { UploadSection } from './UploadSection';
 import { VirtualListSection } from './VirtualListSection';
 
 const SIZES = ['xs', 'sm', 'md', 'lg', 'xl'] as const;
@@ -208,6 +211,9 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <SeparatorSection />
+      <CollapsibleSection />
+      <HeaderButtonSection />
       <ElementBoxesSection />
       <HtmlFrameSection />
       <ListPaneSection />
@@ -253,6 +259,8 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <MenubarSection />
+      <ContextMenuSection />
       <TableSection />
       <CardKitSection />
       <MapPreviewSection />
@@ -265,6 +273,7 @@ export function Gallery(): React.JSX.Element {
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <SliderSection />
+      <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
       <OverlaySections />

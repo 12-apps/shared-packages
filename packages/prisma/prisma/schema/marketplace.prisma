@@ -383,9 +383,12 @@ model MarketplaceCatalogueCategory {
   hostCategoryId String? @map("host_category_id")
 
   /// The marketplace's id for it; NULL while it is being found or created.
-  externalId String?   @map("external_id")
+  externalId   String?   @map("external_id")
   /// When a publish claimed the creation; a claim past its staleness is taken over.
-  claimedAt  DateTime? @map("claimed_at")
+  claimedAt    DateTime? @map("claimed_at")
+  /// When a rename of it went out with no answer read since (FUT-7684): until
+  /// one is, the marketplace may have either name. NULL: `name` is its name.
+  renameSentAt DateTime? @map("rename_sent_at")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -628,4 +631,43 @@ model MarketplaceOpeningHours {
 
   @@unique([clientId, provider])
   @@map("marketplace_opening_hours")
+}
+
+/// A store's category names on one marketplace (FUT-7684): the engine's memory
+/// of the last ask to bring the marketplace's categories to the host's names,
+/// and how that ended.
+///
+/// The names are never stored here: the job reads the host's list when it
+/// runs. `state` is SENDING | SENT | FAILED; `failureCode` a machine code
+/// (NOT_CONNECTED | CREDENTIALS | REFUSED | UNANSWERED) and `failureDetail`
+/// the marketplace's own words.
+/// `requestedAt` is the last ask: a run for an older one writes nothing here.
+/// `claimedAt` lets one run at a time work on the connection; a claim past its
+/// staleness is taken over.
+/// `freedNames` is a list of `{ name, externalId }`: each name a rename took
+/// off a marketplace category, written before that rename goes out and never
+/// dropped. It is how an item sent with no category id is known to be in a
+/// category that has another name by now. Keep the row while the store exists.
+/// CHECKs in the migration. By-value `clientId`, no foreign key.
+model MarketplaceCatalogueCategorySync {
+  id       String @id @default(uuid())
+  clientId String @map("client_id")
+  provider String
+
+  state         String  @default("SENDING")
+  failureCode   String? @map("failure_code")
+  failureDetail String? @map("failure_detail")
+  freedNames    Json    @default("[]") @map("freed_names")
+
+  requestedAt DateTime  @default(now()) @map("requested_at")
+  claimedAt   DateTime? @map("claimed_at")
+  sentAt      DateTime? @map("sent_at")
+  failedAt    DateTime? @map("failed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([clientId, provider])
+  @@index([state, requestedAt])
+  @@map("marketplace_catalogue_category_syncs")
 }

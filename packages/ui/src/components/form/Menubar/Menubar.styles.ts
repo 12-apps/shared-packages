@@ -1,6 +1,7 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
+import { MENUBAR_SIZES } from './Menubar.metrics';
 import type { MenubarProps } from './Menubar.types';
 import { blend } from '../../../tokens/color';
 import { themeContrast } from '../../../tokens/contrast';
@@ -13,16 +14,14 @@ type Size = NonNullable<MenubarProps['size']>;
 type Variant = NonNullable<MenubarProps['variant']>;
 type Color = NonNullable<MenubarProps['color']>;
 
-const SIZES: Record<Size, (theme: Theme) => CSSObject> = {
-  xs: (theme) => ({ minHeight: rem(theme, 40), fontSize: rem(theme, 12), padding: theme.spacing(0.5, 1) }),
-  sm: (theme) => ({ minHeight: rem(theme, 48), fontSize: rem(theme, 14), padding: theme.spacing(0.75, 1.5) }),
-  md: (theme) => ({ minHeight: rem(theme, 56), fontSize: rem(theme, 16), padding: theme.spacing(1, 2) }),
-  lg: (theme) => ({ minHeight: rem(theme, 64), fontSize: rem(theme, 18), padding: theme.spacing(1.25, 2.5) }),
-  xl: (theme) => ({ minHeight: rem(theme, 72), fontSize: rem(theme, 20), padding: theme.spacing(1.5, 3) }),
+export const sizeStyles = (theme: Theme, size: Size): CSSObject => {
+  const { minHeight, fontSize, paddingVertical, paddingHorizontal } = MENUBAR_SIZES[size] ?? MENUBAR_SIZES.md;
+  return {
+    minHeight: rem(theme, minHeight),
+    fontSize: rem(theme, fontSize),
+    padding: theme.spacing(paddingVertical, paddingHorizontal),
+  };
 };
-
-export const sizeStyles = (theme: Theme, size: Size): CSSObject =>
-  (SIZES[size] ?? SIZES.md)(theme);
 
 /** `default` is not a palette entry — it means the paper surface and its text. */
 const accentOf = (theme: Theme, color: Color) =>
