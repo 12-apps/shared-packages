@@ -22,6 +22,7 @@ import { MapPreviewSection } from './MapPreviewSection';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { PullRefreshSection } from './PullRefreshSection';
 import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
@@ -187,6 +188,11 @@ function IconSection(): React.JSX.Element {
         ))}
       </Stack>
       <Icon name="Warning" label="Atenção" testID="icon-labelled" />
+      {(['xs', 'md', 'xl'] as const).map((size) => (
+        <Text key={size} size={size}>
+          Toque em <Icon name="Home" size="text" testID={`icon-text-${size}`} /> para voltar
+        </Text>
+      ))}
     </Section>
   );
 }
@@ -241,6 +247,7 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <PullRefreshSection />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
