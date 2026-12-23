@@ -77,6 +77,11 @@ const windowOf = (width: number): void => {
 };
 
 const row = <Text>Mesa 4</Text>;
+/** Loses its count when it is mounted again. */
+function Counter(): React.JSX.Element {
+  const [count, setCount] = React.useState(0);
+  return <button type="button" onClick={() => setCount(count + 1)}>{`count ${count}`}</button>;
+}
 /** A scroller that takes the pull wherever it finds it. */
 const probe = <ScrollArea regionLabel="Orders">{row}</ScrollArea>;
 
@@ -180,10 +185,6 @@ describe('PullRefresh (native)', () => {
 
   it('keeps the state of what it holds when the pull is taken away on Android', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android' as never);
-    function Counter(): React.JSX.Element {
-      const [count, setCount] = React.useState(0);
-      return <button type="button" onClick={() => setCount(count + 1)}>{`count ${count}`}</button>;
-    }
     const page = <Screen><Counter /></Screen>;
     const { rerender } = render(<Pull>{page}</Pull>);
     fireEvent.click(screen.getByText('count 0'));
@@ -195,10 +196,10 @@ describe('PullRefresh (native)', () => {
     expect(screen.getByText('count 1')).toBeInTheDocument();
   });
 
-  function Filters(): React.JSX.Element {
+  function Filters({ children = probe }: { children?: React.ReactNode }): React.JSX.Element {
     return (
       <TableFilter open onOpenChange={noop} copy={PT_BR_TABLE_FILTER_COPY}>
-        <TableFilter.Panel onClearAll={noop}>{probe}</TableFilter.Panel>
+        <TableFilter.Panel onClearAll={noop}>{children}</TableFilter.Panel>
       </TableFilter>
     );
   }
@@ -224,13 +225,49 @@ describe('PullRefresh (native)', () => {
     ['Portal', <PortalHost key="h"><Portal>{probe}</Portal></PortalHost>],
     ['FixedLayer', <FixedLayer key="f">{probe}</FixedLayer>],
     ['toast', <ToastHost key="q" position="bottom-right">{probe}</ToastHost>],
-    ['floating Sidebar', <Sidebar key="b" variant="floating">{probe}</Sidebar>],
-    ['TableFilter that covers the list', <Filters key="c" />],
   ])('does not reach a list in an open %s', async (_name, overlay) => {
     windowOf(390);
     render(<Pull>{overlay}</Pull>);
     expect(await screen.findByText('Mesa 4')).toBeInTheDocument();
     expect(controls()).toHaveLength(0);
+  });
+
+  /** The two pieces that are a layer only at times, drawn as one or as a part of the page. */
+  const sometimesLayers: [string, (layer: boolean, held: React.ReactNode) => React.JSX.Element][] = [
+    ['a Sidebar', (layer, held) => <Sidebar variant={layer ? 'floating' : 'fixed'}>{held}</Sidebar>],
+    ['a TableFilter panel', (layer, held) => {
+      windowOf(layer ? 390 : 800);
+      return <Filters>{held}</Filters>;
+    }],
+  ];
+
+  describe.each(sometimesLayers)('%s that turns into a layer and back', (_name, draw) => {
+    it.each(['android', 'ios'] as const)('has no pull to take while it is one, on %s', (os) => {
+      vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os as never);
+      // On iOS a refresh that runs is announced by a call react-native-web has not got.
+      render(<Pull refreshing={os === 'android'}>{draw(true, probe)}</Pull>);
+      expect(screen.getByText('Mesa 4')).toBeInTheDocument();
+      expect(controls()).toHaveLength(os === 'ios' ? 0 : 1);
+      if (os === 'android') expect(given()).toMatchObject({ enabled: false, refreshing: false });
+    });
+
+    it('keeps the state of what a scroller in it holds, on Android', () => {
+      vi.spyOn(Platform, 'OS', 'get').mockReturnValue('android' as never);
+      const held = <ScrollArea regionLabel="Orders"><Counter /></ScrollArea>;
+      const { rerender } = render(<Pull>{draw(false, held)}</Pull>);
+      expect(given().enabled).toBe(true);
+      fireEvent.click(screen.getByText('count 0'));
+      rerender(<Pull>{draw(true, held)}</Pull>);
+      fireEvent.click(screen.getByText('count 1'));
+      rerender(<Pull>{draw(false, held)}</Pull>);
+      expect(screen.getByText('count 2')).toBeInTheDocument();
+      expect(given().enabled).toBe(true);
+    });
+
+    it('gives no control outside a PullRefresh', () => {
+      render(draw(true, probe));
+      expect(controls()).toHaveLength(0);
+    });
   });
 
   it('does not reach the list a Select opens', async () => {

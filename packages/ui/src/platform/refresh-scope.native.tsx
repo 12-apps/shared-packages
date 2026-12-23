@@ -21,12 +21,17 @@ export const RefreshScopeProvider = RefreshScopeContext.Provider;
 
 /**
  * What an overlay draws a caller's content in: a list in an open Drawer never
- * refreshes the page behind it. `when` is for a piece that is an overlay only at
- * times: it changes with no remount.
+ * refreshes the page behind it.
+ *
+ * `when` is for a piece that is an overlay only at times. While it is one, the
+ * scrollers inside get the page's scope with nothing to take, and not no scope:
+ * on Android a scroller that loses its control is mounted again, with all it holds.
  */
-export function NoRefreshScope({ when = true, children }: { when?: boolean; children: React.ReactNode }): React.JSX.Element {
+export function NoRefreshScope({ when, children }: { when?: boolean; children: React.ReactNode }): React.JSX.Element {
   const outside = React.useContext(RefreshScopeContext);
-  return <RefreshScopeProvider value={when ? null : outside}>{children}</RefreshScopeProvider>;
+  const idle = React.useMemo(() => outside && { ...outside, live: false }, [outside]);
+  const atTimes = when ? idle : outside;
+  return <RefreshScopeProvider value={when === undefined ? null : atTimes}>{children}</RefreshScopeProvider>;
 }
 
 interface ScrollerRefresh {
