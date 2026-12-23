@@ -15,10 +15,15 @@ export interface RulerDrag {
   moved: boolean;
 }
 
+/** The track a drag happens over: its left edge and its width, in px from the viewport's left. */
+export interface TrackBox {
+  left: number;
+  width: number;
+}
+
 export interface RulerDragOrigin {
-  /** The track's box, read once when the drag starts (px from the viewport's left, and across). */
-  boxStart: number;
-  boxSize: number;
+  /** Read once, when the drag starts. */
+  track: TrackBox;
   /** The hour pressed. */
   anchor: RulerHour;
   /** The block's own hours before the drag (a create has none). */
@@ -37,12 +42,6 @@ export interface RulerHandlers {
   onCreate?: (rowId: string, start: RulerHour, end: RulerHour) => void;
   onMove?: (blockId: string, start: RulerHour, end: RulerHour) => void;
   onResize?: (blockId: string, start: RulerHour, end: RulerHour) => void;
-}
-
-/** The track a drag happens over: its left edge and its width, in px from the viewport's left. */
-export interface TrackBox {
-  left: number;
-  width: number;
 }
 
 /** What is taken hold of: a stretch of a row's track, or a block by its middle or an end. */
@@ -65,13 +64,13 @@ export function beginDrag({ mode, rowId, block }: RulerGrab, x: number, box: Tra
   const end = block ? block.end : anchor;
   return {
     drag: { mode, rowId, blockId: block?.id, start, end, moved: false },
-    origin: { boxStart: box.left, boxSize: box.width, anchor, start, end },
+    origin: { track: box, anchor, start, end },
   };
 }
 
 /** The block where the pointer is now, from where the drag began. */
 export function dragTo(drag: RulerDrag, origin: RulerDragOrigin, x: number, scale: DragScale): RulerDrag {
-  const h = hourAt(x, origin.boxStart, origin.boxSize, scale.from, scale.to, scale.snap);
+  const h = hourAt(x, origin.track.left, origin.track.width, scale.from, scale.to, scale.snap);
   let span: [RulerHour, RulerHour];
   if (drag.mode === 'create') span = [Math.min(origin.anchor, h), Math.max(origin.anchor, h)];
   else if (drag.mode === 'move') span = moved(origin.start, origin.end, h - origin.anchor, scale.from, scale.to);
