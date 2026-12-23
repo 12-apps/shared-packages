@@ -52,6 +52,7 @@ const WEB: Record<string, Row[]> = {
   AppleIcon: shares,
   AspectRatio: line,
   AsyncStateContainer: line,
+  Autocomplete: [...line, [{ multiple: true }, 'line']],
   Avatar: shares,
   AvatarGroup: line,
   Badge: [[{ children: <Box /> }, 'shares']],
