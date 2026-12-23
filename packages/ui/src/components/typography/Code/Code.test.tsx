@@ -37,14 +37,14 @@ describe('Code (web) test id spellings', () => {
  * and line numbers at 0.5 opacity (3.15:1). Both now come from theme tokens.
  */
 describe('Code (web) inks', () => {
-  const theme = createTheme();
-
   it('inks inline code in the dark primary in light mode', () => {
+    const theme = createTheme();
     render(<Code dataTestId="inline">x</Code>);
     expect(screen.getByTestId('inline')).toHaveStyle({ color: theme.palette.primary.dark });
   });
 
   it('inks the line numbers in the secondary text, with no opacity', () => {
+    const theme = createTheme();
     render(
       <Code variant="block" lineNumbers>
         {'a\nb'}
@@ -56,6 +56,7 @@ describe('Code (web) inks', () => {
   });
 
   it('gives the copy button a 40px target, in a block tall enough for it', () => {
+    const theme = createTheme();
     render(
       <Code variant="block" size="xs" copyable dataTestId="block">
         x
