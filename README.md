@@ -8,6 +8,7 @@ lives here is the machinery.
 
 | Package | What it is |
 |---|---|
+| `@12-apps/br-lookup` | Brazilian public lookups for a server: a typed address to a point (OpenStreetMap Nominatim), a CNPJ to its company (BrasilAPI) and a product name or code to its GTIN (Open Food Facts). A miss, a refusal or a deadline is `null` or an empty list, never a throw. The network and the User-Agent are the host's. |
 | `@12-apps/device-copy` | A device's own offline copy of a server document in IndexedDB: replaced only by a newer `generatedAt`, re-read on a realtime hint, with the clock skew measured at each good sync. The read, the blob download, the subscription and the timer are the host's. No runtime dependency. |
 | `@12-apps/entitlements` | Plan/feature entitlements: layered resolution (code/plan/status/tenant), numeric quotas, per-feature revoke policy, 402-vs-403 denials. |
 | `@12-apps/entity-lifecycle` | Diff-based version history with restore + retention, recycle-bin soft delete, per-item drafts and change approvals. |
