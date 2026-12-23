@@ -245,6 +245,27 @@ describe('AppHeaderIdentity (native)', () => {
     expect(byId('app-header-identity-title').style.fontWeight).toBe('700');
   });
 
+  it.each([
+    ['xs', 24, 14, 10],
+    ['md', 40, 17, 8],
+    ['xl', 56, 24, 4],
+  ] as const)('passes the size %s to its mark, and to the name row and press area it opens from', (size, edge, px, reach) => {
+    render(<AppHeaderIdentity title="Bistrô" size={size} onDisclose={() => undefined} />);
+    expect(styleOf(byId('app-header-identity-brand')).width).toBe(`${edge}px`);
+    expect(byId('app-header-identity-title').style.fontSize).toBe(`${px}px`);
+    const drawn = drawPressable.mock.calls.map(([props]) => props).filter((props) => props.testID === 'app-header-identity');
+    expect(drawn.at(-1)?.hitSlop).toEqual({ top: reach, bottom: reach });
+  });
+
+  it.each([
+    ['xs', 11.76],
+    ['xl', 20.16],
+  ] as const)('draws the bar of the %s title %dpx high while it loads', (size, height) => {
+    render(<AppHeaderIdentity title="Bistrô" size={size} loading />);
+    const [title] = (byId('app-header-identity-loading').lastElementChild as HTMLElement).children;
+    expect(parseFloat(styleOf(title?.firstElementChild as Element).height)).toBeCloseTo(height, 1);
+  });
+
   it('takes the title ink of the dark theme', () => {
     render(
       <UiProvider theme={{ mode: 'dark' }}>
