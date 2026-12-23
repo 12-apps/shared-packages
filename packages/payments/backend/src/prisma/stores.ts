@@ -9,7 +9,7 @@ import { attemptReferencePrefix } from '../core/reference';
 import { isSuperseded } from '../core/supersession';
 import type { ChargeSnapshot, MerchantRef } from '../core/types';
 
-import { markSupersededRow, transitionPendingRow, upsertRow } from './charge-writes';
+import { markSupersededRow, recordRefundRow, transitionPendingRow, upsertRow } from './charge-writes';
 
 /**
  * Prisma-backed storage ports over the models this package OWNS
@@ -283,6 +283,9 @@ export function createPrismaChargeStore(
     },
     transitionPending(merchant, snapshot) {
       return transitionPendingRow(delegate, this, merchant, snapshot);
+    },
+    recordRefundPart(merchant, refund, options) {
+      return recordRefundRow(delegate, this, merchant, refund, options?.told);
     },
   };
 }
