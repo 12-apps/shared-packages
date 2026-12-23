@@ -34,6 +34,8 @@ export const DAY_RULER_METRICS = {
   block: { top: 4, height: 24, compactTop: 3, compactHeight: 20, radius: 6, paddingX: 6, font: 12, hitArea: 40 },
   /** The end handles' hit area. */
   handle: 10,
+  /** The most of its bar one of them takes, in %: the middle of a thin bar is still there to press and to move. */
+  handleShare: 33,
   actual: { top: 31, height: 6, compactTop: 24, compactHeight: 4, radius: 3 },
   actualLabel: { top: 8, offset: 6, font: 12 },
   now: { width: 2, overhang: 2 },

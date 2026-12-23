@@ -534,6 +534,7 @@ Components for user input and form interactions.
 **Purpose**: Hold a form while something it depends on still runs (a photo uploading) — fields and submit wait, navigation stays live
 **Use Cases**: A form with an image field; a settings card whose logo uploads; a drawer portalled out of the form's DOM
 **Features**: `useFormHold(key, held)` registers a hold, `useFormBusy()` reads it, `FormHoldProvider` scopes it; a React context, not `<fieldset disabled>`, so it reaches portals; scopes nest both ways; provided by `total-form`'s `FormContainer` (which also refuses a held submit, `requestSubmit()` included) and an open `SettingCard` (Save `aria-disabled` with no spinner, Cancel live); holds `Fields.*`, `Button type="submit"`, `SubmitButton` and any control that opts in — a plain `Button` is not held
+**Native**: yes
 **Location**: `src/components/form/FormHold`
 **Docs**: `src/components/form/FormHold/FormHold.md`
 
@@ -543,6 +544,7 @@ Components for user input and form interactions.
 **Features**: Declared as a list rather than composed as JSX (so the count is knowable), priority order (index 0 keeps its button), falsy/`visible: false` entries dropped at the call site, test ids that survive an action moving into the overflow menu, required `moreLabel` (no shipped copy)
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### HeaderButton
 **Purpose**: A page-header action that adapts to width (web AND React Native)
@@ -572,6 +574,7 @@ Components for user input and form interactions.
 **Purpose**: Form field labels
 **Use Cases**: Input labels, form field descriptions
 **Features**: Required indicator, tooltip support, accessibility
+**Native**: yes
 **Location**: `src/components/form/Label`
 **Docs**: `src/components/form/Label/Label.md`
 
@@ -1038,6 +1041,7 @@ Components for site and app navigation.
 **Types**: `AppHeaderProps`, `AppHeaderIdentityProps`, `AppHeaderBrandProps`, `AppHeaderStatusProps`, `AppHeaderDetailsProps`, `AppHeaderDetailRow`
 **Location**: `src/components/navigation/AppHeader`
 **Docs**: `src/components/navigation/AppHeader/AppHeader.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Breadcrumbs
 **Purpose**: Display navigation path
@@ -1211,6 +1215,7 @@ General-purpose utility components.
 **Purpose**: Icons with animations
 **Use Cases**: Interactive icons, loading indicators, state transitions
 **Features**: Multiple animation types, customizable timing, trigger controls
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/AnimatedIcon`
 **Docs**: `src/components/utility/AnimatedIcon/AnimatedIcon.md`
 
@@ -1289,6 +1294,7 @@ General-purpose utility components.
 **Purpose**: Animated transitions for component state
 **Use Cases**: Show/hide animations, route transitions, state changes
 **Features**: Multiple animation types, timing control, callbacks
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/Transition`
 **Docs**: `src/components/utility/Transition/Transition.md`
 

@@ -23,23 +23,30 @@ export const gridColumnPx = (value: number | string | undefined): number | undef
 /**
  * The grid's column widths, through the native Table's own `layoutColumns`
  * (one width per column, so the header and every row line up), then each held
- * to its `maxWidth` when that is design px.
+ * to its `maxWidth` when that is design px. `fitted` is each column's floor
+ * raised to fit its whole values (`fitGridColumns`, FUT-8673): it takes the
+ * place of the column's `minWidth`, and wins over its `maxWidth`, since a
+ * narrower amount column would cut a digit.
  */
 export const layoutGridColumns = <T>(
   columns: readonly GridColumn<T>[],
   available: number,
   factor: number,
   leading: number,
+  fitted: readonly (number | undefined)[] = [],
 ): TableColumnLayout => {
   const laid = layoutColumns(
-    columns.map(column => ({ width: gridColumnWidth(column.width), minWidth: gridColumnPx(column.minWidth) })),
+    columns.map((column, at) => ({
+      width: gridColumnWidth(column.width),
+      minWidth: fitted[at] ?? gridColumnPx(column.minWidth),
+    })),
     available,
     factor,
     leading,
   );
   const widths = laid.widths.map((width, at) => {
     const max = gridColumnPx(columns[at]?.maxWidth);
-    return max === undefined ? width : Math.min(width, max * factor);
+    return max === undefined ? width : Math.min(width, Math.max(max, fitted[at] ?? 0) * factor);
   });
   const total = leading + widths.reduce((sum, width) => sum + width, 0);
   return { widths, total, scrolls: total > available + 0.5 };

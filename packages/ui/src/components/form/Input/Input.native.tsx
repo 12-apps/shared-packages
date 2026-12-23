@@ -123,7 +123,7 @@ export function Line({
 }
 
 /** MUI's 20px `CircularProgress` in the end slot; the platform's own arc on a device. */
-function Spinner({
+export function Spinner({
   color,
   testID,
   label,
