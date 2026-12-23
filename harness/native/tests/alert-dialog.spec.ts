@@ -16,6 +16,36 @@ async function openQuestion(page: Page, opener: string, size = { width: 390, hei
   await expect(page.getByRole('alertdialog')).toBeVisible();
 }
 
+/**
+ * Writes down, frame by frame from now on, how the dialog is laid out: the
+ * paper's size, and the size and the place in it of each button.
+ */
+const watchShapes = (page: Page, id: string): Promise<void> =>
+  page.evaluate((testId) => {
+    const shapes: string[] = [];
+    Object.assign(window, { shapes, frames: 0 });
+    const look = (): void => {
+      const paper = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+      const buttons = ['cancel', 'confirm'].map((name) => document.querySelector<HTMLElement>(`[data-testid="${testId}-${name}-button"]`));
+      if (paper && buttons.every(Boolean)) {
+        // Offsets, not boxes: the paper fades and grows as it opens.
+        const [cancel, confirm] = buttons.map((button) => [button?.parentElement?.offsetTop ?? 0, button?.offsetHeight ?? 0]);
+        const shape = JSON.stringify({ paper: [paper.offsetWidth, paper.offsetHeight], cancel, confirm });
+        if (shapes.at(-1) !== shape) shapes.push(shape);
+        (window as unknown as { frames: number }).frames += 1;
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  }, id);
+
+/** The shapes seen since, once `frames` more frames have been drawn. */
+const shapesAfter = async (page: Page, frames: number): Promise<string[]> => {
+  const drawn = await page.evaluate(() => (window as unknown as { frames: number }).frames);
+  await page.waitForFunction((until) => (window as unknown as { frames: number }).frames >= until, drawn + frames);
+  return page.evaluate(() => (window as unknown as { shapes: string[] }).shapes);
+};
+
 test.describe('the native AlertDialog', () => {
   test('is named by its title, and asks over a centred paper', async ({ page }) => {
     await openQuestion(page, 'alert-open');
@@ -118,16 +148,36 @@ test.describe('the native AlertDialog', () => {
         const rows = await Promise.all(['close', 'cancel', 'confirm'].map((id) => place(`alert-send-${id}-button`)));
         return [paper, ...rows.map((box) => [box?.y, box?.height])];
       };
-      await expect(page.getByTestId('alert-send-confirm-button')).toBeFocused();
-      const before = await tops();
-      const [cancel, confirm] = [await place('alert-send-cancel-button'), await place('alert-send-confirm-button')];
+      await expect.poll(() => focused(page)).toBe('alert-send-confirm-button');
+      const side = async (): Promise<string> =>
+        ((await place('alert-send-cancel-button'))?.y ?? 0) > ((await place('alert-send-confirm-button'))?.y ?? 0) ? 'under' : 'beside';
       // No room for the spinner beside "Manter" at 320: stacked from the start, the filled one on top.
-      if (width === 320) expect(cancel?.y).toBeGreaterThan(confirm?.y ?? 0);
-      else expect(cancel?.y).toBe(confirm?.y);
+      await expect.poll(side).toBe(width === 320 ? 'under' : 'beside');
+      for (const label of ['Manter', 'Remover']) await expect(page.getByText(label, { exact: true })).toHaveCount(1);
+      const before = await tops();
       await page.getByTestId('alert-send-confirm-button').click();
       await expect(page.getByTestId('alert-send-loading-spinner')).toBeVisible();
       expect(await tops()).toEqual(before);
     });
+  }
+
+  for (const width of [320, 390, 1280]) {
+    for (const question of ['item', 'sale', 'send', 'long']) {
+      test(`has one shape from the first frame to rest at ${width} px: ${question}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/?view=overlays');
+        const id = `alert-${question}`;
+        await watchShapes(page, id);
+        await page.getByTestId(`alert-open-${question}`).click();
+        await expect(page.getByTestId(`${id}-confirm-button`)).toBeVisible();
+        expect(await shapesAfter(page, 30)).toHaveLength(1);
+        if (question === 'long') return;
+        // And the same one as the spinner comes.
+        await page.getByTestId(`${id}-confirm-button`).click();
+        await expect(page.getByTestId(`${id}-loading-spinner`)).toBeVisible();
+        expect(await shapesAfter(page, 10)).toHaveLength(1);
+      });
+    }
   }
 
   test('holds the confirm until the PIN is typed, and both buttons while it sends', async ({ page }) => {

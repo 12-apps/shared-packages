@@ -278,68 +278,48 @@ describe('AlertDialog (native) buttons', () => {
   });
 
   describe('on both sides of loading', () => {
-    type LaidOut = Element & { __reactLayoutHandler: (event: unknown) => void };
-    const layWidth = async (node: Element | null | undefined, width: number): Promise<void> =>
-      act(async () => (node as LaidOut | null)?.__reactLayoutHandler?.({ nativeEvent: { layout: { width, height: 40 } } }));
-    /** The clipped copy that says how wide a button is on one line. */
-    const copyOf = (button: 'cancel' | 'confirm'): Element | null | undefined =>
-      slotOf(button).querySelector('[aria-hidden="true"]')?.firstElementChild?.firstElementChild;
-    /** What Chromium measured of "Manter" and "Remover": the spinner and its gap add 20 to the confirm. */
-    const layPair = async (room: number, cancel: number, confirm: number): Promise<void> => {
-      await layWidth(part('actions'), room);
-      await layWidth(copyOf('cancel'), cancel);
-      await layWidth(copyOf('confirm'), confirm);
+    const px = (value: string): number => Number.parseFloat(value) || 0;
+    const styleOf = (id: string): CSSStyleDeclaration => getComputedStyle(part(id));
+    /** What the pair takes of its row beside its labels: the wrap, and a paper as wide as its buttons, go by it. */
+    const taken = (): number => {
+      const { paddingLeft, paddingRight } = styleOf('confirm-button');
+      const spinner = screen.queryByTestId('alert-dialog-loading-spinner') ? 20 : 0;
+      return px(styleOf('actions').paddingLeft) + px(paddingLeft) + px(paddingRight) + spinner;
     };
-    const direction = (): string => getComputedStyle(part('actions')).flexDirection;
 
-    it.each<[string, number, number, number, number, string]>([
-      ['stacks a pair with no room for the spinner', 320, 206, 89, 101, 'column-reverse'],
-      ['keeps in a row a pair with room for it', 390, 276, 89, 101, 'row'],
-      ['stacks long labels', 390, 276, 190, 210, 'column-reverse'],
-      ['stacks long labels on a wide window', 1280, 550, 280, 290, 'column-reverse'],
-    ])('%s', async (_name, width, room, cancel, confirm, expected) => {
+    // The harness lays these out in a browser: one shape from the open on, at 320, 390 and 1280.
+    it.each<[string, number, Partial<AlertDialogProps>, { row: string; button: string }]>([
+      ['in a confirm that fills its share, at both its sides', 390, {}, { row: '0px', button: '26px' }],
+      ['in one that shares a wide row', 1280, { emphasis: 'cancel' }, { row: '0px', button: '26px' }],
+      ['at the start of a row that ends at the edge', 1280, {}, { row: '20px', button: '16px' }],
+      ['beside a lone confirm', 390, { showCancel: false }, { row: '20px', button: '16px' }],
+    ])('keeps the room of the spinner %s', (_name, width, props, at) => {
       setWindowWidth(width);
+      const { rerender } = ask(props);
+      expect(styleOf('actions').paddingLeft).toBe(at.row);
+      expect(styleOf('confirm-button')).toMatchObject({ paddingLeft: at.button, paddingRight: at.button });
+      const before = taken();
+      rerender(tree({ ...props, loading: true }));
+      expect(styleOf('actions').paddingLeft).toBe('0px');
+      expect(styleOf('confirm-button')).toMatchObject({ paddingLeft: '16px', paddingRight: '16px', minWidth: '84px' });
+      expect(taken()).toBe(before);
+      rerender(tree(props));
+      expect(taken()).toBe(before);
+    });
+
+    it('is as wide for the shortest label before the spinner as with it', () => {
+      setWindowWidth(390);
+      ask({ confirmText: 'Ok' });
+      expect(styleOf('confirm-button').minWidth).toBe('84px');
+      expect(styleOf('cancel-button').minWidth).toBe('64px');
+    });
+
+    it('draws one of each label, loading or not', () => {
+      const once = (): void => ['Cancel', 'Confirm'].forEach((label) => expect(screen.getAllByText(label)).toHaveLength(1));
       const { rerender } = ask();
-      await layPair(room, cancel, confirm);
-      expect(direction()).toBe(expected);
+      once();
       rerender(tree({ loading: true }));
-      // Before the new width is told, and after it.
-      expect(direction()).toBe(expected);
-      await layPair(room, cancel, confirm + 20);
-      expect(direction()).toBe(expected);
-      rerender(tree());
-      expect(direction()).toBe(expected);
-      await layPair(room, cancel, confirm);
-      expect(direction()).toBe(expected);
-    });
-
-    it('stacks across the row on a phone, and at the end of it on a wide window', async () => {
-      const places = async (width: number, room: number): Promise<string> => {
-        setWindowWidth(width);
-        ask();
-        await layPair(room, 280, 290);
-        const { alignItems } = getComputedStyle(part('actions'));
-        cleanup();
-        return alignItems;
-      };
-      expect(await places(390, 276)).toBe('stretch');
-      expect(await places(1280, 550)).toBe('flex-end');
-    });
-
-    it('has the paper leave room for the spinner before it comes', async () => {
-      ask();
-      await layPair(206, 89, 101);
-      // 89 + 101 + 20, the gap of 16, and what rounding may hide.
-      expect(part('actions').previousElementSibling).toHaveStyle({ width: '228px', maxWidth: '100%', height: '0px' });
-    });
-
-    it('measures no lone button, and shows a copy to no one', async () => {
-      const { rerender } = ask({ showCancel: false });
-      await layWidth(part('actions'), 206);
-      expect(copyOf('confirm')).toBeUndefined();
-      rerender(tree());
-      expect(copyOf('confirm')).toBeInstanceOf(Element);
-      expect(screen.getAllByRole('button', { name: 'Confirm' })).toHaveLength(1);
+      once();
     });
   });
 
@@ -484,8 +464,9 @@ describe('AlertDialog (native) room', () => {
   });
 
   it('lets the words down to a line before a button is cut, and scrolls the column when even that is too much', async () => {
-    const room = async (height: number): Promise<void> =>
-      act(async () => handlers(undefined).onLayout({ nativeEvent: { layout: { height } } }));
+    const room = async (height: number): Promise<void> => {
+      await act(async () => handlers(undefined).onLayout({ nativeEvent: { layout: { height } } }));
+    };
     ask();
     // A title of six lines over two buttons of two lines, as a 320 x 568 phone lays them out.
     await lay(part('title').parentElement as Element, 280);
