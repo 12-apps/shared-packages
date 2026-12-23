@@ -117,7 +117,7 @@ cards in its row while closed.
   (`headingLevel`).
 - Edit's accessible name is `copy.edit` **plus the title** ("Edit Session
   timeout"), so a grid of cards is not a list of identical buttons.
-- **Focus round trip.** Opening moves focus to the first tabbable element in the
+- **Focus round trip.** Opening moves focus to the first drawn, tabbable element in the
   form — the rule `Dialog` uses (`focusFirstTabbable`, FUT-2696), so a field's
   own `autoFocus` still wins. Closing, by any path, returns focus to Edit. A
   card mounted open does not take focus.
