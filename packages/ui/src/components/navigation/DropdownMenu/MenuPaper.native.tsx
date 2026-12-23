@@ -71,8 +71,11 @@ export function isLeaf(item: Pick<DropdownMenuItem, 'type' | 'component'>): bool
 }
 
 /** "Selected" for the one item that is: a browser says it from `aria-current`, a device from its state. */
-const announcesSelected = (selected: boolean | undefined): object =>
+const announcesSelected = ({ selected }: DropdownMenuItem): object =>
   selected ? { accessibilityState: { selected: true }, ...webAria({ 'aria-current': 'true' }) } : {};
+
+/** What a row is heard as: its own name for a screen reader, else its label. */
+const nameOf = ({ accessibilityLabel, label }: DropdownMenuItem): string | undefined => accessibilityLabel ?? label;
 
 /** What is behind a row: the press while it lasts, then the wash of the selected one. */
 function rowWash({ item, theme, look }: Pick<MenuEntryProps, 'item' | 'theme' | 'look'>, pressed: boolean): string | undefined {
@@ -106,8 +109,8 @@ function ItemRow({
       // A checkable item is the web's `menuitemcheckbox`, which React Native's `Role` lacks;
       // a device reads its state from `aria-checked` (`accessibilityState.checked`).
       {...(item.checked === undefined ? {} : webRole('menuitemcheckbox'))}
-      {...announcesSelected(item.selected)}
-      aria-label={item.accessibilityLabel ?? item.label}
+      {...announcesSelected(item)}
+      aria-label={nameOf(item)}
       aria-checked={item.checked}
       aria-disabled={item.disabled ? true : undefined}
       disabled={item.disabled}

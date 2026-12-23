@@ -47,11 +47,11 @@ const show = (props: Partial<PhoneInputProps> = {}) => render(<PhoneInput copy={
 const field = () => screen.getByTestId('phone-input-field') as HTMLInputElement;
 const selector = () => screen.getByTestId('country-selector');
 const dial = () => screen.getByTestId('country-dial-code').textContent;
-const type = (value: string) => fireEvent.change(field(), { target: { value } });
+const write = (value: string) => fireEvent.change(field(), { target: { value } });
 const leave = () => fireEvent.blur(field());
 const enter = (value: string) => {
-  fireEvent.focus(field());
-  type(value);
+  fireEvent.focusIn(field());
+  write(value);
   leave();
 };
 const openList = async (): Promise<HTMLElement> => {
@@ -85,17 +85,17 @@ describe('PhoneInput (native), the number', () => {
     const onChange = vi.fn();
     show({ onChange, defaultValue: MOBILE });
     expect(onChange).not.toHaveBeenCalled();
-    type('119');
+    write('119');
     expect(onChange).toHaveBeenLastCalledWith('119', false, 'BR');
-    type(MOBILE);
+    write(MOBILE);
     expect(onChange).toHaveBeenLastCalledWith(MOBILE, true, 'BR');
     expect(onChange).toHaveBeenCalledTimes(2);
   });
 
   it('writes the number out as the person leaves it, not while it is typed', () => {
     show();
-    fireEvent.focus(field());
-    type(MOBILE);
+    fireEvent.focusIn(field());
+    write(MOBILE);
     expect(field()).toHaveValue(MOBILE);
     leave();
     expect(field()).toHaveValue(MOBILE_WRITTEN);
@@ -103,8 +103,8 @@ describe('PhoneInput (native), the number', () => {
 
   it('says a number does not validate only once it is left, and not of an empty one', () => {
     show();
-    fireEvent.focus(field());
-    type('123');
+    fireEvent.focusIn(field());
+    write('123');
     expect(field()).not.toHaveAttribute('aria-invalid', 'true');
     leave();
     expect(field()).toHaveAttribute('aria-invalid', 'true');
@@ -116,11 +116,11 @@ describe('PhoneInput (native), the number', () => {
 
   it('takes the country of a pasted international number, and keeps its own for one it does not list', () => {
     show({ countryCode: 'US' });
-    type('+5511987654321');
+    write('+5511987654321');
     expect(dial()).toBe('+55');
     // Iceland is not one of the listed countries.
     expect(countries.some(({ code }) => code === 'IS')).toBe(false);
-    type('+3544101000');
+    write('+3544101000');
     expect(dial()).toBe('+55');
   });
 });
@@ -159,7 +159,7 @@ describe('PhoneInput (native), the list of countries', () => {
 
   it('puts the keyboard away before the list is drawn', async () => {
     const drawn: boolean[] = [];
-    vi.spyOn(ReactNative.Keyboard, 'dismiss').mockImplementation(() => void drawn.push(document.querySelector('[role="menu"]') !== null));
+    vi.spyOn(ReactNative.Keyboard, 'dismiss').mockImplementation(() => void drawn.push(screen.queryAllByRole('menu').length > 0));
     show();
     expect(drawn).toEqual([]);
     await openList();
@@ -256,7 +256,7 @@ describe('PhoneInput (native), its states', () => {
     expect(field()).toBeDisabled();
     expect(selector()).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(selector());
-    expect(screen.queryByRole('menu')).toBeNull();
+    expect(screen.queryAllByRole('menu')).toHaveLength(0);
   });
 
   it('marks a required field on its label', () => {
@@ -266,7 +266,7 @@ describe('PhoneInput (native), its states', () => {
 
   it('keeps its name when floating hides the label', () => {
     show({ floating: true });
-    expect(screen.queryByText('Telefone')).toBeNull();
+    expect(screen.queryAllByText('Telefone')).toHaveLength(0);
     expect(screen.getByLabelText('Telefone')).toBe(field());
   });
 
@@ -276,7 +276,7 @@ describe('PhoneInput (native), its states', () => {
     rerender(<PhoneInput copy={copy} icon="WhatsApp" />);
     expect(screen.getByTestId('phone-input-icon').textContent).toBe('WhatsApp');
     rerender(<PhoneInput copy={copy} icon={null} />);
-    expect(screen.queryByTestId('phone-input-icon')).toBeNull();
+    expect(screen.queryAllByTestId('phone-input-icon')).toHaveLength(0);
   });
 
   it.each(['light', 'dark'] as const)('tints the icon once the number validates (%s)', (mode) => {
@@ -287,11 +287,11 @@ describe('PhoneInput (native), its states', () => {
     );
     const ink = () => screen.getByTestId('phone-input-icon').querySelector('path')?.getAttribute('fill');
     const before = ink();
-    type(MOBILE);
+    write(MOBILE);
     const valid = ink();
     expect(valid).not.toBe(before);
     expect(valid).toBe(createUiTheme({ mode }).palette.success.main);
-    type('119');
+    write('119');
     expect(ink()).toBe(before);
   });
 

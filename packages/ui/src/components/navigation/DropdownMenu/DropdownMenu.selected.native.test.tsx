@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import { DropdownMenu } from './DropdownMenu.native';
 import { middleOffset } from './DropdownMenu.scroll.native';
@@ -30,23 +30,24 @@ vi.mock('react-native', async (original) => {
 const items = (selected?: string): DropdownMenuItem[] =>
   ['ar', 'br', 'cl'].map((id) => ({ id, label: id.toUpperCase(), dataTestId: id, selected: id === selected }));
 
-const open = async (list: DropdownMenuItem[]): Promise<void> => {
+/** Opens a menu in a window of its own, and hands back what tells the renderer of its sizes. */
+const open = async (list: DropdownMenuItem[]): Promise<LaidOut> => {
+  const laid = layOut({ width: 390, height: 800 }, { width: 200, height: 40 });
+  onTestFinished(() => laid.undo());
   render(<DropdownMenu items={list} trigger={<Button aria-label="More">⋮</Button>} />);
   fireEvent.click(screen.getByRole('button', { name: 'More' }));
   await waitFor(() => expect(screen.getByRole('menu')).toBeTruthy());
+  return laid;
 };
 
 const wash = (id: string): string => getComputedStyle(screen.getByTestId(id)).backgroundColor;
 
-describe('DropdownMenu (native), the selected item', () => {
-  let layout: LaidOut;
-  beforeEach(() => {
-    handed.clear();
-    scrollTo.mockClear();
-    layout = layOut({ width: 390, height: 800 }, { width: 200, height: 40 });
-  });
-  afterEach(() => layout.undo());
+beforeEach(() => {
+  handed.clear();
+  scrollTo.mockClear();
+});
 
+describe('DropdownMenu (native), the selected item', () => {
   it('is washed and announced as the current one, and the others are not', async () => {
     await open(items('br'));
     const br = screen.getByTestId('br');
@@ -74,7 +75,7 @@ describe('DropdownMenu (native), the selected item', () => {
   });
 
   it('is scrolled to once, and the scroll is the person\'s after that', async () => {
-    await open(items('br'));
+    const layout = await open(items('br'));
     await layout.settle();
     expect(scrollTo).toHaveBeenCalledTimes(1);
     await layout.settle();
@@ -82,7 +83,7 @@ describe('DropdownMenu (native), the selected item', () => {
   });
 
   it('is scrolled to again the next time the menu opens', async () => {
-    await open(items('br'));
+    const layout = await open(items('br'));
     await layout.settle();
     fireEvent.click(screen.getByTestId('dropdown-menu-backdrop'));
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
@@ -93,13 +94,13 @@ describe('DropdownMenu (native), the selected item', () => {
   });
 
   it('is not looked for in a menu that has none', async () => {
-    await open(items());
+    const layout = await open(items());
     await layout.settle();
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
   it('is not scrolled to in a submenu, which opens at its top', async () => {
-    await open([{ id: 'more', label: 'Países', dataTestId: 'more', children: items('cl') }]);
+    const layout = await open([{ id: 'more', label: 'Países', dataTestId: 'more', children: items('cl') }]);
     await layout.settle();
     fireEvent.click(screen.getByTestId('more'));
     await waitFor(() => expect(screen.getByTestId('cl')).toHaveAttribute('aria-current', 'true'));
