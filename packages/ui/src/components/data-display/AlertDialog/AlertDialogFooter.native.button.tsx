@@ -10,8 +10,7 @@ import { BUTTON_ICON_GAP_UNITS, BUTTON_SIZES } from '../../form/Button/Button.me
 import { Button } from '../../form/Button/Button.native';
 
 /** What the spinner and its gap add to the button that is busy. */
-export const spinnerRoom = (theme: UiTheme): number =>
-  (Platform.OS === 'ios' ? ALERT_DIALOG_NATIVE.iosSpinnerPx : ALERT_DIALOG_ACTIONS.spinnerPx) + theme.spacing(BUTTON_ICON_GAP_UNITS);
+export const spinnerRoom = (theme: UiTheme): number => theme.spacing(0);
 
 function LoadingSpinner({ testID }: { testID: string }): React.JSX.Element {
   const theme = useUiTheme();

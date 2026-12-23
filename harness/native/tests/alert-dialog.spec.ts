@@ -52,7 +52,7 @@ test.describe('the native AlertDialog', () => {
   for (const { name, leave, answers } of [
     { name: 'the confirm', leave: async (page: Page) => { await page.getByTestId('alert-confirm-button').click(); }, answers: 'remover' },
     { name: 'the cancel', leave: async (page: Page) => { await page.getByTestId('alert-cancel-button').click(); }, answers: 'manter, fechar' },
-    { name: 'the X', leave: async (page: Page) => { await page.getByRole('button', { name: 'Fechar' }).click(); }, answers: 'manter, fechar' },
+    { name: 'the X', leave: async (page: Page) => { await page.getByRole('alertdialog').getByRole('button', { name: 'Fechar' }).click(); }, answers: 'manter, fechar' },
     { name: 'the backdrop', leave: (page: Page) => page.mouse.click(5, 5), answers: 'fechar' },
     { name: 'Escape', leave: (page: Page) => page.keyboard.press('Escape'), answers: 'fechar' },
   ]) {
@@ -191,7 +191,7 @@ test.describe('the native AlertDialog', () => {
     await press('alert-pin-cancel-button');
     await expect(page.getByRole('alertdialog')).toBeVisible();
     // The X stays the way out, as on the web.
-    await page.getByRole('button', { name: 'Fechar' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Fechar' }).click();
     await expect(page.getByRole('alertdialog')).toHaveCount(0);
     await expect(page.getByTestId('alert-answers')).toHaveText('Respostas: cancelar, voltar, fechar');
   });
