@@ -64,7 +64,7 @@ it.each<[string, Style]>([
 ])('settles while the scroll bar comes and goes: %s', async (_name, style) => {
   render(<Page style={style} />);
   await settle();
-  // One turn each way may still pass: the first report after a change is taken whatever it is.
+  // The first turn each way is taken: nothing tells a bar apart from a real narrowing until it goes.
   for (const width of [505, 490, 505]) await arrange(width);
   expect([await arrange(490), await arrange(505), await arrange(490)]).toEqual(['column', 'column', 'column']);
 });
@@ -76,27 +76,43 @@ it('takes the wider width of a scroll bar that was there first and went', async 
   expect(seen).toEqual(['row', 'column', 'column']);
 });
 
+/** A bar that went: the arranging View widened from 490, so a 490 is ignored until something else changes. */
+const widened = async () => {
+  await arrange(490);
+  expect(await arrange(505)).toBe('column');
+  expect(await arrange(490)).toBe('column');
+};
+
 it.each<[string, React.ComponentProps<typeof Page>]>([
   ['a style padding', { style: { paddingInline: 16 } }],
-  ['a p prop', { style: { paddingInline: undefined, paddingTop: '0%' }, p: 4 }],
-])('takes a narrower width after %s changes', async (_name, next) => {
+  ['a p prop', { style: { paddingInline: 0 }, p: 4 }],
+])('takes the last report once %s changes', async (_name, next) => {
   const { rerender } = render(<Page style={{ paddingInline: 0 }} />);
   await settle();
-  expect(await arrange(505)).toBe('column');
+  await widened();
   rerender(<Page {...next} />);
   await settle();
-  expect(await arrange(473)).toBe('row');
+  expect(direction()).toBe('row');
 });
 
-it.each(['the scroller first', 'the arranging View first'])('takes a narrower width when the scroller narrows, reported %s', async (order) => {
+it.each(['the scroller first', 'the arranging View first'])('takes a width it ignored once the scroller narrows, reported %s', async (order) => {
   render(<Page style={{ padding: '0%' }} />);
   await settle();
-  expect(await arrange(505)).toBe('column');
+  await widened();
+  own.set(arranging(), 505);
+  await settle();
   const scroller = screen.getByTestId('k-viewport');
-  const steps: Array<[Element, number]> = [[scroller, 480], [arranging(), 480]];
+  const steps: Array<[Element, number]> = [[scroller, 480], [arranging(), 490]];
   if (order === 'the arranging View first') steps.reverse();
   for (const [node, width] of steps) await report(node, width);
   expect(direction()).toBe('row');
+});
+
+it('takes each new narrower width where nothing widened it', async () => {
+  render(<Page style={{ paddingInline: 0 }} />);
+  await settle();
+  const seen = [await arrange(505), await arrange(490), await arrange(520), await arrange(470)];
+  expect(seen).toEqual(['column', 'row', 'column', 'row']);
 });
 
 it('keeps no width of an arranging View that is gone', async () => {
