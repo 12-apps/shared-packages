@@ -161,7 +161,7 @@ export async function waitForSiblings(ctx: SeriesContext, key: RefundSeriesKey, 
   const state = asked
     ? { ...waiting, nextAt: null, exhausted: true, refusal: stored.refusal }
     : { ...waiting, nextAt: deferredUntil(start.blockers, ctx.clock()), exhausted: false, refusal };
-  return (await open(ctx, key, state, taken)) ?? findLive(ctx, key);
+  return open(ctx, key, state, taken);
 }
 
 /**
