@@ -32,7 +32,9 @@ export function SettingsSection(): React.JSX.Element {
         >
           <Input label="Nome" value={draft} onChangeText={setDraft} testID="store-name-field" />
         </SettingCard>
-        <SettingCard copy={PT_BR_SETTING_CARD_COPY} title="Pedidos fora do horário" summary={LONG_SUMMARY} onSave={() => undefined} testID="after-hours" />
+        <SettingCard copy={PT_BR_SETTING_CARD_COPY} title="Pedidos fora do horário" summary={LONG_SUMMARY} onSave={() => undefined} testID="after-hours">
+          <Input label="Fila" />
+        </SettingCard>
         <SettingGroup
           copy={PT_BR_SETTING_SWITCH_COPY}
           title="Cópia de segurança"

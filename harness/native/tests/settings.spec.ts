@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('a card opens in place, keeps a refused save, and closes on a good one', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Editar Nome da loja' }).click();
-  const field = page.getByRole('textbox', { name: 'Nome' });
+  const field = page.getByTestId('store-name-field');
   await expect(field).toBeFocused();
 
   await field.fill('');
@@ -20,7 +20,7 @@ test('a card opens in place, keeps a refused save, and closes on a good one', as
 test('Escape in the field throws the edit away', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('store-name-edit').click();
-  await page.getByRole('textbox', { name: 'Nome' }).fill('Outra');
+  await page.getByTestId('store-name-field').fill('Outra');
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('store-name-summary')).toHaveText('Loja Centro');
 });
