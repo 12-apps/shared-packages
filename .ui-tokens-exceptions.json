@@ -89,7 +89,7 @@
   },
   "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×2": {
     "kind": "exempt",
-    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
+    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; a `px(N)` offset or minHeight is a measured px by contract and is written by the same helper (box-px.ts); and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
   },
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
