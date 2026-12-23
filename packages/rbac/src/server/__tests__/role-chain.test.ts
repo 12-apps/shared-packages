@@ -25,7 +25,7 @@ const PARENTS: Record<string, string> = { S1: 'org:G', S2: 'org:G', 'org:G': 'or
 const scopeParent = (scope: string): string | null => PARENTS[scope] ?? null;
 
 function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientId' | 'name'>): FakeChainRole {
-  return { permissions: '["orders:read"]', level: 'every_store', archivedAt: null, ...over };
+  return { permissions: '["orders:read"]', description: null, level: 'every_store', archivedAt: null, ...over };
 }
 
 function setup(roles: FakeChainRole[]): { deps: ChainDeps; fake: ReturnType<typeof createFakeChainDb> } {

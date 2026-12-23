@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { RbacApiError } from '../context';
+import { serializeRolePermissions } from '../permissions-format';
 import type { RbacLevelInviteHolder } from '../levels';
 import { PT_BR_RBAC_LEVEL_MESSAGES, PT_BR_RBAC_MESSAGES } from '../pt-BR';
 import type { RoleRecord, RoleWriteInput } from '../roles-store';
@@ -19,12 +20,12 @@ const PARENTS: Record<string, string> = { S1: 'org:G', S2: 'org:G', 'org:G': 'or
 const scopeParent = (scope: string): string | null => PARENTS[scope] ?? null;
 
 function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientId' | 'name'>): FakeChainRole {
-  return { permissions: '["orders:read"]', level: 'every_store', archivedAt: null, ...over };
+  return { permissions: '["orders:read"]', description: null, level: 'every_store', archivedAt: null, ...over };
 }
 
 const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Bruno' };
 
-function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
+function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = [], overrides: Partial<LevelledRoleWrites> = {}) {
   const chain = createFakeChainDb(roles);
   /** The chain walks: how many warmed at once at most (they yield once each). */
   const walks = { inFlight: 0, most: 0 };
@@ -33,7 +34,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
   const record = (row: FakeChainRole): RoleRecord => ({
     id: row.id,
     name: row.name,
-    description: null,
+    description: row.description,
     permissions: [],
   });
   // The inner writes play the package's role store over the same rows; a
@@ -53,21 +54,39 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
     update: (id, _tenantId, input, _locale, level) => {
       stored.push(level);
       const index = chain.roles.findIndex((r) => r.id === id);
-      chain.roles[index] = { ...chain.roles[index]!, name: input.name, ...(level === undefined ? {} : { level }) };
+      chain.roles[index] = {
+        ...chain.roles[index]!,
+        name: input.name,
+        description: input.description,
+        permissions: serializeRolePermissions(input.permissions),
+        ...(level === undefined ? {} : { level }),
+      };
       return Promise.resolve(record(chain.roles[index]!));
     },
-    discard: (id: string) => {
-      chain.roles.splice(
-        chain.roles.findIndex((r) => r.id === id),
-        1,
+    // A compare-and-set, as the store's: only the row still as `from` left it.
+    restore: (id, _tenantId, from, to) => {
+      const index = chain.roles.findIndex(
+        (r) =>
+          r.id === id &&
+          r.name === from.name &&
+          r.description === from.description &&
+          r.permissions === from.permissions &&
+          r.level === from.level,
       );
-      return Promise.resolve();
+      if (index >= 0) chain.roles[index] = { ...chain.roles[index]!, ...to };
+      return Promise.resolve(index >= 0);
+    },
+    discard: (id: string) => {
+      const index = chain.roles.findIndex((r) => r.id === id);
+      if (index >= 0) chain.roles.splice(index, 1);
+      return Promise.resolve(index >= 0);
     },
     remove: (id: string) => {
       const index = chain.roles.findIndex((r) => r.id === id);
       chain.roles[index] = { ...chain.roles[index]!, archivedAt: new Date(0) };
       return Promise.resolve(true);
     },
+    ...overrides,
   };
   const levelWrites = withRoleLevels(
     {
@@ -276,7 +295,8 @@ describe('the port unbound', () => {
       create: () => Promise.reject(new Error('unused')),
       update: () => Promise.resolve(null),
       remove: () => Promise.resolve(false),
-      discard: () => Promise.resolve(),
+      discard: () => Promise.resolve(false),
+      restore: () => Promise.resolve(false),
     };
     expect(withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner)).toBe(inner);
   });
@@ -368,7 +388,66 @@ describe('a failed re-resolve leaves no role write behind (R2-code-3)', () => {
 
   it('an update that keeps the name re-resolves nothing', async () => {
     const { chain, writes } = setup([role({ id: 'r-root', clientId: 'R', name: 'Chefe', level: 'management' })]);
+    chain.assignments.push({ userId: 'u1', roleName: 'Chefe', scope: 'org:G', roleClientId: null });
     chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
     await expect(writes.update('r-root', 'org:R', input('Chefe', 'every_store'))).resolves.toMatchObject({ name: 'Chefe' });
+  });
+});
+
+describe('a failed rename is undone whole, and only over its own write (R3-code-1, R3-code-2)', () => {
+  const renamed: RoleWriteInput = {
+    name: 'Gerente X',
+    description: 'depois',
+    permissions: ['orders:write'],
+    level: 'every_store',
+  };
+  const roles = (): FakeChainRole[] => [
+    role({ id: 'r-root', clientId: 'R', name: 'Chefe', level: 'management', description: 'antes' }),
+    role({ id: 's1-chefe', clientId: 'S1', name: 'Chefe', level: 'one_store' }),
+  ];
+  const held = { userId: 'u1', roleName: 'Gerente X', scope: 'org:G', roleClientId: null };
+
+  it('the row is back to its old name, level, description and permissions', async () => {
+    const { chain, writes } = setup(roles());
+    chain.assignments.push({ ...held });
+    chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
+    await expect(writes.update('r-root', 'org:R', renamed)).rejects.toThrow('connection lost');
+    expect(chain.roles.find((r) => r.id === 'r-root')).toMatchObject({
+      name: 'Chefe',
+      level: 'management',
+      description: 'antes',
+      permissions: '["orders:read"]',
+    });
+  });
+
+  it('an edit made between the write and the failed settle survives, and the lost undo is told', async () => {
+    const { chain, writes } = setup(roles());
+    chain.assignments.push({ ...held });
+    const settleError = new Error('connection lost');
+    chain.db.roleAssignment.updateMany = () => {
+      const index = chain.roles.findIndex((r) => r.id === 'r-root');
+      chain.roles.splice(index, 1, { ...chain.roles[index]!, permissions: '["orders:write","titles:read:all"]' });
+      return Promise.reject(settleError);
+    };
+    const failure: unknown = await writes.update('r-root', 'org:R', renamed).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(AggregateError);
+    const { errors } = failure as AggregateError;
+    expect(errors[0]).toBe(settleError);
+    expect(String(errors[1])).toMatch(/undo/);
+    expect(chain.roles.find((r) => r.id === 'r-root')).toMatchObject({
+      name: 'Gerente X',
+      permissions: '["orders:write","titles:read:all"]',
+    });
+  });
+
+  it('a settle and an undo that both fail give both errors, the settle first', async () => {
+    const settleError = new Error('connection lost');
+    const undoError = new Error('delete refused');
+    const { chain, writes } = setup([], [], { discard: () => Promise.reject(undoError) });
+    chain.assignments.push({ userId: 'u1', roleName: 'Gerente', scope: 'org:G', roleClientId: null });
+    chain.db.roleAssignment.updateMany = () => Promise.reject(settleError);
+    const failure: unknown = await writes.create('org:R', input('Gerente', 'management')).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(AggregateError);
+    expect((failure as AggregateError).errors).toEqual([settleError, undoError]);
   });
 });

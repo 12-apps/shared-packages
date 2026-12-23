@@ -74,6 +74,7 @@ export function stateChainDb(state: FakeRbacState): StateChain {
     id: r.id,
     clientId: r.clientId,
     name: r.name,
+    description: r.description,
     permissions: r.permissions,
     level: levelOf(r),
   });

@@ -201,6 +201,12 @@ describe('a failed re-resolve leaves no role write behind (R2-code-3)', () => {
     await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') }).catch(() => null);
     expect(h.state.roles.filter((r) => r.name === 'Gerente regional')).toEqual([]);
     expect(ownerOf(held) ?? null).toBeNull();
+    // FINDING R3-code-3: the role.create line is followed by the delete of the same id.
+    const createdLine = h.audits.find((a) => a.action === 'role.create' && a.after?.name === 'Gerente regional');
+    expect(h.audits.filter((a) => a.resourceId === createdLine?.resourceId).map((a) => a.action)).toEqual([
+      'role.create',
+      'role.delete',
+    ]);
 
     restore();
     const retried = await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') });

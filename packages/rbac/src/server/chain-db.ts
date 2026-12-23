@@ -12,6 +12,7 @@ export const CHAIN_ROLE_SELECT = {
   id: true,
   clientId: true,
   name: true,
+  description: true,
   permissions: true,
   level: true,
 } as const;
@@ -20,6 +21,8 @@ export interface ChainRoleRow {
   id: string;
   clientId: string | null;
   name: string;
+  /** Read so a failed rename can be undone whole (R3-code-1). */
+  description: string | null;
   /** The DB string: a JSON array of permission strings, or the literal '*'. */
   permissions: string;
   /** `every_store` | `management` | `one_store`; any other value grants nothing. */

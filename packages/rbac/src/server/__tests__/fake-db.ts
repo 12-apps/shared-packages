@@ -159,6 +159,9 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
   if (where.kind !== undefined && !where.kind.in.includes(row.kind)) return false;
   if (where.locked !== undefined && row.locked !== where.locked) return false;
   if (where.archivedAt === null && row.archivedAt !== null) return false;
+  if (where.description !== undefined && row.description !== where.description) return false;
+  if (where.permissions !== undefined && row.permissions !== where.permissions) return false;
+  if (where.level !== undefined && row.level !== where.level) return false;
   if (where.OR) {
     const any = where.OR.some(
       (branch) =>

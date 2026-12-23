@@ -40,6 +40,10 @@ export interface RoleWhere {
   kind?: { in: string[] };
   locked?: boolean;
   archivedAt?: null;
+  /** Exact matches: a compare-and-set names the row as its own write left it. */
+  description?: string | null;
+  permissions?: string;
+  level?: string;
   OR?: readonly {
     name?: { contains: string; mode: 'insensitive' };
     description?: { contains: string; mode: 'insensitive' };

@@ -65,7 +65,14 @@ function sameKey(a: ChainAssignmentRow, b: Omit<ChainAssignmentRow, 'roleClientI
 }
 
 function strip(row: FakeChainRole): ChainRoleRow {
-  return { id: row.id, clientId: row.clientId, name: row.name, permissions: row.permissions, level: row.level };
+  return {
+    id: row.id,
+    clientId: row.clientId,
+    name: row.name,
+    description: row.description,
+    permissions: row.permissions,
+    level: row.level,
+  };
 }
 
 export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {

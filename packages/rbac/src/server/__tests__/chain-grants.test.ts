@@ -20,7 +20,7 @@ const PARENTS: Record<string, string> = { S1: 'org:G', S2: 'org:G', 'org:G': 'or
 const scopeParent = (scope: string): string | null => PARENTS[scope] ?? null;
 
 function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientId' | 'name'>): FakeChainRole {
-  return { permissions: '["titles:write"]', level: 'every_store', archivedAt: null, ...over };
+  return { permissions: '["titles:write"]', description: null, level: 'every_store', archivedAt: null, ...over };
 }
 
 function world(roles: FakeChainRole[], opts: { levels?: boolean; warmScope?: (scope: string) => Promise<void> } = {}) {
