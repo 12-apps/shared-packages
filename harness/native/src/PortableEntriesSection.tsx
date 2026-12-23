@@ -13,6 +13,7 @@ import { EN_US_PAYMENT_LIST_COPY } from '@12-apps/payments-frontend/locales';
 import { createRbacLabels } from '@12-apps/rbac/react/labels';
 import { Button } from '@12-apps/ui/form/Button';
 import { useUiTheme } from '@12-apps/ui/provider';
+import { inkFor, paintFill } from '@12-apps/ui/tokens/ink-for';
 import { stackedOverlayZIndex } from '@12-apps/ui/tokens/layers';
 import { Text } from '@12-apps/ui/typography/Text';
 import { exportRows, REVEAL_GAP, revealDelta, withDefaults } from '@12-apps/ui/utils';
@@ -30,7 +31,8 @@ import { Section } from './Section';
  * `@12-apps/app-shell` root, whose native build settles with the loader instead
  * of reloading a document. `@12-apps/ui/utils` (FUT-7868) answers the reveal
  * arithmetic and `withDefaults`, and `@12-apps/ui/tokens/layers` lifts a
- * stacked overlay above the theme's modal layer. `@12-apps/payments-frontend`
+ * stacked overlay above the theme's modal layer. `@12-apps/ui/tokens/ink-for`
+ * (FUT-8225) answers a readable ink and a fill with its ink. `@12-apps/payments-frontend`
  * (FUT-7155) answers its copy packs from `./locales` and, from
  * `./hosted-return`, whether a buyer is coming back from a provider's page:
  * `false` until the button hands in the deep link a provider sends the buyer
@@ -92,6 +94,7 @@ export function PortableEntriesSection(): React.JSX.Element {
       </Button>
       <Text testID="entries-payments-parked">{hostedOrderStorage.getItem(HOSTED_ORDER_STORAGE_KEY) ?? 'nothing parked'}</Text>
       <Text testID="entries-layer">{String(stackedOverlayZIndex(theme) - theme.zIndex.modal)}</Text>
+      <Text testID="entries-ink">{`${inkFor(theme, { ink: '#999999', on: ['#ffffff'] })} ${paintFill(theme, { fill: '#ffd400' }).ink}`}</Text>
     </Section>
   );
 }
