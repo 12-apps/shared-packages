@@ -31,6 +31,24 @@ function raisedPaint(theme: UiTheme, notLive: boolean) {
     : { fill: primary.main, ink: primary.contrastText, caption: text.primary, boxShadow: ELEVATION_SHADOWS[RAISED_ELEVATION] };
 }
 
+/** The act's name under the button, for the eye: the button's own name already says it. */
+function RaisedCaption({ label, ink, notLive }: { label: string; ink: string; notLive: boolean }): React.JSX.Element {
+  const theme = useUiTheme();
+  return (
+    <RNText
+      aria-hidden
+      numberOfLines={1}
+      maxFontSizeMultiplier={MAX_LABEL_SCALE}
+      style={[
+        labelStyle(theme, ink, notLive ? LABEL_WEIGHT.notLive : MUI_TYPE.caption.fontWeight),
+        { maxWidth: '100%', marginTop: theme.spacing(LABEL_GAP_UNITS) },
+      ]}
+    >
+      {label}
+    </RNText>
+  );
+}
+
 /**
  * The bar's one act: a round button half out of the bar, its label under it.
  *
@@ -80,19 +98,7 @@ export function SectionNavRaised({ action, testId, compact }: RaisedProps): Reac
       >
         <NavIcon icon={icon} loading={loading} notLive={notLive} size={raisedIconSize} ink={paint.ink} />
       </View>
-      {compact ? null : (
-        <RNText
-          aria-hidden
-          numberOfLines={1}
-          maxFontSizeMultiplier={MAX_LABEL_SCALE}
-          style={[
-            labelStyle(theme, paint.caption, notLive ? LABEL_WEIGHT.notLive : MUI_TYPE.caption.fontWeight),
-            { maxWidth: '100%', marginTop: theme.spacing(LABEL_GAP_UNITS) },
-          ]}
-        >
-          {label}
-        </RNText>
-      )}
+      {compact ? null : <RaisedCaption label={label} ink={paint.caption} notLive={notLive} />}
     </Pressable>
   );
 }

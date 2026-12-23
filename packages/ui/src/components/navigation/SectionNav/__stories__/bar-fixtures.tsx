@@ -10,14 +10,15 @@ import BoardGlyph from '../../../../icons/glyphs/SpaceDashboardOutlined';
 import StorefrontGlyph from '../../../../icons/glyphs/StorefrontOutlined';
 import TableGlyph from '../../../../icons/glyphs/TableRestaurantOutlined';
 import { Box } from '../../../layout/Box/Box';
+import type { BoxProps } from '../../../layout/Box/Box.types';
 import type { SectionNavAction, SectionNavDestination } from '../SectionNav.base';
 
 /** What the stories that run on both renderers share: house icons and the neutral `Box`, no MUI. */
 
-/** A phone-sized frame with the bar at its foot, the way a host docks it. */
-export function BarFrame({ width = 360, children }: { width?: number; children: React.ReactNode }): React.ReactElement {
+/** A frame of the story's own size with the bar at its foot, the way a host docks it. */
+export function BarFrame({ children, ...size }: Required<Pick<BoxProps, 'width' | 'height' | 'children'>>): React.ReactElement {
   return (
-    <Box width={width} maxWidth="100%" height={320} direction="column" bordered bg="default">
+    <Box {...size} maxWidth="100%" direction="column" bordered bg="default">
       <Box grow={1} />
       {children}
     </Box>
