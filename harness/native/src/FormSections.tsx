@@ -3,6 +3,7 @@ import { Checkbox } from '@12-apps/ui/form/Checkbox';
 import { Form, FormControl, FormField, FormLabel, FormMessage } from '@12-apps/ui/form/Form';
 import { Input } from '@12-apps/ui/form/Input';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
+import { NativeSelect } from '@12-apps/ui/form/NativeSelect';
 import { Select } from '@12-apps/ui/form/Select';
 import { Slider } from '@12-apps/ui/form/Slider';
 import { Switch } from '@12-apps/ui/form/Switch';
@@ -81,6 +82,7 @@ export function TextareaSection(): React.JSX.Element {
 
 export function SelectSection(): React.JSX.Element {
   const [uf, setUf] = React.useState<string | number>('');
+  const [region, setRegion] = React.useState('');
   return (
     <Section title="Select" testID="section-select">
       <Select
@@ -93,6 +95,14 @@ export function SelectSection(): React.JSX.Element {
       />
       <Text testID="select-uf-value">{`Escolhido: ${String(uf)}`}</Text>
       <MenuSelect aria-label="Estado da entrega" options={UF_OPTIONS} testID="menu-select-uf" />
+      <NativeSelect
+        aria-label="Filtrar por estado"
+        size="sm"
+        options={[{ value: '', label: 'Todos os estados' }, ...UF_OPTIONS]}
+        value={region}
+        onChange={setRegion}
+        testID="native-select-uf"
+      />
       <Select label="Com erro" options={UF_OPTIONS} error helperText="Escolha um estado" testID="select-error" />
       <Select label="Desabilitado" options={UF_OPTIONS} disabled testID="select-disabled" />
     </Section>
