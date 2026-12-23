@@ -73,7 +73,7 @@ describe('HeaderActions (native)', () => {
     expect(container.childElementCount).toBe(1);
     const row = window.getComputedStyle(container.firstElementChild as Element);
     expect(row.flexDirection).toBe('row');
-    expect(row.gap || row.columnGap).toBe(`${theme.spacing(1)}px`);
+    expect(row.gap || row.columnGap).toBe('8px');
     expect(row.alignSelf).toBe('flex-start');
   });
 
@@ -164,7 +164,7 @@ describe('HeaderActions (native)', () => {
 
   it('draws the two glyphs of the trigger in the ink of its button', () => {
     render(<HeaderActions actions={[NEW, EXPORT]} moreLabel={MORE} />);
-    const fills = [...trigger().querySelectorAll('path')].map((path) => path.getAttribute('fill'));
+    const fills = [...trigger().querySelectorAll('path')].map((shape) => shape.getAttribute('fill'));
     expect(fills).toEqual([headerButtonInk(theme, {}), headerButtonInk(theme, {})]);
   });
 

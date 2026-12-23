@@ -88,7 +88,7 @@ describe('AppHeader (native)', () => {
       expect(style.position).not.toBe('absolute');
       expect(Number(style.zIndex)).toBe(theme.zIndex.appBar);
       expect(style.paddingTop).not.toBe('47px');
-      expect(screen.queryByTestId('app-header-spacer')).toBeNull();
+      expect(screen.queryAllByTestId('app-header-spacer')).toHaveLength(0);
     });
 
     it('claims no layer when static', () => {
@@ -142,7 +142,7 @@ describe('AppHeader (native)', () => {
 
     it('keeps no room with disableSpacer', () => {
       show({ position: 'fixed', disableSpacer: true });
-      expect(screen.queryByTestId('app-header-spacer')).toBeNull();
+      expect(screen.queryAllByTestId('app-header-spacer')).toHaveLength(0);
     });
   });
 
@@ -232,7 +232,7 @@ describe('AppHeader (native)', () => {
     it('has no trailing column with neither meta nor actions', () => {
       show({ children: 'Bistrô' });
       expect(row().children).toHaveLength(1);
-      expect(screen.queryByRole('navigation')).toBeNull();
+      expect(screen.queryAllByRole('navigation')).toHaveLength(0);
     });
 
     it('draws the note in 11px capitals that read at 4.5:1, over the actions', () => {

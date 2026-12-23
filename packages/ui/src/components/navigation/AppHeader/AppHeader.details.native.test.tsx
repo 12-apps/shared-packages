@@ -32,7 +32,7 @@ const show = (props: Partial<AppHeaderDetailsProps> = {}, mode: 'light' | 'dark'
   return { onClose, ...view };
 };
 
-const isSheet = (): boolean => screen.queryByTestId('app-header-details-paper') !== null;
+const isSheet = (): boolean => screen.queryAllByTestId('app-header-details-paper').length > 0;
 
 beforeEach(() => setWindow(390));
 afterEach(() => setWindow(0, 0));
@@ -40,7 +40,7 @@ afterEach(() => setWindow(0, 0));
 describe('AppHeaderDetails (native)', () => {
   it('draws nothing while closed', () => {
     show({ open: false });
-    expect(screen.queryByText('Bistrô')).toBeNull();
+    expect(screen.queryAllByText('Bistrô')).toHaveLength(0);
   });
 
   it.each([
@@ -148,6 +148,6 @@ describe('AppHeaderDetails (native)', () => {
 
   it('has no footer without an action', () => {
     show();
-    expect(screen.queryByTestId('app-header-details-footer')).toBeNull();
+    expect(screen.queryAllByTestId('app-header-details-footer')).toHaveLength(0);
   });
 });

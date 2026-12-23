@@ -89,58 +89,45 @@ function DetailsAction({ action, testID }: { action: AppHeaderDetailsAction; tes
   );
 }
 
-/**
- * The native panel behind the header's disclosure: the `Sheet` on a window
- * narrower than `breakpoint`, the `Dialog` from there, and either one always
- * when `presentation` names it. Hardware Back closes both.
- */
-export function AppHeaderDetails({
-  open,
-  onClose,
-  title,
-  subtitle,
-  rows,
-  children,
-  action,
-  presentation = 'auto',
-  breakpoint = 'sm',
-  dataTestId = 'app-header-details',
-}: AppHeaderDetailsProps): React.JSX.Element {
-  const theme = useUiTheme();
-  const { width } = useWindowDimensions();
-  const compact = useBreakpointDown(breakpoint);
+interface SurfaceProps extends Pick<AppHeaderDetailsProps, 'open' | 'onClose' | 'title' | 'subtitle'> {
+  footer: React.JSX.Element | null;
+  dataTestId: string;
+  children: React.ReactNode;
+}
 
-  // Words are the panel's own description; anything richer stands above the rows.
+/** Words are the panel's own description; anything richer stands above the rows. */
+function splitSubtitle(subtitle: React.ReactNode): { description?: string; rich: React.ReactNode } {
   const description = plainText(subtitle) || undefined;
-  const richSubtitle = description === undefined ? subtitle : null;
-  const body = (
-    <DetailsBody rows={rows} testID={dataTestId}>
-      {children}
-    </DetailsBody>
-  );
-  const footer = action ? <DetailsAction action={action} testID={dataTestId} /> : null;
+  return { description, rich: description === undefined ? subtitle : null };
+}
 
-  if (presentation === 'sheet' || (presentation === 'auto' && compact)) {
-    return (
-      <Sheet
-        open={open}
-        onOpenChange={(next) => (next ? undefined : onClose())}
-        position="bottom"
-        // As tall as what it holds, up to the window; a preset would scroll six rows on a phone with room.
-        style={{ maxHeight: width < SMALLEST_PHONES_PX ? '100%' : '90%' }}
-        title={title}
-        description={description}
-        showCloseButton
-        // The handle promises a drag that a panel of its content's height does not answer.
-        showHandle={false}
-        footer={footer}
-        dataTestId={dataTestId}
-      >
-        {richSubtitle}
-        {body}
-      </Sheet>
-    );
-  }
+function DetailsSheet({ open, onClose, title, subtitle, footer, dataTestId, children }: SurfaceProps): React.JSX.Element {
+  const { width } = useWindowDimensions();
+  const { description, rich } = splitSubtitle(subtitle);
+  return (
+    <Sheet
+      open={open}
+      onOpenChange={(next) => (next ? undefined : onClose())}
+      position="bottom"
+      // As tall as what it holds, up to the window; a preset would scroll six rows on a phone with room.
+      style={{ maxHeight: width < SMALLEST_PHONES_PX ? '100%' : '90%' }}
+      title={title}
+      description={description}
+      showCloseButton
+      // The handle promises a drag that a panel of its content's height does not answer.
+      showHandle={false}
+      footer={footer}
+      dataTestId={dataTestId}
+    >
+      {rich}
+      {children}
+    </Sheet>
+  );
+}
+
+function DetailsDialog({ open, onClose, title, subtitle, footer, dataTestId, children }: SurfaceProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const { description, rich } = splitSubtitle(subtitle);
   return (
     <Dialog
       open={open}
@@ -151,10 +138,45 @@ export function AppHeaderDetails({
       style={{ maxWidth: DETAILS_MAX_WIDTH, borderRadius: theme.radius.md * 3 }}
       dataTestId={dataTestId}
     >
-      {richSubtitle}
-      {body}
+      {rich}
+      {children}
       {footer ? <View style={{ paddingTop: theme.spacing(2) }}>{footer}</View> : null}
     </Dialog>
+  );
+}
+
+/**
+ * The native panel behind the header's disclosure: the `Sheet` on a window
+ * narrower than `breakpoint`, the `Dialog` from there, and either one always
+ * when `presentation` names it. Hardware Back closes both.
+ */
+export function AppHeaderDetails({
+  rows,
+  children,
+  action,
+  presentation = 'auto',
+  breakpoint = 'sm',
+  dataTestId = 'app-header-details',
+  open,
+  onClose,
+  title,
+  subtitle,
+}: AppHeaderDetailsProps): React.JSX.Element {
+  const compact = useBreakpointDown(breakpoint);
+  const Surface = presentation === 'sheet' || (presentation === 'auto' && compact) ? DetailsSheet : DetailsDialog;
+  return (
+    <Surface
+      open={open}
+      onClose={onClose}
+      title={title}
+      subtitle={subtitle}
+      footer={action ? <DetailsAction action={action} testID={dataTestId} /> : null}
+      dataTestId={dataTestId}
+    >
+      <DetailsBody rows={rows} testID={dataTestId}>
+        {children}
+      </DetailsBody>
+    </Surface>
   );
 }
 

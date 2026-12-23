@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,20 +12,20 @@ import { createUiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
 type Slop = { top: number; bottom: number };
-const pressed: Array<Record<string, unknown>> = [];
+const drawPressable = vi.fn<(props: Record<string, unknown>) => void>();
 
 // react-native-web draws no `hitSlop`, so the press area is read off the prop.
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   const Pressable = React.forwardRef<unknown, Record<string, unknown>>((props, ref) => {
-    pressed.push(props);
+    drawPressable(props);
     return React.createElement(actual.Pressable as React.ElementType, { ...props, ref });
   });
   return { ...actual, Pressable };
 });
 
 afterEach(() => {
-  pressed.length = 0;
+  drawPressable.mockClear();
 });
 
 const LONG = 'Restaurante e Confeitaria Nossa Senhora da Conceição dos Navegantes';
@@ -100,7 +100,7 @@ describe('AppHeaderBrand (native)', () => {
   it('draws the logo in place of the initials', () => {
     render(<AppHeaderBrand name="Future Drink" logoUrl="https://example.com/logo.png" />);
     expect(byId('app-header-brand-logo')).toBeInTheDocument();
-    expect(screen.queryByTestId('app-header-brand-initials')).toBeNull();
+    expect(screen.queryAllByTestId('app-header-brand-initials')).toHaveLength(0);
   });
 });
 
@@ -146,7 +146,7 @@ describe('AppHeaderStatus (native)', () => {
 
   it('has no dot without a tone, and drops empty segments', () => {
     render(<AppHeaderStatus items={['Aberto', null, '', undefined, 'até 22h']} separator="–" />);
-    expect(screen.queryByTestId('app-header-status-dot')).toBeNull();
+    expect(screen.queryAllByTestId('app-header-status-dot')).toHaveLength(0);
     expect(byId('app-header-status')).toHaveTextContent('Aberto – até 22h');
   });
 
@@ -174,9 +174,9 @@ describe('AppHeaderStatus (native)', () => {
 describe('AppHeaderIdentity (native)', () => {
   it('is static text without onDisclose', () => {
     render(<AppHeaderIdentity title="Bistrô" />);
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(byId('app-header-identity')).toContainElement(byId('app-header-identity-title'));
-    expect(screen.queryByTestId('app-header-identity-chevron')).toBeNull();
+    expect(screen.queryAllByTestId('app-header-identity-chevron')).toHaveLength(0);
     expect(screen.getByRole('img', { name: 'Bistrô' })).toBe(byId('app-header-identity-brand'));
   });
 
@@ -198,18 +198,21 @@ describe('AppHeaderIdentity (native)', () => {
 
   it('is as tall to a finger as the least touch target', () => {
     render(<AppHeaderIdentity title="Bistrô" onDisclose={() => undefined} />);
-    const slop = pressed.filter((props) => props.testID === 'app-header-identity').at(-1)?.hitSlop as Slop;
+    const drawn = drawPressable.mock.calls.map(([props]) => props).filter((props) => props.testID === 'app-header-identity');
+    const slop = drawn.at(-1)?.hitSlop as Slop;
     expect(17 * 1.2 + 4 + slop.top + slop.bottom).toBeGreaterThanOrEqual(40);
   });
 
-  it('draws the focus ring in the primary colour', () => {
+  it('draws the focus ring in the primary colour', async () => {
     render(<AppHeaderIdentity title="Bistrô" onDisclose={() => undefined} />);
     const button = byId('app-header-identity');
     button.matches = () => true;
-    fireEvent.focus(button);
-    expect(styleOf(button).outlineWidth).toBe('2px');
-    fireEvent.blur(button);
-    expect(styleOf(button).outlineWidth).not.toBe('2px');
+    fireEvent.focusIn(button);
+    await waitFor(() => expect(styleOf(button).outlineWidth).toBe('2px'));
+    const primary = createUiTheme().palette.primary.main;
+    expect(getContrastRatio(styleOf(button).outlineColor, primary)).toBeCloseTo(1, 1);
+    fireEvent.focusOut(button);
+    await waitFor(() => expect(styleOf(button).outlineWidth).not.toBe('2px'));
   });
 
   it('keeps a long name on one line, ended by an ellipsis, and whole in the name', () => {
@@ -271,13 +274,21 @@ describe('AppHeaderIdentity (native)', () => {
     expect(byId('app-header-identity-brand-logo')).toBeInTheDocument();
     rerender(<AppHeaderIdentity title="A" mark={<Text testID="mine">M</Text>} />);
     expect(byId('mine')).toBeInTheDocument();
-    expect(screen.queryByTestId('app-header-identity-brand')).toBeNull();
+    expect(screen.queryAllByTestId('app-header-identity-brand')).toHaveLength(0);
   });
 
   it('holds a skeleton, and no name, while it loads', () => {
     render(<AppHeaderIdentity title="Loja" loading onDisclose={() => undefined} />);
     expect(byId('app-header-identity-loading')).toBeInTheDocument();
-    expect(screen.queryByText('Loja')).toBeNull();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryAllByText('Loja')).toHaveLength(0);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('keeps the placeholder lines apart, and inside the room the actions leave', () => {
+    render(<AppHeaderIdentity title="Loja" loading />);
+    const lines = byId('app-header-identity-loading').lastElementChild as HTMLElement;
+    expect(lines.style.gap).toBe('8px');
+    expect([...lines.children].map((line) => getComputedStyle(line).width)).toEqual(['140px', '180px']);
+    for (const line of lines.children) expect(getComputedStyle(line).maxWidth).toBe('100%');
   });
 });
