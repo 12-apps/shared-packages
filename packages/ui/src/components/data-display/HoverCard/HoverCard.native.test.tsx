@@ -301,6 +301,25 @@ describe('HoverCard (native): its place', () => {
     await landsAt(left, 228);
   });
 
+  it.each([0.8, 1.2])('scales its least width and its offset by a density of %d', async (density) => {
+    renderBare(
+      <UiProvider theme={createUiTheme({ density })}>
+        <Card trigger={<Button>Mesa 4</Button>} offset={20}>Dois pedidos</Card>
+      </UiProvider>,
+    );
+    standAt('hover-card-trigger', 100, 200);
+    fireEvent.click(trigger());
+    expect(card().style.minWidth).toBe(`${200 * density}px`);
+    await landsAt(20, 220 + 20 * density);
+  });
+
+  it('gives up its least width where the window has less room than that', () => {
+    layout.undo();
+    layout = layOut({ width: 200, height: 568 }, { width: 168, height: 100 });
+    open();
+    expect(card().style.minWidth).toBe('168px');
+  });
+
   it('is never wider than the window less its edges', () => {
     open({ maxWidth: 900 });
     expect(card().style.maxWidth).toBe('288px');

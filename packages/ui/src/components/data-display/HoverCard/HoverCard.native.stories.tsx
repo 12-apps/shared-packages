@@ -4,7 +4,11 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { HoverCard } from './HoverCard.native';
 import type { HoverCardProps } from './HoverCard.types.native';
+import { Avatar } from '../Avatar/Avatar.native';
 import { Button } from '../../form/Button/Button.native';
+import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { Input } from '../../form/Input/Input.native';
+import { Switch } from '../../form/Switch/Switch.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -79,9 +83,48 @@ export const Triggers: Story = {
     await userEvent.keyboard('{Escape}');
     await waitFor(() => expect(body().queryByTestId('mesa')).toBeNull());
     await waitFor(() => expect(within(canvasElement).getByTestId('mesa-trigger')).toHaveFocus());
-    await open('text', canvasElement);
+    // On the text itself: the box that has the id lets a press beside its child through.
+    await userEvent.click(within(canvasElement).getByText('Mesa 5, livre'));
+    await body().findByTestId('text');
     await userEvent.click(body().getByTestId('text-layer-backdrop'));
     await waitFor(() => expect(body().queryByTestId('text')).toBeNull());
+  },
+};
+
+/** A switch changes and opens by one press, a held avatar opens as the finger is lifted, a field keeps its typing. */
+export const Controls: Story = {
+  render: () => (
+    <Box p={2}>
+      <Stack gap={2}>
+        <HoverCard testID="aberta" loadingText={LOADING} title="Mesa 4" trigger={<Switch label="Mesa aberta" />}>
+          Dois pedidos em aberto
+        </HoverCard>
+        <HoverCard testID="paga" loadingText={LOADING} title="Mesa 4" trigger={<Checkbox label="Conta paga" />}>
+          Dois pedidos em aberto
+        </HoverCard>
+        <HoverCard testID="garcom" loadingText={LOADING} title="Mesa 4" trigger={<Avatar alt="Ana" fallback="AL" />}>
+          Dois pedidos em aberto
+        </HoverCard>
+        <HoverCard testID="campo" loadingText={LOADING} title="Mesa 4" trigger={<Input label="Garçom" onChange={() => undefined} />}>
+          Dois pedidos em aberto
+        </HoverCard>
+        <HoverCard testID="cheio" loadingText={LOADING} title="Mesa 4" trigger={<Button fullWidth>Mesa inteira</Button>}>
+          Dois pedidos em aberto
+        </HoverCard>
+      </Stack>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const control = within(canvasElement).getAllByRole('checkbox')[0]!;
+    await userEvent.click(control);
+    await body().findByTestId('aberta');
+    await expect(control).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(body().queryByTestId('aberta')).toBeNull());
+    await waitFor(() => expect(control).toHaveFocus());
+    await userEvent.click(within(canvasElement).getByRole('textbox'));
+    await userEvent.keyboard('Ana Lima');
+    await expect(body().queryByTestId('campo-layer')).toBeNull();
   },
 };
 

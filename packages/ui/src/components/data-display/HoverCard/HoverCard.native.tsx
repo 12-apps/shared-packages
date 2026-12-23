@@ -141,6 +141,7 @@ export const HoverCard = React.forwardRef<View, HoverCardProps>((props, ref) => 
     testID: testId('trigger'),
     namesChild: Boolean(props.trigger),
     hugs: !props.trigger,
+    wholeBox: false,
   });
   return (
     <>

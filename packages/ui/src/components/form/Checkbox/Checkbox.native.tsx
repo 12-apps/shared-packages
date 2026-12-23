@@ -29,6 +29,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
+import { useControlPress, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -85,7 +86,7 @@ function variantStyle(variant: keyof typeof CHECKBOX_VARIANT, size: number): Vie
 }
 
 interface BoxProps {
-  boxRef: React.ForwardedRef<View>;
+  boxRef: React.RefCallback<View>;
   testID: string;
   checked: boolean;
   indeterminate: boolean;
@@ -178,8 +179,8 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   const {
     variant, label, error, helperText, loading, loadingLabel = EN_US_UI_LABELS.common.loading, ripple, glow, pulse: _pulse,
     indeterminate, disabled, size, checked, defaultChecked,
-    onChange, onClick, onPress, style, ...others
-  } = resolveCheckboxProps(rawProps);
+    onChange, onClick, onPress, style, controlPress, ...others
+  } = resolveCheckboxProps(rawProps as CheckboxProps & TakesControlPress);
 
   const theme = useUiTheme();
   // `Boolean()` rather than a destructuring default for each: every `= false`
@@ -198,9 +199,11 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
     onPress?.(event);
   };
 
+  const boxRef = useControlPress(controlPress, toggle, ref);
+
   const box = (
     <CheckboxBox
-      boxRef={ref}
+      boxRef={boxRef}
       testID={resolveTestId(others, 'checkbox') ?? 'checkbox'}
       checked={current}
       indeterminate={Boolean(indeterminate)}
@@ -235,6 +238,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
 });
 
 (Checkbox as NoPressRuled<CheckboxProps>).takesNoPressWith = checkboxTakesNoPress;
+(Checkbox as PressOperated).changesByPress = true;
 /** No `checked` prop, no state: the box's own may have moved since `defaultChecked`. */
 (Checkbox as NoPressRuled<CheckboxProps>).readsWhenOffAs = ({ indeterminate, checked }) => ({
   role: 'checkbox',

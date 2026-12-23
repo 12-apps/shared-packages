@@ -1,8 +1,9 @@
 import * as React from 'react';
-import { Pressable, type GestureResponderEvent, type PressableProps, type View } from 'react-native';
+import { Platform, Pressable, StyleSheet, type GestureResponderEvent, type PressableProps, type View, type ViewStyle } from 'react-native';
 
 import type { AnchorRect } from './anchor-placement';
-import { focusOn } from './focus.native';
+import { giveTo, type ControlPress, type PressOperated, type TakesControlPress } from './control-press';
+import { focusOn, moveKeyboardFocus } from './focus.native';
 import { oncePerPress } from './once-per-press';
 import {
   asNoStop,
@@ -16,13 +17,21 @@ import { takesNoPress, type NoPressRuled } from './takes-no-press';
 import type { TakesTooltipPress } from './tooltip-press';
 import type { MeasurableNode } from './use-anchored-panel.native';
 
-type Handler = ((...args: unknown[]) => void) | undefined;
+const styles = StyleSheet.create({
+  hugging: { alignSelf: 'flex-start' },
+  /** The empty space is no part of the trigger: what is behind it keeps its touch. In a browser this works from a sheet alone. */
+  childOnly: { pointerEvents: 'box-none' },
+});
 
-interface TriggerChildProps extends PressChildProps, TakesTooltipPress {
+type Handler = ((...args: unknown[]) => unknown) | undefined;
+
+interface TriggerChildProps extends PressChildProps, TakesTooltipPress, TakesControlPress {
   href?: unknown;
   to?: unknown;
+  value?: unknown;
   ref?: React.Ref<unknown>;
   'aria-expanded'?: boolean;
+  collapsable?: boolean;
 }
 
 type TriggerChild = React.ReactElement<TriggerChildProps>;
@@ -40,18 +49,20 @@ export interface PressTriggerOptions {
   namesChild: boolean;
   /** The box is as wide as the child, not as its column. */
   hugs: boolean;
+  /** The empty space of the box beside the child opens too, as a block wrapper's does. */
+  wholeBox: boolean;
 }
 
 export interface PressTrigger {
   element: React.JSX.Element;
   /** What a panel stands beside: the child where it can be measured, else the box round it. */
   anchor: React.RefObject<MeasurableNode | null>;
-  /** The whole press, for a layer that lies over the trigger: the child's own, then the toggle. */
+  /** The whole press, for a layer that lies over the trigger: the child's own, or its change, then the toggle. */
   press: (event: GestureResponderEvent) => void;
 }
 
 /** What the child is to the box round it. */
-type Kind = 'inert' | 'control' | 'operated' | 'plain';
+type Kind = 'inert' | 'control' | 'changed' | 'plain';
 
 /** A child that takes a press itself: by a handler, a link's target, a role it declares, or the rule it turns itself off with. */
 function takesItsPress(child: TriggerChild): boolean {
@@ -61,45 +72,74 @@ function takesItsPress(child: TriggerChild): boolean {
   return isPressable(child) || declared || child.type === (Pressable as unknown);
 }
 
+const CHANGED_ROLES: unknown[] = ['checkbox', 'radio', 'switch'];
+
+/** A control that each press changes: it says so, holds a yes or no, or has the role of one that does. */
+function changesByPress(child: TriggerChild): boolean {
+  const { checked, defaultChecked, value, role, accessibilityRole } = child.props;
+  // React Native's own `Switch` holds a boolean `value`.
+  const held = checked !== undefined || defaultChecked !== undefined || typeof value === 'boolean';
+  return (child.type as PressOperated).changesByPress === true || held || CHANGED_ROLES.includes(role ?? accessibilityRole);
+}
+
+/** What is typed in, dragged or opens a list of its own is `inert`: the layer would take the page from under it. */
 function kindOf(child: TriggerChild, active: boolean): Kind {
   if (!active || takesNoPress(child)) return 'inert';
-  if (operatesItself(child)) return 'operated';
+  if (changesByPress(child)) return 'changed';
+  if (operatesItself(child)) return 'inert';
   return takesItsPress(child) ? 'control' : 'plain';
 }
 
 const idOf = (testID: string | undefined): object => (testID === undefined ? {} : { testID, 'data-testid': testID });
 
-function giveTo(ref: React.Ref<unknown> | undefined, node: unknown): void {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) ref.current = node;
-}
-
-const noop = (): void => undefined;
-
 /** The handlers and marks the child is given, by what it is. */
-function dress(child: TriggerChild, kind: Kind, open: boolean, toggle: () => void): Partial<TriggerChildProps> {
-  if (kind === 'plain') return { tooltipPress: { onPress: toggle, onLongPress: noop } };
-  if (kind !== 'control') return {};
+function dress(
+  child: TriggerChild,
+  kind: Kind,
+  open: boolean,
+  toggle: () => void,
+  controlPress: React.Ref<ControlPress>,
+): Partial<TriggerChildProps> {
+  // A `View` with nothing to draw has no node on a device to be touched, unless it is kept.
+  if (kind === 'plain') return { tooltipPress: { onPress: toggle }, collapsable: false };
+  if (kind === 'inert') return {};
+  const { onClick, onPress, onChange, onValueChange } = child.props;
   const after =
     (own: unknown) =>
-    (...args: unknown[]): void => {
-      (own as Handler)?.(...args);
+    (...args: unknown[]): unknown => {
+      const result = (own as Handler)?.(...args);
       toggle();
+      return result;
     };
-  return { onClick: after(child.props.onClick), onPress: after(child.props.onPress), 'aria-expanded': open };
+  const pressed = { onClick: after(onClick), onPress: after(onPress), 'aria-expanded': open };
+  if (kind === 'control') return pressed;
+  // A key changes it with no press to tell of, so the change itself opens too.
+  if ((child.type as PressOperated).changesByPress) return { ...pressed, onChange: after(onChange), controlPress };
+  // A host's own is given only the handlers it has, since it may go by which one is there.
+  return { ...pressed, ...(onChange !== undefined && { onChange: after(onChange) }), ...(onValueChange !== undefined && { onValueChange: after(onValueChange) }) };
 }
 
 /** The box: a button for a child that is none, a touch target round a control, the place alone when nothing opens. */
-function boxProps(kind: Kind, open: boolean): PressableProps {
-  if (kind === 'inert') return placeOnly();
-  return kind === 'plain' ? { role: 'button', 'aria-expanded': open } : asNoStop();
+function boxProps(kind: Kind, wholeBox: boolean, open: boolean, toggle: () => void): PressableProps {
+  // What is changed by a press answers it alone; a box that heard more would open from beside it.
+  if (kind === 'inert' || (kind === 'changed' && !wholeBox)) return placeOnly();
+  // VoiceOver presses the middle of what it reads, which may be the empty space.
+  if (kind === 'plain') return { role: 'button', 'aria-expanded': open, onPress: toggle, onAccessibilityTap: toggle };
+  return { ...asNoStop(), onPress: toggle };
 }
 
-/** Focus goes back once the layer is gone and its `Modal` has restored its own, a tick behind its unmount. */
+/**
+ * Focus goes back once the layer is gone. In a browser the `Modal` gives back, at
+ * its own time, what had the focus as it opened, so the target has it by then: a
+ * tap on a child that is no stop leaves the focus on that child.
+ */
 function useFocusBack(open: boolean, node: () => View | null): void {
   const wasOpen = React.useRef(false);
   const target = React.useRef(node);
   target.current = node;
+  React.useLayoutEffect(() => {
+    if (open && Platform.OS === 'web') moveKeyboardFocus(target.current(), { preventScroll: true });
+  }, [open]);
   React.useEffect(() => {
     const closed = wasOpen.current && !open;
     wasOpen.current = open;
@@ -112,22 +152,24 @@ function useFocusBack(open: boolean, node: () => View | null): void {
 /**
  * THE TRIGGER OF A LAYER THAT A PRESS OPENS (`HoverCard`, `InteractiveTooltip`).
  *
- * The caller hands over any element. One box round it takes the press in every
- * case, and a control inside it is given the same press beside its own: whichever
- * of the two the platform gives the touch to answers, once. The layer opens as
- * the finger is lifted, so no finger is still down over what opened under it.
+ * The caller hands over any element. One box round it hears a press on it, and a
+ * control inside is given the same press beside its own, or beside its change:
+ * whichever the platform gives the touch to answers, once. The layer opens as the
+ * finger is lifted, so no finger is still down over what opened under it.
  */
 export function usePressTrigger(options: PressTriggerOptions): PressTrigger {
-  const { open, active, onToggle, testID, namesChild, hugs } = options;
+  const { open, active, onToggle, testID, namesChild, hugs, wholeBox } = options;
   const child = options.child as TriggerChild;
   const [box, setBox] = React.useState<View | null>(null);
   const inner = React.useRef<(MeasurableNode & View) | null>(null);
+  const control = React.useRef<ControlPress | null>(null);
   const latest = React.useRef(onToggle);
   latest.current = onToggle;
   const toggle = React.useMemo(() => oncePerPress(() => latest.current()), []);
 
   const kind = kindOf(child, active);
-  useUnmarkedOnWeb(box, kind === 'inert');
+  const boxed = boxProps(kind, wholeBox, open, toggle);
+  useUnmarkedOnWeb(box, boxed.disabled === true);
 
   const own = child.props.ref;
   const ref = React.useCallback(
@@ -137,20 +179,20 @@ export function usePressTrigger(options: PressTriggerOptions): PressTrigger {
     },
     [own],
   );
-  const node = (): View | null => (inner.current?.measureInWindow ? inner.current : box);
-  useFocusBack(open, node);
+  const node = (): View | null => control.current?.node() ?? (inner.current?.measureInWindow ? inner.current : box);
+  // Of a child with no press of its own the box is the button, and the child no stop.
+  useFocusBack(open, () => (kind === 'plain' ? box : node()));
 
   const idOnChild = namesChild && kind !== 'plain';
   return {
     element: (
       <Pressable
         ref={setBox}
-        {...boxProps(kind, open)}
-        {...(kind !== 'inert' && { onPress: toggle })}
+        {...boxed}
         {...(!idOnChild && { testID })}
-        style={hugs ? { alignSelf: 'flex-start' } : undefined}
+        style={[boxed.style as ViewStyle, hugs && styles.hugging, !wholeBox && styles.childOnly]}
       >
-        {React.cloneElement(child, { ...dress(child, kind, open, toggle), ...(idOnChild && idOf(testID)), ref })}
+        {React.cloneElement(child, { ...dress(child, kind, open, toggle, control), ...(idOnChild && idOf(testID)), ref })}
       </Pressable>
     ),
     anchor: {
@@ -163,6 +205,7 @@ export function usePressTrigger(options: PressTriggerOptions): PressTrigger {
         (child.props.onClick as Handler)?.(event);
         (child.props.onPress as Handler)?.(event);
       }
+      if (kind === 'changed') control.current?.press(event);
       toggle();
     },
   };

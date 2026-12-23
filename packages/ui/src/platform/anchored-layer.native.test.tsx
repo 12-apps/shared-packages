@@ -49,6 +49,7 @@ function Layered({ onClose }: { onClose?: () => void }): React.JSX.Element {
     testID: 'trigger',
     namesChild: false,
     hugs: true,
+    wholeBox: false,
   });
   return (
     <>

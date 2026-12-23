@@ -89,6 +89,8 @@ export const InteractiveTooltip = React.forwardRef<View, InteractiveTooltipProps
     testID: named === undefined ? undefined : `${named}-trigger`,
     namesChild: true,
     hugs: false,
+    // The web's wrapper is a block that a click anywhere on pins.
+    wholeBox: true,
   });
   return (
     <>

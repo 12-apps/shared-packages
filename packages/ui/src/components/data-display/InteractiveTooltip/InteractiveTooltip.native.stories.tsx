@@ -4,7 +4,11 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { InteractiveTooltip } from './InteractiveTooltip.native';
 import type { InteractiveTooltipProps } from './InteractiveTooltip.types.native';
+import { Avatar } from '../Avatar/Avatar.native';
 import { Button } from '../../form/Button/Button.native';
+import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { Input } from '../../form/Input/Input.native';
+import { Switch } from '../../form/Switch/Switch.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
 import { Text } from '../../typography/Text/Text.native';
@@ -68,6 +72,43 @@ export const Pins: Story = {
     await userEvent.click(body().getByTestId('hint-layer-backdrop'));
     await waitFor(() => expect(body().queryByTestId('hint-content')).toBeNull());
     await expect(within(canvasElement).getByTestId('pins')).toHaveTextContent('Avisos: +-');
+  },
+};
+
+/** A switch changes and opens by one press, a held avatar opens as the finger is lifted, a field keeps its typing. */
+export const Controls: Story = {
+  render: () => (
+    <Box p={2}>
+      <Stack gap={2}>
+        <InteractiveTooltip testID="aberta" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+          <Switch label="Mesa aberta" />
+        </InteractiveTooltip>
+        <InteractiveTooltip testID="paga" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+          <Checkbox label="Conta paga" />
+        </InteractiveTooltip>
+        <InteractiveTooltip testID="garcom" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+          <Avatar alt="Ana" fallback="AL" />
+        </InteractiveTooltip>
+        <InteractiveTooltip testID="campo" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+          <Input label="Garçom" onChange={() => undefined} />
+        </InteractiveTooltip>
+        <InteractiveTooltip testID="cheio" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+          <Button fullWidth>Mesa inteira</Button>
+        </InteractiveTooltip>
+      </Stack>
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const control = within(canvasElement).getAllByRole('checkbox')[0]!;
+    await userEvent.click(control);
+    await body().findByTestId('aberta-content');
+    await expect(control).toBeChecked();
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => expect(body().queryByTestId('aberta-content')).toBeNull());
+    await waitFor(() => expect(control).toHaveFocus());
+    await userEvent.click(within(canvasElement).getByRole('textbox'));
+    await userEvent.keyboard('Ana Lima');
+    await expect(body().queryByTestId('campo-layer')).toBeNull();
   },
 };
 
