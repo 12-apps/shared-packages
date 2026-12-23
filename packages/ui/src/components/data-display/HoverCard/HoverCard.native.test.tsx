@@ -10,10 +10,10 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 
-const motion = vi.hoisted(() => ({ reduced: false }));
+const motion = vi.hoisted(() => vi.fn(() => false));
 vi.mock('../../../platform/reduced-motion.native', () => ({
-  useReducedMotion: () => motion.reduced,
-  isReducedMotion: () => motion.reduced,
+  useReducedMotion: () => motion(),
+  isReducedMotion: () => motion(),
 }));
 
 const Card = React.forwardRef<View, Partial<HoverCardProps>>((props, ref) => (
@@ -24,9 +24,12 @@ Card.displayName = 'Card';
 const WINDOW = { width: 320, height: 568 };
 const CARD = { width: 200, height: 100 };
 
+/** Until the next test, whose `beforeEach` takes it back. */
+const askForLessMotion = (): void => void motion.mockReturnValue(true);
+
 let layout: LaidOut;
 beforeEach(() => {
-  motion.reduced = false;
+  motion.mockReturnValue(false);
   layout = layOut(WINDOW, CARD);
 });
 afterEach(() => layout.undo());
@@ -112,7 +115,7 @@ describe('HoverCard (native): opening and closing', () => {
     fireEvent.click(trigger());
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(onOpen).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('hover-card-content')).toBeNull();
+    expect(screen.queryAllByTestId('hover-card-content')).toHaveLength(0);
   });
 
   it('hides when it is disabled while open, and says nothing of it', async () => {
@@ -131,7 +134,7 @@ describe('HoverCard (native): opening and closing', () => {
   it('opens nothing from a disabled button', () => {
     render(<Card trigger={<Button disabled>Mesa 4</Button>}>Dois pedidos</Card>);
     fireEvent.click(trigger());
-    expect(screen.queryByTestId('hover-card-content')).toBeNull();
+    expect(screen.queryAllByTestId('hover-card-content')).toHaveLength(0);
   });
 
   it('leaves nothing running when it is unmounted open', () => {
@@ -209,21 +212,21 @@ describe('HoverCard (native): what it says', () => {
     expect(screen.getByTestId('retrato').style.width).toBe('48px');
     unmount();
     open({ avatar });
-    expect(screen.queryByTestId('retrato')).toBeNull();
+    expect(screen.queryAllByTestId('retrato')).toHaveLength(0);
   });
 
   it('waits with a spinner and its words, and shows nothing else', () => {
     open({ loading: true, loadingText: 'Carregando', description: 'Salão' });
     expect(within(card()).getByRole('progressbar')).toBeTruthy();
     expect(within(card()).getByText('Carregando')).toBeTruthy();
-    expect(screen.queryByTestId('hover-card-title')).toBeNull();
-    expect(within(card()).queryByText('Dois pedidos')).toBeNull();
+    expect(screen.queryAllByTestId('hover-card-title')).toHaveLength(0);
+    expect(within(card()).queryAllByText('Dois pedidos')).toHaveLength(0);
   });
 
   it('waits with the host own component', () => {
     open({ loading: true, loadingComponent: 'Buscando' });
     expect(within(card()).getByText('Buscando')).toBeTruthy();
-    expect(within(card()).queryByRole('progressbar')).toBeNull();
+    expect(within(card()).queryAllByRole('progressbar')).toHaveLength(0);
   });
 
   it('gives a button inside its first press, and stays open', () => {
@@ -315,8 +318,8 @@ describe('HoverCard (native): its look', () => {
     const { unmount } = open({ pulse: true });
     expect(screen.getByTestId('hover-card-pulse')).toBeTruthy();
     unmount();
-    motion.reduced = true;
+    askForLessMotion();
     open({ pulse: true });
-    expect(screen.queryByTestId('hover-card-pulse')).toBeNull();
+    expect(screen.queryAllByTestId('hover-card-pulse')).toHaveLength(0);
   });
 });

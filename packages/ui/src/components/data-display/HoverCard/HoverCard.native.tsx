@@ -49,11 +49,27 @@ function Arrow({ place }: { place: SidePlace }): React.JSX.Element {
   );
 }
 
+/** The ring that leaves the card's edge, for who has not asked for less motion. */
+function Pulse({ radius, testID }: { radius: number; testID: string }): React.JSX.Element | null {
+  const theme = useUiTheme();
+  if (useReducedMotion()) return null;
+  return (
+    <PulseRing
+      color={theme.palette.text.primary}
+      radius={radius}
+      spread={PULSE.spread}
+      durationMs={PULSE.durationMs}
+      fadeAt={PULSE.fadeAt}
+      opacity={1}
+      testID={testID}
+    />
+  );
+}
+
 /** Mounted with the layer: its entrance starts then, and stops when the layer goes. */
 function Card({ card, variant, testId, cardRef, place, room }: CardProps): React.JSX.Element {
   const theme = useUiTheme();
   const window = useWindowDimensions();
-  const reduced = useReducedMotion();
   const { glow = false, pulse = false, showArrow = false, animation = 'fade', maxWidth = HOVER_CARD.maxWidth } = card;
   const progress = useEntrance(true, entranceOf(animation));
   const cap = Math.min(widthCap(maxWidth, window.width, theme.density.factor), room.width);
@@ -67,17 +83,7 @@ function Card({ card, variant, testId, cardRef, place, room }: CardProps): React
         testID={resolveTestId(card, 'hover-card-content')}
         style={[look, { minWidth: Math.min(HOVER_CARD.minWidth * theme.density.factor, room.width), maxWidth: cap }]}
       >
-        {pulse && !reduced ? (
-          <PulseRing
-            color={theme.palette.text.primary}
-            radius={radius}
-            spread={PULSE.spread}
-            durationMs={PULSE.durationMs}
-            fadeAt={PULSE.fadeAt}
-            opacity={1}
-            testID={testId('pulse')}
-          />
-        ) : null}
+        {pulse ? <Pulse radius={radius} testID={testId('pulse')} /> : null}
         <ScrollView
           keyboardShouldPersistTaps="handled"
           style={{ maxHeight: room.height - 2, borderRadius: radius - 1 }}

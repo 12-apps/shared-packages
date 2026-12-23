@@ -12,25 +12,29 @@ import { drawnAt, layOut, type LaidOut } from './__tests__/laid-out';
 import { goBack, standAt, tapAt } from './__tests__/pressed-layer';
 import { usePressOpen, usePressTrigger } from './press-trigger.native';
 
-const told = vi.hoisted(() => ({ overlap: 0, escape: undefined as (() => void) | undefined }));
+const overlap = vi.hoisted(() => vi.fn(() => 0));
+const escapes = vi.hoisted(() => vi.fn<(escape: () => void) => void>());
 vi.mock('./keyboard-overlap.native', () => ({
-  useKeyboardOverlap: () => ({ overlap: told.overlap, onLayout: () => undefined }),
+  useKeyboardOverlap: () => ({ overlap: overlap(), onLayout: () => undefined }),
 }));
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
   const { forwardRef, createElement } = await import('react');
   const View = forwardRef<unknown, { onAccessibilityEscape?: () => void }>((props, ref) => {
-    if (props.onAccessibilityEscape) told.escape = props.onAccessibilityEscape;
+    if (props.onAccessibilityEscape) escapes(props.onAccessibilityEscape);
     return createElement(actual.View as React.ElementType, { ...props, ref });
   });
   View.displayName = 'View';
   return { ...actual, View };
 });
 
+/** Until the next test, whose `beforeEach` takes it back. */
+const raiseKeyboard = (height: number): void => void overlap.mockReturnValue(height);
+
 let layout: LaidOut;
 beforeEach(() => {
-  told.overlap = 0;
-  told.escape = undefined;
+  overlap.mockReturnValue(0);
+  escapes.mockClear();
   layout = layOut({ width: 320, height: 568 }, { width: 200, height: 100 });
 });
 afterEach(() => layout.undo());
@@ -66,14 +70,14 @@ const topOf = (): number => drawnAt(screen.getByTestId('layer-panel')).top;
 it('closes on the way out of a screen reader that has no Back', async () => {
   const onClose = vi.fn();
   openAt(200, onClose);
-  expect(told.escape).toBeTypeOf('function');
-  React.act(() => told.escape?.());
+  expect(escapes).toHaveBeenCalled();
+  React.act(() => escapes.mock.lastCall?.[0]());
   await waitFor(() => expect(screen.queryByTestId('layer')).toBeNull());
   expect(onClose).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the panel over the keyboard, and leaves it that much less room', async () => {
-  told.overlap = 250;
+  raiseKeyboard(250);
   openAt(200);
   // Under the trigger it would end at 328, past the 302 the keyboard leaves.
   await waitFor(() => expect(topOf()).toBe(92));

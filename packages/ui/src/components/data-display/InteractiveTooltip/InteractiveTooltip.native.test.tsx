@@ -8,12 +8,15 @@ import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-
 import { goBack, standAt, tapAt } from '../../../platform/__tests__/pressed-layer';
 import { Button } from '../../form/Button/Button.native';
 
-const motion = vi.hoisted(() => ({ reduced: false }));
-vi.mock('../../../platform/reduced-motion.native', () => ({ useReducedMotion: () => motion.reduced }));
+const motion = vi.hoisted(() => vi.fn(() => false));
+vi.mock('../../../platform/reduced-motion.native', () => ({ useReducedMotion: () => motion() }));
+
+/** Until the next test, whose `beforeEach` takes it back. */
+const askForLessMotion = (): void => void motion.mockReturnValue(true);
 
 let layout: LaidOut;
 beforeEach(() => {
-  motion.reduced = false;
+  motion.mockReturnValue(false);
   layout = layOut({ width: 320, height: 568 }, { width: 200, height: 100 });
 });
 afterEach(() => layout.undo());
@@ -87,12 +90,12 @@ describe('InteractiveTooltip (native): a press pins it', () => {
 
   it('draws no bubble for nothing to say', () => {
     open({ pinnedContent: '' });
-    expect(screen.queryByTestId('tip-content')).toBeNull();
+    expect(screen.queryAllByTestId('tip-content')).toHaveLength(0);
   });
 
   it('opens nothing from a disabled button', () => {
     open({ children: <Button disabled>Terça</Button> });
-    expect(screen.queryByTestId('tip-content')).toBeNull();
+    expect(screen.queryAllByTestId('tip-content')).toHaveLength(0);
   });
 
   it('leaves nothing running when it is unmounted open', () => {
@@ -178,7 +181,7 @@ describe('InteractiveTooltip (native): place and look', () => {
     const { unmount } = open({ pulse: true });
     expect(screen.getByTestId('tip-pulse').style.transform).toContain('scale');
     unmount();
-    motion.reduced = true;
+    askForLessMotion();
     open({ pulse: true });
     expect(screen.getByTestId('tip-pulse').style.transform).toBe('');
   });
