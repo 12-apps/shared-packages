@@ -95,4 +95,12 @@ export const contentPadding: ViewStyle = { paddingVertical: CODE_EDITOR_BODY_PAD
 /** The code column's inset from the gutter (or from the edge, without line numbers). */
 export const codeInset: ViewStyle = { paddingLeft: CODE_EDITOR_GUTTER_PADDING, paddingRight: CODE_EDITOR_GUTTER_PADDING };
 
-export const placeholderStyle = (theme: UiTheme): TextStyle => ({ color: theme.palette.text.secondary });
+/**
+ * The placeholder: the theme's secondary text, as the other native fields draw
+ * theirs, while the editor follows the theme's mode. An editor forced to the
+ * other scheme sits on a background the theme's ink was not made for, so it
+ * takes the editor's own muted ink, its line numbers' (4.5:1 or more on both).
+ */
+export const placeholderStyle = (theme: UiTheme, chrome: EditorChrome): TextStyle => ({
+  color: chrome === CODE_EDITOR_CHROME[theme.mode] ? theme.palette.text.secondary : chrome.lineNumber,
+});

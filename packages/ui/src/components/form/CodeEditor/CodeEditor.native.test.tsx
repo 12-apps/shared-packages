@@ -106,6 +106,21 @@ describe('CodeEditor (native)', () => {
     await absent('code-editor-placeholder');
   });
 
+  it("draws the placeholder in the theme's secondary ink, or the editor's own when forced to the other scheme", () => {
+    const light = createUiTheme({ mode: 'light' });
+    const dark = createUiTheme({ mode: 'dark' });
+    const empty = { value: '', placeholder: 'Escreva o código' };
+    const ink = () => screen.getByTestId('code-editor-placeholder');
+    const { unmount } = render(<UiProvider theme={light}>{editor(empty)}</UiProvider>);
+    expect(ink()).toHaveStyle({ color: light.palette.text.secondary });
+    unmount();
+    const { unmount: unmountDark } = render(<UiProvider theme={dark}>{editor({ ...empty, theme: 'light' })}</UiProvider>);
+    expect(ink()).toHaveStyle({ color: CODE_EDITOR_CHROME.light.lineNumber });
+    unmountDark();
+    render(<UiProvider theme={light}>{editor({ ...empty, theme: 'dark' })}</UiProvider>);
+    expect(ink()).toHaveStyle({ color: CODE_EDITOR_CHROME.dark.lineNumber });
+  });
+
   it('is read-only when asked, and says so in the toolbar', () => {
     render(editor({ readOnly: true }));
     expect(screen.getByRole('textbox')).toHaveAttribute('readonly');

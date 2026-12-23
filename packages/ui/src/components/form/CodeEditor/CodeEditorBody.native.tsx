@@ -201,7 +201,7 @@ export function EditorBody(props: EditorBodyProps): React.JSX.Element {
         <Lines lines={lines} text={text} numbers={lineNumbers ? lineNumberStyle(chrome) : null} gutter={gutter} active={active} chrome={chrome} field={field} scrollerId={testId('code-scroller')} />
       </ScrollView>
       {placeholder && value === '' ? (
-        <Text testID={testId('placeholder')} style={[text, placeholderStyle(theme), styles.placeholder, { left: gutter + CODE_EDITOR_GUTTER_PADDING }]}>
+        <Text testID={testId('placeholder')} style={[text, placeholderStyle(theme, chrome), styles.placeholder, { left: gutter + CODE_EDITOR_GUTTER_PADDING }]}>
           {placeholder}
         </Text>
       ) : null}
