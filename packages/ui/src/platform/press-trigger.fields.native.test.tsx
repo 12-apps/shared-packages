@@ -17,6 +17,7 @@ import { DateRangePicker } from '../components/form/DateRangePicker/index.native
 import { Input } from '../components/form/Input/index.native';
 import { Input as OutlinedInput } from '../components/form/Input/outlined/index.native';
 import { InputOTP } from '../components/form/InputOTP/index.native';
+import { NativeSelect } from '../components/form/NativeSelect/index.native';
 import { NumberField } from '../components/form/NumberField/index.native';
 import { SearchPalette } from '../components/form/SearchPalette/index.native';
 import { Select } from '../components/form/Select/index.native';
@@ -112,6 +113,7 @@ describe.each(PIECES)('%s (native), round a field', (_piece, draw) => {
 describe.each(PIECES)('%s (native), round a control with a touch of its own', (_piece, draw) => {
   it.each([
     ['Select', <Select key="s" label="Forma" options={OPTIONS} />],
+    ['NativeSelect', <NativeSelect key="n" aria-label="Forma" options={OPTIONS} value="a" onChange={none} />],
     ['MenuSelect', <MenuSelect key="m" label="Forma" options={OPTIONS} />],
   ])('leaves %s to open its list', (_name, control) => {
     const { container } = render(draw(control));
@@ -151,7 +153,7 @@ describe.each(PIECES)('%s (native), round a button of the package that hides its
   it('leaves an UploadButton to pick its files', () => {
     const pick = vi.fn(() => Promise.resolve([]));
     render(draw(<UploadButton copy={PT_BR_UPLOAD_BUTTON_COPY} testID="up" pickFiles={pick} onSelect={vi.fn()} />));
-    tap(screen.getAllByRole('button').at(-1)!);
+    tap(screen.getByText(PT_BR_UPLOAD_BUTTON_COPY.buttonLabel));
     expect(pick).toHaveBeenCalledTimes(1);
     expect(isOpen()).toBe(false);
   });
@@ -160,12 +162,12 @@ describe.each(PIECES)('%s (native), round a button of the package that hides its
     render(
       draw(
         <MultiSelectDropdown
-          label="Forma" options={OPTIONS} selected={new Set<string>()} onToggle={vi.fn()} onClear={vi.fn()}
+          dataTestId="multi" label="Forma" options={OPTIONS} selected={new Set<string>()} onToggle={vi.fn()} onClear={vi.fn()}
           clearText="Limpar" clearLabel="Limpar" extraOptionsHeading="Mais"
         />,
       ),
     );
-    tap(screen.getAllByRole('button').at(-1)!);
+    tap(screen.getByTestId('multi'));
     expect(screen.getByText('Pix')).toBeTruthy();
     expect(isOpen()).toBe(false);
   });

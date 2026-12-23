@@ -49,9 +49,9 @@ describe.each([
   });
 
   it('gives null to one that returned none', () => {
-    const told: (string | null)[] = [];
-    mountAndUnmount(refOf((node) => void told.push(node)));
-    expect(told).toEqual(['node', null]);
+    const own = vi.fn((_node: string | null): void => undefined);
+    mountAndUnmount(refOf(own));
+    expect(own.mock.calls).toEqual([['node'], [null]]);
   });
 
   it('empties an object ref', () => {
