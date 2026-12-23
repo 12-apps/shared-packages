@@ -55,11 +55,11 @@ describe("the category sync on real Postgres", () => {
   });
 
   it("keeps on the row that a rename went out, until iFood answers", async () => {
-    let calls = 0;
+    const patches = { sent: 0 };
     const { pg, h, runLatest } = await mounted((request) => {
       if (request.method !== "PATCH") return null;
-      calls += 1;
-      if (calls === 1) throw new Error("timeout");
+      patches.sent += 1;
+      if (patches.sent === 1) throw new Error("timeout");
       return null;
     });
     const row = async () => (await pg.query<{ name: string; sent: boolean }>("SELECT name, rename_sent_at IS NOT NULL AS sent FROM marketplace_catalogue_categories")).rows;

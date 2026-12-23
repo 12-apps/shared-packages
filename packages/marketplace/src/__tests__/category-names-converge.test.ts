@@ -63,7 +63,7 @@ async function open(sent: boolean) {
   const lose: { next: "taken" | "not taken" | null } = { next: null };
   /** Another step, fired inside the `at`-th iFood call from now. */
   const inside: { at: number; step: (() => Promise<unknown>) | null } = { at: 0, step: null };
-  let created = 0;
+  const created = { count: 0 };
   const { h, ifood, during } = await mount({
     host,
     items,
@@ -76,8 +76,8 @@ async function open(sent: boolean) {
       const held = ifood.merchants[MERCHANT]!;
       if (request.method === "POST" && request.url.endsWith("/categories")) {
         // An id iFood never gives twice, also after a category was deleted.
-        created += 1;
-        held.push({ id: `cat-${created}`, name: nameIn(request) });
+        created.count += 1;
+        held.push({ id: `cat-${created.count}`, name: nameIn(request) });
         return { status: 201, body: JSON.stringify(held.at(-1)) };
       }
       if (request.method === "PUT" && request.url.endsWith("/items")) {
@@ -109,7 +109,7 @@ async function drain({ work, tick }: Pick<Store, "work" | "tick">) {
 }
 
 /** The store saves the category: its products read the new name, and the host asks, as ADOPTING says. */
-const rename = (name: string): Step => async ({ h, host, items }) => {
+const nameIt = (name: string): Step => async ({ h, host, items }) => {
   host[0] = { id: "hc-1", name };
   for (const productId of ["p-1", "p-2"]) items[productId] = { ...items[productId]!, categoryName: name };
   await ask(h);
@@ -136,8 +136,8 @@ const answerLost = (next: "taken" | "not taken"): Step => async (store) => {
 };
 
 const STEPS: Record<string, Step> = {
-  rename: rename("Lanches"),
-  "rename back": rename("Burgers"),
+  rename: nameIt("Lanches"),
+  "rename back": nameIt("Burgers"),
   publish: publish("p-1"),
   "first publish": publish("p-2"),
   "sync run": syncRun,
@@ -150,7 +150,6 @@ const STEPS: Record<string, Step> = {
     ifood.merchants[MERCHANT] = ifood.merchants[MERCHANT]!.filter(({ id }) => id !== row?.externalId);
   },
 };
-const NAMES = Object.keys(STEPS);
 
 /** Steps another step falls into. */
 const OUTER: Record<string, Step> = {
@@ -204,6 +203,14 @@ async function afterSteps(sent: boolean, steps: string[]): Promise<string[]> {
   return wrong ? [`${steps.join(" > ")}: ${wrong}`] : [];
 }
 
+/** Every sequence of `length` steps, each on a store of its own: what went wrong. */
+async function afterEvery(sent: boolean, length: number): Promise<string[]> {
+  const sequences = Array.from({ length }).reduce<string[][]>((all) => all.flatMap((before) => Object.keys(STEPS).map((name) => [...before, name])), [[]]);
+  const wrong: string[] = [];
+  for (const steps of sequences) wrong.push(...(await afterSteps(sent, steps)));
+  return wrong;
+}
+
 /** The moment before the first call: the publish has read the product. */
 const READ = -1;
 
@@ -227,30 +234,32 @@ async function insideEach(sent: boolean, first: string, second: string) {
   }
 }
 
+/** Every step inside `first`, at each of its moments: how many calls it made in all, and what went wrong. */
+async function insideOf(sent: boolean, first: string) {
+  const found = { moments: 0, wrong: [] as string[] };
+  for (const second of Object.keys(INNER)) {
+    const { calls, wrong } = await insideEach(sent, first, second);
+    found.moments += calls;
+    found.wrong.push(...wrong);
+  }
+  return found;
+}
+
 describe.each([
   ["never sent", false],
   ["sent", true],
 ])("a store that %s its menu ends with one category per category, under the store's name", (_label, sent) => {
   it("after every two steps", async () => {
-    const wrong: string[] = [];
-    for (const steps of NAMES.flatMap((a) => NAMES.map((b) => [a, b]))) wrong.push(...(await afterSteps(sent, steps)));
-    expect(wrong).toEqual([]);
+    expect(await afterEvery(sent, 2)).toEqual([]);
   });
 
   it("after every three steps", async () => {
-    const wrong: string[] = [];
-    for (const steps of NAMES.flatMap((a) => NAMES.flatMap((b) => NAMES.map((c) => [a, b, c])))) wrong.push(...(await afterSteps(sent, steps)));
-    expect(wrong).toEqual([]);
+    expect(await afterEvery(sent, 3)).toEqual([]);
   }, 60_000);
 
   it.each(Object.keys(OUTER))("with a step inside %s, at any moment of it", async (first) => {
-    const wrong: string[] = [];
-    let moments = 0;
-    for (const second of Object.keys(INNER)) {
-      const found = await insideEach(sent, first, second);
-      moments += found.calls;
-      wrong.push(...found.wrong);
-    }
+    const { moments, wrong } = await insideOf(sent, first);
+
     expect(wrong).toEqual([]);
     // A store with nothing there has no name to send: its sync makes no call.
     expect(moments > 0).toBe(sent || first !== "a rename and its sync");

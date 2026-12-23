@@ -23,13 +23,13 @@ describe("a publish holding an older name than the row", () => {
     stored(h, { hostCategoryId: "hc-1", name: "Burgers", claimedAt: NOW });
     const table = h.memory.tables.marketplaceCatalogueCategory;
     const findFirst = table.findFirst.bind(table);
-    let reads = 0;
+    const reads = { made: 0 };
     table.findFirst = async (args: unknown) => {
       const row = await findFirst(args);
       const seen = row && { ...(row as object) };
-      reads += 1;
+      reads.made += 1;
       // The publish that held the claim stores its id right after this one read the row.
-      if (reads === 1) Object.assign(categoryRows(h)[0]!, { externalId: "cat-1", claimedAt: null });
+      if (reads.made === 1) Object.assign(categoryRows(h)[0]!, { externalId: "cat-1", claimedAt: null });
       return seen;
     };
 
@@ -42,14 +42,14 @@ describe("a publish holding an older name than the row", () => {
 
 describe("a rename whose answer was lost", () => {
   it("leaves the old name unconfirmed: renamed back, the next sync still sends it", async () => {
-    let lost = 0;
+    const answers = { lost: 0 };
     const host = [{ id: "hc-1", name: "Lanches" }];
     const { h, ifood } = await mount({
       host,
       held: [{ id: "cat-1", name: "Burgers" }],
       answer: (request) => {
-        if (request.method !== "PATCH" || lost > 0) return null;
-        lost += 1;
+        if (request.method !== "PATCH" || answers.lost > 0) return null;
+        answers.lost += 1;
         // iFood took the name, and its answer never came.
         ifood.merchants[MERCHANT]![0]!.name = "Lanches";
         throw new Error("timeout");
@@ -72,16 +72,16 @@ describe("a rename whose answer was lost", () => {
   });
 
   it("stays unconfirmed through a refusal of the next name", async () => {
-    let patches = 0;
+    const patches = { sent: 0 };
     const host = [{ id: "hc-1", name: "Lanches" }];
     const { h, ifood } = await mount({
       host,
       held: [{ id: "cat-1", name: "Burgers" }],
       answer: (request) => {
         if (request.method !== "PATCH") return null;
-        patches += 1;
-        if (patches === 1) throw new Error("timeout");
-        return patches === 2 ? { status: 400, body: '{"message":"no"}' } : null;
+        patches.sent += 1;
+        if (patches.sent === 1) throw new Error("timeout");
+        return patches.sent === 2 ? { status: 400, body: '{"message":"no"}' } : null;
       },
     });
     stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
@@ -154,16 +154,16 @@ describe("a rename nobody asked iFood for", () => {
     const mounted = await mount({ host, held: [{ id: "cat-1", name: "Burgers" }], answer });
     stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
     await publish(mounted.h);
-    const rename = () => {
+    const renameInStore = () => {
       host[0] = { id: "hc-1", name: "Lanches" };
       mounted.items["p-1"] = LANCHES;
     };
-    return { ...mounted, rename };
+    return { ...mounted, renameInStore };
   }
 
   it("shows in the item's list, and the next publish asks for it", async () => {
-    const { h, ifood, rename } = await renamedUnasked();
-    rename();
+    const { h, ifood, renameInStore } = await renamedUnasked();
+    renameInStore();
     expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
 
     await publish(h);
@@ -175,9 +175,9 @@ describe("a rename nobody asked iFood for", () => {
   });
 
   it("is asked for when the connection is switched on again", async () => {
-    const { h, ifood, rename } = await renamedUnasked();
+    const { h, ifood, renameInStore } = await renamedUnasked();
     await save(h, false);
-    rename();
+    renameInStore();
     expect(await ask(h)).toEqual({ marketplaces: [] });
     expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
 
@@ -188,9 +188,9 @@ describe("a rename nobody asked iFood for", () => {
   });
 
   it("is asked for when the connection gets its merchant", async () => {
-    const { h, ifood, rename } = await renamedUnasked();
+    const { h, ifood, renameInStore } = await renamedUnasked();
     h.memory.tables.marketplaceIntegration.rows[0]!.externalMerchantId = null;
-    rename();
+    renameInStore();
     expect(await ask(h)).toEqual({ marketplaces: [{ provider: "IFOOD", outcome: "not-connected" }] });
     expect(await changes(h)).toEqual([{ kind: "category", from: "Burgers", to: "Lanches" }]);
 
@@ -201,9 +201,9 @@ describe("a rename nobody asked iFood for", () => {
   });
 
   it("is asked for when a bulk save switches the connection on, and not while it stays off", async () => {
-    const { h, ifood, rename } = await renamedUnasked();
+    const { h, ifood, renameInStore } = await renamedUnasked();
     await save(h, false);
-    rename();
+    renameInStore();
     const bulk = (operation: "archive" | "unarchive") =>
       h.engine.upsertIntegrations({ clientId: TENANT, actorId: null, rows: [{ provider: "IFOOD", operation, reason: "seasonal" }] });
     await bulk("archive");
@@ -224,10 +224,10 @@ describe("a rename nobody asked iFood for", () => {
   });
 
   it("shows again once iFood refused it, also after a publish, and stays FAILED", async () => {
-    const { h, rename } = await renamedUnasked((request) =>
+    const { h, renameInStore } = await renamedUnasked((request) =>
       request.method === "PATCH" && request.url.includes("/categories/") ? { status: 400, body: '{"message":"no"}' } : null,
     );
-    rename();
+    renameInStore();
     await ask(h);
     expect(await changes(h)).toEqual([]);
 
