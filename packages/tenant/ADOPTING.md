@@ -1178,6 +1178,82 @@ createWebTenantNetwork({
 `tenant-network-create-unit`, `tenant-network-edit-unit`,
 `tenant-network-panel-address` and `tenant-network-address-free`.
 
+#### The switcher: go to another place (opt-in, `switcher`)
+
+Give `switcher` and the surface also returns `Switcher`, the button for your
+top bar that takes the person to another place: a group, a unit, or a place
+of theirs outside any network. Leave it out and `Switcher` is `undefined`. It
+is optional, so adding it is a minor; the manifest does not change.
+
+```tsx
+const { NetworkScreen, Switcher } = createWebTenantNetwork({
+  …,
+  switcher: { copy: switcherCopy }, // TenantNetworkSwitcherCopy, below
+});
+
+<Switcher
+  current={{ id, name }} // where the person is: the button shows its name, its row is marked
+  recent={recentIds} // the ids opened last, newest first: keep them with rememberPlace(recent, id)
+  outside={[{ id, name }]} // places the person has outside any network (optional)
+  figures={{ [id]: 'R$ 4.210' }} // a short figure at a row's end (optional)
+  onChoose={({ id, name, kind, outside }) => goTo(id)} // where to go, and which section, is yours
+  onAdd={() => openAdd()} // the add action at the end (optional)
+  onOpenChange={(open) => holdPrompts(open)} // told on each open and close (optional)
+  trigger="auto" // 'auto' (default) | 'named' | 'icon': the button's shape (optional)
+  icon="Home" // an @12-apps/ui IconName: the place's mark (optional)
+/>;
+```
+
+- **Reads** through the same `client.readTree` as the screen, once when it
+  mounts. A 403 means the person has no network. With no network place and
+  one place outside or none, it renders nothing (also while that read is on
+  its way, so nothing flashes); `isEnabled()` false renders nothing too.
+- **A failed read** (an error or no answer) also renders nothing for that
+  person (one place outside or none), so an outage never gives a one-place
+  person a control that only says the read failed. The trade-off: someone in
+  a network whose read failed, with one place outside or none, has no
+  switcher until the page mounts it again (the read runs once, at mount). With
+  two or more places outside the button shows and the failure is said inside
+  it, with `retry`; once open it stays while the retry reads.
+- **The button** shows the current place's name and a chevron, the name
+  cut with an ellipsis past 220 px so a long name never pushes your bar's
+  other controls; `icon`, when given, comes before it. Below 640 px wide
+  (`trigger="auto"`, the default) it is only the icon (yours, or a neutral
+  one) and the chevron. `trigger="named"` keeps the name at every width (a
+  phone's line under your brand); `trigger="icon"` is the icon at every
+  width. In every shape the whole name is the button's tooltip, and its
+  accessible name is `copy.open(name)`.
+- **`onOpenChange(open)`** is called with `true` when the switcher opens and
+  `false` when it closes (never at mount). It is also called with `false` when the switcher
+  unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
+  trial pop-up) while it is open, so none opens over it.
+- **Opens** under the button as a popover 340 wide and at most the screen's
+  height less 240 px high (only its list scrolls); below 600 px wide, as a sheet from the bottom. Titled
+  `copy.title` with the network copy's `close`. Escape, the veil and "close"
+  close it and change nothing; focus goes back to the button.
+- **Inside**: the search (`copy.search`, focused) finds groups and units at
+  any depth and the places outside, accents and case aside; each hit shows
+  its path under the network joined by " · ", and Enter goes to the first.
+  Nothing found says `copy.nothingFound`. With no search: `copy.recent` (the
+  first three of `recent` the person can still reach), `copy.network` (the
+  tree, the network's rows in sight and every group closed, with the network
+  copy's `unitCount` and `toggle`), and `copy.outside`. With 3 units or fewer
+  the whole tree is open and the recent places are left out.
+- **Choosing** a row closes the switcher and calls `onChoose`; the current
+  place only closes it. A failed read shows the network copy's `readFailed`
+  (or `refusals.lost`, after `onError` with `tenant-network.switcher.read`)
+  with `retry`, inside the switcher.
+- **Config errors.** `network.switcher` and `network.switcher.copy.<key>`.
+
+`TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
+`recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
+name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
+`switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
+`switcher-trigger-glyph` (the `icon` before the name),
+`switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
+`switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
+`switcher-add` and `switcher-close`.
+
 #### The places: port and rules (`createTenantPlaces`)
 
 The network's places are your tenant rows, read and written through

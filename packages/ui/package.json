@@ -217,6 +217,10 @@
       "default": "./dist/data-display/Chip.js"
     },
     "./data-display/DataGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DataGrid/index.native.d.ts",
+        "default": "./dist/native/data-display/DataGrid.js"
+      },
       "types": "./dist/types/components/data-display/DataGrid/index.d.ts",
       "default": "./dist/data-display/DataGrid.js"
     },
@@ -1331,6 +1335,22 @@
       },
       "types": "./dist/types/components/media/HtmlFrame/index.d.ts",
       "default": "./dist/media/HtmlFrame.js"
+    },
+    "./form/NativeSelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/NativeSelect/index.native.d.ts",
+        "default": "./dist/native/form/NativeSelect.js"
+      },
+      "types": "./dist/types/components/form/NativeSelect/index.d.ts",
+      "default": "./dist/form/NativeSelect.js"
+    },
+    "./typography/BreakAfter": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/BreakAfter/index.native.d.ts",
+        "default": "./dist/native/typography/BreakAfter.js"
+      },
+      "types": "./dist/types/components/typography/BreakAfter/index.d.ts",
+      "default": "./dist/typography/BreakAfter.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

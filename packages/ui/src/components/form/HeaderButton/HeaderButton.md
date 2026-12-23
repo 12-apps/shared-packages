@@ -15,6 +15,7 @@ the label. Its accessible name is `text` in both, so pass a string.
 | `variant` | `contained`, `outlined` or `text` | `contained` |
 | `color` | a palette colour, or `inherit` | `primary` |
 | `disabled`, `onClick`, `dataTestId` | as on a button | |
+| `data-panel-dismiss` | marks the panel's own Fechar or Voltar: a `StackedModal` panel then gives it no first focus. Web only; native ignores it | |
 | `endIcon`, `fullWidth`, `collapseBelow`, `aria-haspopup`, `aria-expanded` | web only | |
 
 On React Native see [NATIVE-NOTES.md](./NATIVE-NOTES.md). The icon is the
