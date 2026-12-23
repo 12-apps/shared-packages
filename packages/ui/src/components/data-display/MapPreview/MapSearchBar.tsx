@@ -36,6 +36,8 @@ const SearchField = styled(TextField)(({ theme }) => ({
   },
 }));
 
+const offClass = (off: boolean) => (off ? 'Mui-disabled' : undefined);
+
 export interface MapSearchBarProps {
   /** The field's accessible name — it renders no visible label. REQUIRED. */
   label: string;
@@ -62,14 +64,17 @@ export const MapSearchBar: FC<MapSearchBarProps> = ({
       value={value}
       onChange={(event) => onChange(event.target.value)}
       onKeyPress={onSubmit}
+      // Not `disabled` while it looks: a browser takes the focus from a disabled
+      // field. MUI's class gives it that look.
+      inputProps={{ readOnly: isSearching, 'aria-busy': isSearching, className: offClass(isSearching) }}
       InputProps={{
+        className: offClass(isSearching),
         startAdornment: (
           <InputAdornment position="start">
             <SearchIcon fontSize="small" sx={{ opacity: isSearching ? 0.5 : 1 }} />
           </InputAdornment>
         ),
       }}
-      disabled={isSearching}
       aria-label={label}
     />
   </SearchBar>

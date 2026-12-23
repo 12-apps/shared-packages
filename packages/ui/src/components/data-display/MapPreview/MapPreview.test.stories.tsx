@@ -191,6 +191,28 @@ export const FocusManagement: Story = {
   },
 };
 
+// A real browser takes the focus from a control that becomes `disabled`.
+export const FocusKeptWhenUnavailable: Story = {
+  render: () => (
+    <MapPreview copy={PT_BR_MAP_PREVIEW_COPY} center={defaultCenter} showControls showSearch zoom={19} animated={false} />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const zoomIn = await canvas.findByTestId('zoom-in-button');
+    zoomIn.focus();
+    await userEvent.keyboard('{Enter}');
+    await waitFor(() => expect(zoomIn).toHaveAttribute('aria-disabled', 'true'));
+    await expect(zoomIn).toHaveFocus();
+
+    const field = canvas.getByRole('textbox');
+    await userEvent.type(field, 'Tokyo{Enter}');
+    await waitFor(() => expect(field).toHaveAttribute('aria-busy', 'true'));
+    await expect(field).toHaveFocus();
+    await waitFor(() => expect(field).not.toHaveAttribute('aria-busy', 'true'));
+    await expect(field).toHaveFocus();
+  },
+};
+
 // 6. Responsive Design Tests
 export const ResponsiveDesign: Story = {
   render: () => <MapPreview copy={PT_BR_MAP_PREVIEW_COPY} center={defaultCenter} height="300px" showControls={true} />,

@@ -62,6 +62,13 @@ const search = (address: string): void => {
   fireEvent.keyDown(field, { key: 'Enter' });
 };
 
+// A browser takes the focus from a control that becomes `disabled`; jsdom leaves
+// it there, so the property is asserted beside the focus.
+const expectKept = (control: HTMLElement): void => {
+  expect(control).toHaveFocus();
+  expect(control).toBeEnabled();
+};
+
 const answerAddress = () => act(() => vi.advanceTimersByTimeAsync(300));
 
 describe('MapPreview (native)', () => {
@@ -165,6 +172,22 @@ describe('MapPreview (native)', () => {
       expect(button('Aproximar')).not.toHaveAttribute('aria-disabled');
     });
 
+    it.each([
+      { limit: 20, from: 19, at: 'Aproximar', back: 'Afastar' },
+      { limit: 1, from: 2, at: 'Afastar', back: 'Aproximar' },
+    ])('keeps the focus on $at at zoom $limit, which does nothing more', ({ limit, from, at, back }) => {
+      draw({ zoom: from });
+      const control = button(at);
+      act(() => control.focus());
+      fireEvent.click(control);
+      expectKept(control);
+      expect(control).toHaveAttribute('aria-disabled', 'true');
+      fireEvent.click(control);
+      expect(mapName()).toMatch(new RegExp(`zoom ${limit}$`));
+      fireEvent.click(button(back));
+      expect(control).not.toHaveAttribute('aria-disabled');
+    });
+
     it('goes round the map types and says which one is on', () => {
       draw();
       const said = Array.from({ length: 5 }, () => {
@@ -210,9 +233,9 @@ describe('MapPreview (native)', () => {
       slide(map(), [50, 0], [100, 200]);
       expect(onMarkerDrag.mock.calls).toEqual([
         [{ lat: 10, lng: expect.closeTo(20.005, 6) }],
-        [{ lat: expect.closeTo(10.02, 6), lng: expect.closeTo(20.01, 6) }],
+        [{ lat: expect.closeTo(9.98, 6), lng: expect.closeTo(20.01, 6) }],
       ]);
-      expect(mapName()).toContain('10.0200, 20.0100');
+      expect(mapName()).toContain('9.9800, 20.0100');
     });
 
     it('is quiet to readers while the finger drags', () => {
@@ -273,7 +296,7 @@ describe('MapPreview (native)', () => {
 
     it('stops at the pole and comes round the 180 meridian', () => {
       draw({ interactive: true, center: { lat: 89.99, lng: 179.99 } });
-      slide(map(), [300, 300]);
+      slide(map(), [300, -300]);
       expect(mapName()).toBe('Mapa em 90.0000, -179.9800, zoom 15');
     });
   });
@@ -357,10 +380,36 @@ describe('MapPreview (native)', () => {
     it('goes to the address at city zoom, and is deaf while it looks', async () => {
       draw({ showSearch: true });
       search(' Tokyo ');
-      expect(screen.getByRole('textbox')).toBeDisabled();
+      expect(screen.getByRole('textbox')).toHaveAttribute('readonly');
       await answerAddress();
       expect(mapName()).toBe('Mapa em 35.6762, 139.6503, zoom 12');
-      expect(screen.getByRole('textbox')).toBeEnabled();
+      expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
+    });
+
+    it('keeps the focus and its text while it looks, and says it is busy', async () => {
+      draw({ showSearch: true });
+      const field = screen.getByRole('textbox');
+      act(() => field.focus());
+      search('Tokyo');
+      expectKept(field);
+      expect(field).toHaveAttribute('aria-busy', 'true');
+      fireEvent.change(field, { target: { value: 'Tokyo, Paris' } });
+      expect(field).toHaveValue('Tokyo');
+      await answerAddress();
+      expectKept(field);
+      expect(field).not.toHaveAttribute('aria-busy', 'true');
+    });
+
+    it('starts no second search on a second Enter', async () => {
+      draw({ showSearch: true });
+      search('Tokyo');
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+      await act(() => vi.advanceTimersByTimeAsync(150));
+      // A second answer would take the zoom back to the city's.
+      fireEvent.click(button('Aproximar'));
+      await answerAddress();
+      expect(mapName()).toContain('zoom 13');
     });
 
     it('stays where it is for an address nobody knows, and for none', async () => {
