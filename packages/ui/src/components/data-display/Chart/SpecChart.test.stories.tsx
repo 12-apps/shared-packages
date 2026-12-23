@@ -54,3 +54,23 @@ export const SpecDonutCenterLabel: Story = {
     await expect(canvas.getByTestId('spec-chart')).toBeInTheDocument();
   },
 };
+
+/** A donut whose centre holds one half of the pair: the total alone, or its name alone. */
+const halfCentre = (centerLabel: { label?: string; value?: string | number }, words: string): Story => ({
+  args: {
+    spec: { type: 'donut', xAxis: { key: 'method' }, series: [{ key: 'total' }], centerLabel },
+    data: [
+      { method: 'PIX', total: 60 },
+      { method: 'Cartão', total: 40 },
+    ],
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect((await canvas.findAllByText(words)).length).toBeGreaterThan(0);
+    await expect(canvas.queryAllByText(/undefined/)).toHaveLength(0);
+  },
+});
+
+export const SpecDonutValueAlone: Story = halfCentre({ value: 'R$ 100' }, 'R$ 100');
+export const SpecDonutZeroAlone: Story = halfCentre({ value: 0 }, '0');
+export const SpecDonutLabelAlone: Story = halfCentre({ label: 'Total' }, 'Total');

@@ -2,15 +2,15 @@ import * as React from 'react';
 import { StyleSheet, Text, View, type TextStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { chartAnimationMs, PIE, plotHeightPx, resolveSeries } from './Chart.metrics';
+import { PIE, plotHeightPx, resolveSeries } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
 import { SideText } from './ChartAxes.native';
 import { ChartFrame, useLegendRoom, type ChartPlotProps } from './ChartFrame.native';
 import { numberOf } from './chart-cartesian';
 import { chartPalette, RECHARTS_INK, TICK_LINE, titleStyle } from './chart-look.native';
-import { Bloom, Fade, useDrawIn } from './chart-motion.native';
+import { Bloom, Fade, useChartEntrance } from './chart-motion.native';
 import { pieRing, pieSlices, pieTarget, sliceSpans, type PieSlice, type Ring } from './chart-polar';
-import { centreWords, placeOf, sliceWords } from './chart-reading.base';
+import { centreTexts, centreWords, placeOf, sliceWords } from './chart-reading.base';
 import { useChartText, type ChartText } from './chart-text.native';
 
 /** The width a text has in the hole: across it a little over the middle, where two lines stand. */
@@ -41,14 +41,11 @@ interface CentreLine extends Omit<CentrePart, 'length'> {
 
 /** The centre's words and their widths. Asked for with the drawing, not in it: a text measured later would change size after it is seen. */
 function centreParts(centre: ChartProps['centerLabel'], { measure }: ChartText): CentrePart[] {
-  if (!centre) return [];
-  const of = (part: CentrePart['part'], words: string): CentrePart => ({
+  return centreTexts(centre).map(({ part, words }) => ({
     part,
     words,
     length: measure(words, { weight: CENTRE[part].fontWeight, scale: CENTRE[part].em }),
-  });
-  if (typeof centre === 'string') return [of('title', centre)];
-  return [of('label', centre.label), of('value', String(centre.value))];
+  }));
 }
 
 /** The smallest hole the words fit in, at the smallest they are written. */
@@ -109,7 +106,7 @@ function hasRoom({ side, to }: PieSlice['label'], length: number, width: number)
 }
 
 function PieLayers({ chart, width, height, testID, slices, ring, labels, centre, colorOf, text }: PieLayersProps): React.JSX.Element {
-  const progress = useDrawIn(chartAnimationMs(chart));
+  const progress = useChartEntrance(chart);
   const labelled = slices.filter(({ row, label }) => labels?.[row] !== null && hasRoom(label, text.measure(labels?.[row] ?? ''), width));
   return (
     <>

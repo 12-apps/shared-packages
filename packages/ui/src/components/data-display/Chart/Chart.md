@@ -422,7 +422,7 @@ const spec = parseChartSpec(JSON.parse(storedJson)); // validates untrusted JSON
   stacked?, legend?, tooltip?, curved?, height?,
   numberFormat?: 'brl' | 'percent' | 'compact' | 'integer' | 'decimal',
   colorScheme?: ['primary', ...],  // cycled across series without explicit color
-  centerLabel?                     // donut only
+  centerLabel?                     // donut only: 'text' or { label?, value? }, either half alone too
 }
 ```
 
