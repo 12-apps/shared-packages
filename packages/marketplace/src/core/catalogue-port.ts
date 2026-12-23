@@ -1,4 +1,5 @@
 import type { AdapterCallContext, OutboundResult } from "./adapter";
+import type { CategoryUpdates } from "./category-sync-port";
 
 /**
  * The catalogue half of the adapter port (FUT-4768): a store turns one of its
@@ -221,17 +222,25 @@ export interface CatalogueCallContext extends AdapterCallContext {
   /** The host's image loader: the bytes behind an item's `imageUrl`, or null when it cannot load them. */
   loadImage(url: string): Promise<CatalogueImage | null>;
   /**
+   * The category sync renames this connection's categories in place
+   * (FUT-7684): a stored one may still have its old name on the marketplace,
+   * so whether it is there is read by its id, never by its name.
+   */
+  categoriesRenamedInPlace?: boolean;
+  /**
    * The marketplace's id for the host category `name`: the one the engine
    * stored for this connection, else `resolve()` (the adapter's find-or-create)
    * run by ONE publish at a time and stored. A second publish into a category
    * being created is answered `retry`, so a new category is created once.
    * `hostCategoryId` (the item's {@link CatalogueItem.hostCategoryId}) keys
    * the stored id by the host category itself rather than its name
-   * (FUT-7680); absent, by name.
+   * (FUT-7680); absent, by name. `resolve` is handed the ids the connection's
+   * other categories hold (FUT-7684; empty or absent where the category sync
+   * does not rename): a find by name must not answer one of them.
    */
   category(
     name: string,
-    resolve: () => Promise<{ id: string } | CatalogueFailure>,
+    resolve: (held?: ReadonlySet<string>) => Promise<{ id: string } | CatalogueFailure>,
     hostCategoryId?: string | null,
   ): Promise<{ id: string } | CatalogueFailure>;
   /**
@@ -300,7 +309,7 @@ export interface CataloguePartialSend {
 }
 
 /** A marketplace the store's software writes to. */
-export interface PushCatalogue {
+export interface PushCatalogue extends CategoryUpdates {
   readonly mode: "push";
   /** Create or replace ONE item in the marketplace's catalogue, available for sale. Idempotent by `item.ref`. */
   publishItem(ctx: CatalogueCallContext, item: CatalogueItemOut): Promise<CataloguePublishResult>;
