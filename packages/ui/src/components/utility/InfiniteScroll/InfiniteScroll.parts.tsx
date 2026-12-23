@@ -8,6 +8,7 @@ import React from 'react';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { rem } from '../../../tokens/relative';
 
+import { INFINITE_SCROLL } from './InfiniteScroll.metrics';
 import type { InfiniteScrollProps } from './InfiniteScroll.types';
 
 type Variant = NonNullable<InfiniteScrollProps['variant']>;
@@ -23,7 +24,7 @@ export const DefaultLoader: React.FC<{ loadingText: string }> = ({ loadingText }
   const theme = useTheme();
   return (
     <Box sx={CENTERED}>
-      <CircularProgress size={rem(theme, 24)} />
+      <CircularProgress size={rem(theme, INFINITE_SCROLL.loaderSize)} />
       <Typography variant="body2" sx={{ ml: 1 }}>
         {loadingText}
       </Typography>
