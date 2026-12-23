@@ -14,7 +14,7 @@ import { Alert } from './Alert';
 import { Icon } from '../../../icons/Icon';
 
 const meta: Meta<typeof Alert> = {
-  title: 'Feedback/Alert/Icon size',
+  title: 'Feedback/Alert/IconSize/Tests',
   component: Alert,
   // Reads MUI's class names and the web's px, which only the web renderer has.
   tags: ['test', 'component:Alert', 'native-skip'],
