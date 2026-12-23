@@ -18,6 +18,7 @@ import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
+import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { RecordSections } from './RecordSections';
@@ -237,6 +238,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <NavigationMenuSection />
       <VirtualListSection />
       <MapPreviewSection />
       <TimingDiagramSection />

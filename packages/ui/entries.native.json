@@ -96,6 +96,7 @@
   "navigation/Breadcrumbs": "src/components/navigation/Breadcrumbs/index.native.ts",
   "navigation/DropdownMenu": "src/components/navigation/DropdownMenu/index.native.ts",
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
+  "navigation/NavigationMenu": "src/components/navigation/NavigationMenu/index.native.ts",
   "navigation/Pagination": "src/components/navigation/Pagination/index.native.ts",
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "provider": "src/provider/index.native.ts",
