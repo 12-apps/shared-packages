@@ -39,6 +39,26 @@ const asItHolds: Row[] = [
 const sharesUnlessFull: Row[] = [[{ children: 'Ver' }, 'shares'], [{ fullWidth: true, children: 'Ver' }, 'line']];
 const fieldLike: Row[] = [[{}, 'line'], [{ fullWidth: true }, 'line'], [{ fullWidth: false }, 'shares']];
 
+/** What makes a flex box or a grid of any `Box`, whatever its `display` or its element. */
+const LAID_OUT = [
+  { direction: 'row' }, { align: 'center' }, { justify: 'center' }, { gap: 1 }, { gap: 0 }, { rowGap: 1 }, { columnGap: 1 }, { wrap: true }, { columns: 2 }, { rows: ['1fr'] },
+];
+const laidOut: Row[] = LAID_OUT.flatMap((props): Row[] => [
+  [props, 'line'],
+  [{ ...props, display: 'inline-flex' }, 'line'],
+  [{ ...props, position: 'absolute' }, 'shares'],
+]);
+/** What sizes or places a `Box` among others and lays nothing out in it, so its `display` still says. */
+const NOT_LAID_OUT = [{ wrap: false }, { flex: 1 }, { grow: 1 }, { alignSelf: 'center' }, { width: '100%' }];
+const byItsDisplay: Row[] = [
+  ...['inline', 'inline-block', 'inline-flex', 'none'].map((display): Row => [{ display }, 'shares']),
+  ...['block', 'flex', 'grid'].map((display): Row => [{ display }, 'line']),
+  ...NOT_LAID_OUT.flatMap((props): Row[] => [[{ ...props, display: 'inline-flex' }, 'shares'], [{ ...props, display: 'block' }, 'line']]),
+];
+/** A `Box` whose element the browser puts beside others, and one it gives a line. */
+const inlineBox: Row[] = [...shares, ...laidOut, ...byItsDisplay, ...NOT_LAID_OUT.map((props): Row => [props, 'shares'])];
+const blockBox: Row[] = [...line, ...laidOut, ...byItsDisplay, ...NOT_LAID_OUT.map((props): Row => [props, 'line'])];
+
 const WEB: Record<string, Row[]> = {
   Accordion: line,
   AccordionActions: line,
@@ -60,11 +80,11 @@ const WEB: Record<string, Row[]> = {
   Banner: line,
   Blockquote: line,
   BodyHeading: line,
-  Box: [...line, ...inTheFlow, [{ position: 'sticky', component: 'span' }, 'shares'], [{ position: 'absolute' }, 'shares'], [{ position: 'fixed' }, 'shares'], [{ component: 'span' }, 'shares'], [{ display: 'inline-flex' }, 'shares'], [{ display: 'inline-flex', flex: 1 }, 'shares'], [{ component: 'span', display: 'flex' }, 'line']],
-  BoxButton: shares,
-  BoxForm: line,
-  BoxImage: shares,
-  BoxInput: shares,
+  Box: [...blockBox, ...inlineBox.map(([props, is]): Row => [{ ...props, component: 'span' }, is]), ...inTheFlow, [{ position: 'sticky', component: 'span' }, 'shares'], [{ position: 'absolute' }, 'shares'], [{ position: 'fixed' }, 'shares'], [{ component: 'span' }, 'shares'], [{ display: 'inline-flex' }, 'shares'], [{ display: 'inline-flex', flex: 1 }, 'shares'], [{ component: 'span', display: 'flex' }, 'line']],
+  BoxButton: inlineBox,
+  BoxForm: blockBox,
+  BoxImage: inlineBox,
+  BoxInput: inlineBox,
   BoxLink: [
     ...shares,
     [{ children: 'Ver' }, 'shares'],
@@ -73,6 +93,10 @@ const WEB: Record<string, Row[]> = {
     [{ p: 2, radius: 'md', wrap: false, children: 'Ver' }, 'shares'],
     ...['direction', 'align', 'justify', 'gap', 'rowGap', 'columnGap', 'wrap'].map((prop): Row => [{ [prop]: true, children: 'Ver' }, 'line']),
     [{ position: 'absolute', direction: 'row', children: <Box /> }, 'shares'],
+    ...laidOut,
+    ...byItsDisplay,
+    [{ display: 'inline', children: <Box /> }, 'line'],
+    [{ display: 'inline-block', children: <Box /> }, 'shares'],
   ],
   BreakAfter: [[{ text: 'a.b', after: '.' }, 'shares']],
   Breadcrumbs: line,
