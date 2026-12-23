@@ -1,5 +1,5 @@
 import { outboundResultOf, type MarketplaceHttpResponse, type OutboundResult } from "../core/adapter";
-import type { CatalogueCallContext } from "../core/catalogue-port";
+import type { CategoryCallContext } from "../core/category-sync-port";
 import { IFOOD_API, bearer, ifoodTokenKey } from "./outbound";
 
 /** One authenticated call to iFood's Catalog API v2.0, and how its answer reads (FUT-4768; split out of `./catalogue.ts`). */
@@ -12,7 +12,7 @@ export type Failure = Exclude<OutboundResult, { kind: "accepted" }>;
 
 /** One authenticated call to the catalogue: the raw answer, or the failure that ends it. */
 export async function call(
-  ctx: CatalogueCallContext,
+  ctx: CategoryCallContext,
   method: "GET" | "POST" | "PUT" | "PATCH",
   path: string,
   body?: unknown,

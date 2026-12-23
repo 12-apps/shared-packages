@@ -1,8 +1,13 @@
+import type * as React from "react";
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import { createTheme, ThemeProvider } from "@mui/material/styles/index.js";
 import { EN_US_SOCIAL_LOGIN_COPY } from "../en-US";
 import { PT_BR_SOCIAL_LOGIN_COPY } from "../pt-BR";
+import { muiThemeOptionsFrom } from "../provider/mui-bridge";
+import { blend, decomposeColor, getContrastRatio } from "../tokens/color";
+import { createUiTheme } from "../tokens/theme";
+import { SOCIAL_BRAND } from "../tokens/ink.core";
 import {
   SocialLoginButton,
   SocialLoginContainer,
@@ -262,6 +267,43 @@ describe("SocialLoginButton's logo, pressable or not (FUT-2393)", () => {
       expect(["", "1"]).toContain(getComputedStyle(drawn).opacity);
     }
     expect(["", "1"]).toContain(getComputedStyle(handingOff).opacity);
+  });
+});
+
+describe("SocialLoginButton's label contrast", () => {
+  it.each(["google", "facebook", "apple"] as const)("reads %s's label at AA (4.5:1) on its fill, at rest and hovered", (provider) => {
+    render(<SocialLoginButton provider={provider} />);
+    const button = getComputedStyle(screen.getByRole("button"));
+    expect(getContrastRatio(button.color, button.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    const brand = SOCIAL_BRAND[provider];
+    expect(getContrastRatio(brand.text, brand.hover)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("SocialLoginButton's Google button while it cannot be pressed", () => {
+  /** The ink as the eye sees it: a translucent ink composited on the fill first. */
+  const seen = (ink: string, fill: string): number => {
+    const { values } = decomposeColor(ink);
+    const opaque = blend(fill, `rgb(${values.slice(0, 3).join(", ")})`, values[3] ?? 1);
+    return getContrastRatio(opaque, fill);
+  };
+
+  const themed = (mode: "light" | "dark", node: React.ReactElement) => (
+    <ThemeProvider theme={createTheme(muiThemeOptionsFrom(createUiTheme({ mode })))}>{node}</ThemeProvider>
+  );
+
+  it.each(["light", "dark"] as const)("keeps a disabled label readable (3:1) on its white fill in %s", (mode) => {
+    render(themed(mode, <SocialLoginButton provider="google" disabled />));
+    const button = getComputedStyle(screen.getByRole("button"));
+    expect(seen(button.color, button.backgroundColor)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["light", "dark"] as const)("keeps the loading spinner readable (3:1) on its white fill in %s", (mode) => {
+    render(themed(mode, <SocialLoginButton provider="google" loading />));
+    const button = screen.getByRole("button");
+    const spinner = within(button).getByRole("progressbar");
+    const ink = getComputedStyle(spinner).color || getComputedStyle(button).color;
+    expect(seen(ink, getComputedStyle(button).backgroundColor)).toBeGreaterThanOrEqual(3);
   });
 });
 
