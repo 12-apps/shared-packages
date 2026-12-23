@@ -3,6 +3,7 @@ import CircularProgress from '@mui/material/CircularProgress/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { LABEL_GAP_UNITS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
 
 /** The required marker, on whichever side the caller asked for. */
@@ -16,8 +17,8 @@ export const Asterisk: React.FC<{ placement: NonNullable<LabelProps['asteriskPla
       component="span"
       sx={{
         color: theme.palette.error.main,
-        marginLeft: placement === 'end' ? theme.spacing(0.5) : 0,
-        marginRight: placement === 'start' ? theme.spacing(0.5) : 0,
+        marginLeft: placement === 'end' ? theme.spacing(LABEL_GAP_UNITS) : 0,
+        marginRight: placement === 'start' ? theme.spacing(LABEL_GAP_UNITS) : 0,
       }}
     >
       *
@@ -38,7 +39,7 @@ export const LabelSpinner: React.FC<{ fontSize?: CSSStyleDeclaration['fontSize']
 }) => {
   const theme = useTheme();
 
-  return <CircularProgress size={fontSize} sx={{ color, marginLeft: theme.spacing(0.5) }} />;
+  return <CircularProgress size={fontSize} sx={{ color, marginLeft: theme.spacing(LABEL_GAP_UNITS) }} />;
 };
 
 export interface LabelBodyProps {

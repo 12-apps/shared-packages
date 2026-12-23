@@ -301,14 +301,14 @@ export function endStyles(
 ): { reach: ViewStyle; handle: ViewStyle } {
   const edge = side === 'l' ? 'left' : 'right';
   const cursor = cursorOf('ew-resize');
-  const handleWidth = look.scale(M.handle);
+  const { width, lo, hi } = barBounds(look, bar);
+  const handleWidth = Math.min(look.scale(M.handle), (M.handleShare / 100) * width);
   if (!touchOn) {
     return {
       reach: { position: 'absolute', top: -BORDER, bottom: -BORDER, width: handleWidth, [edge]: -BORDER },
       handle: { flex: 1, ...cursor },
     };
   }
-  const { width, lo, hi } = barBounds(look, bar);
   const inside = Math.min(TAP_FLOOR / 2, width * END_SHARE);
   const free = side === 'l' ? -BORDER - lo : hi - (width - BORDER);
   const outside = Math.min(TAP_FLOOR - inside, Math.max(0, free));

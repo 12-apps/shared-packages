@@ -601,6 +601,10 @@
       "default": "./dist/form/CategorySelect.js"
     },
     "./form/CepField": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CepField/index.native.d.ts",
+        "default": "./dist/native/form/CepField.js"
+      },
       "types": "./dist/types/components/form/CepField/index.d.ts",
       "default": "./dist/form/CepField.js"
     },
@@ -649,10 +653,18 @@
       "default": "./dist/form/Form.js"
     },
     "./form/FormHold": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/FormHold/index.native.d.ts",
+        "default": "./dist/native/form/FormHold.js"
+      },
       "types": "./dist/types/components/form/FormHold/index.d.ts",
       "default": "./dist/form/FormHold.js"
     },
     "./form/HeaderActions": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/HeaderActions/index.native.d.ts",
+        "default": "./dist/native/form/HeaderActions.js"
+      },
       "types": "./dist/types/components/form/HeaderActions/index.d.ts",
       "default": "./dist/form/HeaderActions.js"
     },
@@ -693,6 +705,10 @@
       "default": "./dist/form/InputOTP.js"
     },
     "./form/Label": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Label/index.native.d.ts",
+        "default": "./dist/native/form/Label.js"
+      },
       "types": "./dist/types/components/form/Label/index.d.ts",
       "default": "./dist/form/Label.js"
     },
@@ -1053,6 +1069,10 @@
       "default": "./dist/layout/WidthQuery.js"
     },
     "./navigation/AppHeader": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/AppHeader/index.native.d.ts",
+        "default": "./dist/native/navigation/AppHeader.js"
+      },
       "types": "./dist/types/components/navigation/AppHeader/index.d.ts",
       "default": "./dist/navigation/AppHeader.js"
     },
@@ -1157,6 +1177,10 @@
       "default": "./dist/typography/Text.js"
     },
     "./utility/AnimatedIcon": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/AnimatedIcon/index.native.d.ts",
+        "default": "./dist/native/utility/AnimatedIcon.js"
+      },
       "types": "./dist/types/components/utility/AnimatedIcon/index.d.ts",
       "default": "./dist/utility/AnimatedIcon.js"
     },
@@ -1205,6 +1229,10 @@
       "default": "./dist/utility/PullRefresh.js"
     },
     "./utility/Transition": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Transition/index.native.d.ts",
+        "default": "./dist/native/utility/Transition.js"
+      },
       "types": "./dist/types/components/utility/Transition/index.d.ts",
       "default": "./dist/utility/Transition.js"
     },

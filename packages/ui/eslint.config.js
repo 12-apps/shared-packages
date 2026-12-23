@@ -142,6 +142,26 @@ export default [
       ],
     },
   },
+  // `StyleSheet.absoluteFillObject` is gone from React Native 0.86 (FUT-8105).
+  //
+  // Spreading the missing key is silent: the layer loses `position: absolute`
+  // and its four sides on a device, while the types, the tests and the native
+  // Storybook here (0.83 and react-native-web) still have it. Every source is
+  // covered, not only `*.native.*`: `src/platform` imports react-native from
+  // files with no suffix. A comment, or a test that names the key as a string to
+  // delete it, is not a read and passes.
+  {
+    files: ['**/*.{js,jsx,ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'absoluteFillObject',
+          message: 'React Native 0.86 removed it, and spreading it is silent. Use `StyleSheet.absoluteFill`.',
+        },
+      ],
+    },
+  },
   // UI-specific rules
   {
     files: ['**/*.{js,jsx,ts,tsx}'],

@@ -6,32 +6,14 @@ import React, { forwardRef } from 'react';
 
 import { withDefaults } from '../../../utils/withDefaults';
 
+import { LABEL_DEFAULTS, LABEL_HELPER } from './Label.metrics';
 import { LabelBody } from './Label.parts';
 import { labelStyles, sizeStyles, SR_ONLY_SX, textColor } from './Label.styles';
 import type { LabelStyleFlags } from './Label.styles';
 import type { LabelProps } from './Label.types';
 import { rem } from '../../../tokens/relative';
 
-const DEFAULTS = {
-  required: false,
-  disabled: false,
-  error: false,
-  variant: 'default',
-  size: 'md',
-  color: 'neutral',
-  glow: false,
-  pulse: false,
-  ripple: false,
-  loading: false,
-  asteriskPlacement: 'end',
-  iconPosition: 'start',
-  srOnly: false,
-  weight: 'regular',
-  transform: 'none',
-  align: 'left',
-  nowrap: false,
-  truncate: false,
-} satisfies Partial<LabelProps>;
+const DEFAULTS = { ...LABEL_DEFAULTS, ripple: false } satisfies Partial<LabelProps>;
 
 type ResolvedProps = LabelProps & Required<Pick<LabelProps, keyof typeof DEFAULTS>>;
 
@@ -105,8 +87,8 @@ export const Label = forwardRef<globalThis.HTMLLabelElement, LabelProps>((props,
           sx={{
             display: 'block',
             color: error ? theme.palette.error.main : theme.palette.text.secondary,
-            marginTop: theme.spacing(0.5),
-            fontSize: rem(theme, 12),
+            marginTop: theme.spacing(LABEL_HELPER.marginTopUnits),
+            fontSize: rem(theme, LABEL_HELPER.fontSize),
           }}
         >
           {helperText}

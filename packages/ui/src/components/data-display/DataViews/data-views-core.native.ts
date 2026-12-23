@@ -69,3 +69,40 @@ export { SaveViewModal, type SaveViewModalProps } from "./SaveViewModal.native";
 export { PreviewBox, type PreviewBoxProps } from "./save-view-preview.native";
 export { useSaveViewForm, seedForm, type SaveViewFormState } from "./save-view-form";
 export { viewTags } from "./manage-views-tags";
+export {
+  DENSITY_BOARD_SCALE,
+  DENSITY_CARD_SCALE,
+  DENSITY_ROW_PADDING,
+  DataViewsLayoutProvider,
+  DataViewsZoomSlider,
+  cardMinWidthForZoom,
+  cardScaleForZoom,
+  cardTargetWidthFor,
+  useDataViewsLayout,
+  type DataViewsDensity,
+  type DataViewsLayout,
+  type DataViewsLayoutValue,
+} from "./data-views-layout-context.native";
+export {
+  BoardGlyph,
+  ColumnsGlyph,
+  GLYPH_FRAME,
+  GridGlyph,
+  ListGlyph,
+  RowsGlyph,
+  TableGlyph,
+  glyphPaint,
+} from "./data-views-glyphs.native";
+export {
+  ACTIONS_COLUMN_WIDTH,
+  BulkActions,
+  buildGridColumns,
+  buildRowActionsColumn,
+  cardGridColumns,
+} from "./data-views-grid-helpers.native";
+export { useNativeColumnBuilders } from "./data-views-columns.native";
+export { DataViewsScopeTabs, type DataViewsScopeTabsProps } from "./data-views-scopes.native";
+export { DataViewsPagination } from "./data-views-pagination.native";
+export { PinnedSlot, pinnedMarkOf, type PinnedMark, type PinnedSlotProps } from "./data-views-pinned-slot.native";
+export { stickyGridHeader, stickyToolbarProps } from "./data-views-sticky-head.native";
+export { stillNodeOf, useStillAnchor, type StillBox } from "./data-views-still-anchor.native";
