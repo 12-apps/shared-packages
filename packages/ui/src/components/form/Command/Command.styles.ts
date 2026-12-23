@@ -82,7 +82,7 @@ const surfaceStyles = (
 /** The glass paper as it is painted: over the page and the dialog's scrim, under MUI's white dialog overlay when dark, with and without a row's selected wash. */
 const glassGrounds = (theme: Theme): string[] =>
   pageGrounds(theme)
-    .map((page) => blend(blend(page, '#000', 0.5), theme.palette.background.paper, 0.1))
+    .map((page) => blend(blend(page, absoluteInk(theme).black, 0.5), theme.palette.background.paper, 0.1))
     .map((glass) => (theme.palette.mode === 'dark' ? blend(glass, absoluteInk(theme).white, Number(getOverlayAlpha(24))) : glass))
     .flatMap((glass) => [glass, blend(glass, tintOf(theme.palette.primary), 0.16)]);
 
