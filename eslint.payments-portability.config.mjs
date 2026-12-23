@@ -20,6 +20,8 @@ import { GLOBAL_IGNORES, TEST_GLOBS } from "./eslint.quality.shared.mjs";
  *      import from the harness or from a sibling workspace package. The point
  *      of the package is that it can be lifted into any repo; an import of
  *      `@12-apps/shared-helpers` is a dependency that repo does not have.
+ *      `packages/card-terminal/**` is held to the same, with one permission:
+ *      its screens (`src/react/**`) are built from `@12-apps/ui` (FUT-7302).
  *   2. `payments/no-provider-name-literal` — no provider-name string literal
  *      OUTSIDE `packages/payments/**`. A vendor name in a consumer is the
  *      first line of a provider-shaped fork.
@@ -128,6 +130,8 @@ export default [
   // Rule 1 — inside the guarded packages only: payments, and card-terminal,
   // which may not name payments either (FUT-4996: the point of sale depends on
   // payments, never the reverse, and the terminal flow stays independent).
+  // The one sibling allowed is `@12-apps/ui`, in card-terminal's src/react/ only:
+  // its screens are made of it (FUT-7302).
   {
     files: [`packages/payments/${SOURCE_GLOB}`, `packages/card-terminal/${SOURCE_GLOB}`],
     rules: { "payments/no-host-imports": "error" },
