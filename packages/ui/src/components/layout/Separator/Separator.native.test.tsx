@@ -166,32 +166,31 @@ describe('Separator (native)', () => {
     expect(styleOf(rule())[floor]).toBe('3px');
   });
 
-  // As on the web: a labelled group is as wide as a numeric length asks.
-  it.each([
-    [undefined, '1'],
-    ['50%', '1'],
-    [200, '0'],
-  ] as const)('gives way beside neighbours with a labelled length of %s: %s', (length, shrink) => {
+  // Yoga cannot tell a column from a row, and a column that shrinks the group squashes its label.
+  it.each([undefined, '50%', 200] as const)('never shrinks a labelled group, length %s', (length) => {
     render(
       <Separator data-testid="rule" length={length}>
         ou
       </Separator>,
     );
-
-    expect(styleOf(rule()).flexShrink).toBe(shrink);
-  });
-
-  // Yoga shares a column's shrink with the group too: beside a list it squashed the label.
-  it('keeps a labelled group as tall as its label, however many lines it takes', () => {
-    render(<Separator data-testid="rule">ou</Separator>);
     const label = rule().children[1] as LaidOut;
 
-    for (const height of [18, 54]) {
+    for (const height of [15.7, 54.6]) {
       act(() => label.__reactLayoutHandler?.({ nativeEvent: { layout: { height } } }));
 
-      expect(styleOf(rule()).minHeight).toBe(`${height}px`);
-      expect(styleOf(rule()).flexShrink).toBe('1');
+      expect(styleOf(rule()).flexShrink).toBe('0');
+      // No floor from a measured label, so a label that changes leaves no height behind.
+      expect(styleOf(rule()).minHeight).toBe('0px');
+      expect(styleOf(rule()).maxWidth).toBe('100%');
     }
+  });
+
+  // With a flex basis Yoga sizes the group without its gaps, and squeezes the label in a row.
+  it('sizes the rules beside a horizontal label from their content, in a group that stretches', () => {
+    render(<Separator data-testid="rule">ou</Separator>);
+
+    expect(styleOf(rule()).alignSelf).toBe('stretch');
+    for (const side of rules()) expect(styleOf(side).flexBasis).toBe('auto');
   });
 
   it('takes a line of its own beside fields', () => {
