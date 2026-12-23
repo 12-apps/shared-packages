@@ -47,7 +47,7 @@ export function PlaceholderField({
         style={style}
       />
       {placeholder && isEmpty ? (
-        <View aria-hidden style={styles.over}>
+        <View aria-hidden style={[StyleSheet.absoluteFill, styles.over]}>
           <Text numberOfLines={1} ellipsizeMode="tail" style={[wordsStyle(style), { color: placeholderInk }]}>
             {placeholder}
           </Text>
@@ -79,5 +79,5 @@ const wordsStyle = ({
 const styles = StyleSheet.create({
   // A row, so the field keeps its own height and grows with the text scale.
   row: { flex: 1, minWidth: 0, flexDirection: 'row' },
-  over: { ...StyleSheet.absoluteFillObject, justifyContent: 'center', pointerEvents: 'none' },
+  over: { justifyContent: 'center', pointerEvents: 'none' },
 });
