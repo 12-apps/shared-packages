@@ -5,4 +5,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The app must mount `PortalHost` at its root, inside `UiProvider`; with no host the children render in place and development logs a warning.
 - `container` (an `HTMLElement`) has no native meaning: it is ignored and the children go to the host.
 - The children render under the host, so only the ui theme is carried over: any other React context between the host and the `Portal` is not seen by them.
-- `Dialog`, `Drawer`, `UsableModal`, `StackedModal` and `TopLayer` mount a host of their own inside their `Modal`. Any other `Modal` draws above the app's host, `Popover`, `DropdownMenu` and `PickerSheet` included: a portal opened inside one needs a `PortalHost` inside it, or `disablePortal`.
+- `Dialog`, `Drawer`, `UsableModal`, `StackedModal`, `Popover` and `TopLayer` mount a host of their own inside their `Modal`; a `nonModal` `Popover` opens no `Modal` and uses the host around it. Any other `Modal` draws above the app's host, `DropdownMenu` and `PickerSheet` included: a portal opened inside one needs a `PortalHost` inside it, or `disablePortal`.
