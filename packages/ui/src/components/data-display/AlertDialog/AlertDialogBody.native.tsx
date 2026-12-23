@@ -2,26 +2,8 @@ import * as React from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import { ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
-import { fieldOf, revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
-
-type ScrollerProps = Pick<React.ComponentProps<typeof ScrollView>, 'onFocus'> & { ref: React.Ref<ScrollView> };
-
-/** What `revealFocusedField` needs of a scroller, and the props that keep it. */
-export function useScroller(): { at: React.RefObject<FieldScroller>; props: ScrollerProps } {
-  const at = React.useRef<FieldScroller>({ node: null, field: null });
-  const props = React.useMemo<ScrollerProps>(
-    () => ({
-      ref: (node) => {
-        at.current.node = node as unknown as ScrollerNode | null;
-      },
-      onFocus: (event) => {
-        at.current.field = fieldOf(event);
-      },
-    }),
-    [],
-  );
-  return { at, props };
-}
+import { useFieldScroller, useLessRoom } from '../../../platform/field-scroller.native';
+import { revealFocusedField } from '../../../platform/focused-field.native';
 
 interface Heights {
   header: number;
@@ -50,7 +32,7 @@ interface AlertDialogBodyProps {
   contentTestID: string;
   contentPadding: { paddingTop: number; paddingBottom: number; paddingLeft: number; paddingRight: number };
   /** The dialog's own scroller: it knows which field was last focused. */
-  outer: ReturnType<typeof useScroller>;
+  outer: ReturnType<typeof useFieldScroller>;
   children: React.ReactNode;
 }
 
@@ -69,7 +51,7 @@ export function AlertDialogBody({
   outer,
   children,
 }: AlertDialogBodyProps): React.JSX.Element {
-  const inner = useScroller();
+  const inner = useFieldScroller();
   const [heights, setHeights] = React.useState<Heights>({ header: 0, footer: 0, words: 0, room: 0 });
   const measured = (part: keyof Heights, height: number): void =>
     setHeights((was) => (Math.abs(was[part] - height) < 1 ? was : { ...was, [part]: height }));
@@ -78,14 +60,10 @@ export function AlertDialogBody({
     ({ nativeEvent }: LayoutChangeEvent): void =>
       measured(part, nativeEvent.layout.height);
 
-  // Less room means the keyboard opened, or grew. More room hides nothing.
-  const room = React.useRef(0);
-  const onRoom = ({ nativeEvent }: LayoutChangeEvent): void => {
-    const next = nativeEvent.layout.height;
-    const shrank = next < room.current;
-    room.current = next;
-    measured('room', next);
-    if (shrank) void revealFocusedField([inner.at.current, outer.at.current]);
+  const onLessRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
+  const onRoom = (event: LayoutChangeEvent): void => {
+    onHeight('room')(event);
+    onLessRoom(event);
   };
 
   return (

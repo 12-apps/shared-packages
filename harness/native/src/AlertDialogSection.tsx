@@ -8,13 +8,81 @@ import { Section } from './Section';
 
 const RULES = Array.from({ length: 30 }, (_, index) => `${index + 1}. Os itens já pagos continuam no caixa.`);
 
-type Question = 'remove' | 'pin' | 'long' | 'send';
+type Question = 'remove' | 'pin' | 'long' | 'send' | 'item' | 'sale' | 'table';
+
+interface WaitingQuestionsProps {
+  open: Question | null;
+  note: (answer: string) => void;
+  close: () => void;
+  sending: boolean;
+  send: () => void;
+}
+
+/** One whose title and buttons take most of a small phone, and one that stays open while it is sent. */
+function SmallPhoneQuestions({ open, note, close, sending, send }: WaitingQuestionsProps): React.JSX.Element {
+  return (
+    <>
+      <AlertDialog
+        open={open === 'long'}
+        title="Tem certeza de que quer cancelar a comanda inteira da mesa 12 agora, com todos os itens que já foram para a cozinha e as bebidas do bar?"
+        description={RULES.join('\n')}
+        confirmText="Sim, cancelar a comanda inteira"
+        cancelText="Não, voltar para o atendimento da mesa"
+        closeLabel="Fechar"
+        onConfirm={() => note('cancelar')}
+        onCancel={() => note('voltar')}
+        onClose={close}
+        data-testid="alert-long"
+      />
+      <AlertDialog
+        open={open === 'send'}
+        variant="destructive"
+        title="Remover a comanda 12?"
+        description="Os itens dela saem da mesa."
+        confirmText="Remover"
+        cancelText="Manter"
+        closeLabel="Fechar"
+        loading={sending}
+        onConfirm={send}
+        onClose={close}
+        data-testid="alert-send"
+      />
+    </>
+  );
+}
+
+const BARE = {
+  item: { title: 'Remover o item?', confirmText: 'Remover', cancelText: 'Manter' },
+  sale: { title: 'Cancelar a venda?', confirmText: 'Cancelar a venda', cancelText: 'Voltar para o caixa' },
+  table: { title: 'Remover a mesa?', confirmText: 'Remover a mesa', cancelText: 'Manter' },
+} as const;
+
+/** Three with no words but their title: nothing but the buttons says how wide the paper is. */
+function BareQuestions({ open, close, sending, send }: Omit<WaitingQuestionsProps, 'note'>): React.JSX.Element {
+  return (
+    <>
+      {(['item', 'sale', 'table'] as const).map((question) => (
+        <AlertDialog
+          key={question}
+          open={open === question}
+          variant="destructive"
+          {...BARE[question]}
+          closeLabel="Fechar"
+          loading={sending}
+          onConfirm={send}
+          onClose={close}
+          data-testid={`alert-${question}`}
+        />
+      ))}
+    </>
+  );
+}
 
 /**
  * What a table screen asks: a removal, whose answers are written down in the
  * order they come; a cancellation that waits for a PIN under a text longer than
- * a phone; one whose title and buttons take most of a small phone; and a removal
- * that stays open while it is sent.
+ * a phone; one whose title and buttons take most of a small phone; a removal
+ * that stays open while it is sent; and three as wide as their buttons.
  */
 export function AlertDialogSection(): React.JSX.Element {
   const [open, setOpen] = React.useState<Question | null>(null);
@@ -45,6 +113,15 @@ export function AlertDialogSection(): React.JSX.Element {
       </Button>
       <Button onClick={() => ask('send')} testID="alert-open-send">
         Remover e esperar
+      </Button>
+      <Button onClick={() => ask('item')} testID="alert-open-item">
+        Remover item
+      </Button>
+      <Button onClick={() => ask('sale')} testID="alert-open-sale">
+        Cancelar e esperar
+      </Button>
+      <Button onClick={() => ask('table')} testID="alert-open-table">
+        Remover mesa
       </Button>
       <Text testID="alert-answers">{`Respostas: ${answers.join(', ')}`}</Text>
       <AlertDialog
@@ -82,31 +159,8 @@ export function AlertDialogSection(): React.JSX.Element {
       >
         <Input label="PIN do gerente" value={pin} onChangeText={setPin} testID="alert-pin-field" />
       </AlertDialog>
-      <AlertDialog
-        open={open === 'long'}
-        title="Tem certeza de que quer cancelar a comanda inteira da mesa 12 agora, com todos os itens que já foram para a cozinha e as bebidas do bar?"
-        description={RULES.join('\n')}
-        confirmText="Sim, cancelar a comanda inteira"
-        cancelText="Não, voltar para o atendimento da mesa"
-        closeLabel="Fechar"
-        onConfirm={() => note('cancelar')}
-        onCancel={() => note('voltar')}
-        onClose={close}
-        data-testid="alert-long"
-      />
-      <AlertDialog
-        open={open === 'send'}
-        variant="destructive"
-        title="Remover a comanda 12?"
-        description="Os itens dela saem da mesa."
-        confirmText="Remover"
-        cancelText="Manter"
-        closeLabel="Fechar"
-        loading={sending}
-        onConfirm={() => setSending(true)}
-        onClose={close}
-        data-testid="alert-send"
-      />
+      <SmallPhoneQuestions open={open} note={note} close={close} sending={sending} send={() => setSending(true)} />
+      <BareQuestions open={open} close={close} sending={sending} send={() => setSending(true)} />
     </Section>
   );
 }
