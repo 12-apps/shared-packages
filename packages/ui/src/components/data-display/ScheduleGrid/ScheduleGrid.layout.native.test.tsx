@@ -333,7 +333,7 @@ describe('ScheduleGrid (native) layout', () => {
     const reach = (day: number, how: 'key' | 'mouse' = 'key'): void => {
       const plus = at(`cell-bia-${day}`).querySelector('[role="button"]') as HTMLElement;
       vi.spyOn(plus, 'matches').mockImplementation((selector) => how === 'key' && selector === ':focus-visible');
-      fireEvent.focus(plus);
+      fireEvent.focusIn(plus);
     };
 
     it('comes whole into view with its ring, from either edge', async () => {

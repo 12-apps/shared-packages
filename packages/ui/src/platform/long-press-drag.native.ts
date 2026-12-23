@@ -81,6 +81,28 @@ function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null
   };
 }
 
+/** What the surface hears of a finger until the drag: a second one or a move before the hold ends the wait. */
+function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: () => void): ViewProps {
+  // Once it drags, the responder is the one that hears the finger.
+  const lift = (): void => {
+    if (!touch.current?.dragging) cancel();
+  };
+  return {
+    onTouchStart: (event) => {
+      if (fingers(event) > 1) lift();
+      else if (touch.current) touch.current.landed = true;
+    },
+    onTouchMove: (event) => {
+      const current = touch.current;
+      if (!current || current.held) return;
+      const { x, y } = pointOf(event);
+      if (Math.max(Math.abs(x - current.x), Math.abs(y - current.y)) > DRAG_SLOP) cancel();
+    },
+    onTouchEnd: lift,
+    onTouchCancel: lift,
+  };
+}
+
 /**
  * A DRAG THAT STARTS WITH A LONG PRESS, over the shared responder.
  *
@@ -146,29 +168,11 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
     };
   }, [enabled, surface, cancel]);
 
-  // Once it drags, the responder is the one that hears the finger.
-  const lift = (): void => {
-    if (!touch.current?.dragging) cancel();
-  };
   return {
     land,
     held,
     cancel,
     surfaceStyle: IS_WEB && enabled ? SURFACE : undefined,
-    surfaceProps: {
-      ...responder,
-      onTouchStart: (event) => {
-        if (fingers(event) > 1) lift();
-        else if (touch.current) touch.current.landed = true;
-      },
-      onTouchMove: (event) => {
-        const current = touch.current;
-        if (!current || current.held) return;
-        const { x, y } = pointOf(event);
-        if (Math.max(Math.abs(x - current.x), Math.abs(y - current.y)) > DRAG_SLOP) cancel();
-      },
-      onTouchEnd: lift,
-      onTouchCancel: lift,
-    },
+    surfaceProps: { ...responder, ...surfaceTouches(touch, cancel) },
   };
 }

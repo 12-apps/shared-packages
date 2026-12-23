@@ -35,8 +35,19 @@ export function dayAt(x: number, width: number, { dayCount, gap, total }: Omit<D
   return day >= 0 && day < dayCount && x - day * step < step - gap ? day : null;
 }
 
+type Lines = Map<React.RefObject<View | null>, string>;
+
+/** The line `point` is on, and its box. */
+function lineAt(lines: Lines, point: TouchPoint): { rowId: string; box: Box } | null {
+  for (const [view, rowId] of lines) {
+    const box = view.current?.getBoundingClientRect();
+    if (box && holds(box, point)) return { rowId, box };
+  }
+  return null;
+}
+
 function createRowPlaces(): RowPlaces {
-  const lines = new Map<React.RefObject<View | null>, string>();
+  const lines: Lines = new Map();
   return {
     add: (view, rowId) => {
       lines.set(view, rowId);
@@ -46,13 +57,10 @@ function createRowPlaces(): RowPlaces {
       const point = { x: x - (page.scrollX ?? 0), y: y - (page.scrollY ?? 0) };
       const shown = frame?.getBoundingClientRect();
       if (!shown || !holds(shown, point) || point.x < shown.left + tracks.names) return null;
-      for (const [view, rowId] of lines) {
-        const box = view.current?.getBoundingClientRect();
-        if (!box || !holds(box, point)) continue;
-        const day = dayAt(point.x - box.left, box.right - box.left, tracks);
-        return day === null ? null : { rowId, day };
-      }
-      return null;
+      const line = lineAt(lines, point);
+      if (!line) return null;
+      const day = dayAt(point.x - line.box.left, line.box.right - line.box.left, tracks);
+      return day === null ? null : { rowId: line.rowId, day };
     },
   };
 }

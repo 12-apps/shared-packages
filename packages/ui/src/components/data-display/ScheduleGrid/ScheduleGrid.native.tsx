@@ -51,20 +51,9 @@ function tracksWidth({ day, total }: GridLook['layout'], dayCount: number, hasTo
   return dayCount * day + (hasTotal ? total : 0) + (trackCount(dayCount, hasTotal) - 2) * M.gap;
 }
 
-/**
- * The native `ScheduleGrid`: people as rows, days as columns, blocks in the
- * cells. The names stand still, and the days beside them scroll sideways when
- * they do not fit.
- *
- * Tap a "+" to create on that day, a block to open it, a name to act on the
- * person. The host scrolls it vertically. With `touchDrag` a long press drags,
- * as a mouse does in a browser. The web's keys work in a browser; on a device a
- * screen reader's actions move and copy a block, and each result is said.
- */
-export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
-  const { columns, groups, cell, corner, loading, onCreate, onCopy, onMove } = props;
-  const testId = resolveTestId(props) ?? 'schedule-grid';
-  const labels = resolveLabels(EN_US_GRID_WORDS, props.labels);
+/** What the grid draws and how wide: its rows, its look, and where its days are scrolled to. */
+function useGridShape(props: ScheduleGridProps) {
+  const { columns, groups } = props;
   const rows = groups.flatMap((group) => group.rows);
   const hasTotal = props.totalLabel !== undefined || rows.some((row) => row.total !== undefined);
   const { measureProps, width } = useGridWidth();
@@ -73,8 +62,8 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const measured = Boolean(width);
   const across = width || window.width;
   const look = useGridLook(across, columns.length, hasTotal);
-  const heights = useRowHeights();
   const lines = linesOf(props, rows.length);
+  const names = look.scale(look.layout.name + M.gap);
 
   const scroll = useScrollToDay({
     day: props.scrollToDay,
@@ -84,10 +73,18 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     scrolls: look.layout.scrolls,
     step: look.scale(look.layout.day + M.gap),
     gap: look.scale(M.gap),
-    viewport: across - look.scale(look.layout.name + M.gap),
+    viewport: across - names,
     contentWidth: look.scale(tracksWidth(look.layout, columns.length, hasTotal)),
   });
+  const totalLabel = hasTotal ? (props.totalLabel ?? '') : undefined;
+  const tracks = { dayCount: columns.length, gap: look.scale(M.gap), total: hasTotal ? look.scale(look.layout.total) : 0, names };
+  return { rows, measureProps, windowWidth: window.width, across, look, lines, scroll, totalLabel, tracks };
+}
 
+/** What a hand does to the grid: the mouse and finger drags, the keys, the focus, and what is said of them. */
+function useGridHands(props: ScheduleGridProps, { rows, windowWidth, look, tracks }: ReturnType<typeof useGridShape>) {
+  const { columns, cell, onCreate, onCopy, onMove } = props;
+  const labels = resolveLabels(EN_US_GRID_WORDS, props.labels);
   const root = React.useRef<View | null>(null);
   const frame = React.useRef<View | null>(null);
   const places = useRowPlaces();
@@ -99,33 +96,50 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     root,
     frame,
     handlers: { cell, onCreate, onCopy, onMove },
-    touchOn: touchDrags(props.touchDrag, window.width) && (can.create || can.copy || can.move),
+    touchOn: touchDrags(props.touchDrag, windowWidth) && (can.create || can.copy || can.move),
     places,
-    tracks: {
-      dayCount: columns.length,
-      gap: look.scale(M.gap),
-      total: hasTotal ? look.scale(look.layout.total) : 0,
-      names: look.scale(look.layout.name + M.gap),
-    },
+    tracks,
   });
-  const { touch } = gestures;
   const cancelDrag = (): void => {
-    touch.cancel();
+    gestures.touch.cancel();
     say(labels.dragCancelled);
   };
+  const grips = (IS_WEB || gestures.touchOn) && look.layout.name !== M.nameColumn.narrow;
   const keys = { root: root.current, rows, columns, cell, can, onCopy, onMove, labels, say, follow: focus.follow };
+  return { labels, root, frame, places, can, focus, said, gestures, cancelDrag, grips, keys };
+}
+
+/**
+ * The native `ScheduleGrid`: people as rows, days as columns, blocks in the
+ * cells. The names stand still, and the days beside them scroll sideways when
+ * they do not fit.
+ *
+ * Tap a "+" to create on that day, a block to open it, a name to act on the
+ * person. The host scrolls it vertically. With `touchDrag` a long press drags,
+ * as a mouse does in a browser. The web's keys work in a browser; on a device a
+ * screen reader's actions move and copy a block, and each result is said.
+ */
+export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
+  const { columns, groups, cell, corner, loading, onCreate } = props;
+  const testId = resolveTestId(props) ?? 'schedule-grid';
+  const heights = useRowHeights();
+  const shape = useGridShape(props);
+  const { look, lines, scroll, across } = shape;
+  const hands = useGridHands(props, shape);
+  const { labels, root, places, can, focus, said, gestures, cancelDrag, keys } = hands;
+  const { touch } = gestures;
 
   const draw: GridDraw = {
     look,
     columns,
-    totalLabel: hasTotal ? (props.totalLabel ?? '') : undefined,
+    totalLabel: shape.totalLabel,
     cell,
     context: {
       look,
       labels,
       can,
       gestures,
-      grips: (IS_WEB || gestures.touchOn) && look.layout.name !== M.nameColumn.narrow,
+      grips: hands.grips,
       focus,
       bringOut: scroll.bringOut,
       step: (place, gesture, days) => stepBlock(keys, place, gesture, days),
@@ -141,7 +155,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   };
   return (
     <View testID={testId}>
-      <View {...measureProps} />
+      <View {...shape.measureProps} />
       <View
         {...touch.surfaceProps}
         {...mouseDown(focus.forget)}
@@ -161,7 +175,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
         aria-busy={loading ? true : undefined}
         style={touch.surfaceStyle}
       >
-        <GridPanes draw={draw} corner={corner} groups={groups} lines={lines} across={across} scroll={scroll} frame={frame} />
+        <GridPanes draw={draw} corner={corner} groups={groups} lines={lines} across={across} scroll={scroll} frame={hands.frame} />
         {lines === 'none' ? <MessageRow draw={draw}>{props.error ? props.error : props.empty}</MessageRow> : null}
         {loading ? <VisuallyHidden>{labels.loading}</VisuallyHidden> : null}
       </View>

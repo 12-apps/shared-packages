@@ -86,10 +86,10 @@ describe('ScheduleGrid (native) hands a device', () => {
     expect(stop('ana-0')).toBeUndefined();
   });
 
-  it('a scroller that takes a tap at once, keeps to one direction, and is still while the days fit', () => {
+  it('a scroller that takes a tap at once, keeps to one direction, and leaves the page its scroll while the days fit', () => {
     draw();
     expect(last('ScrollView', () => true)).toMatchObject({
-      scrollEnabled: false,
+      scrollEnabled: true,
       directionalLockEnabled: true,
       keyboardShouldPersistTaps: 'handled',
     });
@@ -112,6 +112,13 @@ describe('ScheduleGrid (native) hands a device', () => {
     expect(at('break-k1')).toHaveAttribute('aria-hidden', 'true');
     const untouched = [at('break-k1'), at('cell-bia-3').firstElementChild, screen.getByText('Cozinha').parentElement];
     expect(untouched.map((element) => element && getComputedStyle(element).pointerEvents)).toEqual(['none', 'none', 'none']);
+  });
+
+  it('the "+" is never what a press lands on: a mouse takes it away, and its click with it', () => {
+    draw({ onCreate: vi.fn() });
+    const plus = screen.getAllByTestId('icon-Add').map((icon) => getComputedStyle(icon).pointerEvents);
+    expect(plus.length).toBeGreaterThan(0);
+    expect(new Set(plus)).toEqual(new Set(['none']));
   });
 });
 
