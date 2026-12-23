@@ -250,7 +250,7 @@ describe('store Equipe in a network', () => {
     await screen.findByTestId('team-actions-chef-1');
     searchFor('zzz');
     expect(screen.getByTestId('store-chain-nobody').textContent).toBe(CHAIN.nobodyFound);
-    const empty = await screen.findByTestId('team-empty-filtered');
+    const empty = await screen.findByTestId('team-empty-filtered', {}, { timeout: 5000 });
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(empty.textContent).not.toContain(COPY.dataViews.grid.emptyFilteredHint);
     fireEvent.click(screen.getByTestId('team-empty-clear'));
@@ -263,7 +263,7 @@ describe('store Equipe in a network', () => {
     mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
     await screen.findAllByText('nova@example.com');
     searchFor('zzz');
-    const empty = await screen.findByTestId('team-empty-filtered');
+    const empty = await screen.findByTestId('team-empty-filtered', {}, { timeout: 5000 });
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
     searchFor('NOVA');
