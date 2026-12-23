@@ -16,6 +16,28 @@ async function openQuestion(page: Page, opener: string, size = { width: 390, hei
   await expect(page.getByRole('alertdialog')).toBeVisible();
 }
 
+/**
+ * Writes down every layout the dialog is drawn in from now on: the paper's size,
+ * and the size and the place in it of each button.
+ */
+const watchShapes = (page: Page, id: string): Promise<void> =>
+  page.evaluate((testId) => {
+    const shapes: string[] = [];
+    Object.assign(window, { shapes });
+    const find = (name: string): HTMLElement | null => document.querySelector(`[data-testid="${testId}${name}"]`);
+    // Each commit that draws or restyles something is a layout. Offsets, not boxes: the dialog fades and grows as it opens.
+    new MutationObserver(() => {
+      const [outer, row, cancel, confirm] = ['', '-actions', '-cancel-button', '-confirm-button'].map(find);
+      if (!outer || !row || !cancel || !confirm) return;
+      const places = [cancel, confirm].map((button) => [button.parentElement?.offsetTop, button.offsetHeight]);
+      const shape = JSON.stringify([outer.offsetWidth, outer.offsetHeight, row.offsetHeight, places]);
+      if (shapes.at(-1) !== shape) shapes.push(shape);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  }, id);
+
+const shapesSeen = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { shapes: string[] }).shapes);
+
 test.describe('the native AlertDialog', () => {
   test('is named by its title, and asks over a centred paper', async ({ page }) => {
     await openQuestion(page, 'alert-open');
@@ -109,25 +131,49 @@ test.describe('the native AlertDialog', () => {
     }
   });
 
-  for (const width of [320, 390]) {
+  // Each pair fits its row at that width without the spinner, and not with it.
+  for (const { width, question, labels } of [
+    { width: 320, question: 'send', labels: ['Manter', 'Remover'] },
+    { width: 390, question: 'table', labels: ['Manter', 'Remover a mesa'] },
+  ]) {
     test(`moves nothing at ${width} px when the tapped confirm starts to load`, async ({ page }) => {
-      await openQuestion(page, 'alert-open-send', { width, height: 568 });
-      const place = (id: string) => page.getByTestId(id).boundingBox();
+      const id = `alert-${question}`;
+      await openQuestion(page, `alert-open-${question}`, { width, height: 568 });
+      const place = (part: string) => page.getByTestId(`${id}${part}`).boundingBox();
       const tops = async (): Promise<unknown> => {
-        const paper = await place('alert-send');
-        const rows = await Promise.all(['close', 'cancel', 'confirm'].map((id) => place(`alert-send-${id}-button`)));
+        const paper = await place('');
+        const rows = await Promise.all(['close', 'cancel', 'confirm'].map((name) => place(`-${name}-button`)));
         return [paper, ...rows.map((box) => [box?.y, box?.height])];
       };
-      await expect(page.getByTestId('alert-send-confirm-button')).toBeFocused();
+      await expect.poll(() => focused(page)).toBe(`${id}-confirm-button`);
+      // So it is stacked from the start, the filled one on top.
+      expect((await place('-cancel-button'))?.y).toBeGreaterThan((await place('-confirm-button'))?.y ?? 0);
+      for (const label of labels) await expect(page.getByText(label, { exact: true })).toHaveCount(1);
       const before = await tops();
-      const [cancel, confirm] = [await place('alert-send-cancel-button'), await place('alert-send-confirm-button')];
-      // No room for the spinner beside "Manter" at 320: stacked from the start, the filled one on top.
-      if (width === 320) expect(cancel?.y).toBeGreaterThan(confirm?.y ?? 0);
-      else expect(cancel?.y).toBe(confirm?.y);
-      await page.getByTestId('alert-send-confirm-button').click();
-      await expect(page.getByTestId('alert-send-loading-spinner')).toBeVisible();
+      await page.getByTestId(`${id}-confirm-button`).click();
+      await expect(page.getByTestId(`${id}-loading-spinner`)).toBeVisible();
       expect(await tops()).toEqual(before);
     });
+  }
+
+  for (const width of [320, 390, 1280]) {
+    for (const question of ['item', 'sale', 'table', 'send', 'long']) {
+      test(`keeps one shape at ${width} px from the first frame to the last: ${question}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/?view=overlays');
+        const id = `alert-${question}`;
+        await watchShapes(page, id);
+        await page.getByTestId(`alert-open-${question}`).click();
+        await expect.poll(() => focused(page)).toBe(`${id}-confirm-button`);
+        if (question !== 'long') {
+          await page.getByTestId(`${id}-confirm-button`).click();
+          await expect(page.getByTestId(`${id}-loading-spinner`)).toBeVisible();
+        }
+        await page.getByTestId(`${id}-close-button`).click();
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+        expect(await shapesSeen(page)).toHaveLength(1);
+      });
+    }
   }
 
   test('holds the confirm until the PIN is typed, and both buttons while it sends', async ({ page }) => {
