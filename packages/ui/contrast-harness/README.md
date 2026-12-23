@@ -15,13 +15,14 @@ SCENES=card-gradient,tip-dark packages/ui/contrast-harness/run.sh origin/main HE
 
 | path | what it does |
 |---|---|
-| `review/` | the scenes: `cases.tsx`, `r3-cases.tsx`, `r4-cases.tsx`, `mine-shared.tsx` (each component alone and inside a Card), `gr-scenes.tsx`, `gr.web.stories.tsx` (the grounds) |
+| `review/` | the scenes: `cases.tsx`, `r3-cases.tsx`, `r4-cases.tsx`, `mine-shared.tsx` (each component alone and inside a Card), `gr-scenes.tsx`, `new-scenes.tsx`, `gr.web.stories.tsx` (the grounds) |
 | `storybook-web/`, `storybook-native/` | two Storybook configs that build only the scenes |
 | `read/lib.cjs` | the probe: the ink of a node and the ground painted under it, layers and gradients included |
 | `read/matrix.cjs` | every component case, at rest, hovered and pressed |
 | `read/tips.cjs` | Buttons in Tooltip and InteractiveTooltip bubbles |
 | `read/menubar.cjs` | Buttons and options on a coloured Menubar |
-| `read/grounds.cjs` | one set of words and controls on every ground |
+| `read/grounds.cjs` | one set of words and controls on every ground; `SKIP=<log>,<log>` leaves out the scenes those logs show as read, to resume a stopped run |
+| `read/calendar-face.cjs <base> <head>` | the Calendar's endpoint day: its fill is on `::before`, which `lib.cjs` does not read |
 | `read/compare-grounds.py`, `read/group.py` | compare the refs, group the rows |
 
 ## Reading the result

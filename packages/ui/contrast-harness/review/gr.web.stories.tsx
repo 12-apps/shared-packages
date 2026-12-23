@@ -8,6 +8,13 @@ import { createUiTheme } from '../tokens/theme';
 import { opts } from './themes';
 import { shared, content, navigation, of, COLORS, ITEMS } from './gr-scenes';
 import * as L from '../pt-BR';
+import { fresh } from './new-scenes';
+import { Calendar } from '../components/form/Calendar';
+import { RegionMap } from '../components/data-display/RegionMap';
+import { ScrollArea } from '../components/layout/ScrollArea';
+import { NotificationStatusNotice } from '../components/feedback/NotificationStatusNotice';
+import { Progress } from '../components/data-display/Progress';
+import { Resizable } from '../components/layout/Resizable';
 import { Button } from '../components/form/Button/Button';
 import { Text } from '../components/typography/Text/Text';
 import { Chip } from '../components/data-display/Chip/Chip';
@@ -51,7 +58,7 @@ const DI = [...ITEMS, { id: 'n', label: 'no', component: <Button variant="outlin
 const OWN = { cls: { className: 'de-casa' }, 'cls-ink': { className: 'de-casa-ambar' }, sx: { sx: { mt: 1 } }, 'sx-list': { sx: [{ mt: 1 }] }, 'sx-fn': { sx: () => ({ marginTop: 8 }) }, 'sx-ink': { sx: { color: '#b45309' } }, 'sx-list-ink': { sx: [{ color: '#b45309' }] } };
 const Own = () => <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: 4, maxWidth: 560 }}><style>{'button.de-casa-ambar{color:#b45309}'}</style>
   {Object.entries(OWN).flatMap(([k, p]) => ['outline', 'ghost'].flatMap((v) => [undefined, 'danger'].map((c) => <Button key={k + v + c} variant={v} color={c} {...p}>{[k, v[0], c ? 'dg' : 'df'].join('.')}</Button>)))}</div>;
-const X = { ...shared(U), shot: () => <Shot />,
+const X = { ...shared(U), ...fresh({ Button, Text, Calendar, RegionMap, ScrollArea, NotificationStatusNotice, Progress, Resizable, RL: {} }), shot: () => <Shot />,
   ...of(['default', 'glass', 'minimal'], (v) => ['drop-' + v, () => <Again>{(n) => <DropdownMenu open variant={v} items={[...DI]} trigger={<button data-n={n}>menu</button>} maxHeight={1600} />}</Again>]),
   ...of([...['default', 'glass', 'minimal', 'elevated'], ...COLORS.map((c) => 'gradient:' + c)], (k) => { const [v, c] = k.split(':'); return ['cmd-' + k.replace(':', '-'), () => <Command open variant={v} color={c} items={[{ id: 'a', label: 'Um', description: 'Texto', shortcut: 'Ctrl A', category: 'Geral' }, { id: 'b', label: 'Dois', category: 'Geral' }]} showCategories showShortcuts showDescriptions maxHeight={1200}><B /></Command>]; }),
   code: () => <div>{['inline', 'block', 'highlight'].flatMap((v) => [false, true].map((n) => <div key={v + n} style={{ padding: 6 }}><Code variant={v} lineNumbers={n} copyable language="ts">{'const ' + v + ' = 1'}</Code></div>))}</div>,

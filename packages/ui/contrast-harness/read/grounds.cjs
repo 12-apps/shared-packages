@@ -7,7 +7,7 @@ const SEL = 'button,[role=button],[role=menuitem],[role=option],.MuiListItem-roo
 (async () => { const b = await chromium.launch({ executablePath: exe }); const jobs = [];
   for (const p of P.split(',')) { const pg = await b.newPage(); await pg.goto(url(HR, p, 'names', 'def', 'light')); const names = (await pg.textContent('[data-names]')).split(','); await pg.close();
     for (const s of ONLY ? ONLY.split(',').filter((x) => names.includes(x)) : names) if (s !== 'shot') for (const t of T.split(',')) for (const m of ['light', 'dark']) for (const r of (process.env.ONLYHEAD ? [HR] : [MR, HR])) jobs.push([r, p, t, m, s]); }
-  const out = fs.createWriteStream(OUT); console.log('jobs', jobs.length);
+  const had = new Set((process.env.SKIP||'').split(',').filter(Boolean).flatMap((f) => fs.readFileSync(f,'utf8').split('\n')).filter((l) => l.includes(' ok ')).map((l) => l.split(' ok ')[0])); for (let i = jobs.length; i--;) if (had.has(jobs[i].join())) jobs.splice(i, 1); const out = fs.createWriteStream(OUT); console.log('jobs', jobs.length);
   const run = async () => { let j; while ((j = jobs.shift())) { const [r, p, t, m, s] = j; let pg; const errs = [];
     for (let go = 0; go < 2; go++) { pg = await b.newPage({ viewport: { width: 1280, height: 2400 } }); pg.on('pageerror', (e) => errs.push(e.message.slice(0, 160))); await pg.route(/^https?:\/\/(?!127)/, (x) => x.abort());
      try {
