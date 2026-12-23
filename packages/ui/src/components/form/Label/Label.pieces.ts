@@ -25,28 +25,28 @@ function breaksRoundIdeograph(before: string, after: string): boolean {
   return IDEOGRAPH.test(before) && (isWordSign(after) || OPENS.test(after));
 }
 
-/** Whether a line may end between two signs that no space parts. */
-function breaksBetween(before: string, after: string): boolean {
+/** Whether a line may end after `piece` and before `after`, with no space between them. */
+function breaksAfter(piece: string[], after: string): boolean {
+  const before = piece[piece.length - 1] ?? '';
+  if (before === '') return false;
   if (after === EM_DASH || before === EM_DASH || before === EN_DASH) return after !== before;
-  if (HYPHENS.includes(before)) return isWordSign(after) || IDEOGRAPH.test(after);
-  // Not in a number: `1/2`, `678/0001`.
-  if (before === '/') return isLetter(after) || IDEOGRAPH.test(after);
+  // `0001-90` and `Auto-atendimento`, never the sign of a number: `-5,00`, `R$-5,00`, `(-5)`.
+  if (HYPHENS.includes(before)) return isWordSign(piece[piece.length - 2] ?? '') && (isWordSign(after) || IDEOGRAPH.test(after));
   return breaksRoundIdeograph(before, after);
 }
 
 /**
  * THE PIECES OF A TEXT THAT STAY WHOLE, one for each place a line may end: what
- * a label is never narrower than. They are the places where Chromium breaks the
- * drawn text, a hyphen before a digit included, and one more: after a slash
- * before a letter. Chromium keeps `a/b` whole; Unicode's rules (UAX #14) do not.
+ * a label is never narrower than. A piece ends only where Chromium breaks the
+ * drawn text; where in doubt it goes on, which costs a few pixels and never cuts
+ * a word. So `a/b` is one piece.
  */
 export function wholePieces(text: string): string[] {
   const pieces: string[] = [];
-  let piece = '';
-  let before = '';
+  let piece: string[] = [];
   const end = (): void => {
-    if (piece !== '') pieces.push(piece);
-    piece = '';
+    if (piece.length > 0) pieces.push(piece.join(''));
+    piece = [];
   };
   // By character, not by unit: a rare Chinese one takes two.
   for (const sign of Array.from(text)) {
@@ -54,9 +54,8 @@ export function wholePieces(text: string): string[] {
       end();
       continue;
     }
-    if (piece !== '' && breaksBetween(before, sign)) end();
-    piece += sign;
-    before = sign;
+    if (breaksAfter(piece, sign)) end();
+    piece.push(sign);
   }
   end();
   return pieces;
