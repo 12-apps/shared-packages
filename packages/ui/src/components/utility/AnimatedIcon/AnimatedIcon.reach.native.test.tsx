@@ -63,8 +63,8 @@ describe('AnimatedIcon tap reach (native)', () => {
     await draw({ tabIndex: 0 });
     expect(slop()).toBeUndefined();
     cleanup();
-    pressed.length = 0;
+    const before = pressed.length;
     await draw({});
-    expect(pressed).toHaveLength(0);
+    expect(pressed).toHaveLength(before);
   });
 });

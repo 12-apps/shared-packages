@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { AccessibilityInfo, Animated, Dimensions, Easing, Text } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,13 +60,12 @@ class LayoutObserver {
   disconnect(): void {}
 }
 
-/** Tells it the element is this tall; react-native-web measures on the next tick. */
+/** Tells it the element is this tall; react-native-web measures on the next tick, so wait for the height. */
 async function layOut(element: HTMLElement, height: number): Promise<void> {
   Object.defineProperty(element, 'offsetWidth', { configurable: true, value: 320 });
   Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
   await act(async () => {
     layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    await new Promise((resolve) => setTimeout(resolve, 0));
   });
 }
 
@@ -204,7 +203,7 @@ describe('Transition (native)', () => {
       const { set } = await draw({ in: true, variant: 'collapse', unmountOnExit: false });
       await set({ in: false });
       await layOut(screen.getByTestId('transition-element'), 120);
-      expect(wrapper().style.height).toBe('120px');
+      await waitFor(() => expect(wrapper().style.height).toBe('120px'));
       act(() => lastRun()[0].setValue(0.25));
       expect(wrapper().style.height).toBe('30px');
     } finally {

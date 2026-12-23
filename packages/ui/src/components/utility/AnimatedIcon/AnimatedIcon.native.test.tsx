@@ -43,6 +43,11 @@ async function draw(props: Partial<AnimatedIconProps> & { mode?: Mode } = {}) {
 const icon = (): HTMLElement => screen.getByLabelText(/Animated|Pedido/);
 const ring = (): HTMLElement => icon().firstElementChild as HTMLElement;
 const px = (value: number): string => `${value}px`;
+/** The ink a glyph is drawn in: its `color` attribute, else its computed colour. */
+function inkOf(testId: string): string {
+  const inked = screen.getByTestId(testId);
+  return inked.getAttribute('color') ?? getComputedStyle(inked).color;
+}
 
 /**
  * An icon as MUI's `createSvgIcon` ships one: `memo(forwardRef(render))`, the
@@ -136,10 +141,6 @@ describe('AnimatedIcon (native)', () => {
 
   it('inks an MUI or SVG glyph drawn in currentColor, unless it brings its own colour', async () => {
     const { palette } = createUiTheme({ mode: 'light' });
-    const inkOf = (testId: string): string => {
-      const drawn = screen.getByTestId(testId);
-      return drawn.getAttribute('color') ?? getComputedStyle(drawn).color;
-    };
     const rgb = (hex: string): string => {
       cleanup();
       const probe = render(<div data-testid="probe" style={{ color: hex }} />);
