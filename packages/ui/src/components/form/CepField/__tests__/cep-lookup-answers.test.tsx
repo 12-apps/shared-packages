@@ -1,12 +1,15 @@
 /**
  * THE LOOKUP HOOK BOTH RENDERERS RUN, WHERE THEY DIFFER.
  *
- * The web field is off while it looks up; the native one stays editable, so a
- * person can leave a CEP mid-lookup and come back to it (FUT-7966).
+ * Both fields stay editable while they look up, so a person can leave a CEP
+ * mid-lookup and come back to it: the native one asks again, the web one does
+ * not (FUT-7966).
  */
-import { act, renderHook } from '@testing-library/react';
+import { act, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PT_BR_CEP_FIELD_COPY } from '../../../../pt-BR';
+import { CepField } from '../CepField';
 import type { CepAddress } from '../CepField.base';
 import { useCepLookup } from '../CepField.lookup';
 
@@ -14,13 +17,13 @@ const A = '01310100';
 const B = '20040020';
 const found: CepAddress = { cep: A, street: 'Avenida Paulista', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' };
 
-function start(staysEditable?: boolean) {
+function start(asksAgainOnReturn?: boolean) {
   const answers: Array<(address: CepAddress | null) => void> = [];
   const onLookup = vi.fn(() => new Promise<CepAddress | null>((answer) => void answers.push(answer)));
   const onResolved = vi.fn();
   const hook = renderHook(
     ({ digits, debounceMs = 500 }: { digits: string; debounceMs?: number }) =>
-      useCepLookup({ digits, complete: true, disabled: false, debounceMs, onLookup, onResolved, staysEditable }),
+      useCepLookup({ digits, complete: true, disabled: false, debounceMs, onLookup, onResolved, asksAgainOnReturn }),
     { initialProps: { digits: A } as { digits: string; debounceMs?: number } },
   );
   const answer = async (nth: number) => {
@@ -36,7 +39,7 @@ describe('useCepLookup', () => {
   beforeEach(() => void vi.useFakeTimers());
   afterEach(() => void vi.useRealTimers());
 
-  it('asks again for a CEP left mid-lookup and typed back, when the field stays editable', async () => {
+  it('asks again for a CEP left mid-lookup and typed back, when the option is on', async () => {
     const { rerender, result, onLookup, onResolved, answer } = start(true);
     await wait();
     rerender({ digits: B });
@@ -65,5 +68,25 @@ describe('useCepLookup', () => {
     unmount();
     await answer(0);
     expect(onResolved).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CepField on the web', () => {
+  beforeEach(() => void vi.useFakeTimers());
+  afterEach(() => void vi.useRealTimers());
+
+  // Pins what the web field does today, its spinner that stays included: the option is native only.
+  it('does not ask again for a CEP left mid-lookup and typed back inside the wait', async () => {
+    const onLookup = vi.fn(() => new Promise<CepAddress | null>(() => undefined));
+    const field = (value: string) => (
+      <CepField copy={PT_BR_CEP_FIELD_COPY} value={value} onChange={() => undefined} onLookup={onLookup} />
+    );
+    const { rerender } = render(field(A));
+    await wait();
+    expect(screen.getByRole('textbox')).toBeEnabled();
+    rerender(field(B));
+    rerender(field(A));
+    await wait();
+    expect(onLookup).toHaveBeenCalledTimes(1);
   });
 });

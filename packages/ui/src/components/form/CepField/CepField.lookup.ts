@@ -16,11 +16,12 @@ interface LookupOptions {
   onResolved?: (address: CepAddress) => void;
   onNotFound?: () => void;
   /**
-   * For a field that stays editable during a lookup. The person can then leave a
-   * CEP whose answer is on the way and come back to it, so leaving it forgets it
-   * and coming back asks again: its first answer is already dropped.
+   * Ask again for a CEP the person left for another one and came back to inside
+   * the wait. Leaving it dropped its answer if that was still on the way, so
+   * without this the status stays on `loading`. It also asks again for a CEP that
+   * was already answered. Off by default: the web field does not ask again.
    */
-  staysEditable?: boolean;
+  asksAgainOnReturn?: boolean;
 }
 
 /**
@@ -39,7 +40,7 @@ export function useCepLookup({
   onLookup,
   onResolved,
   onNotFound,
-  staysEditable = false,
+  asksAgainOnReturn = false,
 }: LookupOptions): CepLookupStatus {
   const [status, setStatus] = useState<CepLookupStatus>('idle');
   const lastQueriedRef = useRef('');
@@ -64,7 +65,7 @@ export function useCepLookup({
     }
     if (lastQueriedRef.current === digits) return;
 
-    if (staysEditable) lastQueriedRef.current = '';
+    if (asksAgainOnReturn) lastQueriedRef.current = '';
     const mySeq = (seqRef.current += 1);
     const handle = setTimeout(() => {
       lastQueriedRef.current = digits;
@@ -88,7 +89,7 @@ export function useCepLookup({
     }, debounceMs);
 
     return () => clearTimeout(handle);
-  }, [digits, complete, disabled, debounceMs, staysEditable]);
+  }, [digits, complete, disabled, debounceMs, asksAgainOnReturn]);
 
   return status;
 }

@@ -107,7 +107,7 @@ export function CepField({
     debounceMs,
     onLookup,
     ...useWhileMounted({ onResolved, onNotFound }),
-    staysEditable: true,
+    asksAgainOnReturn: true,
   });
   const { above, inside } = placedLabel({ label, labelPlacement });
   const loading = status === 'loading';
