@@ -8,10 +8,10 @@ import { useUiTheme } from "../../../provider/use-ui-theme.native";
 
 import {
   DragContainerProvider as CoreDragContainerProvider,
-  DRAG_METRICS,
   type DragContainerValue,
   type DragItemProps,
 } from "./data-views-drag.core";
+import { DRAG_METRICS } from "./data-views-drag.metrics";
 
 export { useDragItem, type DragContainerValue, type DragItemProps } from "./data-views-drag.core";
 

@@ -5,7 +5,8 @@ import type { Theme } from "@mui/material/styles/index.js";
 import { Box } from "../../../mui/Box";
 import { rem, sxRem } from "../../../tokens/relative";
 
-import { DRAG_METRICS, type DragItemProps } from "./data-views-drag.core";
+import type { DragItemProps } from "./data-views-drag.core";
+import { DRAG_METRICS } from "./data-views-drag.metrics";
 
 export {
   DragContainerProvider,

@@ -56,6 +56,7 @@ const CORE_FILES = [
   "data-views-copy-context.tsx",
   "data-views-dirty.ts",
   "data-views-drag.core.tsx",
+  "data-views-drag.metrics.ts",
   "data-views-filter.ts",
   "data-views-pinned.ts",
   "data-views-preview.ts",
