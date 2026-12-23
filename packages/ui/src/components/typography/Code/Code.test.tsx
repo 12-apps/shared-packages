@@ -55,15 +55,19 @@ describe('Code (web) inks', () => {
     expect(gutter).not.toHaveStyle({ opacity: '0.5' });
   });
 
-  it('gives the copy button a 40px target, in a block tall enough for it', () => {
-    const theme = createTheme();
-    render(
-      <Code variant="block" size="xs" copyable dataTestId="block">
-        x
-      </Code>,
-    );
-    const button = screen.getByRole('button');
-    expect(button).toHaveStyle({ width: theme.typography.pxToRem(40), height: theme.typography.pxToRem(40) });
-    expect(screen.getByTestId('block')).toHaveStyle({ minHeight: `calc(${theme.typography.pxToRem(40)} + ${theme.spacing(2)})` });
-  });
+  for (const variant of ['block', 'highlight'] as const) {
+    it(`gives the copy button a 40px target, in a ${variant} tall enough for it`, () => {
+      const theme = createTheme();
+      render(
+        <Code variant={variant} size="xs" copyable dataTestId="block">
+          x
+        </Code>,
+      );
+      const button = screen.getByRole('button');
+      expect(button).toHaveStyle({ width: theme.typography.pxToRem(40), height: theme.typography.pxToRem(40) });
+      expect(screen.getByTestId('block')).toHaveStyle({
+        minHeight: `calc(${theme.typography.pxToRem(40)} + ${theme.spacing(2)})`,
+      });
+    });
+  }
 });
