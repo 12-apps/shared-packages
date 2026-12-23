@@ -602,6 +602,10 @@
       "default": "./dist/form/Label.js"
     },
     "./form/Menubar": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Menubar/index.native.d.ts",
+        "default": "./dist/native/form/Menubar.js"
+      },
       "types": "./dist/types/components/form/Menubar/index.d.ts",
       "default": "./dist/form/Menubar.js"
     },
