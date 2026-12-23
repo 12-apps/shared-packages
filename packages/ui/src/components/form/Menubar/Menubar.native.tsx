@@ -71,29 +71,14 @@ function usePulse(pulse: boolean) {
     : undefined;
 }
 
-/**
- * The native `Menubar`: the web's bar, with a `DropdownMenu` under each item that
- * has children. A bar wider than its room scrolls sideways; the scroller is the
- * named toolbar itself.
- */
-export function Menubar(props: MenubarProps): React.JSX.Element {
-  const { ariaLabel, items, size = 'md', orientation = 'horizontal', loading = false, disabled = false } = props;
-  const { logo, endContent, fullWidth = true, pulse = false, style, onClick, onFocus, onBlur } = props;
+/** What the bar holds: the logo, the items or the spinner in their place, and the end content. */
+function BarContent({ ink, ...props }: MenubarProps & { ink: string }): React.JSX.Element {
+  const { items, size = 'md', orientation = 'horizontal', loading = false, disabled = false } = props;
+  const { logo, endContent, onClick, onFocus, onBlur } = props;
   const theme = useUiTheme();
-  const fade = usePulse(pulse);
-  const { bar, ink } = barLook(theme, props);
   const metrics = MENUBAR_SIZES[size];
-  const vertical = orientation === 'vertical';
   const text = { color: ink, fontSize: metrics.fontSize };
-  const toolbar = { role: 'toolbar', 'aria-label': ariaLabel, 'aria-busy': loading } as const;
-  const inside: ViewStyle[] = [
-    vertical ? styles.down : styles.across,
-    styles.content,
-    barPadding(theme, size),
-    { gap: theme.spacing(1) },
-  ];
-
-  const content = (
+  return (
     <>
       {logo ? (
         <View style={[styles.logo, { marginRight: theme.spacing(2) }]}>{renderTextChildren(inkedIcon(logo, ink), text)}</View>
@@ -115,6 +100,27 @@ export function Menubar(props: MenubarProps): React.JSX.Element {
       {endContent ? <View style={styles.end}>{renderTextChildren(inkedIcon(endContent, ink), text)}</View> : null}
     </>
   );
+}
+
+/**
+ * The native `Menubar`: the web's bar, with a `DropdownMenu` under each item that
+ * has children. A bar wider than its room scrolls sideways; the scroller is the
+ * named toolbar itself.
+ */
+export function Menubar(props: MenubarProps): React.JSX.Element {
+  const { ariaLabel, size = 'md', orientation, loading = false, fullWidth = true, pulse = false, style } = props;
+  const theme = useUiTheme();
+  const fade = usePulse(pulse);
+  const { bar, ink } = barLook(theme, props);
+  const vertical = orientation === 'vertical';
+  const toolbar = { role: 'toolbar', 'aria-label': ariaLabel, 'aria-busy': loading } as const;
+  const inside: ViewStyle[] = [
+    vertical ? styles.down : styles.across,
+    styles.content,
+    barPadding(theme, size),
+    { gap: theme.spacing(1) },
+  ];
+  const content = <BarContent {...props} ink={ink} />;
 
   return (
     <Animated.View
