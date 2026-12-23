@@ -2,21 +2,16 @@ import * as React from 'react';
 import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
 
 import { effectiveEmphasis, focusesCancel, inSlotOrder, type AlertDialogButton } from './AlertDialog.base';
-import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_BUTTON_HEIGHT } from './AlertDialog.metrics';
+import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_BUTTON_HEIGHT, ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import type { AlertDialogProps } from './AlertDialog.types.native';
+import { useStack } from './AlertDialogFooter.native.stack';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { focusOn } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
+import { BUTTON_ICON_GAP_UNITS } from '../../form/Button/Button.metrics';
 import { Button } from '../../form/Button/Button.native';
 import { OptionSlotContext, type OptionSlot } from '../../layout/ChoiceRow/option-slot.native';
-
-/** The buttons' labels take a second line rather than lose their end, as in a `ChoiceRow`. */
-const WRAPPING: OptionSlot = {
-  wrap: true,
-  measure: false,
-  register: () => () => undefined,
-  report: () => undefined,
-};
 
 interface FooterFocus {
   /** Which button opens with the focus. */
@@ -64,6 +59,10 @@ function useFooterFocus({ wanted, inactive, shown, focusDialog }: FooterFocus) {
   });
 }
 
+/** What the spinner and its gap add to the button that is busy. */
+const spinnerRoom = (theme: UiTheme): number =>
+  (Platform.OS === 'ios' ? ALERT_DIALOG_NATIVE.iosSpinnerPx : ALERT_DIALOG_ACTIONS.spinnerPx) + theme.spacing(BUTTON_ICON_GAP_UNITS);
+
 function LoadingSpinner({ testID }: { testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
@@ -88,6 +87,8 @@ interface FooterButtonProps {
   variant: AlertDialogProps['variant'];
   /** A lone button keeps its own width. */
   grows: boolean;
+  stacked: boolean;
+  slot: OptionSlot;
   disabled: boolean;
   /** Only the button that does the work says it is at it. */
   busy?: boolean;
@@ -102,6 +103,8 @@ function FooterButton({
   emphasis,
   variant,
   grows,
+  stacked,
+  slot,
   disabled,
   busy,
   focus,
@@ -109,24 +112,29 @@ function FooterButton({
   testID,
   children,
 }: FooterButtonProps): React.JSX.Element {
+  const theme = useUiTheme();
   const solid = button === 'confirm' && variant === 'destructive' ? 'danger' : 'primary';
   const look =
     button === emphasis ? ({ variant: 'solid', color: solid } as const) : ({ variant: 'outline', color: 'neutral' } as const);
   return (
-    <View style={[styles.slot, grows ? styles.grown : null]}>
-      <Button
-        {...focus}
-        {...look}
-        minTapHeight={ALERT_DIALOG_BUTTON_HEIGHT}
-        disabled={disabled}
-        aria-busy={busy}
-        icon={busy ? <LoadingSpinner testID={`${testID}-loading-spinner`} /> : undefined}
-        onPress={onPress}
-        testID={`${testID}-${button}-button`}
-      >
-        {children}
-      </Button>
-    </View>
+    <OptionSlotContext.Provider value={slot}>
+      <View style={[styles.slot, grows && !stacked ? styles.grown : null]}>
+        <Button
+          {...focus}
+          {...look}
+          minTapHeight={ALERT_DIALOG_BUTTON_HEIGHT}
+          disabled={disabled}
+          aria-busy={busy}
+          icon={busy ? <LoadingSpinner testID={`${testID}-loading-spinner`} /> : undefined}
+          // The spinner widens the shortest label too, so every label is wider by the same.
+          style={busy ? { minWidth: ALERT_DIALOG_NATIVE.buttonMinWidth + spinnerRoom(theme) } : undefined}
+          onPress={onPress}
+          testID={`${testID}-${button}-button`}
+        >
+          {children}
+        </Button>
+      </View>
+    </OptionSlotContext.Provider>
   );
 }
 
@@ -167,13 +175,22 @@ export function AlertDialogFooter({
   const inactive = { cancel: loading || !showCancel, confirm: confirmDisabled || loading };
   const wanted = openingButton(initialFocus, emphasis);
   const focusProps = useFooterFocus({ wanted, inactive, shown, focusDialog });
-  const shared = { emphasis, variant, grows: showCancel && (narrow || emphasis === 'cancel'), testID };
+  const grows = showCancel && (narrow || emphasis === 'cancel');
+  const columnGap = theme.spacing(ALERT_DIALOG_ACTIONS.columnGapUnits);
+  const { stacked, onRowLayout, slots, reserve } = useStack({
+    pair: showCancel,
+    loading,
+    gap: columnGap,
+    spinnerRoom: spinnerRoom(theme),
+  });
+  const shared = { emphasis, variant, grows, stacked, testID };
 
   const cancel = showCancel ? (
     <FooterButton
       key="cancel"
       button="cancel"
       {...shared}
+      slot={slots.cancel}
       disabled={inactive.cancel}
       focus={focusProps('cancel')}
       onPress={onCancel}
@@ -186,6 +203,7 @@ export function AlertDialogFooter({
       key="confirm"
       button="confirm"
       {...shared}
+      slot={slots.confirm}
       disabled={inactive.confirm}
       busy={loading}
       focus={focusProps('confirm')}
@@ -204,26 +222,26 @@ export function AlertDialogFooter({
         paddingBottom: theme.spacing(ALERT_DIALOG_ACTIONS.bottomUnits),
       }}
     >
-      <OptionSlotContext.Provider value={WRAPPING}>
-        <View
-          testID={`${testID}-actions`}
-          style={[
-            styles.row,
-            {
-              columnGap: theme.spacing(ALERT_DIALOG_ACTIONS.columnGapUnits),
-              rowGap: theme.spacing(ALERT_DIALOG_ACTIONS.rowGapUnits),
-            },
-          ]}
-        >
-          {inSlotOrder(emphasis, cancel, confirm)}
-        </View>
-      </OptionSlotContext.Provider>
+      {reserve ? <View style={reserve} /> : null}
+      <View
+        testID={`${testID}-actions`}
+        onLayout={onRowLayout}
+        style={[
+          styles.row,
+          stacked ? [styles.stack, { alignItems: grows ? 'stretch' : 'flex-end' }] : null,
+          { columnGap, rowGap: theme.spacing(ALERT_DIALOG_ACTIONS.rowGapUnits) },
+        ]}
+      >
+        {inSlotOrder(emphasis, cancel, confirm)}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap-reverse', justifyContent: 'flex-end' },
+  /** The last button on top, as the row's own wrap puts it. */
+  stack: { flexDirection: 'column-reverse', flexWrap: 'nowrap' },
   /** Never wider than the row, so a long label wraps inside its button. */
   slot: { flexShrink: 1, minWidth: 0, maxWidth: '100%' },
   grown: { flexGrow: 1 },

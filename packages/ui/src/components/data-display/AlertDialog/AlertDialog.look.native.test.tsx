@@ -277,6 +277,72 @@ describe('AlertDialog (native) buttons', () => {
     expect(part('actions').parentElement).toHaveStyle({ paddingTop: '16px', paddingBottom: '24px', paddingLeft: '24px' });
   });
 
+  describe('on both sides of loading', () => {
+    type LaidOut = Element & { __reactLayoutHandler: (event: unknown) => void };
+    const layWidth = async (node: Element | null | undefined, width: number): Promise<void> =>
+      act(async () => (node as LaidOut | null)?.__reactLayoutHandler?.({ nativeEvent: { layout: { width, height: 40 } } }));
+    /** The clipped copy that says how wide a button is on one line. */
+    const copyOf = (button: 'cancel' | 'confirm'): Element | null | undefined =>
+      slotOf(button).querySelector('[aria-hidden="true"]')?.firstElementChild?.firstElementChild;
+    /** What Chromium measured of "Manter" and "Remover": the spinner and its gap add 20 to the confirm. */
+    const layPair = async (room: number, cancel: number, confirm: number): Promise<void> => {
+      await layWidth(part('actions'), room);
+      await layWidth(copyOf('cancel'), cancel);
+      await layWidth(copyOf('confirm'), confirm);
+    };
+    const direction = (): string => getComputedStyle(part('actions')).flexDirection;
+
+    it.each<[string, number, number, number, number, string]>([
+      ['stacks a pair with no room for the spinner', 320, 206, 89, 101, 'column-reverse'],
+      ['keeps in a row a pair with room for it', 390, 276, 89, 101, 'row'],
+      ['stacks long labels', 390, 276, 190, 210, 'column-reverse'],
+      ['stacks long labels on a wide window', 1280, 550, 280, 290, 'column-reverse'],
+    ])('%s', async (_name, width, room, cancel, confirm, expected) => {
+      setWindowWidth(width);
+      const { rerender } = ask();
+      await layPair(room, cancel, confirm);
+      expect(direction()).toBe(expected);
+      rerender(tree({ loading: true }));
+      // Before the new width is told, and after it.
+      expect(direction()).toBe(expected);
+      await layPair(room, cancel, confirm + 20);
+      expect(direction()).toBe(expected);
+      rerender(tree());
+      expect(direction()).toBe(expected);
+      await layPair(room, cancel, confirm);
+      expect(direction()).toBe(expected);
+    });
+
+    it('stacks across the row on a phone, and at the end of it on a wide window', async () => {
+      const places = async (width: number, room: number): Promise<string> => {
+        setWindowWidth(width);
+        ask();
+        await layPair(room, 280, 290);
+        const { alignItems } = getComputedStyle(part('actions'));
+        cleanup();
+        return alignItems;
+      };
+      expect(await places(390, 276)).toBe('stretch');
+      expect(await places(1280, 550)).toBe('flex-end');
+    });
+
+    it('has the paper leave room for the spinner before it comes', async () => {
+      ask();
+      await layPair(206, 89, 101);
+      // 89 + 101 + 20, the gap of 16, and what rounding may hide.
+      expect(part('actions').previousElementSibling).toHaveStyle({ width: '228px', maxWidth: '100%', height: '0px' });
+    });
+
+    it('measures no lone button, and shows a copy to no one', async () => {
+      const { rerender } = ask({ showCancel: false });
+      await layWidth(part('actions'), 206);
+      expect(copyOf('confirm')).toBeUndefined();
+      rerender(tree());
+      expect(copyOf('confirm')).toBeInstanceOf(Element);
+      expect(screen.getAllByRole('button', { name: 'Confirm' })).toHaveLength(1);
+    });
+  });
+
   it('keeps 40 px for a finger where the fields of the host are lower', () => {
     ask({}, createUiTheme({ mode: 'light', fieldHeight: 2 }));
     for (const button of ['cancel', 'confirm']) expect(part(`${button}-button`)).toHaveStyle({ minHeight: '40px' });
