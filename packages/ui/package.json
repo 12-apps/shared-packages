@@ -389,6 +389,10 @@
       "default": "./dist/data-display/Stepper.js"
     },
     "./data-display/Table": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Table/index.native.d.ts",
+        "default": "./dist/native/data-display/Table.js"
+      },
       "types": "./dist/types/components/data-display/Table/index.d.ts",
       "default": "./dist/data-display/Table.js"
     },
@@ -641,6 +645,10 @@
       "default": "./dist/form/Label.js"
     },
     "./form/Menubar": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Menubar/index.native.d.ts",
+        "default": "./dist/native/form/Menubar.js"
+      },
       "types": "./dist/types/components/form/Menubar/index.d.ts",
       "default": "./dist/form/Menubar.js"
     },
@@ -993,6 +1001,10 @@
       "default": "./dist/navigation/CommandPalette.js"
     },
     "./navigation/ContextMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/ContextMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/ContextMenu.js"
+      },
       "types": "./dist/types/components/navigation/ContextMenu/index.d.ts",
       "default": "./dist/navigation/ContextMenu.js"
     },

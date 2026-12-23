@@ -21,6 +21,7 @@ import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
+import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
@@ -54,6 +55,7 @@ import {
   LoadingSection,
   NotificationStatusNoticeSection,
 } from './StateSections';
+import { TableSection } from './TableSection';
 import { TableFilterSection } from './TableFilterSection';
 import { SonnerSection, ToastSection } from './ToastSections';
 import {
@@ -254,6 +256,9 @@ export function Gallery(): React.JSX.Element {
       <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <MenubarSection />
+      <ContextMenuSection />
+      <TableSection />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />

@@ -34,3 +34,12 @@ export const TABLE_CHECKBOX_COLUMN_WIDTH = 48;
 
 /** The empty state's vertical padding. */
 export const TABLE_EMPTY_PADDING = 32;
+
+/** A virtual row's height when the caller gives none. */
+export const TABLE_VIRTUAL_ROW_HEIGHT = 52;
+
+/** The scroller's height when `virtualScrolling` is on and `containerHeight` is not set. */
+export const TABLE_VIRTUAL_HEIGHT = 400;
+
+/** `glow`'s ring width on native, which has no blurred shadow. */
+export const TABLE_GLOW_WIDTH = 2;
