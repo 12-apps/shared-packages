@@ -269,6 +269,12 @@ describe('NavigationMenu (native): a row', () => {
     expect(screen.queryAllByTestId('navigation-menu-badge-new-pulse')).toHaveLength(0);
   });
 
+  it('breaks a badge word longer than half the row inside the badge', () => {
+    draw([{ ...HOME, badge: 'novidades da semana' }]);
+    expect(screen.getByTestId('navigation-menu-badge-home')).toHaveStyle({ maxWidth: '50%' });
+    expect(screen.getByText('novidades da semana')).toHaveStyle({ maxWidth: '100%' });
+  });
+
   it('writes the description under the label', () => {
     draw([{ ...HOME, description: 'Resumo do dia' }]);
     expect(styleOf(screen.getByText('Resumo do dia')).color).toBe(asCss(palette.text.secondary));

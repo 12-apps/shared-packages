@@ -185,6 +185,7 @@ export const badgeTextStyle = (theme: UiTheme): TextStyle => ({
   letterSpacing: 0,
   fontWeight: '600',
   textAlign: 'center',
+  maxWidth: '100%',
   color: inkOver([ATTENTION_INK.from, ATTENTION_INK.to], WHITE),
 });
 
