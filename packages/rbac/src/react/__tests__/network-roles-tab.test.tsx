@@ -195,33 +195,54 @@ describe('network Papéis panel: who has the role', () => {
     load.mockRestore();
   });
 
-  it.each(['saved', 'lost'])('reads the roles again after a %s write in Pessoas (R-P1, C-P5)', async (answer) => {
-    const people = createMemoryNetworkTeamPort(networkTeamSeed());
-    const { port } = await mount(undefined, people);
-    const trainee = () => screen.getByTestId('network-role-trainee');
-    expect(within(trainee()).getByText('1 permissão · ninguém')).toBeTruthy();
-    // What the server holds once the write applies: Marina has the role.
-    const given = ROLES.map((entry) =>
-      entry.id === 'trainee' ? { ...entry, holders: [holder('u-marina', 'Marina Duarte', 'bh')] } : entry,
-    );
-    port.load.mockResolvedValue({ places: networkTeamSeed().places, roles: given, viewer: ROOT });
-    fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.people }));
+  /** The write that gives Marina the role, in the Pessoas tab. */
+  async function giveToPerson(people: typeof team, answer: 'saved' | 'lost') {
     fireEvent.click(await screen.findByTestId('network-team-person-u-marina-edit'));
     const panel = await screen.findByTestId('network-team-panel');
     fireEvent.click(within(panel).getByRole('checkbox', { name: 'Garçom' }));
     if (answer === 'lost') people.loseNextAnswer();
     fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
-    await vi.waitFor(() => expect(port.load.mock.calls.length).toBeGreaterThan(1));
     if (answer === 'lost') {
       await within(panel).findByTestId('network-team-panel-failure');
       fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
     }
+  }
+
+  /** The write that invites someone with the role. */
+  async function giveToInvite() {
+    fireEvent.click(screen.getByTestId('network-team-invite'));
+    const panel = await screen.findByTestId('network-team-panel');
+    const email = within(panel).getByLabelText(PT_BR_NETWORK_TEAM_COPY.panel.email);
+    fireEvent.change(email, { target: { value: 'nova@sabor.com' } });
+    fireEvent.click(within(panel).getByTestId('network-team-panel-save'));
+  }
+
+  const marina = holder('u-marina', 'Marina Duarte', 'savassi');
+  const nova = holder('nova@sabor.com', 'nova@sabor.com', 'savassi', true);
+
+  it.each([
+    { write: 'a saved write', give: (people: typeof team) => giveToPerson(people, 'saved'), given: marina, count: '1 pessoa' },
+    { write: 'a lost answer', give: (people: typeof team) => giveToPerson(people, 'lost'), given: marina, count: '1 pessoa' },
+    { write: 'an invite', give: () => giveToInvite(), given: nova, count: 'ninguém' },
+  ])('reads the roles again after $write in Pessoas (R-P1, C-P5, E-P1)', async ({ give, given, count }) => {
+    const people = createMemoryNetworkTeamPort(networkTeamSeed());
+    const { port } = await mount(undefined, people);
+    const trainee = () => screen.getByTestId('network-role-trainee');
+    expect(within(trainee()).getByText('1 permissão · ninguém')).toBeTruthy();
+    // What the server holds once the write applies.
+    const roles = ROLES.map((entry) => (entry.id === 'trainee' ? { ...entry, holders: [given] } : entry));
+    port.load.mockResolvedValue({ places: networkTeamSeed().places, roles, viewer: ROOT });
+    fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.people }));
+    await give(people);
     await vi.waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
     fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
-    expect(await within(trainee()).findByText('1 permissão · 1 pessoa')).toBeTruthy();
+    expect(await within(trainee()).findByText(`1 permissão · ${count}`)).toBeTruthy();
     await openRole('trainee');
     // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('network-role-delete')).toBeNull();
+    chooseLevel('Só a gerência');
+    expect(screen.getByTestId('role-form-error').textContent).toContain(`${given.label} usa este papel fora daí.`);
+    expect(submit().disabled).toBe(true);
   });
 
   it('asks which store for a one-store role and sends it (C-P2)', async () => {
