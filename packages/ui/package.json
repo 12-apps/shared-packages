@@ -454,6 +454,10 @@
       "default": "./dist/feedback/Modal.js"
     },
     "./feedback/NotificationStatusNotice": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/NotificationStatusNotice/index.native.d.ts",
+        "default": "./dist/native/feedback/NotificationStatusNotice.js"
+      },
       "types": "./dist/types/components/feedback/NotificationStatusNotice/index.d.ts",
       "default": "./dist/feedback/NotificationStatusNotice.js"
     },
