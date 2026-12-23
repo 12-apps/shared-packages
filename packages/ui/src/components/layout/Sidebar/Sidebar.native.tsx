@@ -14,6 +14,7 @@ import {
 import type { SidebarContentProps, SidebarFooterProps, SidebarHeaderProps, SidebarProps } from './Sidebar.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
@@ -109,7 +110,9 @@ export const Sidebar = React.forwardRef<View, SidebarProps>(function Sidebar(
       testID={resolveTestId(rest, 'sidebar')}
       style={[{ overflow: 'hidden' }, variantStyle(theme, variant, position), { width: drawnWidth }, style]}
     >
-      <OnPageTheme paper={variant !== 'collapsible'}>{inText(children)}</OnPageTheme>
+      <OnPageTheme paper={variant !== 'collapsible'}>
+        <NoRefreshScope when={variant === 'floating'}>{inText(children)}</NoRefreshScope>
+      </OnPageTheme>
     </Animated.View>
   );
 });

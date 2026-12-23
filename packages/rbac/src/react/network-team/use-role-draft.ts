@@ -22,7 +22,7 @@ export interface RoleDraftOptions {
   tree: PlaceTree;
   scope: RoleScope;
   copy: NetworkRolesCopy;
-  port: NetworkRolesPort;
+  port: Omit<NetworkRolesPort, 'load'>;
   notify: (message: string) => void;
   /** A write went through: the tab reads again and closes the panel. */
   onDone: () => void;

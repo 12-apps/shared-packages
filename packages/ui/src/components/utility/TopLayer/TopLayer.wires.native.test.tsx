@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TopLayer } from './TopLayer.native';
 import { Popover } from '../../data-display/Popover/Popover.native';
 import { Select } from '../../form/Select/Select.native';
+import { PortalContext } from '../Portal/portal-store.native';
 
 /**
  * VOICEOVER'S TWO-FINGER SCRUB, iOS's only way out of a layer without a control
@@ -55,8 +56,31 @@ describe("the screen reader's way out (native)", () => {
   it('reaches a layer with no id, whose view a device would otherwise leave out of its tree', () => {
     const onClose = vi.fn();
     render(<TopLayer open onClose={onClose} label="Câmera"><Text>x</Text></TopLayer>);
-    const layer = views.mock.calls.map(([props]) => props).find((props) => props.onAccessibilityEscape === onClose);
+    const layer = views.mock.calls.map(([props]) => props).find((props) => props.onAccessibilityEscape !== undefined);
     expect(layer).toMatchObject({ collapsable: false });
+    (layer?.onAccessibilityEscape as () => void)();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes what is open over the layer first, and the layer on the next one', () => {
+    const onClose = vi.fn();
+    const onDismiss = vi.fn();
+    function Floating(): null {
+      const host = React.useContext(PortalContext);
+      React.useEffect(() => {
+        const remove = host?.addDismisser(() => {
+          remove?.();
+          onDismiss();
+        });
+        return remove;
+      }, [host]);
+      return null;
+    }
+    render(<TopLayer open onClose={onClose} label="Câmera" dataTestId="layer"><Floating /></TopLayer>);
+    scrubOf('layer')?.();
+    expect([onDismiss.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 0]);
+    scrubOf('layer')?.();
+    expect([onDismiss.mock.calls.length, onClose.mock.calls.length]).toEqual([1, 1]);
   });
 
   it('closes a popover, once', () => {

@@ -217,6 +217,10 @@
       "default": "./dist/data-display/Chip.js"
     },
     "./data-display/DataGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DataGrid/index.native.d.ts",
+        "default": "./dist/native/data-display/DataGrid.js"
+      },
       "types": "./dist/types/components/data-display/DataGrid/index.d.ts",
       "default": "./dist/data-display/DataGrid.js"
     },
@@ -297,6 +301,10 @@
       "default": "./dist/data-display/ShareBar.js"
     },
     "./data-display/SectionOnboarding": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/SectionOnboarding/index.native.d.ts",
+        "default": "./dist/native/data-display/SectionOnboarding.js"
+      },
       "types": "./dist/types/components/data-display/SectionOnboarding/index.d.ts",
       "default": "./dist/data-display/SectionOnboarding.js"
     },
@@ -317,6 +325,10 @@
       "default": "./dist/data-display/StatusMark.js"
     },
     "./data-display/StepCardList": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StepCardList/index.native.d.ts",
+        "default": "./dist/native/data-display/StepCardList.js"
+      },
       "types": "./dist/types/components/data-display/StepCardList/index.d.ts",
       "default": "./dist/data-display/StepCardList.js"
     },
@@ -377,6 +389,10 @@
       "default": "./dist/data-display/Progress.js"
     },
     "./data-display/Sheet": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Sheet/index.native.d.ts",
+        "default": "./dist/native/data-display/Sheet.js"
+      },
       "types": "./dist/types/components/data-display/Sheet/index.d.ts",
       "default": "./dist/data-display/Sheet.js"
     },
@@ -537,6 +553,10 @@
       "default": "./dist/form/AddressAutocomplete.js"
     },
     "./form/Autocomplete": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Autocomplete/index.native.d.ts",
+        "default": "./dist/native/form/Autocomplete.js"
+      },
       "types": "./dist/types/components/form/Autocomplete/index.d.ts",
       "default": "./dist/form/Autocomplete.js"
     },
@@ -573,10 +593,18 @@
       "default": "./dist/form/Checkbox.js"
     },
     "./form/CodeEditor": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CodeEditor/index.native.d.ts",
+        "default": "./dist/native/form/CodeEditor.js"
+      },
       "types": "./dist/types/components/form/CodeEditor/index.d.ts",
       "default": "./dist/form/CodeEditor.js"
     },
     "./form/Command": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Command/index.native.d.ts",
+        "default": "./dist/native/form/Command.js"
+      },
       "types": "./dist/types/components/form/Command/index.d.ts",
       "default": "./dist/form/Command.js"
     },
@@ -1017,6 +1045,10 @@
       "default": "./dist/navigation/Breadcrumbs.js"
     },
     "./navigation/CommandPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/CommandPalette/index.native.d.ts",
+        "default": "./dist/native/navigation/CommandPalette.js"
+      },
       "types": "./dist/types/components/navigation/CommandPalette/index.d.ts",
       "default": "./dist/navigation/CommandPalette.js"
     },
@@ -1143,6 +1175,14 @@
       },
       "types": "./dist/types/components/utility/Portal/index.d.ts",
       "default": "./dist/utility/Portal.js"
+    },
+    "./utility/PullRefresh": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/PullRefresh/index.native.d.ts",
+        "default": "./dist/native/utility/PullRefresh.js"
+      },
+      "types": "./dist/types/components/utility/PullRefresh/index.d.ts",
+      "default": "./dist/utility/PullRefresh.js"
     },
     "./utility/Transition": {
       "types": "./dist/types/components/utility/Transition/index.d.ts",
@@ -1303,6 +1343,22 @@
       },
       "types": "./dist/types/components/media/HtmlFrame/index.d.ts",
       "default": "./dist/media/HtmlFrame.js"
+    },
+    "./form/NativeSelect": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/NativeSelect/index.native.d.ts",
+        "default": "./dist/native/form/NativeSelect.js"
+      },
+      "types": "./dist/types/components/form/NativeSelect/index.d.ts",
+      "default": "./dist/form/NativeSelect.js"
+    },
+    "./typography/BreakAfter": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/BreakAfter/index.native.d.ts",
+        "default": "./dist/native/typography/BreakAfter.js"
+      },
+      "types": "./dist/types/components/typography/BreakAfter/index.d.ts",
+      "default": "./dist/typography/BreakAfter.js"
     },
     "./icons/glyphs/*": {
       "types": "./dist/types/icons/glyphs/*.d.ts",

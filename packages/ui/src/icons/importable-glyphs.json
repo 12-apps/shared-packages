@@ -48,6 +48,7 @@
   "ChevronRightRounded",
   "CloseOutlined",
   "CloudUploadOutlined",
+  "Code",
   "ComputerOutlined",
   "ConfirmationNumberOutlined",
   "ContactPhoneOutlined",
@@ -227,6 +228,7 @@
   "TwoWheeler",
   "Undo",
   "UndoOutlined",
+  "UnfoldMore",
   "Update",
   "UploadFile",
   "UploadFileOutlined",
@@ -245,6 +247,7 @@
   "WifiOff",
   "WifiOffOutlined",
   "Window",
+  "WrapText",
   "ZoomIn",
   "ZoomOut"
 ]

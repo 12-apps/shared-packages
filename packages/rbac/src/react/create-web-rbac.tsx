@@ -17,7 +17,8 @@ import type { RbacWebCopy } from './copy';
 import { createRbacLabels, type RbacLabels } from './labels';
 import { MemberScreen } from './member-screen';
 import type { RoleSeedDefault } from './role-grid-config';
-import { RolesScreen } from './roles-screen';
+import { RolesScreen, type RolesScreenProps } from './roles-screen';
+import { StoreRolesScreen } from './store-chain/store-roles-screen';
 import { TeamScreen, type TeamScreenProps } from './team-screen';
 import { httpRbacTransport } from './transport';
 import type { RbacLocaleHook, RbacWebConfig } from './web-config';
@@ -174,23 +175,23 @@ function WithPermissions({
 
 function BoundRolesScreen({ parts }: { parts: SurfaceParts }): JSX.Element {
   const labels = parts.useLabels();
-  return (
-    <RolesScreen
-      api={parts.api}
-      permissions={parts.permissions}
-      governance={parts.governance}
-      labels={labels}
-      managePermission={parts.manageRoles}
-      readPermission={parts.readRoles}
-      tenantSlug={parts.config.tenantSlug}
-      copy={parts.copy}
-      seeds={parts.seeds}
-      breadcrumb={parts.config.breadcrumbs?.roles}
-      onOpenMembers={parts.config.navigate?.roleMembers}
-      renderVersionHistory={parts.config.renderVersionHistory}
-      bulkSlot={parts.config.rolesBulkSlot}
-    />
-  );
+  const props: RolesScreenProps = {
+    api: parts.api,
+    permissions: parts.permissions,
+    governance: parts.governance,
+    labels,
+    managePermission: parts.manageRoles,
+    readPermission: parts.readRoles,
+    tenantSlug: parts.config.tenantSlug,
+    copy: parts.copy,
+    seeds: parts.seeds,
+    breadcrumb: parts.config.breadcrumbs?.roles,
+    onOpenMembers: parts.config.navigate?.roleMembers,
+    renderVersionHistory: parts.config.renderVersionHistory,
+    bulkSlot: parts.config.rolesBulkSlot,
+  };
+  const chain = parts.config.storeChain;
+  return chain ? <StoreRolesScreen {...props} chain={chain} /> : <RolesScreen {...props} />;
 }
 
 function BoundTeamScreen({
@@ -218,6 +219,7 @@ function BoundTeamScreen({
       inviteRequested={request?.inviteRequested}
       onInviteRequestHandled={request?.onInviteRequestHandled}
       refusalAction={parts.config.refusalAction}
+      storeChain={parts.config.storeChain}
     />
   );
 }

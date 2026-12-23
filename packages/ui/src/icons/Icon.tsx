@@ -3,7 +3,7 @@ import * as React from 'react';
 
 import { iconFill } from './icon-color';
 import { iconGlyph } from './icon-glyph';
-import { iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
+import { ICON_TEXT_DROP, ICON_TEXT_SCALE, iconSize, type IconBaseProps, type IconByName, type IconGlyphBaseProps } from './Icon.types';
 import { resolveTestId } from '../platform/test-id';
 import { sxRem } from '../tokens/relative';
 import { useUiTheme } from '../provider/use-ui-theme';
@@ -19,6 +19,12 @@ export interface IconGlyphProps extends IconGlyphBaseProps, IconWebProps {}
 
 type NamedProps = IconByName<IconProps>;
 type AnyIconProps = NamedProps | IconGlyphProps;
+/** `text` stays in em, so the browser follows the text; every other size is its px, in rem. */
+const sizeSx = (size: AnyIconProps['size']) =>
+  size === 'text'
+    ? { fontSize: `${ICON_TEXT_SCALE}em`, verticalAlign: `-${ICON_TEXT_DROP}em` }
+    : { fontSize: sxRem(iconSize(size)) };
+
 type IconRef = React.RefAttributes<SVGSVGElement>;
 type IconStatics = React.ForwardRefExoticComponent<AnyIconProps & IconRef>;
 
@@ -50,7 +56,7 @@ export const Icon: IconComponent = React.forwardRef<SVGSVGElement, AnyIconProps>
         viewBox="0 0 24 24"
         className={className}
         style={style}
-        sx={{ fontSize: sxRem(iconSize(size)), color: fill }}
+        sx={{ ...sizeSx(size), color: fill }}
         titleAccess={label}
         aria-hidden={label ? undefined : true}
         data-testid={testId}

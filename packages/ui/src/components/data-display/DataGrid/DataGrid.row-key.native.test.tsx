@@ -1,0 +1,83 @@
+/**
+ * The native DataGrid's row keys (FUT-7813 R2-C1). A row's id stays its
+ * selection identity whatever its type, but an object id is no React key:
+ * read as a string, every such row became "[object Object]", so React warned
+ * of twins and a virtual body could draw a row twice or drop one.
+ */
+import { fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
+
+import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import { createUiTheme } from '../../../tokens/theme';
+
+import { DataGrid } from './DataGrid.native';
+import { VIRTUALIZATION_THRESHOLD } from './DataGrid.state';
+import type { GridColumn } from './DataGrid.types.native';
+
+type KeyOf = (row: unknown, index: number) => string;
+const recorded: { keyExtractor?: KeyOf } = {};
+
+vi.mock('react-native', async importOriginal => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  return {
+    ...actual,
+    FlatList: React.forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
+      if (props.testID === 'datagrid-rows') recorded.keyExtractor = props.keyExtractor as KeyOf;
+      return React.createElement(actual.FlatList as React.ElementType, { ...props, ref });
+    }),
+  };
+});
+
+let errors: MockInstance<typeof console.error>;
+beforeEach(() => {
+  errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  errors.mockRestore();
+  recorded.keyExtractor = undefined;
+});
+
+type Row = { id: { key: string }; name: string };
+const columns: GridColumn<Row>[] = [{ id: 'name', header: 'Name', accessor: 'name', enableSort: true }];
+const rowsOf = (count: number): Row[] =>
+  Array.from({ length: count }, (_, i) => ({ id: { key: `k${i}` }, name: `Item ${String(i).padStart(3, '0')}` }));
+
+const draw = (rows: Row[]) =>
+  render(
+    <UiProvider theme={createUiTheme()}>
+      <DataGrid<Row> rows={rows} columns={columns} emptyText="Nothing" copy={EN_US_DATA_GRID_COPY} sorting={{ mode: 'client' }} />
+    </UiProvider>,
+  );
+
+const duplicateKeyWarnings = () =>
+  errors.mock.calls.filter(call => call.map(String).join(' ').includes('same key'));
+
+/** Each drawn row's name, once per row drawn. */
+const drawnNames = () => screen.getAllByRole('row').slice(1).map(row => row.textContent ?? '');
+
+describe('DataGrid (native) — a row with an object id keeps its own key', () => {
+  it('draws each row of a plain grid once, with no duplicate key, before and after a sort', () => {
+    const rows = rowsOf(4);
+    draw(rows);
+    expect(drawnNames()).toEqual(rows.map(row => row.name));
+    fireEvent.click(screen.getByTestId('datagrid-header-name-sort'));
+    fireEvent.click(screen.getByTestId('datagrid-header-name-sort'));
+    expect(drawnNames()).toEqual(rows.map(row => row.name).reverse());
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+
+  it('gives every row of a virtual grid its own key and draws each drawn row once', () => {
+    const rows = rowsOf(VIRTUALIZATION_THRESHOLD + 20);
+    draw(rows);
+    const keyOf = recorded.keyExtractor;
+    if (!keyOf) throw new Error('the virtual body was never drawn as a FlatList');
+    expect(new Set(rows.map((row, index) => keyOf(row, index))).size).toBe(rows.length);
+    const names = drawnNames();
+    expect(names.length).toBeGreaterThan(1);
+    expect(new Set(names).size).toBe(names.length);
+    expect(names).toEqual(rows.slice(0, names.length).map(row => row.name));
+    expect(duplicateKeyWarnings()).toEqual([]);
+  });
+});

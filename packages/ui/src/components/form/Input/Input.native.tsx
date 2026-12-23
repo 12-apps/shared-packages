@@ -195,7 +195,7 @@ export function useLabelledField(
     field,
     pressLabel,
     // `aria-label` beats `accessibilityLabel` on both renderers, so a caller's must not meet a second name.
-    name: props.label ?? (props.accessibilityLabel === undefined ? around.label : undefined),
+    name: props['aria-label'] ?? props.label ?? (props.accessibilityLabel === undefined ? around.label : undefined),
     hint: props.accessibilityHint ?? around.hint,
   };
 }
@@ -288,7 +288,6 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // React Native dismisses the keyboard for a single-line field. A
           // caller wanting the platform behaviour passes its own.
           blurOnSubmit={false}
-          aria-label={name}
           aria-disabled={inactive}
           onFocus={handleFocus}
           onBlur={handleBlur}
@@ -298,6 +297,8 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           {...webAria({ 'aria-invalid': error, 'aria-required': required })}
           {...typeProps(type)}
           {...withoutTestIdProps(others)}
+          // After the caller's props: an `aria-label` of `undefined` among them must not erase the name.
+          aria-label={name}
           accessibilityHint={hint}
           onChange={textChangeHandler(onChange)}
         />

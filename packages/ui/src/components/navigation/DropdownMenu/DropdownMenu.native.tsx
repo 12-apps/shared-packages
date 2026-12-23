@@ -13,6 +13,7 @@ import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } f
 import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -176,34 +177,36 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <PageModal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
-        <View
-          role="menu"
-          testID={testID}
-          onLayout={panel.onLayout}
-          onFocus={claimFocus}
-          style={[
-            menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
-            panel.style,
-            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
-          ]}
-        >
-          <ScrollView>
-            {levelOf(items, trail).map((item) => (
-              <MenuEntry
-                key={item.id}
-                item={item}
-                size={rowSize}
-                showIconSpace={showIconSpace}
-                theme={theme}
-                look={look}
-                ink={inkOf(theme, item.color)}
-                onPick={() => pick(item)}
-                itemRef={item.id === firstId ? focusFirst : undefined}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        <NoRefreshScope>
+          <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
+          <View
+            role="menu"
+            testID={testID}
+            onLayout={panel.onLayout}
+            onFocus={claimFocus}
+            style={[
+              menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
+              panel.style,
+              { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
+            ]}
+          >
+            <ScrollView>
+              {levelOf(items, trail).map((item) => (
+                <MenuEntry
+                  key={item.id}
+                  item={item}
+                  size={rowSize}
+                  showIconSpace={showIconSpace}
+                  theme={theme}
+                  look={look}
+                  ink={inkOf(theme, item.color)}
+                  onPick={() => pick(item)}
+                  itemRef={item.id === firstId ? focusFirst : undefined}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </NoRefreshScope>
       </PageModal>
     </>
   );

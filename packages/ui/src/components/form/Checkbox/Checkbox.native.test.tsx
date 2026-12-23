@@ -36,6 +36,13 @@ describe('Checkbox (native)', () => {
     expect(screen.getByTestId('terms-helper')).toHaveTextContent('Obrigatório');
   });
 
+  it('lets a long label shrink to its room and wrap, instead of running over its neighbour', () => {
+    render(<Checkbox label="Cartao de credito recebido na maquininha do balcao" />);
+    const label = getComputedStyle(screen.getByText(/Cartao de credito/));
+    expect(label.flexShrink).toBe('1');
+    expect(label.whiteSpace).not.toBe('nowrap');
+  });
+
   it('renders the box alone when there is no label, as the web does', async () => {
     render(<Checkbox dataTestId="bare" />);
     await waitFor(() => expect(screen.queryByTestId('bare-container')).not.toBeInTheDocument());
