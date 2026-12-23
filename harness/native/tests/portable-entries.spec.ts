@@ -35,6 +35,23 @@ test('the portable entries answer on the native build', async ({ page }) => {
 });
 
 /**
+ * FUT-7231: the root of `@12-apps/observability-frontend`. A warning reaches the
+ * reporter the host bound through `./report`, with the context set before the
+ * binding as its tags and the buyer's e-mail redacted.
+ */
+test('the observability root reports on the native build', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId('section-portable-entries').scrollIntoViewIfNeeded();
+
+  await expect(page.getByTestId('entries-warned')).toHaveText('none');
+  await page.getByTestId('entries-warn').click();
+  await expect(page.getByTestId('entries-warned')).toHaveText(
+    'not saved {"order":"o1","email":"[redacted]","tags":{"tenant":"harness"},"level":"warning"}',
+  );
+  await expect(page.getByTestId('entries-reported')).toHaveText('none');
+});
+
+/**
  * FUT-7155: the two native-safe entries of `@12-apps/payments-frontend`. The
  * copy pack speaks, and the return question answers "no" with nothing parked and
  * "yes" once the host hands in the link. The store the host reads is the one the

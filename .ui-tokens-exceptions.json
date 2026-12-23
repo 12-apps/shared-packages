@@ -23,10 +23,6 @@
     "kind": "exempt",
     "why": "width is the toolbar's ResizeObserver-measured px width, keyed into the split cache's JSON signature; a runtime measurement, not a design size"
   },
-  "packages/ui/src/components/data-display/DataViews/list-card-rails.tsx — layout-constant ×1": {
-    "kind": "exempt",
-    "why": "RAIL_GAP is a count of theme spacing units read as an sx columnGap, already relative; only the constant's name trips the layout-constant rule"
-  },
   "packages/ui/src/components/data-display/LazyImage/LazyImage.hooks.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "threshold is the IntersectionObserver visibility ratio between 0 and 1, not a length; the rule matches the key name only"
