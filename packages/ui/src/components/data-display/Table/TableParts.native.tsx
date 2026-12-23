@@ -57,7 +57,6 @@ interface HeaderProps {
   /** The variant's header fill; part A's when unset. */
   ink?: TableVariantInk;
   /** Room kept clear at the last label's end for the column menu's toggle, in dp. */
-  endReserve?: number;
   testID: string;
 }
 
@@ -71,15 +70,10 @@ const HeaderCell: React.FC<{
   sortable: boolean;
   sortConfig?: SortConfig;
   onSortChange?: TableProps['onSortChange'];
-  /** Extra end padding, in dp, that keeps the label clear of what sits over the cell's end. */
-  reserve: number;
   testID: string;
-}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, reserve, testID }) => {
+}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
   const padding = TABLE_DENSITY_METRICS[density].headerPadding;
-  const style: ViewStyle = {
-    ...cellStyle(theme, width, padding, column.align),
-    ...(reserve > 0 ? { paddingRight: dp(theme, padding[1]) + reserve } : {}),
-  };
+  const style: ViewStyle = cellStyle(theme, width, padding, column.align);
   const label = (
     <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
       {column.label}
@@ -147,7 +141,6 @@ export const HeaderRow: React.FC<HeaderProps> = props => {
           sortable={props.sortable}
           sortConfig={props.sortConfig}
           onSortChange={props.onSortChange}
-          reserve={index === columns.length - 1 ? (props.endReserve ?? 0) : 0}
           testID={`${testID}-${column.key}`}
         />
       ))}
@@ -217,10 +210,18 @@ export const cellLines = (theme: UiTheme, density: TableDensity, height: number 
   return Math.max(1, Math.floor(room / (fontSize * TEXT_NUMERIC_LINE_HEIGHT)));
 };
 
+/**
+ * Whether a cell's text may end in an ellipsis: a text column's may. A number,
+ * or a right- or centre-aligned column's value (an amount, a count), is never
+ * cut: it wraps within the row instead, as on the web, so the value stays whole.
+ */
+const cellClamps = (column: ColumnConfig, value: unknown): boolean =>
+  typeof value !== 'number' && column.align !== 'right' && column.align !== 'center';
+
 /** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
 const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => {
   const value = props.rowData[column.key];
-  const lines = cellLines(props.theme, props.density, props.height);
+  const lines = cellClamps(column, value) ? cellLines(props.theme, props.density, props.height) : undefined;
   if (props.renderCell) {
     return callerContent(props.renderCell(value, column, props.rowData, props.index), props.theme, props.density, lines);
   }

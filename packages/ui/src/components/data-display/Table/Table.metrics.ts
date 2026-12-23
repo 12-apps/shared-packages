@@ -43,5 +43,3 @@ export const TABLE_VIRTUAL_HEIGHT = 400;
 
 /** `glow`'s ring width on native, which has no blurred shadow. */
 export const TABLE_GLOW_WIDTH = 2;
-/** The column menu's toggle sits this far in from the table's top and right edges. */
-export const TABLE_COLUMN_TOGGLE_INSET = 8;

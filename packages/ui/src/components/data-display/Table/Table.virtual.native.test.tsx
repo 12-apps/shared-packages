@@ -53,8 +53,10 @@ const factor = createUiTheme().density.factor;
 const CLIPS = { overflowX: 'hidden', overflowY: 'hidden' };
 /** A name that wraps to several lines in a narrow column. */
 const LONG = 'Maria Aparecida dos Santos Oliveira';
+/** The props the last drawn Text holding `text` got. */
+const drawnText = (text: string) => texts.filter((props) => props.children === text).pop();
 /** The props the last drawn Text holding `LONG` got. */
-const cellText = () => texts.filter((props) => props.children === LONG).pop();
+const cellText = () => drawnText(LONG);
 const lastList = () => flatLists[flatLists.length - 1] as unknown as FlatListProps<Row>;
 
 const columns: TableProps['columns'] = [
@@ -132,6 +134,18 @@ describe('native Table, virtual rows', () => {
     const lines = cellLines(createUiTheme(), 'normal', 120 * factor);
     expect(lines).toBeGreaterThan(1);
     expect(cellText()).toMatchObject({ numberOfLines: lines, ellipsizeMode: 'tail' });
+  });
+
+  it('keeps an amount or a number whole in a virtual row: no ellipsis, it wraps instead', () => {
+    const money = 'R$ 1004,90';
+    const amounts = rows(3).map((row) => ({ ...row, name: 4321, qty: money }));
+    draw({ data: amounts });
+    // The right-aligned column's money string and a plain number in a text column.
+    expect(drawnText(money)).toMatchObject({ children: money });
+    expect(drawnText(money)?.numberOfLines).toBeUndefined();
+    expect(drawnText('4321')).toMatchObject({ children: '4321' });
+    expect(drawnText('4321')?.numberOfLines).toBeUndefined();
+    expect(screen.getAllByText(money).length).toBeGreaterThan(0);
   });
 
   it('wraps a cell freely in a row that is not virtual', () => {

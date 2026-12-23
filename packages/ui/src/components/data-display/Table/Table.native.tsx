@@ -12,7 +12,7 @@ import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metri
 import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
 import { BodyRow, callerContent, HeaderRow } from './TableParts.native';
-import { ColumnMenu, columnToggleReserve, useResponsiveColumns } from './TableColumns.native';
+import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
@@ -163,7 +163,7 @@ const useDrawn = (props: TableProps) => {
 };
 
 /** The header row, with its select-all wired to the caller's selection. */
-const useHeader = (props: TableProps, drawn: Drawn, ink: TableVariantInk, endReserve: number) => {
+const useHeader = (props: TableProps, drawn: Drawn, ink: TableVariantInk) => {
   const { data = [], selectedRows = [], onSelectionChange, rowKeyExtractor } = props;
   const onSelectAll = useCallback(
     (selected: boolean) => onSelectionChange?.(selected ? allRowKeys(data, rowKeyExtractor) : []),
@@ -180,7 +180,6 @@ const useHeader = (props: TableProps, drawn: Drawn, ink: TableVariantInk, endRes
       selectedCount={selectedRows.length}
       rowCount={data.length}
       onSelectAll={onSelectAll}
-      endReserve={endReserve}
       testID={`${drawn.testID}-header`}
     />
   );
@@ -235,10 +234,19 @@ export const Table: React.FC<TableProps> = props => {
   const { testID, labels } = drawn;
   const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const toggle = showsToggle(props, responsive);
-  const header = useHeader(props, drawn, ink, toggle ? columnToggleReserve(drawn.theme) : 0);
+  const header = useHeader(props, drawn, ink);
   return (
     <View testID={testID} style={props.style} onLayout={layout.onLayout}>
       <TableSurface ink={ink} glow={props.glow === true} pulse={props.pulse === true} testID={testID}>
+        {toggle && (
+          <ColumnMenu
+            columns={props.columns ?? []}
+            hidden={responsive.hidden}
+            onChange={responsive.setHidden}
+            labels={labels}
+            testID={testID}
+          />
+        )}
         <ScrollView
           testID={`${testID}-scroll`}
           horizontal
@@ -255,15 +263,6 @@ export const Table: React.FC<TableProps> = props => {
             factor={factor}
           />
         </ScrollView>
-        {toggle && (
-          <ColumnMenu
-            columns={props.columns ?? []}
-            hidden={responsive.hidden}
-            onChange={responsive.setHidden}
-            labels={labels}
-            testID={testID}
-          />
-        )}
       </TableSurface>
     </View>
   );

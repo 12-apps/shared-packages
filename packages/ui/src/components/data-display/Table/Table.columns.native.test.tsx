@@ -12,7 +12,6 @@ import type { TableProps } from './Table.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
-import { columnToggleReserve } from './TableColumns.native';
 
 const windowWidth = vi.hoisted(() => ({ value: 390 }));
 
@@ -49,6 +48,10 @@ const draw = (props: Partial<TableProps> = {}, width = 390) => {
 
 const headerLabels = (): string[] =>
   columns.filter(column => screen.queryByTestId(`table-header-${column.key}`)).map(column => column.label);
+
+/** The columns with `key` right-aligned, as an amount's column is. */
+const rightAligned = (key: string): TableProps['columns'] =>
+  columns.map(column => (column.key === key ? { ...column, align: 'right' as const } : column));
 
 const openMenu = async (): Promise<void> => {
   fireEvent.click(screen.getByRole('button', { name: 'Show or hide columns' }));
@@ -114,17 +117,33 @@ describe('native Table, column menu', () => {
     expect(screen.queryAllByRole('button', { name: 'Show or hide columns' })).toHaveLength(0);
   });
 
-  it('keeps the last header label clear of the toggle, and only while the toggle shows', () => {
+  it('gives the toggle its own bar above the header, so no header label sits under it', () => {
+    draw();
+    const bar = screen.getByTestId('table-column-bar');
+    const toggle = screen.getByTestId('table-column-toggle');
+    const header = screen.getByTestId('table-header');
+    // The toggle is laid out in the bar, in the flow, not placed over the header.
+    expect(bar).toContainElement(toggle);
+    expect(bar).not.toHaveStyle({ position: 'absolute' });
+    expect(window.getComputedStyle(bar).position).not.toBe('absolute');
+    expect(header).not.toContainElement(toggle);
+    expect(bar).not.toContainElement(header);
+    // The bar comes first: everything of the header is laid out below it.
+    expect(bar.compareDocumentPosition(header) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('keeps the last header aligned with its values while the toggle shows', () => {
     const theme = createUiTheme();
-    const padding = TABLE_DENSITY_METRICS.normal.headerPadding[1] * theme.density.factor;
-    const reserve = columnToggleReserve(theme);
-    expect(reserve).toBeGreaterThan(0);
-    const { unmount } = draw();
-    expect(screen.getByTestId('table-header-qty')).toHaveStyle({ paddingRight: `${padding + reserve}px` });
-    expect(screen.getByTestId('table-header-name')).toHaveStyle({ paddingRight: `${padding}px` });
-    unmount();
-    draw({ showColumnToggle: false });
-    expect(screen.getByTestId('table-header-qty')).toHaveStyle({ paddingRight: `${padding}px` });
+    const padding = `${TABLE_DENSITY_METRICS.normal.headerPadding[1] * theme.density.factor}px`;
+    draw({ columns: rightAligned('qty') });
+    expect(screen.getByTestId('table-column-toggle')).toBeTruthy();
+    // Quantidade is the last column shown and right-aligned, under the toggle's bar.
+    expect(headerLabels()).toEqual(['Nome', 'Quantidade']);
+    const head = screen.getByTestId('table-header-qty');
+    const cell = screen.getByText('3').parentElement as HTMLElement;
+    expect(head).toHaveStyle({ paddingRight: padding, justifyContent: 'flex-end' });
+    expect(cell).toHaveStyle({ justifyContent: 'flex-end' });
+    expect(window.getComputedStyle(head).width).toBe(window.getComputedStyle(cell).width);
   });
 
   it('lists every column with its state, and shows a hidden one again, staying open', async () => {
