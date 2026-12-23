@@ -19,6 +19,7 @@ import { DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from '../../../tokens/ink-over'
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
 import { roleAsText, roleInk, solidRole } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
@@ -98,14 +99,18 @@ function pillTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
   };
 }
 
+/** An enclosed strip's line: the divider, held at `nonText` on grounds that are not the page (the web's `enclosedLine`). */
+const enclosedLine = (theme: UiTheme): string =>
+  theme.heldOn ? edgeOnSurfaces(inkOn(theme.palette.divider, theme.palette.background.paper), theme.heldOn, INK_ENDS, theme.contrast.nonText) : theme.palette.divider;
+
 function enclosedTab(theme: UiTheme, { selected, pressed }: TabState): ViewStyle {
-  const { action, divider } = theme.palette;
+  const { action } = theme.palette;
   const radius = theme.spacing(ENCLOSED_TAB.radius);
   // The tokens as they are: the web resets their alpha to a half, which is a
   // mid grey in both modes and leaves the label under 4.5:1.
   const idle = pressed ? action.selected : action.hover;
   return {
-    borderColor: divider,
+    borderColor: enclosedLine(theme),
     borderWidth: 1,
     borderBottomWidth: 0,
     borderTopLeftRadius: radius,
@@ -167,7 +172,7 @@ function listOf(theme: UiTheme, { variant, orientation, centered, scrollable }: 
     flexDirection: orientation === 'vertical' ? 'column' : 'row',
     ...(centered && !scrollable ? { justifyContent: 'center' } : {}),
     ...(variant === 'underline' ? { gap: theme.spacing(UNDERLINE_TAB.gap) } : {}),
-    ...(variant === 'enclosed' ? { borderBottomWidth: 1, borderBottomColor: theme.palette.divider } : {}),
+    ...(variant === 'enclosed' ? { borderBottomWidth: 1, borderBottomColor: enclosedLine(theme) } : {}),
   };
 }
 

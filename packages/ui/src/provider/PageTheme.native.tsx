@@ -31,8 +31,9 @@ export function PageModal({ children, ...props }: ModalProps): React.JSX.Element
 export const useHeldTheme = (): UiTheme => onGrounds(useUiTheme());
 
 /** `page` with `grounds` behind what is drawn. They are data: the palette stays the page's, and only {@link useHeldTheme} calculates on them. */
-export const themeOnGrounds = (page: UiTheme, grounds: readonly string[]): UiTheme => ({
+export const themeOnGrounds = (page: UiTheme, grounds: readonly string[], typedOn: readonly string[] = grounds): UiTheme => ({
   ...page,
   grounds,
+  typedOn,
   pageTheme: page,
 });

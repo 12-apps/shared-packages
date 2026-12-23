@@ -19,6 +19,8 @@ import {
 } from './Badge.metrics';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import { solidRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -135,7 +137,7 @@ export function badgeBoxStyle(theme: UiTheme, a: BadgeBoxArgs): ViewStyle {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: BADGE_BORDER_WIDTH,
-    borderColor: theme.palette.background.paper,
+    borderColor: theme.heldOn ? edgeOnSurfaces(theme.palette.background.paper, theme.heldOn, ABSOLUTE_INK, theme.contrast.nonText) : theme.palette.background.paper,
     ...(dot
       ? {
           width: metrics.dotSize,

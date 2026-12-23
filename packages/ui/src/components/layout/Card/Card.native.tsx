@@ -213,7 +213,11 @@ export const Card = React.forwardRef<View, CardProps>((rawProps, ref) => {
   const filled = resolved.variant === 'gradient' && !resolved.accent;
   const lifts = resolved.interactive;
   const within = React.useMemo(
-    () => (filled ? themeOnGrounds(theme, nativeGradient(theme, lifts).grounds) : theme),
+    () => {
+      if (!filled) return theme;
+      const { grounds, typed } = nativeGradient(theme, lifts);
+      return themeOnGrounds(theme, grounds, typed);
+    },
     [filled, lifts, theme],
   );
 

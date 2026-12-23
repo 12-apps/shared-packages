@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -7,10 +7,12 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { Badge } from '../../../data-display/Badge';
 import { Chip } from '../../../data-display/Chip';
 import { Button } from '../../../form/Button';
 import { Toggle } from '../../../form/Toggle';
 import { Modal } from '../../../feedback/Modal';
+import { Tabs } from '../../../navigation/Tabs';
 import { Text } from '../../../typography/Text';
 import { Box } from '../../Box';
 import { Panel } from '../../Panel';
@@ -174,6 +176,42 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       for (const ground of seen.grounds ?? []) {
         expect(exactSeen(window.getComputedStyle(off).color, inkOn(wash, ground)), `${variant}, ${wash} on ${ground}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
       }
+    }
+  });
+
+  it.each(Object.entries(THEMES))('%s: a neutral Chip, a count, a disabled tab, a Badge ring and an enclosed strip lose nothing on the stops', (_name, options) => {
+    const ui = createUiTheme(options);
+    const page = createTheme(muiThemeOptionsFrom(ui));
+    const seen: { theme?: Theme } = {};
+    const Probe = () => { seen.theme = useTheme(); return null; };
+    const items = [{ id: 'a', label: 'open', content: null }, { id: 'b', label: 'closed', content: null, count: { value: 3 } }, { id: 'c', label: 'off', content: null, disabled: true }];
+    render(
+      <ThemeProvider theme={page}>
+        <Card variant="gradient">
+          <Probe />
+          <Chip label="chip" color="neutral" dataTestId="chip" />
+          <Badge content={4} dataTestId="badge"><i /></Badge>
+          <Tabs closeTabLabel="x" items={items} value="a" onChange={() => undefined} />
+          <div data-testid="enclosed"><Tabs closeTabLabel="x" variant="enclosed" items={items} value="a" onChange={() => undefined} /></div>
+        </Card>
+      </ThemeProvider>,
+    );
+    const { grounds = [], typedOn = [] } = seen.theme ?? {};
+    expect(typedOn).toHaveLength(grounds.length);
+    const style = (element: Element) => window.getComputedStyle(element);
+    const { selected } = page.palette.action;
+    const count = style(screen.getAllByText('3')[0] as Element);
+    const ring = style(document.querySelector('.MuiBadge-badge') as Element).borderTopColor;
+    const shut = style(within(screen.getByTestId('enclosed')).getByRole('tab', { name: /closed/ }));
+    for (const [i, ground] of grounds.entries()) {
+      const was = typedOn[i] ?? '';
+      expect(exactSeen(inkOn(count.backgroundColor, ground), ground), `count on ${ground}`).toBeGreaterThanOrEqual(exactSeen(inkOn(selected, was), was) - 0.02);
+      expect(exactSeen(count.color, inkOn(count.backgroundColor, ground))).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      for (const off of screen.getAllByRole('tab', { name: 'off' })) {
+        expect(exactSeen(style(off).color, ground), `off on ${ground}`).toBeGreaterThanOrEqual(exactSeen(page.palette.text.disabled, was) - 0.02);
+      }
+      for (const line of [ring, shut.borderTopColor]) expect(exactSeen(line, ground), `${line} on ${ground}`).toBeGreaterThanOrEqual(ui.contrast.nonText - near);
+      expect(exactSeen(shut.color, laid(shut.backgroundColor, ground))).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }
   });
 

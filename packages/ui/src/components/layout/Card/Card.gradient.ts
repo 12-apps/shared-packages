@@ -22,6 +22,8 @@ export interface CardGradient {
   hover: string[];
   /** Every colour the content can have behind it, the middle of each run included. */
   grounds: string[];
+  /** The same colours as the theme typed them, one for one with `grounds`. */
+  typed: string[];
 }
 
 const run = (stops: readonly string[]): string[] => [
@@ -48,6 +50,8 @@ export function cardGradient(theme: SolidTheme, roles: ReadonlyArray<SolidShades
     const held = heldSolid(role, [], ratios, ends);
     return held.contrastText === ink ? held.hover : main;
   };
-  const hover = interactive ? rest.map((stop, i) => hoverOf(stop, inkOn(roles[i]?.dark ?? stop, paper))) : rest;
-  return { ink, rest, hover, grounds: [...new Set([...run(rest), ...run(hover)])] };
+  const darks = roles.map((role, i) => inkOn(role.dark ?? rest[i] ?? paper, paper));
+  const hover = interactive ? rest.map((stop, i) => hoverOf(stop, darks[i] ?? stop)) : rest;
+  const both = (still: string[], hovered: string[]): string[] => [...run(still), ...(interactive ? run(hovered) : [])];
+  return { ink, rest, hover, grounds: both(rest, hover), typed: both(typed, darks) };
 }

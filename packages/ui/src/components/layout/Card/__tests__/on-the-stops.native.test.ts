@@ -6,6 +6,7 @@ import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { heldStops } from '../../../../tokens/pair';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { badgeBoxStyle } from '../../../data-display/Badge/Badge.look.native';
 import { chipPaint } from '../../../data-display/Chip/Chip.look.native';
 import { togglePaint } from '../../../form/Toggle/Toggle.look.native';
 import { countLook, tabsPaint, type TabsPaintArgs } from '../../../navigation/Tabs/Tabs.paint.native';
@@ -29,8 +30,8 @@ const open = { ...idle, selected: true };
 
 describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options) => {
   const page = createUiTheme(options);
-  const { grounds } = cardGradient(page, [page.palette.primary], true);
-  const theme = onGrounds(themeOnGrounds(page, grounds));
+  const { grounds, typed } = cardGradient(page, [page.palette.primary], true);
+  const theme = onGrounds(themeOnGrounds(page, grounds, typed));
   const { text, nonText } = page.contrast;
   const reads = (ink: string, fill: string, least = text): void => {
     for (const ground of grounds) expect(exactSeen(ink, laid(fill, ground)), `${ink} on ${fill} on ${ground}`).toBeGreaterThanOrEqual(least - near);
@@ -42,6 +43,20 @@ describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options)
     const { text: inks, action } = theme.palette;
     for (const wash of ['transparent', action.hover, action.selected]) for (const ink of [inks.primary, inks.secondary]) reads(ink, wash);
     reads(action.active, 'transparent', nonText);
+  });
+
+  it('a wash and a disabled text show on each stop as well as the typed ones did on it as typed', () => {
+    const { text: inks, action } = theme.palette;
+    const pairs = [[inks.disabled, page.palette.text.disabled], [action.hover, page.palette.action.hover], [action.selected, page.palette.action.selected]] as const;
+    for (const [now, then] of pairs) for (const [i, ground] of grounds.entries()) {
+      expect(exactSeen(laid(now, ground), ground), `${now} for ${then} on ${ground}`).toBeGreaterThanOrEqual(exactSeen(laid(then, typed[i] ?? ''), typed[i] ?? '') - 0.02);
+    }
+  });
+
+  it('the ring of a Badge and the lines of an enclosed strip stand on the stops', () => {
+    reads(String(badgeBoxStyle(theme, { variant: 'default', color: 'primary', size: 'md' } as Parameters<typeof badgeBoxStyle>[1]).borderColor), 'transparent', nonText);
+    for (const state of [idle, open]) reads(String(tabs('enclosed').tab(state).borderColor), 'transparent', nonText);
+    reads(String(tabs('enclosed').list.borderBottomColor), 'transparent', nonText);
   });
 
   it('so an idle tab, toggle and unaccented chip read with nothing of their own', () => {

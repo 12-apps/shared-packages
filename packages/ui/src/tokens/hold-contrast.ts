@@ -57,6 +57,8 @@ export interface GroundedTheme {
   palette: { background: { default: string; paper: string } };
   /** The grounds this theme is calculated on, where they are not the page and the paper (`palette-role`'s `onGrounds`). */
   heldOn?: readonly string[];
+  /** Those grounds as the theme typed them, one for one, where they had to move. */
+  typedOn?: readonly string[];
 }
 
 /** What lies behind a fill of this theme: the grounds it is calculated on, else its page and its paper. */
@@ -137,21 +139,22 @@ export interface Wash {
 
 /**
  * The wash of a quiet control on grounds that are not the page. A tint of `typed` can take the label under its number
- * with no ink left to answer, so the wash is of the absolute away from `ink`, laid until it shows as well as the typed one did.
+ * with no ink left to answer, so the wash is of the absolute away from `ink`, laid until it shows as well as the typed one did on those grounds as typed.
  */
-export const washAway = (ink: string, typed: Wash, grounds: readonly string[], absolutes: Absolutes): Wash => {
+export const washAway = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes): Wash => {
   const color = absoluteAway(ink, absolutes);
-  const shows = (wash: Wash): number[] => grounds.map((ground) => worstRatio(blend(ground, wash.color, wash.share), [ground], 1));
-  const wanted = shows(typed);
+  const grounds = pageGrounds(theme);
+  const shows = (wash: Wash, on: readonly string[] = grounds): number[] => on.map((ground) => worstRatio(blend(ground, wash.color, wash.share), [ground], 1));
+  const wanted = shows(typed, theme.typedOn);
   let share = typed.share;
   while (share < 1 && shows({ color, share }).some((ratio, i) => ratio < (wanted[i] ?? 1))) share = Math.min(1, share + 0.01);
   return { color, share: Number(share.toFixed(2)) };
 };
 
-/** A soft control on `grounds`: its ink held on them bare, and the {@link washAway} of its `tint` at each of `shares`. */
-export const softOnGrounds = (step: string, tint: string, shares: readonly number[], grounds: readonly string[], min: number, absolutes: Absolutes): { ink: string; washes: Wash[] } => {
-  const ink = holdContrast(step, grounds, min, absolutes);
-  return { ink, washes: shares.map((share) => washAway(ink, { color: tint, share }, grounds, absolutes)) };
+/** A soft control on the grounds of `theme`: its ink held on them bare, and the {@link washAway} of its `tint` at each of `shares`. */
+export const softOnGrounds = (step: string, tint: string, shares: readonly number[], theme: GroundedTheme, min: number, absolutes: Absolutes): { ink: string; washes: Wash[] } => {
+  const ink = holdContrast(step, pageGrounds(theme), min, absolutes);
+  return { ink, washes: shares.map((share) => washAway(ink, { color: tint, share }, theme, absolutes)) };
 };
 
 /**

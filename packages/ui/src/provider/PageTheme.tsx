@@ -47,6 +47,12 @@ export const useHeldRoot = (): { theme?: Theme } => {
   return theme.grounds ? { theme: onGrounds(theme) } : {};
 };
 
+/**
+ * {@link useHeldRoot} for a part of ours that takes no `ref`: its styles read the held theme themselves. React freezes
+ * the props of such an element while developing, and MUI writes to them when a `theme` is among them.
+ */
+export const onHeld = <P extends { theme: Theme }, R>(styles: (props: P) => R) => (props: P): R => styles({ ...props, theme: onGrounds(props.theme) });
+
 /** The root of every MUI `Paper` inside a filled surface. */
 const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(function PagePaper(props, ref) {
   const Root = (usePageTheme().components?.MuiPaper?.defaultProps?.component ?? 'div') as React.ElementType;
@@ -58,9 +64,10 @@ const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement
 });
 
 /** `page` with `grounds` behind what is drawn. They are data: the palette stays the page's, and only {@link useHeldTheme} calculates on them. */
-export const themeOnGrounds = (page: Theme, grounds: readonly string[]): Theme => ({
+export const themeOnGrounds = (page: Theme, grounds: readonly string[], typedOn: readonly string[] = grounds): Theme => ({
   ...page,
   grounds,
+  typedOn,
   pageTheme: page,
   components: {
     ...page.components,

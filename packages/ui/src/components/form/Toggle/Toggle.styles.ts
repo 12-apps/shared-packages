@@ -82,14 +82,14 @@ const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
 const softLook = (theme: Theme, palette: TogglePalette, share: number): CSSObject => {
   const tint = tintOf(palette);
   if (!theme.heldOn) return { backgroundColor: alpha(tint, share), color: palette.main };
-  const { ink, washes } = softOnGrounds(palette.main, tint, [share], theme.heldOn, themeContrast(theme).text, absoluteInk(theme));
+  const { ink, washes } = softOnGrounds(palette.main, tint, [share], theme, themeContrast(theme).text, absoluteInk(theme));
   return { backgroundColor: washes.map((wash) => alpha(wash.color, wash.share))[0], color: ink };
 };
 
 /** The hover wash of a toggle that is off: the role's tint on the page, and away from the words in `ink` on other grounds. */
 const hoverWash = (theme: Theme, palette: TogglePalette, ink: string): string => {
   const typed = { color: tintOf(palette), share: 0.08 };
-  const { color, share } = theme.heldOn ? washAway(ink, typed, theme.heldOn, absoluteInk(theme)) : typed;
+  const { color, share } = theme.heldOn ? washAway(ink, typed, theme, absoluteInk(theme)) : typed;
   return alpha(color, share);
 };
 

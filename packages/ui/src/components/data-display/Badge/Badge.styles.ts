@@ -27,7 +27,9 @@ import {
 import type { BadgeSizeMetrics } from './Badge.metrics';
 import { badgeVariantStyles } from './Badge.variants';
 import type { BadgeSize, BadgeVariant } from './Badge.types';
-import { sheen } from '../../../tokens/ink';
+import { themeContrast } from '../../../tokens/contrast';
+import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { absoluteInk, sheen } from '../../../tokens/ink';
 import { solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 import { accentFor } from '../../../tokens/scales';
@@ -204,6 +206,12 @@ const onFillStyles = (theme: Theme, variant: BadgeVariant | undefined, accent: B
   return { color: ink, '& [data-page-ink]': { color: 'inherit' } };
 };
 
+/** The ring that cuts the chip out of what it sits on: the paper, held at `nonText` on grounds that are not the page. */
+const ring = (theme: Theme): string => {
+  const { paper } = theme.palette.background;
+  return theme.heldOn ? edgeOnSurfaces(paper, theme.heldOn, absoluteInk(theme), themeContrast(theme).nonText) : paper;
+};
+
 export const badgeStyles = ({
   theme,
   customVariant,
@@ -224,7 +232,7 @@ export const badgeStyles = ({
     '& .MuiBadge-badge': {
       transition: `all ${BADGE_TRANSITION_MS / 1000}s ${BADGE_TRANSITION_EASING}`,
       fontWeight: BADGE_FONT_WEIGHT,
-      border: `${rem(theme, BADGE_BORDER_WIDTH)} solid ${theme.palette.background.paper}`,
+      border: `${rem(theme, BADGE_BORDER_WIDTH)} solid ${ring(theme)}`,
       letterSpacing: `${BADGE_LETTER_SPACING_EM}em`,
       textTransform:
         customVariant === 'gradient' || customVariant === 'glass' ? 'uppercase' : 'none',

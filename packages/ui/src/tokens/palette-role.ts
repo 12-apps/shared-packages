@@ -1,7 +1,7 @@
 import { alpha, darken, lighten } from './color';
 import { resolveContrast, type UiContrast, type UiContrastOptions } from './contrast.core';
 import { declaredPair, tintOf } from './declared-role';
-import { absoluteAway, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, worstRatio } from './hold-contrast';
+import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { type Ends, type HeldSolid, heldSolid } from './pair';
@@ -90,24 +90,38 @@ export const roleOnGrounds = <R extends SolidShades>(theme: SolidTheme, role: R)
 
 type Inks = { primary: string; secondary: string } & Record<string, unknown>;
 
+/** A disabled text on grounds that are not the page: the faintest see-through `end` that reads as well as `typed` did on them as typed. */
+const disabledOn = (theme: SolidTheme, typed: string, end: string): string => {
+  const reads = (ink: string, on: readonly string[]): number[] => on.map((ground) => worstRatio(ink, [ground], 1));
+  const wanted = reads(typed, theme.typedOn ?? pageGrounds(theme));
+  const holds = (ink: string): boolean => reads(ink, pageGrounds(theme)).every((ratio, i) => ratio >= (wanted[i] ?? 1));
+  const steps = Array.from({ length: 100 }, (_, i) => alpha(end, (i + 1) / 100));
+  return holds(typed) ? typed : (steps.find(holds) ?? end);
+};
+
 /**
- * The page's text inks and its washes, on `grounds`. A wash (`hover`, `selected`) keeps its opacity and takes the
- * absolute away from the text, so a row, a neutral Chip or a tab under it reads no worse than the bare ground does.
+ * The page's text inks and its washes, on `grounds`. A wash (`hover`, `selected`) takes the absolute away from the
+ * text ({@link washAway}), so a row, a neutral Chip or a tab under it reads no worse than the bare ground does.
  */
 const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unknown>): { text: Inks; action: Record<string, unknown> } => {
   const grounds = pageGrounds(theme);
   const { text, nonText } = resolveContrast(theme.contrast);
-  const ends = { ...ABSOLUTE_INK, ...themeEnds(theme) };
+  const ends: Absolutes = { ...ABSOLUTE_INK, ...themeEnds(theme) };
   const held = (ink: string, on: readonly string[], min: number): string =>
     worstRatio(ink, on, min) >= min ? ink : holdContrast(inkOn(ink, theme.palette.background.paper), on, min, ends);
   const primary = held(inks.primary, grounds, text);
-  const away = absoluteAway(inkOn(primary, grounds[0] ?? primary), ends);
+  const seen = inkOn(primary, grounds[0] ?? primary);
+  const washOf = (typed: string): string => {
+    const { color, share } = washAway(seen, { color: typed, share: rgbaValues(typed)[3] ?? 1 }, theme, ends);
+    return alpha(color, share);
+  };
   const washes = Object.fromEntries(
-    ['hover', 'selected', 'focus'].flatMap((key) => (typeof action[key] === 'string' ? [[key, alpha(away, rgbaValues(action[key])[3] ?? 1)]] : [])),
+    ['hover', 'selected', 'focus'].flatMap((key) => (typeof action[key] === 'string' ? [[key, washOf(action[key])]] : [])),
   );
   const washed = Object.values(washes).flatMap((wash) => grounds.map((ground) => inkOn(wash, ground)));
+  const faint = typeof inks.disabled === 'string' ? { disabled: disabledOn(theme, inks.disabled, absoluteAway(absoluteAway(seen, ends), ends)) } : {};
   return {
-    text: { ...inks, primary, secondary: held(inks.secondary, [...grounds, ...washed], text) },
+    text: { ...inks, primary, secondary: held(inks.secondary, [...grounds, ...washed], text), ...faint },
     action: { ...action, ...washes, ...(typeof action.active === 'string' ? { active: held(action.active, grounds, nonText) } : {}) },
   };
 };

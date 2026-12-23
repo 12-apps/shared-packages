@@ -58,7 +58,7 @@ function softLook(theme: UiTheme, tone: UiPaletteColor, share: number): { ground
   const { grounds, contrast } = theme;
   const tint = tintOf(tone);
   if (!grounds) return { ground: alpha(tint, share), ink: holdContrast(tone.main, seeThroughGrounds(theme, tone, share), contrast.text, ABSOLUTE_INK) };
-  const { ink, washes } = softOnGrounds(tone.main, tint, [share], grounds, contrast.text, ABSOLUTE_INK);
+  const { ink, washes } = softOnGrounds(tone.main, tint, [share], theme, contrast.text, ABSOLUTE_INK);
   return { ground: washes.map((wash) => alpha(wash.color, wash.share)).join(), ink };
 }
 

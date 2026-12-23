@@ -2,7 +2,10 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 import { COMPACT_TAB, DISABLED_STRIP_OPACITY, ENCLOSED_TAB, PILL_TAB, TAB_CLOSE, TAB_DIVIDER_ALPHA, TAB_INDICATOR, TAB_SIZES, UNDERLINE_TAB } from './Tabs.metrics';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
+import { edgeOnSurfaces, inkOn } from '../../../tokens/hold-contrast';
+import { absoluteInk } from '../../../tokens/ink';
 import { roleInk, solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -86,7 +89,7 @@ const openTab = (theme: Theme, color?: string): CSSObject => {
   const { palette } = theme.pageTheme ?? theme;
   return {
     backgroundColor: palette.background.paper,
-    borderColor: theme.palette.divider,
+    borderColor: enclosedLine(theme),
     borderBottomColor: palette.background.paper,
     ...(theme.pageTheme && {
       color: tabRole(theme.pageTheme, color).main,
@@ -95,6 +98,22 @@ const openTab = (theme: Theme, color?: string): CSSObject => {
     }),
   };
 };
+
+/** An enclosed strip's line: the divider, held at `nonText` on grounds that are not the page, where it is all that bounds a tab. */
+const enclosedLine = (theme: Theme): string =>
+  theme.heldOn ? edgeOnSurfaces(inkOn(theme.palette.divider, theme.palette.background.paper), theme.heldOn, absoluteInk(theme), themeContrast(theme).nonText) : theme.palette.divider;
+
+/**
+ * A closed enclosed tab. On the page it is a grey of its own. On a gradient Card that grey took the label under its
+ * number, so the tab lets the Card through: its line bounds it, and a hover darkens the words.
+ */
+const closedTab = (theme: Theme): CSSObject =>
+  theme.heldOn
+    ? { '&:hover': { color: theme.palette.text.primary } }
+    : {
+        backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.ground),
+        '&:hover': { backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.hoverGround) },
+      };
 
 const boxedVariantStyles = (theme: Theme, customVariant?: string, color?: string): CSSObject => ({
     ...(customVariant === 'underline' && {
@@ -127,19 +146,16 @@ const boxedVariantStyles = (theme: Theme, customVariant?: string, color?: string
         display: 'none',
       },
       '& .MuiTabs-flexContainer': {
-        borderBottom: `1px solid ${theme.palette.divider}`,
+        borderBottom: `1px solid ${enclosedLine(theme)}`,
       },
       '& .MuiTab-root': {
-        border: `1px solid ${theme.palette.divider}`,
+        border: `1px solid ${enclosedLine(theme)}`,
         borderBottom: 'none',
         borderRadius: `${theme.spacing(ENCLOSED_TAB.radius)} ${theme.spacing(ENCLOSED_TAB.radius)} 0 0`,
         margin: theme.spacing(0, ENCLOSED_TAB.mx),
         // Overlap the list's own hairline so the selected tab reads as open.
         marginBottom: `-${FIELD_BORDER_WIDTH}px`,
-        backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.ground),
-        '&:hover': {
-          backgroundColor: alpha(theme.palette.action.hover, ENCLOSED_TAB.hoverGround),
-        },
+        ...closedTab(theme),
         '&.Mui-selected': {
           ...openTab(theme, color),
           zIndex: 1,

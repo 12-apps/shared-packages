@@ -155,6 +155,8 @@ export interface UiTheme {
   contrast: UiContrast;
   /** The colours really behind what is drawn, where they are not the page and the paper: a gradient Card's stops. Data: no palette follows it. */
   grounds?: readonly string[];
+  /** Those same `grounds` in the colours the theme typed, one for one: what a faint wash or a disabled text has to show as well as. */
+  typedOn?: readonly string[];
   /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
   heldOn?: readonly string[];
   /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */

@@ -97,7 +97,7 @@ const paper = (theme: Theme): string => theme.palette.background.paper;
 
 /** A quiet button's wash: `typed` at `share` on the page, and {@link washAway} on grounds that are not. */
 const washOf = (theme: Theme, ink: string, typed: string, share = WASH): Wash =>
-  theme.heldOn ? washAway(ink, { color: typed, share }, theme.heldOn, absoluteInk(theme)) : { color: typed, share };
+  theme.heldOn ? washAway(ink, { color: typed, share }, theme, absoluteInk(theme)) : { color: typed, share };
 const painted = ({ color, share }: Wash): string => alpha(color, share);
 
 /**

@@ -19,19 +19,19 @@ import {
 import { buildTabsSx, TAB_CLOSE_CLASS, tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { themeContrast } from '../../../tokens/contrast';
-import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
+import { holdContrast, inkOn, softOnGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
-import { OnPageTheme, useHeldRoot } from '../../../provider/PageTheme';
+import { OnPageTheme, onHeld, useHeldRoot } from '../../../provider/PageTheme';
 
 const StyledTabs = styled(MuiTabs, {
   shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean }>(
-  ({ theme, customVariant, size, density, showDividers, textColor }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, textColor }) }),
+  onHeld(({ theme, customVariant, size, density, showDividers, textColor }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers, textColor }) })),
 );
 
-const CloseButton = styled(Box)(({ theme }) => ({
+const CloseButton = styled(Box)(onHeld(({ theme }) => ({
   marginLeft: theme.spacing(TAB_CLOSE.ml),
   padding: theme.spacing(TAB_CLOSE.p),
   width: rem(theme, TAB_CLOSE.size),
@@ -44,9 +44,9 @@ const CloseButton = styled(Box)(({ theme }) => ({
   color: theme.palette.action.active,
   '&:hover': {
     backgroundColor: alpha(tintOf(theme.palette.error), TAB_CLOSE.hoverWash),
-    color: theme.palette.error.main } }));
+    color: theme.palette.error.main } })));
 
-const BadgeWrapper = styled(Badge)(({ theme }) => ({
+const BadgeWrapper = styled(Badge)(onHeld(({ theme }) => ({
   '& .MuiBadge-badge': {
     right: rem(theme, TAB_BADGE.right),
     top: rem(theme, TAB_BADGE.top),
@@ -54,30 +54,35 @@ const BadgeWrapper = styled(Badge)(({ theme }) => ({
     minWidth: rem(theme, TAB_BADGE.size),
     height: rem(theme, TAB_BADGE.size),
     ...(theme.heldOn && { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText }),
-    padding: 0 } }));
+    padding: 0 } })));
 
 /** A tab's inline count pill, toned by what it asks for. */
 const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'onFill' && prop !== 'theme',
-})<{ tone: NonNullable<TabCount['tone']>; onFill: boolean }>(({ theme, tone, onFill }) => {
+  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'onFill',
+})<{ tone: NonNullable<TabCount['tone']>; onFill: boolean }>(onHeld(({ theme, tone, onFill }) => {
   // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
   // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
-  // On grounds that are not the page the pill is opaque, a piece of the page's own paper.
-  const page = theme.pageTheme ?? theme;
-  const opaque = onFill || page !== theme;
-  const { action, background, text, warning } = page.palette;
+  // On a gradient Card's own ground the wash and the ink are the ones calculated there.
+  const { action, background, text, warning } = (theme.pageTheme ?? theme).palette;
   const onPaper = (wash: string, own: string) => {
     const ground = inkOn(wash, background.paper);
     const seen = inkOn(own, ground);
-    const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(page));
+    const held = holdContrast(seen, [ground], themeContrast(theme).text, absoluteInk(theme));
     // A see-through grey that misses gives way to the body's, see-through too: an opaque grey is lost on a coloured ground.
-    const faint = own === text.secondary && !opaque ? text.primary : held;
-    return { backgroundColor: opaque ? ground : wash, color: held === seen ? own : faint };
+    const faint = own === text.secondary && !onFill ? text.primary : held;
+    return { backgroundColor: onFill ? ground : wash, color: held === seen ? own : faint };
+  };
+  const here = theme.palette;
+  const { ink, washes: [warned] } = softOnGrounds(here.warning.dark, tintOf(warning), [COUNT_PILL.warningWash], theme, themeContrast(theme).text, absoluteInk(theme));
+  const onStops = {
+    neutral: { backgroundColor: here.action.selected, color: here.text.secondary },
+    warning: { backgroundColor: warned && alpha(warned.color, warned.share), color: ink },
   };
   const look = {
     neutral: onPaper(action.selected, text.secondary),
     warning: onPaper(alpha(tintOf(warning), COUNT_PILL.warningWash), warning.dark),
-    danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
+    ...(theme.heldOn && !onFill ? onStops : {}),
+    danger: { backgroundColor: here.error.main, color: here.error.contrastText },
   }[tone];
   return {
     display: 'inline-flex',
@@ -92,7 +97,7 @@ const CountPill = styled('span', {
     lineHeight: 1,
     ...look,
   };
-});
+}));
 
 const TABS_DEFAULTS: Partial<TabsProps> = {
   variant: 'default',
@@ -191,19 +196,17 @@ const TabLabel: React.FC<{
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
 }> = ({ item, onFill, closeTabLabel, onClose }) => {
-  const held = useHeldRoot();
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill {...held} onFill={onFill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill onFill={onFill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
       {item.closable && (
         <CloseButton
-          {...held}
           className={TAB_CLOSE_CLASS}
           onClick={(e) => onClose(e, item.id)}
           role="button"
@@ -223,7 +226,7 @@ const TabLabel: React.FC<{
   if (item.badge === undefined) return content;
 
   return (
-    <BadgeWrapper {...held} badgeContent={item.badge} color="error">
+    <BadgeWrapper badgeContent={item.badge} color="error">
       {content}
     </BadgeWrapper>
   );
@@ -243,7 +246,6 @@ const TabsBar: React.FC<
   const held = useHeldRoot();
   return (
   <StyledTabs
-    {...held}
     {...rest}
     value={value}
     onChange={onChange}

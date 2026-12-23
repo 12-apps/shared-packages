@@ -142,7 +142,11 @@ function CardContents({ gradient, interactive, children }: { gradient: boolean; 
   const around = useTheme();
   const page = usePageTheme();
   const theme = React.useMemo(
-    () => (gradient ? themeOnGrounds(page, webGradient(page, interactive).grounds) : page),
+    () => {
+      if (!gradient) return page;
+      const { grounds, typed } = webGradient(page, interactive);
+      return themeOnGrounds(page, grounds, typed);
+    },
     [gradient, interactive, page],
   );
   return theme === around ? <>{children}</> : <ReplaceTheme theme={theme}>{children}</ReplaceTheme>;

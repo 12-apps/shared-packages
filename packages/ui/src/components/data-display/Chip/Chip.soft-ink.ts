@@ -22,7 +22,7 @@ export interface SoftPair {
 export const softPair = (theme: GroundedTheme & { contrast?: UiContrastOptions }, step: string, tint: string): SoftPair => {
   const { text } = resolveContrast(theme.contrast);
   if (theme.heldOn) {
-    const { ink, washes } = softOnGrounds(step, tint, SHARES, theme.heldOn, text, ABSOLUTE_INK);
+    const { ink, washes } = softOnGrounds(step, tint, SHARES, theme, text, ABSOLUTE_INK);
     const [rest = '', hover = ''] = washes.map(({ color, share }) => alpha(color, share));
     return { ink, rest, hover };
   }

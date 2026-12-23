@@ -33,7 +33,7 @@ export const groundInk = (palette: UiPaletteColor, theme: UiTheme): string =>
 
 /** A quiet button's pressed wash: `typed` on the page, and {@link washAway} on grounds that are not (the web's rule). */
 export const washOf = (theme: UiTheme, ink: string, typed: string, share = BUTTON_WASH_ALPHA): Wash =>
-  theme.heldOn ? washAway(ink, { color: typed, share }, theme.heldOn, ABSOLUTE_INK) : { color: typed, share };
+  theme.heldOn ? washAway(ink, { color: typed, share }, theme, ABSOLUTE_INK) : { color: typed, share };
 export const painted = ({ color, share }: Wash): string => alpha(color, share);
 /** Each ground with that wash laid on it. */
 export const washedOver = (grounds: readonly string[], { color, share }: Wash): string[] => grounds.map((ground) => blend(ground, color, share));
