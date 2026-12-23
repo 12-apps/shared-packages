@@ -18,6 +18,7 @@ import { Button } from '../../../form/Button';
 import { Menubar } from '../../../form/Menubar';
 import { Toggle } from '../../../form/Toggle';
 import { Breadcrumbs } from '../../../navigation/Breadcrumbs';
+import { AppHeader } from '../../../navigation/AppHeader';
 import { NavigationMenu } from '../../../navigation/NavigationMenu';
 import { SectionNavBar } from '../../../navigation/SectionNav/SectionNav.bar';
 import { SectionNavRail } from '../../../navigation/SectionNav/SectionNav.rail';
@@ -26,6 +27,7 @@ import { FixedLayer } from '../../../utility/FixedLayer';
 import { TopLayer } from '../../../utility/TopLayer';
 import { Accordion, AccordionDetails, AccordionSummary } from '../../Accordion';
 import { Box } from '../../Box';
+import { BoxButton } from '../../BoxButton';
 import { SettingsLayout } from '../../SettingsLayout';
 import { Sidebar } from '../../Sidebar';
 import { TableFilter } from '../../TableFilter';
@@ -68,6 +70,8 @@ const PAPERS: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
   'a StatCard': (probe) => <StatCard label="l" value="1" icon={probe} />,
   'a Table': (probe) => <Table emptyText="e"><tbody><tr><td>{probe}</td></tr></tbody></Table>,
   'elevated Breadcrumbs': (probe) => <Breadcrumbs variant="elevated" copy={CRUMB_COPY} items={[{ label: 'a', icon: probe }]} />,
+  'an AppHeader': (probe) => <AppHeader>{probe}</AppHeader>,
+  'a BoxButton with the browser\'s own face': (probe) => <BoxButton>{probe}</BoxButton>,
   'a Menubar': (probe) => <Menubar ariaLabel="m" items={[]} endContent={probe} />,
   'a NavigationMenu': (probe) => <NavigationMenu items={[]} endContent={probe} />,
   'a TopLayer': (probe) => <TopLayer open onClose={none} label="l">{probe}</TopLayer>,
@@ -79,6 +83,7 @@ const PAPERS: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
 };
 const CLEAR: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
   'a glass Table': (probe) => <Table emptyText="e" variant="glass"><tbody><tr><td>{probe}</td></tr></tbody></Table>,
+  'a BoxButton with its background taken off': (probe) => <BoxButton sx={{ background: 'none' }}>{probe}</BoxButton>,
   'a transparent Menubar': (probe) => <Menubar ariaLabel="m" items={[]} transparent endContent={probe} />,
   'a floating Sidebar': (probe) => <Sidebar variant="floating">{probe}</Sidebar>,
   'a collapsible Sidebar': (probe) => <Sidebar variant="collapsible">{probe}</Sidebar>,
