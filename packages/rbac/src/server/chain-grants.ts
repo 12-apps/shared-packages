@@ -28,13 +28,35 @@ import { chainPlace, chainRootOf, type ChainDeps } from './role-chain';
 
 const NOTHING: readonly string[] = [];
 
+/**
+ * The root of each scope, every chain walked at once (each walk warms its own
+ * edges). A cold edge stops its walk early: the root then reads as the place
+ * itself, which only narrows what a grant may name (deny-safe).
+ */
+export async function chainRootsOf(scopes: Iterable<string>, deps: ChainDeps): Promise<Map<string, string>> {
+  const unique = [...new Set(scopes)];
+  const roots = await Promise.all(unique.map((scope) => chainRootOf(scope, deps)));
+  return new Map(unique.map((scope, index) => [scope, roots[index] as string]));
+}
+
+/**
+ * What an `org:` grant's stored role gives at its scope. The stored owner must
+ * be the scope's own place or its network root (R2-2 resolves nowhere else):
+ * an owner outside the chain (another network's root, a store) grants nothing,
+ * whatever wrote it.
+ */
 function orgGrantPermissions(
   role: ChainRoleRow | undefined,
   scope: string,
+  root: string | undefined,
 ): readonly string[] | '*' {
   if (role === undefined || !isRoleLevel(role.level)) return NOTHING;
-  const place = { isLeaf: false, ownerIsPlace: role.clientId === chainPlace(scope) };
-  return levelFitsPlace(role.level, place) ? parseRolePermissions(role.permissions) : NOTHING;
+  const place = chainPlace(scope);
+  const owners = new Set([place, chainPlace(root ?? scope)]);
+  if (!owners.has(role.clientId)) return NOTHING;
+  return levelFitsPlace(role.level, { isLeaf: false, ownerIsPlace: role.clientId === place })
+    ? parseRolePermissions(role.permissions)
+    : NOTHING;
 }
 
 /** The subject's `org:` grants, read through `roleClientId`. */
@@ -45,21 +67,27 @@ export async function chainOrgAssignments(deps: ChainDeps, actorId: string): Pro
     select: CHAIN_ASSIGNMENT_SELECT,
   });
   const owned = grants.filter((grant) => grant.roleClientId !== null);
-  const roles =
+  const [roots, roles] = await Promise.all([
+    chainRootsOf(
+      owned.map((grant) => grant.scope),
+      deps,
+    ),
     owned.length === 0
-      ? []
-      : await client.role.findMany({
+      ? Promise.resolve([])
+      : client.role.findMany({
           where: {
             clientId: { in: [...new Set(owned.map((grant) => grant.roleClientId as string))] },
             name: { in: [...new Set(owned.map((grant) => grant.roleName))] },
             archivedAt: null,
           },
           select: CHAIN_ROLE_SELECT,
-        });
+        }),
+  ]);
   return grants.map((grant) => {
     if (grant.roleClientId === null) return { role: grant.roleName, scope: grant.scope };
     const role = roles.find((row) => row.clientId === grant.roleClientId && row.name === grant.roleName);
-    return { role: grant.roleName, scope: grant.scope, permissions: orgGrantPermissions(role, grant.scope) };
+    const permissions = orgGrantPermissions(role, grant.scope, roots.get(grant.scope));
+    return { role: grant.roleName, scope: grant.scope, permissions };
   });
 }
 

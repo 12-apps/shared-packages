@@ -1,0 +1,161 @@
+/**
+ * FUT-8301 integration contract (R1 code review): ONE in-memory database seen
+ * through both seams, the way one Postgres row carries both columns. The
+ * package's five-model seam (`../fake-db`) owns the rows; this file serves the
+ * chain seam (`roles.level`, `role_assignments.role_client_id`) over the SAME
+ * rows, so a role written through the role routes is the role the chain reads.
+ *
+ * Self-contained on purpose (no import of a file FUT-8301 adds): the read and
+ * write contracts load on main's engine, where `levels` is ignored, and fail
+ * there by assertion, not by a missing module.
+ */
+import type { FakeRbacState } from '../fake-db';
+
+type Level = 'every_store' | 'management' | 'one_store';
+
+interface RoleWhere {
+  id?: string;
+  clientId?: string | { in: string[] };
+  name?: string | { in: string[] } | { equals: string; mode: 'insensitive' };
+  archivedAt: null;
+}
+
+interface AssignmentWhere {
+  userId?: string;
+  roleName?: { in: string[] };
+  roleClientId?: string;
+  scope?: { startsWith: string };
+}
+
+interface Key {
+  userId: string;
+  roleName: string;
+  scope: string;
+}
+
+export interface StateChain {
+  /** The chain seam over `state` (typed loosely: main has no `RbacChainDb`). */
+  db: unknown;
+  /** `roles.level` by role id; a row absent here reads the DB default. */
+  levels: Map<string, Level>;
+  /** `role_assignments.role_client_id` by `userId|roleName|scope`. */
+  owners: Map<string, string | null>;
+  ownerOf: (key: Key) => string | null | undefined;
+}
+
+const keyOf = (k: Key): string => `${k.userId}|${k.roleName}|${k.scope}`;
+
+function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere['name']): boolean {
+  if (filter === undefined) return true;
+  if (value === null) return false;
+  if (typeof filter === 'string') return value === filter;
+  if ('in' in filter) return filter.in.includes(value);
+  return value.toLowerCase() === filter.equals.toLowerCase();
+}
+
+export function stateChainDb(state: FakeRbacState): StateChain {
+  const levels = new Map<string, Level>();
+  const owners = new Map<string, string | null>();
+  const levelOf = (id: string): Level => levels.get(id) ?? 'every_store';
+  const roleRow = (r: FakeRbacState['roles'][number]) => ({
+    id: r.id,
+    clientId: r.clientId,
+    name: r.name,
+    permissions: r.permissions,
+    level: levelOf(r.id),
+  });
+  const assignmentRow = (a: Key) => ({
+    userId: a.userId,
+    roleName: a.roleName,
+    scope: a.scope,
+    roleClientId: owners.get(keyOf(a)) ?? null,
+  });
+  const assignmentMatches = (a: Key, where: AssignmentWhere): boolean =>
+    (where.userId === undefined || a.userId === where.userId) &&
+    (where.roleName === undefined || where.roleName.in.includes(a.roleName)) &&
+    (where.roleClientId === undefined || (owners.get(keyOf(a)) ?? null) === where.roleClientId) &&
+    (where.scope === undefined || a.scope.startsWith(where.scope.startsWith));
+
+  const db = {
+    role: {
+      findMany: async ({ where }: { where: RoleWhere }) =>
+        state.roles
+          .filter(
+            (r) =>
+              r.archivedAt === null &&
+              (where.id === undefined || r.id === where.id) &&
+              matches(r.clientId, where.clientId) &&
+              matches(r.name, where.name),
+          )
+          .map(roleRow),
+      updateMany: async ({ where, data }: { where: { id: string }; data: { level: Level } }) => {
+        const hit = state.roles.find((r) => r.id === where.id && r.archivedAt === null);
+        if (!hit) return { count: 0 };
+        levels.set(hit.id, data.level);
+        return { count: 1 };
+      },
+    },
+    roleAssignment: {
+      findMany: async ({ where }: { where: AssignmentWhere }) =>
+        state.roleAssignments.filter((a) => assignmentMatches(a, where)).map(assignmentRow),
+      upsert: async ({
+        where,
+        create,
+        update,
+      }: {
+        where: { userId_roleName_scope: Key };
+        create: Key & { roleClientId: string | null };
+        update: { roleClientId: string | null };
+      }) => {
+        const key = where.userId_roleName_scope;
+        const found = state.roleAssignments.find((a) => keyOf(a) === keyOf(key));
+        if (!found) {
+          state.roleAssignments.push({ id: `ra-${state.roleAssignments.length + 1}`, ...key });
+          owners.set(keyOf(key), create.roleClientId);
+        } else {
+          owners.set(keyOf(key), update.roleClientId);
+        }
+        return assignmentRow(key);
+      },
+      updateMany: async ({ where, data }: { where: Key; data: { roleClientId: string | null } }) => {
+        const hits = state.roleAssignments.filter((a) => keyOf(a) === keyOf(where));
+        for (const hit of hits) owners.set(keyOf(hit), data.roleClientId);
+        return { count: hits.length };
+      },
+    },
+    membershipRole: {
+      findMany: async ({ where }: { where: { membership: { userId: string } } | { roleId: string } }) =>
+        state.membershipRoles.flatMap((link) => {
+          const membership = state.memberships.find((m) => m.id === link.membershipId);
+          const role = state.roles.find((r) => r.id === link.roleId);
+          if (!membership || !role) return [];
+          const wanted =
+            'roleId' in where ? link.roleId === where.roleId : membership.userId === where.membership.userId;
+          if (!wanted) return [];
+          return [
+            {
+              membership: { userId: membership.userId, clientId: membership.clientId, active: membership.active },
+              role: { ...roleRow(role), archivedAt: role.archivedAt },
+            },
+          ];
+        }),
+    },
+  };
+  return { db, levels, owners, ownerOf: (key) => owners.get(keyOf(key)) };
+}
+
+/**
+ * The contract's tree. R is a network root: group G holds stores S1 and S2,
+ * store S3 sits straight under R. Q is ANOTHER network with store T1. Z is a
+ * standalone store (its own root).
+ */
+export const PARENTS: Record<string, string> = {
+  S1: 'org:G',
+  S2: 'org:G',
+  S3: 'org:R',
+  G: 'org:R',
+  'org:G': 'org:R',
+  T1: 'org:Q',
+};
+
+export const scopeParent = (scope: string): string | null => PARENTS[scope] ?? null;
