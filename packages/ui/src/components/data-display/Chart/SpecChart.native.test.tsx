@@ -76,15 +76,25 @@ describe('SpecChart (native)', () => {
     expect(screen.getByTestId('s-loading-spinner')).toBeTruthy();
   });
 
-  it.each(['pie', 'donut'])('refuses a %s spec by name, never drawing it blank', (type) => {
-    expect(() => spec({ type })).toThrow(ChartSpecError);
-    expect(() => spec({ type })).toThrow('(line, bar, area');
-    expect(getChartSpecRenderer(type)).toBeUndefined();
+  it('refuses an unknown type by name, never drawing it blank', () => {
+    expect(() => spec({ type: 'funnel' })).toThrow(ChartSpecError);
+    expect(() => spec({ type: 'funnel' })).toThrow('(line, bar, area, pie, donut');
+    expect(getChartSpecRenderer('funnel')).toBeUndefined();
+  });
+
+  it('draws a donut spec as a ring with its words in the hole, and a pie spec with no hole', async () => {
+    const round = { series: [{ key: 'total' }], centerLabel: { label: 'Total', value: '40' } };
+    await draw({ spec: spec({ type: 'donut', ...round }) });
+    expect(screen.getByTestId('s-centre').textContent).toBe('Total40');
+    expect(screen.getByTestId('s-plot').querySelectorAll('path')).toHaveLength(2);
+    cleanup();
+    await draw({ spec: spec({ type: 'pie', ...round }) });
+    expect(screen.queryAllByTestId('s-centre')).toHaveLength(0);
   });
 
   it('takes a caller’s own type', async () => {
     registerChartSpecRenderer('steps', (own) => ({ type: 'bar', series: own.series.map(({ key }) => ({ dataKey: key, color: '#123456' })) }));
-    expect(getRegisteredChartSpecTypes()).toEqual(['line', 'bar', 'area', 'steps']);
+    expect(getRegisteredChartSpecTypes()).toEqual(['line', 'bar', 'area', 'pie', 'donut', 'steps']);
     await draw({ spec: spec({ type: 'steps' }) });
     expect(screen.getByTestId('s-plot').querySelectorAll('path[fill="#123456"]')).toHaveLength(2);
   });

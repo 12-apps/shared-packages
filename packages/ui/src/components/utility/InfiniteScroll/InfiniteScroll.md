@@ -524,6 +524,24 @@ npm install intersection-observer
 import 'intersection-observer';
 ```
 
+## React Native
+
+`@12-apps/ui/utility/InfiniteScroll` resolves to a native build under the
+`react-native` condition: the same props, variants, tail and test ids, plus
+`style`, without `scrollableTarget` and `className`. React Native has no
+`IntersectionObserver`, so the component is its own `ScrollView` and asks for
+the next page when a measurement or a scroll finds its end within `threshold`
+(in design px, scaled by the theme's density): one page per reach. The next
+asks only once the end it reached is gone: the user scrolled out of reach, or
+(`default`, `horizontal`) the new page made the content longer. In `reverse` a
+page lands above the rows on screen and the view can stay at the end, so only
+a scroll out of reach and back asks again. Content whose end no scroll can take
+out of reach (no longer than the view plus `threshold`) asks until it is longer,
+and an error spends no reach: once the host clears it, the list asks again
+where it stands. Give it a bounded height
+and do not nest it in another vertical `ScrollView`. What it draws differently
+is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
+
 ## Related Components
 
 - **VirtualList**: For rendering large lists efficiently
