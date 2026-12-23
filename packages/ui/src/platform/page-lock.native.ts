@@ -78,7 +78,7 @@ function lockWindow(browser: Browser): () => void {
   const inCharge = overflowX === 'visible' && overflowY === 'visible' ? body : html;
   const before = widthOf(browser);
   const undo = [hold(inCharge, 'hidden', OVERFLOW)];
-  const bar = widthOf(browser) - before;
+  const bar = (globalThis as unknown as { innerWidth: number }).innerWidth - before;
   if (bar > 0 && scrollbarGutter !== undefined) {
     if (scrollbarGutter === 'auto') undo.push(hold(html, 'stable', ['scrollbar-gutter']));
     if (browser.visualViewport) undo.push(leaveOutGutter(browser.visualViewport, bar));

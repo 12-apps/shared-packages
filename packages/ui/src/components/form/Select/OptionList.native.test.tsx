@@ -114,8 +114,6 @@ describe('the open list (native): its place', () => {
 });
 
 describe('the open list (native): the field moves under it, in a browser', () => {
-  let frames: Frames;
-
   /** Where the browser draws the field from here on, said by no event. */
   function moveField(x: number, y: number, width = 300, height = 40): void {
     putField(x, y, width);
@@ -123,28 +121,27 @@ describe('the open list (native): the field moves under it, in a browser', () =>
   }
 
   /** A `Select` in a window of 390 x 800, its field at 20, 100, and the list open under it. */
-  async function openAt(): Promise<Awaited<ReturnType<typeof open>>> {
+  async function openAt(): Promise<Awaited<ReturnType<typeof open>> & { frames: Frames; nextFrame: () => Promise<void> }> {
+    const held = holdFrames();
     const view = render(<Select dataTestId="s" options={OPTIONS} />);
     moveField(20, 100);
     fireEvent.click(trigger());
     await layout.settle();
-    return { ...view, laid: layout };
-  }
-
-  async function nextFrame(): Promise<void> {
-    frames.draw();
-    await layout.settle();
+    const nextFrame = async (): Promise<void> => {
+      held.draw();
+      await layout.settle();
+    };
+    return { ...view, laid: layout, frames: held, nextFrame };
   }
 
   beforeEach(() => {
     vi.stubGlobal('DOMRect', class {
       constructor(readonly x: number, readonly y: number, readonly width: number, readonly height: number) {}
     });
-    frames = holdFrames();
   });
 
   it('goes with a field still scrolled when it opened, on every frame, and rests where that rests', async () => {
-    await openAt();
+    const { nextFrame } = await openAt();
     for (const y of [420, 300, 260, 250]) {
       moveField(20, y);
       await nextFrame();
@@ -153,28 +150,28 @@ describe('the open list (native): the field moves under it, in a browser', () =>
   });
 
   it('goes with a field pushed down by what grows above it', async () => {
-    await openAt();
+    const { nextFrame } = await openAt();
     moveField(20, 180);
     await nextFrame();
     expect(drawnAt(paper())).toMatchObject({ left: 20, top: 220 });
   });
 
   it('goes with a field scrolled sideways', async () => {
-    await openAt();
+    const { nextFrame } = await openAt();
     moveField(60, 100);
     await nextFrame();
     expect(drawnAt(paper())).toMatchObject({ left: 60, top: 140 });
   });
 
   it('is as wide as a field that changes width', async () => {
-    await openAt();
+    const { nextFrame } = await openAt();
     moveField(20, 100, 200);
     await nextFrame();
     expect(screen.getByRole('listbox')).toHaveStyle({ width: '200px' });
   });
 
   it('stays inside the window when the field leaves it, then when the window is shorter', async () => {
-    const { laid } = await openAt();
+    const { laid, nextFrame } = await openAt();
     moveField(20, -500);
     await nextFrame();
     expect(drawnAt(paper()).top).toBe(POPOVER_EDGE_GAP);
@@ -186,7 +183,7 @@ describe('the open list (native): the field moves under it, in a browser', () =>
   });
 
   it('stays as it is when the field is hidden', async () => {
-    await openAt();
+    const { nextFrame } = await openAt();
     moveField(0, 0, 0, 0);
     await nextFrame();
     expect(drawnAt(paper())).toMatchObject({ left: 20, top: 140 });
@@ -194,7 +191,7 @@ describe('the open list (native): the field moves under it, in a browser', () =>
   });
 
   it('measures nothing on a frame where the field stands still', async () => {
-    await openAt();
+    const { nextFrame } = await openAt();
     moveField(20, 180);
     await nextFrame();
     vi.mocked(UIManager.measureInWindow).mockClear();
@@ -204,12 +201,12 @@ describe('the open list (native): the field moves under it, in a browser', () =>
 
   it('is watched by no frame on a device, whose field has no box to read', async () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
-    await openAt();
+    const { frames } = await openAt();
     expect(frames.asked()).toBe(0);
   });
 
   it('is watched by no frame before it opens, nor once it is closed or gone', async () => {
-    const { unmount } = await openAt();
+    const { unmount, frames } = await openAt();
     expect(frames.asked()).toBeGreaterThan(0);
     fireEvent.click(screen.getByTestId('s-option-b'));
     expect(frames.asked()).toBe(0);
