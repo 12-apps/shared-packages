@@ -573,3 +573,20 @@ export const PaddedRoundedScroller: Story = {
     </Box>
   ),
 };
+
+/**
+ * A list pane beside a long page (FUT-8178): `position="sticky"` keeps it in view and
+ * `maxHeight={{ viewportMinus }}` keeps its last row above the bottom edge. On native it is drawn in place.
+ */
+export const StickyListPane: Story = {
+  render: () => (
+    <Box direction="row" align="start" gap={2} p={2} bg="default" height={1600}>
+      <Box position="sticky" top={16} scroll maxHeight={{ viewportMinus: 32 }} width={200} bordered radius="md" bg="paper">
+        {Array.from({ length: 30 }, (_, index) => (
+          <Box key={index} p={1} bordered="bottom"><Text>{`Row ${index + 1}`}</Text></Box>
+        ))}
+      </Box>
+      <Text>The page scrolls; the list stays.</Text>
+    </Box>
+  ),
+};

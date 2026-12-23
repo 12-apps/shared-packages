@@ -8,6 +8,7 @@ import React from 'react';
 
 import { MARKER_PIXELS_PER_DEGREE } from './MapPreview.constants';
 import { resolveMapCopy } from './MapPreview.helpers';
+import { MARKER } from './MapPreview.metrics';
 import type { LatLng, MapMarker } from './MapPreview.types';
 import type { MapPreviewCopy } from '../../../copy';
 import { bounceKeyframes } from './mapSurface';
@@ -63,7 +64,7 @@ export const MapMarkers: FC<MapMarkersProps> = ({ markers, centre, animated }) =
           <Tooltip title={markerItem.description || markerItem.title || ''}>
             <LocationIcon
               sx={{
-                fontSize: rem(theme, 32),
+                fontSize: rem(theme, MARKER.size),
                 color: theme.palette.error.main,
                 filter: `drop-shadow(${rems(theme, 0, 2, 4)} ${shadowInk(theme, 0.3)})`,
                 animation: animated ? 'bounce 2s infinite' : 'none',

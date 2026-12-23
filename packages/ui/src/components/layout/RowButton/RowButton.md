@@ -24,9 +24,10 @@ import { RowButton } from '@12-apps/ui/layout/RowButton';
 | `aria-label` | `string` | required: the button's name, since its content is a row of words |
 | `disabled` | `boolean` | |
 | `pressed` | `boolean` | makes the row a toggle: `aria-pressed` on the web; native adds `aria-selected`, the state React Native reads; unset, a plain button. Draw "on" yourself (`outline`, `bg`) |
+| `current` | `boolean` | the row whose detail is open beside the list: `aria-current="true"` on the web, the selected state (`aria-selected`) on native; not a toggle, which is `pressed`. Draw it yourself (`bg="selected"`, `borderColor`) |
 | `plain` | `boolean` | keeps the caller's look in every state: no hover wash (no pressed wash on native) and no row ring or corner under the keyboard focus, so a card keeps its radius and ground |
 | `focusRing` | `{ width, color?, offset? }` | `Box`'s keyboard ring, in place of the row's own (web) |
-| every `Box` layout prop | | `p`, `gap`, `direction`, `align`, `bordered`, `position`… (not `scroll`) |
+| every `Box` layout prop | | `p`, `gap`, `direction`, `align`, `bordered`, `position`… (not `scroll`, `maxHeight` or `position="sticky"`) |
 
 The web is a `<button type="button">` with the button's own border, padding,
 ground and font reset, a hover wash (`action.hover`) where there is a pointer

@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Modal, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 
+import { claimFocus } from '../../../platform/focused-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -14,6 +15,7 @@ import { hasFooter } from './has-footer';
 import { STACKED_MODAL_PHONE_BELOW_PX } from '../StackedModal/StackedModal.metrics';
 import { surfaceFor, useOpenedSurface } from './UsableModal.surface';
 import type { UsableModalProps, UsableModalSurfaceProps } from './UsableModal.types';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export { SURFACE_EXIT_MS } from './UsableModal.surface';
 
@@ -50,7 +52,11 @@ function UsableModalSheet({ open, onClose, title, children, footer, closeLabel, 
   return (
     // The Modal is the dialog: named by the sheet's title, as the web sheet is.
     <Modal visible={open} transparent onRequestClose={onClose} aria-label={title}>
-      <View style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]} onLayout={keyboard.onLayout}>
+      <View
+        style={[look.overlay, dialogKeyboardLift(theme, 'sheet', keyboard.overlap)]}
+        onLayout={keyboard.onLayout}
+        onFocus={claimFocus}
+      >
         <Pressable
           aria-hidden
           tabIndex={-1}
@@ -118,3 +124,5 @@ export function UsableModal({ layout = 'auto', ...props }: UsableModalProps): Re
   if (surface === null) return null;
   return surface === 'sheet' ? <UsableModalSheet {...props} /> : <UsableModalStacked {...props} />;
 }
+
+(UsableModal as InlineLevel).inlineLevel = true;

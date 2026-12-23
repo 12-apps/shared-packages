@@ -5,6 +5,7 @@ import { plotHeightPx } from './Chart.metrics';
 import type { ChartProps, ChartType } from './Chart.types.native';
 import { ChartCartesian, type ChartPlotProps } from './ChartCartesian.native';
 import { accentOf, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -90,6 +91,8 @@ export function Chart(props: ChartProps): React.JSX.Element {
     </View>
   );
 }
+
+(Chart as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   loading: { justifyContent: 'center', alignItems: 'center' },

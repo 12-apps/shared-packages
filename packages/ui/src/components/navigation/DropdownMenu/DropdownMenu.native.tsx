@@ -20,11 +20,13 @@ import {
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /** What a trigger node or an item answers on a DOM-backed renderer. */
 interface FocusableNode {
@@ -305,6 +307,7 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
           role="menu"
           testID={testID}
           onLayout={panel.onLayout}
+          onFocus={claimFocus}
           style={[
             paperStyle(theme, variant),
             panel.style,
@@ -331,3 +334,4 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
 }
 
 DropdownMenu.displayName = 'DropdownMenu';
+(DropdownMenu as InlineLevel).inlineLevel = ({ trigger }) => !trigger || (React.isValidElement(trigger) && { holds: trigger });
