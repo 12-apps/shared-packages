@@ -438,4 +438,25 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByTestId('toolbar-select-all-checkbox')).toHaveCount(0);
     await expect(page.getByTestId('toolbar-select-all')).toHaveText('Selecionar todos nesta página');
   });
+
+  test('ContentToolbar on a 320 phone: Clear All and the count stay clear of the leading controls', async ({ page }) => {
+    await openOverlays(page, 320);
+    const section = page.getByTestId('section-content-toolbar-leading');
+    const clear = await section.getByTestId('leading-clear-all').boundingBox();
+    const count = await section.getByTestId('selected-count-indicator').boundingBox();
+    const leading = await section.getByTestId('content-toolbar-leading').boundingBox();
+    expect(clear).not.toBeNull();
+    expect(count).not.toBeNull();
+    expect(leading).not.toBeNull();
+    // The selection's boxes end before the leading group starts: nothing is drawn over it.
+    for (const own of [clear, count]) {
+      expect((own?.x ?? 0) + (own?.width ?? 0)).toBeLessThanOrEqual(leading?.x ?? 0);
+    }
+    // The count is read whole: one line with an ellipsis is how a cut shows.
+    const cut = await section.getByTestId('selected-count-indicator').evaluate((el) => {
+      const style = getComputedStyle(el);
+      return style.whiteSpace === 'nowrap' || style.textOverflow === 'ellipsis';
+    });
+    expect(cut).toBe(false);
+  });
 });
