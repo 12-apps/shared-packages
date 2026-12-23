@@ -366,6 +366,42 @@ describe('the focus when a place opens', () => {
       expect(document.activeElement).toBe(document.body);
     });
   });
+
+  it('moves the focus to the title once a frame open lands after the host reads again', async () => {
+    const tops: TenantOverviewRead = { state: 'ready', places: TWO_TOPS, values: VALUES, notices: [] };
+    const { rerender, NetworkOverview, all } = draw({ read: tops });
+    fireEvent.click(screen.getByTestId('tenant-overview-open-south'));
+    rerender(<NetworkOverview {...all} placeId="south" read={{ state: 'loading' }} />);
+    expect(screen.getByTestId('tenant-overview-loading')).toBeTruthy();
+    rerender(<NetworkOverview {...all} placeId="south" read={tops} />);
+    expect(text('tenant-overview-title')).toBe('South');
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('tenant-overview-title')));
+  });
+
+  it('moves the focus to the title from the network step of a one-network path', async () => {
+    drawHost(PLACES);
+    const title = (): HTMLElement => screen.getByTestId('tenant-overview-title');
+    fireEvent.click(screen.getByTestId('tenant-overview-open-north'));
+    expect(title().textContent).toBe('North');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+    fireEvent.click(screen.getByTestId('tenant-overview-path-net'));
+    expect(title().textContent).toBe('«Overview»');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+  });
+
+  it('keeps no frame open across an unmount', async () => {
+    const tops: TenantOverviewRead = { state: 'ready', places: TWO_TOPS, values: VALUES, notices: [] };
+    const first = draw({ read: tops });
+    fireEvent.click(screen.getByTestId('tenant-overview-open-south'));
+    first.unmount();
+    const { rerender, NetworkOverview, all } = draw({ read: tops });
+    rerender(<NetworkOverview {...all} placeId="south" read={tops} />);
+    expect(text('tenant-overview-title')).toBe('South');
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(screen.getByTestId('tenant-overview-title'));
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });
 
 describe('a new read', () => {
