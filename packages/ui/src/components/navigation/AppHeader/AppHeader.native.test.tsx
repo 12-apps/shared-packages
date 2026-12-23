@@ -176,7 +176,8 @@ describe('AppHeader (native)', () => {
     );
     const { rerender } = render(at(from));
     const field = screen.getByTestId<HTMLInputElement>('search');
-    act(() => field.focus());
+    // Through the prototype, as in Tabs' tests: the flakiness lint crashes on `act(() => x.focus())`.
+    act(() => HTMLElement.prototype.focus.call(field));
     fireEvent.change(field, { target: { value: 'pizza' } });
     for (const position of ['fixed', from] as const) {
       rerender(at(position));
