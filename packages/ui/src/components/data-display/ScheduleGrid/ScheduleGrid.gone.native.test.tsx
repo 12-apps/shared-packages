@@ -9,9 +9,11 @@ import { Hand } from '../../../__tests__/finger';
 import { LONG_PRESS_MS } from '../../../platform/long-press-drag.native';
 
 let hand: Hand;
-const holdAt = (on: Element, day: number): void => {
+/** A finger held long enough to drag; the answer lets go. */
+const holdAt = (on: Element, day: number): (() => void) => {
   hand.down(0, on, ...middleOf('ana', day));
   act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+  return () => hand.up(0);
 };
 
 /** A live week: `again` is the host's next answer. */
@@ -25,9 +27,9 @@ function week() {
 /** Each hand carries a drag, and returns how it lets go. */
 const HANDS = [
   ['finger', ([name, from, to]: Drag) => {
-    holdAt(name === 'create' ? targetIn('ana', 2) : at(from), name === 'create' ? 2 : 1);
+    const letGo = holdAt(name === 'create' ? targetIn('ana', 2) : at(from), name === 'create' ? 2 : 1);
     hand.move(0, ...middleOf(...to));
-    return () => hand.up(0);
+    return letGo;
   }],
   ['mouse', ([name, from, [rowId, day]]: Drag) => {
     pressAndMove(name === 'create' ? targetIn('ana', 2) : at(from), [at(`cell-${rowId}-${day}`)]);
@@ -54,13 +56,12 @@ describe('ScheduleGrid (native) and a live host that takes away what is dragged'
 
   it('lets the days scroll again once a block held in place is gone', () => {
     const { heard, again } = week();
-    holdAt(at('block-s1'), 1);
+    const letGo = holdAt(at('block-s1'), 1);
     again({ groups: [] });
     again({});
-    const move = new Event('touchmove', { bubbles: true, cancelable: true });
-    at('block-s1').dispatchEvent(move);
-    expect(move.defaultPrevented).toBe(false);
-    hand.up(0);
+    const goesOn = fireEvent(at('block-s1'), new Event('touchmove', { bubbles: true, cancelable: true }));
+    letGo();
+    expect(goesOn).toBe(true);
     expect(heard()).toEqual({});
   });
 

@@ -688,7 +688,7 @@ export const SelectorsEscapeInADialog: Story = {
       await waitFor(() => expect(within(page.getByTestId(`calendar-${view}s`)).getAllByRole('button')).toContain(document.activeElement));
       await userEvent.keyboard('{Escape}');
       await waitFor(() => expect(button).toHaveFocus());
-      await expect(page.queryByTestId(`calendar-${view}s`)).not.toBeInTheDocument();
+      await waitFor(() => expect(page.queryByTestId(`calendar-${view}s`)).not.toBeInTheDocument());
       await expect(onDialogClose).not.toHaveBeenCalled();
     }
     await userEvent.keyboard('{Escape}');

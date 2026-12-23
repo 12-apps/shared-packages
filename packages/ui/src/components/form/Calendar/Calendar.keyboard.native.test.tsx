@@ -147,11 +147,11 @@ describe('Calendar (native): Escape inside a react-native Modal, in a browser', 
   const down = (repeat = false): boolean => fireEvent.keyDown(holder(), { key: 'Escape', repeat });
   const up = (): boolean => fireEvent.keyUp(holder(), { key: 'Escape' });
 
-  it.each(GRIDS)('closes the %s that %s opened, from %s, and the next Escape the modal', (grid, button, on) => {
+  it.each(GRIDS)('closes the %s that %s opened, from %s, and the next Escape the modal', async (grid, button, on) => {
     const onClose = openIn(button, on);
     down();
-    expect(screen.queryByTestId(`calendar-${grid}`)).not.toBeInTheDocument();
-    expect(screen.getByTestId(button)).toHaveFocus();
+    await waitFor(() => expect(screen.queryByTestId(`calendar-${grid}`)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId(button)).toHaveFocus());
     down(true);
     up();
     expect(onClose).not.toHaveBeenCalled();
