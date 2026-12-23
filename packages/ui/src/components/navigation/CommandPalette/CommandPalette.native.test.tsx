@@ -10,6 +10,7 @@ import { beforeEach, afterEach, describe, expect, expectTypeOf, it, vi } from 'v
 
 import { CommandPalette, type CommandPaletteProps, type PaletteCommand } from './index.native';
 import * as keyboard from '../../../platform/keyboard-overlap.native';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { PT_BR_COMMAND_PALETTE_COPY } from '../../../pt-BR';
 import { alpha, blend, getContrastRatio } from '../../../tokens/color';
@@ -337,6 +338,7 @@ describe('CommandPalette on React Native: the look', () => {
     show({ style: { marginTop: 7 } }, dark);
     expect(styleOf('command-palette')).toMatchObject({
       backgroundColor: dark.palette.background.paper,
+      borderWidth: 1,
       borderColor: alpha(dark.palette.divider, 0.18),
       borderRadius: dark.radius.lg,
       boxShadow: DIALOG_PAPER_SHADOW,
@@ -348,8 +350,12 @@ describe('CommandPalette on React Native: the look', () => {
     show({ recentCommands: ['help'] });
     expect(typeOf('Pedidos')).toMatchObject({ fontSize: 14.4 });
     expect(typeOf('Ir para a página inicial')).toMatchObject({ fontSize: 12 });
-    expect(typeOf('Ctrl+H')).toMatchObject({ fontSize: 11.2, fontFamily: 'monospace' });
+    expect(typeOf('Ctrl+H')).toMatchObject({ fontSize: 11.2,
+      fontFamily: 'monospace',
+      color: light.palette.text.primary,
+    });
     expect(typeOf('Navegação')).toMatchObject({ fontSize: 12, fontWeight: '600', textTransform: 'uppercase' });
+    expect(typeOf(PT_BR_COMMAND_PALETTE_COPY.commandCount?.(4) ?? '')).toMatchObject({ fontSize: 12 });
     expect(contentOf('command-palette-list')).toMatchObject({ padding: 8 });
   });
 
@@ -375,6 +381,168 @@ describe('CommandPalette on React Native: the look', () => {
     ] as const) {
       expect(getContrastRatio(over(ink, under), under)).toBeGreaterThanOrEqual(4.5);
     }
+  });
+});
+
+/** The drawn box around a node. */
+const boxOf = (node: HTMLElement): HTMLElement => node.parentElement as HTMLElement;
+
+describe('CommandPalette on React Native: the boxes', () => {
+  it('stands in a layer that keeps a margin, over a dimmed screen', () => {
+    show();
+    expect(boxOf(screen.getByTestId('command-palette'))).toHaveStyle({
+      flexGrow: '1',
+      alignItems: 'center',
+      padding: '16px',
+    });
+    expect(screen.getByTestId('command-palette-backdrop')).toHaveStyle({ backgroundColor: 'rgba(0, 0, 0, 0.6)' });
+  });
+
+  it('cuts what it holds to its corners, and lets it shrink', () => {
+    show();
+    const content = screen.getByTestId('command-palette').firstElementChild;
+    expect(content).toHaveStyle({ overflowX: 'hidden', flexShrink: '1', borderTopLeftRadius: `${light.radius.lg - 1}px` });
+  });
+
+  it('gives the field a whole row to tap, with no ring of its own', () => {
+    show();
+    expect(styleOf('command-palette-input')).toMatchObject({
+      fontFamily: light.typography.fontFamily,
+      fontSize: 18,
+      fontWeight: '400',
+      letterSpacing: expect.any(Number),
+      color: light.palette.text.primary,
+      flex: 1,
+      minWidth: 0,
+      minHeight: 64,
+      paddingVertical: 8,
+      paddingHorizontal: 8,
+      borderWidth: 0,
+      outlineStyle: 'solid',
+      outlineWidth: 0,
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+    });
+  });
+
+  it('draws the search row and the footer as bars that never shrink', () => {
+    show();
+    const bar = { flexShrink: '0', backgroundColor: alpha(light.palette.background.default, 0.4) };
+    const footer = boxOf(screen.getByText(PT_BR_COMMAND_PALETTE_COPY.commandCount?.(4) ?? ''));
+    const line = alpha(light.palette.divider, 0.12);
+    expect(boxOf(field())).toHaveStyle({
+      ...bar,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: '8px',
+      paddingLeft: '16px',
+      paddingRight: '16px',
+      borderBottomWidth: '1px',
+      borderBottomStyle: 'solid',
+      borderBottomColor: line,
+    });
+    expect(footer).toHaveStyle({
+      ...bar,
+      alignItems: 'flex-end',
+      paddingTop: '8px',
+      paddingRight: '8px',
+      borderTopWidth: '1px',
+      borderTopStyle: 'solid',
+      borderTopColor: line,
+    });
+  });
+
+  it('sets a heading apart from the rows, its icon beside it', () => {
+    show({ recentCommands: ['help'] });
+    expect(styleOf('command-palette-group-recent')).toEqual({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginTop: 8,
+      paddingTop: 8,
+      paddingHorizontal: 16,
+      paddingBottom: 4,
+    });
+    expect(typeOf('Navegação')).toMatchObject({ flexShrink: 1, letterSpacing: 1.2 });
+    expect(styleOf('command-palette-divider')).toEqual({
+      height: 1,
+      marginVertical: 8,
+      backgroundColor: light.palette.divider,
+    });
+  });
+
+  it('gives a row the touch floor and room around its words', () => {
+    show();
+    expect(row('home')).toHaveStyle({
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: `${TAP_FLOOR_PX}px`,
+      marginBottom: '4px',
+      paddingLeft: '16px',
+      paddingRight: '16px',
+      paddingTop: '8px',
+      paddingBottom: '8px',
+      borderTopLeftRadius: `${light.radius.md}px`,
+      outlineStyle: 'solid',
+      outlineColor: light.palette.primary.main,
+    });
+  });
+
+  it('washes the row under the finger', async () => {
+    show();
+    const wash = { backgroundColor: alpha(light.palette.primary.main, 0.08) };
+    expect(row('home')).not.toHaveStyle(wash);
+    fireEvent.mouseDown(row('home'));
+    await waitFor(() => expect(row('home')).toHaveStyle(wash));
+  });
+
+  it('lets a long shortcut take a line of its own, never the room of the words', () => {
+    show();
+    const text = boxOf(screen.getByText('Início'));
+    const chip = boxOf(screen.getByText('Ctrl+H'));
+    expect(boxOf(text)).toBe(boxOf(chip));
+    expect(boxOf(text)).toHaveStyle({
+      flexGrow: '1',
+      minWidth: '0px',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+    });
+    expect(text).toHaveStyle({
+      flexBasis: 'auto',
+      flexGrow: '1',
+      flexShrink: '1',
+      maxWidth: '100%',
+      marginTop: '4px',
+      marginBottom: '4px',
+    });
+    expect(chip).toHaveStyle({
+      flexShrink: '0',
+      maxWidth: '100%',
+      minHeight: '20px',
+      justifyContent: 'center',
+      marginLeft: '8px',
+      paddingLeft: '8px',
+      paddingRight: '8px',
+      borderTopLeftRadius: `${light.radius.full}px`,
+      backgroundColor: light.palette.action.selected,
+    });
+  });
+
+  it('keeps a column for the icon, which a long label cannot take', () => {
+    show({ commands: [command('a', 'Com ícone', { icon: '★' })] });
+    expect(boxOf(screen.getByText('★'))).toHaveStyle({ minWidth: '40px', flexShrink: '0', alignItems: 'flex-start' });
+  });
+
+  it('centres what it says when nothing was found, and still takes a first tap', () => {
+    show();
+    search('zzz');
+    expect(lastWith('testID', 'command-palette-no-results')).toMatchObject({ keyboardShouldPersistTaps: 'handled' });
+    expect(styleOf('command-palette-no-results')).toMatchObject({ flexGrow: 0, flexShrink: 1 });
+    expect(contentOf('command-palette-no-results')).toEqual({ paddingVertical: 32, paddingHorizontal: 16 });
+    const quiet = { textAlign: 'center', color: light.palette.text.secondary };
+    expect(typeOf(PT_BR_COMMAND_PALETTE_COPY.noCommandsFound?.('zzz') ?? '')).toMatchObject({ ...quiet, fontSize: 14 });
+    expect(typeOf(PT_BR_COMMAND_PALETTE_COPY.tryAnotherTerm ?? '')).toMatchObject({ ...quiet, fontSize: 12, marginTop: 8 });
   });
 });
 

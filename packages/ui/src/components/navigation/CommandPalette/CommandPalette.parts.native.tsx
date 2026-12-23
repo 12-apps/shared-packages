@@ -49,7 +49,6 @@ export function PaletteSearch(props: {
         placeholder={props.placeholder}
         placeholderTextColor={theme.palette.text.secondary}
         aria-label={props.placeholder}
-        autoCapitalize="none"
         autoComplete="off"
         autoCorrect={false}
         spellCheck={false}
