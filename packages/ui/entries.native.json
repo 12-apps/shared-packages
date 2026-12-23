@@ -5,6 +5,7 @@
   "data-display/Avatar": "src/components/data-display/Avatar/index.native.ts",
   "data-display/Badge": "src/components/data-display/Badge/index.native.ts",
   "data-display/Banner": "src/components/data-display/Banner/index.native.ts",
+  "data-display/CardKit": "src/components/data-display/CardKit/index.native.ts",
   "data-display/Carousel": "src/components/data-display/Carousel/index.native.ts",
   "data-display/Chart": "src/components/data-display/Chart/index.native.ts",
   "data-display/Chip": "src/components/data-display/Chip/index.native.ts",

@@ -6,6 +6,7 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { CalendarSection } from './CalendarSections';
+import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
@@ -240,6 +241,7 @@ export function Gallery(): React.JSX.Element {
       <SidebarSection />
       <NavigationMenuSection />
       <VirtualListSection />
+      <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
