@@ -14,6 +14,7 @@ import { TOOLTIP_MAX_WIDTH } from './Tooltip.metrics';
 import type { TooltipProps } from './Tooltip.types.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { useLabelledBy } from '../../../platform/field-focus.native';
+import { describingText, ownHint } from '../../../platform/own-hint';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import type { TakesTooltipPress } from '../../../platform/tooltip-press';
@@ -133,11 +134,6 @@ function useUnmarkedOnWeb(node: View | null, placing: boolean): void {
   });
 }
 
-/** A child that is its own stop, told the hint: the wrapper around it is not read. */
-function withHint(child: React.ReactElement<ChildProps>, hint: string | undefined): React.ReactElement<ChildProps> {
-  return React.cloneElement(child, { accessibilityHint: child.props.accessibilityHint ?? hint });
-}
-
 /** A pressable child as given, plus the long press that opens the bubble. */
 function withLongPress(
   child: React.ReactElement<ChildProps>,
@@ -155,7 +151,7 @@ function withLongPress(
       show();
       own.onLongPress?.(event);
     },
-    accessibilityHint: own.accessibilityHint ?? hint,
+    accessibilityHint: hint,
     ...(testID !== undefined && { testID, 'data-testid': testID }),
   });
 }
@@ -212,7 +208,8 @@ function shownChild(
   hint: string | undefined,
   testID: string | undefined,
 ): React.ReactElement<ChildProps> {
-  if (noStop) return withHint(child, hint);
+  // A child that is its own stop is told the hint: the wrapper around it is not read.
+  if (noStop) return React.cloneElement(child, { accessibilityHint: hint });
   if (takesPress) return withBubblePress(child, bubble);
   return active ? withLongPress(child, bubble, hint, testID) : child;
 }
@@ -289,14 +286,16 @@ function useSide(open: boolean, anchor: View | null) {
 }
 
 /**
- * What is read as the hint: the `FormMessage`s that describe the child, then the
- * title. Handed on as a hint, it would otherwise stand in the place of a field's
- * own error. A hint the child was given still wins over it.
+ * What is read as the hint, by the control and by the wrapper that stands in for
+ * it: the control's own; else what describes it (a `Select`'s helper text, then
+ * the `FormMessage`s) and then the title. Handed on as a hint, the title would
+ * otherwise stand in the place of a field's own words.
  */
 function useSaid(child: React.ReactElement<ChildProps>, title: React.ReactNode): string | undefined {
   const describedBy = child.props['aria-describedby'];
   const { hint: message } = useLabelledBy({ id: undefined, describedBy, focus: undefined });
-  return [message, plainText(title)].filter(Boolean).join(' ') || undefined;
+  const joined = [describingText(child), message, plainText(title)].filter(Boolean).join(' ') || undefined;
+  return ownHint(child) ?? joined;
 }
 
 /**
