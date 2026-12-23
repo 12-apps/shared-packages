@@ -8,13 +8,16 @@ import { DRAWER_WIDTH } from './Drawer.metrics';
 import type { DrawerProps } from './Drawer.types.native';
 import { edgePanelLength } from './EdgePanel.native';
 import { Drawer, DrawerContent, DrawerHeader } from './index.native';
+import { MapPreview } from '../../data-display/MapPreview/index.native';
 import { Popover } from '../../data-display/Popover/index.native';
 import { Dialog } from '../../feedback/Dialog/index.native';
 import { ModalStackProvider, StackedModal } from '../../feedback/StackedModal/index.native';
 import { UsableModal } from '../../feedback/UsableModal/index.native';
+import { PickerSheet } from '../../form/PickerSheet/index.native';
 import { DropdownMenu } from '../../navigation/DropdownMenu/index.native';
 import { TopLayer } from '../../utility/TopLayer/index.native';
 import { pressWithMouse, tap } from '../../../__tests__/press.native';
+import { EN_US_MAP_PREVIEW_COPY } from '../../../en-US.data-display';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
@@ -602,6 +605,23 @@ describe('Drawer (native) scrolling', () => {
         (open, field) => <DropdownMenu open={open} items={[{ id: 'f', label: '', component: field }]} trigger="Menu" />,
       ],
       ['Popover', (open, field) => <Popover open={open} onClose={vi.fn()}>{field}</Popover>],
+      [
+        'PickerSheet',
+        // It takes no children: its own search is the field.
+        (open) => (
+          <PickerSheet
+            open={open}
+            onClose={vi.fn()}
+            title="Categoria"
+            searchPlaceholder="Buscar"
+            searchLabel={FIELD}
+            closeLabel="Fechar"
+            items={[]}
+            onPick={vi.fn()}
+            animated={false}
+          />
+        ),
+      ],
     ])('stays where it is for a field in a %s opened over it', async (_name, overlay) => {
       const drawer = (open: boolean): React.ReactElement => (
         <ModalStackProvider>
@@ -618,6 +638,29 @@ describe('Drawer (native) scrolling', () => {
       const content = standScroller(screen.getByTestId('drawer-content'), 0, 120, 2000);
       standScroller(outerScroller(), 0, 120, 120);
       // An overlay takes the focus to itself as it opens; only then does the field keep it.
+      await waitFor(() => {
+        focus(field);
+        expect(document.activeElement).toBe(field);
+      });
+      await throughFrame(() => room.onLayout({ nativeEvent: { layout: { height: 120 } } }));
+      expect(content.scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('stays where it is for the search of a map made fullscreen over it', async () => {
+      renderDrawer({
+        children: (
+          <DrawerContent>
+            <MapPreview copy={EN_US_MAP_PREVIEW_COPY} showSearch animated={false} />
+          </DrawerContent>
+        ),
+      });
+      await lay(undefined, { height: 640 });
+      const room = handlers(undefined);
+      fireEvent.click(screen.getByTestId('fullscreen-button'));
+      const field = stand(within(screen.getByTestId('map-fullscreen')).getByRole('textbox'), 500, 40);
+      const content = standScroller(screen.getByTestId('drawer-content'), 0, 120, 2000);
+      standScroller(outerScroller(), 0, 120, 120);
+      // The map focuses its button as it opens; only then does the field keep the focus.
       await waitFor(() => {
         focus(field);
         expect(document.activeElement).toBe(field);
