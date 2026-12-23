@@ -422,6 +422,20 @@ describe('POST /network/places/bulk: a write that loses a unique race', () => {
     expect(s.rows().get('shop1')?.code).toBe('A1');
   });
 
+  it('keeps a failed create a logged 500 when an earlier row moved the code holder out', async () => {
+    const s = setup();
+    const lost = new Error('connection lost');
+    s.port.createPlace = () => Promise.reject(lost);
+    const movedOut = await bulk(s, actor(at('net')), {
+      rows: [
+        { id: 'shop1', parentId: 'empty' },
+        { kind: 'unit', parentId: 'north', name: 'X', address: 'x', code: 'A1' },
+      ],
+    });
+    expect(movedOut).toEqual({ status: 500, body: { error: 'internal' } });
+    expect(s.error).toHaveBeenCalledWith('tenant: POST /network/places/bulk failed', lost);
+  });
+
   it('lands the same swap when nothing fails', async () => {
     const s = setup();
     const swapped = await bulk(s, actor(at('net')), {

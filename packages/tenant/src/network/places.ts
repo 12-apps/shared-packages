@@ -257,6 +257,7 @@ async function deleteGroup<Tx>(
       `the tree changed while "${id}" was being deleted (${deleted} of ${ids.length} rows); read it again`,
     );
   }
+  for (const each of ids) markWritten(ctx, tx, each); // their codes are free inside this act
   return ids;
 }
 

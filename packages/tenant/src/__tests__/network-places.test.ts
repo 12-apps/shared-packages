@@ -318,6 +318,21 @@ describe('move', () => {
 });
 
 describe('delete', () => {
+  it('keeps a real write failure after a delete freed the code in the same act, never code-taken', async () => {
+    const net = place('net', 'network', null);
+    const group = place('g', 'group', net, { code: 'G1' });
+    const host = memoryHost([net, group, place('h', 'group', group, { code: 'H1' })]);
+    const groupPlaces = createTenantPlaces(host.port);
+    const lost = new Error('connection lost');
+    host.port.createPlace = () => Promise.reject(lost);
+    const failed = host.inTx(async (tx) => {
+      expect(await groupPlaces.delete('g', tx, { confirm: true })).toEqual(['g', 'h']);
+      await groupPlaces.create({ kind: 'group', parentId: 'net', name: 'G again', address: 'g-again', code: 'G1' }, tx);
+    });
+    await expect(failed).rejects.toBe(lost);
+    expect(host.rows().get('g')?.code).toBe('G1');
+  });
+
   it('deletes an empty group in one call', async () => {
     const { places, inTx, rows, calls } = setup();
     expect(await inTx((tx) => places.delete('empty', tx))).toEqual(['empty']);
