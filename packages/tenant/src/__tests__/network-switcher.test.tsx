@@ -1,0 +1,338 @@
+// @vitest-environment jsdom
+/**
+ * The switcher (FUT-8360): its trigger, when it renders nothing, the search at
+ * any depth with its path, the recent places first, the tree with its groups
+ * closed, the places outside, choosing, the keyboard, the add and figure
+ * slots, the read's states, the narrow screen's sheet, and its config.
+ */
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { TenantConfigError } from '../validate';
+import {
+  createWebTenantNetwork,
+  type TenantNetworkSwitcherCopy,
+  type TenantNetworkSwitcherProps,
+  type TenantNetworkTreePlace,
+  type TenantNetworkWebConfig,
+} from '../network/react';
+import { PACK, PLACES, config, fakeClient, refuse, type FakeClient } from './network-screen-fixtures';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const WORDS: TenantNetworkSwitcherCopy = {
+  title: '«title»',
+  open: (name) => `«${name}, switch»`,
+  search: '«search»',
+  nothingFound: '«nothingFound»',
+  recent: '«recent»',
+  network: '«network»',
+  outside: '«outside»',
+  add: '«add»',
+  choose: (name) => `«go ${name}»`,
+};
+
+const place = (id: string, parentId: string | null, kind: TenantNetworkTreePlace['kind'], name: string): TenantNetworkTreePlace => ({
+  id,
+  parentId,
+  kind,
+  name,
+  address: `addr-${id}`,
+  code: null,
+  canManage: false,
+});
+
+/** Five units: South (Deep (Centro), Yard), East (Centro, Jardim São José), Extra. */
+const WIDE: readonly TenantNetworkTreePlace[] = [
+  place('net', null, 'network', 'Net'),
+  place('south', 'net', 'group', 'South'),
+  place('east', 'net', 'group', 'East'),
+  place('deep', 'south', 'group', 'Deep'),
+  place('c1', 'deep', 'unit', 'Centro'),
+  place('c2', 'east', 'unit', 'Centro'),
+  place('j', 'east', 'unit', 'Jardim São José'),
+  place('x', 'net', 'unit', 'Extra'),
+  place('y', 'south', 'unit', 'Yard'),
+];
+
+const wide = (): FakeClient => fakeClient({ places: [...WIDE], truncated: false });
+
+interface Mount {
+  readonly onChoose: ReturnType<typeof vi.fn<TenantNetworkSwitcherProps['onChoose']>>;
+  readonly cfg: TenantNetworkWebConfig;
+}
+
+function mount(
+  client: FakeClient = wide(),
+  props: Partial<TenantNetworkSwitcherProps> = {},
+  overrides: Partial<TenantNetworkWebConfig> = {},
+): Mount {
+  const cfg = config(client, { switcher: { copy: WORDS }, ...overrides });
+  const { Switcher } = createWebTenantNetwork(cfg);
+  if (!Switcher) throw new Error('no Switcher');
+  const onChoose = vi.fn<TenantNetworkSwitcherProps['onChoose']>();
+  render(<Switcher current={{ id: 'x', name: 'Extra' }} onChoose={onChoose} {...props} />);
+  return { onChoose, cfg };
+}
+
+const trigger = (): Promise<HTMLElement> => screen.findByTestId('switcher-trigger');
+
+async function openSwitcher(): Promise<HTMLElement> {
+  fireEvent.click(await trigger());
+  return screen.findByRole('dialog');
+}
+
+/** Lets the read settle: a switcher that renders nothing has nothing to wait for. */
+const settle = (): Promise<void> => act(() => Promise.resolve());
+
+describe('the trigger', () => {
+  it('shows the current place and opens the switcher with its title and the search focused', async () => {
+    mount();
+    const button = await trigger();
+    expect(button.textContent).toContain('Extra');
+    expect(button.getAttribute('aria-label')).toBe('«Extra, switch»');
+    expect(button.getAttribute('aria-haspopup')).toBe('dialog');
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    const dialog = await openSwitcher();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByText('«title»')).toBeTruthy();
+    expect(within(dialog).getByRole('button', { name: '«close»' })).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(within(dialog).getByLabelText('«search»')));
+  });
+});
+
+describe('renders nothing', () => {
+  it('with no network (refused) and one place outside or none', async () => {
+    const client = fakeClient();
+    client.readTree.mockImplementation(() => refuse(403));
+    mount(client, { outside: [{ id: 'x', name: 'Extra' }] });
+    await settle();
+    expect(client.readTree).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+  });
+
+  it('with an empty network answer and no place outside, and while that read is on its way', async () => {
+    let answer: (value: { ok: true; data: { places: TenantNetworkTreePlace[]; truncated: boolean } }) => void = () => undefined;
+    const client = fakeClient();
+    client.readTree.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    mount(client);
+    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+    await act(async () => answer({ ok: true, data: { places: [], truncated: false } }));
+    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+  });
+
+  it('when the flag is off', async () => {
+    const client = wide();
+    mount(client, {}, { isEnabled: () => false });
+    await settle();
+    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+  });
+
+  it('is not given at all without the switcher config', () => {
+    expect(createWebTenantNetwork(config(fakeClient())).Switcher).toBeUndefined();
+  });
+});
+
+describe('the search', () => {
+  it('finds a unit at any depth with its path, a name in two groups twice, and says when nothing is found', async () => {
+    mount();
+    const dialog = await openSwitcher();
+    const search = within(dialog).getByLabelText('«search»');
+    fireEvent.change(search, { target: { value: 'centro' } });
+    const c1 = within(dialog).getByTestId('switcher-hit-c1');
+    expect(c1.textContent).toContain('Centro');
+    expect(c1.textContent).toContain('South · Deep');
+    expect(within(dialog).getByTestId('switcher-hit-c2').textContent).toContain('East');
+    expect(within(dialog).queryByText('«network»')).toBeNull();
+    fireEvent.change(search, { target: { value: 'SAO JOSE' } });
+    expect(within(dialog).getByTestId('switcher-hit-j')).toBeTruthy();
+    fireEvent.change(search, { target: { value: 'nowhere' } });
+    expect(within(dialog).getByText('«nothingFound»')).toBeTruthy();
+    fireEvent.change(search, { target: { value: '' } });
+    expect(within(dialog).getByText('«network»')).toBeTruthy();
+  });
+
+  it('chooses the first hit on Enter and closes', async () => {
+    const { onChoose } = mount();
+    const dialog = await openSwitcher();
+    const search = within(dialog).getByLabelText('«search»');
+    fireEvent.change(search, { target: { value: 'centro' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onChoose).toHaveBeenCalledWith({ id: 'c1', name: 'Centro', kind: 'unit', outside: false });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('the sections', () => {
+  it('shows the recent places first, newest first, without the ones it cannot reach', async () => {
+    mount(wide(), { recent: ['j', 'gone', 'south', 'x', 'c1'] });
+    const dialog = await openSwitcher();
+    const text = dialog.textContent ?? '';
+    expect(text.indexOf('«recent»')).toBeLessThan(text.indexOf('«network»'));
+    expect(within(dialog).getAllByTestId(/^switcher-recent-/).map((row) => row.dataset.testid)).toEqual([
+      'switcher-recent-j',
+      'switcher-recent-south',
+      'switcher-recent-x',
+    ]);
+  });
+
+  it('starts every group closed, with its unit count, and opens one in place', async () => {
+    mount();
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByTestId('switcher-row-net').textContent).toContain('«5 units»');
+    expect(within(dialog).getByTestId('switcher-row-south').textContent).toContain('«2 units»');
+    expect(within(dialog).queryByTestId('switcher-row-deep')).toBeNull();
+    expect(within(dialog).getByTestId('switcher-row-x')).toBeTruthy();
+    const toggle = within(dialog).getByRole('button', { name: '«toggle South»' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(within(dialog).getByTestId('switcher-row-deep')).toBeTruthy();
+    expect(within(dialog).getByTestId('switcher-row-y')).toBeTruthy();
+    expect(within(dialog).queryByTestId('switcher-row-c1')).toBeNull();
+    // The current place is marked.
+    expect(within(dialog).getByTestId('switcher-row-x').getAttribute('aria-current')).toBe('true');
+  });
+
+  it('with three units or fewer opens the whole tree and leaves the recent places out', async () => {
+    mount(fakeClient(), { recent: ['u1'], current: { id: 'u3', name: 'Unit three' } });
+    const dialog = await openSwitcher();
+    expect(within(dialog).queryByText('«recent»')).toBeNull();
+    expect(within(dialog).getByTestId('switcher-row-u2')).toBeTruthy();
+    expect(within(dialog).queryByRole('button', { name: '«toggle North»' })).toBeNull();
+    expect(within(dialog).getByLabelText('«search»')).toBeTruthy();
+  });
+
+  it('lists the places outside any network, and hands one chosen to the host as outside', async () => {
+    const { onChoose } = mount(wide(), { outside: [{ id: 'o1', name: 'Other' }] });
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByText('«outside»')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: '«go Other»' }));
+    expect(onChoose).toHaveBeenCalledWith({ id: 'o1', name: 'Other', kind: 'unit', outside: true });
+  });
+
+  it('shows the switcher with only places outside, when there are two or more', async () => {
+    const client = fakeClient();
+    client.readTree.mockImplementation(() => refuse(403));
+    mount(client, {
+      current: { id: 'o1', name: 'One' },
+      outside: [
+        { id: 'o1', name: 'One' },
+        { id: 'o2', name: 'Two' },
+      ],
+    });
+    const dialog = await openSwitcher();
+    expect(within(dialog).queryByText('«network»')).toBeNull();
+    expect(within(dialog).getByTestId('switcher-outside-o2')).toBeTruthy();
+  });
+});
+
+describe('choosing', () => {
+  it('hands a group to the host and closes; the current place only closes', async () => {
+    const { onChoose } = mount();
+    let dialog = await openSwitcher();
+    fireEvent.click(within(dialog).getByRole('button', { name: '«go South»' }));
+    expect(onChoose).toHaveBeenCalledWith({ id: 'south', name: 'South', kind: 'group', outside: false });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    dialog = await openSwitcher();
+    fireEvent.click(within(dialog).getByRole('button', { name: '«go Extra»' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(onChoose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes on Escape, changes nothing, and gives the focus back to the trigger', async () => {
+    const { onChoose } = mount();
+    const dialog = await openSwitcher();
+    fireEvent.keyDown(within(dialog).getByLabelText('«search»'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('switcher-trigger')));
+    expect(onChoose).not.toHaveBeenCalled();
+  });
+
+  it('closes on its close button', async () => {
+    mount();
+    const dialog = await openSwitcher();
+    fireEvent.click(within(dialog).getByRole('button', { name: '«close»' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+});
+
+describe('the slots', () => {
+  it('shows the add action only when the host gives it, and closes before calling it', async () => {
+    const onAdd = vi.fn();
+    mount(wide(), { onAdd });
+    const dialog = await openSwitcher();
+    fireEvent.click(within(dialog).getByRole('button', { name: '«add»' }));
+    expect(onAdd).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    cleanup();
+    mount();
+    expect(within(await openSwitcher()).queryByRole('button', { name: '«add»' })).toBeNull();
+  });
+
+  it('shows a figure at the end of a row the host gives one for, and none elsewhere', async () => {
+    mount(wide(), { figures: { south: '«12 today»' } });
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByTestId('switcher-row-south').textContent).toContain('«12 today»');
+    expect(within(dialog).getByTestId('switcher-row-east').textContent).not.toContain('today');
+  });
+});
+
+describe('the read', () => {
+  it('says the read failed inside the switcher and reads again on retry', async () => {
+    const client = wide();
+    client.readTree.mockImplementationOnce(() => refuse(500));
+    mount(client);
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByText('«readFailed»')).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole('button', { name: '«retry»' }));
+    expect(await within(dialog).findByTestId('switcher-row-net')).toBeTruthy();
+    expect(client.readTree).toHaveBeenCalledTimes(2);
+  });
+
+  it('reports a read that threw to the host and says the connection was lost', async () => {
+    const client = wide();
+    const lost = new Error('offline');
+    client.readTree.mockImplementation(() => Promise.reject(lost));
+    const { cfg } = mount(client);
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByText('«r.lost»')).toBeTruthy();
+    expect(cfg.onError).toHaveBeenCalledWith(lost, 'tenant-network.switcher.read');
+  });
+});
+
+describe('the narrow screen', () => {
+  it('comes up as a sheet from the bottom, titled, with the same content', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+    );
+    mount();
+    const dialog = await openSwitcher();
+    expect(within(dialog).getByText('«title»')).toBeTruthy();
+    expect(within(dialog).getByLabelText('«search»')).toBeTruthy();
+    expect(within(dialog).getByTestId('switcher-row-net')).toBeTruthy();
+  });
+});
+
+describe('the config', () => {
+  it('refuses a switcher with no copy, or a word missing, naming the key', () => {
+    const base = config(fakeClient());
+    const bad = (switcher: unknown): (() => unknown) => () =>
+      createWebTenantNetwork({ ...base, switcher } as unknown as TenantNetworkWebConfig);
+    expect(bad(null)).toThrow(new TenantConfigError('network.switcher', 'must be an object'));
+    expect(bad({})).toThrow(new TenantConfigError('network.switcher.copy', 'is required and missing'));
+    expect(bad({ copy: { ...WORDS, recent: ' ' } })).toThrow(
+      new TenantConfigError('network.switcher.copy.recent', 'must be a non-empty string'),
+    );
+    expect(bad({ copy: { ...WORDS, choose: 'x' } })).toThrow(
+      new TenantConfigError('network.switcher.copy.choose', 'must be a function'),
+    );
+    expect(PACK.close).toBe('«close»');
+    expect(PLACES.length).toBeGreaterThan(0);
+  });
+});
