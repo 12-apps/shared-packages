@@ -12,8 +12,7 @@ import Box from '@mui/material/Box/index.js';
 import Divider from '@mui/material/Divider/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import Tooltip from '@mui/material/Tooltip/index.js';
-import { alpha, styled } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import { alpha, styled, type Theme } from '@mui/material/styles/index.js';
 import React, { useEffect, useRef, useState } from 'react';
 
 import { floatAnimation, getColorFromTheme } from './Textarea.styles';

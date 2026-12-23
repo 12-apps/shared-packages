@@ -257,6 +257,10 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
   return [active ? 'active' : '', busy ? 'Mui-disabled' : '', className].filter(Boolean).join(' ') || undefined;
 }
 
+/** Whether a `className` or an `sx` may colour the button too; a function or a list may hold any colour. */
+const mayBePainted = ({ className, sx }: Pick<ButtonProps, 'className' | 'sx'>): boolean =>
+  className !== undefined || (sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx));
+
 /**
  * The colour a button with no fill states, `''` for the default: its ink was picked for the page, so a
  * ground of another colour picks one that reads there (`pageInksOn`). Where a `className` or an `sx`
@@ -265,8 +269,7 @@ function buttonClassName(active: boolean | undefined, busy: boolean, className: 
  */
 function pageInk({ variant = 'solid', color, className, sx }: ButtonProps): { 'data-page-ink'?: string; 'data-own-paint'?: string; 'data-glass'?: '' } {
   if (variant === 'solid' || variant === 'gradient') return {};
-  const ownInk = className !== undefined || (sx != null && (Array.isArray(sx) || typeof sx === 'function' || 'color' in sx));
-  return { [ownInk ? 'data-own-paint' : 'data-page-ink']: color ?? '', ...(variant === 'glass' ? { 'data-glass': '' } : {}) };
+  return { [mayBePainted({ className, sx }) ? 'data-own-paint' : 'data-page-ink']: color ?? '', ...(variant === 'glass' ? { 'data-glass': '' } : {}) };
 }
 
 /**

@@ -83,13 +83,13 @@ export function hoverUnderInk(rest: string, dark: string, ink: string, min: numb
   const held = fillUnderInk(dark, ink, ABSOLUTE_INK, min);
   const shows = (fill: string): boolean => isVisibleShift(rest, fill) && holdsAt(fill, ink, min);
   const stands = (fill: string): boolean => readsOnGrounds(fill, rest, grounds);
+  const standsApart = (fill: string): boolean => isVisibleShift(rest, fill) && stands(fill);
   const serves = (fill: string): boolean => stands(fill) && readsOnGrounds(fill, dark, grounds);
   if (isTranslucent(dark) || (isVisibleShift(rest, held) && serves(held))) return held;
   const shift = firstShift(rest, (fill) => shows(fill) && serves(fill));
   if (shift) return shift;
-  const capped = farthestShift(rest, (fill) => holdsAt(fill, ink, min), grounds);
-  if (isVisibleShift(rest, capped) && stands(capped)) return capped;
-  if (isVisibleShift(rest, held) && stands(held)) return held;
+  const standing = [farthestShift(rest, (fill) => holdsAt(fill, ink, min), grounds), held].find(standsApart);
+  if (standing) return standing;
   // Nothing stands, so what is left sinks: the nearest step that shows, unless the held shade stands higher.
   const nearest = firstShift(rest, shows);
   return nearest && !(isVisibleShift(rest, held) && readsOnGrounds(held, nearest, grounds)) ? nearest : held;

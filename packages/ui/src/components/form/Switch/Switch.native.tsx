@@ -94,11 +94,8 @@ function usePulse(enabled: boolean): { opacity?: Animated.AnimatedInterpolation<
   };
 }
 
-/**
- * The wording the `label` variant prints inside the track: the word of the
- * state it is in. The thumb covers only part of the other one, whose ink is for
- * the ground of the other state. It keeps its place, so neither word moves.
- */
+/** The `label` variant's word inside the track, for the state it is in. The thumb covers only part of the other
+ * word, whose ink is for the other state's ground: it is hidden and keeps its place, so neither word moves. */
 function TrackLabels({
   theme,
   onText,

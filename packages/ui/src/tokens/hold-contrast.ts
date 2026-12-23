@@ -163,6 +163,10 @@ export function solidAtRest(
   return { ink, fill: fills[0] ?? fill };
 }
 
+/** The inks to try after `own`: after white the dark one and full black, after the dark one full black and white. */
+const otherInks = (own: string, inks: InkChoices, absolutes: Absolutes): string[] =>
+  own === inks.light ? [inks.dark, absolutes.black] : [absolutes.black, inks.light];
+
 /**
  * The one ink of `fills` (a solid's one, a gradient's stops) and each fill stepped under it. The
  * first ink on whose step every fill holds `min` and still stands on the `grounds`
@@ -193,13 +197,18 @@ export function heldPair(
     const sinks = min > DEFAULT_CONTRAST.text && own === inks.light && !stands(under(own));
     return (sinks ? [under(inks.dark), under(absolutes.black)].find(stands) : undefined) ?? under(own);
   }
-  const pairs = [own, ...(own === inks.light ? [inks.dark, absolutes.black] : [absolutes.black, inks.light])].flatMap((ink) => [under(ink), under(ink, wide)]);
+  const pairs = [own, ...otherInks(own, inks, absolutes)].flatMap((ink) => [under(ink), under(ink, wide)]);
   const solid = (fill: string): string => `rgb(${rgbaValues(fill).slice(0, 3).join(', ')})`;
   const atAA = under(own, DEFAULT_CONTRAST.text).fills;
   const first = (owed: (i: number, held: string) => string[]) =>
     pairs.find((pair) => pair.fills.every((held, i) => holdsAt(held, pair.ink, min) && owed(i, held).every((shade) => readsOnGrounds(held, shade, grounds))));
   const asTyped = (i: number, held: string): string => (isTranslucent(typed[i] ?? held) ? solid(typed[i] ?? held) : (fills[i] ?? held));
-  return first((i, held) => [asTyped(i, held), atAA[i] ?? held]) ?? first((i, held) => [asTyped(i, held)]) ?? first((i, held) => [fills[i] ?? held]) ?? under(own);
+  const owed = [(i: number, held: string) => [asTyped(i, held), atAA[i] ?? held], (i: number, held: string) => [asTyped(i, held)], (i: number, held: string) => [fills[i] ?? held]];
+  for (const shades of owed) {
+    const pair = first(shades);
+    if (pair) return pair;
+  }
+  return under(own);
 }
 
 /** The ink over a see-through fill as `painted`: the incumbent, else the other where it reads better, in full black where the softer dark one misses `min`. */
