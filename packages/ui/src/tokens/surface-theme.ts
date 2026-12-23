@@ -4,7 +4,7 @@ import { absoluteAway, type Absolutes, holdContrast, inkOn, keptOn, losesOn, typ
 import { ABSOLUTE_INK } from './ink.core';
 import { inkOver } from './ink-over';
 import { handedDown } from './page-around';
-import { isRole, type SolidShades, type SolidTheme, themeEnds } from './palette-role';
+import { hoverUnder, isRole, type SolidShades, type SolidTheme, themeEnds } from './palette-role';
 
 /**
  * WHAT A FILLED SURFACE (a gradient Card) HANDS DOWN (FUT-8028).
@@ -44,7 +44,12 @@ interface Handing {
 const keepsAll = (was: readonly string[], shade: string, { grounds, typedOn }: MovedGrounds, text: number): boolean =>
   grounds.every((ground, i) => worstRatio(shade, [ground], text) >= Math.min(text, Math.max(...was.map((each) => worstRatio(each, [typedOn[i] ?? ground], text)))));
 
-const handedRole = (page: Page, role: SolidShades, { stops, seen, text, ends }: Handing): SolidShades => {
+/** `hover` was found for the page's ink: under the ink as typed it is found again, unless it already reads. */
+const handedHover = ({ hover, dark, main }: SolidShades, ink: string, shown: (shade: string) => string, { text, ends }: Handing): { hover?: string } =>
+  hover === undefined ? {} : { hover: hoverUnder(ink, [hover, dark ?? main].map(shown), text, ends) };
+
+const handedRole = (page: Page, role: SolidShades, handing: Handing): SolidShades => {
+  const { stops, seen, text, ends } = handing;
   const declared = declaredPair(role);
   const typed = { ...role, ...(role.declared ? declared : {}) };
   const shown = (shade: string): string => inkOn(shade, page.palette.background.paper);
@@ -54,7 +59,7 @@ const handedRole = (page: Page, role: SolidShades, { stops, seen, text, ends }: 
   const light = role.light !== undefined && losesOn(role.light, seen, text) ? { light: keptOn(shown(role.light), away, seen, text) } : {};
   // `main` and `dark` are one solid and its hover, under one ink: they move together.
   const was = [typed.main, role.dark ?? typed.main];
-  if (!was.some((shade) => losesOn(shade, seen, text))) return { ...typed, ...light };
+  if (!was.some((shade) => losesOn(shade, seen, text))) return { ...typed, ...light, ...handedHover({ ...typed, hover: role.hover }, typed.contrastText, shown, handing) };
   const from = shown(typed.main);
   const held = holdContrast(from, stops.grounds, text, ends);
   // The bare stops come first; a shade that also loses nothing on their washes is taken where there is one.
