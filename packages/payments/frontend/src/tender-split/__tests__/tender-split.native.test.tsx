@@ -154,6 +154,13 @@ describe('TenderSplit on native', () => {
     await waitFor(() => expect(document.activeElement).toBe(at('option-CASH')));
   });
 
+  it('draws the amount against the end of its card, in the medium weight', () => {
+    mount();
+    pick('CASH');
+    expect(amount('CASH').style.textAlign).toBe('right');
+    expect(amount('CASH').style.fontWeight).toBe('500');
+  });
+
   it('names every field and every remove control', () => {
     mount();
     pick('CREDIT');
@@ -203,6 +210,15 @@ describe('pinActions on native', () => {
   it('reads cancel before confirm', () => {
     mount({ pinActions: true, onCancel: () => undefined });
     expect(at('cancel').compareDocumentPosition(at('confirm')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('gives only pinned actions a padded bar of their own', () => {
+    const bar = (): Element => screen.getByTestId('tender-split').lastElementChild as Element;
+    const { again } = mount();
+    expect(getComputedStyle(bar()).paddingTop).not.toBe('8px');
+    again({ pinActions: true });
+    expect(bar().contains(at('confirm'))).toBe(true);
+    expect(getComputedStyle(bar()).paddingTop).toBe('8px');
   });
 
   it('has no scroller of its own when the actions follow the cards', () => {
