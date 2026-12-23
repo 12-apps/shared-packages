@@ -26,7 +26,9 @@ import {
   STATUS_DOT,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
-import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { themeContrast } from '../../../tokens/contrast';
+import { controlNeutral, neutralTones } from '../../../tokens/ink';
+import { opaqueRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 export type { ContentType };
@@ -34,7 +36,7 @@ export type { ContentType };
 
 interface PaletteLike {
   main: string;
-  contrastText?: string;
+  contrastText: string;
   light?: string;
   dark?: string;
 }
@@ -202,7 +204,9 @@ const StyledAvatar = styled(MuiAvatar, {
     interactive,
   }) => {
     const palette = getColorFromTheme(theme, customColor);
-    const ink = hasError ? theme.palette.error.contrastText : (palette.contrastText ?? absoluteInk(theme).white);
+    // As it shows on the paper: a see-through brand let the fill of the Chip around it into its initials.
+    const fill = opaqueRole({ palette: theme.palette, contrast: { text: themeContrast(theme).text } }, hasError ? theme.palette.error : palette);
+    const ink = fill.contrastText;
     return {
       ...boxStyles(theme, customSize),
       fontSize: rem(theme, glyphPx(customSize)),
@@ -211,7 +215,7 @@ const StyledAvatar = styled(MuiAvatar, {
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: interactive ? 'pointer' : 'default',
-      backgroundColor: hasError ? theme.palette.error.main : palette.main,
+      backgroundColor: fill.main,
       color: ink,
       // MUI writes a chip's avatar in grey, whatever its fill; it states a fill of its own for these two.
       '&&.MuiChip-avatar:not(.MuiChip-avatarColorPrimary):not(.MuiChip-avatarColorSecondary)': { color: ink },

@@ -13,6 +13,7 @@ import {
   avatarAccent,
 } from './Avatar.metrics';
 import { alpha } from '../../../tokens/color';
+import { opaqueRole } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -37,6 +38,8 @@ export interface AvatarSurfaceArgs {
 export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewStyle {
   const { box } = AVATAR_SIZES[a.size];
   const accent = avatarAccent(theme, a.color);
+  // As it shows on the paper: a see-through brand let the fill of the Chip around it into its initials.
+  const fill = opaqueRole(theme, a.hasError ? theme.palette.danger : accent);
   return {
     width: box,
     height: box,
@@ -44,7 +47,7 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: a.hasError ? theme.palette.danger.main : accent.main,
+    backgroundColor: fill.main,
     cursor: a.interactive ? 'pointer' : 'auto',
     ...(a.bordered
       ? {

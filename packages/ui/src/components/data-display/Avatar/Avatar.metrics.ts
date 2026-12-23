@@ -1,6 +1,6 @@
 import type { AvatarSize, AvatarStatus } from './Avatar.base';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
-import type { UiTheme } from '../../../tokens/theme';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
@@ -95,10 +95,7 @@ export function statusColor(theme: UiTheme, status: AvatarStatus): string {
   return NEUTRAL_RAMP[500];
 }
 
-export interface AvatarAccent {
-  main: string;
-  contrastText: string;
-}
+export type AvatarAccent = Pick<UiPaletteColor, 'main' | 'contrastText' | 'declared'>;
 
 /**
  * The accent behind the initials. `danger`, NOT `error` — the web map was keyed
@@ -107,6 +104,6 @@ export interface AvatarAccent {
  */
 export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
   if (color === 'neutral') return { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white };
-  const accent = theme.palette[color];
-  return { main: accent.main, contrastText: accent.contrastText || ABSOLUTE_INK.white };
+  const { main, contrastText, declared } = theme.palette[color];
+  return { main, contrastText: contrastText || ABSOLUTE_INK.white, ...(declared && { declared }) };
 }

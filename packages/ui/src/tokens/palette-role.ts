@@ -74,7 +74,7 @@ export function paletteRole(seed: UiPaletteSeed, min: number = DEFAULT_CONTRAST.
  * `paper`: the same pixels there, and nothing behind it matters. `main` is stepped where no
  * ink reads on it at the ratio, unless the host stated the ink.
  */
-export function opaqueRole<T extends Omit<UiPaletteColor, 'light'> & { light?: string }>(
+export function opaqueRole<T extends Pick<UiPaletteColor, 'main' | 'contrastText' | 'declared' | 'hover'> & { light?: string; dark?: string }>(
   theme: { palette: { background: { paper: string } }; contrast?: { text?: number } },
   role: T,
 ): T {
