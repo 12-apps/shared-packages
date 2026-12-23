@@ -162,7 +162,7 @@ async function assertCodeFree<Tx>(
   code: string | null,
   parentId: string | null,
   selfId: string | null,
-  tx: Tx,
+  tx: Tx | undefined,
 ): Promise<void> {
   if (code === null || parentId === null) return; // roots share no parent
   const siblings = await ctx.port.placeChildren(parentId, tx);
@@ -185,6 +185,51 @@ async function assertAddressFree<Tx>(
   const at = exceptId === null ? { parentId } : { parentId, exceptId };
   if (await ctx.port.addressTaken(address, at, tx)) {
     throw new TenantPlaceError('address-taken', `the address "${address}" is taken`, { field: 'address' });
+  }
+}
+
+/** What a write must not clash on, re-read when the write throws. */
+interface UniqueCheck {
+  code: string | null;
+  parentId: string | null;
+  selfId: string | null;
+  address?: string;
+}
+
+/**
+ * Run the port's write; when it throws (a unique index lost to an act that
+ * committed after this one's checks), re-read the code and the address and
+ * answer `code-taken` / `address-taken` instead. Anything else is rethrown.
+ * The code is re-read with no transaction: after a refused write a Postgres
+ * transaction is aborted, and the winner has committed. The address is
+ * re-read on `tx`, as the port asks; a re-read that fails rethrows the write's
+ * own error, so a real failure stays one.
+ */
+async function writeUnique<Tx, T>(
+  ctx: PlacesContext<Tx>,
+  check: UniqueCheck,
+  tx: Tx,
+  write: () => Promise<T>,
+): Promise<T> {
+  try {
+    return await write();
+  } catch (error) {
+    if (error instanceof TenantPlaceError || error instanceof TenantTreeError) throw error;
+    await explainLostRace(ctx, check, tx);
+    throw error;
+  }
+}
+
+async function explainLostRace<Tx>(ctx: PlacesContext<Tx>, check: UniqueCheck, tx: Tx): Promise<void> {
+  const { code, parentId, selfId, address } = check;
+  const reads = [() => assertCodeFree(ctx, code, parentId, selfId, undefined)];
+  if (address !== undefined) reads.push(() => assertAddressFree(ctx, address, parentId, selfId, tx));
+  for (const read of reads) {
+    try {
+      await read();
+    } catch (refusal) {
+      if (refusal instanceof TenantPlaceError) throw refusal;
+    }
   }
 }
 
@@ -222,7 +267,8 @@ async function createPlace<Tx>(ctx: PlacesContext<Tx>, input: TenantPlaceCreate,
   const draft: TenantPlaceDraft = { ...fields, parentId, parentPath: parent === null ? null : parent.path };
   const contact = input.contactEmail === undefined ? {} : { contactEmail: input.contactEmail };
   await ctx.hooks.beforeCreate?.({ draft, ...contact }, tx);
-  const place = validatePlace(await ctx.port.createPlace(draft, tx));
+  const check = { code: fields.code, parentId, selfId: null, address: fields.address };
+  const place = validatePlace(await writeUnique(ctx, check, tx, () => ctx.port.createPlace(draft, tx)));
   assertCreatedAsPlanned(place, draft);
   await ctx.hooks.afterCreate?.({ place, ...contact }, tx);
   return place;
@@ -241,7 +287,8 @@ async function movePlace<Tx>(ctx: PlacesContext<Tx>, id: string, parentId: strin
   await assertAddressFree(ctx, place.address, toParentId, place.id, tx);
   const event = { place, fromParentId: place.parentId, toParentId };
   await ctx.hooks.beforeMove?.(event, tx);
-  const rows = await ctx.tree.move(id, toParentId, tx);
+  const check = { code: place.code, parentId: toParentId, selfId: place.id, address: place.address };
+  const rows = await writeUnique(ctx, check, tx, () => ctx.tree.move(id, toParentId, tx));
   const moved = await readPlace(ctx, id, tx);
   await ctx.hooks.afterMove?.({ ...event, place: moved, rows }, tx);
   return rows;
@@ -310,7 +357,8 @@ async function setCode<Tx>(ctx: PlacesContext<Tx>, id: string, code: string | nu
   const clean = normalCode(code);
   const place = await readPlace(ctx, id, tx);
   await assertCodeFree(ctx, clean, place.parentId, place.id, tx);
-  if ((await ctx.port.setPlaceCode(id, clean, tx)) === 0) {
+  const check = { code: clean, parentId: place.parentId, selfId: place.id };
+  if ((await writeUnique(ctx, check, tx, () => ctx.port.setPlaceCode(id, clean, tx))) === 0) {
     throw new TenantPlaceError('unknown-place', `no place "${id}"`);
   }
 }

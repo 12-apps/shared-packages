@@ -355,6 +355,66 @@ describe('POST /network/places/bulk: access at the place', () => {
   });
 });
 
+describe('POST /network/places/bulk: a write that loses a unique race', () => {
+  /** A rival committed after this act's checks: the write throws, as a unique index would. */
+  function rivalWins(s: ReturnType<typeof setup>, rival: TenantPlace, tx: FakeTx): never {
+    s.rows().set(rival.id, rival);
+    tx.rows.set(rival.id, { ...rival }); // READ COMMITTED: the next statement on tx sees it
+    throw new Error('duplicate key value violates unique constraint');
+  }
+  const north = () => place('north', 'group', place('net', 'network', null), { code: 'N1' });
+
+  it('answers a create that lost the code as code-taken on its row, not a 500', async () => {
+    const s = setup();
+    s.port.createPlace = async (_draft, tx) => rivalWins(s, place('rival', 'unit', north(), { code: 'Z9' }), tx);
+    const lostCode = await bulk(s, actor(at('net')), {
+      rows: [{ kind: 'unit', parentId: 'north', name: 'New', address: 'new-addr', code: 'z9' }],
+    });
+    expect(lostCode).toEqual({
+      status: 422,
+      body: {
+        error: 'invalid-rows',
+        problems: [expect.objectContaining({ path: 'rows[0].code', code: 'code-taken' })],
+      },
+    });
+    expect(s.error).not.toHaveBeenCalled();
+  });
+
+  it('answers a create that lost the address as address-taken on its row', async () => {
+    const s = setup();
+    s.port.createPlace = async (_draft, tx) =>
+      rivalWins(s, place('rival', 'unit', north(), { address: 'new-addr' }), tx);
+    const lostAddress = await bulk(s, actor(at('net')), {
+      rows: [{ kind: 'unit', parentId: 'north', name: 'New', address: 'new-addr' }],
+    });
+    expect(lostAddress).toMatchObject({
+      status: 422,
+      body: { problems: [expect.objectContaining({ path: 'rows[0].address', code: 'address-taken' })] },
+    });
+  });
+
+  it('answers a recode that lost the code as code-taken on its row', async () => {
+    const s = setup();
+    s.port.setPlaceCode = async (_id, _code, tx) => rivalWins(s, place('rival', 'unit', north(), { code: 'Q7' }), tx);
+    const lostRecode = await bulk(s, actor(at('net')), { rows: [{ id: 'shop2', code: 'q7' }] });
+    expect(lostRecode).toMatchObject({
+      status: 422,
+      body: { problems: [expect.objectContaining({ path: 'rows[0].code', code: 'code-taken' })] },
+    });
+  });
+
+  it('still answers a failed write with nothing taken as a logged 500', async () => {
+    const s = setup();
+    const down = new Error('connection lost');
+    s.port.createPlace = () => Promise.reject(down);
+    const failedWrite = await bulk(s, actor(at('net')), {
+      rows: [{ kind: 'unit', parentId: 'north', name: 'New', address: 'new-addr', code: 'z9' }],
+    });
+    expect(failedWrite).toEqual({ status: 500, body: { error: 'internal' } });
+    expect(s.error).toHaveBeenCalledWith('tenant: POST /network/places/bulk failed', down);
+  });
+});
+
 describe('POST /network/places/bulk: all or nothing', () => {
   it('rolls every row back when one is refused, and names each refusal by row', async () => {
     const s = setup();

@@ -962,7 +962,12 @@ webHost.adoptWeb({
   transaction it writes in. What holds when two acts race is your schema: the
   parent foreign key (required, below), the unique index on the code per
   parent and on the address, and your `moveSubtree` guard. A race lost on a
-  unique index throws from your port, so it answers 500, not 409.
+  unique index throws from your port; the package then re-reads the code
+  (with no transaction, so it sees the winner) and the address (on the act's
+  transaction) and answers `code-taken` / `address-taken` on that row. A
+  re-read that finds nothing, or fails, rethrows: a 500. On Postgres the
+  failed write aborts the transaction, so the address re-read fails there and
+  an address race still answers 500; a code race answers the refusal.
 - **Permissions.** The manifest declares the two ids (`TENANT_NETWORK_READ`,
   `TENANT_NETWORK_MANAGE`, `kind: 'class'`) with no labels: your permission
   registry names them in your language and grants them to your roles, at places.
