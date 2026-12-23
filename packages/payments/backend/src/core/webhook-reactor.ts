@@ -112,8 +112,10 @@ export interface WebhookReactorPorts {
    * failed, so it must be idempotent. `providerRefundId` is null when the
    * provider named none; `uncertain` means its figures have two readings and
    * `totalRefundedCents` is the lower one, so a person must look. A part the
-   * host asked for itself is not announced. Absent: a part is only recorded on
-   * the stored charge, and never parks the payable.
+   * host asked for itself is not announced, unless the provider answered that
+   * refund with no id (Pagar.me may): its later notice is counted once but told
+   * as a new part, not `uncertain`. Absent: a part is only recorded on the
+   * stored charge, and never parks the payable.
    */
   recordPartialRefund?(
     facts: {
