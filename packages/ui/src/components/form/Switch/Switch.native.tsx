@@ -42,6 +42,7 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { useControlPressOn, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
@@ -164,7 +165,7 @@ function SwitchIcon({
   );
 }
 
-interface ControlProps {
+interface ControlProps extends TakesControlPress {
   props: ResolvedSwitchProps<SwitchProps>;
   theme: UiTheme;
   checked: boolean;
@@ -184,9 +185,10 @@ interface ControlProps {
  * here. A caller's own `aria-label` wins, because a caller that wrote one meant
  * it to differ from the visible words.
  */
-function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID }: ControlProps): React.JSX.Element {
+function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress, rest, testID }: ControlProps): React.JSX.Element {
   const { variant, color, size, animated, loading, onIcon, offIcon, onText, offText } = props;
   const { restingTrack, controlStyle, controlRef } = React.useContext(SwitchInternalsContext);
+  const pressedRef = useControlPressOn(controlRef, controlPress, onToggle);
   const geometry: SwitchGeometry = geometryOf(size, props.trackWidth, props.trackHeight);
   const look = lookOf(variant);
   const palette = switchPalette(theme, color);
@@ -199,7 +201,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
 
   return (
     <Pressable
-      ref={controlRef}
+      ref={pressedRef}
       testID={testID}
       role="checkbox"
       aria-label={(rest['aria-label'] as string | undefined) ?? props.label}
@@ -307,8 +309,8 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   const props = resolveSwitchProps(rawProps);
   const {
     label, description, labelPosition, error, helperText, loading, loadingLabel: _loadingLabel, disabled,
-    checked, defaultChecked, onChange, onClick, onPress, style, ...others
-  } = props;
+    checked, defaultChecked, onChange, onClick, onPress, style, controlPress, ...others
+  } = props as typeof props & TakesControlPress;
 
   const theme = useUiTheme();
   const [own, setOwn] = React.useState(defaultChecked ?? false);
@@ -334,6 +336,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
       checked={current}
       inactive={inactive}
       onToggle={toggle}
+      controlPress={controlPress}
       rest={rest}
       testID={resolveTestId(others, 'switch') ?? 'switch'}
     />
@@ -366,6 +369,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
 });
 
 (Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
+(Switch as PressOperated).changesByPress = true;
 /** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
 (Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
 /** The description is drawn only under a label. */

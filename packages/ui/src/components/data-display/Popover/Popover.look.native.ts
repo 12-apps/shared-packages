@@ -9,6 +9,7 @@ import {
   POPOVER_MAX_WIDTH,
 } from './Popover.metrics';
 import type { BoxSize } from '../../../platform/anchor-placement';
+import { widthCap } from '../../../platform/width-cap';
 import { alpha, blend } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { WHITE } from '../../../tokens/shadow';
@@ -36,18 +37,13 @@ function lengthOf(value: PopoverPaperLength, whole: number, window: BoxSize): nu
   return share * whole;
 }
 
-function widthCap(maxWidth: number | undefined, window: BoxSize): number {
-  const cap = maxWidth ?? POPOVER_MAX_WIDTH;
-  return cap <= 1 && cap !== 0 ? cap * window.width : cap;
-}
-
 /** Every cap that was asked for, and the window's own: the narrowest wins. */
 function caps(paper: PopoverPaperStyle, maxWidth: number | undefined, window: BoxSize): ViewStyle {
   const room = { width: window.width - 2 * POPOVER_EDGE_GAP, height: window.height - 2 * POPOVER_EDGE_GAP };
   const width = paper.maxWidth === undefined ? room.width : lengthOf(paper.maxWidth, window.width, window);
   const height = paper.maxHeight === undefined ? room.height : lengthOf(paper.maxHeight, window.height, window);
   return {
-    maxWidth: Math.min(room.width, widthCap(maxWidth, window), width),
+    maxWidth: Math.min(room.width, widthCap(maxWidth ?? POPOVER_MAX_WIDTH, window.width), width),
     maxHeight: Math.min(room.height, height),
   };
 }

@@ -664,6 +664,8 @@ export const LiveEditor: Story = {
 };
 
 export const WithMinimap: Story = {
+  // The minimap is Monaco's: the native types have none.
+  tags: ['native-skip'],
   args: {
     language: 'typescript',
     value: sampleCode.typescript,
@@ -737,6 +739,8 @@ export const WithPlaceholder: Story = {
 };
 
 export const AutoFormat: Story = {
+  // Formatting runs Monaco's formatter: the native types have no `autoFormat`.
+  tags: ['native-skip'],
   render: () => {
     const unformattedCode = `function messy(a,b,c){if(a>b){return c}else{return a+b}}const x={name:"test",value:123,items:[1,2,3,4,5]};`;
 

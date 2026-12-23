@@ -16,6 +16,7 @@ import { useBlurOnClose, useDraft } from './TableFilterDraft.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, webKeyDown } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -84,6 +85,7 @@ export const TableFilterKeyword = ({
     </View>
   );
 };
+(TableFilterKeyword as KeepsTouch).keepsItsTouch = true;
 TableFilterKeyword.displayName = 'TableFilter.Keyword';
 (TableFilterKeyword as InlineLevel).inlineLevel = false;
 
@@ -251,6 +253,7 @@ export const TableFilterRangeField = ({
     </View>
   );
 };
+(TableFilterRangeField as KeepsTouch).keepsItsTouch = true;
 TableFilterRangeField.displayName = 'TableFilter.RangeField';
 (TableFilterRangeField as InlineLevel).inlineLevel = false;
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import type { PaginationWire, RbacApiClient, TeamContextWire } from './api';
 import { heldRoles, ownRolesOf } from './held-roles';
+import { matchesSearch } from './network-team/roster';
 import type { MemberRowStatus, TeamRow } from './team-grid-config';
 import { useLatestRead } from './use-latest-read';
 
@@ -35,7 +36,8 @@ function toRowStatus(status: string): MemberRowStatus {
 
 /**
  * The pending invites the ACTIVE filters admit — the status facet admits
- * PENDING, and the roles facet admits the role the invite will grant.
+ * PENDING, the roles facet admits the role the invite will grant, and the search
+ * admits the e-mail, matched as a person's is.
  *
  * Computed from the filters rather than from the current page on purpose: the
  * count feeds the grid's total, and a total that shrank after page one would
@@ -48,8 +50,11 @@ export function matchingInvites(
   const statusFilter = params.getAll('status_in').filter(Boolean);
   const roleFilter = params.getAll('role_in').filter(Boolean);
   if (statusFilter.length > 0 && !statusFilter.includes('PENDING')) return [];
+  const search = params.get('q') ?? '';
   return context.pendingInvites.filter(
-    (invite) => roleFilter.length === 0 || roleFilter.includes(invite.role),
+    (invite) =>
+      (roleFilter.length === 0 || roleFilter.includes(invite.role)) &&
+      matchesSearch(search, invite.email),
   );
 }
 

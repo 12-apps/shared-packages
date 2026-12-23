@@ -8,7 +8,8 @@ import type { GestureResponderEvent } from 'react-native';
  */
 export interface TooltipPress {
   onPress: () => void;
-  onLongPress: () => void;
+  /** Left out, a held press is `onPress` too, as the finger is lifted; given, it is this alone. */
+  onLongPress?: () => void;
 }
 
 export interface TakesTooltipPress {

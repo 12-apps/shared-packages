@@ -171,7 +171,9 @@ export const Adornment: Story = {
  * baseline strut — so the meta starts right under it, as in the prototype
  * (d02: ~22px from the name's top to the meta's).
  */
+// Reads `display: block`, the web's way to drop a button's baseline strut. React Native has no inline layout; the gap to the meta is checked by `harness/native/tests/day-ruler.spec.ts`.
 export const NameButtonKeepsTheRowTight: Story = {
+  tags: ['native-skip'],
   args: {
     rows: [
       { id: 'b', label: 'Bruno Lima', meta: 'em turno desde 08:26 · sem escala', onLabelClick: fn(), blocks: [] },
@@ -277,7 +279,9 @@ function hitAt(x: number, y: number): Element | null {
  * and where two bars are closer than that, each band stops at the midpoint of
  * the gap, so a tap never opens the neighbour.
  */
+// Reads the web's `::before` band, which hit-tests as the button. The native band is a child of it, 44 wide; its edges are checked by `harness/native/tests/day-ruler.spec.ts`.
 export const ShortBarHitBandOnAPhone: Story = {
+  tags: ['native-skip'],
   args: {
     readOnly: false,
     rows: [
@@ -389,7 +393,9 @@ export const ActionsReserveNoColumn: Story = {
  * shows nothing rather than a cut text; its tooltip and its accessible name
  * still say the whole range.
  */
+// Reads the `title` tooltip: React Native has none (NATIVE-NOTES.md). The empty bar and its name are checked by `harness/native/tests/day-ruler.spec.ts`.
 export const ShortBarCutsNoText: Story = {
+  tags: ['native-skip'],
   args: {
     rows: [
       { id: 's', label: 'Sexta', blocks: [{ id: 'x', start: 12, end: 13, label: '12:00–13:00', shortLabel: '12:00', tone: 'plan' }] },
@@ -430,7 +436,9 @@ export const ShortBarCutsNoText: Story = {
  * label, the label is on top; on a block whose fill is not opaque (the dashed
  * plan) the label takes an opaque ground of its own.
  */
+// Hit-tests the line above a bar, where the native 44px touch band lies. What is painted there is checked by `harness/native/tests/day-ruler.spec.ts`.
 export const NowLineNeverCutsALabel: Story = {
+  tags: ['native-skip'],
   args: {
     now: 10.25,
     rows: [
