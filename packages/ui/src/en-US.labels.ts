@@ -52,6 +52,7 @@ export const EN_US_UI_LABELS: UiLabels = {
     sortBy: (header) => `Sort by ${header}`,
     selectRow: (rowNumber) => `select row ${rowNumber}`,
     selectAllRows: "select all",
+    columnMenu: "Show or hide columns",
   },
   code: {
     copy: "Copy code",
