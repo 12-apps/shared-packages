@@ -207,9 +207,13 @@ export const FocusKeptWhenUnavailable: Story = {
     const field = canvas.getByRole('textbox');
     await userEvent.type(field, 'Tokyo{Enter}');
     await waitFor(() => expect(field).toHaveAttribute('aria-busy', 'true'));
+    expect(field).toHaveAttribute('aria-disabled', 'true');
     await waitFor(() => expect(field).toHaveFocus());
     await waitFor(() => expect(field).not.toHaveAttribute('aria-busy', 'true'));
+    expect(field).not.toHaveAttribute('aria-disabled');
     await waitFor(() => expect(field).toHaveFocus());
+    await userEvent.keyboard('!');
+    expect(field).toHaveValue('Tokyo!');
   },
 };
 

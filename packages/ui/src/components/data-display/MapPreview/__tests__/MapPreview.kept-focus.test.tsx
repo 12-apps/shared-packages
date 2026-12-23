@@ -57,13 +57,15 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
       vi.useRealTimers();
     });
 
-    it('keeps the focus and its text while it looks, and says it is busy', async () => {
+    it('keeps the focus and its text while it looks, and says it is busy and off', async () => {
       draw({ showSearch: true });
+      expect(field()).not.toHaveAttribute('aria-disabled');
       act(() => focusOn(field()));
       fireEvent.change(field(), { target: { value: 'Tokyo' } });
       enter();
       await expectKept(field());
       expect(field()).toHaveAttribute('aria-busy', 'true');
+      expect(field()).toHaveAttribute('aria-disabled', 'true');
       expect(field()).toHaveAttribute('readonly');
       expect(getComputedStyle(field()).color).toBe(createTheme().palette.text.disabled);
       fireEvent.change(field(), { target: { value: 'Tokyo, Paris' } });
@@ -72,6 +74,9 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
       await expectKept(field());
       expect(field()).not.toHaveAttribute('aria-busy', 'true');
       expect(field()).not.toHaveAttribute('readonly');
+      expect(field()).not.toHaveAttribute('aria-disabled');
+      fireEvent.change(field(), { target: { value: 'Paris' } });
+      expect(field()).toHaveValue('Paris');
     });
 
     it('starts no second search on a second Enter', async () => {

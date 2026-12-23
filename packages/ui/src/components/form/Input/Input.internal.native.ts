@@ -17,11 +17,16 @@ export interface InputInternals {
 export const InputInternalsContext = React.createContext<InputInternals>({});
 
 /**
- * Whether the field is off for the host, and whether it takes text. In a browser
- * `editable={false}` is `readOnly`, which keeps the focus; on a device it can
- * close the keyboard, so there the field stays editable.
+ * Whether the field is off for the host, whether it is off and keeps its focus,
+ * and whether it takes text. In a browser `editable={false}` is `readOnly`,
+ * which keeps the focus; on a device it can close the keyboard, so there the
+ * field stays editable.
  */
-export const fieldOff = (inactive: boolean, { keepsFocus = false }: InputInternals): { off: boolean; editable: boolean } => ({
+export const fieldOff = (
+  inactive: boolean,
+  { keepsFocus = false }: InputInternals,
+): { off: boolean; kept: boolean; editable: boolean } => ({
   off: inactive && !keepsFocus,
+  kept: inactive && keepsFocus,
   editable: !inactive || (keepsFocus && Platform.OS !== 'web'),
 });

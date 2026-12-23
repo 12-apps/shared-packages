@@ -1,9 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { Pressable, Text, type View } from 'react-native';
-import { describe, expect, it } from 'vitest';
+import { Platform, Pressable, Text, type View } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { useKeptFocus } from './kept-focus.native';
+import { useKeptFocus, useSaidOff } from './kept-focus.native';
 
 const Button = React.forwardRef<View, { off: boolean }>(function Button({ off }, ref) {
   return (
@@ -34,5 +34,21 @@ describe('useKeptFocus', () => {
     const ref = React.createRef<View>();
     render(<Button off ref={ref} />);
     expect(ref.current).toBe(screen.getByRole('button'));
+  });
+});
+
+describe('useSaidOff', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it.each([
+    { on: 'web', off: true, said: undefined },
+    { on: 'ios', off: true, said: true },
+    { on: 'ios', off: false, said: undefined },
+  ] as const)('gives the prop $said on $on where off is $off', ({ on, off, said }) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(on);
+    // A device's host view is no DOM element.
+    expect(renderHook(() => useSaidOff({ current: {} }, off)).result.current).toBe(said);
   });
 });

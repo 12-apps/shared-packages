@@ -26,6 +26,7 @@ import type { KeepsTouch } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
 import { useLabelledBy } from '../../../platform/field-focus.native';
+import { useSaidOff } from '../../../platform/kept-focus.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -251,8 +252,9 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
   const inactive = inputTakesNoPress({ loading, disabled });
-  const { off, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
+  const { off, kept, editable } = fieldOff(inactive, React.useContext(InputInternalsContext));
   const { field, pressLabel, name, hint } = useLabelledField(ref, off, rawProps);
+  const saidOff = useSaidOff(field, kept);
   const state: FieldState = { focused: focused && !off, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
@@ -297,7 +299,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // React Native dismisses the keyboard for a single-line field. A
           // caller wanting the platform behaviour passes its own.
           blurOnSubmit={false}
-          aria-disabled={off}
+          aria-disabled={saidOff ?? off}
           onFocus={handleFocus}
           onBlur={handleBlur}
           onPressIn={handlePress}

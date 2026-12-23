@@ -79,7 +79,12 @@ export const MapSearchBar: FC<MapSearchBarProps> = ({
       onKeyPress={onSubmit}
       // Not `disabled` while it looks: a browser takes the focus from a disabled
       // field. MUI's class gives it that look.
-      inputProps={{ readOnly: isSearching, 'aria-busy': isSearching, className: offClass(isSearching) }}
+      inputProps={{
+        readOnly: isSearching,
+        'aria-busy': isSearching,
+        'aria-disabled': isSearching || undefined,
+        className: offClass(isSearching),
+      }}
       InputProps={{
         className: offClass(isSearching),
         startAdornment: (

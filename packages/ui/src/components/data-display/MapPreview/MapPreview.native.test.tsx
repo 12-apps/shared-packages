@@ -405,18 +405,23 @@ describe('MapPreview (native)', () => {
       expect(screen.getByRole('textbox')).not.toHaveAttribute('readonly');
     });
 
-    it('keeps the focus and its text while it looks, and says it is busy', async () => {
+    it('keeps the focus and its text while it looks, and says it is busy and off', async () => {
       draw({ showSearch: true });
       const field = screen.getByRole('textbox');
+      expect(field).not.toHaveAttribute('aria-disabled');
       act(() => focusOn(field));
       search('Tokyo');
       await expectKept(field);
       expect(field).toHaveAttribute('aria-busy', 'true');
+      expect(field).toHaveAttribute('aria-disabled', 'true');
       fireEvent.change(field, { target: { value: 'Tokyo, Paris' } });
       expect(field).toHaveValue('Tokyo');
       await answerAddress();
       await expectKept(field);
       expect(field).not.toHaveAttribute('aria-busy', 'true');
+      expect(field).not.toHaveAttribute('aria-disabled');
+      fireEvent.change(field, { target: { value: 'Paris' } });
+      expect(field).toHaveValue('Paris');
     });
 
     it('starts no second search on a second Enter', async () => {

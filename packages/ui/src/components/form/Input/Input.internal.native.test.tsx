@@ -20,7 +20,7 @@ describe('a native Input that keeps its focus while off', () => {
     vi.restoreAllMocks();
   });
 
-  it('is read-only and not disabled, and draws the disabled ink', async () => {
+  it('is read-only and said to be off, not disabled, and draws the disabled ink', async () => {
     const { rerender } = render(field(true, false));
     const ink = screen.getByRole('textbox').style.color;
     expect(screen.getByRole('textbox')).toBeDisabled();
@@ -32,12 +32,15 @@ describe('a native Input that keeps its focus while off', () => {
     await waitFor(() => expect(input).toHaveFocus());
     expect(input).toBeEnabled();
     expect(input).toHaveAttribute('readonly');
+    expect(input).toHaveAttribute('aria-disabled', 'true');
     expect(input.style.color).toBe(ink);
+    rerender(field(false));
+    expect(input).not.toHaveAttribute('aria-disabled');
   });
 
   it('stays editable on a device, whose keyboard would close', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
-    expect(fieldOff(true, { keepsFocus: true })).toEqual({ off: false, editable: true });
-    expect(fieldOff(true, {})).toEqual({ off: true, editable: false });
+    expect(fieldOff(true, { keepsFocus: true })).toEqual({ off: false, kept: true, editable: true });
+    expect(fieldOff(true, {})).toEqual({ off: true, kept: false, editable: false });
   });
 });
