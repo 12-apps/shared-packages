@@ -98,6 +98,15 @@ describe('DropdownMenu (native), the selected item', () => {
     expect(scrollTo).not.toHaveBeenCalled();
   });
 
+  it('is not scrolled to in a submenu, which opens at its top', async () => {
+    await open([{ id: 'more', label: 'Países', dataTestId: 'more', children: items('cl') }]);
+    await layout.settle();
+    fireEvent.click(screen.getByTestId('more'));
+    await waitFor(() => expect(screen.getByTestId('cl')).toHaveAttribute('aria-current', 'true'));
+    await layout.settle();
+    expect(scrollTo).not.toHaveBeenCalled();
+  });
+
   it('is named by its accessibilityLabel when it has one, else by its label', async () => {
     await open([{ id: 'br', label: 'Brasil', shortcut: '+55', accessibilityLabel: 'Brasil +55' }, { id: 'cl', label: 'Chile' }]);
     expect(screen.getByRole('menuitem', { name: 'Brasil +55' })).toBeTruthy();
