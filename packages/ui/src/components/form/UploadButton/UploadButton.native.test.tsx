@@ -170,6 +170,15 @@ describe('UploadButton (native): asking the host for files', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(COPY.uploadFailed);
   });
 
+  it('washes the pressed drop area with the brand as typed, not with the fill the theme moved', async () => {
+    vi.useRealTimers();
+    const theme = createUiTheme({ mode: 'light', contrast: { text: 7 }, palette: { primary: '#0E9F6E' } });
+    render(<UiProvider theme={theme}><UploadButton copy={COPY} variant="dropzone" onSelect={vi.fn()} pickFiles={picks(PHOTO)} /></UiProvider>);
+    expect(theme.palette.primary.main).not.toBe('#0E9F6E');
+    fireEvent.mouseDown(button(), { button: 0 });
+    await waitFor(() => expect(button().style.backgroundColor).toMatch(/^rgba\(14, 159, 110, 0\.0/));
+  });
+
   // The browser itself turns Enter on a <button> into a press; the native stories do it in a real one.
   it('the drop area is a button the keyboard reaches, and shows the focus', async () => {
     setup({ variant: 'dropzone' });

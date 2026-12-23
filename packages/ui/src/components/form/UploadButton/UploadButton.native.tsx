@@ -15,6 +15,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import { BUTTON_ICON_GLYPH_SIZE } from '../Button/Button.metrics';
@@ -167,7 +168,7 @@ const dropzoneStyle = (theme: UiTheme, state: { pressed: boolean; focused: boole
   borderColor: state.pressed ? theme.palette.primary.main : theme.palette.divider,
   borderRadius: theme.radius.md * UPLOAD_DROPZONE.radiusFactor,
   padding: theme.spacing(UPLOAD_DROPZONE.paddingUnits),
-  backgroundColor: state.pressed ? alpha(theme.palette.primary.main, UPLOAD_TINT.hover) : 'transparent',
+  backgroundColor: state.pressed ? alpha(tintOf(theme.palette.primary), UPLOAD_TINT.hover) : 'transparent',
   outlineStyle: 'solid',
   outlineWidth: state.focused ? 2 : 0,
   outlineColor: theme.palette.primary.main,
