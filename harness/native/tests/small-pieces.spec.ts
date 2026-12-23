@@ -70,6 +70,20 @@ for (const mode of ['light', 'dark'] as const) {
         expect(over, id).toBeLessThanOrEqual(0);
       }
 
+      // Above a list the label keeps its height and overlaps neither neighbour.
+      for (const id of ['sep-list-xs', 'sep-list-md', 'sep-list-wrapped']) {
+        const [title, group, label, list] = await page.getByTestId(id).evaluate((el) => {
+          const [above, rule, below] = Array.from(el.children);
+          return [above, rule, rule?.children[1], below].map((node) => {
+            const box = node!.getBoundingClientRect();
+            return { top: box.top, bottom: box.bottom, height: box.height };
+          });
+        });
+        expect(group!.height, id).toBeGreaterThanOrEqual(label!.height - 0.5);
+        expect(label!.top, id).toBeGreaterThanOrEqual(title!.bottom - 0.5);
+        expect(label!.bottom, id).toBeLessThanOrEqual(list!.top + 0.5);
+      }
+
       await section.screenshot({ path: `${SHOTS}/separator-${mode}-${width}.png` });
     });
   }
