@@ -1,10 +1,9 @@
 import Close from '@mui/icons-material/Close';
 import MuiAlert from '@mui/material/Alert/index.js';
-import Box from '@mui/material/Box/index.js';
 import Collapse from '@mui/material/Collapse/index.js';
 import IconButton from '@mui/material/IconButton/index.js';
 import { alpha, styled, useTheme } from '@mui/material/styles/index.js';
-import type { Theme } from '@mui/material/styles/index.js';
+import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { absoluteInk, modeInk } from '../../../tokens/ink';
@@ -12,7 +11,8 @@ import { absoluteInk, modeInk } from '../../../tokens/ink';
 import { AlertContent } from './Alert.content';
 import { pointerInkStyles } from './Alert.ink';
 import { resolveAlertProps, resolveAnnouncement, testIdFor } from './Alert.helpers';
-import { resolveIconPlacement, type AlertIconPlacement } from './Alert.placement';
+import { placeIcon } from './Alert.icon';
+import { resolveIconPlacement } from './Alert.placement';
 import type { AlertPalette } from './Alert.metrics';
 import {
   ACTIVE,
@@ -81,6 +81,20 @@ function pointerShadow(
     [`inset 0 0 0 100vmax ${alpha(ink, alpha_)}`, glowShadow].filter(Boolean).join(', ');
 }
 
+/** What a block says about the icon's slot. */
+const slotOf = (block: CSSObject): CSSObject => (block['.MuiAlert-icon'] ?? {}) as CSSObject;
+
+/**
+ * The variant's look, to be spread after the layout. Both name the icon's slot:
+ * the layout places it, the look colours it. A spread alone would keep only the
+ * colour, so the two are added together here.
+ */
+function lookOverLayout(theme: Theme, variant: string | undefined, palette: AlertPalette): CSSObject {
+  const look = alertVariantStyles(theme, variant, palette);
+  const layout = alertLayoutStyles(theme, palette);
+  return { ...look, '.MuiAlert-icon': { ...slotOf(layout), ...slotOf(look) } };
+}
+
 const StyledAlert = styled(MuiAlert, {
   shouldForwardProp: (prop) =>
     !['customVariant', 'customColor', 'glow', 'pulse', 'animate'].includes(prop as string),
@@ -104,7 +118,7 @@ const StyledAlert = styled(MuiAlert, {
     animation: animate ? `${fadeInScale(theme)} ${seconds(FADE_IN.ms)} ease-out` : 'none',
     willChange: 'transform, opacity',
 
-    ...alertLayoutStyles(theme, colorPalette, animate),
+    ...alertLayoutStyles(theme, colorPalette),
     ...ink.rest,
 
     // Hover: one tint step, and nothing that moves. An alert is a surface
@@ -166,7 +180,7 @@ const StyledAlert = styled(MuiAlert, {
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
-    ...alertVariantStyles(theme, customVariant, colorPalette),
+    ...lookOverLayout(theme, customVariant, colorPalette),
     ...alertEmphasisStyles(theme, colorPalette, Boolean(glow), Boolean(pulse)),
   };
 });
@@ -256,31 +270,6 @@ function dismissButton(
   return <AlertCloseButton dataTestId={dataTestId} label={props.closeLabel} onClose={onClose} />;
 }
 
-/**
- * Where the icon goes: MUI's own slot (`slot`), or the title's row
- * (`titleIcon`) — never both. On the title's row only when there IS a title
- * and an icon to put on it (`Alert.placement.ts`).
- */
-function placeIcon({
-  icon,
-  dataTestId,
-  hasTitle,
-  placement,
-}: {
-  icon: React.ReactNode;
-  dataTestId: string | undefined;
-  hasTitle: boolean;
-  placement: AlertIconPlacement;
-}): { slot: React.ReactNode; titleIcon?: React.ReactNode } {
-  if (icon === null) return { slot: false };
-  const glyph = (
-    <Box component="span" data-testid={testIdFor(dataTestId, 'icon')}>
-      {icon}
-    </Box>
-  );
-  return placement === 'title' && hasTitle ? { slot: false, titleIcon: glyph } : { slot: glyph };
-}
-
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, ref) => {
   const {
     variant,
@@ -327,6 +316,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>((alertProps, r
 
   const { slot, titleIcon } = placeIcon({
     icon: showIcon ? (icon ?? getVariantIcon(variant)) : null,
+    own: icon === undefined || icon === null,
     dataTestId,
     hasTitle: Boolean(title),
     placement: resolveIconPlacement(theme, iconPlacement),

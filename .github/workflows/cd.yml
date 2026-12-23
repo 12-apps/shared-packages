@@ -128,12 +128,14 @@ jobs:
       # git failures and, when one is genuinely broken, keeps going so the rest
       # still release.
       - name: Version + tag + release (semantic-release)
+        id: tag
         shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/release-tags.mjs
       # OIDC trusted publishing needs npm >= 11.5.1 (Node 24 ships an older npm).
       - name: Upgrade npm for OIDC
+        id: npm
         if: ${{ !cancelled() }}
         run: npm install -g npm@latest
       # A package's FIRST publish cannot go through OIDC — a Trusted Publisher is
@@ -142,6 +144,7 @@ jobs:
       # and no more: it publishes names the registry does not have and skips
       # every package it does. Without an NPM_TOKEN secret it is a no-op.
       - name: First publish for packages not yet on the registry
+        id: first-publish
         if: ${{ !cancelled() }}
         shell: bash
         env:
@@ -163,6 +166,7 @@ jobs:
       # (publish.mjs reports an already-published version as "skipped"), so
       # running it after a partial tag step can only ever help.
       - name: Publish to npm (OIDC, tokenless)
+        id: publish
         if: ${{ !cancelled() }}
         shell: bash
         run: |
@@ -230,6 +234,7 @@ jobs:
       # schedule safe: "ran out of patience" is a warning, not a deletion.
       # Details and the RELEASE_ABSENCE_RECHECK_MS override: scripts/lib/release-state.mjs.
       - name: Verify every release tag reached the registry
+        id: verify
         if: always()
         shell: bash
         run: node scripts/verify-released.mjs
@@ -251,8 +256,22 @@ jobs:
       # make the `always()` alerter above report a release that did not deliver,
       # i.e. a Slack outage would file a GitHub issue about npm. Notifying is
       # never allowed to invent a release failure.
+      #
+      # It also runs when the ONLY red step is the tag step, and only because
+      # main moved during the release (PROT-82): release-tags.mjs then fails on
+      # purpose, but the packages it tagged before the move were still published
+      # by the steps above, and no later run announces them, since their tags
+      # point at this commit. "Only because" is: the tag step failed, it handed
+      # off RELEASE_BRANCH_MOVED and no TAG_FAILED, and every step after it
+      # succeeded. A tag step that failed is one that ran, so every step before
+      # it succeeded too. The skipped packages were never tagged, so
+      # `git tag --points-at HEAD` below announces only what shipped.
       - name: Announce the release on Slack
-        if: success()
+        if: >-
+          ${{ success() || (!cancelled() && steps.tag.outcome == 'failure' &&
+          env.RELEASE_BRANCH_MOVED != '' && env.TAG_FAILED == '' &&
+          steps.npm.outcome == 'success' && steps.first-publish.outcome == 'success' &&
+          steps.publish.outcome == 'success' && steps.verify.outcome == 'success') }}
         continue-on-error: true
         shell: bash
         env:

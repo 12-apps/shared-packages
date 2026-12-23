@@ -1,16 +1,18 @@
+import { Avatar } from '@12-apps/ui/data-display/Avatar';
+import { Chip } from '@12-apps/ui/data-display/Chip';
 import { Popover } from '@12-apps/ui/data-display/Popover';
+import { Tooltip } from '@12-apps/ui/data-display/Tooltip';
 import { Modal, ModalContent } from '@12-apps/ui/feedback/Modal';
 import { StackedModal, StackedModalContent, ModalStackProvider } from '@12-apps/ui/feedback/StackedModal';
 import { UsableModal } from '@12-apps/ui/feedback/UsableModal';
 import { Button } from '@12-apps/ui/form/Button';
-import { MultiSelectDropdown } from '@12-apps/ui/layout/ContentToolbar';
 import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import { Drawer, DrawerContent, DrawerHeader } from '@12-apps/ui/layout/Drawer';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import { TopLayer } from '@12-apps/ui/utility/TopLayer';
 import * as React from 'react';
-import { TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { Section } from './Section';
 
@@ -317,30 +319,44 @@ export function PopoverSection(): React.JSX.Element {
   );
 }
 
-const ROLES = [
-  { value: 'gerente', label: 'Gerente', count: 2 },
-  { value: 'caixa', label: 'Caixa', count: 5 },
-];
-
-/** A toolbar filter: the menu stays open while its boxes are ticked. */
-export function MultiSelectSection(): React.JSX.Element {
-  const [selected, setSelected] = React.useState<ReadonlySet<string>>(new Set());
+/** A hint on a row with no tap of its own: the tooltip brings the press target. */
+export function TooltipSection(): React.JSX.Element {
+  const [around, setAround] = React.useState({ taps: 0, holds: 0 });
+  const [faces, setFaces] = React.useState(0);
   return (
-    <Section title="MultiSelectDropdown" testID="section-multi-select">
-      <MultiSelectDropdown
-        label="Papéis"
-        allLabel="Todos"
-        clearText="Limpar"
-        clearLabel="Limpar papéis"
-        extraOptionsHeading="Opções"
-        options={ROLES}
-        selected={selected}
-        onToggle={(value, checked) =>
-          setSelected((now) => new Set(checked ? [...now, value] : [...now].filter((role) => role !== value)))
-        }
-        onClear={() => setSelected(new Set())}
-        data-testid="roles"
-      />
+    <Section title="Tooltip" testID="section-tooltip">
+      <Tooltip title="Esta mesa não tem itens para imprimir." dataTestId="tooltip">
+        <Stack>
+          <Text>Mesa 4</Text>
+        </Stack>
+      </Tooltip>
+      <Tooltip title="Lance um pedido antes de fechar." dataTestId="tooltip-disabled">
+        <Button disabled data-testid="tooltip-disabled-button">
+          Fechar conta
+        </Button>
+      </Tooltip>
+      <Tooltip title="Aguarde o envio terminar." dataTestId="tooltip-loading">
+        <Button loading data-testid="tooltip-loading-button">
+          Enviar pedido
+        </Button>
+      </Tooltip>
+      <Tooltip title="Pedidos feitos no salão." dataTestId="tooltip-chip">
+        <Chip label="Salão" />
+      </Tooltip>
+      <Tooltip title="Enviando a foto." dataTestId="tooltip-avatar">
+        <Avatar loading fallback="MA" dataTestId="tooltip-avatar-face" onClick={() => setFaces((now) => now + 1)} />
+      </Tooltip>
+      <Text testID="tooltip-avatar-count">{`Aberturas: ${faces}`}</Text>
+      <Pressable
+        testID="tooltip-around"
+        onPress={() => setAround((now) => ({ ...now, taps: now.taps + 1 }))}
+        onLongPress={() => setAround((now) => ({ ...now, holds: now.holds + 1 }))}
+      >
+        <Tooltip title="">
+          <Text>Mesa 9, sem aviso</Text>
+        </Tooltip>
+        <Text testID="tooltip-around-count">{`Toques: ${around.taps} · Longos: ${around.holds}`}</Text>
+      </Pressable>
     </Section>
   );
 }
