@@ -1,7 +1,7 @@
 import type * as React from 'react';
 import { useEffect, useRef } from 'react';
 
-import { focusables, plusOf } from './schedule-grid-dom';
+import { focusables, plusOf, type GridElement } from './schedule-grid-dom';
 import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /**
@@ -14,16 +14,9 @@ import type { WebKeyEvent } from '../../../platform/web-keys';
  */
 type FollowTarget = { kind: 'move'; id: string; day: number } | { kind: 'create'; row: string; day: number; pointer: boolean };
 
-/** A block of the grid, and where it is. */
-interface Placed {
-  id: string | undefined;
-  row: string | undefined;
-  day: number;
-}
-
-function isAwaited(follow: FollowTarget, { id, row, day }: Placed): boolean {
-  if (day !== follow.day || id === undefined) return false;
-  return follow.kind === 'move' ? id === follow.id : row === follow.row;
+function isAwaited(follow: FollowTarget, { dataset }: GridElement): boolean {
+  if (Number(dataset.sgDay) !== follow.day || dataset.sgBlock === undefined) return false;
+  return follow.kind === 'move' ? dataset.sgBlock === follow.id : dataset.sgRow === follow.row;
 }
 
 export function useFollowFocus(rootRef: React.RefObject<unknown>) {
@@ -31,9 +24,7 @@ export function useFollowFocus(rootRef: React.RefObject<unknown>) {
   useEffect(() => {
     const follow = pending.current;
     if (!follow || !rootRef.current) return;
-    const block = focusables(rootRef.current).find(({ dataset }) =>
-      isAwaited(follow, { id: dataset.sgBlock, row: dataset.sgRow, day: Number(dataset.sgDay) }),
-    );
+    const block = focusables(rootRef.current).find((element) => isAwaited(follow, element));
     if (!block) return;
     // After a click the cell stays where the pointer left it: no scroll at all (FUT-3825 R1).
     block.focus(follow.kind === 'create' && follow.pointer ? { preventScroll: true } : undefined);

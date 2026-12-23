@@ -41,7 +41,8 @@ export interface WebNode {
   isConnected: boolean;
   addEventListener: (type: string, listener: (event: WebEvent) => void, options?: boolean | { passive: boolean }) => void;
   removeEventListener: (type: string, listener: (event: WebEvent) => void, capture?: boolean) => void;
-  dispatchEvent: (event: WebEvent) => void;
+  /** False when a listener refused what the browser does next. */
+  dispatchEvent: (event: WebEvent) => boolean;
 }
 
 /**
@@ -105,7 +106,8 @@ export function hearLostTouchEnd(node: WebNode): () => void {
     }
     if (event.target.isConnected || !node.isConnected) return;
     const Again = event.constructor as new (type: string, init: WebEvent) => WebEvent;
-    node.dispatchEvent(new Again(event.type, event));
+    // The browser clicks after the first event, not after its copy.
+    if (!node.dispatchEvent(new Again(event.type, event))) event.preventDefault();
   };
   // The same listener added twice to one element is added once.
   const follow = ({ target }: WebEvent): void => {

@@ -71,7 +71,7 @@ describe('ScheduleGrid (native) held and lifted in place by a finger', () => {
     expect(on.onMove).not.toHaveBeenCalled();
   });
 
-  it('leaves a lift with no drift to the click that follows it, and reports it once', () => {
+  it('reports a lift with no drift once: no click follows it', () => {
     const { on, props } = host();
     draw({ ...props, touchDrag: 'always' });
     holdAndDrift(targetIn('ana', 0), ['ana', 0], 0);

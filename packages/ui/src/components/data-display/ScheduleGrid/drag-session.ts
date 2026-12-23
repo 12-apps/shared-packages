@@ -24,7 +24,7 @@ interface DragWindow {
   addEventListener: <E>(type: string, listener: (event: E) => void, options?: boolean | { capture: boolean; once: boolean }) => void;
   removeEventListener: <E>(type: string, listener: (event: E) => void, capture?: boolean) => void;
 }
-const dragWindow = globalThis as unknown as DragWindow;
+const window = globalThis as unknown as DragWindow;
 
 export interface DragWindowHandlers {
   move: (event: PointerEvent) => void;
@@ -50,16 +50,16 @@ export function useDragWindow(active: boolean, handlers: DragWindowHandlers): vo
     const onUp = (event: PointerEvent): void => latest.current.up(event);
     const onCancel = (): void => latest.current.abort('pointercancel');
     const onBlur = (): void => latest.current.abort('blur');
-    dragWindow.addEventListener('pointermove', onMove);
-    dragWindow.addEventListener('pointerup', onUp);
-    dragWindow.addEventListener('pointercancel', onCancel);
-    dragWindow.addEventListener('blur', onBlur);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onBlur);
     const stopEscape = hearEscape(() => latest.current.abort('escape'));
     return () => {
-      dragWindow.removeEventListener('pointermove', onMove);
-      dragWindow.removeEventListener('pointerup', onUp);
-      dragWindow.removeEventListener('pointercancel', onCancel);
-      dragWindow.removeEventListener('blur', onBlur);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onBlur);
       stopEscape();
     };
   }, [active]);
@@ -103,13 +103,13 @@ export function useTrailingClick(): TrailingClick {
     const later = (): void => {
       timer = setTimeout(clear, 0);
     };
-    dragWindow.addEventListener('pointerdown', clear, true);
+    window.addEventListener('pointerdown', clear, true);
     if (released) later();
-    else dragWindow.addEventListener('pointerup', later, { capture: true, once: true });
+    else window.addEventListener('pointerup', later, { capture: true, once: true });
     undo.current = () => {
       if (timer !== undefined) clearTimeout(timer);
-      dragWindow.removeEventListener('pointerdown', clear, true);
-      dragWindow.removeEventListener('pointerup', later, true);
+      window.removeEventListener('pointerdown', clear, true);
+      window.removeEventListener('pointerup', later, true);
     };
   };
 

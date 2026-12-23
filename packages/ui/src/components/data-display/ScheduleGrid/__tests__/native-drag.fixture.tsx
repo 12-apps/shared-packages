@@ -41,14 +41,35 @@ export const middleOf = (rowId: keyof typeof LINES, day: number): readonly [numb
   LINES[rowId] + LINE_HEIGHT / 2,
 ];
 
-/** jsdom lays nothing out: each person's line of days stands where a browser would put it. */
+type Rect = readonly [left: number, top: number, width: number, height: number];
+
+/** A cell's padding, and the gap between its blocks. */
+const PADDING = 4;
+
+/** Where a browser puts a cell's "+", over the whole cell but its padding, or one of its blocks, stacked. */
+function rectInCell(thing: Element): Rect | null {
+  const cell = thing.closest('[data-sg-cell]');
+  const place = /^sg-cell-(ana|bia)-(\d)$/.exec(cell?.getAttribute('data-testid') ?? '');
+  if (!cell || !place) return null;
+  const stack = [...cell.querySelectorAll('[data-sg-focus]')];
+  const height = (LINE_HEIGHT - PADDING) / stack.length - PADDING;
+  const top = LINES[place[1] as keyof typeof LINES] + PADDING + stack.indexOf(thing) * (height + PADDING);
+  return [DAYS_FROM + Number(place[2]) * STEP + PADDING, top, STEP - 6 - 2 * PADDING, height];
+}
+
+function rectOf(element: Element): Rect {
+  // As in a browser: what has left the page has no box.
+  if (!element.isConnected) return [0, 0, 0, 0];
+  const row = /^sg-row-(ana|bia)$/.exec(element.getAttribute('data-testid') ?? '')?.[1];
+  if (row === 'ana' || row === 'bia') return [DAYS_FROM, LINES[row], 7 * STEP - 6, LINE_HEIGHT];
+  return (element.matches('[data-sg-focus]') ? rectInCell(element) : null) ?? [0, 0, 1280, 400];
+}
+
+/** jsdom lays nothing out: each person's line of days, and what is in it, stands where a browser would put it. */
 export function standRows(): void {
-  const box = (left: number, top: number, width: number, height: number) =>
-    ({ left, top, width, height, right: left + width, bottom: top + height, x: left, y: top }) as DOMRect;
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function where(this: Element) {
-    const row = /^sg-row-(ana|bia)$/.exec(this.getAttribute('data-testid') ?? '')?.[1];
-    if (row !== 'ana' && row !== 'bia') return box(0, 0, 1280, 400);
-    return box(DAYS_FROM, LINES[row], 7 * STEP - 6, LINE_HEIGHT);
+    const [left, top, width, height] = rectOf(this);
+    return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top } as DOMRect;
   });
 }
 

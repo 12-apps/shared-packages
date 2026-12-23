@@ -1,5 +1,5 @@
 import * as React from 'react';
-import type { View } from 'react-native';
+import type { Insets, View } from 'react-native';
 
 import type { TouchPoint } from '../../../platform/long-press-drag.native';
 
@@ -26,7 +26,16 @@ export interface RowPlaces {
 /** A touch counts from the page's corner and a box from the window's: the same but in a browser that has scrolled. */
 const page = globalThis as { scrollX?: number; scrollY?: number };
 
+const inWindow = ({ x, y }: TouchPoint): TouchPoint => ({ x: x - (page.scrollX ?? 0), y: y - (page.scrollY ?? 0) });
+
 const holds = (box: Box, { x, y }: TouchPoint): boolean => x >= box.left && x < box.right && y >= box.top && y < box.bottom;
+
+/** Whether `point` is on `view` where it is now, or as near as its press reaches. */
+export function isOn(view: View, reach: Required<Insets>, point: TouchPoint): boolean {
+  const { left, right, top, bottom } = view.getBoundingClientRect();
+  const box = { left: left - reach.left, right: right + reach.right, top: top - reach.top, bottom: bottom + reach.bottom };
+  return holds(box, inWindow(point));
+}
 
 /** The day `x` px into a line `width` wide; nothing in a gap or past the days. */
 export function dayAt(x: number, width: number, { dayCount, gap, total }: Omit<DayTracks, 'names'>): number | null {
@@ -53,8 +62,8 @@ function createRowPlaces(): RowPlaces {
       lines.set(view, rowId);
       return () => void lines.delete(view);
     },
-    at: ({ x, y }, frame, tracks) => {
-      const point = { x: x - (page.scrollX ?? 0), y: y - (page.scrollY ?? 0) };
+    at: (touched, frame, tracks) => {
+      const point = inWindow(touched);
       const shown = frame?.getBoundingClientRect();
       if (!shown || !holds(shown, point) || point.x < shown.left + tracks.names) return null;
       const line = lineAt(lines, point);

@@ -22,9 +22,9 @@ export interface LongPressDragOptions<Source> {
   onHold: (source: Source) => void;
   /** The finger moved while it holds. */
   onMove: (point: TouchPoint) => void;
-  /** Lifted after moving. */
-  onDrop: () => void;
-  /** Let go of with nothing to report: lifted where it was held, taken by the system, or disabled. */
+  /** Lifted while it holds `source`, moved or not: whether that is a tap is the caller's to say, from `point`. */
+  onDrop: (point: TouchPoint, source: Source) => void;
+  /** Let go of with nothing to report: a second finger, Escape, taken by the system, or disabled. */
   onCancel: () => void;
 }
 
@@ -55,14 +55,18 @@ const SURFACE = { userSelect: 'none', WebkitTouchCallout: 'none' } as ViewStyle;
 const fingers = ({ nativeEvent }: GestureResponderEvent): number => nativeEvent.touches?.length ?? 0;
 
 const pointOf = ({ nativeEvent }: GestureResponderEvent): TouchPoint => {
-  const { pageX, pageY } = nativeEvent.touches?.[0] ?? nativeEvent;
+  // A browser's lift has no finger left down, and no place of its own: only the finger that changed has one.
+  const { pageX, pageY } = nativeEvent.touches?.[0] ?? nativeEvent.changedTouches?.[0] ?? nativeEvent;
   return { x: pageX, y: pageY };
 };
+
+const movedBy = ({ x, y }: TouchPoint, { dx, dy }: DragOffset): TouchPoint => ({ x: x + dx, y: y + dy });
 
 /**
  * What a browser needs told: that a held finger does not scroll the page (its
  * own `touchmove` must be refused, which React's passive listener cannot), that
- * the end of a drag is not a click, and that a long press opens no menu.
+ * a held finger's lift is not a click (the click would land on whatever is
+ * there by then), and that a long press opens no menu.
  */
 function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null>, escaped: React.RefObject<boolean>): () => void {
   const refuse = (when: () => boolean | undefined) => (event: WebEvent) => {
@@ -71,7 +75,7 @@ function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null
   const listeners = {
     touchmove: refuse(() => touch.current?.held),
     touchstart: () => void (escaped.current = false),
-    touchend: refuse(() => escaped.current || touch.current?.dragging),
+    touchend: refuse(() => escaped.current || touch.current?.held),
     contextmenu: refuse(() => touch.current !== null),
   };
   const types = Object.keys(listeners) as (keyof typeof listeners)[];
@@ -84,14 +88,14 @@ function holdBrowser(node: WebNode, touch: React.RefObject<Touch<unknown> | null
 }
 
 /** What the surface hears of a finger until the drag: a second one lets go, a move before the hold ends the wait. */
-function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: () => void): ViewProps {
+function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: () => void, drop: (point: TouchPoint) => void): ViewProps {
   // Once it drags, the responder is the one that hears the finger.
-  const lift = (): void => {
+  const letGo = (): void => {
     if (!touch.current?.dragging) cancel();
   };
   return {
     onTouchStart: (event) => {
-      if (fingers(event) > 1) lift();
+      if (fingers(event) > 1) letGo();
       else if (touch.current) touch.current.landed = true;
     },
     onTouchMove: (event) => {
@@ -101,8 +105,10 @@ function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: (
       const { x, y } = pointOf(event);
       if (Math.max(Math.abs(x - current.x), Math.abs(y - current.y)) > DRAG_SLOP) cancel();
     },
-    onTouchEnd: lift,
-    onTouchCancel: lift,
+    onTouchEnd: (event) => {
+      if (!touch.current?.dragging) drop(pointOf(event));
+    },
+    onTouchCancel: letGo,
   };
 }
 
@@ -111,8 +117,8 @@ function surfaceTouches(touch: React.RefObject<Touch<unknown> | null>, cancel: (
  *
  * The scroll comes first: a finger that moves before the time is up is the
  * scroll's. Once held, the thing follows the finger until it lifts. A second
- * finger anywhere, or Escape in a browser, ends it with nothing to report. Held
- * and lifted in place is still a tap, so whatever is pressed there answers it.
+ * finger anywhere, or Escape in a browser, ends it with nothing to report. The
+ * lift of a held finger is the caller's alone: no press may answer it as well.
  */
 export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>): LongPressDrag<Source> {
   const { enabled, surface } = options;
@@ -136,6 +142,11 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
     if (finish()?.held) latest.current.onCancel();
   }, [finish]);
 
+  const drop = (point: TouchPoint): void => {
+    const was = finish();
+    if (was?.held) latest.current.onDrop(point, was.source);
+  };
+
   const land = (event: GestureResponderEvent, source: Source): void => {
     if (!enabled || fingers(event) > 1 || touch.current?.landed === false) return;
     cancel();
@@ -148,21 +159,16 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
     }, LONG_PRESS_MS);
   };
 
-  const follow = ({ dx, dy }: DragOffset): void => {
+  const follow = (offset: DragOffset): void => {
     const current = touch.current;
     if (!current) return;
     current.dragging = true;
-    latest.current.onMove({ x: current.x + dx, y: current.y + dy });
+    latest.current.onMove(movedBy(current, offset));
   };
-  const responder = useDragResponder({
-    enabled: held,
-    onStart: follow,
-    onMove: follow,
-    onEnd: () => {
-      if (finish()) latest.current.onDrop();
-    },
-    onCancel: cancel,
-  });
+  const end = (offset: DragOffset): void => {
+    if (touch.current) drop(movedBy(touch.current, offset));
+  };
+  const responder = useDragResponder({ enabled: held, onStart: follow, onMove: follow, onEnd: end, onCancel: cancel });
 
   React.useLayoutEffect(() => {
     if (!enabled) return undefined;
@@ -190,7 +196,7 @@ export function useLongPressDrag<Source>(options: LongPressDragOptions<Source>):
         responder.onResponderStart?.(event);
         if (fingers(event) > 1) cancel();
       },
-      ...surfaceTouches(touch, cancel),
+      ...surfaceTouches(touch, cancel, drop),
     },
   };
 }

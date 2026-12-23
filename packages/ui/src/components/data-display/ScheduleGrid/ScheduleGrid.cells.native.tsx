@@ -1,13 +1,5 @@
 import * as React from 'react';
-import {
-  Pressable,
-  Text,
-  View,
-  type AccessibilityActionInfo,
-  type AccessibilityProps,
-  type FocusEvent,
-  type GestureResponderEvent,
-} from 'react-native';
+import { Pressable, Text, View, type AccessibilityProps, type FocusEvent, type GestureResponderEvent } from 'react-native';
 
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
 import {
@@ -158,7 +150,7 @@ function blockActions(place: GridPlace, able: Pick<CellAbilities, 'copy' | 'move
   const names: (StepName | 'cancelDrag')[] = gestures.touch.held ? ['cancelDrag'] : STEP_NAMES.filter((name) => able[STEPS[name][0]]);
   if (names.length === 0) return null;
   return {
-    accessibilityActions: names.map((name): AccessibilityActionInfo => ({ name, label: labels[name] })),
+    accessibilityActions: names.map((name) => ({ name, label: labels[name] })),
     onAccessibilityAction: ({ nativeEvent }: { nativeEvent: { actionName: string } }): void => {
       const name = names.find((known) => known === nativeEvent.actionName);
       if (name === 'cancelDrag') cancelDrag();
@@ -185,10 +177,11 @@ function Block({ block, row, day, where, first, last, context }: BlockProps): Re
   const move = can.move && Boolean(block.movable);
   const copy = can.copy && Boolean(block.copyable);
   const middle = moveDrag(block.id, row.id, day);
+  const reach = blockReach(look, first, last);
   return (
     <Pressable
       {...handlers}
-      {...(move ? { ...gestures.byMouse(middle), ...gestures.byFinger(middle) } : null)}
+      {...(move ? { ...gestures.byMouse(middle), ...gestures.byFinger(middle, reach) } : null)}
       {...blockActions({ block, row, day }, { copy, move }, context)}
       {...webData({ tone: block.tone, sgFocus: '', sgRow: row.id, sgDay: String(day), sgBlock: block.id })}
       ref={ref}
@@ -202,7 +195,7 @@ function Block({ block, row, day, where, first, last, context }: BlockProps): Re
       onPress={() => {
         if (!gestures.takeClick()) onBlockClick?.(block.id);
       }}
-      hitSlop={blockReach(look, first, last)}
+      hitSlop={reach}
       style={({ pressed }) => [
         blockBoxStyle(look, move),
         { backgroundColor: paint.background, borderColor: paint.border, borderStyle: paint.dashed ? 'dashed' : 'solid' },
