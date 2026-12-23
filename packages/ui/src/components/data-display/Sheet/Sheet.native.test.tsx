@@ -158,6 +158,12 @@ describe('Sheet (native) header and footer', () => {
     expect(screen.queryAllByRole('button', { name: 'close' })).toHaveLength(0);
   });
 
+  it('draws no close button at all, named or not, with showCloseButton off', () => {
+    renderSheet({ showCloseButton: false });
+    expect(headerOf()).toBeInTheDocument();
+    expect(screen.queryByTestId('s-header-close-button')).toBeNull();
+  });
+
   it('draws the description under the title', () => {
     renderSheet({ description: 'Vai com o pedido' });
     expect(within(headerOf()).getByText('Vai com o pedido')).toBeInTheDocument();
@@ -265,6 +271,11 @@ describe('Sheet (native) shape', () => {
     cleanup();
     renderSheet({ position: 'right', style: { width: 380 } });
     expect(paper()).toHaveStyle({ width: '380px', maxWidth: '100%' });
+  });
+
+  it('keeps the maxHeight of style on a right sheet', () => {
+    renderSheet({ position: 'right', style: { maxHeight: 300 } });
+    expect(paper()).toHaveStyle({ maxHeight: '300px' });
   });
 
   it('keeps the limits of its size when style holds what only a browser reads', () => {
