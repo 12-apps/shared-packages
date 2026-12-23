@@ -108,11 +108,14 @@ export interface DataGridCopy {
   sortBy: (header: string) => string;
   /**
    * A sortable header's state, said after its name on a device, where
-   * `aria-sort` is not read: "Ordenar por Nome, ordem crescente".
+   * `aria-sort` is not read: "Ordenar por Nome, ordem crescente". Optional so
+   * a host's own copy keeps compiling: without them the grid takes the
+   * shipped pack's words in the language its `sortBy` speaks (English when it
+   * matches none). The shipped packs carry all three.
    */
-  sortedAscending: string;
-  sortedDescending: string;
-  notSorted: string;
+  sortedAscending?: string;
+  sortedDescending?: string;
+  notSorted?: string;
   /** A row's selection checkbox, unless `selection` is off. */
   selectRow: (rowNumber: number) => string;
   /** The header's select-all checkbox. */

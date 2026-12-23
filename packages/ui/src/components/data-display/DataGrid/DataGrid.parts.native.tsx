@@ -30,6 +30,7 @@ import {
   GRID_UNSORTED_ICON_OPACITY,
 } from './DataGrid.metrics';
 import { cellValue } from './DataGrid.rows';
+import { sortWordsOf } from './DataGrid.sort-words';
 import { rowIdOf, type GridState } from './DataGrid.state';
 import type { DataGridProps, GridColumn, GridDensity, GridSort } from './DataGrid.types.native';
 
@@ -170,7 +171,7 @@ const HeaderCell = <T extends Record<string, unknown>>({
         <Pressable
           testID={`${testID}-sort`}
           role="button"
-          aria-label={sortedLabel(column.ariaLabel ?? props.copy.sortBy(String(column.header)), dir, props.copy)}
+          aria-label={sortedLabel(column.ariaLabel ?? props.copy.sortBy(String(column.header)), dir, sortWordsOf(props.copy))}
           onPress={() => state.onSort(column.id)}
           style={sortButtonBox(theme)}
         >

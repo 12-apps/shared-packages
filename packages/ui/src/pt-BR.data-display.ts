@@ -35,7 +35,7 @@ export const PT_BR_LIGHTBOX_COPY: LightboxCopy = {
   thumbnailFallback: (index) => `Miniatura ${index}`,
 };
 
-export const PT_BR_DATA_GRID_COPY: DataGridCopy = {
+export const PT_BR_DATA_GRID_COPY: Required<DataGridCopy> = {
   sortBy: (header) => `Ordenar por ${header}`,
   sortedAscending: "ordem crescente",
   sortedDescending: "ordem decrescente",

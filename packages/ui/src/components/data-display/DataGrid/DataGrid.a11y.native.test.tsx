@@ -87,6 +87,24 @@ describe('DataGrid (native) — a sort a device reader hears', () => {
     );
     expect(labelOf('datagrid-header-name-sort')).toBe('Product name, sorted descending');
   });
+
+  it('takes the words a host copy leaves out from the shipped pack in its own language', () => {
+    const { sortedAscending: _a, sortedDescending: _d, notSorted: _n, ...ptBr } = PT_BR_DATA_GRID_COPY;
+    draw({ sorting: { mode: 'client' } }, ptBr);
+    expect(labelOf('datagrid-header-name-sort')).toBe('Ordenar por Nome, sem ordenação');
+    fireEvent.click(screen.getByTestId('datagrid-header-name-sort'));
+    expect(labelOf('datagrid-header-name-sort')).toBe('Ordenar por Nome, ordem crescente');
+  });
+
+  it('falls back to the English words for a host copy in a language the lib does not ship', () => {
+    const own: DataGridCopy = { ...EN_US_DATA_GRID_COPY, sortBy: header => `Trier par ${header}`, notSorted: undefined };
+    draw({ sorting: { mode: 'client' } }, { ...own, sortedAscending: undefined, sortedDescending: 'ordre décroissant' });
+    expect(labelOf('datagrid-header-name-sort')).toBe('Trier par Nome, not sorted');
+    fireEvent.click(screen.getByTestId('datagrid-header-name-sort'));
+    expect(labelOf('datagrid-header-name-sort')).toBe('Trier par Nome, sorted ascending');
+    fireEvent.click(screen.getByTestId('datagrid-header-name-sort'));
+    expect(labelOf('datagrid-header-name-sort')).toBe('Trier par Nome, ordre décroissant');
+  });
 });
 
 describe('DataGrid (native) — controls a finger can hit', () => {
