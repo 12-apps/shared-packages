@@ -14,6 +14,7 @@ import { boundedByCeiling, platformActorOf, type RbacActorTier } from './roster-
 import type { GrantGovernance } from './grant-governance';
 import type { RbacGuards } from './guards';
 import type { MemberDetailPayload } from './payloads';
+import { isEmailAddress } from './email';
 import { announceInvite } from './invite-announce';
 import { resolveInviteRoles } from './invite-roles';
 import type { RolesStore } from './roles-store';
@@ -29,8 +30,6 @@ import { parseBody, parseTeamListQuery, requireParam, type RoleWireSchemas } fro
  * captured as a member id. The array `teamRoutes` returns is that order;
  * adapters must mount it verbatim.
  */
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export interface TeamRouteDeps<P extends string> {
   config: RbacServerConfig<P>;
@@ -116,7 +115,7 @@ function inviteRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
         }
         const input = parseBody(deps.wire.inviteBody, body, messages);
         const email = input.email.trim().toLowerCase();
-        if (!EMAIL_RE.test(email)) {
+        if (!isEmailAddress(email)) {
           throw new RbacApiError(400, messages.invalidEmail);
         }
         // Judged BEFORE the port runs, so a refused role writes nothing.
@@ -169,6 +168,9 @@ function contextRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
           customRolesByMember: [...held.extras.entries()].map(([userId, names]) => ({
             userId,
             roles: names,
+            // From the held rows, not from `assignable`: an archived role is
+            // still held and still the tenant's own, and is not assignable.
+            ...(held.kindsKnown ? { customRoleNames: held.own.get(userId) ?? [] } : {}),
           })),
           assignableRoles: assignable.map((role) => role.name),
           // Stated only when a name missing from the lists above means "not
@@ -245,6 +247,7 @@ function memberDetailRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute 
           image: member.image,
           role: member.role,
           customRoles: member.customRoles,
+          ...(member.customRoleNames ? { customRoleNames: member.customRoleNames } : {}),
           memberSince: member.memberSince.toISOString(),
           lastLoginAt: member.lastLoginAt?.toISOString() ?? null,
         } satisfies MemberDetailPayload);

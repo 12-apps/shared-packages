@@ -3,9 +3,11 @@ import { ToastContainer, ToastProvider } from '@12-apps/ui/feedback/Toast';
 import { Screen } from '@12-apps/ui/layout/Screen';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { UiProvider } from '@12-apps/ui/provider';
+import { PortalHost } from '@12-apps/ui/utility/Portal';
 import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
+import { AutocompleteSections } from './AutocompleteSections';
 import { CameraSection } from './CameraSections';
 import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
@@ -29,6 +31,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
       );
     case 'camera':
       return <CameraSection />;
+    case 'autocomplete':
+      return <AutocompleteSections />;
     case 'select-list':
       return <SelectListSections />;
     case 'form-kinds':
@@ -50,6 +54,8 @@ function Sections({ view }: { view: string | null }): React.JSX.Element {
  * to escape, and `?view=select-list-document` one on a page whose document
  * scrolls, with no `Screen` around it. `?view=form-kinds` renders the children
  * of an inline form one by one, `&open=dialog` with that overlay open.
+ * `?view=autocomplete` is the Autocomplete's places and states, under a
+ * `PortalHost` mounted at the root.
  * `?view=email-previews` renders the mail preview page of
  * `@12-apps/notifications/email/previews/react`. The toast container and the
  * Sonner provider are written in the root view, around or beside the `Screen`,
@@ -60,21 +66,24 @@ export function App(): React.JSX.Element {
   const asked = queryParam('mode');
   const mode = asked === 'dark' || asked === 'light' ? asked : system;
   const theme = React.useMemo(() => ({ mode }) as const, [mode]);
+  const Root = queryParam('view') === 'autocomplete' ? PortalHost : React.Fragment;
   return (
     <UiProvider theme={theme}>
       <ToastProvider>
-        <View style={{ flex: 1 }}>
-          <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
-            {queryParam('view') === 'select-list-document' ? (
-              <SelectListDocument />
-            ) : (
-              <Screen dataTestId="app-root" p={2} gap={3}>
-                <Sections view={queryParam('view')} />
-              </Screen>
-            )}
-          </SonnerProvider>
-          <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
-        </View>
+        <Root>
+          <View style={{ flex: 1 }}>
+            <SonnerProvider dismissLabel="Fechar aviso" hiddenCountLabel={(count) => `Mais ${count}`}>
+              {queryParam('view') === 'select-list-document' ? (
+                <SelectListDocument />
+              ) : (
+                <Screen dataTestId="app-root" p={2} gap={3}>
+                  <Sections view={queryParam('view')} />
+                </Screen>
+              )}
+            </SonnerProvider>
+            <ToastContainer position="bottom-center" closeLabel="Fechar aviso" />
+          </View>
+        </Root>
       </ToastProvider>
     </UiProvider>
   );

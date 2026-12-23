@@ -7,8 +7,19 @@ import {
   RESOURCE_ASSIGNMENT_GRANT_SELECT,
   type RbacDbProvider,
 } from './db';
+import { CHAIN_ASSIGNMENT_SELECT, CHAIN_MEMBERSHIP_ROLE_SELECT } from './chain-db';
+import { chainMembershipAssignments, chainOrgAssignments } from './chain-grants';
 import { activeResourceIds, type RbacMembershipGrant, type RbacSubjectGrants } from './grants';
 import { parseRolePermissions, tenantRoleKey } from './permissions-format';
+import type { ChainDeps } from './role-chain';
+
+/** What reading a subject's grants needs: the seam, and the chain when levels are on. */
+type SubjectConfig = Pick<RbacServerConfig, 'db' | 'scopeParent' | 'warmScope' | 'levels'>;
+
+interface SubjectGrants {
+  assignments: RoleAssignment[];
+  memberships: RbacMembershipGrant[];
+}
 
 /**
  * The DB-backed engine wiring (12-13) — ported from the origin host's
@@ -16,6 +27,16 @@ import { parseRolePermissions, tenantRoleKey } from './permissions-format';
  * The resolver reads ONLY the tables this package owns, which is what lets it
  * live here rather than in every host.
  */
+
+/** The chain deps of a config whose `levels` port is bound, else null. */
+function levelDeps(config: SubjectConfig): ChainDeps | null {
+  if (!config.levels) return null;
+  return {
+    chainDb: config.levels.db,
+    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
+  };
+}
 
 /** Whether a scope key is an org scope (`'org:<id>'`). */
 export function isOrgScope(scope: string): boolean {
@@ -78,25 +99,74 @@ export async function getTenantRolesByName(
  *   - `RoleAssignment` rows — platform/GLOBAL grants, `org:` grants, and the
  *     roster's additive tenant custom-role grants. A tenant-scoped grant at an
  *     explicitly soft-disabled membership's tenant is NOT honored.
+ *
+ * With the `levels` port bound, both sources are read through the chain seam
+ * instead (once, with `roles.level` and `role_assignments.role_client_id`),
+ * and `./chain-grants` judges the membership roles and the `org:` grants.
  */
 async function resolveAssignments(
-  config: Pick<RbacServerConfig, 'db'>,
+  config: SubjectConfig,
   actorId: string,
 ): Promise<RoleAssignment[]> {
   return (await resolveSubject(config, actorId)).assignments;
 }
 
 /** {@link resolveAssignments}, with the memberships it read beside it. */
-async function resolveSubject(
-  config: Pick<RbacServerConfig, 'db'>,
-  actorId: string,
-): Promise<{ assignments: RoleAssignment[]; memberships: RbacMembershipGrant[] }> {
+async function resolveSubject(config: SubjectConfig, actorId: string): Promise<SubjectGrants> {
+  const levels = levelDeps(config);
+  return levels ? resolveChainSubject(config, levels, actorId) : resolvePlainSubject(config, actorId);
+}
+
+interface SubjectMembership {
+  clientId: string;
+  role: string;
+  active: boolean;
+}
+
+async function readMemberships(db: RbacDbProvider, actorId: string): Promise<SubjectMembership[]> {
+  const client = await db();
+  return client.membership.findMany({
+    where: { userId: actorId },
+    select: { id: true, userId: true, clientId: true, role: true, active: true, createdAt: true },
+  });
+}
+
+function tenantsOf(memberships: readonly SubjectMembership[], active: boolean): Set<string> {
+  return new Set(memberships.filter((m) => m.active === active).map((m) => m.clientId));
+}
+
+function membershipGrants(memberships: readonly SubjectMembership[]): RbacMembershipGrant[] {
+  return memberships.map((m) => ({ clientId: m.clientId, role: m.role, active: m.active }));
+}
+
+/**
+ * The subject's `RoleAssignment` rows, minus those at an EXPLICITLY disabled
+ * membership's tenant; a tenant-scoped row reads its tenant's live role of
+ * that name, any other reads the template.
+ */
+async function assignmentGrants(
+  db: RbacDbProvider,
+  rows: readonly { roleName: string; scope: string }[],
+  disabledTenants: ReadonlySet<string>,
+): Promise<RoleAssignment[]> {
+  const honored = rows.filter((r) => !disabledTenants.has(r.scope));
+  const assignmentRoles = await getTenantRolesByName(
+    db,
+    honored.filter((r) => isTenantScope(r.scope)).map((r) => ({ clientId: r.scope, name: r.roleName })),
+  );
+  return honored.map((r) => {
+    const permissions = assignmentRoles.get(tenantRoleKey(r.scope, r.roleName));
+    return permissions === undefined
+      ? { role: r.roleName, scope: r.scope }
+      : { role: r.roleName, scope: r.scope, permissions };
+  });
+}
+
+/** The subject's grants with the `levels` port unbound: the five-model seam only. */
+async function resolvePlainSubject(config: SubjectConfig, actorId: string): Promise<SubjectGrants> {
   const client = await config.db();
   const [memberships, joinRows, roleAssignments] = await Promise.all([
-    client.membership.findMany({
-      where: { userId: actorId },
-      select: { id: true, userId: true, clientId: true, role: true, active: true, createdAt: true },
-    }),
+    readMemberships(config.db, actorId),
     // The joined roles of the actor's memberships; each role's permission
     // string is read inline from its Role row below (one batched read).
     client.membershipRole.findMany({
@@ -108,48 +178,47 @@ async function resolveSubject(
       select: { userId: true, roleName: true, scope: true },
     }),
   ]);
-
-  const activeTenants = new Set(
-    memberships.filter((m) => m.active).map((m) => m.clientId),
-  );
-
-  const wantedRoles = joinRows
-    .filter((row) => activeTenants.has(row.membership.clientId))
-    .map((row) => ({ clientId: row.membership.clientId, name: row.role.name }));
-  const tenantRoles = await getTenantRolesByName(config.db, wantedRoles);
-
-  const fromMemberships: RoleAssignment[] = joinRows
-    .filter((row) => activeTenants.has(row.membership.clientId))
-    .flatMap((row) => {
-      const permissions = tenantRoles.get(
-        tenantRoleKey(row.membership.clientId, row.role.name),
-      );
-      // A join row whose Role is archived resolves to nothing — deny-by-default.
-      if (permissions === undefined) return [];
-      return [{ role: row.role.name, scope: row.membership.clientId, permissions }];
-    });
-
-  // Grants at an EXPLICITLY disabled membership's tenant are not honored;
-  // assignment-only grants (no membership row at all) stay honored.
-  const disabledTenants = new Set(
-    memberships.filter((m) => !m.active).map((m) => m.clientId),
-  );
-  const honored = roleAssignments.filter((r) => !disabledTenants.has(r.scope));
-  const tenantScoped = honored.filter((r) => isTenantScope(r.scope));
-  const assignmentRoles = await getTenantRolesByName(
+  const activeTenants = tenantsOf(memberships, true);
+  const activeRows = joinRows.filter((row) => activeTenants.has(row.membership.clientId));
+  const tenantRoles = await getTenantRolesByName(
     config.db,
-    tenantScoped.map((r) => ({ clientId: r.scope, name: r.roleName })),
+    activeRows.map((row) => ({ clientId: row.membership.clientId, name: row.role.name })),
   );
-  const fromAssignments: RoleAssignment[] = honored.map((r) => {
-    const permissions = assignmentRoles.get(tenantRoleKey(r.scope, r.roleName));
-    return permissions === undefined
-      ? { role: r.roleName, scope: r.scope }
-      : { role: r.roleName, scope: r.scope, permissions };
+  const fromMemberships: RoleAssignment[] = activeRows.flatMap((row) => {
+    const permissions = tenantRoles.get(tenantRoleKey(row.membership.clientId, row.role.name));
+    // A join row whose Role is archived resolves to nothing — deny-by-default.
+    if (permissions === undefined) return [];
+    return [{ role: row.role.name, scope: row.membership.clientId, permissions }];
   });
-  return {
-    assignments: [...fromMemberships, ...fromAssignments],
-    memberships: memberships.map((m) => ({ clientId: m.clientId, role: m.role, active: m.active })),
-  };
+  const fromAssignments = await assignmentGrants(config.db, roleAssignments, tenantsOf(memberships, false));
+  return { assignments: [...fromMemberships, ...fromAssignments], memberships: membershipGrants(memberships) };
+}
+
+/**
+ * The subject's grants with the `levels` port bound. The membership links and
+ * the `RoleAssignment` rows are read ONCE, through the chain seam (it carries
+ * the level and the stored owner the five-model seam does not); the rows read
+ * are what `./chain-grants` judges, and no tenant role is looked up for a row
+ * the chain judges.
+ */
+async function resolveChainSubject(
+  config: SubjectConfig,
+  levels: ChainDeps,
+  actorId: string,
+): Promise<SubjectGrants> {
+  const chain = await levels.chainDb();
+  const [memberships, links, grants] = await Promise.all([
+    readMemberships(config.db, actorId),
+    chain.membershipRole.findMany({ where: { membership: { userId: actorId } }, select: CHAIN_MEMBERSHIP_ROLE_SELECT }),
+    chain.roleAssignment.findMany({ where: { userId: actorId }, select: CHAIN_ASSIGNMENT_SELECT }),
+  ]);
+  const disabledTenants = tenantsOf(memberships, false);
+  const [fromLinks, fromAssignments, fromOrg] = await Promise.all([
+    chainMembershipAssignments(levels, links, tenantsOf(memberships, true)),
+    assignmentGrants(config.db, grants.filter((g) => !isOrgScope(g.scope)), disabledTenants),
+    chainOrgAssignments(levels, grants.filter((g) => isOrgScope(g.scope))),
+  ]);
+  return { assignments: [...fromLinks, ...fromAssignments, ...fromOrg], memberships: membershipGrants(memberships) };
 }
 
 /** The tenant narrowing for the assignment relation: a bare tenant scope IS
@@ -192,7 +261,7 @@ async function activeAssignmentIds(
  * ended. What a host's {@link RbacServerConfig.grants} port keeps.
  */
 export async function loadSubjectGrants(
-  config: Pick<RbacServerConfig, 'db'>,
+  config: SubjectConfig,
   subject: string,
   now: Date = new Date(),
 ): Promise<RbacSubjectGrants> {
