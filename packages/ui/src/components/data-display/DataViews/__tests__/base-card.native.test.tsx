@@ -48,7 +48,7 @@ describe("BaseCard (native)", () => {
   it("drops a stale selection when the card is not selectable, and shows no checkbox", () => {
     render(withUi(<BaseCard testId="card" selected onClick={() => {}} />));
     expect(surfaceOf("card")).toHaveStyle({ borderTopWidth: "1px" });
-    expect(screen.queryByTestId("card-checkbox")).toBeNull();
+    expect(screen.queryAllByTestId("card-checkbox")).toHaveLength(0);
   });
 
   it("toggles selection from the checkbox without pressing the card", () => {
@@ -83,11 +83,11 @@ describe("BaseCard (native)", () => {
   it("draws the grip only inside a drag container, and vetoes it on an inert card", () => {
     const value = { itemProps: (id: string | number) => ({ "data-id": String(id) }), activeId: null, dropIndicator: null };
     const { rerender } = render(withUi(<BaseCard testId="card" dragId="a" />));
-    expect(screen.queryByTestId("card-drag")).toBeNull();
+    expect(screen.queryAllByTestId("card-drag")).toHaveLength(0);
     rerender(withUi(<DragContainerProvider value={value}><BaseCard testId="card" dragId="a" /></DragContainerProvider>));
     expect(screen.getByTestId("card-drag")).toBeInTheDocument();
     rerender(withUi(<DragContainerProvider value={value}><BaseCard testId="card" dragId="a" state="disabled" /></DragContainerProvider>));
-    expect(screen.queryByTestId("card-drag")).toBeNull();
+    expect(screen.queryAllByTestId("card-drag")).toHaveLength(0);
   });
 
   it("grows padding and type with scale, as zoom does on the web", () => {
@@ -104,7 +104,7 @@ describe("BaseCard (native)", () => {
     const { rerender } = render(withUi(<BaseCard testId="card" emphasis="new" />));
     expect(screen.getByTestId("card-accent")).toBeInTheDocument();
     rerender(withUi(<BaseCard testId="card" />));
-    expect(screen.queryByTestId("card-accent")).toBeNull();
+    expect(screen.queryAllByTestId("card-accent")).toHaveLength(0);
   });
 
   it("takes its own line in an inline form", () => {

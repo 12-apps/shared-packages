@@ -158,6 +158,8 @@ function useCardShell(props: BaseCardProps) {
   const drag = useDragItem(props.draggable === false || !actionable ? undefined : props.dragId);
   return {
     selectable: isSelectable(props),
+    // The checkbox shows only where selection is offered; a stale `onToggleSelect` alone draws nothing.
+    onToggleSelect: isSelectable(props) ? props.onToggleSelect ?? (() => {}) : undefined,
     slot: slotTestIds(props.testId),
     scale: props.scale ?? 1,
     actionable,
@@ -168,9 +170,32 @@ function useCardShell(props: BaseCardProps) {
   };
 }
 
+/** The emphasis marks: the accent bar for `attention` and `new`, the beating ring for `attention`. */
+function EmphasisMarks({
+  emphasis,
+  color,
+  scale,
+  radius,
+  slot,
+}: {
+  emphasis: NonNullable<BaseCardProps["emphasis"]>;
+  color: NonNullable<BaseCardProps["color"]>;
+  scale: number;
+  radius: number;
+  slot: (name: string) => string | undefined;
+}): React.JSX.Element | null {
+  if (emphasis === "none") return null;
+  return (
+    <>
+      <AccentBar color={color} scale={scale} testID={slot("accent")} />
+      {emphasis === "attention" && <AttentionRing color={color} radius={radius} testID={slot("ring")} />}
+    </>
+  );
+}
+
 /** The tile: its surface, its emphasis, its corner controls and its slots. */
 function CardTile(props: BaseCardProps & { shell: ReturnType<typeof useCardShell> }): React.JSX.Element {
-  const { shell, color = "primary", emphasis = "none", menu, onToggleSelect } = props;
+  const { shell, color = "primary", emphasis = "none", menu } = props;
   const { selectable, slot, scale, drag, state } = shell;
   const radius = CARD_SURFACE.radius * scale;
   return (
@@ -183,8 +208,7 @@ function CardTile(props: BaseCardProps & { shell: ReturnType<typeof useCardShell
       radius={radius}
       {...cardSurfaceBox({ ...props, selectable, state })}
     >
-      {emphasis !== "none" && <AccentBar color={color} scale={scale} testID={slot("accent")} />}
-      {emphasis === "attention" && <AttentionRing color={color} radius={radius} testID={slot("ring")} />}
+      <EmphasisMarks emphasis={emphasis} color={color} scale={scale} radius={radius} slot={slot} />
       {/* Bottom-left, opposite the menu and clear of the checkbox. */}
       {drag.draggable && (
         <CornerSlot corner="bottom left" scale={scale}>
@@ -193,7 +217,7 @@ function CardTile(props: BaseCardProps & { shell: ReturnType<typeof useCardShell
       )}
       <CardOverlays
         selected={props.selected ?? false}
-        onToggleSelect={selectable ? onToggleSelect ?? (() => {}) : undefined}
+        onToggleSelect={shell.onToggleSelect}
         checkboxTestId={slot("checkbox")}
         menu={menu}
         menuTestId={slot("menu")}
