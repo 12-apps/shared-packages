@@ -15,6 +15,9 @@ import { CONTAINER, MOTION, PILL, REQUIREMENT, strengthGlyph, strengthTone } fro
 import type { PasswordStrengthProps } from './PasswordStrength.types.native';
 import type { PasswordStrengthCopy } from '../../../copy';
 import { EN_US_PASSWORD_STRENGTH_COPY } from '../../../en-US.form';
+import CheckCircle from '../../../icons/glyphs/CheckCircle';
+import Security from '../../../icons/glyphs/Security';
+import Warning from '../../../icons/glyphs/Warning';
 import { Icon } from '../../../icons/Icon.native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { useAnnouncement } from '../../../platform/announce.native';
@@ -27,6 +30,8 @@ import { alpha } from '../../../tokens/color';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import { CHIP_FONT_SIZE, CHIP_RADIUS, CHIP_SIZES } from '../../data-display/Chip/Chip.metrics';
 import { VISUALLY_HIDDEN_NATIVE_STYLE } from '../../utility/VisuallyHidden/VisuallyHidden.native';
+
+const PILL_GLYPHS = { CheckCircle, Security, Warning };
 
 /** The band's name in its tone, breathing while `animated`. Its box grows with the word, which a chip's does not. */
 function StrengthPill({ word, strength, animated }: { word: string; strength: number; animated: boolean }): React.JSX.Element {
@@ -55,7 +60,7 @@ function StrengthPill({ word, strength, animated }: { word: string; strength: nu
     >
       <View style={{ marginLeft: chip.iconMarginLeft, marginRight: chip.iconMarginRight }}>
         <Icon
-          name={strengthGlyph(strength)}
+          glyph={PILL_GLYPHS[strengthGlyph(strength)]}
           size={chip.iconSize * fontScale}
           // MUI's own ink for the icon of a chip with no `color`.
           color={theme.palette.grey[theme.mode === 'light' ? 700 : 300]}

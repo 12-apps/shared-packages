@@ -143,6 +143,15 @@ describe('PasswordStrength (native): the meter', () => {
     ]);
   });
 
+  it.each([
+    [WEAK, 'icon-Warning'],
+    [GOOD, 'icon-Security'],
+    [STRONG, 'icon-CheckCircle'],
+  ])('draws the band of %s with its icon', async (value, icon) => {
+    await draw({ value });
+    expect(within(screen.getByTestId('strength-pill')).getByTestId(icon)).toBeTruthy();
+  });
+
   it('grows with the reader’s text size', async () => {
     textSize(2);
     await draw({ value: GOOD });
