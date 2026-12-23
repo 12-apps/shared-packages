@@ -2,7 +2,7 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- One finger drags the marker and TWO pan the ground, where the web pans with Shift held: a touch screen has no Shift. A slide of 8 px or less is still a tap, and a slide is never also a tap; on the web any move at all makes the press a drag. There is no pinch: the web zooms by its buttons alone, and so does this.
+- One finger drags the marker and TWO pan the ground, where the web pans with Shift held: a touch screen has no Shift. A slide of 8 px or less is still a tap, and a slide is never also a tap, as a click is on the web. There is no pinch: the web zooms by its buttons alone, and so does this.
 - An `interactive` map keeps the finger that touches it, so the page is scrolled from beside it. A map that is not interactive, the default, gives every slide back to the page.
 - Fullscreen is a `Modal`, not the Fullscreen API: the same button closes it, with the exit glyph and `aria-expanded`, and so do Android's Back and the browser's Escape. The focus goes to that button on the way in and on the way out. The map in the page keeps its place, empty, while the other is open.
 - `height` is dp, `rem`, `em`, `vh` or a percentage of the parent's own height. Any other CSS length (`calc()`, `dvh`) is one React Native cannot read, and falls back to the default 400.

@@ -226,6 +226,56 @@ describe('a press on the bare MapPreview', () => {
       expect(onMapClick).toHaveBeenCalledTimes(1);
     });
 
+    const jitters = [[1, 0], [0, -1], [2, 2], [7, 0], [8, 0], [-5, 5]].flatMap(([x, y]) => [
+      { x, y, shift: false },
+      { x, y, shift: true },
+    ]);
+
+    it.each(jitters)('is a click when the hand slipped $x, $y px, with Shift $shift, and nothing moved', ({ x, y, shift }) => {
+      draw(15);
+      const before = ground().outerHTML;
+      press(100, 100, shift);
+      slide(100 + x, 100 + y);
+      fireEvent.mouseUp(ground(), at(100 + x, 100 + y));
+      expect(ground().outerHTML).toBe(before);
+      expect(onMarkerDrag).not.toHaveBeenCalled();
+      fireEvent.click(ground(), at(100 + x, 100 + y));
+      expect(onMapClick).toHaveBeenCalledTimes(1);
+      expect(onMarkerDrag).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([
+      { x: 9, y: 0, shift: false },
+      { x: 0, y: 9, shift: true },
+      { x: 6, y: -6, shift: false },
+      { x: 6, y: -6, shift: true },
+    ])('is a drag from $x, $y px on, with Shift $shift, and follows the pointer back', ({ x, y, shift }) => {
+      draw(15);
+      press(100, 100, shift);
+      slide(100 + x, 100 + y);
+      slide(101, 100);
+      letGo(101, 100);
+      expect(onMapClick).not.toHaveBeenCalled();
+      expect(onMarkerDrag).toHaveBeenCalledTimes(shift ? 0 : 2);
+      if (!shift) expect(place()).toContain('10.0000, 20.0001');
+    });
+
+    it('is a click when the hand slipped over the map\'s edge and back', () => {
+      draw(15);
+      press(0, 100);
+      fireEvent.mouseLeave(wrapper(), at(-1, 100));
+      letGo(0, 100);
+      expect(onMapClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('is not a click when the pointer left by the edge beside it and came back far away', () => {
+      draw(15);
+      press(0, 100);
+      fireEvent.mouseLeave(wrapper(), at(-1, 100));
+      letGo(0, 300);
+      expectUnheard();
+    });
+
     it('is a click on a map that is not interactive, where a slide moves nothing', () => {
       draw(15, false);
       press(0, 0);

@@ -2,7 +2,7 @@ import type React from 'react';
 import { useCallback, useRef, useState } from 'react';
 
 import type { LatLng, MapType } from './MapPreview.types';
-import { clickedNear, dragFrom, useAddressSearch, useMapViewControls } from './mapState';
+import { clickedNear, dragFrom, isSlide, useAddressSearch, useMapViewControls } from './mapState';
 
 export { useMapView } from './mapState';
 
@@ -63,9 +63,6 @@ const isOfTheMap = ({ target, currentTarget }: React.MouseEvent<HTMLElement>): b
   currentTarget.contains(target as Node) &&
   !(target as Element).closest('[data-testid="map-controls"], [data-testid="map-search"]');
 
-const hasMoved = (event: React.MouseEvent, start: { x: number; y: number }): boolean =>
-  event.clientX !== start.x || event.clientY !== start.y;
-
 const panTo = (event: React.MouseEvent, start: PanStart) => ({
   x: start.offsetX + (event.clientX - start.x),
   y: start.offsetY + (event.clientY - start.y),
@@ -97,12 +94,25 @@ export const useMapPointer = ({
   // A browser ends every press with a click: one that dragged or panned, or began
   // on a control and was let go over the map, is not a click on the map.
   const notAClick = useRef(false);
+  // Where the press began, kept when the pointer leaves the map: only then can the
+  // place it is let go say how far it went.
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
+
+  // A hand that slips a few px still clicks, and moves nothing. Once past that the
+  // press is a drag until the next one, even back where it began.
+  const hasSlid = useCallback((event: React.MouseEvent): boolean => {
+    const start = pressedAt.current;
+    if (start && isSlide(event.clientX - start.x, event.clientY - start.y)) notAClick.current = true;
+    return notAClick.current;
+  }, []);
 
   const handleMouseDown = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
       notAClick.current = !isOfTheMap(event);
+      pressedAt.current = null;
       if (!interactive || notAClick.current) return;
       const { clientX: x, clientY: y } = event;
+      pressedAt.current = { x, y };
 
       if (isOnMapSurface(event.target as HTMLElement) && event.shiftKey) {
         setIsPanning(true);
@@ -118,9 +128,10 @@ export const useMapPointer = ({
 
   const handleMouseMove = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
+      if (!hasSlid(event)) return;
+
       const panStart = panStartRef.current;
       if (isPanning && panStart) {
-        if (hasMoved(event, panStart)) notAClick.current = true;
         setPanOffset(panTo(event, panStart));
         return;
       }
@@ -128,23 +139,21 @@ export const useMapPointer = ({
       const dragStart = dragStartRef.current;
       if (!isDragging || !dragStart) return;
 
-      if (hasMoved(event, dragStart)) notAClick.current = true;
       const position = dragTo(event, dragStart);
       setMarkerPosition(position);
       onMarkerDrag?.(position);
     },
-    [isDragging, isPanning, onMarkerDrag, setMarkerPosition, setPanOffset],
+    [hasSlid, isDragging, isPanning, onMarkerDrag, setMarkerPosition, setPanOffset],
   );
 
   // Also where the pointer leaves the map.
   const handleMouseUp = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-    const start = panStartRef.current ?? dragStartRef.current;
-    if (start && hasMoved(event, start)) notAClick.current = true;
+    hasSlid(event);
     setIsDragging(false);
     setIsPanning(false);
     dragStartRef.current = null;
     panStartRef.current = null;
-  }, []);
+  }, [hasSlid]);
 
   return { isDragging, isPanning, notAClick, handleMouseDown, handleMouseMove, handleMouseUp };
 };

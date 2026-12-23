@@ -8,6 +8,7 @@ import {
   MAP_TYPES,
   MAX_ZOOM,
   MIN_ZOOM,
+  TAP_SLOP,
 } from './MapPreview.constants';
 import type { LatLng, MapType } from './MapPreview.types';
 
@@ -88,6 +89,9 @@ export const useMapViewControls = ({
 
   return { handleZoomIn, handleZoomOut, handleCenter, handleToggleMapType };
 };
+
+/** Whether a press that slipped this far is a drag, and no longer a tap or a click. */
+export const isSlide = (dx: number, dy: number): boolean => Math.hypot(dx, dy) > TAP_SLOP;
 
 /** The position a drag of `dx`, `dy` px takes a marker that started at `start` to: down the screen is south. */
 export const dragFrom = (start: LatLng, dx: number, dy: number): LatLng => ({
