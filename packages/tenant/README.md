@@ -59,6 +59,7 @@ sweep that reminds and purges, and the admin and public gates) is opt-in:
 | `@12-apps/tenant/manifest` | the wiring manifest (`db`, `permissions`, `observability`, `server: ['http']`, `web: ['surface']`, `e2e`) | `@12-apps/wiring` (types) |
 | `@12-apps/tenant/manifest/server` | the server manifest: `http` builds the network routes | `@12-apps/wiring` (types) |
 | `@12-apps/tenant/manifest/web` | the web manifest: `surface` builds the network screen | `react`, `@12-apps/ui` |
+| `@12-apps/tenant/network/overview` | `createWebTenantOverview` (a network's overview frame behind your flag: the figures row, the table of the open place and the notices needing attention, over the data you pass) | `react`, `@12-apps/ui` |
 
 ## Rules the package keeps
 

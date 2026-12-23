@@ -1319,6 +1319,67 @@ const places = createTenantPlaces(placesPort, { hooks }); // hooks optional, eac
   back. The same foreign key makes `createPlace` throw when its parent was
   deleted since the plan.
 
+#### The overview frame (`createWebTenantOverview`, `@12-apps/tenant/network/overview`)
+
+A network's overview: a figures row, the table of the open place (the network
+or a group) and the notices that need attention, grouped by unit. The frame
+READS NOTHING: you pass the data as props and pass it again when it changes
+(an event applied, a refetch); it re-renders with the groups the person opened
+still open and "more" still expanded. What the caller may see is your filter:
+the frame shows what it gets.
+
+```tsx
+const { NetworkOverview } = createWebTenantOverview({
+  isEnabled: () => flags.overview,
+  copy,                     // TenantOverviewCopy: every word
+  figures: [                // the figures row, in order; the first leads
+    { key: 'sales', label: '…', column: '…', format: (total) => money(total) },
+    { key: 'open', label: '…', format: (total, units) => `${total} / ${units}` },
+  ],
+  urgency: ['late', 'closed', 'till', 'sold-out'], // notice kinds, most urgent first
+});
+
+<NetworkOverview
+  read={{ state: 'ready', places, values, notices }} // or { state: 'loading' } / { state: 'failed', onRetry? }
+  placeId={openId}          // a network or group; absent or unknown: the first top
+  onOpenPlace={(id) => …}   // a group's name, a path step
+  onOpenUnit={(id) => …}    // a unit's name
+  onSeeNotice={(notice) => …}
+/>
+```
+
+- **Places** are the network read's own `TenantNetworkTreePlace` rows.
+  **Values** are `{ [unitId]: { [figureKey]: number } }`; a place's figure is
+  the sum over every unit under it, at any depth (a missing or non-finite
+  number counts 0, and a unit with none shows `copy.noFigure`). `format(total,
+  units)` gets the sum and how many units it covers, so "11 of 12" is yours.
+  A figure with a `column` is also a column of the table.
+- **The table.** At the network the first column is `copy.placesColumn`, at a
+  group the group's name. The first group directly under the open place starts
+  open; each group has a toggle (`copy.toggle(name)`, `aria-expanded`) and its
+  unit count (`copy.unitCount(n)`, hidden below 720px).
+- **The title.** `copy.title` at the network; at a group its name, and under
+  it the path from the top (`copy.pathLabel`), every step but the last a link
+  to `onOpenPlace`.
+- **Notices** are `{ id, placeId, kind, title, detail? }`, every word yours.
+  Only the units under the open place are listed, each once, ordered by their
+  most urgent notice (`urgency`; an unlisted kind last, ties in tree order),
+  and inside a unit the same way. Seven or more units: the first five, then
+  `copy.more(n)` shows the rest in place. None: `copy.nothingPending`. Each
+  notice has `copy.see` (accessible name `copy.seeLabel(title, unit)`).
+- **Layout.** From 720px two columns (figures and table, then the notices);
+  below, one column with the notices first.
+- **States.** `loading`, `failed` (a retry only when you pass `onRetry`) and
+  empty (no network or group in the places, or none of its units) use
+  `copy.loading`, `copy.failed`/`copy.retry` and `copy.emptyTitle`/`emptyBody`.
+- **Config errors** name the key: `overview.isEnabled`, `overview.copy.<key>`,
+  `overview.figures[i].<key|label|column|format>`, `overview.urgency`.
+- **Test ids**: `tenant-overview`, `-title`, `-path`, `-path-<id>`,
+  `-figure-<key>`, `-table`, `-places-column`, `-row-<id>`, `-toggle-<id>`,
+  `-open-<id>`, `-count-<id>`, `-cell-<id>-<key>`, `-attention`, `-nothing`,
+  `-notices`, `-notices-<unitId>`, `-notice-<id>`, `-see-<id>`, `-more`,
+  `-loading`, `-error`, `-empty` (each prefixed `tenant-overview`).
+
 ### The schema and the migration
 
 - Copy the partial into your schema folder with
