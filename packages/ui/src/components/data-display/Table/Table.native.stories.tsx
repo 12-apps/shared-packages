@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Table } from './Table.native';
 import type { SortConfig, TableProps } from './Table.types.native';
@@ -69,8 +69,11 @@ export const SortAndSelect: Story = {
   render: () => <Orders />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole('button', { name: 'Sort by Cliente' }));
+    // Each sort button says its direction (FUT-8559), inside its column header (FUT-8553).
+    await expect(canvas.getAllByRole('columnheader')).toHaveLength(4);
+    await userEvent.click(canvas.getByRole('button', { name: 'Sort by Cliente, not sorted' }));
     await expect(canvas.getByTestId('table-header-cliente-sort-asc')).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Sort by Cliente, sorted ascending' })).toBeInTheDocument();
     await userEvent.click(canvas.getByRole('checkbox', { name: 'select row 1' }));
     await expect(canvas.getByTestId('table-row-0')).toHaveAttribute('aria-selected', 'true');
   },
@@ -80,7 +83,32 @@ export const Loading: Story = { render: () => <Orders loading /> };
 
 export const Empty: Story = { render: () => <Orders data={[]} /> };
 
-export const Compact: Story = { render: () => <Orders density="compact" /> };
+/** Where each header label sits in its header, and the header row's height. */
+const headerGeometry = (canvasElement: HTMLElement) => {
+  const headers = within(canvasElement).getAllByRole('columnheader');
+  const offsets = headers.flatMap(header => {
+    const label = within(header).queryAllByText(/./)[0];
+    if (!label) return [];
+    const box = header.getBoundingClientRect();
+    const text = label.getBoundingClientRect();
+    return [text.top + text.height / 2 - (box.top + box.height / 2)];
+  });
+  const row = within(canvasElement).getAllByRole('row')[0] as HTMLElement;
+  return { offsets, height: row.getBoundingClientRect().height };
+};
+
+/** A sort button's label is centred in its header like a plain one, before and after a sort. */
+export const Compact: Story = {
+  render: () => <Orders density="compact" />,
+  play: async ({ canvasElement }) => {
+    const before = headerGeometry(canvasElement);
+    for (const offset of before.offsets) await expect(Math.abs(offset)).toBeLessThan(1);
+    await userEvent.click(within(canvasElement).getByRole('button', { name: 'Sort by Cliente, not sorted' }));
+    const after = headerGeometry(canvasElement);
+    for (const offset of after.offsets) await expect(Math.abs(offset)).toBeLessThan(1);
+    await expect(after.height).toBe(before.height);
+  },
+};
 
 export const StickyHeaderScrolls: Story = {
   render: () => <Orders stickyHeader containerHeight={160} />,
@@ -111,6 +139,24 @@ export const VirtualThousandRows: Story = {
   },
 };
 
+/** A 19-character amount in the 96 px Total column (FUT-8543): the column grows to it, nothing paints over Cliente. */
+export const LongAmount: Story = {
+  render: () => (
+    <Orders
+      aria-label="Pedidos"
+      data={ROWS.map((row, index) => (index === 0 ? { ...row, total: 'R$ 1.234.567.890,12' } : row))}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('table', { name: 'Pedidos' })).toBeInTheDocument();
+    const text = canvas.getByText('R$ 1.234.567.890,12').getBoundingClientRect();
+    const cell = (canvas.getByText('R$ 1.234.567.890,12').parentElement as HTMLElement).getBoundingClientRect();
+    await expect(text.left).toBeGreaterThanOrEqual(cell.left);
+    await expect(text.right).toBeLessThanOrEqual(cell.right);
+  },
+};
+
 const WIDE_COLUMNS: NonNullable<TableProps['columns']> = [
   ...COLUMNS,
   { key: 'canal', label: 'Canal' },
@@ -127,6 +173,40 @@ export const ResponsiveColumnMenu: Story = {
     await userEvent.click(canvas.getByRole('button', { name: 'Show or hide columns' }));
     await userEvent.click(await within(document.body).findByRole('menuitemcheckbox', { name: 'Observação' }));
     await expect(canvas.getByTestId('table-header-obs')).toBeInTheDocument();
+  },
+};
+
+/** Every hidden column shown again: the menu stays, so one can be hidden again (FUT-8634). */
+export const AllColumnsShown: Story = {
+  render: () => <Orders columns={WIDE_COLUMNS} data={WIDE_ROWS} responsive columnPriorities={[1, 2, 3, 4, 5, 6]} />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    if (window.innerWidth >= 900) return;
+    await userEvent.click(canvas.getByRole('button', { name: 'Show or hide columns' }));
+    for (const name of ['Canal', 'Pagamento', 'Observação']) {
+      await userEvent.click(await within(document.body).findByRole('menuitemcheckbox', { name }));
+    }
+    await expect(canvas.getByTestId('table-header-obs')).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Show or hide columns' })).toBeInTheDocument();
+  },
+};
+
+/** `containerHeight` 320 with the column bar on a phone: the table stays 320 tall, the rows take the rest (FUT-8556). */
+export const ContainerHeightWithColumnBar: Story = {
+  render: () => (
+    <Orders
+      columns={WIDE_COLUMNS}
+      data={[...WIDE_ROWS, ...WIDE_ROWS.map(row => ({ ...row, id: row.id + 100, pedido: `#${row.id + 100}` }))]}
+      responsive
+      columnPriorities={[1, 2, 3, 4, 5, 6]}
+      stickyHeader
+      containerHeight={320}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    // The bar is measured after the first layout, so the height settles a frame later.
+    await waitFor(() => expect(canvas.getByTestId('table').getBoundingClientRect().height).toBeCloseTo(320, 0));
   },
 };
 
