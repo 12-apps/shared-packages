@@ -24,11 +24,12 @@ const SCOPE = join(
   "node_modules",
 );
 
-/** The entries FUT-6996 promises a screen on every device may import, and the app-shell root (FUT-7154). */
+/** The entries FUT-6996 promises a screen on every device may import, and the app-shell (FUT-7154) and observability (FUT-7231) roots. */
 const ENTRIES = [
   "@12-apps/app-shell",
   "@12-apps/app-shell/api",
   "@12-apps/entitlements/react/plan-compare",
+  "@12-apps/observability-frontend",
   "@12-apps/observability-frontend/report",
   "@12-apps/rbac/react/labels",
 ];
