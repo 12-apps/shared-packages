@@ -376,18 +376,19 @@ export const FocusManagement: Story = {
       const summary = canvas.getByTestId('focus-summary');
       await userEvent.click(summary);
 
-      // Cancel has a transition of its own, so it can stay hidden after the
-      // panel's content shows, and Tab skips a hidden button: wait for all five.
+      // Wait until every button Tab has to reach is shown. The action buttons run
+      // their own `transition: all`, so they turn visible after the details do,
+      // and Tab skips a button that is still hidden.
       await waitFor(
         () => {
-          for (const id of [
+          for (const testId of [
             'first-focus-element',
             'second-focus-element',
             'last-focus-element',
             'action-cancel',
             'action-save',
           ]) {
-            expect(canvas.getByTestId(id)).toBeVisible();
+            expect(canvas.getByTestId(testId)).toBeVisible();
           }
         },
         { timeout: 1000 },
@@ -421,12 +422,16 @@ export const FocusManagement: Story = {
         { timeout: 500 },
       );
 
-      // Then the action buttons, in their order: Cancel, then Save
+      // The action row follows the details, in the order it is written.
       await userEvent.tab();
-      await waitFor(() => expect(canvas.getByTestId('action-cancel')).toHaveFocus(), { timeout: 500 });
+      await waitFor(() => expect(canvas.getByTestId('action-cancel')).toHaveFocus(), {
+        timeout: 500,
+      });
 
       await userEvent.tab();
-      await waitFor(() => expect(canvas.getByTestId('action-save')).toHaveFocus(), { timeout: 500 });
+      await waitFor(() => expect(canvas.getByTestId('action-save')).toHaveFocus(), {
+        timeout: 500,
+      });
     });
 
     await step('Focus restoration after collapse', async () => {
