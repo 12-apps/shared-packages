@@ -115,6 +115,26 @@ describe('money that needs an answer, on native', () => {
     fireEvent.click(screen.getByTestId('terminal-recovered-TX-1'));
     expect(onChange).toHaveBeenLastCalledWith([]);
   });
+
+  it('recovered on load: a long method name never squeezes the amount', () => {
+    const held = { transactionCode: 'TX-1', kind: 'CREDIT', amountCents: 3200, capturedAt: '2026-11-14T17:31:00.000Z', deviceId: 'dev-1' } as const;
+    render(
+      <RecoveredCaptures
+        captures={[held]}
+        dueCents={3200}
+        typedCodes={new Set<string>()}
+        selected={['TX-1']}
+        onChange={vi.fn()}
+        copy={RECOVERED}
+        money={money}
+        time={() => '14:31'}
+        methodName={() => 'Corporate credit card on the rented counter machine'}
+      />,
+    );
+    const holder = screen.getByTestId('terminal-recovered-TX-1-amount').parentElement as HTMLElement;
+    expect(holder.textContent).toBe('$32.00');
+    expect(getComputedStyle(holder).flexShrink).toBe('0');
+  });
 });
 
 describe('the manual leg on native', () => {

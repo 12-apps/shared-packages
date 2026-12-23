@@ -77,9 +77,11 @@ export function RecoveredCaptures({
               dataTestId={`${dataTestId}-${capture.transactionCode}`}
             />
           </Box>
-          <Text weight="semibold" align="end" noWrap tabularNums dataTestId={`${dataTestId}-${capture.transactionCode}-amount`}>
-            {money(capture.amountCents)}
-          </Text>
+          <Box shrink={0}>
+            <Text weight="semibold" align="end" noWrap tabularNums dataTestId={`${dataTestId}-${capture.transactionCode}-amount`}>
+              {money(capture.amountCents)}
+            </Text>
+          </Box>
         </Box>
       ))}
       <Text variant="caption" color="secondary" fade={false}>
