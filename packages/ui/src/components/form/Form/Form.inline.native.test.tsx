@@ -264,6 +264,7 @@ const WEB: Record<string, Row[]> = {
   ScrollArea: line,
   SearchPalette: line,
   SectionOnboarding: line,
+  SequenceResolver: nothingInPlace,
   Select: fieldLike,
   Separator: line,
   SettingsLayout: line,

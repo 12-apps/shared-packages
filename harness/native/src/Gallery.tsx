@@ -41,6 +41,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SequenceResolverSection } from './SequenceResolverSection';
 import { ShareBarSection } from './ShareBarSection';
 import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
@@ -362,6 +363,7 @@ export function OverlaySections(): React.JSX.Element {
       <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <SequenceResolverSection />
       <DrawerSection />
       <TopLayerSection />
       <AlertDialogSection />
