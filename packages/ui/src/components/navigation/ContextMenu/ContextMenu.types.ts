@@ -1,89 +1,16 @@
-import type { ColorValue, SizeValue } from '../../../tokens/scales';
 import type { MenuProps } from '@mui/material/Menu/index.js';
-import type { ReactNode } from 'react';
 
-export interface ContextMenuItem {
-  /**
-   * Unique identifier for the menu item
-   */
-  id: string;
-  
-  /**
-   * Label to display for the menu item
-   */
-  label: string;
-  
-  /**
-   * Icon to display before the label
-   */
-  icon?: ReactNode;
-  
-  /**
-   * Whether the item is disabled
-   */
-  disabled?: boolean;
-  
-  /**
-   * Type of menu item
-   */
-  type?: 'item' | 'divider' | 'header';
-  
-  /**
-   * Click handler for the menu item
-   */
-  onClick?: () => void;
-  
-  /**
-   * Keyboard shortcut to display
-   */
-  shortcut?: string;
-  
-  /**
-   * Color variant for the item
-   */
-  color?: ColorValue;
-  
-  /**
-   * Whether the item is dangerous/destructive
-   */
-  dangerous?: boolean;
-}
+import type { ContextMenuBaseProps } from './ContextMenu.base';
 
-export interface ContextMenuProps extends Omit<MenuProps, 'open' | 'anchorEl' | 'variant'> {
-  /**
-   * The variant of the context menu
-   */
-  variant?: 'default' | 'glass' | 'dark';
-  
-  /**
-   * Menu items to display
-   */
-  items: ContextMenuItem[];
-  
-  /**
-   * Target element to attach context menu to
-   */
-  children: ReactNode;
-  
-  /**
-   * Whether the context menu is disabled
-   */
-  disabled?: boolean;
-  
+export type { ContextMenuItem } from './ContextMenu.base';
+
+export interface ContextMenuProps
+  extends Omit<MenuProps, 'open' | 'anchorEl' | 'variant' | 'children' | 'onClose'>,
+    ContextMenuBaseProps {
   /**
    * Callback when menu opens
    */
   onOpen?: (event: React.MouseEvent) => void;
-  
-  /**
-   * Callback when menu closes
-   */
-  onClose?: () => void;
-  
-  /**
-   * Size of the menu items
-   */
-  size?: SizeValue;
   
   /**
    * Custom className for the trigger element

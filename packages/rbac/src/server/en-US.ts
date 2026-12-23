@@ -1,4 +1,5 @@
 import type { RbacMessages } from './context';
+import type { RbacLevelMessages } from './levels';
 import type { TeamInvitedCopy } from './notifications';
 
 /**
@@ -50,4 +51,20 @@ export const EN_US_TEAM_INVITED_COPY: TeamInvitedCopy = {
       ? 'Your account now has access. Open the dashboard to get started.'
       : `We sent an invitation to ${payload.email}. Finish signing up to get access.`,
   link: () => '/admin',
+};
+
+/** The role-level refusals in en-US (FUT-8301); see `PT_BR_RBAC_LEVEL_MESSAGES`. */
+export const EN_US_RBAC_LEVEL_MESSAGES: RbacLevelMessages = {
+  heldOutside: (names) =>
+    names.length === 1
+      ? `${names[0]} uses this role outside it. Change their role first.`
+      : `${names.join(', ')} use this role outside it. Change their role first.`,
+  roleInUse: (names) =>
+    names.length === 1
+      ? `${names[0]} uses this role. Change their role first.`
+      : `${names.join(', ')} use this role. Change their role first.`,
+  networkRole: 'This role belongs to the network. Only the network changes it.',
+  rootOnly: 'Only the network can create or change a role like this.',
+  levelOwner: "A one-store role belongs to that store; the others, to the network.",
+  invalidLevel: 'Choose who has this role.',
 };

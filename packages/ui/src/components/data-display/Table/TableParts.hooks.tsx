@@ -3,6 +3,7 @@ import { resolveLabels } from '../../../utils/resolve-labels';
 import type React from 'react';
 import { useCallback, useMemo } from 'react';
 
+import { rowKeyOf } from './Table.model';
 import { TableDataRow } from './TableParts';
 import type { TableBodyProps } from './Table.types';
 
@@ -12,7 +13,7 @@ import type { TableBodyProps } from './Table.types';
 const useRowKey = (rowKeyExtractor: TableBodyProps['rowKeyExtractor']) =>
   useCallback(
     (rowData: Record<string, unknown>, index: number): string | number =>
-      rowKeyExtractor ? rowKeyExtractor(rowData, index) : (rowData.id as string | number) || index,
+      rowKeyOf(rowData, index, rowKeyExtractor),
     [rowKeyExtractor],
   );
 
