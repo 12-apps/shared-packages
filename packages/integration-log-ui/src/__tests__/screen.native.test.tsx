@@ -65,7 +65,7 @@ describe('the screen on a phone', () => {
   it('says there is no failure in the window', async () => {
     renderSurface({ failureSummary: () => Promise.resolve([]) });
     expect(await screen.findByTestId('integration-failures-empty')).not.toBeNull();
-    expect(screen.queryByTestId('integration-failure-group')).toBeNull();
+    expect(screen.queryAllByTestId('integration-failure-group')).toHaveLength(0);
   });
 
   it('announces a failed read and reads again on retry', async () => {

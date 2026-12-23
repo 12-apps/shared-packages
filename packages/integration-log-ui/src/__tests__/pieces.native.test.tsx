@@ -27,6 +27,6 @@ describe('the native pieces', () => {
   it('keeps the spinner out of the accessibility tree while it loads', () => {
     render(<StateMessage kind="loading" text="Carregando" testId="state" />);
     expect(screen.getByRole('status').textContent).toBe('Carregando');
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
   });
 });

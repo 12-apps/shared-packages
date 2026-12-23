@@ -19,7 +19,7 @@ const minutesAgo = (minutes: number): Date => new Date(NOW.getTime() - minutes *
 
 const REFUSED: Attempt = {
   id: 'att_1',
-  integration: 'pagbank',
+  integration: 'acme-pay',
   operation: 'charge.create',
   correlation: { order: '1841' },
   tenantId: null,
@@ -38,7 +38,7 @@ const RETRIED: Attempt = { ...REFUSED, id: 'att_2', attempt: 2, startedAt: minut
 const client: IntegrationDiagnosticsClient = {
   failureSummary: () =>
     Promise.resolve([
-      { integration: 'pagbank', operation: 'charge.create', errorClass: 'http_4xx_auth', outcome: 'refused', count: 1, lastSeen: minutesAgo(3) },
+      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'http_4xx_auth', outcome: 'refused', count: 1, lastSeen: minutesAgo(3) },
     ]),
   list: () => Promise.resolve({ items: [REFUSED], nextCursor: null }),
   timeline: (correlation) => Promise.resolve({ correlation, attempts: [REFUSED, RETRIED], truncated: false, nextCursor: null }),

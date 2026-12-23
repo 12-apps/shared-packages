@@ -22,7 +22,8 @@ for (const width of [320, 390]) {
     await page.getByTestId('integration-tab-timeline').click();
     await expect(page.getByTestId('integration-timeline-row')).toHaveCount(2);
     await testInfo.attach('timeline', { body: await page.screenshot(), contentType: 'image/png' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const rightEdge = await page.locator('body *').evaluateAll((all) => Math.max(...all.map((one) => one.getBoundingClientRect().right)));
+    expect(rightEdge).toBeLessThanOrEqual(width);
 
     await page.getByRole('button', { name: /Failures/ }).click();
     await expect(page.getByTestId('integration-exchange-request')).toHaveCount(0);

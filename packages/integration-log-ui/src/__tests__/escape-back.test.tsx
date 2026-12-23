@@ -34,7 +34,7 @@ describe('Escape over the open detail', () => {
     listen(back, (event) => event.preventDefault());
     fireEvent.keyDown(back, { key: 'Escape' });
     expect(screen.getByTestId('integration-detail')).toBe(back.closest('[data-testid="integration-detail"]'));
-    expect(screen.queryByTestId('integration-failures-list')).toBeNull();
+    expect(screen.queryAllByTestId('integration-failures-list')).toHaveLength(0);
   });
 
   it("closes the detail and still lets the page's other listeners hear the key", async () => {
