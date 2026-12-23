@@ -19,6 +19,7 @@
     "./inherit": "./src/inherit/index.ts",
     "./network": "./src/network/index.ts",
     "./network/react": "./src/network/react.tsx",
+    "./network/overview": "./src/network/overview/react.tsx",
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
     "./manifest/web": "./src/manifest/web.ts",

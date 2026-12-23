@@ -1,0 +1,218 @@
+/**
+ * `createWebTenantOverview(config) → { NetworkOverview }` — the frame of a
+ * network's overview: the figures row, the table of the open place (a group's
+ * row the sum of everything under it, at any depth) and the notices that need
+ * attention, grouped by unit in order of urgency.
+ *
+ * The frame takes its data as props and reads nothing: the places (the
+ * network read's own `TenantNetworkTreePlace`), each unit's numbers, and the
+ * notices. What a figure means, how it reads, which kinds of notice are most
+ * urgent and every word are the host's config; what a name, a path step or
+ * a notice's action opens is the host's callback. A host applying an event
+ * passes the new data and the frame re-renders, keeping its open groups.
+ * What the caller may see is the host's filter: the frame shows what it gets.
+ */
+import { EmptyState } from '@12-apps/ui/data-display/EmptyState';
+import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
+import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Columns } from '@12-apps/ui/layout/Columns';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
+import { Heading } from '@12-apps/ui/typography/Heading';
+import { useMemo, useState, type JSX } from 'react';
+
+import { TenantConfigError } from '../../validate';
+import type { TenantNetworkTreePlace } from '../client-types';
+import { assertOverviewCopy, type TenantOverviewCopy } from './copy';
+import {
+  firstOpen,
+  noticeGroups,
+  openPlace,
+  type TenantOverviewNotice,
+  type TenantOverviewPlace,
+  type TenantOverviewValues,
+} from './model';
+import { OverviewFigures, OverviewNotices, OverviewPath, OverviewTable, type TenantOverviewFigure } from './parts';
+
+export type { TenantOverviewCopy } from './copy';
+export type { TenantOverviewNotice, TenantOverviewValues } from './model';
+export type { TenantOverviewFigure } from './parts';
+export type { TenantNetworkTreePlace } from '../client-types';
+
+export interface TenantOverviewWebConfig {
+  /** The closed feature flag, read by the host on every render. `false` hides the frame. */
+  isEnabled(): boolean;
+  /** Every word the frame shows. */
+  copy: TenantOverviewCopy;
+  /** The figures, in the order of the figures row; the first one leads. */
+  figures: readonly TenantOverviewFigure[];
+  /** The kinds of notice, the most urgent first. */
+  urgency: readonly string[];
+}
+
+/** The data the frame draws, as the host has it now. */
+export type TenantOverviewRead =
+  | { readonly state: 'loading' }
+  | { readonly state: 'failed'; readonly onRetry?: () => void }
+  | {
+      readonly state: 'ready';
+      readonly places: readonly TenantNetworkTreePlace[];
+      readonly values: TenantOverviewValues;
+      readonly notices: readonly TenantOverviewNotice[];
+    };
+
+export interface TenantOverviewProps {
+  readonly read: TenantOverviewRead;
+  /** The network or group open; absent (or not in the places), the first top. */
+  readonly placeId?: string;
+  /** A group's name, or a step of the path: open that place's overview. */
+  onOpenPlace(id: string): void;
+  /** A unit's name: open the unit. */
+  onOpenUnit(id: string): void;
+  /** A notice's action. */
+  onSeeNotice(notice: TenantOverviewNotice): void;
+}
+
+export interface TenantOverviewSurface {
+  NetworkOverview: (props: TenantOverviewProps) => JSX.Element | null;
+}
+
+/** Below this window width the frame is one column, the notices first, and a group's unit count hides. */
+const COMPACT_BELOW = 720;
+/** The two columns' shares on a computer: figures and table, then the notices. */
+const COLUMNS = [620, 364] as const;
+
+function assertFigures(figures: unknown): void {
+  if (!Array.isArray(figures)) throw new TenantConfigError('overview.figures', 'must be an array');
+  figures.forEach((figure: unknown, index) => {
+    const path = `overview.figures[${index}]`;
+    if (figure === null || typeof figure !== 'object') throw new TenantConfigError(path, 'must be an object');
+    const { key, label, column, format } = figure as Record<string, unknown>;
+    for (const [name, word] of [['key', key], ['label', label]] as const) {
+      if (typeof word !== 'string' || word.trim() === '') {
+        throw new TenantConfigError(`${path}.${name}`, 'must be a non-empty string');
+      }
+    }
+    if (column !== undefined && (typeof column !== 'string' || column.trim() === '')) {
+      throw new TenantConfigError(`${path}.column`, 'must be a non-empty string when given');
+    }
+    if (typeof format !== 'function') throw new TenantConfigError(`${path}.format`, 'must be a function');
+  });
+}
+
+function assertConfig(config: TenantOverviewWebConfig): void {
+  if (config === null || typeof config !== 'object') throw new TenantConfigError('overview', 'is required');
+  if (typeof config.isEnabled !== 'function') throw new TenantConfigError('overview.isEnabled', 'must be a function');
+  assertOverviewCopy(config.copy, 'overview.copy');
+  assertFigures(config.figures);
+  const urgency: unknown = config.urgency;
+  if (!Array.isArray(urgency) || urgency.some((kind) => typeof kind !== 'string')) {
+    throw new TenantConfigError('overview.urgency', 'must be an array of notice kinds');
+  }
+}
+
+interface ReadyProps extends Omit<TenantOverviewProps, 'read' | 'placeId'> {
+  readonly config: TenantOverviewWebConfig;
+  readonly read: Extract<TenantOverviewRead, { state: 'ready' }>;
+  readonly open: TenantOverviewPlace;
+  readonly compact: boolean;
+}
+
+/** The ready frame of one open place; its open groups live as long as that place is open. */
+function ReadyOverview({ config, read, open, compact, onOpenPlace, onOpenUnit, onSeeNotice }: ReadyProps): JSX.Element {
+  const { copy } = config;
+  const { node, root } = open;
+  const [opened, setOpened] = useState<ReadonlySet<string>>(() => firstOpen(node));
+  const groups = useMemo(() => noticeGroups(node, read.notices, config.urgency), [node, read.notices, config.urgency]);
+  if (node.units === 0) {
+    return <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-overview-empty" />;
+  }
+  const toggle = (id: string): void => {
+    const next = new Set(opened);
+    if (!next.delete(id)) next.add(id);
+    setOpened(next);
+  };
+  const notices = <OverviewNotices copy={copy} groups={groups} onSeeNotice={onSeeNotice} />;
+  const main = (
+    <Stack gap={3} minWidth={0}>
+      <OverviewFigures node={node} figures={config.figures} values={read.values} />
+      <OverviewTable
+        copy={copy}
+        node={node}
+        root={root}
+        compact={compact}
+        figures={config.figures}
+        values={read.values}
+        open={opened}
+        onToggle={toggle}
+        onOpenPlace={onOpenPlace}
+        onOpenUnit={onOpenUnit}
+      />
+    </Stack>
+  );
+  if (compact) {
+    return (
+      <Stack gap={3}>
+        {notices}
+        {main}
+      </Stack>
+    );
+  }
+  return (
+    <Columns columns={COLUMNS} from={COMPACT_BELOW} gap={3} align="start">
+      {main}
+      {notices}
+    </Columns>
+  );
+}
+
+export function createWebTenantOverview(config: TenantOverviewWebConfig): TenantOverviewSurface {
+  assertConfig(config);
+  const { copy } = config;
+
+  type BodyProps = Omit<TenantOverviewProps, 'placeId'> & {
+    readonly compact: boolean;
+    readonly open: TenantOverviewPlace | undefined;
+  };
+
+  function Body({ read, open, ...actions }: BodyProps): JSX.Element {
+    if (read.state === 'loading') return <LoadingState message={copy.loading} dataTestId="tenant-overview-loading" />;
+    if (read.state === 'failed') {
+      return (
+        <ErrorState
+          message={copy.failed}
+          onRetry={read.onRetry}
+          retryLabel={read.onRetry ? copy.retry : undefined}
+          dataTestId="tenant-overview-error"
+        />
+      );
+    }
+    if (!open) return <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-overview-empty" />;
+    return <ReadyOverview key={open.node.place.id} config={config} read={read} open={open} {...actions} />;
+  }
+
+  function NetworkOverview(props: TenantOverviewProps): JSX.Element | null {
+    const { read, placeId, onOpenPlace } = props;
+    const compact = useCompact(COMPACT_BELOW);
+    const places = read.state === 'ready' ? read.places : undefined;
+    const open = useMemo(() => (places ? openPlace(places, placeId) : undefined), [places, placeId]);
+    if (!config.isEnabled()) return null;
+    const atGroup = open !== undefined && !open.root;
+    return (
+      <Box component="section" dataTestId="tenant-overview">
+        <Stack gap={3}>
+          <Stack gap={0.5}>
+            <Heading level="h1" dataTestId="tenant-overview-title">
+              {atGroup ? open.node.place.name : copy.title}
+            </Heading>
+            {atGroup ? <OverviewPath copy={copy} path={open.path} onOpenPlace={onOpenPlace} /> : null}
+          </Stack>
+          <Body read={read} open={open} compact={compact} onOpenPlace={onOpenPlace} onOpenUnit={props.onOpenUnit} onSeeNotice={props.onSeeNotice} />
+        </Stack>
+      </Box>
+    );
+  }
+
+  return { NetworkOverview };
+}

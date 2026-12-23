@@ -1,0 +1,331 @@
+/**
+ * The overview frame's pieces: the path to an open group, the figures row,
+ * the table of the open place (groups opening and closing in place, the
+ * same row pattern as the network screen's tree), and the notices list.
+ * Each draws from the props it is given and keeps no copy of the data, so a
+ * host applying an event re-renders it with no re-read.
+ */
+import { Button } from '@12-apps/ui/form/Button';
+import { Icon } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Card, CardContent } from '@12-apps/ui/layout/Card';
+import { List } from '@12-apps/ui/layout/List';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Heading } from '@12-apps/ui/typography/Heading';
+import { Text } from '@12-apps/ui/typography/Text';
+import { Fragment, useState, type JSX } from 'react';
+
+import type { TenantNetworkNode } from '../screen/model';
+import type { TenantOverviewCopy } from './copy';
+import {
+  shownGroups,
+  sumUnder,
+  type TenantOverviewNotice,
+  type TenantOverviewNoticeGroup,
+  type TenantOverviewValues,
+} from './model';
+
+/** One number the frame shows, defined by the host. */
+export interface TenantOverviewFigure {
+  /** The key of the number in each unit's values. */
+  readonly key: string;
+  /** Its name in the figures row. */
+  readonly label: string;
+  /** Its table header; without one it is not a column of the table. */
+  readonly column?: string;
+  /** The number as shown, from the sum and how many units it covers. */
+  format(total: number, units: number): string;
+}
+
+/** A figure's cell width in the table, in spacing-free design px. */
+const FIGURE_CELL = 112;
+/** The toggle's place in a row, kept by a unit beside groups so names line up. */
+const TOGGLE_CELL = 40;
+/** Each level of a group's rows steps in by this much (spacing units). */
+const DEPTH_STEP = 3;
+
+interface PathProps {
+  readonly copy: TenantOverviewCopy;
+  readonly path: readonly TenantNetworkNode[];
+  readonly onOpenPlace: (id: string) => void;
+}
+
+/** "<top> › <group> › <subgroup>": each name before the last opens its panel. */
+export function OverviewPath({ copy, path, onOpenPlace }: PathProps): JSX.Element {
+  return (
+    <Box component="nav" aria-label={copy.pathLabel} direction="row" align="center" gap={1} wrap dataTestId="tenant-overview-path">
+      {path.map((node, index) => {
+        const last = index === path.length - 1;
+        return (
+          <Fragment key={node.place.id}>
+            {index > 0 ? (
+              <Text color="secondary" aria-hidden>
+                ›
+              </Text>
+            ) : null}
+            {last ? (
+              <Text color="secondary" wrapAnywhere aria-current="page">
+                {node.place.name}
+              </Text>
+            ) : (
+              <Button
+                variant="text"
+                inline
+                onClick={() => onOpenPlace(node.place.id)}
+                dataTestId={`tenant-overview-path-${node.place.id}`}
+              >
+                {node.place.name}
+              </Button>
+            )}
+          </Fragment>
+        );
+      })}
+    </Box>
+  );
+}
+
+interface FiguresProps {
+  readonly node: TenantNetworkNode;
+  readonly figures: readonly TenantOverviewFigure[];
+  readonly values: TenantOverviewValues;
+}
+
+/** Every figure summed over the units under the open place; the first one leads. */
+export function OverviewFigures({ node, figures, values }: FiguresProps): JSX.Element {
+  return (
+    <Card variant="outlined" dataTestId="tenant-overview-figures">
+      <CardContent>
+        <Box direction="row" align="end" gap={4} rowGap={2} wrap>
+          {figures.map((figure, index) => {
+            const { total, units } = sumUnder(node, values, figure.key);
+            return (
+              <Stack key={figure.key} gap={0.5} minWidth={0} dataTestId={`tenant-overview-figure-${figure.key}`}>
+                <Text color="secondary" size="sm">
+                  {figure.label}
+                </Text>
+                <Text variant="figure" size={index === 0 ? 44 : undefined} tabularNums wrapAnywhere>
+                  {figure.format(total, units)}
+                </Text>
+              </Stack>
+            );
+          })}
+        </Box>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** A row's cell for one figure: a unit with no number shows the host's word for it. */
+function cellText(node: TenantNetworkNode, values: TenantOverviewValues, figure: TenantOverviewFigure, none: string): string {
+  const { total, units, given } = sumUnder(node, values, figure.key);
+  return node.place.kind === 'unit' && !given ? none : figure.format(total, units);
+}
+
+interface RowProps {
+  readonly copy: TenantOverviewCopy;
+  readonly node: TenantNetworkNode;
+  readonly depth: number;
+  readonly open: boolean;
+  readonly hasGroups: boolean;
+  readonly compact: boolean;
+  readonly columns: readonly TenantOverviewFigure[];
+  readonly values: TenantOverviewValues;
+  readonly onToggle: () => void;
+  readonly onOpen: () => void;
+}
+
+function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omit<RowProps, 'depth' | 'columns' | 'values'>): JSX.Element {
+  const { place } = node;
+  const unit = place.kind === 'unit';
+  return (
+    <Box direction="row" align="center" gap={1} grow={1} minWidth={0}>
+      {unit && hasGroups ? <Box width={TOGGLE_CELL} shrink={0} /> : null}
+      {unit ? null : (
+        <Button
+          variant="ghost"
+          color="neutral"
+          size="sm"
+          aria-label={copy.toggle(place.name)}
+          aria-expanded={open}
+          onClick={onToggle}
+          icon={<Icon name={open ? 'ExpandMore' : 'ChevronRight'} />}
+          dataTestId={`tenant-overview-toggle-${place.id}`}
+        />
+      )}
+      <Box direction="row" align="baseline" gap={1} wrap minWidth={0}>
+        <Button
+          variant="text"
+          color="neutral"
+          inline
+          wrapLabel
+          labelAlign="start"
+          weight={unit ? 'medium' : 'bold'}
+          onClick={onOpen}
+          dataTestId={`tenant-overview-open-${place.id}`}
+        >
+          {place.name}
+        </Button>
+        {!unit && !compact ? (
+          <Text color="secondary" size="sm" dataTestId={`tenant-overview-count-${place.id}`}>
+            {copy.unitCount(node.units)}
+          </Text>
+        ) : null}
+      </Box>
+    </Box>
+  );
+}
+
+function Row(props: RowProps): JSX.Element {
+  const { copy, node, depth, columns, values } = props;
+  return (
+    <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
+      <Box direction="row" align="center" gap={1} pl={depth * DEPTH_STEP}>
+        <RowName {...props} />
+        {columns.map((figure) => (
+          <Box key={figure.key} width={FIGURE_CELL} shrink={0}>
+            <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
+              {cellText(node, values, figure, copy.noFigure)}
+            </Text>
+          </Box>
+        ))}
+      </Box>
+    </List.Item>
+  );
+}
+
+interface TableProps {
+  readonly copy: TenantOverviewCopy;
+  readonly node: TenantNetworkNode;
+  readonly root: boolean;
+  readonly compact: boolean;
+  readonly figures: readonly TenantOverviewFigure[];
+  readonly values: TenantOverviewValues;
+  /** The groups that are open, kept by the frame so a re-render keeps them. */
+  readonly open: ReadonlySet<string>;
+  readonly onToggle: (id: string) => void;
+  readonly onOpenPlace: (id: string) => void;
+  readonly onOpenUnit: (id: string) => void;
+}
+
+/** The open place's table: its places, a group's rows summed at any depth. */
+export function OverviewTable(props: TableProps): JSX.Element {
+  const { copy, node, root, compact, figures, values, open, onToggle, onOpenPlace, onOpenUnit } = props;
+  const columns = figures.filter((figure) => figure.column !== undefined);
+  const hasGroups = node.children.some((child) => child.place.kind === 'group');
+  const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
+    nodes.flatMap((child) => {
+      const { id, kind } = child.place;
+      const isOpen = kind !== 'unit' && open.has(id);
+      return [
+        <Row
+          key={id}
+          copy={copy}
+          node={child}
+          depth={depth}
+          open={isOpen}
+          hasGroups={hasGroups || depth > 0}
+          compact={compact}
+          columns={columns}
+          values={values}
+          onToggle={() => onToggle(id)}
+          onOpen={() => (kind === 'unit' ? onOpenUnit(id) : onOpenPlace(id))}
+        />,
+        ...(isOpen ? rows(child.children, depth + 1) : []),
+      ];
+    });
+  return (
+    <Card variant="outlined" dataTestId="tenant-overview-table">
+      <CardContent>
+        <Box direction="row" align="center" gap={1} pb={1} bordered="bottom">
+          <Box grow={1} minWidth={0}>
+            <Text color="secondary" size="sm" weight="medium" wrapAnywhere dataTestId="tenant-overview-places-column">
+              {root ? copy.placesColumn : node.place.name}
+            </Text>
+          </Box>
+          {columns.map((figure) => (
+            <Box key={figure.key} width={FIGURE_CELL} shrink={0}>
+              <Text color="secondary" size="sm" weight="medium" align="end">
+                {figure.column}
+              </Text>
+            </Box>
+          ))}
+        </Box>
+        <List dataTestId="tenant-overview-rows">{rows(node.children, 0)}</List>
+      </CardContent>
+    </Card>
+  );
+}
+
+interface NoticesProps {
+  readonly copy: TenantOverviewCopy;
+  readonly groups: readonly TenantOverviewNoticeGroup[];
+  readonly onSeeNotice: (notice: TenantOverviewNotice) => void;
+}
+
+function NoticeGroup({ copy, group, onSeeNotice }: { readonly group: TenantOverviewNoticeGroup } & Omit<NoticesProps, 'groups'>): JSX.Element {
+  const { unit } = group;
+  return (
+    <List.Item bordered="bottom" py={2} dataTestId={`tenant-overview-notices-${unit.id}`}>
+      <Stack gap={1}>
+        <Text weight="semibold" wrapAnywhere>
+          {unit.name}
+        </Text>
+        {group.notices.map((notice) => (
+          <Box key={notice.id} direction="row" align="center" gap={2} dataTestId={`tenant-overview-notice-${notice.id}`}>
+            <Stack gap={0} grow={1} minWidth={0}>
+              <Text wrapAnywhere>{notice.title}</Text>
+              {notice.detail ? (
+                <Text color="secondary" size="sm" wrapAnywhere>
+                  {notice.detail}
+                </Text>
+              ) : null}
+            </Stack>
+            <Button
+              variant="text"
+              aria-label={copy.seeLabel(notice.title, unit.name)}
+              onClick={() => onSeeNotice(notice)}
+              dataTestId={`tenant-overview-see-${notice.id}`}
+            >
+              {copy.see}
+            </Button>
+          </Box>
+        ))}
+      </Stack>
+    </List.Item>
+  );
+}
+
+/** "Needs attention": always open, by unit, the most urgent first, the rest behind "more". */
+export function OverviewNotices({ copy, groups, onSeeNotice }: NoticesProps): JSX.Element {
+  const [expanded, setExpanded] = useState(false);
+  const { shown, more } = shownGroups(groups, expanded);
+  return (
+    <Card variant="outlined" dataTestId="tenant-overview-attention">
+      <CardContent>
+        <Stack gap={1}>
+          <Heading level="h2" size="h6">
+            {copy.attentionHeading}
+          </Heading>
+          {groups.length === 0 ? (
+            <Text color="secondary" dataTestId="tenant-overview-nothing">
+              {copy.nothingPending}
+            </Text>
+          ) : (
+            <List dataTestId="tenant-overview-notices">
+              {shown.map((group) => (
+                <NoticeGroup key={group.unit.id} copy={copy} group={group} onSeeNotice={onSeeNotice} />
+              ))}
+            </List>
+          )}
+          {more > 0 ? (
+            <Box>
+              <Button variant="text" inline onClick={() => setExpanded(true)} dataTestId="tenant-overview-more">
+                {copy.more(more)}
+              </Button>
+            </Box>
+          ) : null}
+        </Stack>
+      </CardContent>
+    </Card>
+  );
+}
