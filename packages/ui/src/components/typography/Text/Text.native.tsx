@@ -228,16 +228,18 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 
     return (
-      <RNText
-        ref={ref}
-        style={[resolved, style]}
-        testID={resolveTestId(others)}
-        role={variant === 'heading' ? 'heading' : undefined}
-        {...lineLimit(noWrap, truncate, lines)}
-        {...rest}
-      >
-        <TextSizeContext.Provider value={drawnSize}>{children}</TextSizeContext.Provider>
-      </RNText>
+      <TextSizeContext.Provider value={drawnSize}>
+        <RNText
+          ref={ref}
+          style={[resolved, style]}
+          testID={resolveTestId(others)}
+          role={variant === 'heading' ? 'heading' : undefined}
+          {...lineLimit(noWrap, truncate, lines)}
+          {...rest}
+        >
+          {children}
+        </RNText>
+      </TextSizeContext.Provider>
     );
   },
 );
