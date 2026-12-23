@@ -88,7 +88,10 @@ interface FingerDragOptions extends Pick<RulerGesturesOptions, 'root' | 'scale' 
 function useFingerDrag({ root, scale, touchOn, open, api }: FingerDragOptions) {
   const offset = React.useRef(0);
   const hold = React.useRef<Hold>({ past: 0, still: true });
-  /** This finger held something: whatever became of it, its lift is no press. */
+  /**
+   * This finger held something. The hook takes the press of what is held or was let go of, up to the lift; left to this
+   * one are a press that comes after the lift, and a hold that ended because the ruler stopped taking drags.
+   */
   const spent = React.useRef(false);
   const touch = useLongPressDrag<FingerGrab>({
     enabled: touchOn,
@@ -150,8 +153,8 @@ export function useRulerGestures({ root, scale, handlers, touchOn, stands, open 
       onTouchStart?.(event);
     },
     onTouchEnd: (event) => {
-      // The hook refuses the click of what is still held; this one, of a drag that was given up under the finger.
-      if (IS_WEB && spent.current) event.preventDefault();
+      // The hook refuses the click of its own holds; this one, of a hold that ended because the ruler stopped taking drags.
+      if (IS_WEB && spent.current && event.cancelable) event.preventDefault();
       // A device's press comes with the lift, before it or after: the next one is a tap, or a screen reader's.
       if (event.nativeEvent.touches.length === 0) setTimeout(() => (spent.current = false), 0);
       onTouchEnd?.(event);
@@ -180,7 +183,7 @@ export function useRulerGestures({ root, scale, handlers, touchOn, stands, open 
       touchOn ? { onTouchStart: (event: GestureResponderEvent) => landOn(event, { mode: part, rowId, block }, track) } : {},
     touch: { ...touch, surfaceProps },
     touchOn,
-    // A browser's lift is refused above: a press that still comes there is a key's or a mouse's.
-    takeClick: () => api.takeClick() || (!IS_WEB && spent.current),
+    // A browser's lift is refused above: a press that still comes there with nothing held is a key's or a mouse's.
+    takeClick: () => touch.takesPress() || api.takeClick() || (!IS_WEB && spent.current),
   };
 }

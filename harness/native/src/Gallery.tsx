@@ -206,6 +206,17 @@ function IconSection(): React.JSX.Element {
   );
 }
 
+/** The week grid and the day ruler, at rest and under a finger. */
+function ScheduleSections(): React.JSX.Element {
+  return (
+    <>
+      <ScheduleGridSection />
+      <ScheduleDragSection />
+      <DayRulerSection />
+    </>
+  );
+}
+
 /** Every ported component, every state a shared story exercises, one test id each. */
 export function Gallery(): React.JSX.Element {
   const [presses, setPresses] = React.useState(0);
@@ -256,9 +267,7 @@ export function Gallery(): React.JSX.Element {
       <HeatMapSection />
       <DrawingSection />
       <StatCardSection />
-      <ScheduleGridSection />
-      <ScheduleDragSection />
-      <DayRulerSection />
+      <ScheduleSections />
       <ChartSection />
       <ChartRoundSection />
       <ResizeAndScrollSection />

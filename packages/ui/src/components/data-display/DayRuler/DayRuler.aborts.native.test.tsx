@@ -99,6 +99,17 @@ describe('DayRuler (native) drags that are abandoned', () => {
     expectNoTrace();
   });
 
+  it.each(DRAGS)('a finger’s %s ends with nothing reported, and no click, when a second finger lands off the ruler', (_name, on, hour) => {
+    const { expectNoTrace, expectNothingSaid } = day();
+    const held = on();
+    hold(held, hour);
+    hand.down(1, document.body, x(20), 900);
+    hand.up(1);
+    liftAndClick(held);
+    expectNothingSaid();
+    expectNoTrace();
+  });
+
   it.each(DRAGS)('Escape before a held finger moves its %s leaves no click for the lift', (_name, on, hour) => {
     const { expectNoTrace, expectNothingSaid } = day();
     const held = on();

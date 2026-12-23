@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, createEvent, fireEvent, render, screen } from '@testing-library/react';
 import type * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -157,6 +157,16 @@ describe('DayRuler (native) that changes under a finger', () => {
     land(held, 10);
     liftOver(held, () => at('block-p1'));
     expect(on.onBlockClick.mock.calls).toEqual([['p1']]);
+  });
+
+  it('asks nothing of a lift the browser no longer lets it refuse, as while it scrolls', () => {
+    const { change } = day();
+    const held = hold(at('block-p1'), 10);
+    change({ readOnly: true });
+    const lift = createEvent.touchEnd(held, { touches: [], changedTouches: [{ identifier: 0, target: held, pageX: x(10), pageY: 20, force: 1 }], cancelable: false });
+    const refuse = vi.spyOn(lift, 'preventDefault');
+    fireEvent(held, lift);
+    expect(refuse).not.toHaveBeenCalled();
   });
 
   it.each([['where it was held', 10], ['further along', 13]])('creates nothing for a person who is gone, let go %s', (_where, hour) => {
