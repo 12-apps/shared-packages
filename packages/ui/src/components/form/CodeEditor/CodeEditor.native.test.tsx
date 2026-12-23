@@ -4,13 +4,15 @@ import * as ReactNative from 'react-native';
 import { Keyboard, type EmitterSubscription, type KeyboardEvent, type LayoutRectangle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CODE_EDITOR_DEFAULT_HEIGHT, CODE_EDITOR_MIN_HEIGHT, editorHeight, editorLines, gutterWidth } from './CodeEditor.metrics';
+import { CODE_EDITOR_ACTION, CODE_EDITOR_DEFAULT_HEIGHT, CODE_EDITOR_MIN_HEIGHT, editorHeight, editorLines, gutterWidth } from './CodeEditor.metrics';
+import { placeholderStyle } from './CodeEditor.look.native';
 import { CodeEditor } from './CodeEditor.native';
 import type { CodeEditorProps } from './CodeEditor.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { PT_BR_CODE_EDITOR_COPY as copy } from '../../../pt-BR.form';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio } from '../../../tokens/color';
 import { CODE_EDITOR_CHROME } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -47,7 +49,23 @@ const windowWidth = (width: number): void => {
   vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
 };
 
+/** Every Pressable's props, to read the press area (`hitSlop`) jsdom does not draw. */
+const pressed: Array<Record<string, unknown>> = [];
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const Pressable = React.forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+    pressed.push(props);
+    return React.createElement(actual.Pressable as React.ElementType, { ...props, ref });
+  });
+  return { ...actual, Pressable };
+});
+
+/** How far a button's press area reaches on each side, as last drawn. */
+const slopOf = (testID: string): unknown => pressed.filter((props) => props.testID === testID).at(-1)?.hitSlop;
+
 afterEach(() => {
+  pressed.length = 0;
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -288,16 +306,19 @@ describe('CodeEditor (native)', () => {
     expect(screen.getByTestId('code-editor-code-scroller')).toHaveStyle({ width: '0px', flexGrow: '1' });
   });
 
-  it('makes each toolbar button a full tap target on a phone, and leaves the web size above it', () => {
-    windowWidth(390);
-    const { unmount } = render(editor());
-    for (const name of ['wrap', 'fullscreen']) {
-      expect(screen.getByTestId(`code-editor-${name}-btn`)).toHaveStyle({ minWidth: `${TAP_FLOOR_PX}px`, minHeight: `${TAP_FLOOR_PX}px` });
+  it('gives each toolbar button a 40dp press area at every width, a phone in landscape too', () => {
+    const drawn = CODE_EDITOR_ACTION.glyph + 2 * CODE_EDITOR_ACTION.padding;
+    for (const width of [390, 844]) {
+      windowWidth(width);
+      withClipboard(() => Promise.resolve());
+      const { unmount } = render(editor());
+      for (const name of ['wrap', 'copy', 'fullscreen']) {
+        const slop = slopOf(`code-editor-${name}-btn`);
+        expect(typeof slop === 'number' ? drawn + 2 * slop : 0).toBeGreaterThanOrEqual(TAP_FLOOR_PX);
+      }
+      expect(screen.getByTestId('code-editor-wrap-btn')).not.toHaveStyle({ minWidth: `${TAP_FLOOR_PX}px` });
+      unmount();
     }
-    unmount();
-    windowWidth(1280);
-    render(editor());
-    expect(screen.getByTestId('code-editor-wrap-btn')).not.toHaveStyle({ minWidth: `${TAP_FLOOR_PX}px` });
   });
 
   it("draws the web editor's colours, auto following the theme's mode", () => {
@@ -346,5 +367,38 @@ describe('CodeEditor metrics', () => {
   it('widens the gutter only past two digits', () => {
     expect(gutterWidth(1, 14)).toBe(gutterWidth(99, 14));
     expect(gutterWidth(100, 14)).toBeGreaterThan(gutterWidth(99, 14));
+  });
+});
+
+/** WCAG 2.1 AA for normal-size text: the line numbers and the placeholder are both body-size words. */
+const MIN_CONTRAST = 4.5;
+
+const SCHEMES = ['light', 'dark'] as const;
+
+// The line numbers sit on the editor's ground, and the current one on the line band too.
+describe.each(SCHEMES)("the %s editor's line numbers read", (scheme) => {
+  const chrome = CODE_EDITOR_CHROME[scheme];
+
+  it('on the editor ground and on the current-line band', () => {
+    for (const ground of [chrome.background, chrome.lineHighlight]) {
+      expect(getContrastRatio(chrome.lineNumber, ground)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+      expect(getContrastRatio(chrome.lineNumberActive, ground)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    }
+  });
+});
+
+// The placeholder follows the theme, or the editor's own scheme when the caller forces the other one.
+describe.each([
+  { theme: 'light', editor: 'light', case: 'following the theme in light' },
+  { theme: 'dark', editor: 'dark', case: 'following the theme in dark' },
+  { theme: 'dark', editor: 'light', case: 'forced light in a dark theme' },
+  { theme: 'light', editor: 'dark', case: 'forced dark in a light theme' },
+] as const)('the placeholder reads $case', ({ theme, editor: scheme }) => {
+  it('on the editor ground and on the current-line band', () => {
+    const chrome = CODE_EDITOR_CHROME[scheme];
+    const ink = String(placeholderStyle(createUiTheme({ mode: theme }), chrome).color);
+    for (const ground of [chrome.background, chrome.lineHighlight]) {
+      expect(getContrastRatio(ink, ground)).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    }
   });
 });
