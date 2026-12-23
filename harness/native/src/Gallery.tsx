@@ -272,6 +272,16 @@ export function Gallery(): React.JSX.Element {
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
+      <FormFieldSections onCount={onCount} />
+      <OverlaySections />
+    </Stack>
+  );
+}
+
+/** The form fields, from the plain input to the date range picker. */
+function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Element {
+  return (
+    <>
       <InputSection />
       <FormSection />
       <TextareaSection />
@@ -283,8 +293,7 @@ export function Gallery(): React.JSX.Element {
       <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
-      <OverlaySections />
-    </Stack>
+    </>
   );
 }
 
