@@ -2,6 +2,7 @@ import Box from '@mui/material/Box/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { isFractionCap, resolveRatio } from './AspectRatio.base';
 import type { AspectRatioProps } from './AspectRatio.types';
 import { rem } from '../../../tokens/relative';
 
@@ -11,7 +12,7 @@ import { rem } from '../../../tokens/relative';
  */
 const sxCap = (value: number | string | undefined): string | undefined | ((theme: Theme) => string) =>
   typeof value === 'number'
-    ? (theme) => (value <= 1 && value !== 0 ? `${value * 100}%` : rem(theme, value))
+    ? (theme) => (isFractionCap(value) ? `${value * 100}%` : rem(theme, value))
     : value;
 
 export const AspectRatio: React.FC<AspectRatioProps> = ({
@@ -24,28 +25,7 @@ export const AspectRatio: React.FC<AspectRatioProps> = ({
   sx,
   ...props
 }) => {
-  const getAspectRatio = () => {
-    if (variant === 'custom' && ratio) {
-      return ratio;
-    }
-
-    switch (variant) {
-      case '16:9':
-        return 16 / 9;
-      case '4:3':
-        return 4 / 3;
-      case '1:1':
-        return 1;
-      case '3:2':
-        return 3 / 2;
-      case '21:9':
-        return 21 / 9;
-      default:
-        return 16 / 9;
-    }
-  };
-
-  const aspectRatio = getAspectRatio();
+  const aspectRatio = resolveRatio(variant, ratio);
 
   return (
     <Box

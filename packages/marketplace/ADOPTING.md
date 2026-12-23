@@ -29,7 +29,7 @@ error at mount, never a default that quietly adopts another host's policy.
 | `secrets` | `{ seal(plaintext): string; open(sealed): string }` | Seal and open the credential blob with the host's key. `open` THROWS on a blob that will not open. |
 | `http` | `(req: MarketplaceHttpRequest) => Promise<MarketplaceHttpResponse>` | The only way the engine reaches a marketplace. Answer any status; throw only when no answer arrived (timeout, network). The host owns the timeout, proxy and CA. `method` is `GET`, `POST`, `PUT` or, since the catalogue (1.2), `PATCH`. |
 | `audit` | `{ record(entry: { clientId; actorId: string \| null; action: "marketplace.integration.archive" \| "marketplace.integration.unarchive"; provider; reason: string \| null; at: Date }, db: MarketplaceDb): Promise<void> }` | Every archive and unarchive of a connection, INSIDE the same transaction: write the line through `db`, so an archive never lands without its line and a failing audit rolls the archive back. `actorId` is `MarketplaceActor.userId`. |
-| `enqueue` | `{ enqueue(name, payload, { dedupeKey? }) => Promise<{ enqueued: boolean; reason?: string }> }` | The wiring `JobsEnqueuePort`. Never throws. The engine queues only its own three on-demand jobs: `marketplace.outbound` (`{ clientId, orderId, action }`, dedupe key `marketplace.outbound:<action>:<orderId>`; `validatePickupCode` adds `code`, the one non-identifier a payload carries, a short-lived code no log line prints, and keys on the hand-over's instant), `marketplace.fetch-order` (`{ clientId, inboxId }`, dedupe key `marketplace.fetch-order:<inboxId>`) and `marketplace.catalogue` (`{ clientId, publicationId, action }`, dedupe key `marketplace.catalogue:<action>:<publicationId>:<asked at, ms>`); the sweeps re-queue each under a key of their own. |
+| `enqueue` | `{ enqueue(name, payload, { dedupeKey? }) => Promise<{ enqueued: boolean; reason?: string }> }` | The wiring `JobsEnqueuePort`. Never throws. The engine queues only its own on-demand jobs, among them `marketplace.outbound` (`{ clientId, orderId, action }`, dedupe key `marketplace.outbound:<action>:<orderId>`; `validatePickupCode` adds `code`, the one non-identifier a payload carries, a short-lived code no log line prints, and keys on the hand-over's instant), `marketplace.fetch-order` (`{ clientId, inboxId }`, dedupe key `marketplace.fetch-order:<inboxId>`) and `marketplace.catalogue` (`{ clientId, publicationId, action }`, dedupe key `marketplace.catalogue:<action>:<publicationId>:<asked at, ms>`); the sweeps re-queue each under a key of their own. |
 | `clock` | `{ now(): Date }` | What time it is. |
 | `logger` | `{ info, warn, error }` | The wiring `LoggerPort`; bind `assembled.loggers["@12-apps/marketplace"]`. |
 | `publishChanged` | `(clientId) => void` | Tell the staff surfaces something moved. Fire-and-forget. |
@@ -107,7 +107,7 @@ host.adoptServer({
 | capability | what it is |
 |---|---|
 | `http` | `POST /webhooks/marketplace/:tenantSlug/:provider` (`kind: "webhook"`, needs the raw `request`), and per entity one read and one bulk write under `/admin/:tenantSlug/marketplace`: `GET`/`PUT` (connections), `GET`/`PUT /menu-links`, `GET`/`POST /acceptances` (decisions), `GET`/`PUT /pauses` (a store's closures set by hand, §7.1). `@12-apps/marketplace/hono`'s `marketplaceRouter({ ...config, resolveActor })` mounts them in one line. |
-| `jobs` | `marketplace.expire-acceptances` (every minute, lease 5 min), `marketplace.reconcile-inbox` (every 5 min, lease 5 min), `marketplace.outbound` (3 attempts, exponential backoff 30 s), `marketplace.fetch-order` (on demand, 3 attempts, exponential backoff 5 s: the order body an event only announced; a host that holds it through its `enqueue` port holds every fetch), `marketplace.catalogue` (on demand, 3 attempts, exponential backoff 10 s: one publish or withdraw; the last attempt ends FAILED with a `failureCode`, or leaves a publish that only waited for another's category PUBLISHING for the sweep), `marketplace.outbound-sweep` (every 5 min, lease 5 min: re-queues every call still owed after 10 min, gives a PENDING request up as FAILED after 24 h, re-queues a catalogue row still PUBLISHING or WITHDRAWING after 10 min, and FAILS one as TIMEOUT after 24 h), `marketplace.events-poll` (every 30 s, lease 2 min, 1 attempt: reads the events of every store linked through the app from each marketplace whose adapter states `eventsPolling`, iFood's `events:polling`, delivers each like the webhook and acknowledges every id it read; a host that does not want polling leaves it out of the jobs it installs). Bind `{ engine }`. |
+| `jobs` | `marketplace.expire-acceptances` (every minute, lease 5 min), `marketplace.reconcile-inbox` (every 5 min, lease 5 min), `marketplace.outbound` (3 attempts, exponential backoff 30 s), `marketplace.fetch-order` (on demand, 3 attempts, exponential backoff 5 s: the order body an event only announced; a host that holds it through its `enqueue` port holds every fetch), `marketplace.catalogue` (on demand, 3 attempts, exponential backoff 10 s: one publish or withdraw; the last attempt ends FAILED with a `failureCode`, or leaves a publish that only waited for another's category PUBLISHING for the sweep), `marketplace.outbound-sweep` (every 5 min, lease 5 min: re-queues every call still owed after 10 min, gives a PENDING request up as FAILED after 24 h, re-queues a catalogue row still PUBLISHING or WITHDRAWING after 10 min, and FAILS one as TIMEOUT after 24 h), `marketplace.events-poll` (every 30 s, lease 2 min, 1 attempt: reads the events of every store linked through the app from each marketplace whose adapter states `eventsPolling`, iFood's `events:polling`, delivers each like the webhook and acknowledges every id it read; a host that does not want polling leaves it out of the jobs it installs). Every backoff here gives way to a longer wait the marketplace names (§22). Bind `{ engine }`. |
 | `mcp` | Eight tools, the bulk-upsert protocol: `listMarketplaceIntegrations` / `upsertMarketplaceIntegrations` (operations `upsert`, `archive`, `unarchive`), `listMarketplaceMenuLinks` / `upsertMarketplaceMenuLinks`, `listMarketplaceAcceptances` / `decideMarketplaceOrders`, `listMarketplacePauses` / `upsertMarketplacePauses` (§7.1). Every write takes a list, is all-or-nothing in one transaction, supports `validateOnly`, answers every problem with its path; reads take `ids`. Descriptions are English. |
 | `permissions` | `marketplace:manage` (connect, map) and `marketplace:decide` (read and answer the queue). The host decides which roles hold them; each route declares its own. |
 | `db` | `prisma/marketplace.prisma` + `prisma/migrations` (composed). |
@@ -116,9 +116,11 @@ host.adoptServer({
 The route copy (`MarketplaceServerCopy`) and each adapter's copy
 (`IfoodAdapterCopy`, `NinetyNineFoodAdapterCopy`, `RappiAdapterCopy`) are
 required config; pt-BR and en-US packs ship beside each. The 99Food adapter
-needs nothing else: its API host and its portal are built in. So a host that
-registered it only when their URLs were set must keep another gate: 99Food's
-order read and order calls do not work yet (README, "99Food"). A 99Food
+needs nothing else: its API host and its portal are built in. Bind its optional
+`logger` (`{ warn }`) to hear of a payment channel it does not know, whose order
+reads as not paid unless 99Food delivers it (FUT-7707). A host that registered the adapter only when their
+URLs were set must keep another gate: 99Food's order calls are proven only
+by its homologation (README, "99Food"; what a host changes: section 23). A 99Food
 connection's `externalMerchantId` is the `app_shop_id` the host gave the store,
 and its `webhookSecret` the app secret 99Food signs with (FUT-7706). The Rappi
 adapter requires its `apiBaseUrl` and `tokenUrl` per environment (on Rappi's
@@ -278,10 +280,10 @@ optional in the type; without it linking reports itself unavailable.
 
 ## 6. What stays the host's
 
-The stock draw at the acceptance, the settlement effects, the board's and the
-order screen's UI, the cancel route itself, the HTTP client's timeout and CA,
+The stock draw at the acceptance, the settlement effects, the board's UI and
+the order screen around the marketplace block (§24), the cancel route itself, the HTTP client's timeout and CA,
 the jobs runtime and its leases, which roles hold the two permissions, and
-every sentence a person reads.
+every sentence a person reads that is not in a copy pack.
 
 ## 7. Pausing a store
 
@@ -567,7 +569,7 @@ one copy of each event. Since section 12, each recorded event is acknowledged
 | **Recorded before answered** | The webhook answers 2xx only after the delivery's inbox row is written (PENDING, "order details to fetch"). That 2xx is the acknowledgement: a delivery whose row could not be written answers no 2xx (the write's throw reaches the host's error handler), and iFood delivers it again. |
 | **Dedupe** | By event id, at the inbox's unique `(provider, eventId)`: a redelivered PLACED is `duplicate`, queues nothing and calls nobody. By order id, at ingest's `(provider, externalOrderId)`: a second PLACED for the same order under another event id, or the same order also delivered with its body, fetches at most again and still lands ONE order. |
 | **When iFood is called** | Never in the webhook request. The request queues `marketplace.fetch-order` (`{ clientId, inboxId }`, dedupe key `marketplace.fetch-order:<inboxId>`) after the row is written; the job reads the row, calls `GET /order/v1.0/orders/{id}` with the connection's bearer token (the adapter's token cache, the linked grant for a linked store) and ingests the answer through the one ingest path. The acceptance window counts from when the event arrived, not from when the fetch returned. |
-| **Retry and backoff** | 3 attempts, exponential from 5 s. Retried: 404 (an order iFood has not replicated yet, ESTIMATED), 408, 425, 429, 5xx, a timeout or a network error, and a 2xx whose body is not JSON. Refused at once (row FAILED, no retry): a 2xx naming another order or carrying no items, and any other final 4xx. The last attempt settles the row FAILED (`order fetch failed: …`). The `marketplace.reconcile-inbox` sweep (every 5 min) re-queues a FAILED or still-PENDING row older than 2 minutes, until the row has been tried `maxInboxAttempts` times. |
+| **Retry and backoff** | 3 attempts, exponential from 5 s, or the wait the adapter names (§22). Retried: 404 (an order iFood has not replicated yet, ESTIMATED), 408, 425, 429, 5xx, a timeout or a network error, and a 2xx whose body is not JSON. Refused at once (row FAILED, no retry): a 2xx naming another order or carrying no items, and any other final 4xx. The last attempt settles the row FAILED (`order fetch failed: …`). The `marketplace.reconcile-inbox` sweep (every 5 min) re-queues a FAILED or still-PENDING row older than 2 minutes, until the row has been tried `maxInboxAttempts` times. |
 | **Terminal state** | The inbox row: PROCESSED (ingested), IGNORED (cancelled before its body arrived), or FAILED with its reason once its attempts are spent. A FAILED row is never re-run past `maxInboxAttempts`; it stays as the evidence. |
 | **401: credentials refused** | A 401 on the order read forgets the cached token and asks for a new one, once, inside the same attempt. A second 401, a 403 (the merchant has not authorized the app), or a token grant iFood refuses with a final 4xx, is our credentials refused, not the order's fault: the job does not retry it, settles the row FAILED (`order fetch failed: refused 401: …`), stamps the connection `status: "FAILED"` (what the connections screen shows) and calls `publishChanged`. The stamp is the engine's, for every adapter whose `fetchOrder` answers an `own` 4xx refusal (99Food and Keeta on a refused token grant too). No tight loop: the next try is the sweep's, at its 5-minute cadence and within the row's attempt bound. Only the credentials the call was made with are judged: a store that entered new ones meanwhile is not stamped. Re-entering the credentials resets the status to UNVERIFIED, and the next fetch that succeeds on credentials stamped FAILED sets them VERIFIED again (`lastVerifiedAt` too); the sweep then ingests what is still within its bound. |
 
@@ -633,11 +635,11 @@ Events `webhook-overview`, `webhook-best-practices`, `presence`,
 | D3 | DISPATCHED while READY is SENDING under another run | `dispatch` sent | retried (the dispatch waits); nothing sent | same |
 | D4 | DISPATCHED with READY SENT (or FAILED) | `dispatch` | `dispatch`, unchanged | same |
 | D5 | a fleet bag's DISPATCHED | skipped | skipped, unchanged | same |
-| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood only) | sent | retried, no row, no call (FUT-5673 item 1) | same |
+| S1 | any status step of an ACCEPTED order whose confirm is still owed (`confirmed_at` and `confirm_failed_at` null), on a marketplace that states `statusAfterConfirm` (iFood, and 99Food since FUT-7708) | sent | retried, no row, no call (FUT-5673 item 1) | same |
 | S2 | the confirm failed (`confirm_failed_at`) | sent | skipped ("the marketplace never took the store's confirm"), no row | same |
-| S3 | still owed on the last attempt | sent | skipped, never sent before the confirm | same |
+| S3 | still owed on the last attempt | sent | skipped, never sent before the confirm, and held (a `SENDING` row of its own, FUT-7708): once the confirm goes through the step is told, once; if the confirm fails or the order ends, the row is dropped | `__tests__/held-steps.test.ts` |
 | S4 | the confirm taken | sent | sent, unchanged | same |
-| S5 | 99Food, Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged: FUT-5673 is iFood's | `__tests__/status-adapters.test.ts` |
+| S5 | Keeta, Rappi (no `statusAfterConfirm`), confirm owed or failed | sent | sent, unchanged | none |
 | T1 | the store's iFood token 30 s from its `expiresIn` | renewed (60 s margin) | used: "Renove tokens … apenas quando expirados, não antecipadamente" (Order `homologation`) | `ifood/__tests__/token.test.ts` |
 | T2 | the token expired | renewed | renewed, unchanged | same |
 | T3 | a 401 on an order call | token forgotten, the attempt answers `retry` (the queue retries 30 s later) | token forgotten, a new one bought and the call made again, once, inside the same call ("Prepare seu aplicativo para solicitar um novo token quando receber status 401", Authentication `intro`) | same |
@@ -778,14 +780,14 @@ stay pinned).
 
 | field | meaning | iFood source | other adapters |
 |---|---|---|---|
-| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). An option whose stated price does not divide by its count arrives as two rows of the same name (the floor, then one unit carrying the remainder), so the counts still sum to the stated count. Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | absent: Open Delivery (99Food, Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
-| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | equals `unitPriceCents × quantity` (no options) |
+| `NormalizedOrderLine.options?: NormalizedLineOption[]` | each option the buyer chose: `externalCode`, `name`, `groupName`, `quantity` (for the WHOLE line), `unitPriceCents`, `totalCents` (always `unitPriceCents × quantity`). An option whose stated price does not divide by its count arrives as two rows of the same name (the floor, then one unit carrying the remainder), so the counts still sum to the stated count. Present only when there is at least one; then `unitPriceCents` is the item ALONE | `items[].options[]` (`name`, `externalCode`, `groupName`, `quantity`, `unitPrice`, `price`) | 99Food: `sub_item_list[]` (FUT-7707). Absent: Open Delivery (Keeta) and Rappi keep folding option prices into `unitPriceCents` and option names into `note`, as on `main` |
+| `normalizedLineTotalCents(line)` | what a line costs: `unitPriceCents × quantity + Σ options[].totalCents`. Σ over the lines is the items' subtotal | iFood's `totalPrice` (`price + optionsPrice`) | 99Food: the same sum. Others: equals `unitPriceCents × quantity` (no options) |
 | `ResolvedOrderLine.options?` | the same options, handed to `order.create` with the resolved lines | — | absent |
-| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber` |
+| `NormalizedBuyer.document?` | the CPF or CNPJ for the invoice, digits only | `customer.documentNumber`, else `customer.document` | Open Delivery's `customer.documentNumber`; 99Food's `receive_address.cpf` |
 | `NormalizedBuyer.phoneLocalizer?` | the extension that reaches the buyer through the marketplace's masked number | `customer.phone.localizer` | absent |
 | `MarketplaceOrderType` gains `DINE_IN` and `INDOOR` | eaten at the store; ordered from inside it (a table) | `orderType` | unchanged (Open Delivery's `INDOOR` still reads null) |
-| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | absent |
-| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | absent |
+| `NormalizedMarketplaceOrder.payments?: NormalizedPayments` | `prepaidCents`, `pendingCents`, `methods[]`: `method` (`CREDIT`, `DEBIT`, `MEAL_VOUCHER`, `FOOD_VOUCHER`, `PIX`, `CASH`, `DIGITAL_WALLET`, else `OTHER`), `statedMethod` (verbatim), `prepaid` (true online, false at the door, null unstated), `valueCents`, `cardBrand`, `changeForCents` (cash: the note the buyer pays with) | `payments.prepaid`, `payments.pending`, `payments.methods[]` (`method`, `type` ONLINE/OFFLINE, else `prepaid`, `value`, `card.brand`, `cash.changeFor`) | 99Food: `pay_channel`, `change_for`. Others: absent |
+| `NormalizedMarketplaceOrder.additionalFees?: NormalizedOrderFee[]` | fees besides delivery, inside `totalCents`: `kind` (verbatim), `cents`, `name?` | top-level `additionalFees[]` (`type`, `value`, `description`) | 99Food: `price.others_fees`. Others: absent |
 
 Every new field is optional, and an unstated one is ABSENT (not null): a
 payload that states none of these parts normalizes deep-equal to what `main`
@@ -799,7 +801,7 @@ normalized orders sees each of these:
   and `phoneLocalizer` (`customer.phone.localizer`);
 - an iFood `orderType` of `DINE_IN` or `INDOOR` reads as that value, where
   `main` read null;
-- an Open Delivery buyer (99Food, Keeta) gains `document` when the order
+- an Open Delivery buyer (Keeta) gains `document` when the order
   states `customer.documentNumber`.
 
 ### 13.2 The cases
@@ -877,6 +879,29 @@ host), the mapping is:
    `NormalizedPayments`, `NormalizedPaymentMethod`, `MarketplacePaymentMethod`,
    `NormalizedOrderFee`.
 
+### 13.5 The order note, cutlery, the locator and the hand-over code (FUT-7728)
+
+Four optional fields on the order `order.create` already receives. No table
+and no migration: the engine keeps none of them outside the raw event, so a
+host that shows one keeps it on its own order.
+
+| field | meaning | 99Food | other adapters |
+|---|---|---|---|
+| `note?: string \| null` | the buyer's note on the whole order, for the kitchen; a line's own stays in `lines[].note` | the order's `remark` | absent |
+| `needCutlery?: boolean \| null` | whether the buyer asked for cutlery | `need_cutlery` | absent |
+| `locator?: string \| null` | the code of this delivery on the marketplace's hand-over page, for the store's own courier | `receive_address.locator`, never on a pickup or a delivery by 99Food | absent |
+| `handoverCode?: { code, display } \| null` | the code the marketplace's courier collects the order by, where the marketplace does not ask the store to check it (that one is `pickupCode`, §10) | `handover_code` of a delivery by 99Food, `display: false` | absent |
+
+- Null and absent mean the same: the marketplace did not say. Show nothing; a
+  null `needCutlery` is not "no cutlery".
+- **`display: false`: no screen, receipt or log shows the code.**
+- No note, of the order or of a line, holds 99Food's mark for hidden data: it is
+  taken out and the buyer's own words stay.
+- `buyer.name` never holds 99Food's mark for hidden data. It is the first name
+  alone when the last is hidden, and null when the first is missing too. The
+  raw event in `marketplace_inbox_events.payload` stays as 99Food sent it: never
+  show a buyer from there.
+
 ## 14. iFood Logistics: the store's own motoboy reported to iFood (FUT-5988)
 
 When the store's own motoboy carries an iFood order (`deliveredBy: MERCHANT`),
@@ -944,14 +969,14 @@ dispute module existed.
 | D10 | an unknown dispute (or one of another order than the `orderId` given) / past `expiresAt` / already answered | `NOT_FOUND` / `EXPIRED` / `ALREADY_ANSWERED`, refused locally, nothing claimed, nothing queued |
 | D11 | the job's answer | 2xx → ANSWERED; `422 DISPUTE_ALREADY_ANSWERED` → ANSWERED with `failure: ALREADY_ANSWERED` (another device or iFood's portal answered first); `404`, `400 INVALID_REASON` / `INVALID_AMOUNT`, any other final 4xx → back to OPEN with that code and the answer cleared, so a person answers again; 408/429/5xx/timeout retried (3 attempts from 10 s), the last → OPEN, UNREACHABLE; a row no longer SENDING → skipped, no call |
 | D12 | `disputes({ clientId, settledSince })` | one statement: every dispute OPEN, SENDING or ANSWERED, plus those settled since then (the board's shift); `disputes({ clientId, orderIds })` the orders' own ; a host that folds the read into one of its own statements maps each `marketplace_disputes` row with the exported `disputeView(row: DisputeRow)` |
-| D13 | a marketplace without disputes (99Food, Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
+| D13 | a marketplace without disputes (Keeta, Rappi) | `capabilities.disputes` and `adapter.disputes` absent; an answer on its row is `UNSUPPORTED` |
 | D14 | an answer still SENDING | the `marketplace.outbound-sweep` re-queues it after 10 minutes (counted in `requeued`), and gives it back OPEN, UNREACHABLE after a day (counted in `givenUp`) |
 
 ### 15.2 Invariants
 
 - **No call to the marketplace in a request.** The webhook records and applies
   the event; `answerDispute` claims and queues. Only the
-  `marketplace.dispute-answer` job calls iFood, through the host's `http` port.
+  `marketplace.dispute-answer` job calls the marketplace, through the host's `http` port.
 - **One answer per dispute.** The claim is predicated on OPEN; the job sends
   only from SENDING; a failure gives the dispute back OPEN with its code.
 - **Only what the marketplace offers.** Reasons, alternatives, amounts and
@@ -983,7 +1008,7 @@ write-ups of iFood's handshake guide, not iFood's page. Not verified live:
 | **Hook** | OPTIONAL `order.onDispute(clientId, orderId, { kind: "opened" \| "settled", disputeId })`, after the commit: refresh the board, tell a person. A throw is logged. `publishChanged` is called either way. |
 | **Read** | `engine.disputes({ clientId, settledSince })` for the board (the host's own shift start), `{ orderIds }` for an order. Draw `status` OPEN (with `expiresAt`'s countdown; past it, the host's "deadline gone" line and no answer), SENDING / ANSWERED (what was sent, `answer`, and "waiting on the marketplace"; `failure: ALREADY_ANSWERED` means another answer stood), SETTLED (`settlement.outcome`). A `failure` on an OPEN dispute is the last answer's refusal: say so beside the answer controls. |
 | **Answer** | `engine.answerDispute({ clientId, disputeId, orderId, answer })` (pass the order the person acted on: a dispute of another order is NOT_FOUND before anything is claimed) with `{ kind: "ACCEPT" }`, `{ kind: "REJECT", reasonCode }` or `{ kind: "ALTERNATIVE", alternativeId, amountCents? , minutes? }`. Answers `queued` with the view, or `refused` with `NOT_FOUND`, `ALREADY_ANSWERED`, `EXPIRED`, `UNSUPPORTED`, `INVALID_REASON`, `INVALID_ALTERNATIVE`, `INVALID_AMOUNT` or `INVALID_MINUTES`. Gate it with `marketplace:decide`. |
-| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood only). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
+| **Capability** | `engine.adapter(provider)?.capabilities.disputes` (iFood and, since FUT-7710, 99Food: §25 and §26). Offer Recusar only when `rejectReasons` is not empty, and Propor only when `alternatives` is not empty. |
 
 ## 16. iFood Logistics: the job that reports the store's courier (FUT-6166)
 
@@ -1328,3 +1353,228 @@ at the prices last sent and then the PATCHes.
 - **The adapter.** `CatalogueItemOut` carries `sentItem`, `sentPriceCents` and
   `live` (all optional). A published result with no `image` and no `warning`
   touched no photo, and the stored warning stays.
+
+## 22. When a marketplace says "wait" (FUT-7876)
+
+An adapter that knows when a call may succeed puts `retryAfterMs` on its
+`retry` answer. The engine puts it on the error the job throws, and
+`@12-apps/jobs` starts that job's next attempt after it, when it is longer than
+the job's own backoff and at most 2 minutes. 99Food's two token limits (30 s
+and 2 minutes) are the only waits an adapter names today.
+
+**Nothing to code**, and no migration. Both packages have to be raised:
+
+| Raised | What happens |
+|---|---|
+| both | the next attempt waits as long as the marketplace said |
+| only `@12-apps/marketplace` | the error carries a number nobody reads: the job's own backoff, as before |
+| only `@12-apps/jobs` | the error carries no number: the job's own backoff, as before |
+
+Neither half throws without the other. A host with its own queue reads
+`retryAfterMs` from the error (a number of milliseconds, or absent).
+
+**A wait never outlives the sweep.** A row still owed is queued again once it
+is old enough, under another key. So the engine names a wait only when the
+job's last attempt would still start before that age, counted from the row's
+own date; otherwise the job keeps its own backoff.
+
+| Job | Counted from | Age |
+|---|---|---|
+| `marketplace.fetch-order` | the event's arrival | 2 min |
+| `marketplace.outbound`, confirm | the acceptance | 10 min |
+| `marketplace.outbound`, cancellation | the request, and the wait also ends inside its answer window | 10 min |
+| `marketplace.outbound`, status and courier steps | the step's claim | 10 min |
+| `marketplace.catalogue`, `marketplace.availability` | the request | 10 min |
+| `marketplace.dispute-answer` | the store's answer | 10 min |
+| the pickup code, `marketplace.after-link`, `marketplace.acknowledge`, `marketplace.cancellation-reasons`, `marketplace.opening-hours` | not counted: the wait is passed on as it is | none |
+
+**In an adapter of yours.** Answer `{ kind: "retry", reason, retryAfterMs }`
+when the marketplace states the time. Leave `retryAfterMs` out when it does
+not: a guess is worse than the backoff.
+
+## 23. 99Food's order calls (FUT-7708)
+
+The adapter now confirms, cancels and informs through 99Food's own calls (README,
+"The order calls"). No migration and no new port. What a host sees change:
+
+| what | before | now | what the host does |
+|---|---|---|---|
+| 99Food's reason codes | Open Delivery's eleven (`UNAVAILABLE_ITEM`, …) | 99Food's twelve, `"1010"` to `"1080"`; the item one is `"1010"` | drop any code written by hand; read `engine.reasons(provider)` and `suggestReason`. A copy pack of your own needs the twelve labels |
+| `orderStates(…).cancellationReasons` of a 99Food order | always null | the reasons valid for that order: 1060, 1071 and 1072 only when the store delivers | show this list and fall back to `reasons(provider)` only on null, as step 5 of 12.4 asks |
+| a refusal with a reason the order does not take | accepted | `INVALID_REASON`, with the codes that are valid | nothing new: the same problem as before |
+| `asyncCancellationOutcome` | true | false: the job's answer confirms or fails the cancel | nothing; `onCancellationConfirmed` and `onCancellationFailed` are called as ever, earlier |
+| `confirmTakesPreparationTime` | true | false | do not ask the preparation time for 99Food |
+| `statusSteps` | READY, DISPATCHED, HANDED_OVER | READY, HANDED_OVER | keep calling `informStatus` for each step: the one 99Food does not take is skipped |
+| `statusAfterConfirm` | absent | true: a step waits for the confirm | nothing |
+
+A cancel still owed with an old code when the bump lands fails UNREACHABLE: the
+code is no longer 99Food's. The adapters gained one optional function, `reasonApplies(code,
+deliveredBy)`; an adapter of your own without it behaves as before.
+
+## 24. What the order screen shows of a marketplace order (FUT-7747)
+
+`createWebMarketplace(...).order` is the block the first host drew on its order
+screen: the notice, the step after a refused cancel, the cancel dialog's
+reasons, the list row's stage and the payment line. The order's own facts are
+new rows of it. Every sentence takes the marketplace's name from the facts, so
+a new marketplace needs no code on the screen.
+
+**What the host passes.** One new required key, `order`; nothing has a default.
+It breaks every call of `createWebMarketplace` that lacks it, a host that mounts
+only the connections card included: pass it in the same change as the bump.
+
+```ts
+createWebMarketplace({
+  // ...the connections card's config
+  useCopy, // now also carries `order` (both packs do)
+  order: {
+    // The same words, outside a component: read on every call.
+    readCopy: () => deviceCopy(MARKETPLACE_WEB_COPY).order,
+    testIds: {
+      notice: "order-marketplace-notice",
+      open: "order-marketplace-open",
+      reason: "order-cancel-marketplace-reason",
+      facts: "order-marketplace-facts",
+      note: "order-marketplace-note", // its text is `<note>-text`
+      cutlery: "order-marketplace-cutlery",
+      locator: "order-marketplace-locator",
+      pickupCode: "order-marketplace-pickup-code",
+    },
+  },
+});
+```
+
+The first three ids are the ones the first host's tests already read.
+
+**What replaces what**, in the first host's `apps/admin/src/pages/orders/`:
+
+| Before | Now |
+|---|---|
+| `useMarketplaceOrderCopy()` | `web.order.useCopy()` |
+| `marketplaceOrderWords()` | the host's own `order.readCopy` |
+| `marketplaceFacts(detail)` | `web.order.facts(detail)` |
+| `<MarketplaceOrderNotice facts />` | `<web.order.Notice facts />` |
+| `marketplaceStepAction(facts, kind, cancelHere)` | `web.order.stepAction(facts, kind, cancelHere)` |
+| `<MarketplaceReasonSelect ... />` | `<web.order.ReasonSelect ... />` |
+| `cancelBusy(...)`, `whileMarketplaceCancels(...)` | `web.order.cancelBusy(...)`, `web.order.whileCancels(...)` |
+| `marketplaceCancelLabel(cancel)`, `marketplaceRowFacts(cancel)` | `web.order.cancelLabel(cancel)`, `web.order.rowFacts(cancel)` |
+| `MarketplaceFactsWire`, `OrderMarketplaceWire`, `OrderMarketplaceFacts`, `MarketplaceOrderCopy` | the same names, from `@12-apps/marketplace/react` |
+| nothing | `<web.order.Facts facts={detail.marketplace} />`, under the notice: the new rows |
+
+**Files that go**: `detail-marketplace.ts`, `detail-marketplace-tender.ts`,
+`marketplace-order-notes.tsx`, `marketplace-order-copy.pt-BR.ts`,
+`marketplace-order-copy.en-US.ts`, `__tests__/detail-marketplace-tender.test.ts`,
+and the last two `describe`s of `__tests__/marketplace-cancel-step.test.ts`
+(the bar, the list row). Its first `describe` tests `next-step.ts` and stays.
+
+**What stays the host's, and why**: its detail type (it extends the package's),
+its action bar's menu entries (`whileCancels` takes any entry with a `label`),
+the next step and its words, the cancel dialog (`order-cancel-marketplace.tsx`:
+it also holds the store's own reason and the message to the buyer),
+`marketplace-cancel-here.tsx` (its PIN and audit row; it is handed to
+`stepAction`), and `use-marketplace-cancel-facts.ts` (the host's API).
+
+**The rows.** Four optional fields of the facts, one row each. Absent, null or
+blank draws no row, and a long value wraps whole.
+
+| Field | Row (pt-BR) | From |
+|---|---|---|
+| `note` | "Observação do cliente", in the amber note block | `NormalizedMarketplaceOrder.note` |
+| `needCutlery` | "Talheres: enviar" or "Talheres: não enviar" | `.needCutlery`; null is "did not say", so no row |
+| `locator` | "Localizador: ..." | `.locator`; never part of the phone |
+| `pickupCode` | "Código de retirada: ..." | see below |
+
+- **No server sends them yet.** The first host's
+  `apps/web/lib/marketplace/order-facts.ts` returns none of the four: until it
+  does, `Facts` draws nothing and the screen is unchanged.
+- **`NormalizedMarketplaceOrder.handoverCode` is not one of them, and the host
+  never passes it**: the marketplace asks that no screen shows it. The block has
+  no field, row or word for it, and a code sent to the browser anyway would be
+  readable in the response. Keep it on the server.
+- **`pickupCode`**: send it only for an order whose code the store may read.
+  Where the store checks the code the courier says (§10, every iFood order
+  today), leave it out: showing it would undo the check.
+- **`note`**: leave it out when the host already draws the same note as the
+  order's own, or it is on the screen twice.
+
+## 25. 99Food's cancel requests, and an order changed in part (FUT-7710)
+
+No migration. Three things arrive, and iFood, Rappi and Keeta behave as before.
+
+**The customer's cancel requests are disputes.** `capabilities.disputes` is now true
+for 99Food, so everything in §15 applies to it. What differs from iFood:
+
+| | 99Food |
+|---|---|
+| The answers | ACCEPT, or REJECT with one of the dispute's `rejectReasons` (99Food lists four today). No alternatives, so no Propor |
+| The time | 5 minutes from the request's arrival (`expiresAt`). An answer after it is `EXPIRED`, and one still queued is not sent |
+| The end | 99Food does not announce it. The engine settles the dispute: on the answer 99Food took, or EXPIRED by the every-minute `marketplace.expire-acceptances` pass. `order.onDispute` hears `settled` as ever |
+| The order | still moved by nothing but `orderCancel` |
+
+A 99Food copy pack of your own needs two new keys: `refusalReasonLabels` and
+`refusalWithoutReason`. A host that writes iFood's name in a sentence about a dispute must take it from the
+dispute's own provider. An adapter of your own whose marketplace does not announce
+the end states `disputes.announcesSettlement: false`.
+
+**One new job: `marketplace.after-link`.** What a marketplace has to be told once a
+store is connected (`{ clientId, provider }`, 6 tries, exponential backoff from
+1 minute). It arrives with `MARKETPLACE_JOBS` (bind `{ engine }`): register it with
+the other blueprints, and allow it through any job allow-list in front of the queue.
+**Without it 99Food never sends a cancel request.**
+
+- It is queued when a store is linked, when its credentials are saved, when its
+  connection is switched on or unarchived, or when it names another store at the
+  marketplace. Only for an adapter with `afterLink`: 99Food's.
+- The last failure is logged as an error and the store stays connected; nothing is
+  shown to the store. Connecting it again asks again.
+- **A store connected before the bump is not asked for.** Save its credentials
+  again, or switch it off and on.
+
+**One new optional hook: `order.onOrderChanged(clientId, orderId, order)`.** The
+marketplace cancelled a part of an order. `order` is the whole order as it is now,
+never a difference, with what the customer got back in `refundedCents`.
+
+- Compare it with what you hold: **it may be called twice with the same order, and
+  calls may arrive out of order**, an older reading after a newer one. Ignore a call
+  whose `refundedCents` is lower than the one you hold. When it is equal to the one
+  you hold, or none is stated, compare the quantities: a call with more of an item
+  than you hold is the older one.
+- A throw is retried, with the order read again.
+- `refundedCents` stands beside `totalCents` and is not taken off it. 99Food's docs
+  do not say whether its total already leaves the refund out: check the first real
+  one before subtracting.
+- It never means a cancelled order. With nothing left, or for an order that already
+  ended here, it is not called: `onRefused` comes with the marketplace's own
+  cancellation.
+- Not bound: the event is recorded, 99Food is not asked, and the store still sees
+  the whole order.
+- An adapter of your own flags its event `orderChanged` and has `fetchOrder`.
+
+## 26. 99Food's refund requests (FUT-7711)
+
+No migration, no new job and no new port. A 99Food customer's request for a refund is
+one more dispute (§15), answered as §25's cancel requests are.
+
+| | A request to cancel (§25) | A request for a refund |
+|---|---|---|
+| The time | 5 minutes | 24 hours from its arrival (`expiresAt`) |
+| Silence | 99Food refuses it: `timeoutAction` `REJECT_CANCELLATION` | 99Food **agrees** to it: `timeoutAction` `ACCEPT_CANCELLATION` |
+| `disputeId` | 99Food's `apply_id` | `refund:<apply_id>`: pass it back as it came |
+| `evidenceUrls` | none | the customer's photos, https alone |
+| The amount and the items | not stated | not stated: show neither, and do not call it a full refund |
+
+- **A 99Food copy pack of your own needs one new key: `refundReasonLabels`**, a label
+  for each of 99Food's eight reasons (430001 to 430008). A host that calls
+  `normalizeNinetyNineFoodEvent` itself passes it too.
+- Both kinds may be open on one order at once, as two disputes.
+- Word an EXPIRED dispute by its `timeoutAction`: for a refund, 99Food agreed. Not
+  when the row has a `failure`: the store may have refused in time and the reply was
+  lost, so nobody knows which answer stands.
+- Agreeing moves nothing here: the order, its stock and its money stay as they are. If
+  99Food then cancels the order, its own `orderCancel` does that.
+- **A store connected before the bump is asked for cancel requests alone.** Save its
+  credentials again, or switch it off and on.
+
+An adapter of your own whose marketplace wants a reason's text back, and not only its
+code, keeps it as the reason's optional `text`: the engine hands it over as the
+refusal's `reasonText`, and a host never sees it.

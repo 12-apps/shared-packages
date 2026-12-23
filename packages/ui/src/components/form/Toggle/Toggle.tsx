@@ -2,6 +2,7 @@ import ToggleButton from '@mui/material/ToggleButton/index.js';
 import { styled, useTheme } from '@mui/material/styles/index.js';
 import React, { forwardRef } from 'react';
 
+import { TOGGLE_ICON_GAP_PX } from './Toggle.metrics';
 import {
   baseStyles,
   effectStyles,
@@ -78,7 +79,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
       >
         {icon && (
           <span
-            style={{ marginRight: children ? rem(theme, 8) : '0' }}
+            style={{ marginRight: children ? rem(theme, TOGGLE_ICON_GAP_PX) : '0' }}
             data-testid={testIds.icon}
           >
             {icon}

@@ -89,7 +89,8 @@ interface PasswordSignInInput {
 }
 
 /**
- * POST the credentials and return what Auth.js said.
+ * POST the credentials and return what Auth.js said. Never throws: a network
+ * failure is `{ ok: false, reason: "unknown" }`.
  *
  * Kept apart from the React layer so the URL parsing above and the request
  * shape below can be tested without rendering anything.
@@ -98,24 +99,32 @@ export async function postPasswordSignIn(
   input: PasswordSignInInput,
 ): Promise<PasswordSignInResult> {
   const doFetch = input.fetchImpl ?? fetch;
-  const response = await doFetch(
-    `${input.basePath}/callback/${encodeURIComponent(input.providerId)}`,
-    {
-      method: "POST",
-      credentials: "same-origin",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-        // Answer with JSON instead of a 302 — see the module docs.
-        "X-Auth-Return-Redirect": "1",
+  let response: Response;
+  try {
+    response = await doFetch(
+      `${input.basePath}/callback/${encodeURIComponent(input.providerId)}`,
+      {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          // Answer with JSON instead of a 302 — see the module docs.
+          "X-Auth-Return-Redirect": "1",
+        },
+        body: new URLSearchParams({
+          ...input.fields,
+          csrfToken: input.csrfToken,
+          callbackUrl: input.callbackUrl,
+          redirect: "false",
+        }).toString(),
       },
-      body: new URLSearchParams({
-        ...input.fields,
-        csrfToken: input.csrfToken,
-        callbackUrl: input.callbackUrl,
-        redirect: "false",
-      }).toString(),
-    },
-  );
+    );
+  } catch {
+    // No answer at all ("Failed to fetch"): a result, like the CSRF fetch's
+    // failure, because the form is still on screen to show it. A rejection
+    // here escaped the form's submit and left it silent.
+    return { ok: false, reason: "unknown" };
+  }
 
   if (!response.ok) return { ok: false, reason: "unknown" };
   const payload = (await response.json().catch(() => null)) as { url?: string } | null;

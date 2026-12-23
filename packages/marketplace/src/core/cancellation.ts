@@ -61,6 +61,8 @@ export interface ClaimRow {
   lineSkus: unknown;
   /** The order's own reasons, when the marketplace lists them per order (FUT-5984). */
   cancellationReasons?: unknown;
+  /** Who carries the order (null: a take-out): it decides which static reasons apply (FUT-7708). */
+  deliveredBy: string | null;
 }
 
 export const CLAIM_SELECT = {
@@ -70,6 +72,7 @@ export const CLAIM_SELECT = {
   cancellationStatus: true,
   lineSkus: true,
   cancellationReasons: true,
+  deliveredBy: true,
 } as const;
 
 /** The refusal a row that is no longer on the clock earns, or null. */
@@ -115,11 +118,11 @@ function skuProblems(
 function invalidReasonProblem(
   adapter: MarketplaceAdapter,
   reason: CancellationReason | null,
-  input: { code: string | null | undefined; stored: unknown },
+  input: { code: string | null | undefined; row: ClaimRow },
   path: (string | number)[],
 ): DecisionProblem | null {
   if (input.code === null || input.code === undefined || reason) return null;
-  const validCodes = reasonsForOrder(adapter, input.stored).map((candidate) => candidate.code);
+  const validCodes = reasonsForOrder(adapter, input.row.cancellationReasons, input.row.deliveredBy).map((candidate) => candidate.code);
   return { path: [...path, "reasonCode"], code: "INVALID_REASON", validCodes };
 }
 
@@ -141,9 +144,9 @@ export function planCancellation(
   path: (string | number)[],
 ): CancellationPlan | DecisionProblem[] {
   if (!adapter) return { status: null, reason: null, skus: [] };
-  // The order's own reasons when the marketplace listed them, else the static list (FUT-5984).
-  const reason = resolveReason(adapter, input.reasonCode, row.cancellationReasons);
-  const invalid = invalidReasonProblem(adapter, reason, { code: input.reasonCode, stored: row.cancellationReasons }, path);
+  // The order's own reasons when the marketplace listed them, else the static ones that apply to it (FUT-5984).
+  const reason = resolveReason(adapter, input.reasonCode, row.cancellationReasons, row.deliveredBy);
+  const invalid = invalidReasonProblem(adapter, reason, { code: input.reasonCode, row }, path);
   if (invalid) return [invalid];
   const skus = [...new Set(input.offendingSkus ?? [])];
   const problems = skuProblems(reason, skus, row, path);

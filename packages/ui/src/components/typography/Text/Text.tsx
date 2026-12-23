@@ -14,6 +14,9 @@ import {
   CODE_FONT_SIZE,
   CODE_PADDING,
   CODE_RADIUS_FACTOR,
+  FIGURE_DEFAULT_WEIGHT,
+  FIGURE_FONT_SIZE,
+  FIGURE_LINE_HEIGHT,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   OVERLINE_DEFAULT_WEIGHT,
@@ -23,7 +26,7 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps, TextSize } from './Text.types';
+import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
@@ -70,6 +73,7 @@ interface TextStyleArgs {
   customInk?: TextInk;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
+  preserveLines?: boolean;
   customSize?: TextSize;
   customWeight?: string;
   customLineHeight?: number;
@@ -84,9 +88,15 @@ interface TextStyleArgs {
 const decorationFor = (underline?: boolean, strikethrough?: boolean): string =>
   [underline && 'underline', strikethrough && 'line-through'].filter(Boolean).join(' ') || 'none';
 
+/** One line wins over the text's own lines. */
+const whiteSpaceOf = ({ noWrap, preserveLines }: TextStyleArgs): CSSObject => {
+  if (noWrap) return { whiteSpace: 'nowrap' };
+  return preserveLines ? { whiteSpace: 'pre-wrap' } : {};
+};
+
 const baseTextStyles = (theme: Theme, a: TextStyleArgs): CSSObject => ({
   color: getColorFromTheme(theme, a.customColor ?? 'neutral', a.customInk),
-  ...(a.noWrap ? { whiteSpace: 'nowrap' } : {}),
+  ...whiteSpaceOf(a),
   ...(a.wrapAnywhere ? { overflowWrap: 'anywhere' } : {}),
   fontSize: fontSizeFor(theme, a.customSize),
   lineHeight: a.customLineHeight ?? stepFor(a.customSize)?.lineHeight,
@@ -105,15 +115,17 @@ const sizeOverride = (
 ): string | undefined =>
   (customSize ?? 'md') === 'md' ? rem(theme, atDefault) : fontSizeFor(theme, customSize);
 
-const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSSObject => {
-  const weight = a.customWeight ?? 'normal';
+/** A variant's own weight, until the caller asks for another. */
+const weightOver = (weight: string | undefined, atDefault: number): number | undefined =>
+  (weight ?? 'normal') === 'normal' ? atDefault : WEIGHT_MAP[weight ?? 'normal'];
 
+const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSSObject => {
   switch (a.customVariant) {
     case 'heading':
       return {
         ...base,
         fontFamily: theme.typography.h4.fontFamily,
-        fontWeight: weight === 'normal' ? HEADING_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        fontWeight: weightOver(a.customWeight, HEADING_DEFAULT_WEIGHT),
         letterSpacing: `${HEADING_LETTER_SPACING_EM}em`,
       };
     case 'caption':
@@ -127,9 +139,17 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
       return {
         ...base,
         fontSize: sizeOverride(theme, a.customSize, OVERLINE_FONT_SIZE),
-        fontWeight: weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : WEIGHT_MAP[weight],
+        fontWeight: weightOver(a.customWeight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: `${OVERLINE_LETTER_SPACING_EM}em`,
+      };
+    case 'figure':
+      return {
+        ...base,
+        fontFamily: theme.typography.body1.fontFamily,
+        fontSize: sizeOverride(theme, a.customSize, FIGURE_FONT_SIZE),
+        lineHeight: a.customLineHeight ?? FIGURE_LINE_HEIGHT,
+        fontWeight: weightOver(a.customWeight, FIGURE_DEFAULT_WEIGHT),
       };
     case 'code':
       return {
@@ -145,6 +165,9 @@ const textVariantStyles = (theme: Theme, a: TextStyleArgs, base: CSSObject): CSS
       return { ...base, fontFamily: theme.typography.body1.fontFamily };
   }
 };
+
+/** `family`: unset declares nothing, so the variant's own font stands. */
+const familyStyles = (family: TextFamily | undefined): CSSObject => (family === 'mono' ? { fontFamily: 'monospace' } : {});
 
 interface LineArgs {
   customTabularNums?: boolean;
@@ -203,6 +226,7 @@ const StyledText = styled(Typography, {
       'customInk',
       'noWrap',
       'wrapAnywhere',
+      'preserveLines',
       'customSize',
       'customWeight',
       'italic',
@@ -210,6 +234,7 @@ const StyledText = styled(Typography, {
       'strikethrough',
       'fade',
       'customAlign',
+      'customFamily',
       'customTabularNums',
       'customTracking',
       'customLineHeight',
@@ -223,6 +248,7 @@ const StyledText = styled(Typography, {
   customInk?: TextInk;
   noWrap?: boolean;
   wrapAnywhere?: boolean;
+  preserveLines?: boolean;
   customSize?: TextSize;
   customWeight?: string;
   customLineHeight?: number;
@@ -231,6 +257,7 @@ const StyledText = styled(Typography, {
   strikethrough?: boolean;
   fade?: boolean;
   customAlign?: TextAlign;
+  customFamily?: TextFamily;
   customTabularNums?: boolean;
   customTracking?: number;
   customTruncate?: boolean;
@@ -244,6 +271,7 @@ const StyledText = styled(Typography, {
   const aligned = customAlign ? { display: 'block', textAlign: customAlign } : {};
   return {
     ...textVariantStyles(theme, args, baseTextStyles(theme, args)),
+    ...familyStyles(args.customFamily),
     ...aligned,
     ...balanceStyles(args),
     ...lineStyles(args),
@@ -257,6 +285,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       color = 'neutral',
       size = 'md',
       weight = 'normal',
+      family,
       as = 'span',
       italic = false,
       underline = false,
@@ -266,6 +295,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
       ink,
       noWrap,
       wrapAnywhere,
+      preserveLines,
       tabularNums,
       tracking,
       lineHeight,
@@ -290,6 +320,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         customInk={ink}
         noWrap={noWrap}
         wrapAnywhere={wrapAnywhere}
+        preserveLines={preserveLines}
         customSize={size}
         customWeight={weight}
         italic={italic}
@@ -297,6 +328,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
         strikethrough={strikethrough}
         fade={fade}
         customAlign={align}
+        customFamily={family}
         customTabularNums={tabularNums}
         customTracking={tracking}
         customLineHeight={lineHeight}

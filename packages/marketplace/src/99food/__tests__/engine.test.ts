@@ -8,7 +8,9 @@ import { IFOOD_ADAPTER_COPY_EN_US } from "../../ifood/en-US";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
-import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent, specOrder } from "./fixtures";
+import { SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent } from "./fixtures";
+import { BAD_SECRET, answer, tokenAnswer } from "./open-platform";
+import { ORDER_ID, orderAnswer, storeDelivery } from "./order-bodies";
 
 /**
  * The engine, unchanged, driven through the 99Food adapter end to end:
@@ -21,22 +23,23 @@ import { API_BASE, SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent, specOrder } from 
  */
 
 const P = NINETY_NINE_FOOD_PROVIDER;
-const SECOND_ORDER_ID = "0f7a1d7e-9b7c-4c38-a0b1-2f1e1c6f8d11";
 const ATTEMPT = { attempt: 1, maxAttempts: 3 };
-/** The URL of the spec order's resource. */
-const orderUrl = (action: string): string => `${API_BASE}/v1/orders/${SPEC_ORDER_ID}/${action}`;
-const TOKEN = { status: 200, body: JSON.stringify({ access_token: "tok", token_type: "bearer", expires_in: 3600 }) };
+const orderUrl = (call: string): string => `https://openapi.99food.com/v1/order/order/${call}`;
 
-/** 99Food's API as the spec describes it: token, order details, 202 for confirm and cancel. */
-function openDelivery(overrides: { order?: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse } = {}) {
+/** The order's detail under the id asked for, for the connected shop. */
+const detail = (request: MarketplaceHttpRequest): MarketplaceHttpResponse => {
+  const { order_id } = Object.fromEntries(new URL(request.url).searchParams);
+  return orderAnswer(storeDelivery({ order_id, shop: { app_shop_id: SPEC_MERCHANT_ID } }));
+};
+const isStoreToken = (request: MarketplaceHttpRequest) => request.url.endsWith("/v1/auth/authtoken/get");
+const STORE_TOKEN = tokenAnswer("store-token", Date.parse("2030-01-01T00:00:00.000Z"));
+
+/** 99Food's API: the store's token, the order detail, and its yes to confirm and cancel. */
+function openPlatform(overrides: { order?: (request: MarketplaceHttpRequest) => MarketplaceHttpResponse; call?: MarketplaceHttpResponse } = {}) {
   return scriptedHttp((request) => {
-    if (request.url.endsWith("/oauth/token")) return TOKEN;
-    if (request.method === "GET") {
-      if (overrides.order) return overrides.order(request);
-      const id = decodeURIComponent(request.url.split("/").pop() ?? "");
-      return { status: 200, body: JSON.stringify(specOrder(id)) };
-    }
-    return { status: 202, body: "" };
+    if (isStoreToken(request)) return STORE_TOKEN;
+    if (request.method === "GET") return (overrides.order ?? detail)(request);
+    return overrides.call ?? answer(0, "ok", "true");
   });
 }
 
@@ -47,7 +50,7 @@ function harness(
     onCreate?: () => Promise<void>;
   } = {},
 ) {
-  const http = options.http ?? openDelivery();
+  const http = options.http ?? openPlatform();
   const mounted = createHarness({
     http,
     queueDown: options.queueDown,
@@ -108,12 +111,12 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const { h } = harness();
     expect(h.engine.providers()).toEqual(["IFOOD", P]);
     expect(h.engine.knows(P)).toBe(true);
-    expect(h.engine.reasons(P)).toHaveLength(11);
-    expect(h.engine.suggestReason(P, { itemUnavailable: true })?.code).toBe("UNAVAILABLE_ITEM");
+    expect(h.engine.reasons(P)).toHaveLength(12);
+    expect(h.engine.suggestReason(P, { itemUnavailable: true })?.code).toBe("1010");
     expect(h.engine.appLink(P, { externalOrderId: SPEC_ORDER_ID, externalDisplayId: "12345" })).toBe("https://merchant.99app.com/pt-BR/manager");
   });
 
-  it("[P1] records orderNew without calling out, then the fetch job ingests the spec's order", async () => {
+  it("[P1] records orderNew without calling out, then the fetch job ingests the order's detail", async () => {
     const { h, http } = harness();
     await connect(h);
 
@@ -129,19 +132,81 @@ describe("the engine through the 99Food adapter, end to end", () => {
 
     const fetched = await h.engine.runFetchOrder(job!, ATTEMPT);
 
-    expect(fetched).toEqual({ kind: "ingested", orderId: "order-1", unmappedSkus: ["22"] });
-    expect(http.requests.map((r) => `${r.method} ${r.url}`)).toEqual([
-      `POST ${API_BASE}/oauth/token`,
-      `GET ${API_BASE}/v1/orders/${SPEC_ORDER_ID}`,
+    expect(fetched).toEqual({ kind: "ingested", orderId: "order-1", unmappedSkus: ["39923"] });
+    expect(http.requests.map((r) => `${r.method} ${new URL(r.url).pathname}`)).toEqual([
+      "POST /v1/auth/authtoken/get",
+      "GET /v1/order/order/detail",
     ]);
-    expect(h.created[0]?.order).toMatchObject({ provider: P, totalCents: 3550, commissionCents: null });
+    expect(http.requests[1]?.url).toContain(`order_id=${SPEC_ORDER_ID}&auth_token=store-token`);
+    expect(h.created[0]?.order).toMatchObject({ provider: P, totalCents: 3_280_700, commissionCents: null });
     expect(h.memory.tables.marketplaceInboxEvent.rows[0]?.status).toBe("PROCESSED");
     // The unmapped SKU is a row on the store's attention list, not a refused order.
     expect((await h.engine.menuLinks({ clientId: TENANT, provider: P, unmappedOnly: true })).map((l) => l.externalSku)).toEqual([
-      "22",
+      "39923",
     ]);
     // On the store's acceptance clock, like any marketplace order.
     expect((await h.engine.pending(TENANT)).map((row) => row.provider)).toEqual([P]);
+  });
+
+  it("ingests an orderNew that carries its order on arrival, as the same order the fetch reads, and calls nobody", async () => {
+    const fetched = harness().h;
+    await connect(fetched);
+    await arrive(fetched, SPEC_ORDER_ID);
+    const { h, http } = harness();
+    await connect(h);
+
+    const data = storeDelivery({ order_id: SPEC_ORDER_ID, shop: { app_shop_id: SPEC_MERCHANT_ID } });
+    expect(await deliver(h, { ...foodEvent("orderNew"), data })).toMatchObject({ kind: "ingested" });
+
+    expect(http.requests).toEqual([]);
+    expect(fetchJobs(h)).toEqual([]);
+    expect(h.created[0]?.order).toEqual(fetched.created[0]?.order);
+  });
+
+  it("[guard] hands the host the order's note, the cutlery, the locator and the first name, by the webhook and by the fetch, and stores the mark nowhere but in the raw event", async () => {
+    const base = storeDelivery({ order_id: SPEC_ORDER_ID, need_cutlery: true, remark: "sem cebola", shop: { app_shop_id: SPEC_MERCHANT_ID } });
+    const address = (base.order_info as Record<string, unknown>).receive_address;
+    const receive_address = { ...(address as Record<string, unknown>), name: "Ana Privacy  Protection", last_name: "Privacy  Protection" };
+    const data = { ...base, order_info: { ...base.order_info, receive_address } };
+
+    const pushed = harness().h;
+    await connect(pushed);
+    await deliver(pushed, { ...foodEvent("orderNew"), data });
+    const fetched = harness({ http: openPlatform({ order: () => orderAnswer(data) }) }).h;
+    await connect(fetched);
+    await arrive(fetched, SPEC_ORDER_ID);
+
+    for (const h of [pushed, fetched]) {
+      expect(h.created).toHaveLength(1);
+      expect(h.created[0]?.order).toMatchObject({ note: "sem cebola", needCutlery: true, locator: "00000003", handoverCode: null, buyer: { name: "Ana" } });
+      const { marketplaceInboxEvent, ...kept } = h.memory.tables;
+      expect(marketplaceInboxEvent.rows[0]).toMatchObject({ status: "PROCESSED", error: null });
+      const rows = Object.values(kept).flatMap((table) => table.rows);
+      expect(rows.length).toBeGreaterThan(0);
+      expect(JSON.stringify([h.created, rows])).not.toMatch(/privacy/iu);
+    }
+  });
+
+  it("[guard] an orderNew whose own body says it is cancelled gets the fetched one's answer, and creates nothing", async () => {
+    const data = storeDelivery({ order_id: SPEC_ORDER_ID, status: 901, shop: { app_shop_id: SPEC_MERCHANT_ID } });
+    const { h } = harness({ http: openPlatform({ order: () => orderAnswer(data) }) });
+    await connect(h);
+
+    expect(await deliver(h, { ...foodEvent("orderNew"), data })).toEqual({ kind: "awaitingOrder" });
+    expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toMatchObject({
+      kind: "failed",
+      reason: expect.stringContaining("99Food order cancelled by the customer (status 901)"),
+    });
+    expect(h.created).toEqual([]);
+  });
+
+  it("an order 99Food does not know (12004) is settled FAILED at the first answer", async () => {
+    const { h } = harness({ http: openPlatform({ order: () => answer(12004, "order not exist") }) });
+    await connect(h);
+    await deliver(h, foodEvent("orderNew"));
+
+    expect(await h.engine.runFetchOrder(fetchJobs(h)[0]!, ATTEMPT)).toMatchObject({ kind: "failed", reason: /12004/ });
+    expect(h.created).toEqual([]);
   });
 
   it("dedups a redelivered orderNew, and a second fetch of a settled row does nothing", async () => {
@@ -159,10 +224,10 @@ describe("the engine through the 99Food adapter, end to end", () => {
     expect(h.created).toHaveLength(1);
   });
 
-  it("[P1] the aceite builds the confirm request: POST /confirm with the host's order code", async () => {
+  it("[P1] the aceite builds the confirm request: 99Food's order id and the store's token", async () => {
     const { h, http } = harness();
     await connect(h);
-    const orderId = await arrive(h, SPEC_ORDER_ID);
+    const orderId = await arrive(h, ORDER_ID);
 
     await h.engine.decide({ clientId: TENANT, orderId, decision: "ACCEPT" });
     expect(h.enqueued.at(-1)).toMatchObject({ name: "marketplace.outbound", payload: { orderId, action: "confirm" } });
@@ -172,60 +237,51 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const confirm = http.requests.at(-1);
     expect(confirm?.method).toBe("POST");
     expect(confirm?.url).toBe(orderUrl("confirm"));
-    expect(confirm?.headers.Authorization).toBe("Bearer tok");
-    expect(JSON.parse(confirm?.body ?? "{}")).toEqual({ orderExternalCode: orderId, createdAt: h.clock.at.toISOString() });
-    // One token for the fetch and the confirm.
-    expect(http.requests.filter((r) => r.url.endsWith("/oauth/token"))).toHaveLength(1);
+    expect(confirm?.body).toBe(`{"order_id":${ORDER_ID},"auth_token":"store-token"}`);
+    // The store's token is the one the order was read with, asked once.
+    expect(http.requests.filter(isStoreToken)).toHaveLength(1);
     expect(h.acceptance(orderId)?.confirmedAt).toEqual(h.clock.at);
   });
 
-  it("[P1] a refusal builds the cancellation request; the orderCancel event confirms it", async () => {
+  it("[P1] a refusal builds the cancellation request; 99Food's answer confirms it, and its orderCancel changes nothing", async () => {
     const { h, http } = harness();
     await connect(h);
-    const orderId = await arrive(h, SPEC_ORDER_ID);
+    const orderId = await arrive(h, ORDER_ID);
 
-    await h.engine.decide({ clientId: TENANT, orderId, decision: "REJECT", reasonCode: "UNAVAILABLE_ITEM", offendingSkus: ["22"] });
+    await h.engine.decide({ clientId: TENANT, orderId, decision: "REJECT", reasonCode: "1010", offendingSkus: ["39923"] });
     await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, ATTEMPT);
 
     const request = http.requests.at(-1);
-    expect(request?.url).toBe(orderUrl("requestCancellation"));
-    expect(JSON.parse(request?.body ?? "{}")).toEqual({ reason: "Item unavailable", code: "UNAVAILABLE_ITEM", mode: "MANUAL" });
-    // 202 is "taken": the answer is an event.
-    expect(h.acceptance(orderId)?.cancellationStatus).toBe("REQUESTED");
+    expect(request?.url).toBe(orderUrl("cancel"));
+    expect(JSON.parse(request?.body ?? "{}")).toMatchObject({ reason_id: 1010, auth_token: "store-token" });
+    // The answer is the outcome: no event is waited for.
+    expect(h.acceptance(orderId)?.cancellationStatus).toBe("CONFIRMED");
 
-    expect(await deliver(h, foodEvent("orderCancelApply", SPEC_ORDER_ID, { apply_id: "5764607801871631999" }))).toMatchObject({ kind: "ignored" });
-    expect(await deliver(h, foodEvent("orderCancel"))).toEqual({ kind: "cancelled" });
+    await deliver(h, foodEvent("orderCancel", ORDER_ID));
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("CONFIRMED");
     expect(h.cancellationConfirmed).toEqual([orderId]);
   });
 
-  it("a request refused by event fails the store's request, so a person finishes it on 99Food", async () => {
-    const { h } = harness();
+  it("a request 99Food refuses fails the store's request, so a person finishes it on 99Food", async () => {
+    const { h } = harness({ http: openPlatform({ call: answer(12010, "Order status does not allow this operation.") }) });
     await connect(h);
-    const orderId = await arrive(h, SECOND_ORDER_ID);
-    await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "OUTSIDE_DELIVERY_HOURS" });
+    const orderId = await arrive(h, ORDER_ID);
+    await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "1040" });
     await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, ATTEMPT);
 
-    // 99Food documents no such event: the engine's rule is held with the outcome stated.
-    expect(await deliver(h, foodEvent("orderUpdate", SECOND_ORDER_ID), { cancellationOutcome: "FAILED" })).toEqual({ kind: "cancellationFailed" });
     expect(h.acceptance(orderId)?.cancellationStatus).toBe("FAILED");
     expect(h.cancellationFailed).toEqual([{ orderId, reason: "REFUSED" }]);
   });
 
-  it("[FUT-4917] a 400 on the request is our malformed request: UNREACHABLE; a 422 is 99Food's business answer: REFUSED", async () => {
-    for (const [status, expected] of [
-      [400, "UNREACHABLE"],
-      [422, "REFUSED"],
+  it("[FUT-4917] a 10002 on the request is our malformed request: UNREACHABLE; a 12010 is 99Food's business answer: REFUSED", async () => {
+    for (const [errno, expected] of [
+      [10002, "UNREACHABLE"],
+      [12010, "REFUSED"],
     ] as const) {
-      const http = scriptedHttp((request) => {
-        if (request.url.endsWith("/oauth/token")) return TOKEN;
-        if (request.method === "GET") return { status: 200, body: JSON.stringify(specOrder(decodeURIComponent(request.url.split("/").pop() ?? ""))) };
-        return { status, body: JSON.stringify({ message: "no" }) };
-      });
-      const { h } = harness({ http });
+      const { h } = harness({ http: openPlatform({ call: answer(errno, "no") }) });
       await connect(h);
-      const orderId = await arrive(h, SECOND_ORDER_ID);
-      await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "OUTSIDE_DELIVERY_HOURS" });
+      const orderId = await arrive(h, ORDER_ID);
+      await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "1040" });
 
       await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, ATTEMPT);
 
@@ -234,35 +290,31 @@ describe("the engine through the 99Food adapter, end to end", () => {
     }
   });
 
-  it("[FUT-4917] a token grant 99Food refuses (401) is UNREACHABLE", async () => {
-    let granted = false;
-    const http = scriptedHttp((request) => {
-      // The first grant is short-lived, so it is not reused: the next call asks again and is refused.
-      if (request.url.endsWith("/oauth/token")) {
-        return granted ? { status: 401, body: "invalid_client" } : { status: 200, body: JSON.stringify({ access_token: "tok", expires_in: 1 }) };
-      }
-      if (request.method === "GET") return { status: 200, body: JSON.stringify(specOrder(decodeURIComponent(request.url.split("/").pop() ?? ""))) };
-      return { status: 202, body: "" };
-    });
+  it("[FUT-4917] a store token 99Food refuses (14106, the app's secret) is UNREACHABLE", async () => {
+    const http = scriptedHttp((request) => (isStoreToken(request) ? BAD_SECRET : answer(0, "ok", "true")));
     const { h } = harness({ http });
     await connect(h);
-    const orderId = await arrive(h, SECOND_ORDER_ID);
-    await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "OUTSIDE_DELIVERY_HOURS" });
-    granted = true;
+    // The order came whole in its orderNew, so the cancel is the first call to ask for a token.
+    const data = storeDelivery({ order_id: ORDER_ID, shop: { app_shop_id: SPEC_MERCHANT_ID } });
+    const arrived = await deliver(h, { ...foodEvent("orderNew", ORDER_ID), data });
+    if (arrived.kind !== "ingested") throw new Error(arrived.kind);
+    const { orderId } = arrived;
+    await h.engine.recordStoreCancellation({ clientId: TENANT, orderId, reasonCode: "1040" });
 
     await h.engine.runOutbound({ clientId: TENANT, orderId, action: "requestCancellation" }, ATTEMPT);
 
     expect(h.cancellationFailed).toEqual([{ orderId, reason: "UNREACHABLE" }]);
+    expect(http.requests.every(isStoreToken)).toBe(true);
   });
 
   it("retries a fetch 99Food did not answer, fails it on the last attempt, and the reconciliation re-queues it", async () => {
-    const http = openDelivery({ order: () => ({ status: 503, body: "busy" }) });
+    const http = openPlatform({ order: () => ({ status: 503, body: "busy" }) });
     const { h } = harness({ http });
     await connect(h);
     await deliver(h, foodEvent("orderNew"));
     const [job] = fetchJobs(h);
 
-    await expect(h.engine.runFetchOrder(job!, ATTEMPT)).rejects.toThrow(/busy/);
+    await expect(h.engine.runFetchOrder(job!, ATTEMPT)).rejects.toThrow(/HTTP 503/);
     expect(await h.engine.runFetchOrder(job!, { attempt: 3, maxAttempts: 3 })).toMatchObject({ kind: "failed" });
     expect(h.memory.tables.marketplaceInboxEvent.rows[0]?.status).toBe("FAILED");
     expect(h.created).toEqual([]);
@@ -273,9 +325,9 @@ describe("the engine through the 99Food adapter, end to end", () => {
     const [stored] = await h.engine.retryable();
     expect(await h.engine.reprocess(stored!)).toEqual({ kind: "awaitingOrder" });
     expect(fetchJobs(h)).toHaveLength(2);
-    expect(new Set(h.queued.map((job) => job.dedupeKey)).size).toBe(2);
+    expect(new Set(h.queued.filter((job) => job.name === "marketplace.fetch-order").map((job) => job.dedupeKey)).size).toBe(2);
     // The re-queued job fetches again (99Food still answers 503).
-    await expect(h.engine.runFetchOrder(fetchJobs(h)[1]!, ATTEMPT)).rejects.toThrow(/busy/);
+    await expect(h.engine.runFetchOrder(fetchJobs(h)[1]!, ATTEMPT)).rejects.toThrow(/HTTP 503/);
   });
 
   it("[N2] the sweep leaves a row still inside the fetch's retry span alone: no attempt spent, nothing queued", async () => {

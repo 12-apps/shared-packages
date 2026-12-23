@@ -46,7 +46,7 @@ nowhere else.
 | `sentryTransport()` | the `winston-transport` to install, or `null` when reporting is off |
 | `sentryEnabled()` | whether a DSN is configured for this process |
 | `flushReporter(timeoutMs?)` | wait for queued events; call before a deliberate exit |
-| `scrub(value)` | redact PII by key at any depth, for a context object folded into a message |
+| `scrub(value)` | redact PII by key at any depth, and secrets inside a query string, for a context object folded into a message |
 
 `flushReporter()` matters more than it looks. The SDK batches and sends
 asynchronously, so `log.error(…)` followed by `process.exit(1)` tears the process
@@ -76,7 +76,44 @@ undiagnosable.
 It is not defensive decoration. The leak it was written for is a provider error
 that retains the upstream response body, which on a rejected payment carries the
 payer's name, e-mail and tax id. `sendDefaultPii` is held off regardless of DSN
-on top of that, so request bodies, cookies and IPs never ride along.
+on top of that, so a request body and the visitor's address headers do not ride
+along. With tracing on, a span still names the socket's peer (`net.peer.ip`).
+
+**A cookie never leaves.** `sendDefaultPii` does not hold back the headers of the
+request being served, so the package does: `request.cookies` is dropped, and the
+value of `cookie`, `set-cookie`, `authorization` and `proxy-authorization` is
+`[redacted]` in any letter case, in errors and in transactions, and so is each
+cookie a span lists. `referer` and `x-forwarded-uri` keep their address and lose
+the secrets in their query. Every other header is sent as it came, `user-agent`
+for one: a credential in a header of your own (`x-api-key`) is not covered.
+
+**A credential in a query string is redacted by parameter name.** The SDK records
+each outgoing `fetch` and `node:http` call as a breadcrumb, and as a span when
+tracing is on, with the raw query on both. `url`, `url.full`, `http.url`,
+`http.target`, `http.query`, `url.query` and `query_string` keep their readable
+parameters (`?order_id=1&auth_token=[redacted:secret:len=40]`), and a query that
+does not decode leaves as `[redacted]`. Errors and transactions pass the same
+step, and a breadcrumb also passes it when it is recorded: if an event processor
+throws, the SDK reports that in an event of its own, which skips `beforeSend`. Which names are secret is decided by `createRedactor` from
+`@12-apps/integration-log`; it also removes values that look like a credential
+or a personal identifier, in the path too. It is bundled into `dist`, so it adds
+no runtime dependency.
+
+**Data that cannot be read does not leave, and does not throw.** A breadcrumb whose
+`data` has a getter that throws keeps its other fields and gets
+`{ unreadable: true }` as its data. A part of an event (`request`, `contexts`,
+`exception`…) that cannot be read is left out whole, and the rest of the event
+arrives with the names of those parts under the extra
+`@12-apps/observability-backend:left_out`, for errors and transactions. That extra
+holds names only, never the error's text; an event that lost nothing does not have
+it. If it shows up on many events, suspect the scrubber.
+
+This covers what the scrubber walks, which is six levels of nesting. A value deeper
+than that is not read here: if it throws when the SDK serializes the event, the SDK
+sends `{ ERROR: "**non-serializable**" }` in place of the whole event, with no names.
+
+A URL written into a log **message** is text, not one of those fields, and is
+sent as it is: do not log one that holds a credential.
 
 The transport also sends the **message** as a string rather than the raw meta
 object: Winston's formatter runs `util.inspect(…, { depth: 5 })` over extra
@@ -104,5 +141,6 @@ Unlike most packages in this repo, this one publishes `dist` (dual CJS+ESM with
 pnpm --filter @12-apps/observability-backend test
 ```
 
-Nothing reaches the network: the suite asserts the two safety properties —
-reporting can be switched off, and what it forwards is scrubbed.
+Nothing leaves the machine: the suite asserts the two safety properties —
+reporting can be switched off, and what it forwards is scrubbed. The envelope
+suites read what really left the process, on a loopback ingest.

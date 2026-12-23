@@ -1,9 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
+import type { NormalizedDisputeOpened } from "../core/dispute-port";
 import { parseJsonSafeIntegers } from "../core/json-safe-integers";
 import { asString, firstString, pick } from "../core/payload-read";
 import type { NormalizedEvent } from "../core/types";
-import { NINETY_NINE_FOOD_PROVIDER } from "./normalize";
+import { ninetyNineFoodCancelRequest, type NinetyNineFoodCancelRequestCopy } from "./cancel-requests";
+import { cancellationOf } from "./fetch-order";
+import { NINETY_NINE_FOOD_PROVIDER, normalizeNinetyNineFoodOrder, type NinetyNineFoodOrderOptions } from "./normalize";
+import { ninetyNineFoodRefundRequest, type NinetyNineFoodRefundRequestCopy } from "./refund-requests";
 
 /**
  * The 99Food adapter's webhook half (FUT-7706): the Open Platform's one
@@ -32,18 +36,25 @@ export function verifyNinetyNineFoodSignature(
   return given.length === expected.length && timingSafeEqual(given, expected);
 }
 
-/** What the engine does for each type it acts on. Any other type is recorded and acts on nothing. */
+/** What reading an event needs from the host's words. */
+export interface NinetyNineFoodEventOptions
+  extends NinetyNineFoodOrderOptions,
+    NinetyNineFoodCancelRequestCopy,
+    NinetyNineFoodRefundRequestCopy {}
+
+/** What the engine does for each type it acts on besides `orderNew`. Any other type is recorded and acts on nothing. */
 const ACTS_ON: ReadonlyMap<string, Partial<NormalizedEvent>> = new Map([
-  ["orderNew", { orderToFetch: true }],
   // Accepted in 99Food's own app, or the echo of our own confirm.
   ["orderConfirm", { marketplaceConfirmed: true }],
   ["orderCancel", { cancelled: true }],
   ["orderFinish", { lifecycle: "CONCLUDED" }],
+  // Names the order and nothing else: what is left of it is read.
+  ["orderPartialCancel", { orderChanged: true }],
 ]);
 
 /** Types an order has at most one of: a resend is the same event, whatever its timestamp. */
 const ONCE_PER_ORDER: ReadonlySet<string> = new Set(["orderNew", "orderConfirm", "orderReady", "orderCancel", "orderFinish"]);
-/** The buyer's applications, resent every 2 minutes until answered: one event per `apply_id`. */
+/** The buyer's applications, resent until answered: one event per `apply_id`. */
 const ONCE_PER_APPLICATION: ReadonlySet<string> = new Set(["orderCancelApply", "orderRefundApply"]);
 
 /** `data` as sent (an object or a list), or read from JSON text. Unreadable text stays text: it names nothing. */
@@ -72,11 +83,38 @@ function eventIdOf(payload: unknown, type: string, orderId: string | null, data:
 }
 
 /**
+ * The order an `orderNew` carries or, when it carries none this adapter can
+ * read, the mark that has it fetched. One that says it is already cancelled is
+ * fetched too: the fetch is what refuses it, with who cancelled.
+ */
+function newOrder(data: unknown, options: NinetyNineFoodOrderOptions): Partial<NormalizedEvent> {
+  const order = cancellationOf(data) === null ? normalizeNinetyNineFoodOrder(data, options) : null;
+  return order ? { order } : { orderToFetch: true };
+}
+
+type RequestReader = (data: unknown, options: NinetyNineFoodEventOptions) => NormalizedDisputeOpened | null;
+
+/** The buyer's applications, each read into a dispute of the order. */
+const REQUESTS: ReadonlyMap<string, RequestReader> = new Map<string, RequestReader>([
+  ["orderCancelApply", ninetyNineFoodCancelRequest],
+  ["orderRefundApply", ninetyNineFoodRefundRequest],
+]);
+
+/** What an event about an order says. */
+function aboutOrder(eventType: string, data: unknown, options: NinetyNineFoodEventOptions): Partial<NormalizedEvent> | undefined {
+  if (eventType === "orderNew") return newOrder(data, options);
+  const read = REQUESTS.get(eventType);
+  if (!read) return ACTS_ON.get(eventType);
+  const request = read(data, options);
+  return request ? { dispute: { kind: "opened", dispute: request } } : undefined;
+}
+
+/**
  * Normalize one delivery, parsed with `parseJsonSafeIntegers` (its ids are
  * 64-bit integers). Null only when it names no `type`. An event that names no
  * order is recorded and acts on nothing.
  */
-export function normalizeNinetyNineFoodEvent(payload: unknown): NormalizedEvent | null {
+export function normalizeNinetyNineFoodEvent(payload: unknown, options: NinetyNineFoodEventOptions): NormalizedEvent | null {
   const eventType = asString(pick(payload, "type"));
   if (!eventType) return null;
   const data = dataOf(payload);
@@ -89,6 +127,6 @@ export function normalizeNinetyNineFoodEvent(payload: unknown): NormalizedEvent 
     externalOrderId,
     order: null,
     cancelled: false,
-    ...(externalOrderId ? ACTS_ON.get(eventType) : undefined),
+    ...(externalOrderId ? aboutOrder(eventType, data, options) : undefined),
   };
 }

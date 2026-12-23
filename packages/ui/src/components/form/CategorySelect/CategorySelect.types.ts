@@ -1,5 +1,5 @@
 import type { CategorySelectCopy } from "../../../copy";
-import type { SizeValue } from '../../../tokens/scales';
+import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
  * One category as the caller already stores it: a FLAT row carrying its parent.
@@ -73,6 +73,12 @@ export interface CategorySelectBaseProps {
    * parent or the group?" ambiguity.
    */
   allowParentSelection?: boolean;
+  /**
+   * Whether the trigger offers its "×" to clear the selection (default: `true`).
+   * `false` for a field that must always hold a value, where clearing would be
+   * a control that does nothing.
+   */
+  clearable?: boolean;
   /**
    * Category creation, offered two ways when provided: as the empty-catalogue
    * call to action, and as a `Criar "<termo>"` row when a search matches

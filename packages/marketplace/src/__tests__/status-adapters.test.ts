@@ -4,7 +4,9 @@ import type { MarketplaceAdapter, StatusStep } from "../core/adapter";
 import type { MarketplaceLifecycle } from "../core/types";
 import { createNinetyNineFoodAdapter } from "../99food";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../99food/en-US";
-import { API_BASE as OD_BASE, foodEvent, specEvent } from "../99food/__tests__/fixtures";
+import { foodEvent, specEvent } from "../99food/__tests__/fixtures";
+import { answer, tokenAnswer } from "../99food/__tests__/open-platform";
+import { ORDER_ID as FOOD_ORDER_ID } from "../99food/__tests__/order-bodies";
 import { createKeetaAdapter } from "../keeta";
 import { KEETA_ADAPTER_COPY_EN_US } from "../keeta/en-US";
 import { createRappiAdapter } from "../rappi";
@@ -23,10 +25,14 @@ import { TENANT, createHarness, scriptedHttp } from "./harness";
 const FIRST = { attempt: 1, maxAttempts: 3 };
 const TOKEN = { status: 200, body: JSON.stringify({ accessToken: "t", access_token: "t", expires_in: 3600 }) };
 
+const FOOD_API = "https://openapi.99food.com/v1/";
+const isToken = (url: string): boolean => url.endsWith("/token") || url === TOKEN_URL.SANDBOX || url.startsWith(`${FOOD_API}auth/`);
+
 function mounted() {
-  const http = scriptedHttp((request) =>
-    request.url.endsWith("/token") || request.url === TOKEN_URL.SANDBOX ? TOKEN : { status: 202, body: "" },
-  );
+  const http = scriptedHttp(({ url }) => {
+    if (url.startsWith(FOOD_API)) return isToken(url) ? tokenAnswer("t", Date.parse("2030-01-01T00:00:00.000Z")) : answer(0, "ok");
+    return isToken(url) ? TOKEN : { status: 202, body: "" };
+  });
   const h = createHarness({
     http,
     statusHolds: () => true,
@@ -51,6 +57,7 @@ async function accepted(
   provider: string,
   externalOrderId: string,
   deliveredBy: "MERCHANT" | "MARKETPLACE" | null,
+  row: { confirmedAt?: Date; confirmFailedAt?: Date } = {},
 ): Promise<string> {
   await h.connect(provider);
   await h.seedAcceptance({
@@ -60,6 +67,7 @@ async function accepted(
     externalOrderId,
     status: "ACCEPTED",
     deliveredBy,
+    ...row,
   });
   return `order-${provider}`;
 }
@@ -68,7 +76,7 @@ const run = (h: ReturnType<typeof mounted>["h"], orderId: string, step: StatusSt
   h.engine.runOutbound({ clientId: TENANT, orderId, action: "status", step }, FIRST);
 
 const calls = (http: ReturnType<typeof scriptedHttp>) =>
-  http.requests.filter((r) => !r.url.endsWith("/token") && r.url !== TOKEN_URL.SANDBOX).map((r) => `${r.method} ${r.url}`);
+  http.requests.filter((r) => !isToken(r.url)).map((r) => `${r.method} ${r.url}`);
 
 /** What each event type names, and one of them applied to an order the store holds. */
 async function followsLifecycle(input: {
@@ -121,8 +129,11 @@ describe("Open Delivery's lifecycle events, through Keeta", () => {
   });
 });
 
-describe("99Food (Open Platform events, Open Delivery v1.7.1 calls)", () => {
-  const OD = (id: string, action: string) => `POST ${OD_BASE}/v1/orders/${id}/${action}`;
+describe("99Food (Open Platform)", () => {
+  const FOOD = (call: string) => `POST ${FOOD_API}order/order/${call}`;
+  /** An order 99Food let the store confirm. */
+  const confirmedFood = (h: ReturnType<typeof mounted>["h"], deliveredBy: "MERCHANT" | "MARKETPLACE" | null) =>
+    accepted(h, "NINETY_NINE_FOOD", FOOD_ORDER_ID, deliveredBy, { confirmedAt: h.clock.at });
 
   it("[O12] orderFinish names CONCLUDED and no other order event names a step; the engine applies it", async () => {
     await followsLifecycle({
@@ -133,53 +144,51 @@ describe("99Food (Open Platform events, Open Delivery v1.7.1 calls)", () => {
     });
   });
 
-  it("[P8b] READY for every kind, DISPATCHED for a merchant bag", async () => {
+  it("[P8b] READY is ready; a store's own delivery has no dispatch at 99Food", async () => {
     const { h, http } = mounted();
-    const orderId = await accepted(h, "NINETY_NINE_FOOD", "od-1", "MERCHANT");
+    const orderId = await confirmedFood(h, "MERCHANT");
 
     expect((await run(h, orderId, "READY")).kind).toBe("done");
-    expect((await run(h, orderId, "DISPATCHED")).kind).toBe("done");
+    expect((await run(h, orderId, "DISPATCHED")).kind).toBe("skipped");
 
-    expect(calls(http)).toEqual([OD("od-1", "readyForPickup"), OD("od-1", "dispatch")]);
+    expect(calls(http)).toEqual([FOOD("ready")]);
   });
 
-  it("[S5] never waits on the confirm: FUT-5673's wait is iFood's (statusAfterConfirm), not 99Food's", async () => {
+  it("[S5] waits on the confirm like iFood (statusAfterConfirm): one that failed for good is told no step", async () => {
     const { h, http } = mounted();
-    const orderId = await accepted(h, "NINETY_NINE_FOOD", "od-1", "MERCHANT");
-    // eslint-disable-next-line test-flakiness/no-test-isolation -- `h` is this case's own harness, built inside it.
-    h.patchAcceptance(orderId, { confirmedAt: null, confirmFailedAt: h.clock.at });
+    const orderId = await accepted(h, "NINETY_NINE_FOOD", FOOD_ORDER_ID, "MERCHANT", { confirmFailedAt: h.clock.at });
 
-    expect((await run(h, orderId, "READY")).kind).toBe("done");
-    expect(calls(http)).toEqual([OD("od-1", "readyForPickup")]);
-    expect(h.engine.adapter("NINETY_NINE_FOOD")?.capabilities.statusAfterConfirm).toBeUndefined();
+    expect((await run(h, orderId, "READY")).kind).toBe("skipped");
+    expect(calls(http)).toEqual([]);
+    expect(h.engine.adapter("NINETY_NINE_FOOD")?.capabilities.statusAfterConfirm).toBe(true);
   });
 
   it.each([
     ["MERCHANT", "delivered"],
-    [null, "pickedUp"],
-  ] as const)("[P8b] HANDED_OVER for deliveredBy %s calls %s", async (deliveredBy, action) => {
+    [null, "finish"],
+  ] as const)("[P8b] HANDED_OVER for deliveredBy %s calls %s, after its ready", async (deliveredBy, call) => {
     const { h, http } = mounted();
-    const orderId = await accepted(h, "NINETY_NINE_FOOD", "od-1", deliveredBy);
+    const orderId = await confirmedFood(h, deliveredBy);
 
     expect((await run(h, orderId, "HANDED_OVER")).kind).toBe("done");
 
-    expect(calls(http)).toEqual([OD("od-1", action)]);
+    expect(calls(http)).toEqual([FOOD("ready"), FOOD(call)]);
   });
 
   it("[P8b] a fleet bag is not handed over by the store, and is not dispatched by it either", async () => {
     const { h, http } = mounted();
-    const orderId = await accepted(h, "NINETY_NINE_FOOD", "od-1", "MARKETPLACE");
+    const orderId = await confirmedFood(h, "MARKETPLACE");
 
     expect((await run(h, orderId, "HANDED_OVER")).kind).toBe("skipped");
     expect((await run(h, orderId, "DISPATCHED")).kind).toBe("skipped");
     expect((await run(h, orderId, "READY")).kind).toBe("done");
 
-    expect(calls(http)).toEqual([OD("od-1", "readyForPickup")]);
+    expect(calls(http)).toEqual([FOOD("ready")]);
   });
 
   it("a take-out is never dispatched", async () => {
     const { h, http } = mounted();
-    const orderId = await accepted(h, "NINETY_NINE_FOOD", "od-1", null);
+    const orderId = await confirmedFood(h, null);
 
     expect((await run(h, orderId, "DISPATCHED")).kind).toBe("skipped");
     expect(calls(http)).toEqual([]);
@@ -210,7 +219,7 @@ describe("the steps each adapter states", () => {
   it("[P14] statusSteps says what each marketplace is told at all", () => {
     const { h } = mounted();
     expect(h.engine.adapter("IFOOD")?.capabilities.statusSteps).toEqual(["READY", "DISPATCHED"]);
-    expect(h.engine.adapter("NINETY_NINE_FOOD")?.capabilities.statusSteps).toEqual(["READY", "DISPATCHED", "HANDED_OVER"]);
+    expect(h.engine.adapter("NINETY_NINE_FOOD")?.capabilities.statusSteps).toEqual(["READY", "HANDED_OVER"]);
     expect(h.engine.adapter("RAPPI")?.capabilities.statusSteps).toEqual(["READY"]);
   });
 });

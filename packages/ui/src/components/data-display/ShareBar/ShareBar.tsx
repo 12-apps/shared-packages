@@ -16,14 +16,13 @@ import React from 'react';
 import { remPx, sxRem } from '../../../tokens/relative';
 import { useMeasuredWidth } from '../../utility/Overflow/overflow';
 import { readableInk } from '../HeatMap/heat-map-colors';
-import { shareBarPalette } from './share-bar-colors';
-import { fitsInline, shareBarParts, type ShareBarPart } from './share-bar-model';
+import { shareBarFill } from './share-bar-colors';
+import { fitsInline, segmentWidth, shareBarParts, type ShareBarPart } from './share-bar-model';
+import { SHARE_BAR_TEST_ID, wholePercent } from './ShareBar.base';
 import { SHARE_BAR_METRICS } from './ShareBar.metrics';
 import type { ShareBarProps } from './ShareBar.types';
 
 const M = SHARE_BAR_METRICS;
-
-const wholePercent = (percent: number): string => `${percent}%`;
 
 function Segment({
   part,
@@ -123,16 +122,12 @@ export function ShareBar({
   height = M.height,
   inlinePercent = true,
   className,
-  dataTestId = 'share-bar',
+  dataTestId = SHARE_BAR_TEST_ID,
 }: ShareBarProps): React.JSX.Element {
   const theme = useTheme();
   const { ref, width } = useMeasuredWidth<HTMLDivElement>();
-  const palette = shareBarPalette(theme);
   const parts = shareBarParts(segments);
-  const drawn = parts.filter((part) => part.share > 0);
-  const gaps = Math.max(0, drawn.length - 1) * remPx(theme, M.gap);
-  const colorOf = (index: number): string =>
-    segments[index]?.color ?? palette[index % palette.length] ?? theme.palette.info.main;
+  const colorOf = (index: number): string => shareBarFill(theme, segments, index);
   return (
     <Box className={className} data-testid={dataTestId}>
       <Box
@@ -159,7 +154,7 @@ export function ShareBar({
                 inlinePercent &&
                 width > 0 &&
                 fitsInline(
-                  (width - gaps) * part.share,
+                  segmentWidth(width, parts, part, remPx(theme, M.gap)),
                   formatPercent(part.percent),
                   remPx(theme, M.fontSize),
                   remPx(theme, M.padding),

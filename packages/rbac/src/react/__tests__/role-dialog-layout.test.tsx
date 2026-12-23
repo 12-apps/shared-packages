@@ -50,7 +50,8 @@ function open(
       labels={createRbacLabels()}
       copy={PT_BR_RBAC_WEB_COPY.teamRoleDialog}
       busy={false}
-      error={null}
+      refusal={null}
+      refusalTitle={PT_BR_RBAC_WEB_COPY.teamScreen.errorTitle}
       onClose={vi.fn()}
       onSave={vi.fn()}
       {...overrides}

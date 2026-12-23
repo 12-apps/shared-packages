@@ -1,13 +1,17 @@
 import { Icon } from '@12-apps/ui/icons';
 import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
+import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
+import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { ChoiceRowPieces } from './ChoiceRowPieces';
 import { Section } from './Section';
 
 /**
@@ -50,6 +54,27 @@ function Target(): React.JSX.Element {
   );
 }
 
+/** FUT-7069: rows with and without the optional cells share the list's columns. */
+function Downloads(): React.JSX.Element {
+  return (
+    <List columns={{ tracks: [1, 'auto', 'auto'], from: 640, gap: 2 }} aria-label="Downloads" testID="pieces-list">
+      <List.Item py={1}>
+        <List.Cell column={1}><Text>Desktop app</Text></List.Cell>
+        <List.Cell column={2} testID="pieces-list-get-a"><Text>Get</Text></List.Cell>
+        <List.Cell column={3} testID="pieces-list-link-a"><Text>Copy</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1}><Text>Phone app</Text></List.Cell>
+        <List.Cell column={2} testID="pieces-list-get-b"><Text>Open the store</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1} testID="pieces-list-name-c"><Text>Printer driver</Text></List.Cell>
+        <List.Cell column={3} testID="pieces-list-link-c"><Text>Copy the address</Text></List.Cell>
+      </List.Item>
+    </List>
+  );
+}
+
 function Card({ title, testID }: { title: string; testID: string }): React.JSX.Element {
   return (
     <Box bordered radius="lg" bg="paper" px={2} py={1.75} gap={1} minWidth={0} testID={testID}>
@@ -61,6 +86,35 @@ function Card({ title, testID }: { title: string; testID: string }): React.JSX.E
   );
 }
 
+/** A router that goes nowhere: the link here is measured, not followed. */
+const ROUTER: NavigationBinding = {
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
+};
+
+/** An action closing a sentence, a tile's number, and a text link a finger can press. */
+function SentencePieces(): React.JSX.Element {
+  return (
+    <NavigationProvider binding={ROUTER}>
+      <List bullets gap={0.5} testID="pieces-bullets">
+        <List.Item testID="pieces-bullet-row">
+          <Text testID="pieces-sentence">The printer is offline. </Text>
+          <Button variant="text" size="sm" underline inline testID="pieces-inline">Reconnect it</Button>
+        </List.Item>
+        <List.Item>
+          <Text>Two screens wait for a name.</Text>
+        </List.Item>
+      </List>
+      <Text variant="figure" testID="pieces-figure">12</Text>
+      <Stack direction="row" gap={3} testID="pieces-links">
+        <Link to="/a" testID="pieces-link">Plain link</Link>
+        <Link to="/b" minTapHeight={40} testID="pieces-link-tall">Tall link</Link>
+      </Stack>
+    </NavigationProvider>
+  );
+}
+
 export function LayoutPiecesSection(): React.JSX.Element {
   return (
     <Section title="Layout pieces" testID="section-layout-pieces">
@@ -68,6 +122,7 @@ export function LayoutPiecesSection(): React.JSX.Element {
       <Box maxWidth={240}>
         <Text balance testID="pieces-balanced">A heading long enough to wrap over two even lines</Text>
       </Box>
+      <SentencePieces />
       <Columns columns={[3, 2]} from={760} gap={2} align="start" testID="pieces-columns">
         <Card title="Install the device" testID="pieces-col-a" />
         <Card title="Waiting devices" testID="pieces-col-b" />
@@ -122,12 +177,14 @@ export function LayoutPiecesSection(): React.JSX.Element {
         </Text>
       </Box>
       <Target />
+      <Downloads />
       <Stack direction="row" gap={1.5} wrap testID="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} testID={`pieces-glyph-${name}`} />
         ))}
         <Icon glyph={LockOpenOutlined} size="lg" label="LockOpenOutlined" testID="pieces-glyph-LockOpenOutlined" />
       </Stack>
+      <ChoiceRowPieces />
     </Section>
   );
 }

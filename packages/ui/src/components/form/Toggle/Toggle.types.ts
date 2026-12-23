@@ -1,58 +1,10 @@
-import type { ColorValue, SizeValue } from '../../../tokens/scales';
+import type { ToggleBaseProps } from './Toggle.base';
 import type { ToggleButtonProps } from '@mui/material/ToggleButton/index.js';
 import type React from 'react';
 
-export interface ToggleProps extends Omit<ToggleButtonProps, 'color' | 'size'> {
-  /**
-   * The variant of the toggle
-   */
-  variant?: 'default' | 'outline' | 'soft';
-  
-  /**
-   * The color theme of the toggle
-   */
-  color?: ColorValue;
-  
-  /**
-   * The size of the toggle
-   */
-  size?: SizeValue;
-  
-  /**
-   * Icon for the toggle
-   */
-  icon?: React.ReactNode;
-  
-  /**
-   * Whether the toggle should have a glow effect
-   */
-  glow?: boolean;
-  
-  /**
-   * Whether the toggle should have glass morphism effect
-   */
-  glass?: boolean;
-  
-  /**
-   * Whether the toggle should have gradient effects
-   */
-  gradient?: boolean;
-  
-  /**
-   * Whether the toggle is in loading state
-   */
-  loading?: boolean;
-  
-  /**
-   * Whether to show ripple effect
-   */
-  ripple?: boolean;
-  
-  /**
-   * Whether the toggle should have pulse animation
-   */
-  pulse?: boolean;
-  
+export interface ToggleProps
+  extends Omit<ToggleButtonProps, 'color' | 'size'>,
+    ToggleBaseProps {
   /**
    * Click handler
    */
@@ -72,9 +24,4 @@ export interface ToggleProps extends Omit<ToggleButtonProps, 'color' | 'size'> {
    * Change handler
    */
   onChange?: (event: React.MouseEvent<HTMLElement>, value: string | number | undefined) => void;
-
-  /**
-   * Test ID for the toggle button (applied via data-testid)
-   */
-  dataTestId?: string;
 }

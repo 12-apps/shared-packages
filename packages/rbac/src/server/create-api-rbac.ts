@@ -31,7 +31,8 @@ import { buildWireSchemas } from './wire';
  *    {@link RbacActor} (user id, tenant id, platform-admin flag).
  *  - **Identity** — email/name for a user id, through the directory port.
  *  - **Entitlements and quota** — billing questions, answered before the
- *    request reaches a descriptor (e.g. in the host's `resolveActor`).
+ *    request reaches a descriptor (e.g. in the host's `resolveActor`). One
+ *    that must hold against a simultaneous grant goes in `roleGrantCheck`.
  *  - **Where the data lives** — the five owned models through the db seam.
  */
 export interface ApiRbac<P extends string> {

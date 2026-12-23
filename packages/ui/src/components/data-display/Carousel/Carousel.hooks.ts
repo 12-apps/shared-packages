@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import type { CarouselItem } from './Carousel.types';
+import type { CarouselItem } from './Carousel.base';
 
 interface CarouselNavigationInput {
   count: number;
@@ -46,7 +46,7 @@ export const useCarouselNavigation = ({
 }: CarouselNavigationInput) => {
   const [activeIndex, setActiveIndex] = useState(() => Math.max(0, Math.trunc(startIndex) || 0));
   const [isHovered, setIsHovered] = useState(false);
-  const intervalRef = useRef<number | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const goBy = useCallback(
     (step: number) => {
@@ -77,11 +77,11 @@ export const useCarouselNavigation = ({
   useEffect(() => {
     if (!autoPlay || isHovered || disabled) return;
 
-    intervalRef.current = window.setInterval(handleNext, autoPlayInterval);
+    intervalRef.current = setInterval(handleNext, autoPlayInterval);
 
     return () => {
       if (intervalRef.current) {
-        window.clearInterval(intervalRef.current);
+        clearInterval(intervalRef.current);
       }
     };
   }, [autoPlay, autoPlayInterval, isHovered, disabled, handleNext]);

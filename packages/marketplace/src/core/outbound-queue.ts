@@ -1,6 +1,7 @@
 import type { MarketplaceAdapter, StatusStep } from "./adapter";
 import type { LogisticsStep } from "./logistics";
 import type { EngineContext } from "./ports";
+import type { StatusRowStep } from "./status-store";
 import type { MarketplaceProvider } from "./types";
 
 /**
@@ -43,6 +44,16 @@ export interface OutboundJobPayload {
   code?: string;
   /** OPTIONAL (FUT-6166). The step a `logistics` call sends up to; absent on every other action. */
   logisticsStep?: LogisticsStep;
+}
+
+/** The status-table step a Logistics claim is stored under (FUT-6166). */
+export const LOGISTICS_ROW_PREFIX = "LOGISTICS_";
+
+/** The job that sends a claimed step: a Logistics claim is the `logistics` job's, sent up to its own step. */
+export function stepPayload(step: StatusRowStep): Pick<OutboundJobPayload, "action" | "step" | "logisticsStep"> {
+  return step.startsWith(LOGISTICS_ROW_PREFIX)
+    ? { action: "logistics", logisticsStep: step.slice(LOGISTICS_ROW_PREFIX.length) as LogisticsStep }
+    : { action: "status", step: step as StatusStep };
 }
 
 /** The dedupe key: at most one queued call per (order, action). */

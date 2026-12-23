@@ -4,11 +4,21 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { scrim, shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
-import type { ModalProps } from './Modal.types';
-
-type Variant = NonNullable<ModalProps['variant']>;
-type Size = NonNullable<ModalProps['size']>;
-type Radius = NonNullable<ModalProps['borderRadius']>;
+import { isGlassModal } from './Modal.base';
+import type { ModalBorderRadius as Radius, ModalSize as Size, ModalVariant as Variant } from './Modal.base';
+import {
+  MODAL_BACKDROP,
+  MODAL_BORDER_WIDTH,
+  MODAL_ELEVATION,
+  MODAL_GLASS,
+  MODAL_GLOW,
+  MODAL_GRADIENT,
+  MODAL_MAX_WIDTH_PERCENT,
+  MODAL_PLACEMENT,
+  MODAL_PULSE,
+  MODAL_RADIUS_UNITS,
+  MODAL_WIDTH_PX,
+} from './Modal.metrics';
 
 const pulseAnimation = (theme: Theme) => keyframes`
   0% {
@@ -16,7 +26,7 @@ const pulseAnimation = (theme: Theme) => keyframes`
     opacity: 1;
   }
   70% {
-    box-shadow: 0 0 0 ${rem(theme, 20)} currentColor;
+    box-shadow: 0 0 0 ${rem(theme, MODAL_PULSE.spread)} currentColor;
     opacity: 0;
   }
   100% {
@@ -25,29 +35,34 @@ const pulseAnimation = (theme: Theme) => keyframes`
   }
 `;
 
-const RADII: Record<Radius, (theme: Theme) => number | string> = {
-  none: () => 0,
-  sm: (theme) => theme.spacing(0.5),
-  md: (theme) => theme.spacing(1),
-  lg: (theme) => theme.spacing(2),
-  xl: (theme) => theme.spacing(3),
+/** `none` stays a bare 0: `theme.spacing(0)` would be the string `'0px'`. */
+const radiusOf = (theme: Theme, radius: Radius): number | string => {
+  const units = MODAL_RADIUS_UNITS[radius] ?? MODAL_RADIUS_UNITS.lg;
+  return units === 0 ? 0 : theme.spacing(units);
 };
 
-/** Every preset is capped at 90vw so the panel never overflows a small screen. */
-const WIDTHS: Record<Size, number> = { xs: 320, sm: 480, md: 640, lg: 800, xl: 960 };
+const EDGE_MAX_HEIGHT = `${MODAL_PLACEMENT.edgeMaxHeightPercent}vh`;
+const EDGE_OFFSET = `${MODAL_PLACEMENT.edgeOffsetPercent}%`;
 
 /**
  * Where the panel sits. Top and bottom are the same layout anchored to opposite
  * edges; centre is the only one that offsets on both axes.
+ *
+ * Top and bottom are centred by auto side margins, never a transform: they
+ * slide in, and MUI's `Slide` writes its own `transform` on the panel, which
+ * replaced a `translateX(-50%)` and left the panel starting at the centre line,
+ * running off the right edge.
  */
+const EDGE_CENTRED: CSSObject = { left: 0, right: 0, marginLeft: 'auto', marginRight: 'auto' };
+
 const PLACEMENTS: Record<string, CSSObject> = {
-  top: { top: '10%', left: '50%', transform: 'translateX(-50%)', maxHeight: '80vh' },
-  bottom: { bottom: '10%', left: '50%', transform: 'translateX(-50%)', maxHeight: '80vh' },
+  top: { top: EDGE_OFFSET, ...EDGE_CENTRED, maxHeight: EDGE_MAX_HEIGHT },
+  bottom: { bottom: EDGE_OFFSET, ...EDGE_CENTRED, maxHeight: EDGE_MAX_HEIGHT },
   center: {
     top: '50%',
     left: '50%',
     transform: 'translate(-50%, -50%)',
-    maxHeight: '90vh',
+    maxHeight: `${MODAL_PLACEMENT.centerMaxHeightPercent}vh`,
   },
 };
 
@@ -71,8 +86,8 @@ const pulseRing = (theme: Theme): CSSObject => ({
   bottom: 0,
   borderRadius: 'inherit',
   backgroundColor: theme.palette.primary.main,
-  opacity: 0.3,
-  animation: `${pulseAnimation(theme)} 2s infinite`,
+  opacity: MODAL_PULSE.alpha,
+  animation: `${pulseAnimation(theme)} ${MODAL_PULSE.durationMs / 1000}s infinite`,
   pointerEvents: 'none' as const,
   zIndex: -1,
 });
@@ -80,24 +95,27 @@ const pulseRing = (theme: Theme): CSSObject => ({
 /** The surface: its fill, its blur and the shadow that lifts it off the backdrop. */
 const surface = (theme: Theme, flags: ModalStyleFlags): CSSObject => {
   const { variant, glass, gradient, glow } = flags;
-  // The glass variant is the glass flag by another name, so either turns it on.
-  const isGlass = glass || variant === 'glass';
+  const isGlass = isGlassModal(variant, glass);
 
   const boxShadow = glow
-    ? `${rems(theme, 0, 0, 40)} ${alpha(theme.palette.primary.main, 0.3)}`
+    ? `${rems(theme, 0, 0, MODAL_GLOW.blurRadius)} ${alpha(theme.palette.primary.main, MODAL_GLOW.alpha)}`
     : isGlass
-      ? `${rems(theme, 0, 8, 32)} ${shadowInk(theme, 0.1)}`
-      : theme.shadows[8];
+      ? `${rems(theme, 0, MODAL_GLASS.shadow.offsetY, MODAL_GLASS.shadow.blurRadius)} ${shadowInk(theme, MODAL_GLASS.shadow.alpha)}`
+      : theme.shadows[MODAL_ELEVATION];
 
   return {
     backgroundColor: isGlass
-      ? alpha(theme.palette.background.paper, 0.1)
+      ? alpha(theme.palette.background.paper, MODAL_GLASS.backgroundAlpha)
       : theme.palette.background.paper,
-    backdropFilter: isGlass ? `blur(${rem(theme, 20)})` : gradient ? `blur(${rem(theme, 10)})` : 'none',
-    border: isGlass ? `1px solid ${alpha(theme.palette.primary.main, 0.2)}` : 'none',
+    backdropFilter: isGlass
+      ? `blur(${rem(theme, MODAL_GLASS.blurPx)})`
+      : gradient
+        ? `blur(${rem(theme, MODAL_GRADIENT.blurPx)})`
+        : 'none',
+    border: isGlass ? `${MODAL_BORDER_WIDTH}px solid ${alpha(theme.palette.primary.main, MODAL_GLASS.borderAlpha)}` : 'none',
     boxShadow,
     ...(gradient && {
-      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.1)}, ${alpha(theme.palette.secondary.main, 0.1)})`,
+      background: `linear-gradient(${MODAL_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, MODAL_GRADIENT.stopAlpha)}, ${alpha(theme.palette.secondary.main, MODAL_GRADIENT.stopAlpha)})`,
     }),
   };
 };
@@ -108,9 +126,9 @@ export const panelSx = (theme: Theme, flags: ModalStyleFlags): CSSObject => {
   return {
     // A pulsing panel positions its own ring, so it becomes the containing block.
     position: pulse ? ('relative' as const) : ('absolute' as const),
-    width: rem(theme, WIDTHS[size] ?? WIDTHS.md),
-    maxWidth: '90vw',
-    borderRadius: (RADII[borderRadius] ?? RADII.lg)(theme),
+    width: rem(theme, MODAL_WIDTH_PX[size] ?? MODAL_WIDTH_PX.md),
+    maxWidth: `${MODAL_MAX_WIDTH_PERCENT}vw`,
+    borderRadius: radiusOf(theme, borderRadius),
     outline: 0,
     overflowY: 'auto',
     transition: theme.transitions.create(
@@ -124,6 +142,6 @@ export const panelSx = (theme: Theme, flags: ModalStyleFlags): CSSObject => {
 };
 
 export const backdropSx = (theme: Theme, isGlass: boolean): CSSObject => ({
-  backgroundColor: scrim(theme, isGlass ? 0.2 : 0.5),
-  backdropFilter: isGlass ? `blur(${rem(theme, 8)})` : 'none',
+  backgroundColor: scrim(theme, isGlass ? MODAL_BACKDROP.alpha.glass : MODAL_BACKDROP.alpha.plain),
+  backdropFilter: isGlass ? `blur(${rem(theme, MODAL_BACKDROP.glassBlurPx)})` : 'none',
 });

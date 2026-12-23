@@ -9,21 +9,30 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { CustomTabPanel } from './TabsPanel';
+import {
+  COUNT_PILL,
+  DISABLED_STRIP_OPACITY,
+  drawsPanels,
+  PANELS_GAP,
+  TAB_BADGE,
+  TAB_CLOSE,
+  TAB_LABEL_GAP,
+} from './Tabs.metrics';
 import { tabsRootStyles } from './Tabs.styles';
 import type { TabCount, TabItem, TabsProps } from './Tabs.types';
 import { rem, sxRem } from '../../../tokens/relative';
 
 const StyledTabs = styled(MuiTabs, {
-  shouldForwardProp: (prop) => !['customVariant', 'size', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; showDividers?: boolean }>(
-  ({ theme, customVariant, size, showDividers }) => ({
-    ...tabsRootStyles({ theme, customVariant, size, showDividers }) }),
+  shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean }>(
+  ({ theme, customVariant, size, density, showDividers }) => ({
+    ...tabsRootStyles({ theme, customVariant, size, density, showDividers }) }),
 );
 
 const CloseButton = styled(Box)(({ theme }) => ({
-  marginLeft: theme.spacing(0.5),
-  padding: theme.spacing(0.25),
-  width: rem(theme, 20),
-  height: rem(theme, 20),
+  marginLeft: theme.spacing(TAB_CLOSE.ml),
+  padding: theme.spacing(TAB_CLOSE.p),
+  width: rem(theme, TAB_CLOSE.size),
+  height: rem(theme, TAB_CLOSE.size),
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -31,16 +40,16 @@ const CloseButton = styled(Box)(({ theme }) => ({
   borderRadius: '50%',
   color: theme.palette.action.active,
   '&:hover': {
-    backgroundColor: alpha(theme.palette.error.main, 0.1),
+    backgroundColor: alpha(theme.palette.error.main, TAB_CLOSE.hoverWash),
     color: theme.palette.error.main } }));
 
 const BadgeWrapper = styled(Badge)(({ theme }) => ({
   '& .MuiBadge-badge': {
-    right: rem(theme, -6),
-    top: rem(theme, 4),
-    fontSize: rem(theme, 12),
-    minWidth: rem(theme, 16),
-    height: rem(theme, 16),
+    right: rem(theme, TAB_BADGE.right),
+    top: rem(theme, TAB_BADGE.top),
+    fontSize: rem(theme, TAB_BADGE.fontSize),
+    minWidth: rem(theme, TAB_BADGE.size),
+    height: rem(theme, TAB_BADGE.size),
     padding: 0 } }));
 
 /** A tab's inline count pill, toned by what it asks for. */
@@ -49,19 +58,19 @@ const CountPill = styled('span', {
 })<{ tone: NonNullable<TabCount['tone']> }>(({ theme, tone }) => {
   const look = {
     neutral: { backgroundColor: theme.palette.action.selected, color: theme.palette.text.secondary },
-    warning: { backgroundColor: alpha(theme.palette.warning.main, 0.16), color: theme.palette.warning.dark },
+    warning: { backgroundColor: alpha(theme.palette.warning.main, COUNT_PILL.warningWash), color: theme.palette.warning.dark },
     danger: { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText },
   }[tone];
   return {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    height: rem(theme, 20),
-    minWidth: rem(theme, 20),
-    padding: theme.spacing(0, 0.875),
-    borderRadius: rem(theme, 999),
-    fontSize: rem(theme, 11.5),
-    fontWeight: 600,
+    height: rem(theme, COUNT_PILL.height),
+    minWidth: rem(theme, COUNT_PILL.height),
+    padding: theme.spacing(0, COUNT_PILL.px),
+    borderRadius: rem(theme, COUNT_PILL.radius),
+    fontSize: rem(theme, COUNT_PILL.fontSize),
+    fontWeight: COUNT_PILL.fontWeight,
     lineHeight: 1,
     ...look,
   };
@@ -109,6 +118,7 @@ const OWN_PROPS = new Set<string>([
   'closeTabLabel',
   'color',
   'size',
+  'density',
   'fullWidth',
   'scrollable',
   'scrollButtons',
@@ -181,7 +191,7 @@ const buildTabsSx = ({
     borderColor: 'divider' }),
   ...(indicatorColor && {
     '& .MuiTabs-indicator': { backgroundColor: indicatorColor } }),
-  ...(disabled && { opacity: 0.6, pointerEvents: 'none' }) });
+  ...(disabled && { opacity: DISABLED_STRIP_OPACITY, pointerEvents: 'none' }) });
 
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
@@ -190,7 +200,7 @@ const TabLabel: React.FC<{
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
 }> = ({ item, closeTabLabel, onClose }) => {
   const content = (
-    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
@@ -241,6 +251,7 @@ const TabsBar: React.FC<
     onChange={onChange}
     customVariant={p.variant}
     size={p.size}
+    density={p.density}
     showDividers={p.showDividers}
     orientation={p.orientation}
     centered={p.centered}
@@ -268,7 +279,7 @@ const TabsBar: React.FC<
         disabled={item.disabled || p.disabled}
         className={item.className}
         id={`tab-${item.id}`}
-        aria-controls={`tabpanel-${item.id}`}
+        aria-controls={drawsPanels({ items, density: p.density }) ? `tabpanel-${item.id}` : undefined}
         aria-disabled={item.disabled || p.disabled}
         data-testid={dataTestId ? `${dataTestId}-tab-${index}` : `tabs-tab-${index}`}
       />
@@ -287,7 +298,7 @@ const TabsPanels: React.FC<ResolvedTabs> = ({
   loadingComponent,
   tabPanelProps,
   dataTestId }) => (
-  <Box sx={{ mt: variant === 'enclosed' ? 0 : 2 }}>
+  <Box sx={{ mt: variant === 'enclosed' ? 0 : PANELS_GAP }}>
     {items.map((item, index) => (
       <CustomTabPanel
         key={item.id}
@@ -351,7 +362,7 @@ export const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
 
         {showDividers && variant !== 'enclosed' && <Divider />}
 
-        <TabsPanels {...resolved} />
+        {drawsPanels(resolved) && <TabsPanels {...resolved} />}
       </Box>
     );
   },

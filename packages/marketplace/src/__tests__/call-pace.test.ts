@@ -23,6 +23,7 @@ describe("pacedCall", () => {
     expect(await pacedCall(at(tokens, 10_500), "get", 30_000, call)).toEqual({
       kind: "retry",
       reason: "asked again too soon: the next call is allowed in 20 s",
+      retryAfterMs: 19_500,
     });
     expect(made.times).toBe(1);
   });

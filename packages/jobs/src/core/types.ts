@@ -60,7 +60,16 @@ export interface JobContext {
   logger: JobLogger;
 }
 
-/** The unit of work itself. Throwing schedules a retry; returning succeeds. */
+/**
+ * The unit of work itself. Throwing schedules a retry; returning succeeds.
+ *
+ * An error may carry `retryAfterMs`, a number of milliseconds: "not before
+ * this". The BullMQ driver then makes the next attempt wait that long, when it
+ * is above 0, at most 2 minutes, and longer than the job's own backoff for
+ * this attempt. Any other value is ignored and the backoff applies. A wait
+ * adds no attempt: the last one still fails for good. The `inline` driver
+ * ignores it, as it ignores every backoff.
+ */
 export type JobHandler<TPayload> = (
   payload: TPayload,
   context: JobContext,
@@ -181,7 +190,8 @@ export interface JobFailedEvent extends JobRunEvent {
    * No further attempt will be made — the attempt budget is spent, or the
    * failure was unrecoverable. This is the DEAD-LETTER signal, and the one
    * moment a host may want to notify someone, open a ticket or page an
-   * operator. A non-terminal failure is ordinary retry noise.
+   * operator. A non-terminal failure is ordinary retry noise, an attempt
+   * that waits its `retryAfterMs` (see {@link JobHandler}) included.
    */
   terminal: boolean;
 }

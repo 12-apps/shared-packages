@@ -38,7 +38,7 @@ The Tabs component provides an intuitive way to organize related content into se
 | Prop       | Type                                   | Default    | Description                         |
 | ---------- | -------------------------------------- | ---------- | ----------------------------------- |
 | `items`    | `TabItem[]`                            | Required   | Array of tab configuration objects  |
-| `value`    | `string`                               | Required   | Currently active tab ID             |
+| `value`    | `string \| false`                      | Required   | Currently active tab ID; `false` selects none |
 | `onChange` | `(event, tabId: string) => void`       | Required   | Callback when active tab changes    |
 
 ### TabItem Interface
@@ -61,6 +61,7 @@ The Tabs component provides an intuitive way to organize related content into se
 | ---------- | ------------------------------------------------- | ----------- | -------------------------- |
 | `variant`  | `'default' \| 'pills' \| 'underline' \| 'enclosed'` | `'default'` | Visual style variant       |
 | `size`     | `'sm' \| 'md' \| 'lg'`                            | `'md'`      | Size of tabs               |
+| `density`  | `'normal' \| 'compact'`                            | `'normal'`  | `'compact'`: a 30px strip with 2px vertical padding, on every variant and size; when no tab has `content` the panels' box is not drawn |
 | `color`    | `'primary' \| 'secondary'`                        | `'primary'` | Color theme                |
 | `indicatorColor` | `string`                                    | `undefined` | Custom indicator color     |
 
@@ -107,6 +108,14 @@ The Tabs component provides an intuitive way to organize related content into se
 | `className`    | `string`                  | `undefined` | Additional CSS class name       |
 | `dataTestId`   | `string`                  | `undefined` | Test ID for testing purposes    |
 | `tabPanelProps`| `{ className?: string }`  | `undefined` | Props for tab panel container   |
+
+## React Native
+
+`@12-apps/ui/navigation/Tabs` resolves to a native build under the
+`react-native` condition: the same props, tabs, panels and test ids, plus
+`style` and `testID`. `onChange` receives React Native's press event. A
+`scrollable` strip swipes and brings the selected tab into view. What it draws
+differently is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
 ## Usage Examples
 

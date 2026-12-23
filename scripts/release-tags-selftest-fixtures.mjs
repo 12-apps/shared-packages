@@ -100,3 +100,36 @@ export const DELIBERATE_MINOR = [
   "[semantic-release] › ℹ  Found git tag ui-v1.4.0 associated with version 1.4.0 on branch main",
   "[semantic-release] › ℹ  The next release version is 1.5.0",
 ].join("\n");
+
+/**
+ * The success that is a skip: main moved while the CD run was releasing. Copied
+ * from job 157555473435 (run 51031223416), log lines 9150-9151, without the
+ * runner's own timestamp column. 44 packages printed it there, exited 0 and the
+ * run ended green with `0 published`. semantic-release returns before any plugin
+ * step, so no `Found git tag`, analysis or version line follows.
+ */
+export const BRANCH_MOVED = [
+  "[10:17:27 AM] [semantic-release] › ✔  Run automated release from branch main on repository " +
+    "git+https://github.com/12-apps/shared-packages.git",
+  "[10:17:28 AM] [semantic-release] › ℹ  The local branch main is behind the remote one, therefore " +
+    "a new version won't be published.",
+].join("\n");
+
+/**
+ * A normal release whose commit QUOTES the skip line in its body. The
+ * commit-analyzer logs each commit's raw message, body lines unprefixed, so a
+ * commit about this very behaviour puts the sentence in a released package's
+ * output. It must not read as a skip, whether the body quotes the bare sentence
+ * or pastes the whole prefixed log line.
+ */
+export const RELEASED_QUOTING_SKIP = [
+  "[10:20:01 AM] [semantic-release] [@semantic-release/commit-analyzer] › ℹ  Analyzing commit: " +
+    "fix(ui): explain the skip",
+  "",
+  "The local branch main is behind the remote one, therefore a new version won't be published.",
+  "[10:17:28 AM] [semantic-release] › ℹ  The local branch main is behind the remote one, therefore " +
+    "a new version won't be published.",
+  "[10:20:01 AM] [semantic-release] [@semantic-release/commit-analyzer] › ℹ  The release type for " +
+    "the commit is patch",
+  RELEASED,
+].join("\n");

@@ -299,7 +299,17 @@ export function useCancelInviteConfirm(
   });
 }
 
-/** The role-edit popup's state and its save, over the EXISTING endpoints. */
+/**
+ * The role-edit popup's state and its save, over the EXISTING endpoints.
+ *
+ * A refused save is said in the dialog, which stays open on what was ticked.
+ * `onError`, the page banner, hears one only when the dialog that asked is gone
+ * by the time the answer lands: there is no longer a dialog to say it in.
+ *
+ * A save that goes through closes the dialog even when it was closed and opened
+ * again meanwhile for the SAME member: its ticks are from before the write. One
+ * open for another member stays.
+ */
 export function useRoleEditor(
   api: RbacApiClient,
   refresh: () => void,
@@ -307,17 +317,28 @@ export function useRoleEditor(
 ): {
   editing: MemberWithRoles | null;
   busy: boolean;
+  /** Why the last save was refused; cleared by opening, closing and saving again. */
+  refusal: RbacRefusal | null;
   open: (row: TeamRow) => void;
   close: () => void;
   save: (roleNames: string[]) => Promise<void>;
 } {
   const [editing, setEditing] = useState<MemberWithRoles | null>(null);
   const [busy, setBusy] = useState(false);
+  const [refusal, setRefusal] = useState<RbacRefusal | null>(null);
+  // The opening on screen now (each is a new object), so a late answer never lands in another's.
+  const shown = useRef<MemberWithRoles | null>(null);
+  const show = (member: MemberWithRoles | null): void => {
+    shown.current = member;
+    setRefusal(null);
+    setEditing(member);
+  };
   return {
     editing,
     busy,
+    refusal,
     open: (row) =>
-      setEditing({
+      show({
         userId: row.userId,
         role: row.role,
         email: row.email,
@@ -328,18 +349,21 @@ export function useRoleEditor(
         customRoles: row.customRoles,
         roles: row.roles,
       }),
-    close: () => setEditing(null),
+    close: () => show(null),
     async save(roleNames) {
       if (!editing) return;
       setBusy(true);
+      setRefusal(null);
       onError(null);
       const failure = await applyRoleSet(api, editing, roleNames);
       setBusy(false);
-      onError(failure);
-      if (!failure) {
-        setEditing(null);
-        refresh();
+      if (failure) {
+        if (shown.current === editing) setRefusal(failure);
+        else onError(failure.error);
+        return;
       }
+      if (shown.current?.userId === editing.userId) show(null);
+      refresh();
     },
   };
 }

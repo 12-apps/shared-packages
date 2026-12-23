@@ -29,6 +29,28 @@ for (const mode of ['light', 'dark'] as const) {
       await expect(page.getByTestId('pieces-coarse')).toHaveText('coarse pointer: yes');
       await expect(page.getByTestId('pieces-balanced')).toBeVisible();
 
+      // The inline action is always its own 40dp line; the row's text starts 20dp in, after its bullet.
+      const sentence = await rect(page, 'pieces-sentence');
+      const action = await rect(page, 'pieces-inline');
+      expect(action.top).toBeGreaterThanOrEqual(sentence.bottom - 1);
+      expect(action.height).toBeCloseTo(40, 0);
+      expect(action.left).toBeCloseTo(sentence.left, 0);
+      expect(sentence.left - (await rect(page, 'pieces-bullets')).left).toBeCloseTo(20, 0);
+      await expect(page.getByTestId('pieces-bullet-row').getByText('•')).toHaveCount(1);
+
+      // A figure: 28px, bold, on a 1.1 line.
+      const figure = page.getByTestId('pieces-figure');
+      await expect(figure).toHaveCSS('font-size', '28px');
+      await expect(figure).toHaveCSS('font-weight', '700');
+      expect(await figure.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight))).toBeCloseTo(30.8, 1);
+
+      // A text link asked for 40px: its box is that tall, its row no taller than the plain link's line.
+      const tall = await rect(page, 'pieces-link-tall');
+      const plain = await rect(page, 'pieces-link');
+      expect(tall.height).toBeGreaterThanOrEqual(40);
+      expect((tall.top + tall.bottom) / 2).toBeCloseTo((plain.top + plain.bottom) / 2, 0);
+      expect((await rect(page, 'pieces-links')).height).toBeCloseTo(plain.height, 0);
+
       // Columns: stacked on the phone, side by side 3:2 once its own box is 760 wide.
       const columns = await rect(page, 'pieces-columns');
       if (columns.width >= 760) {

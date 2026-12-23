@@ -110,6 +110,13 @@
         "playwright-bdd"
       ]
     },
+    "packages/card-terminal": {
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
+      ]
+    },
     "packages/chat": {
       "entry": [
         "src/index.ts",
@@ -145,6 +152,21 @@
         "// dist/e2e/steps/**/*.js and bddgen loads each file for its registration",
         "// side effect, the same shape as impersonation above.",
         "src/e2e/index.ts",
+        "src/e2e/steps/**/*.ts"
+      ],
+      "ignoreDependencies": [
+        "playwright-bdd"
+      ]
+    },
+    "packages/tenant": {
+      "entry": [
+        "src/index.ts",
+        "// The published subpaths, each reached by a CONSUMER import.",
+        "src/*/index.ts",
+        "src/network/react.tsx",
+        "src/manifest/*.ts",
+        "// `./e2e` named as SOURCE (its `exports` target is built output); the",
+        "// steps are reached by playwright-bdd's glob, never by an import.",
         "src/e2e/steps/**/*.ts"
       ],
       "ignoreDependencies": [
@@ -236,6 +258,18 @@
         "src/manifest/web.ts"
       ]
     },
+    "packages/media-player": {
+      "entry": [
+        "src/index.ts",
+        "// The published React entry, reached only by a host's import.",
+        "src/react/index.ts"
+      ]
+    },
+    "packages/device-copy": {
+      "entry": [
+        "src/index.ts"
+      ]
+    },
     "packages/video-upload": {
       "entry": [
         "src/index.ts",
@@ -278,6 +312,7 @@
         "src/hono/index.ts",
         "src/react/index.ts",
         "src/web-push/index.ts",
+        "vitest.native.config.ts",
         "scripts/*.mjs"
       ]
     },

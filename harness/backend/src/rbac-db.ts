@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 import { PGlite } from '@electric-sql/pglite';
-import type { RbacDb, RbacDbClient } from '@12-apps/rbac/server';
+import type { RbacDb, RbacDbClient, RbacTransactionOptions } from '@12-apps/rbac/server';
 
 import { roleDelegate } from './rbac-db-roles';
 import {
@@ -57,11 +57,24 @@ function clientOver(sql: SqlRunner): RbacDbClient {
   };
 }
 
+const ISOLATION_SQL: Record<
+  NonNullable<RbacTransactionOptions['isolationLevel']>,
+  string
+> = {
+  ReadCommitted: 'READ COMMITTED',
+  RepeatableRead: 'REPEATABLE READ',
+  Serializable: 'SERIALIZABLE',
+};
+
 /** The seam a host fills with Prisma, filled here with SQL over PGlite. */
 export function rbacDb(pg: PGlite): RbacDb {
   return {
     ...clientOver(pg as unknown as SqlRunner),
-    $transaction: (fn) =>
-      pg.transaction((tx) => fn(clientOver(tx as unknown as SqlRunner))),
+    $transaction: (fn, options) =>
+      pg.transaction(async (tx) => {
+        const level = options?.isolationLevel;
+        if (level) await tx.query(`SET TRANSACTION ISOLATION LEVEL ${ISOLATION_SQL[level]}`);
+        return fn(clientOver(tx as unknown as SqlRunner));
+      }),
   };
 }

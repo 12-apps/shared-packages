@@ -48,7 +48,7 @@ export type CancellationReasonsOutcome =
 
 /** Thrown so the queue retries. */
 export class CancellationReasonsRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "CancellationReasonsRetryError";
   }
@@ -200,20 +200,20 @@ export async function runCancellationReasons(
   if (result.kind === "reasons") return keep(ctx, db, payload.clientId, row.orderId, result.reasons);
   const reason = result.kind === "refused" ? `refused ${result.status}: ${result.message}` : result.reason;
   if (result.kind === "retry" && attempt.attempt < attempt.maxAttempts) {
-    throw new CancellationReasonsRetryError(`reasons of order ${row.orderId}: ${reason}`);
+    throw new CancellationReasonsRetryError(`reasons of order ${row.orderId}: ${reason}`, result.retryAfterMs);
   }
   // The static list stays this order's reasons: a refusal never waits on the marketplace.
   ctx.ports.logger.warn(`${MARKETPLACE_CANCELLATION_REASONS_JOB}: order ${row.orderId} keeps the static reasons: ${reason}`);
   return { kind: "failed", reason };
 }
 
-/** One order's reasons, for the refusal dialog: its own, else the static list. Empty for an unknown order. */
+/** One order's reasons, for the refusal dialog: its own, else the static ones that apply to it. Empty for an unknown order. */
 export async function readOrderReasons(ctx: EngineContext, clientId: string, orderId: string): Promise<readonly CancellationReason[]> {
   const db = await ctx.ports.db();
   const row = (await db.marketplaceAcceptance.findFirst({
     where: { orderId, clientId },
-    select: { provider: true, cancellationReasons: true },
-  })) as { provider: string; cancellationReasons: unknown } | null;
+    select: { provider: true, cancellationReasons: true, deliveredBy: true },
+  })) as { provider: string; cancellationReasons: unknown; deliveredBy: string | null } | null;
   const adapter = row ? ctx.registry.get(row.provider) : null;
-  return adapter ? reasonsForOrder(adapter, row?.cancellationReasons) : [];
+  return row && adapter ? reasonsForOrder(adapter, row.cancellationReasons, row.deliveredBy) : [];
 }

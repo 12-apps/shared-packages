@@ -10,6 +10,9 @@ import { Text } from '@12-apps/ui/typography/Text';
 import type { RbacApiClient, TeamMemberWire } from './api';
 import type { TeamRoleDialogCopy } from './copy';
 import type { RbacLabels } from './labels';
+import { RefusalAlert } from './refusal-alert';
+import type { RefusalAction } from './team-screen-parts';
+import type { RbacRefusal } from './transport';
 
 /**
  * The role-edit popup (12-13): one checklist over EVERY role the tenant can
@@ -28,6 +31,10 @@ export interface MemberWithRoles extends TeamMemberWire {
   roles: string[];
 }
 
+function refusalOf({ error, status, body }: RbacRefusal): RbacRefusal {
+  return { error, status, body };
+}
+
 /**
  * Apply a selection as a pure diff over the per-role endpoints.
  *
@@ -35,21 +42,24 @@ export interface MemberWithRoles extends TeamMemberWire {
  * left, even for one request, holding fewer roles than either end state — which
  * is what keeps an owner-protection rule on the server from seeing a transient
  * member with no owner role.
+ *
+ * Answers the first refusal whole, status and body included, so the dialog can
+ * offer the host's way out of it; null when every write went through.
  */
 export async function applyRoleSet(
   api: RbacApiClient,
   member: MemberWithRoles,
   roleNames: readonly string[],
-): Promise<string | null> {
+): Promise<RbacRefusal | null> {
   const toAdd = roleNames.filter((role) => !member.roles.includes(role));
   const toRemove = member.roles.filter((role) => !roleNames.includes(role));
   for (const role of toAdd) {
     const result = await api.grantMemberRole(member.userId, role);
-    if (!result.ok) return result.error;
+    if (!result.ok) return refusalOf(result);
   }
   for (const role of toRemove) {
     const result = await api.revokeMemberRole(member.userId, role);
-    if (!result.ok) return result.error;
+    if (!result.ok) return refusalOf(result);
   }
   return null;
 }
@@ -74,7 +84,10 @@ interface RoleEditBodyProps {
   labels: RbacLabels;
   copy: TeamRoleDialogCopy;
   busy: boolean;
-  error: string | null;
+  /** Why the last save was refused, or null. Shown here: a page banner sits behind the modal. */
+  refusal: RbacRefusal | null;
+  refusalTitle: string;
+  refusalAction?: RefusalAction;
   onClose: () => void;
   onSave: (roleNames: string[]) => void;
 }
@@ -118,7 +131,7 @@ function useRoleSelection(
 
 /** The editor body — owns the selection state; mounts fresh per member. */
 function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
-  const { member, systemRoles, availableCustomRoles, labels, copy, busy, error } = props;
+  const { member, systemRoles, availableCustomRoles, labels, copy, busy, refusal } = props;
   const { selected, kept, valid, toggle } = useRoleSelection(
     member.roles,
     systemRoles,
@@ -151,6 +164,14 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
 
   return (
     <DialogContent>
+      {refusal && (
+        <RefusalAlert
+          title={props.refusalTitle}
+          refusal={refusal}
+          action={props.refusalAction}
+          testId="role-edit-error"
+        />
+      )}
       <Stack spacing={2}>
         {group(copy.systemGroupTitle, systemRoles, labels.roleLabel)}
         {availableCustomRoles.length > 0 &&
@@ -162,7 +183,6 @@ function RoleEditBody(props: RoleEditBodyProps): JSX.Element {
             data-testid="role-edit-invalid"
           />
         )}
-        {error && <Alert variant="danger" description={error} data-testid="role-edit-error" />}
         <Stack direction="row" spacing={1} justifyContent="flex-end">
           <Button variant="text" onClick={props.onClose} disabled={busy}>
             {copy.cancelAction}

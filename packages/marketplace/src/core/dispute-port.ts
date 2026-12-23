@@ -27,6 +27,12 @@ export interface DisputeAlternative {
 export interface DisputeReason {
   code: string;
   description: string;
+  /**
+   * OPTIONAL. The marketplace's own text, when a refusal must repeat it and
+   * `description` is worded for the store. Kept and handed back to the
+   * adapter with the refusal; a host never sees it.
+   */
+  text?: string;
 }
 
 /** One line the buyer disputes, as the marketplace lists it. */
@@ -56,6 +62,12 @@ export interface NormalizedDisputeOpened {
   requestedAmountCents: number | null;
   /** The store's deadline; null unstated. */
   expiresAt: Date | null;
+  /**
+   * OPTIONAL. How long the store has, for a marketplace that states a length
+   * and no instant: the engine dates `expiresAt` from the moment the dispute
+   * first arrived. Stated per dispute: two kinds of request may have two.
+   */
+  answerWindowMs?: number;
   /** When the buyer opened it; null unstated (the engine then keeps its clock). */
   openedAt: Date | null;
   /** What the marketplace does when the store does not answer (iFood: ACCEPT_CANCELLATION, …); null unstated. */
@@ -88,7 +100,8 @@ export type NormalizedDisputeEvent =
 /** The store's answer, as it is sent. */
 export type DisputeAnswer =
   | { kind: "ACCEPT"; reasonCode: string | null }
-  | { kind: "REJECT"; reasonCode: string }
+  /** `reasonText`: the reason's `text`, when it was kept with one. */
+  | { kind: "REJECT"; reasonCode: string; reasonText?: string }
   | { kind: "ALTERNATIVE"; alternative: DisputeAlternative; amountCents: number | null; minutes: number | null };
 
 /** Why an answer did not land. */
@@ -106,10 +119,17 @@ export type DisputeFailureCode =
 export type DisputeAnswerResult =
   | { kind: "accepted" }
   | { kind: "refused"; status: number; message: string; code: DisputeFailureCode }
-  | { kind: "retry"; reason: string };
+  | { kind: "retry"; reason: string; retryAfterMs?: number };
 
 /** The adapter's disputes API. Present only on a marketplace with disputes (`capabilities.disputes`). */
 export interface MarketplaceDisputeApi {
+  /**
+   * OPTIONAL. `false`: the marketplace never says how a dispute ended, so the
+   * engine ends it itself, SETTLED on the answer the marketplace accepted or
+   * EXPIRED at the dispute's `expiresAt`, and sends no answer from then on.
+   * Absent, a dispute waits for the marketplace's own `settled` event.
+   */
+  announcesSettlement?: false;
   /** Send the store's answer to one dispute. Called only from the `marketplace.dispute-answer` job. */
   answer(
     ctx: AdapterCallContext,

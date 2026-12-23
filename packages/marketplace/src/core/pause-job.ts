@@ -15,6 +15,7 @@ import {
 } from "./pause-store";
 import { ended, heldIds, refOf, retire, retiredOf, retiredValue, withRetired } from "./pause-retired";
 import type { EngineContext } from "./ports";
+import { SWEPT_JOBS, waitThatFits } from "./retry-wait";
 
 /**
  * The `marketplace.availability` job: bring one marketplace in line with the
@@ -37,7 +38,7 @@ export type AvailabilityOutcome =
 
 /** Thrown so the queue retries. Its message is what the job log reads. */
 export class AvailabilityRetryError extends Error {
-  constructor(message: string) {
+  constructor(message: string, readonly retryAfterMs?: number) {
     super(message);
     this.name = "AvailabilityRetryError";
   }
@@ -107,7 +108,8 @@ async function unanswered(
     return fail(run, row, codes.refused, { detail: result.message, log: `refused ${result.status}: ${result.message}` });
   }
   if (run.attempt.attempt < run.attempt.maxAttempts) {
-    throw new AvailabilityRetryError(`${row.provider} for ${row.clientId}: ${result.reason}`);
+    const wait = waitThatFits(run.ctx, result.retryAfterMs, { job: SWEPT_JOBS.availability, askedAt: row.requestedAt }, run.attempt);
+    throw new AvailabilityRetryError(`${row.provider} for ${row.clientId}: ${result.reason}`, wait);
   }
   return fail(run, row, codes.unanswered, { detail: null, log: result.reason });
 }
@@ -126,7 +128,7 @@ const upToDate = (row: StorePauseRow): boolean =>
 /** The closure the engine holds and still stands: an interruption's id, or a switch it turned off. */
 const holds = (row: StorePauseRow): boolean => row.externalId !== null || row.sentUntil !== null;
 
-async function calledSafely<T extends StorePauseResult | OutboundResult>(call: () => Promise<T>): Promise<T | { kind: "retry"; reason: string }> {
+async function calledSafely<T extends StorePauseResult | OutboundResult>(call: () => Promise<T>): Promise<T | Extract<OutboundResult, { kind: "retry" }>> {
   try {
     return await call();
   } catch (error) {

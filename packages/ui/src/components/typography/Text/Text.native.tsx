@@ -10,6 +10,9 @@ import {
   CODE_FONT_SIZE,
   CODE_PADDING,
   CODE_RADIUS_FACTOR,
+  FIGURE_DEFAULT_WEIGHT,
+  FIGURE_FONT_SIZE,
+  FIGURE_LINE_HEIGHT,
   HEADING_DEFAULT_WEIGHT,
   HEADING_LETTER_SPACING_EM,
   NATIVE_TEXT_ALIGN,
@@ -20,7 +23,9 @@ import {
   textStepOf,
 } from './Text.metrics';
 import { inkOf } from './Text.ink';
-import type { TextAlign, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
+import type { RowReadable } from '../../layout/Box/row-fill.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
@@ -51,6 +56,8 @@ interface TextStyleArgs {
   color: ColorValue;
   size: TextSize;
   weight: TextWeight;
+  /** Unset keeps the variant's own font. */
+  family?: TextFamily;
   /** A ratio of the drawn size; replaces the step's own. */
   lineHeight?: number;
   italic: boolean;
@@ -75,6 +82,7 @@ const monospace = (theme: UiTheme): string | undefined =>
  */
 export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const style = variantStyle(theme, a);
+  if (a.family === 'mono') style.fontFamily = monospace(theme);
   if (a.align) style.textAlign = NATIVE_TEXT_ALIGN[a.align];
   if (a.tabularNums) style.fontVariant = ['tabular-nums'];
   // em has no unit here: multiplied out against the size the variant drew.
@@ -83,6 +91,10 @@ export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   if (a.lineHeight !== undefined) style.lineHeight = a.lineHeight * (style.fontSize ?? textStepOf(a.size).fontSize);
   return style;
 }
+
+/** A variant's own weight, until the caller asks for another. */
+const weightOver = (weight: TextStyleArgs['weight'], atDefault: number): TextStyle['fontWeight'] =>
+  weightOf(weight === 'normal' ? atDefault : TEXT_WEIGHTS[weight]);
 
 function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const step = textStepOf(a.size);
@@ -100,7 +112,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
     case 'heading':
       return {
         ...base,
-        fontWeight: weightOf(a.weight === 'normal' ? HEADING_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        fontWeight: weightOver(a.weight, HEADING_DEFAULT_WEIGHT),
         letterSpacing: HEADING_LETTER_SPACING_EM * step.fontSize,
       };
     case 'caption': {
@@ -119,9 +131,18 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
         ...base,
         fontSize,
         lineHeight: fontSize * step.lineHeight,
-        fontWeight: weightOf(a.weight === 'normal' ? OVERLINE_DEFAULT_WEIGHT : TEXT_WEIGHTS[a.weight]),
+        fontWeight: weightOver(a.weight, OVERLINE_DEFAULT_WEIGHT),
         textTransform: 'uppercase',
         letterSpacing: OVERLINE_LETTER_SPACING_EM * fontSize,
+      };
+    }
+    case 'figure': {
+      const fontSize = sizeOverride(a.size, FIGURE_FONT_SIZE);
+      return {
+        ...base,
+        fontSize,
+        lineHeight: fontSize * FIGURE_LINE_HEIGHT,
+        fontWeight: weightOver(a.weight, FIGURE_DEFAULT_WEIGHT),
       };
     }
     case 'code': {
@@ -167,6 +188,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
       color = 'neutral',
       size = 'md',
       weight = 'normal',
+      family,
       italic = false,
       underline = false,
       strikethrough = false,
@@ -176,6 +198,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
       noWrap,
       // React Native breaks a word wider than the line by itself: accepted, never forwarded.
       wrapAnywhere: _wrapAnywhere,
+      // React Native always keeps a text's line breaks and indentation: accepted, never forwarded.
+      preserveLines: _preserveLines,
       tabularNums,
       tracking,
       lineHeight,
@@ -192,8 +216,8 @@ export const Text = React.forwardRef<RNText, TextProps>(
     const rest = withoutTestIdProps(others);
     const theme = useUiTheme();
     const resolved = React.useMemo(
-      () => textStyle(theme, { variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
-      [theme, variant, color, size, weight, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
+      () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
+      [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
 
     return (
@@ -212,3 +236,12 @@ export const Text = React.forwardRef<RNText, TextProps>(
 );
 
 Text.displayName = 'Text';
+(Text as RowReadable).rowReadable = true;
+/** The tags the web's `as` draws as a block. The native `Text` has no `as`; a screen shared with the web may pass one. */
+const BLOCK_TAG = /^(address|article|aside|blockquote|d[dlt]|div|fig(caption|ure)|footer|h[1-6r]|header|li|main|nav|ol|p|pre|section|ul)$/;
+
+// An inline `<span>` on the web, but for the props that make it a block there.
+(Text as InlineLevel).inlineLevel = ({ as, display, align, truncate, lines, balance, noWrap }) => {
+  const clamped = lineLimit(false, false, lines as number | undefined).numberOfLines !== undefined;
+  return !(BLOCK_TAG.test(String(as)) || display === 'block' || align || truncate || clamped || (balance && !noWrap));
+};

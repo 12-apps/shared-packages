@@ -5,7 +5,7 @@ import type { TransitionProps } from '@mui/material/transitions/index.js';
 import type { FC } from 'react';
 import React, { forwardRef, useId } from 'react';
 import { usePanelChrome } from './StackedModal.hooks';
-import { modalAriaIds, resolveModalContent, useUnnamedDialogWarning, withDefaults } from './StackedModal.content';
+import { modalAriaIds, waitingName, resolveModalContent, useUnnamedDialogWarning, withDefaults } from './StackedModal.content';
 import { ModalPanelContents } from './StackedModal.parts';
 import type { PanelStyleProps } from './StackedModal.styles';
 import { dialogRootStyles, STYLE_ONLY_PROPS } from './StackedModal.styles';
@@ -36,9 +36,8 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
     disableFocusTrap, keepMounted, rtl, dataTestId,
     'aria-labelledby': ariaLabelledBy, 'aria-describedby': ariaDescribedBy, ...otherProps
   } = props;
-
   const {
-    dialogRef, modalRole, isAnimating, showSkeleton, zIndex, isMobile, canGoBack, isRoot,
+    dialogRef, focusOnEntered, keyGuard, modalRole, isAnimating, showSkeleton, zIndex, isMobile, canGoBack, isRoot,
     handleBack, handleClose,
   } = usePanelChrome({
     open, modalId, loading, closeOnEsc, closeOnClickOutside, disableFocusTrap, onClose,
@@ -73,6 +72,9 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
       panelSize={size}
       panelWidth={panelWidth}
       TransitionComponent={SlideTransition}
+      TransitionProps={{ onEntered: focusOnEntered }}
+      disableEnforceFocus={disableFocusTrap}
+      {...keyGuard}
       maxWidth={maxWidth}
       disableEscapeKeyDown={!closeOnEsc}
       hideBackdrop={disableBackdrop}
@@ -81,6 +83,7 @@ const StackedModalPanel: FC<ResolvedProps> = (props) => {
       aria-describedby={descId}
       data-testid={dataTestId}
       sx={{ zIndex }}
+      PaperProps={waitingName(Boolean(hideHeader) && isRoot && showSkeleton, loadingText)}
       {...otherProps}
     >
       <ModalPanelContents

@@ -21,10 +21,14 @@ import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { HintRuled } from '../../../platform/own-hint';
+import { readsValue, type NoPressRuled, type ReadWhenOff } from '../../../platform/takes-no-press';
+import { useLabelledBy } from '../../../platform/field-focus.native';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 /**
  * The keyboard an HTML input `type` asks for.
@@ -98,7 +102,7 @@ function Slot({
 }
 
 /** One line of text under or over the field, or nothing at all. */
-function Line({
+export function Line({
   text,
   style,
   onPress,
@@ -142,7 +146,7 @@ function labelText(label: string | undefined, required: boolean): string | undef
 }
 
 /** The focus flag the border and the label are drawn from, and the handlers that keep it. */
-function useFocusState(
+export function useFocusState(
   onFocus: RNTextInputProps['onFocus'],
   onBlur: RNTextInputProps['onBlur'],
 ): {
@@ -167,15 +171,58 @@ function useFocusState(
 /**
  * The field's own ref, handed on to the caller's, and the label's press: the web
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
+ * A `FormLabel` or a `FormMessage` that points at the field by id reaches it the
+ * same way; the field's own `label`, name and hint win over theirs.
+ * `inputRef` is a second handle on the same field, for a caller that also takes `ref`.
  */
-function useLabelledField(
+export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
   inactive: boolean,
-): { field: React.RefObject<RNTextInput | null>; pressLabel: (() => void) | undefined } {
+  props: InputProps = {},
+): {
+  field: React.RefObject<RNTextInput | null>;
+  pressLabel: (() => void) | undefined;
+  name: string | undefined;
+  hint: string | undefined;
+} {
   const field = React.useRef<RNTextInput>(null);
   React.useImperativeHandle(ref, () => field.current as RNTextInput, []);
-  return { field, pressLabel: inactive ? undefined : () => field.current?.focus() };
+  React.useImperativeHandle(props.inputRef, () => field.current as RNTextInput, []);
+  const focus = React.useCallback(() => field.current?.focus(), []);
+  const pressLabel = inactive ? undefined : focus;
+  const around = useLabelledBy({ id: props.id, describedBy: props['aria-describedby'], focus: pressLabel });
+  return {
+    field,
+    pressLabel,
+    // `aria-label` beats `accessibilityLabel` on both renderers, so a caller's must not meet a second name.
+    name: props.label ?? (props.accessibilityLabel === undefined ? around.label : undefined),
+    hint: props.accessibilityHint ?? around.hint,
+  };
 }
+
+/** The props that turn the field off. */
+const inputTakesNoPress = ({ loading, disabled }: Pick<InputProps, 'loading' | 'disabled'>): boolean =>
+  Boolean(loading || disabled);
+
+/**
+ * The value a field that is off is read with: the one it is held at, or its
+ * placeholder while that is empty. A field that keeps its own says none, since
+ * `defaultValue` says where it started and not where it is. A password or a
+ * masked field never says what is typed in it.
+ */
+export function fieldValueRead({ value, placeholder, type, secureTextEntry }: Pick<InputProps, 'value' | 'placeholder' | 'type' | 'secureTextEntry'>): ReadWhenOff {
+  if (value === undefined) return {};
+  if (value === '') return readsValue(placeholder);
+  return type === 'password' || secureTextEntry === true ? {} : readsValue(value);
+}
+
+/** A string or a number is drawn as text; anything else says its own. */
+const wordOf = (node: unknown): string | number | undefined => (typeof node === 'string' || typeof node === 'number' ? node : undefined);
+
+/** The text drawn around the value: the adornments that are words, then the helper text. */
+export const fieldDescribingText = ({ startAdornment, endAdornment, loading, helperText }: Pick<InputProps, 'startAdornment' | 'endAdornment' | 'loading' | 'helperText'>): string | undefined =>
+  // The spinner of a loading field stands where its end adornment would.
+  [wordOf(startAdornment), loading ? undefined : wordOf(endAdornment), helperText].filter((word) => word !== undefined && word !== '').join(' ') || undefined;
 
 /**
  * The native `Input`.
@@ -190,13 +237,13 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
     fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
-    style, inputStyle, onClick, onPress, onFocus, onBlur, onChange, ...others
+    style, inputStyle, inputRef: _inputRef, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
   const theme = useUiTheme();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
-  const inactive = disabled || loading;
-  const { field, pressLabel } = useLabelledField(ref, inactive);
+  const inactive = inputTakesNoPress({ loading, disabled });
+  const { field, pressLabel, name, hint } = useLabelledField(ref, inactive, rawProps);
   const state: FieldState = { focused: focused && !inactive, error, warning: tone === 'warning' && !error, disabled: inactive };
   const look = fieldLook(theme, variant, size, state);
 
@@ -241,7 +288,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           // React Native dismisses the keyboard for a single-line field. A
           // caller wanting the platform behaviour passes its own.
           blurOnSubmit={false}
-          aria-label={label}
+          aria-label={name}
           aria-disabled={inactive}
           onFocus={handleFocus}
           onBlur={handleBlur}
@@ -251,6 +298,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
           {...webAria({ 'aria-invalid': error, 'aria-required': required })}
           {...typeProps(type)}
           {...withoutTestIdProps(others)}
+          accessibilityHint={hint}
           onChange={textChangeHandler(onChange)}
         />
         <Slot side="end" ink={adornmentInk}>
@@ -262,7 +310,11 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
   );
 });
 
+(Input as NoPressRuled<InputProps>).takesNoPressWith = inputTakesNoPress;
+(Input as NoPressRuled<InputProps>).readsWhenOffAs = fieldValueRead;
+(Input as HintRuled<InputProps>).describingTextWith = fieldDescribingText;
 Input.displayName = 'Input';
+(Input as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({
   root: {

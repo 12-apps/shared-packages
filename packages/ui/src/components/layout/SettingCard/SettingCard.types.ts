@@ -1,28 +1,23 @@
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import type { ReactNode } from 'react';
 
-import type { SettingCardCopy, SettingSwitchCopy } from '../../../copy';
+import type { SettingCardCopy } from '../../../copy';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
+import type {
+  SettingGroupBaseProps,
+  SettingSaveResult,
+  SettingSurfaceBaseProps,
+  SettingToggleBaseProps,
+} from './SettingCard.base';
+
 export type { SettingCardCopy, SettingSwitchCopy } from '../../../copy';
-
-/**
- * What a save handler may return. A promise holds the card in its saving
- * state until it settles; a rejection is the failure path. A plain return is
- * a synchronous success.
- */
-export type SettingSaveResult = void | Promise<unknown>;
-
-/**
- * Turns whatever a rejected save threw into the sentence the card shows.
- * Return `undefined` to fall back to the copy's `saveFailed`. The card never
- * renders an `Error.message` on its own: that string is usually written for a
- * developer, in the developer's language.
- */
-export type SettingErrorFormatter = (error: unknown) => string | undefined;
-
-/** The heading level a card's title renders at, so it fits the page outline. */
-export type SettingHeadingLevel = 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+export type {
+  SettingErrorFormatter,
+  SettingHeadingLevel,
+  SettingSaveResult,
+  SettingToggleVariant,
+} from './SettingCard.base';
 
 /** The pill beside a closed card's title: the setting's current state, in words. */
 export interface SettingStatus {
@@ -32,25 +27,13 @@ export interface SettingStatus {
   color?: ColorValue;
 }
 
-/** What every card in the family shares. */
-interface SettingSurfaceProps {
-  /** The setting's name. Also the accessible name of the card's region. */
-  title: string;
-  /** The heading level of `title`. Defaults to `h3`. */
-  headingLevel?: SettingHeadingLevel;
-  /** A decorative glyph before the title. */
-  icon?: ReactNode;
-  /** A separately focusable action beside the heading, available in every card state. */
-  titleAction?: ReactNode;
-  /** Maps a rejected save to the sentence shown; see {@link SettingErrorFormatter}. */
-  formatError?: SettingErrorFormatter;
-  /** Root test id. Parts derive theirs from it (`<id>-edit`, `<id>-save`, …). */
-  dataTestId?: string;
+/** The web's own way in to a card's root element. */
+interface SettingRootProps {
   className?: string;
   sx?: SxProps<Theme>;
 }
 
-export interface SettingCardProps extends SettingSurfaceProps {
+export interface SettingCardProps extends SettingSurfaceBaseProps, SettingRootProps {
   /** The chrome words (Edit, Cancel, Save, …). REQUIRED — no default copy. */
   copy: SettingCardCopy;
   /** The one line a closed card shows under its title: the setting's current value. */
@@ -83,50 +66,9 @@ export interface SettingCardProps extends SettingSurfaceProps {
   saveDisabled?: boolean;
 }
 
-interface SettingSwitchProps extends SettingSurfaceProps {
-  /** The saving and failure words. REQUIRED — no default copy. */
-  copy: SettingSwitchCopy;
-  /** Explanation under the title. Read to screen readers as the switch's description. */
-  summary?: ReactNode;
-  /** The persisted value. The switch shows the flip optimistically while it saves, then this again. */
-  checked: boolean;
-  /**
-   * Persist a flip. The switch shows the new value and a saving state while a
-   * returned promise is pending; a rejection reverts it and shows the error.
-   */
-  onChange: (checked: boolean) => SettingSaveResult;
-  /** Disables the switch. */
-  disabled?: boolean;
-  /**
-   * The house colour of the switch while it is on (FUT-6181). Defaults to
-   * `primary`, the colour every switch had before the prop existed. A brand
-   * whose primary means something else on a settings screen (a red that reads
-   * as "danger") names another: `success`, `neutral`, …
-   */
-  color?: ColorValue;
-}
+export interface SettingToggleProps extends SettingToggleBaseProps, SettingRootProps {}
 
-/**
- * `card` draws the surface; `row` draws the same content flat, for a
- * dependent row inside a `SettingGroup` (a card inside a card reads as two
- * subjects).
- */
-export type SettingToggleVariant = 'card' | 'row';
-
-export interface SettingToggleProps extends SettingSwitchProps {
-  /** Defaults to `card`. */
-  variant?: SettingToggleVariant;
-}
-
-export interface SettingGroupProps extends SettingSwitchProps {
-  /**
-   * Why the dependent rows are inactive while the main switch is off —
-   * "Turn on notifications to choose which ones you get". Shown only then.
-   */
-  inactiveHint: string;
-  /** The dependent rows. Stay rendered while the main switch is off, dimmed and inert. */
-  children: ReactNode;
-}
+export interface SettingGroupProps extends SettingGroupBaseProps, SettingRootProps {}
 
 /** The most columns a `SettingGrid` lays out. */
 export type SettingGridColumns = 1 | 2 | 3;

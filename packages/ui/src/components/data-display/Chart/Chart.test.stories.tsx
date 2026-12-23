@@ -175,6 +175,8 @@ export const Integration: Story = {
 
 /** FUT-145: a comparison period drawn dashed and thinner, in a composed chart. */
 export const DashedComparisonLine: Story = {
+  // It reads recharts' own DOM classes; `Chart.native.test.tsx` holds the same strokes natively.
+  tags: ['native-skip'],
   args: {
     type: 'composed',
     width: 480,

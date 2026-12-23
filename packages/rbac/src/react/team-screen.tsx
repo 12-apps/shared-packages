@@ -12,6 +12,7 @@ import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import type { RbacApiClient } from './api';
 import { useCan } from './context';
 import type { RbacWebCopy } from './copy';
+import { editableRoles } from './held-roles';
 import type { RbacLabels } from './labels';
 import {
   buildTeamRowActions,
@@ -95,8 +96,8 @@ export interface TeamScreenProps {
   inviteRequested?: boolean;
   onInviteRequestHandled?: () => void;
   /**
-   * The way out of a refused add, rendered inside the dialog's refusal
-   * (FUT-3137) — e.g. an upgrade button for a plan denial. See
+   * The way out of a refused add or role save, rendered inside that dialog's
+   * refusal (FUT-3137) — e.g. an upgrade button for a plan denial. See
    * {@link RefusalAction}.
    */
   refusalAction?: RefusalAction;
@@ -157,7 +158,11 @@ function useRosterControls(
   // time one of those functions is recreated.
   const rowActions = buildTeamRowActions(
     {
-      openRoleEdit: editor.open,
+      openRoleEdit: (row) =>
+        editor.open({
+          ...row,
+          roles: editableRoles(row, data.context?.customRoleNames),
+        }),
       toggleActive: (row) => void actions.toggleActive(row),
       remove: (row) => removeConfirm.request([row]),
       cancelInvite: (row) => cancelInviteConfirm.request([row]),
@@ -290,7 +295,9 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
           labels={labels}
           copy={copy.teamRoleDialog}
           busy={editor.busy}
-          error={null}
+          refusal={editor.refusal}
+          refusalTitle={copy.teamScreen.errorTitle}
+          refusalAction={props.refusalAction}
           onClose={editor.close}
           onSave={(roleNames) => void editor.save(roleNames)}
         />

@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 
 import { resolveSwitchProps, withoutSwitchProps, type ResolvedSwitchProps } from './Switch.helpers';
+import { SwitchInternalsContext, restingTrackPaint } from './Switch.internal.native';
 import {
   descriptionTextStyle,
   helperTextStyle,
@@ -41,11 +42,18 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { HintRuled } from '../../../platform/own-hint';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 const nativeDriver = Platform.OS !== 'web';
+
+/** The props that turn the switch off. */
+const switchTakesNoPress = ({ loading, disabled }: Pick<SwitchProps, 'loading' | 'disabled'>): boolean =>
+  Boolean(loading || disabled);
 
 /** A 0→1 value that follows `on`, over MUI's 300ms curve unless animation is off. */
 function useProgress(on: boolean, animated: boolean): Animated.Value {
@@ -178,6 +186,7 @@ interface ControlProps {
  */
 function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID }: ControlProps): React.JSX.Element {
   const { variant, color, size, animated, loading, onIcon, offIcon, onText, offText } = props;
+  const { restingTrack, controlStyle, controlRef } = React.useContext(SwitchInternalsContext);
   const geometry: SwitchGeometry = geometryOf(size, props.trackWidth, props.trackHeight);
   const look = lookOf(variant);
   const palette = switchPalette(theme, color);
@@ -190,6 +199,7 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
 
   return (
     <Pressable
+      ref={controlRef}
       testID={testID}
       role="checkbox"
       aria-label={(rest['aria-label'] as string | undefined) ?? props.label}
@@ -200,10 +210,15 @@ function SwitchControl({ props, theme, checked, inactive, onToggle, rest, testID
       {...webKeyDown((event) => {
         if (event.key === ' ' || event.key === 'Spacebar') onToggle();
       })}
-      style={{ width: geometry.width, height: geometry.height }}
+      style={[{ width: geometry.width, height: geometry.height }, controlStyle]}
       {...rest}
     >
-      <View style={trackStyle(theme, paint, palette, geometry, look, state)} />
+      <View
+        style={[
+          trackStyle(theme, paint, palette, geometry, look, state),
+          restingTrackPaint(restingTrack, checked),
+        ]}
+      />
       {showsTrackLabels(variant, onText, offText) ? (
         <TrackLabels
           theme={theme}
@@ -298,7 +313,7 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   const theme = useUiTheme();
   const [own, setOwn] = React.useState(defaultChecked ?? false);
   const current = checked ?? own;
-  const inactive = loading || disabled;
+  const inactive = switchTakesNoPress({ loading, disabled });
   const rest = withoutSwitchProps(others);
 
   // A keyboard toggle has no gesture behind it, so `onClick`/`onPress` — which
@@ -350,7 +365,14 @@ export const Switch = React.forwardRef<View, SwitchProps>((rawProps, ref) => {
   );
 });
 
+(Switch as NoPressRuled<SwitchProps>).takesNoPressWith = switchTakesNoPress;
+/** No `checked` prop, no state: the switch's own may have moved since `defaultChecked`. */
+(Switch as NoPressRuled<SwitchProps>).readsWhenOffAs = ({ checked }) => ({ role: 'checkbox', 'aria-checked': checked });
+/** The description is drawn only under a label. */
+(Switch as HintRuled<SwitchProps>).describingTextWith = ({ label, description, helperText }) =>
+  [label === undefined ? undefined : description, helperText].filter(Boolean).join(' ') || undefined;
 Switch.displayName = 'Switch';
+(Switch as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   labelBlock: {

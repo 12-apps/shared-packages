@@ -1,11 +1,14 @@
 import { Icon } from '@12-apps/ui/icons';
 import LockOpenOutlined from '@12-apps/ui/icons/glyphs/LockOpenOutlined';
+import { Button } from '@12-apps/ui/form/Button';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Columns } from '@12-apps/ui/layout/Columns';
+import { List } from '@12-apps/ui/layout/List';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { TargetCard } from '@12-apps/ui/layout/TargetCard';
 import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
+import { Link, NavigationProvider, type NavigationBinding } from '@12-apps/ui/navigation/Link';
 import { useBreakpointDown, useBreakpointUp, useCoarsePointer } from '@12-apps/ui/provider';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useMemo, useState } from 'react';
@@ -53,6 +56,27 @@ function Target() {
   );
 }
 
+/** FUT-7069: rows with and without the optional cells share the list's columns. */
+function Downloads() {
+  return (
+    <List columns={{ tracks: [1, 'auto', 'auto'], from: 640, gap: 2 }} aria-label="Downloads" dataTestId="pieces-list">
+      <List.Item py={1}>
+        <List.Cell column={1}><Text>Desktop app</Text></List.Cell>
+        <List.Cell column={2} dataTestId="pieces-list-get-a"><Text>Get</Text></List.Cell>
+        <List.Cell column={3} dataTestId="pieces-list-link-a"><Text>Copy</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1}><Text>Phone app</Text></List.Cell>
+        <List.Cell column={2} dataTestId="pieces-list-get-b"><Text>Open the store</Text></List.Cell>
+      </List.Item>
+      <List.Item py={1} bordered="top">
+        <List.Cell column={1} dataTestId="pieces-list-name-c"><Text>Printer driver</Text></List.Cell>
+        <List.Cell column={3} dataTestId="pieces-list-link-c"><Text>Copy the address</Text></List.Cell>
+      </List.Item>
+    </List>
+  );
+}
+
 function Card({ title, testId }: { title: string; testId: string }) {
   return (
     <Box bordered radius="lg" bg="paper" px={2} py={1.75} gap={1} minWidth={0} dataTestId={testId}>
@@ -64,6 +88,35 @@ function Card({ title, testId }: { title: string; testId: string }) {
   );
 }
 
+/** A router that goes nowhere: the link here is measured, not followed. */
+const ROUTER: NavigationBinding = {
+  useNavigate: () => () => undefined,
+  useLocation: () => ({ pathname: '/', search: '', hash: '' }),
+  useParams: () => ({}),
+};
+
+/** An action closing a sentence, a tile's number, and a text link a finger can press. */
+function SentencePieces() {
+  return (
+    <NavigationProvider binding={ROUTER}>
+      <List bullets gap={0.5} dataTestId="pieces-bullets">
+        <List.Item dataTestId="pieces-bullet-row">
+          <Text dataTestId="pieces-sentence">The printer is offline. </Text>
+          <Button variant="text" size="sm" underline inline dataTestId="pieces-inline">Reconnect it</Button>
+        </List.Item>
+        <List.Item>
+          <Text>Two screens wait for a name.</Text>
+        </List.Item>
+      </List>
+      <Text variant="figure" dataTestId="pieces-figure">12</Text>
+      <Stack direction="row" gap={3} dataTestId="pieces-links">
+        <Link to="/a" dataTestId="pieces-link">Plain link</Link>
+        <Link to="/b" minTapHeight={40} dataTestId="pieces-link-tall">Tall link</Link>
+      </Stack>
+    </NavigationProvider>
+  );
+}
+
 function Pieces() {
   return (
     <Box gap={3} p={2} bg="default" dataTestId="ui-layout-pieces-page">
@@ -72,6 +125,7 @@ function Pieces() {
       <Box maxWidth={240}>
         <Text balance dataTestId="pieces-balanced">A heading long enough to wrap over two even lines</Text>
       </Box>
+      <SentencePieces />
       <Columns columns={[3, 2]} from={760} gap={2} align="start" dataTestId="pieces-columns">
         <Card title="Install the device" testId="pieces-col-a" />
         <Card title="Waiting devices" testId="pieces-col-b" />
@@ -126,6 +180,7 @@ function Pieces() {
         </Text>
       </Box>
       <Target />
+      <Downloads />
       <Stack direction="row" gap={1.5} wrap dataTestId="pieces-glyphs">
         {DEVICE_GLYPHS.map((name) => (
           <Icon key={name} name={name} size="lg" label={name} dataTestId={`pieces-glyph-${name}`} />

@@ -1,11 +1,13 @@
 import * as React from 'react';
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveBoxLayout } from '../../layout/Box/box-layout';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
+import type { InlineLevel } from '../../../platform/inline-level';
 
 export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
@@ -13,16 +15,13 @@ export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 /** The native `FixedLayer`: the shared contract, nothing more. */
 export type FixedLayerProps = FixedLayerBaseProps;
 
-type Insets = React.ContextType<typeof SafeAreaInsetsContext>;
-
 /** At `edge`, padded by its inset (and the side insets for `screen`); 0 with no provider. */
-function placementStyle(edge: FixedLayerEdge, width: FixedLayerWidth, insets: Insets, zIndex: number): ViewStyle {
-  const inset = (side: 'top' | 'right' | 'bottom' | 'left'): number => insets?.[side] ?? 0;
+function placementStyle(edge: FixedLayerEdge, width: FixedLayerWidth, insets: EdgeInsets, zIndex: number): ViewStyle {
   return {
     [edge]: 0,
     zIndex,
-    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: inset(edge),
-    ...(width === 'screen' ? { paddingLeft: inset('left'), paddingRight: inset('right') } : null),
+    [edge === 'bottom' ? 'paddingBottom' : 'paddingTop']: insets[edge],
+    ...(width === 'screen' ? { paddingLeft: insets.left, paddingRight: insets.right } : null),
   };
 }
 
@@ -48,8 +47,7 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
 }
 
 /**
- * The native layer: no `position: fixed` and no portal (the native `Portal`
- * is FUT-7278's). It is drawn `absolute` at the edge of the view it is written
+ * The native layer: no `position: fixed` and no portal. It is drawn `absolute` at the edge of the view it is written
  * in, at `zIndex.appBar`, so written in the screen's ROOT view — beside the
  * `ScrollView`, never inside it — it holds the screen's edge while the content
  * scrolls under it. It takes no room: `onHeightChange` reports its height
@@ -71,7 +69,7 @@ export function FixedLayer({
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
-  const insets = React.useContext(SafeAreaInsetsContext);
+  const insets = useOptionalSafeAreaInsets();
   const onLayout = useHeightReport(onHeightChange);
   const placement = placementStyle(edge, width, insets, theme.zIndex.appBar);
   const background = surface ? { backgroundColor: resolveBoxLayout({ bg: surface }, theme).backgroundColor } : null;
@@ -88,6 +86,8 @@ export function FixedLayer({
     </View>
   );
 }
+
+(FixedLayer as InlineLevel).inlineLevel = true;
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', left: 0, right: 0, flexDirection: 'column' },

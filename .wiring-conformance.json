@@ -115,10 +115,6 @@
     "kind": "exempt",
     "why": "who may put a card on file is a role decision — an owner, not merely an administrator, because a subscription card is a standing financial commitment — and not an id this package could name for every host; the host guards the mount"
   },
-  "@12-apps/billing :: surface": {
-    "kind": "exempt",
-    "why": "no packaged screens: the card-on-file UI is host code and the payment flows are @12-apps/payments-frontend's — this package is deliberately the API half only"
-  },
   "@12-apps/card-terminal": {
     "kind": "exempt",
     "why": "moved out of payments as it stood (FUT-4996), and payments' terminal subpaths declared no wiring either: the capture table is the host's own model behind a duck-typed store, the refund sweep is a dep-free job blueprint the host installs, and every act answers what the host writes instead of mounting anything. A manifest is a follow-up once a host adopts the package, not something to invent so a gate can tick."
@@ -923,6 +919,14 @@
     "kind": "exempt",
     "why": "contributes no package-owned permission ids — every gate in front of it rides the HOST's catalog, handed in as config (the entity-lifecycle position)"
   },
+  "@12-apps/media-player": {
+    "kind": "exempt",
+    "why": "a leaf presentational library: a source in, a muted looping picture and one failure signal out. It mounts nothing, owns no models, reads no env, calls no route and schedules no work (the host owns the slide timer), so there is no seam for a host to wire and a manifest here would be noise."
+  },
+  "@12-apps/device-copy": {
+    "kind": "exempt",
+    "why": "a leaf client library: a device keeps its own copy of a document the host reads. It mounts nothing, owns no models, reads no env and calls no route: the read, the blob download, the hint subscription and the timer are all handed in, so there is no seam for a host to wire and a manifest here would be noise."
+  },
   "@12-apps/pdf": {
     "kind": "exempt",
     "why": "a leaf library: drawing calls in, PDF bytes out. It mounts nothing, owns no models, reads no env and schedules no work; the bundled font is read from its own files. There is no seam for a host to wire, so a manifest here would be noise."
@@ -1117,23 +1121,15 @@
   },
   "@12-apps/tenant :: areas": {
     "kind": "exempt",
-    "why": "suggests no nav rows: it ships no web surface to place, and where a close setting sits is the host's layout"
-  },
-  "@12-apps/tenant :: e2e": {
-    "kind": "exempt",
-    "why": "ships no packaged journeys: the factories and the migration are driven by unit suites on real Postgres, and the screens a journey would cross are not shipped yet"
+    "why": "suggests no nav rows: where the network screen and a close setting sit is the host's layout, so the host places the surface itself"
   },
   "@12-apps/tenant :: email": {
     "kind": "exempt",
-    "why": "sends no mail itself: the lifecycle hands each notice to the host's notify hook, and every subject and body is a whole sentence from the host's copy pack (noticeWords), never a template of its own"
+    "why": "sends no mail itself: the lifecycle hands each notice to the host's notify hook with the host's whole sentences (noticeWords), and the network's invites, the first mail of its own, come with a later slice (FUT-8070)"
   },
   "@12-apps/tenant :: env": {
     "kind": "exempt",
     "why": "reads no process.env: the status set, the ids, the copy packs and the tenant port all arrive as required config at startup"
-  },
-  "@12-apps/tenant :: http": {
-    "kind": "exempt",
-    "why": "ships no route: createApiTenant returns an empty route list; the host keeps its own close, reopen and export route modules and calls tenant.lifecycle from them, and the gates mount as middleware (mountTenantGates), not as routes"
   },
   "@12-apps/tenant :: jobs": {
     "kind": "exempt",
@@ -1145,19 +1141,7 @@
   },
   "@12-apps/tenant :: notifications": {
     "kind": "exempt",
-    "why": "raises no alerts as manifest data: every notification type id is the host's, passed in config, and the copy is the host's whole sentences"
-  },
-  "@12-apps/tenant :: observability": {
-    "kind": "exempt",
-    "why": "files nothing under a namespace of its own yet: this slice only validates config at startup, and its failures throw to the host's boot"
-  },
-  "@12-apps/tenant :: permissions": {
-    "kind": "exempt",
-    "why": "declares no permission catalogue: the one permission it checks (close) is the host's own id, passed in config, never a package-owned id"
-  },
-  "@12-apps/tenant :: surface": {
-    "kind": "exempt",
-    "why": "ships no web surface yet: createWebTenant hands out the validated copy and readings, and the close and export screens arrive with the screens slice"
+    "why": "raises no alerts as manifest data: every notification type id is the host's, passed in config, and the network's invites, its first notification of its own, come with a later slice (FUT-8070)"
   },
   "@12-apps/thermal-printing": {
     "kind": "exempt",

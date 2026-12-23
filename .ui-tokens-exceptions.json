@@ -87,9 +87,9 @@
     "kind": "exempt",
     "why": "the native grid cell's row floor in dp (nativeGridCells, read only by Box.native); the web writes the same track through rem in Box.tsx (gridSx)"
   },
-  "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×1": {
+  "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×2": {
     "kind": "exempt",
-    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice"
+    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
   },
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
@@ -103,7 +103,7 @@
     "kind": "exempt",
     "why": "anchorEl.offsetWidth measured at runtime so the menu matches the trigger's width; the design minimum already goes through sxRem"
   },
-  "packages/ui/src/components/layout/Resizable/Resizable.helpers.ts — raw-number-length ×2": {
+  "packages/ui/src/components/layout/Resizable/Resizable.geometry.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "the drag result is the start px plus the pointer pixels moved, clamped to bounds already put through remPx; a runtime measurement, not a design size"
   },
@@ -155,10 +155,6 @@
     "kind": "exempt",
     "why": "useMeasuredWidth returns the ResizeObserver contentRect width, the live container measurement the fit algorithm prices against"
   },
-  "packages/ui/src/components/data-display/DayRuler/useRulerDrag.ts — raw-number-length ×1": {
-    "kind": "exempt",
-    "why": "boxSize is the track's getBoundingClientRect() width, read in screen px when a drag starts so the pointer's clientX maps to an hour; a runtime measurement, not a design size"
-  },
   "packages/ui/src/components/data-display/ScheduleGrid/useScrollToDay.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "scrollTo({ left: target, behavior: 'instant' }) — `left` is a SCROLL OFFSET measured at runtime (the header's scrollLeft plus a column's getBoundingClientRect distance from the pinned names), not a drawn length; it is already in the page's px, so routing it through the theme's rem scale would misplace the column (FUT-3831)"
@@ -194,5 +190,9 @@
   "packages/ui/src/components/media/QrCamera/use-qr-camera.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "canvas.width/height set the off-screen frame-grab canvas's BACKING STORE in camera pixels (the frame plan's dw x dh), which is never drawn; it is the decoder's input resolution, not a CSS length"
+  },
+  "packages/ui/src/components/media/HtmlFrame/HtmlFrame.tsx — raw-length ×1": {
+    "kind": "exempt",
+    "why": "a size spelled px(N) is real px by contract: a mail is tried at a phone's own width, and through rem it would grow with the reader's text size past the mail's breakpoint; a plain number still goes through rem"
   }
 }

@@ -469,6 +469,33 @@ const { status } = events.useTopics({
 useQuery({ ..., refetchInterval: reconcileRefetchInterval(status, POLL_MS, RECONCILE_MS) });
 ```
 
+## React Native
+
+`./react`, `./node` and `./manifest/web` carry a `react-native` export
+condition; Metro needs no configuration. A phone has no page, so the host names
+what a tab derives. For `./react`:
+
+- **`transport.socketUrl`** (and `transport.fetchTicket`, with the app's own
+  credentials). Without a socket URL the channel opens no socket and reports
+  `unavailable`; it never guesses an origin and never throws.
+- **One wire.** React Native has no `EventSource`, so there is nothing to demote
+  to. A socket that has never opened gets four attempts with backoff, then the
+  channel is `unavailable`, which is terminal: build a new one (when `AppState`
+  turns `active`, say). A socket that HAS opened reconnects for ever on the same
+  channel; a topic change while offline replaces the channel, and the new one has
+  never opened, so it gets four attempts again.
+- **In the page.** There is no `SharedWorker`; leave `connectWorker` unset.
+- **After the background** the close event, or 75 s of silence, replaces the
+  socket. Through the Provider or `createLocalHost`, each reopen announces the
+  served topics again (`TOPIC_JOINED`) so a screen reads what it missed once;
+  `RealtimeChannel` and `useRealtime` report only the status.
+
+For `./node` (`createNodeChannel`):
+
+- One socket try, then SSE over `fetch`, which needs a streaming `fetch` (pass
+  one as `sse.fetch` if the global one does not stream).
+- The socket URL derives from an absolute `url`; `transport.socketUrl` overrides it.
+
 ## The publisher-parity gate
 
 A domain is authorizable the moment it is registered. Without an emitter a screen

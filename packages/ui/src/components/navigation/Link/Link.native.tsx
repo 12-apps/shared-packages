@@ -5,6 +5,7 @@ import { LINK_TEST_ID } from './Link.helpers';
 import { useLinkAddress } from './Link.address';
 import type { LinkProps } from './Link.types.native';
 import { useMove } from './useMove.native';
+import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -18,6 +19,16 @@ export function linkTextStyle(theme: UiTheme, disabled: boolean): TextStyle {
     color: disabled ? theme.palette.text.disabled : theme.palette.primary.main,
     textDecorationLine: 'none',
   };
+}
+
+/**
+ * `minTapHeight` on a text link: the box grows above and below the line, and
+ * the equal negative margin keeps what is around it where it was.
+ */
+export function linkTapStyle(theme: UiTheme, minTapHeight: number | undefined): TextStyle | null {
+  if (minTapHeight === undefined) return null;
+  const spare = Math.max(0, (minTapHeight - (muiTypeStyle(theme, 'body1').lineHeight ?? 0)) / 2);
+  return { paddingVertical: spare, marginVertical: -spare };
 }
 
 /** react-native-web renders a `Text` with an `href` as an anchor; a device has no address to show. */
@@ -100,10 +111,13 @@ export function Link({
       aria-disabled={disabled || undefined}
       onPress={press}
       testID={testID}
-      style={linkTextStyle(theme, disabled)}
+      style={[linkTextStyle(theme, disabled), linkTapStyle(theme, minTapHeight)]}
       {...anchorProps(href)}
     >
       {children}
     </RNText>
   );
 }
+
+// The web's text link is an inline box: one round a `Card` breaks the line as the `Card` does.
+(Link as InlineLevel).inlineLevel = ({ appearance, children }) => appearance === 'button' || byWhatItHolds({ children });

@@ -25,6 +25,7 @@ vi.mock('react-native', async (importOriginal) => {
 
 const { Pressable, Text } = await import('react-native');
 const { Box } = await import('./Box.native');
+const { Stack } = await import('../Stack/Stack.native');
 
 describe('Box (native) focusable', () => {
   beforeEach(() => {
@@ -41,6 +42,26 @@ describe('Box (native) focusable', () => {
     const given = viewSpy.mock.calls.map(([props]) => props);
     const box = given.find((props) => props.testID === 'target');
     expect(box?.tabIndex).toBe(-1);
+    expect(given.filter((props) => props.accessible === true)).toEqual([]);
+    expect(screen.getByRole('button', { name: 'Ver planos' })).toBe(screen.getByTestId('plans'));
+  });
+});
+
+describe('Box (native) heading', () => {
+  beforeEach(() => {
+    viewSpy.mockClear();
+  });
+
+  const held = <Pressable role="button" aria-label="Ver planos" onPress={() => undefined} testID="plans" />;
+
+  it.each([
+    ['Box', <Box component="h2" testID="heading">{held}</Box>],
+    ['Stack', <Stack component="h2" testID="heading">{held}</Stack>],
+  ])('keeps a pressable inside a heading %s its own accessibility element', (_name, heading) => {
+    render(heading);
+    const given = viewSpy.mock.calls.map(([props]) => props);
+    const view = given.find((props) => props.testID === 'heading');
+    expect([view?.role, view?.['aria-level']]).toEqual(['heading', 2]);
     expect(given.filter((props) => props.accessible === true)).toEqual([]);
     expect(screen.getByRole('button', { name: 'Ver planos' })).toBe(screen.getByTestId('plans'));
   });
