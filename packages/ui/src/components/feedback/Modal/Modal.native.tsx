@@ -29,19 +29,6 @@ const styles = StyleSheet.create({
   panel: { zIndex: 1 },
 });
 
-/** The props that name the dialog; the panel carries them until the modal is shown. */
-const DIALOG_NAME_PROPS = ['aria-label', 'aria-labelledby', 'aria-describedby'] as const;
-type DialogNameProps = Partial<Record<(typeof DIALOG_NAME_PROPS)[number], string>>;
-
-function dialogNameProps(props: object): DialogNameProps {
-  const named: DialogNameProps = {};
-  for (const key of DIALOG_NAME_PROPS) {
-    const value: unknown = (props as Record<string, unknown>)[key];
-    if (typeof value === 'string') named[key] = value;
-  }
-  return named;
-}
-
 /**
  * The native `Modal`: a panel over a scrim, on React Native's own `Modal`.
  *
@@ -58,25 +45,8 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   const theme = useUiTheme();
   const { width, height } = useWindowDimensions();
   const testID = resolveTestId(others, 'modal') ?? 'modal';
-  const { style, onShow, ...modalProps } = withoutTestIdProps(others);
+  const { style, ...modalProps } = withoutTestIdProps(others);
   const isGlass = isGlassModal(variant, glass);
-
-  // react-native-web makes React Native's `Modal` the dialog only once it is
-  // shown (`onShow`, one commit after mount). Until then the panel is the
-  // dialog, with the same name, so the dialog exists from the first render
-  // and there is never more than one.
-  const [shown, setShown] = React.useState(false);
-  React.useEffect(() => {
-    if (!open) setShown(false);
-  }, [open]);
-  const handleShow = React.useCallback(
-    (event: Parameters<NonNullable<typeof onShow>>[0]) => {
-      setShown(true);
-      onShow?.(event);
-    },
-    [onShow],
-  );
-  const panelDialog = shown ? null : { role: 'dialog' as const, 'aria-modal': true, ...dialogNameProps(modalProps) };
 
   // A persistent modal refuses the two routes out it did not ask for: the
   // backdrop and Escape / Android's Back (which `Modal` routes through
@@ -93,9 +63,9 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   );
 
   return (
-    <RNModal visible={open} transparent onRequestClose={dismiss} {...modalProps} onShow={handleShow}>
+    <RNModal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
       <View style={look.overlay} onLayout={keyboard.onLayout}>
-        <View {...panelDialog} tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
+        <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
           {pulse ? (
             <PulseRing
               color={theme.palette.primary.main}
