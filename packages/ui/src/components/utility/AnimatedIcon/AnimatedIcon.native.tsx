@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
 import Svg from 'react-native-svg';
 
 import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
@@ -32,21 +32,31 @@ import type { UiTheme } from '../../../tokens/theme';
 
 type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
 
-/** An SVG glyph: react-native-svg's, or an MUI icon (its `muiName`; the web's `& svg` rule sizes both). */
-const isSvgGlyph = (type: unknown): boolean => type === Svg || (type as { muiName?: string } | null)?.muiName === 'SvgIcon';
+type Typed = { muiName?: string; type?: Typed; render?: Typed } | null | undefined;
+
+/** An MUI icon: `muiName` sits on the render inside `memo(forwardRef(...))`, as `createSvgIcon` ships it. */
+const isMuiIcon = (type: unknown): boolean => {
+  const t = type as Typed;
+  return [t, t?.render, t?.type, t?.type?.render].some((each) => each?.muiName === 'SvgIcon');
+};
 
 /**
  * The glyph at the icon's glyph edge, as the web's `& svg` rule draws it: the
- * house `Icon` sized and in the icon's colour unless it has its own, another
- * SVG glyph sized; text and anything else as given, in the colour.
+ * house `Icon` sized and in the icon's colour unless it has its own; an SVG or
+ * MUI glyph sized, its `currentColor` the icon's colour unless it has its own;
+ * text and anything else as given, in the colour.
  */
 function glyph(children: React.ReactNode, edge: number, color: string): React.ReactNode {
   if (React.isValidElement<{ color?: string; size?: unknown }>(children) && children.type === Icon) {
     return React.cloneElement(children, { size: edge, color: children.props.color ?? color });
   }
-  if (React.isValidElement<{ style?: unknown }>(children) && children.type !== Text && isSvgGlyph(children.type)) {
+  if (React.isValidElement<{ color?: string; style?: unknown }>(children) && children.type === Svg) {
     const own = StyleSheet.flatten(children.props.style as ViewStyle) ?? {};
-    return React.cloneElement(children, { style: { ...own, width: edge, height: edge } });
+    return React.cloneElement(children, { style: { ...own, width: edge, height: edge }, color: children.props.color ?? color });
+  }
+  if (React.isValidElement<{ style?: unknown }>(children) && isMuiIcon(children.type)) {
+    const own = StyleSheet.flatten(children.props.style as ViewStyle) as (ViewStyle & { color?: string }) | undefined;
+    return React.cloneElement(children, { style: { color, ...own, width: edge, height: edge } });
   }
   return renderTextChildren(children, { color } satisfies TextStyle);
 }

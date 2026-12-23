@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, Text } from 'react-native';
 import Svg from 'react-native-svg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,11 +44,16 @@ const icon = (): HTMLElement => screen.getByLabelText(/Animated|Pedido/);
 const ring = (): HTMLElement => icon().firstElementChild as HTMLElement;
 const px = (value: number): string => `${value}px`;
 
-/** An icon as MUI ships one: a component flagged `SvgIcon`, sized only by its style. */
-function MuiLike({ style }: { style?: object }): React.JSX.Element {
-  return <View testID="mui-glyph" style={[{ width: 24, height: 24 }, style]} />;
+/**
+ * An icon as MUI's `createSvgIcon` ships one: `memo(forwardRef(render))`, the
+ * `SvgIcon` flag on the inner render only, a DOM svg drawn in `currentColor`
+ * and sized by its style.
+ */
+function muiRender({ style }: { style?: React.CSSProperties }, ref: React.Ref<SVGSVGElement>): React.JSX.Element {
+  return <svg ref={ref} data-testid="mui-glyph" fill="currentColor" style={{ width: 24, height: 24, ...style }} />;
 }
-MuiLike.muiName = 'SvgIcon';
+muiRender.muiName = 'SvgIcon';
+const MuiLike = React.memo(React.forwardRef(muiRender));
 
 describe('AnimatedIcon (native)', () => {
   beforeEach(() => {
@@ -127,6 +132,30 @@ describe('AnimatedIcon (native)', () => {
     const drawn = screen.getByTestId(glyph.key === 'svg' ? 'svg-glyph' : 'mui-glyph');
     expect(getComputedStyle(drawn).width).toBe(px(ANIMATED_ICON_SIZES.lg.glyph));
     expect(getComputedStyle(drawn).height).toBe(px(ANIMATED_ICON_SIZES.lg.glyph));
+  });
+
+  it('inks an MUI or SVG glyph drawn in currentColor, unless it brings its own colour', async () => {
+    const { palette } = createUiTheme({ mode: 'light' });
+    const inkOf = (testId: string): string => {
+      const drawn = screen.getByTestId(testId);
+      return drawn.getAttribute('color') ?? getComputedStyle(drawn).color;
+    };
+    const rgb = (hex: string): string => {
+      cleanup();
+      const probe = render(<div data-testid="probe" style={{ color: hex }} />);
+      const value = getComputedStyle(probe.getByTestId('probe')).color;
+      cleanup();
+      return value;
+    };
+    const primary = rgb(palette.primary.main);
+    await draw({ children: <MuiLike /> });
+    expect(inkOf('mui-glyph')).toBe(primary);
+    cleanup();
+    await draw({ children: <MuiLike style={{ color: '#123456' }} /> });
+    expect(inkOf('mui-glyph')).toBe(rgb('#123456'));
+    cleanup();
+    await draw({ children: <Svg testID="svg-glyph" viewBox="0 0 24 24" /> });
+    expect(inkOf('svg-glyph')).toBe(palette.primary.main);
   });
 
   it.each(['light', 'dark'] as const)('draws the glyph in the ink of a gradient or metallic face, %s', async (mode) => {
