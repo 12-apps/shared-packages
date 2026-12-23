@@ -129,10 +129,19 @@ export function blockCodePadding(theme: UiTheme, a: BlockCodeArgs): ViewStyle {
     paddingTop: a.labelled ? theme.spacing(2) + LANGUAGE_CLEARANCE : vertical,
     paddingBottom: vertical,
     paddingLeft: horizontal,
-    paddingRight: a.copyable ? COPYABLE_PADDING_RIGHT : horizontal,
+    paddingRight: horizontal,
     // Tall enough for the copy button and a spacing unit above and below it.
     ...(a.copyable ? { minHeight: COPY_BUTTON_SIZE + theme.spacing(2) } : null),
   };
+}
+
+/**
+ * The copy button sits 8px from the frame's top right corner. A copyable
+ * block's scroll viewport stops 60px short of that edge, so a long line
+ * scrolls left of the button instead of running under it.
+ */
+export function blockCodeViewport(a: BlockCodeArgs): ViewStyle {
+  return a.copyable ? { marginRight: COPYABLE_PADDING_RIGHT } : {};
 }
 
 /** The badge's and the button's ground: the paper, see-through in dark mode, lifted in light. */
@@ -286,12 +295,14 @@ const CodeBlock = React.forwardRef<View, CodeBlockProps>(
     const theme = useUiTheme();
     const showLanguage = Boolean(language);
     const text = codeTextStyle(theme, variant, size);
-    const padding = blockCodePadding(theme, { variant, size, copyable, labelled: showLanguage });
+    const args = { variant, size, copyable, labelled: showLanguage };
+    const padding = blockCodePadding(theme, args);
+    const viewport = blockCodeViewport(args);
 
     return (
       <View ref={ref} testID={testID} style={[blockCodeStyle(theme, variant), style]} {...rest}>
         {variant === 'highlight' ? <HighlightFill theme={theme} /> : null}
-        <ScrollView horizontal contentContainerStyle={padding}>
+        <ScrollView horizontal style={viewport} contentContainerStyle={padding}>
           {lineNumbers && typeof children === 'string' ? (
             <NumberedLines source={children} text={text} />
           ) : (

@@ -280,7 +280,7 @@ const message = "Hello, screen reader users!";`}
 };
 
 export const ResponsiveDesign: Story = {
-  // Asserts CSS `overflow: auto` and a <span> tag; native scrolls through a horizontal ScrollView.
+  // Asserts CSS `overflow-x: auto` on the <code> and a <span> tag; native scrolls through a horizontal ScrollView.
   tags: ['native-skip'],
   parameters: {
     docs: { description: { story: 'Tests responsive behavior across different viewport sizes.' } },
@@ -318,8 +318,9 @@ export const ResponsiveDesign: Story = {
       // Code should be visible and not overflow container
       expect(blockCode).toBeVisible();
 
-      const computedStyle = window.getComputedStyle(blockCode);
-      expect(computedStyle.overflow).toBe('auto');
+      // A copyable block scrolls its code alone, so a long line stays left of the copy button.
+      const code = must(blockCode.querySelector('code'), 'the block code element');
+      expect(window.getComputedStyle(code).overflowX).toBe('auto');
     });
 
     await step('Verify inline code remains inline on small screens', async () => {
@@ -711,5 +712,60 @@ export const Integration: Story = {
       expect(codeInFlex).toBeInTheDocument();
       expect(codeInFlex).toHaveTextContent('npm start');
     });
+  },
+};
+
+const LONG_LINE = 'const aVeryLongLineOfCodeThatRunsPastTheNarrowestPhoneWidth = await fetchEverything();';
+const CLEARANCE_WIDTHS = [320, 390] as const;
+
+/** The nearest box at or above `node` that clips its content: the code's scroll viewport. */
+const clippingBox = (node: Element): Element => {
+  const { overflowX } = getComputedStyle(node);
+  if (overflowX === 'auto' || overflowX === 'scroll' || overflowX === 'hidden') return node;
+  return node.parentElement ? clippingBox(node.parentElement) : node;
+};
+
+const intersects = (a: DOMRect, b: DOMRect): boolean =>
+  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+
+/**
+ * Round 2 saw the 40px copy button cover the first line of a long block at
+ * 320 and 390. Everything a long line draws is clipped to the code's scroll
+ * viewport, so that viewport must not touch the button, on the block and the
+ * highlight variant, at each phone width.
+ */
+export const CopyButtonClearsCode: Story = {
+  parameters: {
+    docs: { description: { story: 'The copy button never covers the code, at 320 and 390.' } },
+  },
+  render: () => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+      {CLEARANCE_WIDTHS.flatMap((width) =>
+        (['block', 'highlight'] as const).map((variant) => (
+          <Box key={`${variant}-${width}`} sx={{ width }}>
+            <Code data-testid={`clear-${variant}-${width}`} variant={variant} copyable lineNumbers>
+              {`${LONG_LINE}\nreturn everything;`}
+            </Code>
+          </Box>
+        )),
+      )}
+    </Box>
+  ),
+  play: async ({ canvasElement, step }) => {
+    const canvas = within(canvasElement);
+    for (const width of CLEARANCE_WIDTHS) {
+      for (const variant of ['block', 'highlight'] as const) {
+        await step(`The ${variant} at ${width}px keeps its code clear of the button`, async () => {
+          const block = within(canvas.getByTestId(`clear-${variant}-${width}`));
+          const button = block.getByRole('button', { name: /copy code/i }).getBoundingClientRect();
+          const text = block.getByText(/aVeryLongLine/);
+          const viewport = clippingBox(text);
+          const box = viewport.getBoundingClientRect();
+          // The line is wider than its viewport, so it would reach the button if nothing held it back.
+          expect(text.getBoundingClientRect().width).toBeGreaterThan(box.width);
+          expect(intersects(box, button)).toBe(false);
+        });
+      }
+    }
   },
 };

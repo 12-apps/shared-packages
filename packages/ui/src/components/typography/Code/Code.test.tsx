@@ -71,3 +71,28 @@ describe('Code (web) inks', () => {
     });
   }
 });
+
+/**
+ * Round 2 saw the 40px copy button cover the first line at 320 and 390: the
+ * block itself scrolled, so a long `pre` line ran past its padding and under
+ * the button. A copyable block now scrolls its `code` element alone, whose box
+ * ends at the block's 60px right padding, left of the button (8px + 40px from
+ * the edge). jsdom has no layout; the browser story `Code/Tests` "Copy Button
+ * Clears Code" measures the boxes.
+ */
+describe('Code (web) copy button room', () => {
+  for (const variant of ['block', 'highlight'] as const) {
+    it(`scrolls the code, not the ${variant}, so no line runs under the button`, () => {
+      const theme = createTheme();
+      render(
+        <Code variant={variant} copyable dataTestId="block">
+          {'const aVeryLongLineOfCodeThatRunsPastTheNarrowestPhoneWidth = 1;'}
+        </Code>,
+      );
+      const block = screen.getByTestId('block');
+      expect(block).toHaveStyle({ overflow: 'visible', paddingRight: theme.typography.pxToRem(60) });
+      const code = block.querySelector('code');
+      expect(code).toHaveStyle({ display: 'block', overflowX: 'auto' });
+    });
+  }
+});

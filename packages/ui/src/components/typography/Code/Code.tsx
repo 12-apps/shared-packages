@@ -59,6 +59,22 @@ const remSteps = (theme: Theme, table: Record<CodeSize, CodeStep>) =>
     ]),
   ) as Record<CodeSize, { fontSize: string; padding: string }>;
 
+/**
+ * The room a copyable block keeps for its copy button, which sits 8px from the
+ * top right corner. The block no longer scrolls; its `code` does, inside the
+ * 60px right padding, so a long `pre` line scrolls left of the button instead
+ * of running under it. The block is tall enough for the button and a spacing
+ * unit above and below it.
+ */
+const copyableRoom = (theme: Theme, padding: string) => ({
+  paddingTop: padding.split(' ')[0],
+  paddingRight: rem(theme, COPYABLE_PADDING_RIGHT),
+  boxSizing: 'border-box' as const,
+  minHeight: `calc(${rem(theme, COPY_BUTTON_SIZE)} + ${theme.spacing(2)})`,
+  overflow: 'visible',
+  '& > code': { display: 'block', overflowX: 'auto' as const },
+});
+
 const StyledCodeContainer = styled(Box, {
   shouldForwardProp: (prop) =>
     !['customVariant', 'customSize', 'copyable', 'labelled'].includes(prop as string),
@@ -105,12 +121,7 @@ const StyledCodeContainer = styled(Box, {
       overflow: 'auto',
       whiteSpace: 'pre' as const,
       ...blockSizeMap[customSize as keyof typeof blockSizeMap],
-      ...(copyable && {
-        paddingTop: blockSizeMap[customSize as keyof typeof blockSizeMap].padding.split(' ')[0],
-        paddingRight: rem(theme, COPYABLE_PADDING_RIGHT),
-        boxSizing: 'border-box' as const,
-        minHeight: `calc(${rem(theme, COPY_BUTTON_SIZE)} + ${theme.spacing(2)})`,
-      }),
+      ...(copyable && copyableRoom(theme, blockSizeMap[customSize as keyof typeof blockSizeMap].padding)),
     },
     highlight: {
       ...baseStyles,
@@ -122,12 +133,7 @@ const StyledCodeContainer = styled(Box, {
       overflow: 'auto',
       whiteSpace: 'pre' as const,
       ...blockSizeMap[customSize as keyof typeof blockSizeMap],
-      ...(copyable && {
-        paddingTop: blockSizeMap[customSize as keyof typeof blockSizeMap].padding.split(' ')[0],
-        paddingRight: rem(theme, COPYABLE_PADDING_RIGHT),
-        boxSizing: 'border-box' as const,
-        minHeight: `calc(${rem(theme, COPY_BUTTON_SIZE)} + ${theme.spacing(2)})`,
-      }),
+      ...(copyable && copyableRoom(theme, blockSizeMap[customSize as keyof typeof blockSizeMap].padding)),
     },
   };
 

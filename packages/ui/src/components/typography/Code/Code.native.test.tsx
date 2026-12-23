@@ -4,7 +4,14 @@ import { Clipboard } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { copyCode } from './Code.copy.native';
-import { Code, blockCodePadding, blockCodeStyle, codeTextStyle, inlineCodeStyle } from './Code.native';
+import {
+  Code,
+  blockCodePadding,
+  blockCodeStyle,
+  blockCodeViewport,
+  codeTextStyle,
+  inlineCodeStyle,
+} from './Code.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
@@ -132,9 +139,28 @@ describe('Code (native)', () => {
     const plain = blockCodePadding(ui, { variant: 'block', size: 'md', copyable: false, labelled: false });
     expect(plain).toEqual({ paddingTop: 16, paddingBottom: 16, paddingLeft: 20, paddingRight: 20 });
     const both = blockCodePadding(ui, { variant: 'block', size: 'md', copyable: true, labelled: true });
-    expect(both.paddingRight).toBe(60);
+    expect(both.paddingRight).toBe(20);
     expect(both.paddingTop).toBe(ui.spacing(2) + 24);
     expect(blockCodePadding(ui, { variant: 'block', size: 'xl', copyable: false, labelled: false }).paddingTop).toBe(0);
+  });
+
+  it('ends the code\'s scroll viewport left of the copy button, so no line runs under it', () => {
+    const ui = createUiTheme();
+    // The button's left edge, measured from the frame's inner right edge.
+    const buttonLeft = ui.spacing(1) + 40;
+    for (const variant of ['block', 'highlight'] as const) {
+      const reserved = blockCodeViewport({ variant, size: 'md', copyable: true, labelled: false }).marginRight;
+      expect(reserved).toBeGreaterThan(buttonLeft);
+    }
+    expect(blockCodeViewport({ variant: 'block', size: 'md', copyable: false, labelled: false })).toEqual({});
+    render(
+      <Code variant="highlight" copyable>
+        {'const aVeryLongLineOfCodeThatRunsPastTheNarrowestPhoneWidth = 1;'}
+      </Code>,
+    );
+    const frame = screen.getByTestId('code-copy-button').parentElement;
+    const viewport = Array.from(frame?.children ?? []).find((child) => child.contains(screen.getByText(/aVeryLong/)));
+    expect(viewport).toHaveStyle({ marginRight: '60px' });
   });
 
   it('gives the copy button a 40px target, the 16px glyph, and a copyable block the room for it', () => {
