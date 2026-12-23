@@ -268,9 +268,7 @@ const semanticSurface = (theme: Theme, colorPalette: AlertPalette): CSSObject =>
     backgroundColor: dark
       ? darken(tintOf(colorPalette), SEMANTIC_SURFACE.tint.dark)
       : lighten(tintOf(colorPalette), SEMANTIC_SURFACE.tint.light),
-    color: dark
-      ? lighten(colorPalette.main, SEMANTIC_SURFACE.ink)
-      : darken(colorPalette.main, SEMANTIC_SURFACE.ink),
+    color: dark ? lighten(colorPalette.main, SEMANTIC_SURFACE.ink) : darken(colorPalette.main, SEMANTIC_SURFACE.ink),
     border: `1px solid ${alpha(colorPalette.main, SEMANTIC_SURFACE.borderAlpha)}`,
     '.MuiAlert-icon': {
       color: colorPalette.main,
