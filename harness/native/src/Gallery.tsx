@@ -30,6 +30,7 @@ import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
+import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
 import { CollapsibleSection, HeaderButtonSection, SeparatorSection } from './SmallPieceSections';
 import {
@@ -301,6 +302,7 @@ export function OverlaySections(): React.JSX.Element {
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
+      <SheetSection />
     </>
   );
 }
