@@ -4,7 +4,6 @@ import { DIALOG_BODY_PADDING_UNITS } from '../Dialog/Dialog.metrics';
 import { SEQUENCE_METRICS as M } from './SequenceResolver.metrics';
 import { blend } from '../../../tokens/color';
 import { muiTypeStyle } from '../../../tokens/mui-type';
-import { SOFT_SIGNAL_OPACITY } from '../../../tokens/surfaces';
 import type { UiTheme } from '../../../tokens/theme';
 
 /*
@@ -110,7 +109,7 @@ export function countBadgeStyle(theme: UiTheme): { box: ViewStyle; text: TextSty
       borderRadius: M.countBadge / 2,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: blend(background.paper, danger.main, SOFT_SIGNAL_OPACITY),
+      backgroundColor: blend(background.paper, danger.main, M.softSignalOpacity),
     },
     text: {
       ...muiTypeStyle(theme, 'body1'),
