@@ -590,9 +590,10 @@ The web half binds `{ apiBase, copy }`, with `copy` a pack passed by name —
 
 **Your frame scrolls the page.** The page draws no scroll container of its own:
 mount it inside the part of your shell that scrolls (on a device, `Screen` from
-`@12-apps/ui/layout/Screen`). Beside the message the list stays put while you
-read. Where there is no room for both (under about 704 px) the message goes
-below the list, and the list scrolls away with the page.
+`@12-apps/ui/layout/Screen`). On the web, beside the
+message, the list stays put while you read. On a device it does not: it scrolls
+away with the page. So does it on both where there is no room for both columns
+(under about 704 px) and the message goes below the list.
 
 **On React Native** the same import gives the same page. Four things are yours:
 
