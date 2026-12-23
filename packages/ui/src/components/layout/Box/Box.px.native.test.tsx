@@ -17,6 +17,11 @@ describe('Box px(N) (native)', () => {
     expect(nativeBoxLayout(layout)).toEqual({ position: 'absolute', top: -16, right: -16, bottom: -16, left: '25%', minHeight: 56.5 });
   });
 
+  it('resolves each side given on its own', () => {
+    const layout = resolveBoxLayout({ position: 'absolute', top: 'px(1)', right: 'px(2)', bottom: 'px(3)', left: 'px(4)' }, theme);
+    expect(nativeBoxLayout(layout)).toEqual({ position: 'absolute', top: 1, right: 2, bottom: 3, left: 4 });
+  });
+
   it('draws them, on a row button too', () => {
     render(<><Box position="absolute" top="px(-16)" minHeight="px(56.5)" dataTestId="box" /><RowButton aria-label="x" onClick={() => {}} minHeight="px(44)" dataTestId="row" /></>);
     const { top, minHeight } = getComputedStyle(screen.getByTestId('box'));

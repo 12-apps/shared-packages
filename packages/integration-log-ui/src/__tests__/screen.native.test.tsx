@@ -33,6 +33,15 @@ async function openDetail(): Promise<void> {
   await screen.findByTestId('integration-attempt');
 }
 
+/** Opens a select and picks one of its options by its words. */
+async function pick(label: string, option: string): Promise<void> {
+  fireEvent.click(screen.getByRole('combobox', { name: label }));
+  const row = await screen.findByRole('option', { name: option });
+  await act(async () => {
+    fireEvent.click(row);
+  });
+}
+
 describe('the native entry', () => {
   it('is what the react-native condition resolves to, for the screen and for its manifest', () => {
     expect(packageJson.exports['.']['react-native']).toBe('./src/index.native.ts');
@@ -117,5 +126,35 @@ describe('the screen on a phone', () => {
     renderSurface(FAILING);
     await openDetail();
     expect(screen.queryAllByTestId('integration-copy-support')).toHaveLength(0);
+  });
+
+  it('reads the failures again for the store and the integration picked', async () => {
+    const failureSummary = vi
+      .fn<IntegrationDiagnosticsClient['failureSummary']>()
+      .mockResolvedValue([group(), group({ integration: 'ifood', operation: 'orders.poll' })]);
+    renderSurface({ failureSummary, listTenants: () => Promise.resolve([{ id: 't_1', name: 'Entrega Sul' }, { id: 't_2', name: 'Pizzaria' }]) });
+    await screen.findByTestId('integration-filter-tenant');
+
+    await pick(PT.tenantFilterLabel, 'Pizzaria');
+    await waitFor(() => expect(failureSummary.mock.lastCall?.[1]).toEqual({ tenantId: 't_2' }));
+
+    await waitFor(() => expect(screen.getAllByTestId('integration-failure-group')).toHaveLength(2));
+    await pick(PT.integrationFilterLabel, 'ifood');
+    await waitFor(() => expect(failureSummary.mock.lastCall?.[1]).toEqual({ tenantId: 't_2', integration: 'ifood' }));
+  });
+
+  it('follows the correlation id picked in the timeline', async () => {
+    const timeline = vi
+      .fn<IntegrationDiagnosticsClient['timeline']>()
+      .mockResolvedValue({ correlation: { kind: 'order', value: '1841' }, attempts: [attempt()], truncated: false, nextCursor: null });
+    renderSurface({ ...FAILING, timeline });
+    await openDetail();
+    await act(async () => {
+      fireEvent.click(screen.getByTestId('integration-tab-timeline'));
+    });
+    await screen.findByTestId('integration-timeline-row');
+
+    await pick(PT.correlationLabel, 'payment pay_7Hq1');
+    await waitFor(() => expect(timeline.mock.lastCall?.[0]).toEqual({ kind: 'payment', value: 'pay_7Hq1' }));
   });
 });

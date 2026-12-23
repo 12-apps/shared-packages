@@ -11,7 +11,8 @@ import * as React from 'react';
  * `react-native` condition. The android export bundling it is the proof that
  * no MUI, emotion or react-dom comes along, and it takes the `.native` twin of
  * each browser-only service. The spec walks the same screen on the web export,
- * where Metro picks the browser's own services.
+ * where Metro picks the browser's own services. The client answers by the
+ * store, the integration and the correlation id asked for, so a pick shows.
  */
 type Attempt = Awaited<ReturnType<IntegrationDiagnosticsClient['list']>>['items'][number];
 
@@ -22,7 +23,7 @@ const REFUSED: Attempt = {
   id: 'att_1',
   integration: 'acme-pay',
   operation: 'charge.create',
-  correlation: { order: '1841' },
+  correlation: { order: '1841', payment: 'pay_7Hq1' },
   tenantId: null,
   attempt: 1,
   direction: 'outbound',
@@ -36,13 +37,40 @@ const REFUSED: Attempt = {
 };
 const RETRIED: Attempt = { ...REFUSED, id: 'att_2', attempt: 2, startedAt: minutesAgo(2), outcome: 'ok', error: undefined };
 
+type Failure = Awaited<ReturnType<IntegrationDiagnosticsClient['failureSummary']>>[number];
+
+const CHARGE: Failure = {
+  integration: 'acme-pay',
+  operation: 'charge.create',
+  errorClass: 'http_4xx_auth',
+  outcome: 'refused',
+  count: 1,
+  lastSeen: minutesAgo(3),
+};
+const INVOICE: Failure = { ...CHARGE, integration: 'acme-fiscal', operation: 'invoice.issue' };
+const FAILURES = [
+  { tenantId: 't_1', failure: CHARGE },
+  { tenantId: 't_1', failure: INVOICE },
+  { tenantId: 't_2', failure: INVOICE },
+];
+
 const client: IntegrationDiagnosticsClient = {
-  failureSummary: () =>
-    Promise.resolve([
-      { integration: 'acme-pay', operation: 'charge.create', errorClass: 'http_4xx_auth', outcome: 'refused', count: 1, lastSeen: minutesAgo(3) },
-    ]),
+  failureSummary: (_range, filters) => {
+    const asked = FAILURES.filter(
+      ({ tenantId, failure }) =>
+        tenantId === (filters?.tenantId ?? 't_1') && failure.integration === (filters?.integration ?? failure.integration),
+    );
+    return Promise.resolve(asked.map(({ failure }) => failure));
+  },
   list: () => Promise.resolve({ items: [REFUSED], nextCursor: null }),
-  timeline: (correlation) => Promise.resolve({ correlation, attempts: [REFUSED, RETRIED], truncated: false, nextCursor: null }),
+  timeline: (correlation) =>
+    Promise.resolve({
+      correlation,
+      attempts: correlation.kind === 'order' ? [REFUSED, RETRIED] : [REFUSED],
+      truncated: false,
+      nextCursor: null,
+    }),
+  listTenants: () => Promise.resolve([{ id: 't_1', name: 'North store' }, { id: 't_2', name: 'South store' }]),
 };
 
 const { diagnostics: Diagnostics } = integrationLogUiWebManifest.surface.create({ client });

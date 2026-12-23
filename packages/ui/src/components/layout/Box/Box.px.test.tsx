@@ -41,6 +41,12 @@ describe('Box px(N) (web)', () => {
     expect([top, right, bottom, left]).toEqual(['56.5px', '56.5px', '56.5px', '25%']);
   });
 
+  it('writes each side given on its own as px', () => {
+    draw(<Box position="absolute" top="px(1)" right="px(2)" bottom="px(3)" left="px(4)" dataTestId="box" />);
+    const { top, right, bottom, left } = styleOf('box');
+    expect([top, right, bottom, left]).toEqual(['1px', '2px', '3px', '4px']);
+  });
+
   it('writes minHeight as px, on Stack too', () => {
     draw(<><Box minHeight="px(240.25)" dataTestId="box" /><Stack minHeight="px(0)" dataTestId="stack" /></>);
     expect(styleOf('box').minHeight).toBe('240.25px');
