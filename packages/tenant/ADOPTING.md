@@ -1342,7 +1342,7 @@ const { NetworkOverview } = createWebTenantOverview({
 <NetworkOverview
   read={{ state: 'ready', places, values, notices }} // or { state: 'loading' } / { state: 'failed', onRetry? }
   placeId={openId}          // a network or group; absent or unknown: the one top, or every top
-  onOpenPlace={(id) => …}   // a group's name, a path step
+  onOpenPlace={(id) => …}   // a group's name, a path step; null: the view of every top
   onOpenUnit={(id) => …}    // a unit's name
   onSeeNotice={(notice) => …}
 />
@@ -1358,14 +1358,18 @@ const { NetworkOverview } = createWebTenantOverview({
   else the one top. A caller with several tops (a grant at two groups) or
   units only at the top sees every top, as the network screen's tree draws
   them: each top a row, the figures and notices summed over all of them,
-  `copy.title` and no path. Opening one of several tops reads as a group.
+  `copy.title` and no path. Opening one of several tops reads as a group,
+  and its path starts with a step back to that view: `copy.title`, which
+  calls `onOpenPlace(null)` (drop your `placeId`).
 - **The table.** At the network (or every top) the first column is
   `copy.placesColumn`, at a group the group's name. The first group among
   the table's rows starts open; each group has a toggle (`copy.toggle(name)`, `aria-expanded`) and its
   unit count (`copy.unitCount(n)`, hidden below 720px).
 - **The title.** `copy.title` at the network; at a group its name, and under
   it the path from the top (`copy.pathLabel`), every step but the last a link
-  to `onOpenPlace`.
+  to `onOpenPlace`. When the person opens a place from the frame (a group's
+  name or a path step), the frame moves the focus to its title once your new
+  `placeId` arrives; a `placeId` you change on your own leaves the focus alone.
 - **Notices** are `{ id, placeId, kind, title, detail? }`, every word yours.
   Only the units under the open place are listed, each once, ordered by their
   most urgent notice (`urgency`; an unlisted kind last, ties in tree order),

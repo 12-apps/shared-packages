@@ -205,7 +205,7 @@ export function TenantOverviewPage(): JSX.Element {
         <NetworkOverview
           read={read}
           placeId={placeId}
-          onOpenPlace={setPlaceId}
+          onOpenPlace={(id) => setPlaceId(id ?? undefined)}
           onOpenUnit={(id) => toast.info(`Abrir ${nameOf(id)}`, { testId: 'host-toast' })}
           onSeeNotice={(notice) => toast.info(`${notice.title} · ${nameOf(notice.placeId)}`, { testId: 'host-toast' })}
         />

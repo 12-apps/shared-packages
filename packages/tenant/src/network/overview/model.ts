@@ -37,11 +37,13 @@ export interface TenantOverviewPlace {
   readonly path: readonly TenantNetworkNode[];
   /** Whether the frame is at the top (a network, the group a grant starts at, or every top). */
   readonly root: boolean;
+  /** Whether a view of every top sits above the open place (the caller has several tops): the path's first step goes back to it. */
+  readonly underEveryTop: boolean;
 }
 
 /** A network or group open; it is the root only as the one top (beside other tops it reads as a group). */
 function opened(node: TenantNetworkNode, path: readonly TenantNetworkNode[], tops: number): TenantOverviewPlace {
-  return { node, scope: [node], rows: node.children, path, root: path.length === 1 && tops === 1 };
+  return { node, scope: [node], rows: node.children, path, root: path.length === 1 && tops === 1, underEveryTop: tops > 1 };
 }
 
 /** The path from a top down to a node, or `undefined` when it is not in the tree. */
@@ -67,7 +69,7 @@ export function openPlace(places: readonly TenantNetworkTreePlace[], placeId?: s
   if (asked && askedNode && askedNode.place.kind !== 'unit') return opened(askedNode, asked, tree.length);
   const [only] = tree;
   if (tree.length === 1 && only && only.place.kind !== 'unit') return opened(only, [only], 1);
-  return tree.length === 0 ? undefined : { scope: tree, rows: tree, path: [], root: true };
+  return tree.length === 0 ? undefined : { scope: tree, rows: tree, path: [], root: true, underEveryTop: false };
 }
 
 /** The ids of the units under some nodes, in the tree's order (a unit is under itself). */

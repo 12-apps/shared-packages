@@ -20,7 +20,7 @@ import { Columns } from '@12-apps/ui/layout/Columns';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Heading } from '@12-apps/ui/typography/Heading';
-import { useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
 
 import { TenantConfigError } from '../../validate';
 import type { TenantNetworkTreePlace } from '../client-types';
@@ -66,8 +66,13 @@ export interface TenantOverviewProps {
   readonly read: TenantOverviewRead;
   /** The network or group open; absent (or not in the places), the one top, or every top when there are several or they are units. */
   readonly placeId?: string;
-  /** A group's name, or a step of the path: open that place's overview. */
-  onOpenPlace(id: string): void;
+  /**
+   * A group's name, or a step of the path: open that place's overview. `null`
+   * is the path's first step when the caller has several tops: open the view
+   * of every top (drop the `placeId`). The frame then moves the focus to its
+   * title, so a keyboard user carries on from the place just opened.
+   */
+  onOpenPlace(id: string | null): void;
   /** A unit's name: open the unit. */
   onOpenUnit(id: string): void;
   /** A notice's action. */
@@ -112,7 +117,8 @@ function assertConfig(config: TenantOverviewWebConfig): void {
   }
 }
 
-interface ReadyProps extends Omit<TenantOverviewProps, 'read' | 'placeId'> {
+interface ReadyProps extends Omit<TenantOverviewProps, 'read' | 'placeId' | 'onOpenPlace'> {
+  readonly onOpenPlace: (id: string) => void;
   readonly config: TenantOverviewWebConfig;
   readonly read: Extract<TenantOverviewRead, { state: 'ready' }>;
   readonly open: TenantOverviewPlace;
@@ -168,11 +174,36 @@ function ReadyOverview({ config, read, open, compact, onOpenPlace, onOpenUnit, o
   );
 }
 
+/**
+ * Opening a place from the frame re-mounts the view, and with it the button
+ * the person pressed: once the host's new place shows, the focus goes to the
+ * title, never the page. A place the host opens on its own leaves it alone.
+ */
+function useFocusOnOpen(
+  open: TenantOverviewPlace | undefined,
+  onOpenPlace: (id: string | null) => void,
+): { readonly title: RefObject<HTMLHeadingElement | null>; readonly openFromFrame: (id: string | null) => void } {
+  const title = useRef<HTMLHeadingElement | null>(null);
+  const asked = useRef(false);
+  const shown = open?.node?.place.id ?? '';
+  useEffect(() => {
+    if (!asked.current) return;
+    asked.current = false;
+    title.current?.focus();
+  }, [shown]);
+  const openFromFrame = (id: string | null): void => {
+    asked.current = true;
+    onOpenPlace(id);
+  };
+  return { title, openFromFrame };
+}
+
 export function createWebTenantOverview(config: TenantOverviewWebConfig): TenantOverviewSurface {
   assertConfig(config);
   const { copy } = config;
 
-  type BodyProps = Omit<TenantOverviewProps, 'placeId'> & {
+  type BodyProps = Omit<TenantOverviewProps, 'placeId' | 'onOpenPlace'> & {
+    readonly onOpenPlace: (id: string) => void;
     readonly compact: boolean;
     readonly open: TenantOverviewPlace | undefined;
   };
@@ -198,18 +229,19 @@ export function createWebTenantOverview(config: TenantOverviewWebConfig): Tenant
     const compact = useCompact(COMPACT_BELOW);
     const places = read.state === 'ready' ? read.places : undefined;
     const open = useMemo(() => (places ? openPlace(places, placeId) : undefined), [places, placeId]);
+    const { title, openFromFrame } = useFocusOnOpen(open, onOpenPlace);
     if (!config.isEnabled()) return null;
     const atGroup = open?.node !== undefined && !open.root ? open.node : undefined;
     return (
       <Box component="section" dataTestId="tenant-overview">
         <Stack gap={3}>
           <Stack gap={0.5}>
-            <Heading level="h1" dataTestId="tenant-overview-title">
+            <Heading level="h1" ref={title} tabIndex={-1} dataTestId="tenant-overview-title">
               {atGroup ? atGroup.place.name : copy.title}
             </Heading>
-            {atGroup && open ? <OverviewPath copy={copy} path={open.path} onOpenPlace={onOpenPlace} /> : null}
+            {atGroup && open ? <OverviewPath copy={copy} path={open.path} underEveryTop={open.underEveryTop} onOpenPlace={openFromFrame} /> : null}
           </Stack>
-          <Body read={read} open={open} compact={compact} onOpenPlace={onOpenPlace} onOpenUnit={props.onOpenUnit} onSeeNotice={props.onSeeNotice} />
+          <Body read={read} open={open} compact={compact} onOpenPlace={openFromFrame} onOpenUnit={props.onOpenUnit} onSeeNotice={props.onSeeNotice} />
         </Stack>
       </Box>
     );

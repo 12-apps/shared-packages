@@ -50,39 +50,42 @@ const DEPTH_STEP = { wide: 3, compact: 2 } as const;
 interface PathProps {
   readonly copy: TenantOverviewCopy;
   readonly path: readonly TenantNetworkNode[];
-  readonly onOpenPlace: (id: string) => void;
+  /** Whether a view of every top sits above the path: its first step, `copy.title`, goes back to it. */
+  readonly underEveryTop: boolean;
+  /** A place's id, or `null` for the view of every top. */
+  readonly onOpenPlace: (id: string | null) => void;
 }
 
-/** "<top> › <group> › <subgroup>": each name before the last opens its panel. */
-export function OverviewPath({ copy, path, onOpenPlace }: PathProps): JSX.Element {
+/** A step of the path that opens a place (or, `null`, the view of every top). */
+function PathStep({ id, name, onOpenPlace }: { readonly id: string | null; readonly name: string; readonly onOpenPlace: (id: string | null) => void }): JSX.Element {
+  return (
+    <Button variant="text" inline onClick={() => onOpenPlace(id)} dataTestId={id === null ? 'tenant-overview-path-every-top' : `tenant-overview-path-${id}`}>
+      {name}
+    </Button>
+  );
+}
+
+/** "[<every top> ›] <top> › <group> › <subgroup>": each step before the last opens its view. */
+export function OverviewPath({ copy, path, underEveryTop, onOpenPlace }: PathProps): JSX.Element {
+  const steps = [...(underEveryTop ? [{ id: null, name: copy.title }] : []), ...path.map(({ place }) => ({ id: place.id, name: place.name }))];
   return (
     <Box component="nav" aria-label={copy.pathLabel} direction="row" align="center" gap={1} wrap dataTestId="tenant-overview-path">
-      {path.map((node, index) => {
-        const last = index === path.length - 1;
-        return (
-          <Fragment key={node.place.id}>
-            {index > 0 ? (
-              <Text color="secondary" aria-hidden>
-                ›
-              </Text>
-            ) : null}
-            {last ? (
-              <Text color="secondary" wrapAnywhere aria-current="page">
-                {node.place.name}
-              </Text>
-            ) : (
-              <Button
-                variant="text"
-                inline
-                onClick={() => onOpenPlace(node.place.id)}
-                dataTestId={`tenant-overview-path-${node.place.id}`}
-              >
-                {node.place.name}
-              </Button>
-            )}
-          </Fragment>
-        );
-      })}
+      {steps.map((step, index) => (
+        <Fragment key={step.id ?? ''}>
+          {index > 0 ? (
+            <Text color="secondary" aria-hidden>
+              ›
+            </Text>
+          ) : null}
+          {index === steps.length - 1 ? (
+            <Text color="secondary" wrapAnywhere aria-current="page">
+              {step.name}
+            </Text>
+          ) : (
+            <PathStep id={step.id} name={step.name} onOpenPlace={onOpenPlace} />
+          )}
+        </Fragment>
+      ))}
     </Box>
   );
 }

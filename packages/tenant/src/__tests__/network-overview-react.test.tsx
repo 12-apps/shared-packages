@@ -6,6 +6,7 @@
  * checks, and a new read keeping the groups the person opened.
  */
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { useState, type JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TenantConfigError } from '../validate';
@@ -15,6 +16,7 @@ import {
   type TenantOverviewProps,
   type TenantOverviewRead,
 } from '../network/overview/react';
+import type { TenantNetworkTreePlace } from '../network/client-types';
 import { COPY, FIGURES, PLACES, TWO_TOPS, UNITS_ONLY, VALUES, config, notice, place } from './network-overview-fixtures';
 
 afterEach(() => {
@@ -38,6 +40,27 @@ function draw(props: Partial<TenantOverviewProps> = {}, overrides: Parameters<ty
 }
 
 const text = (id: string): string | null => screen.getByTestId(id).textContent;
+
+/** A host that keeps the open place, as a real one does, and tells the test what it was asked. */
+function drawHost(places: readonly TenantNetworkTreePlace[], asked: (id: string | null) => void = () => undefined) {
+  const { NetworkOverview } = createWebTenantOverview(config());
+  function Host(): JSX.Element {
+    const [placeId, setPlaceId] = useState<string | undefined>(undefined);
+    return (
+      <NetworkOverview
+        read={{ state: 'ready', places, values: VALUES, notices: [] }}
+        placeId={placeId}
+        onOpenPlace={(id) => {
+          asked(id);
+          setPlaceId(id ?? undefined);
+        }}
+        onOpenUnit={() => undefined}
+        onSeeNotice={() => undefined}
+      />
+    );
+  }
+  return render(<Host />);
+}
 
 describe('the network at the top', () => {
   it('shows the host title, no path, and every figure summed over the whole network', async () => {
@@ -111,6 +134,7 @@ describe('a group open', () => {
     expect(onOpenPlace).toHaveBeenCalledWith('north');
     fireEvent.click(screen.getByTestId('tenant-overview-path-net'));
     expect(onOpenPlace).toHaveBeenLastCalledWith('net');
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-path-every-top')).toBeNull());
     expect(text('tenant-overview-places-column')).toBe('North A');
     expect(text('tenant-overview-figure-sales')).toContain('$100');
   });
@@ -135,6 +159,29 @@ describe('a grant with no one place above it', () => {
     expect(screen.getByTestId('tenant-overview-toggle-north').getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByTestId('tenant-overview-notices-u3')).toBeTruthy();
     expect(screen.getByTestId('tenant-overview-notices-u1')).toBeTruthy();
+  });
+
+  it('gives one of several tops a first path step back to the view of every top', async () => {
+    const asked = vi.fn();
+    drawHost(TWO_TOPS, asked);
+    fireEvent.click(screen.getByTestId('tenant-overview-open-south'));
+    expect(text('tenant-overview-title')).toBe('South');
+    const back = screen.getByTestId('tenant-overview-path-every-top');
+    expect(back.textContent).toBe('«Overview»');
+    expect(screen.getByTestId('tenant-overview-path').textContent).toBe('«Overview»›South');
+    fireEvent.click(back);
+    expect(asked).toHaveBeenLastCalledWith(null);
+    expect(text('tenant-overview-title')).toBe('«Overview»');
+    expect(screen.getByTestId('tenant-overview-row-north')).toBeTruthy();
+    expect(screen.getByTestId('tenant-overview-row-south')).toBeTruthy();
+    await waitFor(() => expect(screen.queryByTestId('tenant-overview-path')).toBeNull());
+  });
+
+  it('keeps the step back to every top first on a deeper group, then each top step a link', () => {
+    draw({ read: { state: 'ready', places: TWO_TOPS, values: VALUES, notices: [] }, placeId: 'north-a' });
+    expect(screen.getByTestId('tenant-overview-path').textContent).toBe('«Overview»›North›North A');
+    expect(screen.getByTestId('tenant-overview-path-every-top')).toBeTruthy();
+    expect(screen.getByTestId('tenant-overview-path-north')).toBeTruthy();
   });
 
   it('shows the units of a grant at units only, never an empty network', async () => {
@@ -265,6 +312,29 @@ describe('a narrow window', () => {
     const attention = screen.getByTestId('tenant-overview-attention');
     const table = screen.getByTestId('tenant-overview-table');
     expect(table.compareDocumentPosition(attention) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe('the focus when a place opens', () => {
+  it('moves the focus to the new title from a row name, a path step and the step back, never to the page', async () => {
+    drawHost(TWO_TOPS);
+    const title = (): HTMLElement => screen.getByTestId('tenant-overview-title');
+    fireEvent.click(screen.getByTestId('tenant-overview-open-north-a'));
+    expect(title().textContent).toBe('North A');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+    fireEvent.click(screen.getByTestId('tenant-overview-path-north'));
+    expect(title().textContent).toBe('North');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+    fireEvent.click(screen.getByTestId('tenant-overview-path-every-top'));
+    expect(title().textContent).toBe('«Overview»');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+  });
+
+  it('leaves the focus alone when the host opens a place on its own', async () => {
+    const { rerender, NetworkOverview, all } = draw();
+    rerender(<NetworkOverview {...all} placeId="north" />);
+    expect(text('tenant-overview-title')).toBe('North');
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
 });
 
