@@ -1,0 +1,148 @@
+'use client';
+
+import { useMemo, type JSX } from 'react';
+
+import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
+import { Button } from '@12-apps/ui/form/Button';
+import { Input } from '@12-apps/ui/form/Input';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
+
+import { RefusalAlert } from '../refusal-alert';
+import { AccessBlockView } from './access-block';
+import { inviteSentence, type RowWords } from './people-rows';
+import { placeOptions } from './people-tab';
+import { offeredPlaces } from './tree';
+import { useAccessDraft, type AccessDraft, type AccessDraftOptions } from './use-access-draft';
+
+/**
+ * The side panel of "Editar" and "Convidar pessoa" (contract T-Q3 to R-Q6,
+ * C-Q9, C-Q10): who, the scope line, one block per access, and the act. A
+ * refusal or a lost answer keeps it open with the sentence on top.
+ */
+
+type AccessPanelProps = Omit<AccessDraftOptions, 'copy' | 'tree'> & { words: RowWords };
+
+function panelTitle(props: AccessPanelProps): string {
+  const { target, words } = props;
+  if (target.kind === 'person') return target.person.name;
+  if (target.kind === 'invite') return target.invite.email;
+  return words.copy.panel.inviteTitle;
+}
+
+/** Under the title: the e-mail, the invite's sentence and its two acts, or the e-mail field. */
+function Who(props: AccessPanelProps & { draft: AccessDraft }): JSX.Element {
+  const { target, words, draft } = props;
+  const { copy } = words;
+  if (target.kind === 'person') {
+    return (
+      <Text color="secondary" dataTestId="network-team-panel-email">
+        {target.person.email}
+      </Text>
+    );
+  }
+  if (target.kind === 'invite') {
+    return (
+      <Stack gap={1}>
+        <Text color={target.invite.expired ? 'danger' : 'secondary'} dataTestId="network-team-panel-sentence">
+          {inviteSentence(copy, target.invite)}
+        </Text>
+        <Box direction="row" wrap gap={1}>
+          <Button variant="outline" size="sm" disabled={draft.busy} onClick={draft.resend} dataTestId="network-team-panel-resend">
+            {copy.panel.resend}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            color="danger"
+            disabled={draft.busy}
+            onClick={draft.cancelInvite}
+            dataTestId="network-team-panel-cancel-invite"
+          >
+            {copy.panel.cancelInvite}
+          </Button>
+        </Box>
+      </Stack>
+    );
+  }
+  return (
+    <Input
+      inputRef={draft.emailRef}
+      type="email"
+      label={copy.panel.email}
+      placeholder={copy.panel.emailPlaceholder}
+      value={draft.email}
+      onChange={(event) => draft.setEmail(event.target.value)}
+      fullWidth
+      dataTestId="network-team-panel-email-field"
+    />
+  );
+}
+
+export function AccessPanel(props: AccessPanelProps): JSX.Element {
+  const { words, target } = props;
+  const { copy } = words;
+  const draft = useAccessDraft({ ...props, copy, tree: words.tree });
+  // One object per sentence shown: the alert scrolls itself into view on each new one.
+  const refusal = useMemo(() => (draft.failure === null ? null : { error: draft.failure }), [draft.failure]);
+  const options = useMemo(
+    () => placeOptions(words, offeredPlaces(words.tree, props.snapshot.viewer)),
+    [words, props.snapshot.viewer],
+  );
+  return (
+    <Dialog
+      open
+      variant="side-panel"
+      size="xs"
+      title={panelTitle(props)}
+      closeLabel={copy.panel.close}
+      onClose={props.onClose}
+      dataTestId="network-team-panel"
+    >
+      <DialogContent>
+        <Stack gap={2}>
+          <Who {...props} draft={draft} />
+          {refusal !== null && (
+            <RefusalAlert title={copy.panel.refusedTitle} refusal={refusal} testId="network-team-panel-failure" />
+          )}
+          <Text variant="caption" fade={false} color="secondary">
+            {copy.panel.scope}
+          </Text>
+          {draft.blocks.map((block, index) => (
+            <AccessBlockView
+              key={block.key}
+              index={index}
+              words={words}
+              block={block}
+              placeOptions={options}
+              grantable={props.snapshot.viewer.grantableRoles}
+              locked={draft.locked[index] ?? false}
+              canRemove={draft.blocks.length > 1}
+              onMove={(placeId) => draft.move(index, placeId)}
+              onToggle={(role, checked) => draft.toggle(index, role, checked)}
+              onRemove={() => draft.remove(index)}
+            />
+          ))}
+          <Stack align="start">
+            <Button variant="text" size="sm" onClick={draft.add} dataTestId="network-team-panel-add">
+              {copy.panel.addAccess}
+            </Button>
+          </Stack>
+        </Stack>
+      </DialogContent>
+      <DialogActions>
+        <Button
+          variant="solid"
+          fullWidth
+          loading={draft.busy}
+          disabled={!draft.complete || draft.busy}
+          onClick={draft.save}
+          dataTestId="network-team-panel-save"
+        >
+          {target.kind === 'new' ? copy.panel.send : copy.panel.save}
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}

@@ -119,11 +119,13 @@ describe('Icon (web)', () => {
 const GLYPHS = Object.entries(import.meta.glob<IconGlyph>('./glyphs/*.ts', { eager: true, import: 'default' })).map(
   ([file, glyph]) => ({ file, glyph }),
 );
+/** The one glyph that does not ship under its MUI name. */
+const MUI_NAMES: Record<string, string> = { ForkKnife: 'Restaurant' };
 const GLYPH_FILES = GLYPHS.map(({ file }) => file);
 
 describe('Icon glyph={…} (web)', () => {
   it('has a module for every listed glyph, named after it, and no other', () => {
-    expect(IMPORTABLE_NAMES).toHaveLength(244);
+    expect(IMPORTABLE_NAMES).toHaveLength(245);
     expect(GLYPH_FILES).toHaveLength(LOOKUP_NAMES.length + IMPORTABLE_NAMES.length);
     expect(new Set(GLYPH_FILES)).toEqual(
       new Set([...LOOKUP_NAMES, ...IMPORTABLE_NAMES].map((name) => `./glyphs/${name}.ts`)),
@@ -139,7 +141,7 @@ describe('Icon glyph={…} (web)', () => {
 
   it.each(GLYPHS.map(({ glyph }) => [glyph.name, glyph] as const))('draws %s as the @mui/icons-material icon does', (name, glyph) => {
     const load = createRequire(`${process.cwd()}/package.json`);
-    const MuiIcon = (load(`@mui/icons-material/${name}`) as { default: React.ElementType }).default;
+    const MuiIcon = (load(`@mui/icons-material/${MUI_NAMES[name] ?? name}`) as { default: React.ElementType }).default;
     render(
       <>
         <Icon glyph={glyph} testID="ours" />
