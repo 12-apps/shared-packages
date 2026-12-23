@@ -96,7 +96,7 @@ describe('native Table', () => {
     await waitFor(() => expect(screen.queryByTestId('table-row-0')).toBeNull());
   });
 
-  it('puts a string or number from render, renderCell and renderRow inside a Text, never bare in a View', () => {
+  it('puts a string or number from render, renderCell, renderRow and the state components inside a Text, never bare in a View', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { rerender } = draw({
       columns: [
@@ -111,6 +111,10 @@ describe('native Table', () => {
     expect(screen.getAllByText('R$ 3')[0]?.getAttribute('dir')).toBe('auto');
     rerender({ renderRow: (row) => String(row.name) });
     expect(screen.getByText('Pastel').getAttribute('dir')).toBe('auto');
+    rerender({ renderRow: undefined, loading: true, loadingComponent: 'Carregando' });
+    expect(screen.getByText('Carregando').getAttribute('dir')).toBe('auto');
+    rerender({ loading: false, data: [], emptyStateComponent: 'Sem itens' });
+    expect(screen.getByText('Sem itens').getAttribute('dir')).toBe('auto');
     expect(errors.mock.calls.flat().join(' ')).not.toMatch(/text node/i);
   });
 
@@ -127,6 +131,13 @@ describe('native Table', () => {
     draw({ stickyHeader: true });
     expect(recorded.rows).toBeUndefined();
     expect(screen.getByTestId('table-row-0')).toBeTruthy();
+  });
+
+  it('takes the caller’s style and prefixes every part with its testID', () => {
+    draw({ testID: 'orders', style: { marginTop: 7 } });
+    expect((screen.getByTestId('orders') as HTMLElement).style.marginTop).toBe('7px');
+    expect(screen.getByTestId('orders-header')).toBeTruthy();
+    expect(screen.getByTestId('orders-row-1')).toBeTruthy();
   });
 
   it('sizes rows by density', () => {
