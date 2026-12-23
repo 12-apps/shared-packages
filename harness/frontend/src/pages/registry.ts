@@ -8,6 +8,7 @@ import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
 import { TenantNetworkPage } from './tenant-network';
 import { McpAiConnectPage } from './mcp-ai-connect';
+import { DeviceCopyPage } from './device-copy';
 import { MediaPlayerPage } from './media-player';
 import { VideoUploadPage } from './video-upload';
 import { AUTH_PAGES, AUTH_SETTINGS_PAGE } from './auth-pages';
@@ -164,6 +165,15 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/media-player',
     group: 'storefront',
     Component: MediaPlayerPage,
+  },
+  // @12-apps/device-copy: a device's offline copy of a server document in the
+  // browser's IndexedDB. A leaf library: no server surface.
+  {
+    slug: 'device-copy',
+    title: 'Device copy',
+    pkg: '@12-apps/device-copy',
+    group: 'storefront',
+    Component: DeviceCopyPage,
   },
   // @12-apps/video-upload/react: the tile that sends a video and follows its
   // conversion, and the piece that says why one was refused.
