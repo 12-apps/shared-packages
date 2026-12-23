@@ -12,6 +12,7 @@ import type { CategorySelectProps } from './CategorySelect.types';
 import { CategoryTrigger, shownText } from './CategoryTrigger.native';
 import { useCategoryCommit, type CategoryActions } from './useCategoryCommit';
 import { useCategorySelect, type CategorySelectState } from './useCategorySelect';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { useFocusOnShow } from '../../../platform/focus-on-show.native';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -186,5 +187,6 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
 }
 
 (CategorySelect as InlineLevel).inlineLevel = false;
+(CategorySelect as KeepsTouch).keepsItsTouch = true;
 (CategorySelect as NoPressRuled<CategorySelectProps>).readsWhenOffAs = (props) =>
   readsValue(shownText({ ...selectionOf(props), placeholder: resolveConfig(props).placeholder, copy: props.copy }));
