@@ -56,7 +56,6 @@ interface HeaderProps {
   onSelectAll: (selected: boolean) => void;
   /** The variant's header fill; part A's when unset. */
   ink?: TableVariantInk;
-  /** Room kept clear at the last label's end for the column menu's toggle, in dp. */
   testID: string;
 }
 

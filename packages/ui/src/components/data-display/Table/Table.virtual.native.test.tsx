@@ -63,6 +63,11 @@ const columns: TableProps['columns'] = [
   { key: 'name', label: 'Nome' },
   { key: 'qty', label: 'Qtd', align: 'right' },
 ];
+/** The same columns with the text column centred, as a status or a count would be. */
+const centred: TableProps['columns'] = [
+  { key: 'name', label: 'Nome', align: 'center' },
+  { key: 'qty', label: 'Qtd', align: 'right' },
+];
 const rows = (count: number): Row[] => Array.from({ length: count }, (_, index) => ({ id: index, name: `Linha ${index + 1}`, qty: index }));
 
 const draw = (props: Partial<TableProps> = {}) =>
@@ -146,6 +151,12 @@ describe('native Table, virtual rows', () => {
     expect(drawnText('4321')).toMatchObject({ children: '4321' });
     expect(drawnText('4321')?.numberOfLines).toBeUndefined();
     expect(screen.getAllByText(money).length).toBeGreaterThan(0);
+  });
+
+  it('keeps a centre-aligned text value whole in a virtual row: no ellipsis, it wraps instead', () => {
+    draw({ columns: centred, data: rows(3).map((row) => ({ ...row, name: LONG })) });
+    expect(cellText()).toMatchObject({ children: LONG });
+    expect(cellText()?.numberOfLines).toBeUndefined();
   });
 
   it('wraps a cell freely in a row that is not virtual', () => {
