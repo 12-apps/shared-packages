@@ -8,6 +8,8 @@
 
 import { FiscalDocumentError } from "./errors";
 import type { ContingencyBlock, ContingencyBlockState, ContingencyBlockStore, NumberRange, NumberRequest } from "./ports";
+import { assertIssuer } from "./memory-issuer";
+import type { EmitterProfile } from "./profile";
 import { type FiscalDocument, type FiscalDocumentEvent, isLive } from "./types";
 
 const MAX_NUMBER = 999_999_999;
@@ -17,6 +19,7 @@ interface MemoryBlockState {
   readonly seriesOwner: Map<string, string>;
   readonly documents: Map<string, FiscalDocument>;
   readonly events: FiscalDocumentEvent[];
+  readonly profiles: Map<string, EmitterProfile>;
   readonly counterKey: (request: Pick<NumberRequest, "issuerCnpj" | "environment" | "model" | "series">) => string;
 }
 
@@ -43,6 +46,7 @@ function after(block: Pick<ContingencyBlock, "reservedAt" | "id">, cursor: Pick<
 }
 
 function insertSigned(state: MemoryBlockState, document: FiscalDocument, event: FiscalDocumentEvent): FiscalDocument {
+  assertIssuer(state.profiles, document.ownerId, document.issuerCnpj);
   const all = [...state.documents.values()];
   if (all.some((other) => other.accessKey === document.accessKey || (sameSeries(other, document) && other.number === document.number))) {
     throw new FiscalDocumentError("CONFLICT", `key ${document.accessKey ?? ""} or number ${document.number} is recorded already.`);
@@ -54,16 +58,21 @@ function insertSigned(state: MemoryBlockState, document: FiscalDocument, event: 
   return document;
 }
 
-export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockStore & { readonly blocks: Map<string, ContingencyBlock> } {
+export function memoryBlockMethods(state: MemoryBlockState): {
+  readonly methods: ContingencyBlockStore;
+  readonly blocks: Map<string, ContingencyBlock>;
+  readonly blockState: (block: ContingencyBlock) => ContingencyBlockState;
+} {
   const blocks = new Map<string, ContingencyBlock>();
   const voids: Void[] = [];
   const update = (id: string, patch: Partial<ContingencyBlock>) => {
     const block = blocks.get(id);
     if (block !== undefined) blocks.set(id, { ...block, ...patch });
   };
-  return {
-    blocks,
+  const blockState = (block: ContingencyBlock) => stateOf(block, state.documents.values(), voids);
+  const methods: ContingencyBlockStore = {
     async reserveContingencyBlock({ request, size, id, holder, at }) {
+      assertIssuer(state.profiles, request.ownerId, request.issuerCnpj);
       const key = state.counterKey(request);
       const first = state.counters.get(key);
       if (first === undefined || state.seriesOwner.get(key) !== request.issuingPointId) {
@@ -83,7 +92,7 @@ export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockSto
       const found = [...blocks.values()].find(
         (b) => sameSeries(b, { ...input, model: "NFCE" }) && input.number >= b.from && input.number <= b.to,
       );
-      return found === undefined || found.ownerId !== input.ownerId ? null : stateOf(found, state.documents.values(), voids);
+      return found === undefined || found.ownerId !== input.ownerId ? null : blockState(found);
     },
     async listContingencyBlocks(input) {
       return [...blocks.values()]
@@ -95,7 +104,7 @@ export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockSto
         .filter((b) => input.after === undefined || after(b, input.after))
         .sort((a, b) => (after(a, b) ? 1 : after(b, a) ? -1 : 0))
         .slice(0, input.limit)
-        .map((b) => stateOf(b, state.documents.values(), voids));
+        .map(blockState);
     },
     async closeContingencyBlock({ id, fate, usedUpTo, at }) {
       if (blocks.get(id)?.fate !== "OPEN") return false;
@@ -115,4 +124,5 @@ export function memoryBlockMethods(state: MemoryBlockState): ContingencyBlockSto
     },
     recordSignedDocument: async (document, event) => insertSigned(state, document, event),
   };
+  return { methods, blocks, blockState };
 }

@@ -177,6 +177,35 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   series belongs to one issuing point. A number is drawn in the same
   transaction as the document's insert (`FISCAL_NEXT_NUMBER_SQL`), so a failed
   write gives it back.
+- **A store may change its CNPJ (FUT-5084).** `saveProfile` with another CNPJ
+  is decided and written in one transaction, which no number is drawn in the
+  middle of. While the old CNPJ owes anything, in either environment, it is
+  refused with `ISSUER_CHANGE_PENDING` and nothing changes; `error.pending`
+  (and `pending` in the HTTP body) lists every run of numbers as `{ kind,
+  environment, model, series, issuingPointId, from, to, blockId, holder }`:
+
+  | `kind` | what it is | what settles it |
+  |---|---|---|
+  | `NOTE_IN_FLIGHT` | SEFAZ's answer is not in | the sweep |
+  | `OFFLINE_NOTE_NOT_SENT` | signed offline, not authorised: to be sent, rejected, or not handed in by the register | the transmission pass, `resendContingency`, `recordSigned` |
+  | `NUMBER_TO_VOID` | a skipped number not voided yet | the sweep, `voidKnownGaps` |
+  | `UNKNOWN_NUMBERS` | an abandoned block's numbers nobody can account for | nothing in the package yet |
+  | `BLOCK_OPEN` | a register still holds the block | `closeBlock` |
+
+  Once allowed, every series of the store's points has a counter under the new
+  CNPJ in both environments: from 1, or where it stood if the store had that
+  CNPJ before. A series another point holds there refuses the change
+  (`SERIES_TAKEN`). The certificate is dropped, and so is the CSC unless a new
+  one came whole with the change. Each document keeps the `issuerCnpj` it was
+  issued under; what still needs that CNPJ's signature (`cancel`,
+  `linkPayment`, a resend) answers `ISSUER_CHANGED` until the store changes
+  back. A save based on a CNPJ that moved meanwhile is a `CONFLICT`.
+- **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
+  environments, with its next number and whether it `started`.
+  `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets
+  where a series starts, until a document or a block has used it in the
+  profile's environment (`TRANSITION_REFUSED`). A host store without
+  `IssuerCounterStore` answers `NOT_SUPPORTED` from these two only.
 - **One live document per subject.** The partial unique index
   `fiscal_documents_live_subject_key` refuses a second live document for an
   (owner, subject, model); `issue()` answers the existing one when a

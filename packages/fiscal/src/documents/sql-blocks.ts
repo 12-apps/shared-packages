@@ -11,7 +11,7 @@
 
 import { FiscalDocumentError } from "./errors";
 import type { ContingencyBlock, ContingencyBlockState, ContingencyBlockStore } from "./ports";
-import type { FiscalPrismaClient, FiscalSqlClient } from "./sql-store";
+import { type FiscalPrismaClient, type FiscalSqlClient, holdIssuer, rows, violates } from "./sql-client";
 import { DOCUMENT_COLUMNS, type Row, documentOf, documentValues, placeholder } from "./sql-rows";
 import type { FiscalDocument, FiscalDocumentEvent } from "./types";
 
@@ -25,13 +25,6 @@ SET "next_number" = "next_number" + $6::integer, "updated_at" = CURRENT_TIMESTAM
 WHERE "issuer_cnpj" = $1 AND "environment" = $2 AND "model" = $3 AND "series" = $4 AND "issuing_point_id" = $5
   AND "series_kind" = 'CONTINGENCY'
 RETURNING "next_number" - $6::integer AS "first"`;
-
-const rows = (client: FiscalSqlClient, query: string, ...values: unknown[]) => client.$queryRawUnsafe<Row[]>(query, ...values);
-
-function violates(error: unknown, constraint: string): boolean {
-  const text = error instanceof Error ? `${error.message} ${JSON.stringify((error as { meta?: unknown }).meta ?? "")}` : String(error);
-  return text.includes(constraint);
-}
 
 const iso = (value: unknown): string | null => (value === null || value === undefined ? null : new Date(value instanceof Date ? value : `${String(value).replace(" ", "T")}Z`).toISOString());
 
@@ -69,6 +62,7 @@ async function reserve(db: FiscalPrismaClient, input: Parameters<ContingencyBloc
   const { request, size, id, holder, at } = input;
   try {
     return await db.$transaction(async (tx) => {
+      await holdIssuer(tx, request.ownerId, request.issuerCnpj);
       const [row] = await rows(tx, FISCAL_RESERVE_BLOCK_SQL, request.issuerCnpj, request.environment, request.model, request.series, request.issuingPointId, size);
       if (row === undefined) {
         throw new FiscalDocumentError("NOT_FOUND", `no contingency counter for series ${request.series} on issuing point ${request.issuingPointId}.`);
@@ -91,6 +85,7 @@ async function reserve(db: FiscalPrismaClient, input: Parameters<ContingencyBloc
 async function insertSigned(db: FiscalPrismaClient, document: FiscalDocument, event: FiscalDocumentEvent): Promise<FiscalDocument> {
   try {
     await db.$transaction(async (tx) => {
+      await holdIssuer(tx, document.ownerId, document.issuerCnpj);
       await tx.$executeRawUnsafe(INSERT_DOCUMENT, ...documentValues(document));
       await tx.$executeRawUnsafe(
         INSERT_EVENT, globalThis.crypto.randomUUID(), event.documentId, event.kind, event.fromStatus, event.toStatus, event.at,
@@ -110,7 +105,7 @@ async function insertSigned(db: FiscalPrismaClient, document: FiscalDocument, ev
 }
 
 /** The blocks, each with its documented numbers and voided ranges: two reads. */
-async function withState(db: FiscalPrismaClient, blocks: readonly ContingencyBlock[]): Promise<ContingencyBlockState[]> {
+async function withState(db: FiscalSqlClient, blocks: readonly ContingencyBlock[]): Promise<ContingencyBlockState[]> {
   if (blocks.length === 0) return [];
   const ids = blocks.map((block) => block.id);
   const documented = await rows(
@@ -127,6 +122,16 @@ async function withState(db: FiscalPrismaClient, blocks: readonly ContingencyBlo
     documented: documented.filter((row) => row["block_id"] === block.id).map((row) => Number(row["number"])),
     voided: voids.filter((row) => row["block_id"] === block.id).map((row) => ({ from: Number(row["first_number"]), to: Number(row["last_number"]) })),
   }));
+}
+
+/** Every block of the owner under a CNPJ with a number still to account for, in its caller's transaction. */
+export async function unsettledBlocksOf(tx: FiscalSqlClient, ownerId: string, cnpj: string): Promise<ContingencyBlockState[]> {
+  const blocks = await rows(
+    tx,
+    `SELECT * FROM "fiscal_contingency_blocks" WHERE "owner_id" = $1 AND "issuer_cnpj" = $2 AND "settled_at" IS NULL ORDER BY "reserved_at", "id"`,
+    ownerId, cnpj,
+  );
+  return withState(tx, blocks.map(blockOf));
 }
 
 /** One keyset page of the blocks a filter selects, ordered by `(reserved_at, id)`, with their state. */

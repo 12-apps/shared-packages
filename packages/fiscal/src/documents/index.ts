@@ -11,6 +11,9 @@ export { DOCUMENT_TRANSITIONS, FINAL_STATUSES, MAX_FAILURES, canTransition, scru
 export type { DocumentInput, Transition } from "./machine";
 export { FiscalDocumentError } from "./errors";
 export type { FiscalDocumentErrorCode } from "./errors";
+export { ISSUER_PENDING_KINDS } from "./issuer-change";
+export type { IssuerPendingKind, IssuerPendingNumbers } from "./issuer-change";
+export type { FirstNumbersInput } from "./issuer-numbers";
 export type {
   Cipher,
   ContingencyBlock,
@@ -21,6 +24,8 @@ export type {
   ContingencyGap,
   DocumentStorage,
   FiscalStore,
+  IssuerCounter,
+  IssuerCounterStore,
   NumberRange,
   NumberRequest,
   SaleDraft,

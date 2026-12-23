@@ -93,7 +93,7 @@ async function stillUnused(store: ContingencyBlockStore, gap: ContingencyGap): P
 async function voidGap(deps: Deps, store: ContingencyBlockStore, gap: ContingencyGap): Promise<GapVoidReport> {
   // A note handed in late since the page was read takes its number: leave the range for the next pass.
   if (!(await stillUnused(store, gap))) return NOTHING;
-  const profile = await deps.ctx.requireProfile(gap.ownerId);
+  const profile = await deps.ctx.requireSigner(gap);
   const outcome = await deps.config.issuer.inutilize({
     model: "NFCE",
     environment: gap.environment,

@@ -66,11 +66,24 @@ export interface NumberRequest {
  *   (`isLive`), and nothing is drawn;
  * - `saveTransition` writes the document and appends its event, and refuses
  *   (`false`) when the stored row's `updatedAt` or `status` is no longer the
- *   one the transition started from, so two workers never both advance it.
+ *   one the transition started from, so two workers never both advance it;
+ * - `createDocument`, `createIssuingPoint` and the block writes of
+ *   {@link ContingencyBlockStore} hold the owner's profile while they run, and
+ *   refuse with `ISSUER_CHANGED` a CNPJ that is no longer the owner's.
  */
 export interface FiscalStore {
   getProfile(ownerId: string): Promise<EmitterProfile | null>;
-  saveProfile(profile: EmitterProfile): Promise<void>;
+  /**
+   * Saves the profile. A change of CNPJ (FUT-5084) is decided and written in
+   * one transaction, which nothing is numbered in the middle of: refused with
+   * `ISSUER_CHANGE_PENDING` while the old CNPJ owes anything, with
+   * `SERIES_TAKEN` when another point holds a series under the new one;
+   * otherwise every series of the owner's points gets a counter under the new
+   * CNPJ, from 1, or as it stood if it had one. `expected` is the CNPJ the
+   * caller read (`null`: no profile); absent, the profile's own. A stored CNPJ
+   * that is neither is a `CONFLICT`: a stale save never changes the CNPJ back.
+   */
+  saveProfile(profile: EmitterProfile, expected?: { readonly cnpj: string | null }): Promise<void>;
   getIssuingPoint(ownerId: string, issuingPointId: string): Promise<IssuingPoint | null>;
   listIssuingPoints(ownerId: string): Promise<IssuingPoint[]>;
   /**
@@ -106,6 +119,49 @@ export interface FiscalStore {
   listContingencyDeadline(input: { readonly signedBefore: string; readonly limit: number }): Promise<FiscalDocument[]>;
   /** Profiles whose certificate expires before `before`, across owners. */
   listExpiringCertificates(before: string): Promise<EmitterProfile[]>;
+}
+
+/** One series of an issuing point under the owner's current CNPJ (FUT-5084). */
+export interface IssuerCounter {
+  readonly issuingPointId: string;
+  readonly environment: SefazEnvironment;
+  readonly model: SefazDocumentModel;
+  readonly series: number;
+  readonly seriesKind: SeriesKind;
+  readonly nextNumber: number;
+  /** Whether a document or a contingency block already used it: its first number is then settled. */
+  readonly started: boolean;
+}
+
+/**
+ * The counters of the owner's current CNPJ. Both of the package's stores
+ * implement it; over a store without it, the service answers `NOT_SUPPORTED`.
+ */
+export interface IssuerCounterStore {
+  /** By series, then model and environment. */
+  listIssuerCounters(ownerId: string): Promise<IssuerCounter[]>;
+  /**
+   * Sets, together, where series that have not started will start, in every
+   * environment they have not started in. One already started in `environment`
+   * refuses them all (`TRANSITION_REFUSED`).
+   */
+  setFirstNumbers(input: {
+    readonly ownerId: string;
+    readonly issuerCnpj: string;
+    readonly issuingPointId: string;
+    readonly environment: SefazEnvironment;
+    readonly numbers: ReadonlyArray<{ readonly series: number; readonly first: number }>;
+  }): Promise<void>;
+}
+
+/** Every series of the points, in one fixed order: two owners taking the same series never wait on each other. */
+export function pointSeries(points: readonly IssuingPoint[]): Array<{ readonly point: IssuingPoint; readonly series: number; readonly kind: SeriesKind }> {
+  return points
+    .flatMap((point) => [
+      { point, series: point.onlineSeries, kind: "ONLINE" as const },
+      ...(point.contingencySeries === null ? [] : [{ point, series: point.contingencySeries, kind: "CONTINGENCY" as const }]),
+    ])
+    .sort((a, b) => a.point.model.localeCompare(b.point.model) || a.series - b.series);
 }
 
 /** A run of numbers of one series, both ends included. */

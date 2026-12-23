@@ -4,6 +4,8 @@
  * never holds one long enough to quote it.
  */
 
+import type { IssuerPendingNumbers } from "./issuer-change";
+
 export type FiscalDocumentErrorCode =
   /** The state machine has no such transition from the document's state. */
   | "TRANSITION_REFUSED"
@@ -48,14 +50,26 @@ export type FiscalDocumentErrorCode =
    * `tpEmis = 9`, a key whose check digit or fields are wrong, or a number
    * outside every block that holder was given. Nothing was recorded.
    */
-  | "CONTINGENCY_XML_REFUSED";
+  | "CONTINGENCY_XML_REFUSED"
+  /**
+   * A change of the store's CNPJ (FUT-5084) while the old one still owes
+   * something: `pending` names it by kind, series and range. Nothing changed.
+   */
+  | "ISSUER_CHANGE_PENDING"
+  /** The work belongs to a CNPJ the owner no longer issues under: it is neither numbered nor signed under the new one. */
+  | "ISSUER_CHANGED"
+  /** Another issuing point already holds, under the new CNPJ, a series the owner's points use. Nothing changed. */
+  | "SERIES_TAKEN";
 
 export class FiscalDocumentError extends Error {
   readonly code: FiscalDocumentErrorCode;
+  /** With `ISSUER_CHANGE_PENDING`: everything the change waits for. */
+  readonly pending?: readonly IssuerPendingNumbers[];
 
-  constructor(code: FiscalDocumentErrorCode, message: string) {
+  constructor(code: FiscalDocumentErrorCode, message: string, pending?: readonly IssuerPendingNumbers[]) {
     super(`[fiscal/documents] ${code}: ${message}`);
     this.name = "FiscalDocumentError";
     this.code = code;
+    if (pending !== undefined) this.pending = pending;
   }
 }

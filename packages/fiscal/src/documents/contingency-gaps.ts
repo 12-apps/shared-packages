@@ -18,7 +18,7 @@
 import type { ContingencyBlockState, ContingencyGap, NumberRange } from "./ports";
 
 /** Consecutive numbers as ranges, ascending. */
-function rangesOf(numbers: readonly number[]): NumberRange[] {
+export function rangesOf(numbers: readonly number[]): NumberRange[] {
   const sorted = [...new Set(numbers)].sort((a, b) => a - b);
   const ranges: NumberRange[] = [];
   for (const number of sorted) {

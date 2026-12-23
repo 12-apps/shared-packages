@@ -31,6 +31,8 @@ export const DEFAULT_CONTINGENCY_BLOCK_SIZE = 50;
 /** The largest block one call reserves. */
 export const MAX_CONTINGENCY_BLOCK_SIZE = 10_000;
 
+const OTHER_ISSUER = "the XML's issuer is not the owner's CNPJ.";
+
 function assertHolder(holder: unknown): asserts holder is string {
   if (typeof holder !== "string" || holder.trim() === "" || holder.length > 200) {
     throw new FiscalDocumentError("INVALID_INPUT", "holder must be a non-empty id of at most 200 characters.");
@@ -169,7 +171,7 @@ async function checkedNote(deps: Deps, input: Parameters<ContingencyBlockSource[
   if (typeof input.subjectId !== "string" || input.subjectId === "") throw new FiscalDocumentError("INVALID_INPUT", "subjectId is required.");
   const note = parseSignedContingencyNote(input.signedXml);
   const profile = await deps.ctx.requireProfile(input.ownerId);
-  if (note.issuerCnpj !== profile.cnpj) refuse("the XML's issuer is not the owner's CNPJ.");
+  if (note.issuerCnpj !== profile.cnpj) refuse(OTHER_ISSUER);
   if (note.environment !== profile.environment) refuse(`the XML was signed for ${note.environment}, the owner issues in ${profile.environment}.`);
   return { note, profile };
 }
@@ -179,7 +181,10 @@ async function insertNote(store: ContingencyBlockStore, document: FiscalDocument
   try {
     return await store.recordSignedDocument(document, signedEvent(document, holder));
   } catch (error) {
-    if (!(error instanceof FiscalDocumentError) || error.code !== "CONFLICT") throw error;
+    if (!(error instanceof FiscalDocumentError)) throw error;
+    // The CNPJ changed since the note was checked.
+    if (error.code === "ISSUER_CHANGED") return refuse(OTHER_ISSUER);
+    if (error.code !== "CONFLICT") throw error;
     const raced = await store.getDocumentByAccessKey(document.ownerId, document.accessKey ?? "");
     if (raced !== null) return replayed(raced, subjectId);
     return refuse(`number ${document.number} of series ${document.series} is recorded under another key.`);
