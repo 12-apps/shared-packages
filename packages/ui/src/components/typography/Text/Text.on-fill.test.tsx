@@ -11,9 +11,12 @@ import { Text } from './Text';
 import { createTheme, ThemeProvider } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { getContrastRatio } from '../../../tokens/color';
+import { declaredPair } from '../../../tokens/declared-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { Badge } from '../../data-display/Badge/Badge';
 import { Button } from '../../form/Button/Button';
+import { Box } from '../../layout/Box/Box';
+import { Card } from '../../layout/Card/Card';
 
 const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ palette: { primary: '#0E9F6E' } })));
 const show = (node: React.ReactNode) => render(<ThemeProvider theme={theme}>{node}</ThemeProvider>);
@@ -86,5 +89,21 @@ describe('a Text in the bubble of a Badge', () => {
     );
     expect(inkOf('text')).toBe(page);
     expect(inkOf('anchor')).not.toBe(page);
+  });
+});
+
+describe.each(['light', 'dark'] as const)('ink="onFill" on a filled Box, %s', (mode) => {
+  const ui = createUiTheme({ mode });
+  it.each(['primary', 'success', 'warning', 'info', 'danger'] as const)('%s: a gradient Card reads as the page does', (role) => {
+    const node = <Box bg={role} dataTestId="box"><Text color={role} ink="onFill" data-testid="text">12</Text></Box>;
+    const read = (tree: React.ReactNode) => {
+      const { unmount } = render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>{tree}</ThemeProvider>);
+      const ratio = getContrastRatio(inkOf('text'), getComputedStyle(screen.getByTestId('box')).backgroundColor);
+      unmount();
+      return ratio;
+    };
+    const typed = declaredPair(ui.palette[role]);
+    expect(read(node)).toBeGreaterThanOrEqual(ui.contrast.text);
+    expect(read(<Card variant="gradient">{node}</Card>)).toBeGreaterThanOrEqual(getContrastRatio(typed.contrastText, typed.main));
   });
 });

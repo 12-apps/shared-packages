@@ -6,11 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { Text } from './Text.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio, hexToRgb } from '../../../tokens/color';
+import { declaredPair } from '../../../tokens/declared-role';
 import { solidRole } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 import { Badge } from '../../data-display/Badge/Badge.native';
 import { Button } from '../../form/Button/Button.native';
 import { Dialog } from '../../feedback/Dialog/Dialog.native';
+import { Box } from '../../layout/Box/Box.native';
+import { Card } from '../../layout/Card/Card.native';
 
 const theme = createUiTheme({ palette: { primary: '#1565c0' } });
 const show = (node: React.ReactNode) => render(<UiProvider theme={theme}>{node}</UiProvider>);
@@ -65,5 +68,21 @@ describe('a Text in the bubble of a Badge (native)', () => {
     expect(inkOf('anchor')).toBe(own);
     const { contrastText: ink } = solidRole(theme, theme.palette[role]);
     expect(inkOf('text')).toBe(ink.startsWith('#') ? hexToRgb(ink) : ink);
+  });
+});
+
+describe.each(['light', 'dark'] as const)('ink="onFill" on a filled Box, %s (native)', (mode) => {
+  const ui = createUiTheme({ mode });
+  it.each(['primary', 'success', 'warning', 'info', 'danger'] as const)('%s: a gradient Card reads as the page does', (role) => {
+    const node = <Box bg={role} testID="box"><Text color={role} ink="onFill" testID="text">12</Text></Box>;
+    const read = (tree: React.ReactNode) => {
+      const { unmount } = render(<UiProvider theme={ui}>{tree}</UiProvider>);
+      const ratio = getContrastRatio(inkOf('text'), getComputedStyle(screen.getByTestId('box')).backgroundColor);
+      unmount();
+      return ratio;
+    };
+    const typed = declaredPair(ui.palette[role]);
+    expect(read(node)).toBeGreaterThanOrEqual(ui.contrast.text);
+    expect(read(<Card variant="gradient">{node}</Card>)).toBeGreaterThanOrEqual(getContrastRatio(typed.contrastText, typed.main));
   });
 });

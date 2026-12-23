@@ -289,6 +289,12 @@ const pageMark = (color: NonNullable<TextProps['color']>, ink: TextProps['ink'],
   return color === 'neutral' ? { 'data-page-ink': '' } : { 'data-on-ground': color.replace('secondary', '') };
 };
 
+/** `onFill` is written on a Box of the role, and on a gradient Card that Box paints the role as typed: no held theme. */
+function useTextRoot(ink: TextProps['ink']): ReturnType<typeof useHeldRoot> | Record<string, never> {
+  const held = useHeldRoot();
+  return ink === 'onFill' ? {} : held;
+}
+
 export const Text = React.forwardRef<HTMLElement, TextProps>(
   (
     {
@@ -321,7 +327,7 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
-    const held = useHeldRoot();
+    const held = useTextRoot(ink);
     const props = withoutTestIdProps(others);
     return (
       <StyledText

@@ -20,7 +20,7 @@ import { resolveTestId } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
-import { solidRole } from '../../../tokens/palette-role';
+import { onGrounds, solidRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
@@ -73,6 +73,8 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { q
   const px = sizing.px === undefined ? SIZE[size].px : theme.spacing(sizing.px);
   const fontSize = sizing.fontSize ?? SIZE[size].fontSize;
   const margin = theme.spacing(0.5);
+  // A part at rest has no ground of its own: on a gradient Card its ink is held on the stops.
+  const bare = onGrounds(theme).palette.text.primary;
   return {
     frame: groupedFrame(fullWidth, sizing.groupHeight),
     part: (chosen) => ({
@@ -91,7 +93,7 @@ function groupedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, { q
       fontSize,
       fontWeight: String(sizing.fontWeight) as TextStyle['fontWeight'],
       fontFamily: theme.typography.fontFamily,
-      color: disabled ? theme.palette.text.disabled : chosen && !quiet ? fill.contrastText : theme.palette.text.primary,
+      color: disabled ? theme.palette.text.disabled : chosen && !quiet ? fill.contrastText : bare,
     }),
   };
 }
@@ -148,6 +150,7 @@ function framedPaint(theme: UiTheme, fill: UiPaletteColor, size: SizeValue, args
     }),
     label: (chosen, disabled) => ({
       ...grouped.label(chosen, disabled),
+      ...(chosen && !args.quiet ? {} : { color: theme.palette.text.primary }),
       ...(disabled ? { color: chosen ? greyed.chosenInk : greyed.ink } : {}),
     }),
     sidePadding: args.sizing.px === undefined ? SIZE[size].px : theme.spacing(args.sizing.px),
@@ -265,7 +268,7 @@ export const ToggleGroup = React.forwardRef<View, ToggleGroupProps>(function Tog
         const chosen = isChosen(value, option.value);
         const off = disabled || option.disabled === true;
         const previousChosen = index > 0 && isChosen(value, options[index - 1]!.value);
-        const ink = off ? theme.palette.text.primary : (paint.label(chosen, off).color as string);
+        const ink = off ? (paint.label(false, false).color as string) : (paint.label(chosen, off).color as string);
         const icon = <OnFill ink={ink}>{option.icon}</OnFill>;
         return (
           <Pressable

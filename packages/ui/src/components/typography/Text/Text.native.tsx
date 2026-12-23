@@ -29,6 +29,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useHeldTheme } from '../../../provider/PageTheme.native';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
@@ -219,7 +220,10 @@ export const Text = React.forwardRef<RNText, TextProps>(
     ref,
   ) => {
     const rest = withoutTestIdProps(others);
-    const theme = useHeldTheme();
+    const held = useHeldTheme();
+    const own = useUiTheme();
+    // `onFill` is written on a Box of the role, and on a gradient Card that Box paints the role as typed.
+    const theme = ink === 'onFill' ? own : held;
     const resolved = React.useMemo(
       () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
       [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
