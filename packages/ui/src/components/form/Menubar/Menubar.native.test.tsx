@@ -384,9 +384,8 @@ describe('Menubar (native), its paint', () => {
     const glyph = (testID: string): React.JSX.Element => <Icon name="Settings" testID={testID} />;
     const items = [{ ...help, icon: glyph('item') }];
     render(draw({ items, logo: glyph('logo'), endContent: glyph('end'), color: 'primary', style: { marginTop: 7 } }));
-    for (const node of ['item', 'logo', 'end'].map((id) => screen.getByTestId(id))) {
-      expect(css(node.getAttribute('fill') ?? styleOf(node).fill)).toBe(css(palette.primary.contrastText));
-    }
+    const fillOf = (testID: string): string => css(screen.getByTestId(testID).getAttribute('fill') ?? '');
+    expect(new Set(['item', 'logo', 'end'].map(fillOf))).toEqual(new Set([css(palette.primary.contrastText)]));
     expect(bar()).toHaveStyle({ marginTop: '7px' });
   });
 
