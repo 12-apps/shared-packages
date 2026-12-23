@@ -37,6 +37,13 @@ type NativeSlotProps<Base> = Base & Omit<ViewProps, keyof Base | 'style'> & {
 export type DialogProps = DialogBaseProps &
   Omit<ModalProps, keyof DialogBaseProps | 'visible' | 'onRequestClose' | 'style'> & {
     style?: StyleProp<ViewStyle>;
+    /**
+     * Back and Escape alone, for a `persistent` dialog that still closes on
+     * them while its backdrop does nothing — what the web gets by handling
+     * Escape in `onKeyDown` over a persistent `Dialog`. Left out, Back and
+     * Escape follow the backdrop: `onClose`, or nothing when persistent.
+     */
+    onRequestBack?: () => void;
   };
 
 export type DialogHeaderProps = NativeSlotProps<DialogHeaderBaseProps>;
