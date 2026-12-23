@@ -22,7 +22,8 @@ function useWhileMounted({ onResolved, onNotFound }: Pick<CepFieldProps, 'onReso
   onNotFound: () => void;
 } {
   const mounted = React.useRef(true);
-  React.useEffect(() => {
+  // A layout effect: a passive one is cleaned a moment after the field has left.
+  React.useLayoutEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;

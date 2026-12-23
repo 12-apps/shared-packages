@@ -299,6 +299,30 @@ describe('CepField (native)', () => {
       expect(onNotFound).not.toHaveBeenCalled();
     });
 
+    it('drops an address that lands in the very commit that removes the field', async () => {
+      const { onLookup, answer } = provider();
+      const onResolved = vi.fn();
+      const page: { leave?: () => void; answered?: Promise<void> } = {};
+      function Page() {
+        const [open, setOpen] = React.useState(true);
+        page.leave = () => setOpen(false);
+        React.useLayoutEffect(() => {
+          if (!open) page.answered = answer('01310100', address(CEP_A));
+        }, [open]);
+        return open ? <Controlled value={CEP_A} onLookup={onLookup} onResolved={onResolved} /> : null;
+      }
+      render(<Page />);
+      await debounce();
+      // Outside `act`, which would run the passive effects before the answer.
+      vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false);
+      page.leave?.();
+      await vi.waitFor(() => expect(page.answered).toBeDefined());
+      await page.answered;
+      vi.unstubAllGlobals();
+      expect(onLookup).toHaveBeenCalledTimes(1);
+      expect(onResolved).not.toHaveBeenCalled();
+    });
+
     it('hands the address over under StrictMode, which mounts twice', async () => {
       const { onLookup, answer } = provider();
       const onResolved = vi.fn();
