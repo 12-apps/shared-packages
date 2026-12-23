@@ -14,6 +14,7 @@ import {
   LAYOUT_TILE_LABELS,
   type DensityTile,
 } from "./data-views-display.core";
+import { DENSITY_PREVIEW_GAP } from "./data-views-display.metrics";
 import {
   BoardGlyph,
   ColumnsGlyph,
@@ -249,7 +250,7 @@ function densityGlyph(
   // A wider column means FEWER of them across the same board.
   if (layout === "board")
     return <ColumnsGlyph n={tile.columns} active={active} />;
-  return <RowsGlyph gap={tile.gap} active={active} />;
+  return <RowsGlyph gap={DENSITY_PREVIEW_GAP[tile.value]} active={active} />;
 }
 
 /** The glyph for a layout tile. */

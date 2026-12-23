@@ -1,0 +1,212 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import * as React from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { layOut, type LaidOut } from "../../../../platform/__tests__/laid-out";
+import type { InlineLevel } from "../../../../platform/inline-level";
+import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { UiProvider } from "../../../../provider/UiProvider.native";
+import { memoryStorage } from "../../../utility/Storage/Storage.base";
+import { StorageProvider } from "../../../utility/Storage/Storage.native";
+import { DataViewsCopyProvider } from "../data-views-copy-context";
+import {
+  ColumnsTab,
+  DataViewsDisplayPanel,
+  type DisplayPanelView,
+  SortTab,
+  ViewActions,
+  ViewFooter,
+  ViewHeader,
+  ViewsList,
+} from "../data-views-core.native";
+import { availableLayouts, densityTiles, directionLabels, displayTabs, moved } from "../data-views-display.core";
+import { exportRequest, runExport } from "../data-views-export.core";
+import { DataViewsLayoutProvider } from "../data-views-layout-context.native";
+import type { SavedViewSummary } from "../data-views-types";
+import type { DataViewsController } from "../use-data-views-state.core";
+
+/** FUT-7938: the native "Exibir" panel — its tabs, the views drill-down and the save footer. */
+
+type Row = { id: string; name: string };
+const copy = PT_BR_DATA_VIEWS_COPY;
+
+let layout: LaidOut;
+beforeEach(() => {
+  layout = layOut({ width: 390, height: 844 }, { width: 320, height: 400 });
+});
+afterEach(() => layout.undo());
+
+function controller(overrides: Partial<DataViewsController<Row>> = {}): DataViewsController<Row> {
+  return {
+    resolvedSortFields: [
+      { value: "name", label: "Nome" },
+      { value: "total", label: "Total" },
+    ],
+    activeSortField: "name",
+    activeSortOrder: "asc",
+    hideableColumns: [
+      { id: "name", label: "Nome" },
+      { id: "total", label: "Total" },
+      { id: "status", label: "Situação" },
+    ],
+    columnOrder: ["name", "total", "status"],
+    state: { visibleColumns: ["name", "total"] },
+    patch: vi.fn(),
+    toggleColumn: vi.fn(),
+    ...overrides,
+  } as unknown as DataViewsController<Row>;
+}
+
+const saved = (id: string, extra: Partial<SavedViewSummary> = {}): SavedViewSummary =>
+  ({ id, name: `Visão ${id}`, description: null, state: {}, shared: false, pinned: false, isDefault: false, isOwner: true, ...extra }) as SavedViewSummary;
+
+function viewOf(extra: Partial<DisplayPanelView> = {}): DisplayPanelView {
+  return {
+    activeViewName: "Visão a",
+    dirty: true,
+    onReset: vi.fn(),
+    onUpdate: vi.fn(),
+    onSaveAs: vi.fn(),
+    nav: {
+      views: [saved("a"), saved("b")],
+      activeViewId: "a",
+      onSelectView: vi.fn(),
+      onEditView: vi.fn(),
+      onPatchView: vi.fn(),
+      onDeleteView: vi.fn(),
+    },
+    ...extra,
+  };
+}
+
+function Host({ children }: { children: React.ReactNode }): React.JSX.Element {
+  return (
+    <UiProvider>
+      <DataViewsCopyProvider copy={copy}>
+        <StorageProvider binding={memoryStorage()}>
+          <DataViewsLayoutProvider canUseCards>{children}</DataViewsLayoutProvider>
+        </StorageProvider>
+      </DataViewsCopyProvider>
+    </UiProvider>
+  );
+}
+
+async function openPanel(c: DataViewsController<Row>, view?: DisplayPanelView): Promise<void> {
+  render(
+    <Host>
+      <DataViewsDisplayPanel c={c} view={view} testIdPrefix="lista" />
+    </Host>,
+  );
+  fireEvent.click(screen.getByTestId("lista-display-trigger"));
+  await waitFor(() => expect(screen.getByTestId("lista-display-panel")).toBeTruthy());
+}
+
+describe("DataViewsDisplayPanel (native)", () => {
+  it("opens on the columns tab, named by the trigger, and is a run-level control", async () => {
+    await openPanel(controller());
+    expect(screen.getByTestId("lista-display-trigger")).toHaveAttribute("aria-label", copy.display.trigger);
+    expect(screen.getByTestId("lista-display-tab-columns")).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByTestId("lista-columns-count")).toHaveTextContent(copy.columns.visibleCount(2, 3));
+    expect((DataViewsDisplayPanel as InlineLevel).inlineLevel).toBe(true);
+  });
+
+  it("toggles, moves, shows all and resets the columns through the controller", async () => {
+    const c = controller();
+    await openPanel(c);
+    fireEvent.click(screen.getByTestId("lista-column-toggle-status"));
+    expect(c.toggleColumn).toHaveBeenCalledWith("status", true);
+    fireEvent.click(screen.getByLabelText(copy.columns.moveDown("Nome")));
+    expect(c.patch).toHaveBeenCalledWith({ order: ["total", "name", "status"] });
+    fireEvent.click(screen.getByTestId("lista-columns-show-all"));
+    expect(c.patch).toHaveBeenCalledWith({ visibleColumns: ["name", "total", "status"] });
+    fireEvent.click(screen.getByTestId("lista-columns-reset"));
+    expect(c.patch).toHaveBeenCalledWith({ visibleColumns: ["name", "total", "status"], order: undefined });
+  });
+
+  it("sorts by a direction and by a field on the sort tab", async () => {
+    const c = controller();
+    await openPanel(c);
+    fireEvent.click(screen.getByTestId("lista-display-tab-sort"));
+    fireEvent.click(screen.getByTestId("lista-sort-dir-desc"));
+    expect(c.patch).toHaveBeenCalledWith({ sortBy: [{ id: "name", dir: "desc" }] });
+    fireEvent.click(screen.getByTestId("lista-sort-field-total"));
+    expect(c.patch).toHaveBeenCalledWith({ sortBy: [{ id: "total", dir: "asc" }] });
+  });
+
+  it("offers the layouts and densities this table can render on the display tab", async () => {
+    await openPanel(controller());
+    fireEvent.click(screen.getByTestId("lista-display-tab-display"));
+    expect(screen.getByTestId("lista-layout-table")).toBeTruthy();
+    expect(screen.getByTestId("lista-layout-cards")).toBeTruthy();
+    expect(screen.getAllByTestId(/^lista-layout-/)).toHaveLength(2);
+    fireEvent.click(screen.getByTestId("lista-density-compact"));
+    expect(screen.getByTestId("lista-density-compact")).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("replaces the body with the views, drills into one view's actions and back", async () => {
+    const view = viewOf();
+    await openPanel(controller(), view);
+    fireEvent.click(screen.getByTestId("lista-display-view-toggle"));
+    expect(screen.getByTestId("lista-views-list")).toBeTruthy();
+    expect(screen.getByTestId("lista-display-tab-columns")).toHaveAttribute("aria-selected", "false");
+    fireEvent.click(screen.getByTestId("lista-view-b"));
+    expect(view.nav?.onSelectView).toHaveBeenCalledWith("b");
+    fireEvent.click(screen.getByTestId("lista-view-b-menu"));
+    fireEvent.click(screen.getByTestId("lista-view-action-pin"));
+    expect(view.nav?.onPatchView).toHaveBeenCalledWith(view.nav?.views[1], { pinned: true });
+    fireEvent.click(screen.getByTestId("lista-view-actions-back"));
+    expect(screen.getByTestId("lista-views-list")).toBeTruthy();
+    fireEvent.click(screen.getByTestId("lista-display-tab-sort"));
+    await waitFor(() => expect(screen.queryByTestId("lista-views-list")).toBeNull());
+  });
+
+  it("saves over the applied view and closes; reset and save are off while clean", async () => {
+    const view = viewOf();
+    await openPanel(controller(), view);
+    fireEvent.click(screen.getByTestId("lista-display-save"));
+    expect(view.onUpdate).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId("lista-display-panel")).toBeNull());
+  });
+
+  it("disables reset and save on a clean view, and saves as new with no view applied", async () => {
+    const clean = viewOf({ dirty: false, onUpdate: undefined });
+    await openPanel(controller(), clean);
+    expect(screen.getByTestId("lista-display-reset")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("lista-display-save")).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByTestId("lista-display-save")).toHaveTextContent(copy.nav.save);
+  });
+
+  it("marks the pieces it is built from as block-level", () => {
+    for (const piece of [ColumnsTab, SortTab, ViewsList, ViewActions, ViewHeader, ViewFooter])
+      expect((piece as InlineLevel).inlineLevel).toBe(false);
+  });
+});
+
+describe("display and export cores", () => {
+  it("swaps a column with its neighbour, and keeps the order at either end", () => {
+    expect(moved(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
+    expect(moved(["a", "b", "c"], "c", 1)).toEqual(["a", "b", "c"]);
+  });
+
+  it("lists the tabs, the layouts on offer and the density tiles", () => {
+    expect(displayTabs(copy).map((tab) => tab.key)).toEqual(["sort", "columns", "display"]);
+    expect(availableLayouts({ canUseList: false, canUseCards: true, canUseBoard: false })).toEqual(["table", "cards"]);
+    expect(densityTiles("table", copy).map((tile) => tile.value)).toEqual(["compact", "cozy", "comfortable"]);
+    expect(directionLabels(undefined)).toHaveLength(2);
+  });
+
+  it("asks for the whole filtered set, with the selection only when there is one", () => {
+    const query = { page: 3, pageSize: 20 } as Parameters<typeof exportRequest>[1];
+    const all = exportRequest("csv", query, 57, [], [{ id: "name", label: "Nome" }]);
+    expect(all.query).toMatchObject({ page: 1, pageSize: 57 });
+    expect(all.selectedIds).toBeUndefined();
+    expect(exportRequest("xlsx", query, 0, [4], []).selectedIds).toEqual([4]);
+  });
+
+  it("lets go of the busy flag when the export fails", async () => {
+    const busy: boolean[] = [];
+    const request = exportRequest("json", {} as Parameters<typeof exportRequest>[1], 1, [], []);
+    await expect(runExport(() => Promise.reject(new Error("falhou")), request, (b) => busy.push(b))).rejects.toThrow("falhou");
+    expect(busy).toEqual([true, false]);
+  });
+});

@@ -59,11 +59,10 @@ export function availableLayouts(flags: {
   ];
 }
 
-/** One density tile: its value, its label, and its preview (a row gap in design px, or a count across). */
+/** One density tile: its value, its label, and its preview's count across (its row gap is `DENSITY_PREVIEW_GAP`). */
 export interface DensityTile {
   value: DataViewsDensity;
   label: string;
-  gap: number;
   columns: number;
 }
 
@@ -79,17 +78,11 @@ export function densityTiles(
   const labels =
     copy.display.densityLabels[layout] ?? copy.display.densityLabels.table;
   return [
-    {
-      value: "compact",
-      label: labels?.compact ?? "compact",
-      gap: 2,
-      columns: 4,
-    },
-    { value: "cozy", label: labels?.cozy ?? "cozy", gap: 5, columns: 3 },
+    { value: "compact", label: labels?.compact ?? "compact", columns: 4 },
+    { value: "cozy", label: labels?.cozy ?? "cozy", columns: 3 },
     {
       value: "comfortable",
       label: labels?.comfortable ?? "comfortable",
-      gap: 8,
       columns: 2,
     },
   ];
