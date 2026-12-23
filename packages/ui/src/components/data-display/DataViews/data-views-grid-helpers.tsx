@@ -9,7 +9,8 @@ import { rem, sxRem } from "../../../tokens/relative";
 import { Button } from "../../form/Button";
 import { DropdownMenu } from "../../navigation/DropdownMenu";
 
-import { bulkMenuItems, isActionsColumn, rowMenuItems } from "./data-views-grid-helpers.core";
+import { bulkMenuItems, isActionsColumn } from "./data-views-grid-helpers.core";
+import { rowActionsToMenuItems } from "../CardKit/row-actions-to-menu";
 
 import type { DataViewColumn, RowAction } from "./data-views-types";
 
@@ -109,7 +110,7 @@ function renderAutoKebab<T extends Record<string, unknown>>(
   getRowId: (row: T) => string | number,
 ): React.ReactNode {
   const copy = useDataViewsCopy();
-  const items = rowMenuItems(kebabActions, row);
+  const items = rowActionsToMenuItems(kebabActions, row);
   if (items.length === 0) return null;
   return (
     <DropdownMenu

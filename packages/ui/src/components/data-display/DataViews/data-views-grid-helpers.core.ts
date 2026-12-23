@@ -102,23 +102,6 @@ export function bulkMenuItems<T extends Record<string, unknown>>(
     }));
 }
 
-/**
- * The built-in row kebab's items for one row, from `rowActions` already
- * narrowed to the row ones (`row !== false`): an action hidden for this row
- * (`isVisible`) is left out, and each runs on that row alone. One mapping for
- * both renderers; an empty list draws no kebab.
- */
-export function rowMenuItems<T extends Record<string, unknown>>(kebabActions: RowAction<T>[], row: T): DropdownMenuItem[] {
-  return kebabActions
-    .filter((action) => action.isVisible?.(row) ?? true)
-    .map((action) => ({
-      id: action.id,
-      label: action.rowLabel ? action.rowLabel(row) : action.label,
-      color: action.color,
-      onClick: () => void action.onSelect([row]),
-    }));
-}
-
 /** Toggle a single value in a pill's selected-list (returns the next list). */
 export function togglePillValues(current: string[] | undefined, value: string, checked: boolean): string[] {
   const list = current ?? [];

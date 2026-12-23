@@ -16,7 +16,8 @@ import { BREAKPOINTS } from '../../../tokens/breakpoints';
 
 import type { ActionsColumnBuild } from './data-views-columns.core';
 import { useDataViewsCopy } from './data-views-copy-context';
-import { bulkMenuItems, isActionsColumn, rowMenuItems } from './data-views-grid-helpers.core';
+import { bulkMenuItems, isActionsColumn } from './data-views-grid-helpers.core';
+import { rowActionsToMenuItems } from '../CardKit/row-actions-to-menu';
 import type { DataViewColumn, RowAction } from './data-views-types';
 
 export {
@@ -89,7 +90,7 @@ function RowKebab<T extends Record<string, unknown>>({
   testID: string;
 }): React.JSX.Element | null {
   const copy = useDataViewsCopy();
-  const items = rowMenuItems(actions, row);
+  const items = rowActionsToMenuItems(actions, row);
   if (items.length === 0) return null;
   return (
     <DropdownMenu
