@@ -140,6 +140,17 @@ describe('Popover (native)', () => {
       await landsAt(90, 120);
     });
 
+    it('stays in the window when its anchor arrives after it opened, on a page already scrolled', async () => {
+      vi.stubGlobal('scrollY', 400);
+      const draw = (anchorEl: PopoverProps['anchorEl']) => (
+        <Popover open anchorEl={anchorEl} anchorOrigin={UNDER}><Text>Conteúdo</Text></Popover>
+      );
+      const { rerender } = render(draw(null));
+      await landsAt(16, 16);
+      rerender(draw(anchorAt(60, WINDOW.height - 30)));
+      await landsAt(60, WINDOW.height - PAPER.height - 16);
+    });
+
     it('opens in the corner with no anchor, and is out of sight until its anchor answers', async () => {
       const { rerender } = render(<Popover open anchorEl={null}><Text>Conteúdo</Text></Popover>);
       await landsAt(16, 16);

@@ -13,6 +13,7 @@ import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
 
 import { tableRowHeight } from './Table.helpers';
+import { nextSortDirection, selectAllState } from './Table.model';
 import { useTableRowRenderer } from './TableParts.hooks';
 import type {
   ColumnConfig,
@@ -93,9 +94,7 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
     (columnKey: string) => {
       if (!sortable || !onSortChange) return;
       
-      const direction = 
-        sortConfig?.key === columnKey && sortConfig.direction === 'asc' ? 'desc' : 'asc';
-      onSortChange(columnKey, direction);
+      onSortChange(columnKey, nextSortDirection(sortConfig, columnKey));
     },
     [sortable, onSortChange, sortConfig]
   );
@@ -114,8 +113,7 @@ export const EnhancedTableHeader: React.FC<TableHeaderProps> = React.memo(({
         {selectable && (
           <TableCell padding="checkbox">
             <Checkbox
-              indeterminate={selectedRows.length > 0 && selectedRows.length < data.length}
-              checked={selectedRows.length === data.length && data.length > 0}
+              {...selectAllState(selectedRows.length, data.length)}
               onChange={handleSelectAll}
               inputProps={{ 'aria-label': labels.selectAllRows }}
             />

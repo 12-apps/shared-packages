@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * The network's screen (FUT-8345, grown by FUT-8348): the host's heading
+ * The network's screen (FUT-8345, grown by FUT-8348 and FUT-8349): the host's heading
  * behind the host's closed flag, and the config it refuses to build without.
  * An invented word proves the heading is config.
  */
@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
 import { TenantConfigError } from '../validate';
-import { PACK, config, fakeClient } from './network-screen-fixtures';
+import { PACK, UNITS, UNIT_PACK, config, fakeClient } from './network-screen-fixtures';
 
 afterEach(cleanup);
 
@@ -58,5 +58,24 @@ describe('createWebTenantNetwork', () => {
     expect(without('notify')).toThrow(/network\.notify/);
     expect(without('addressFor')).toThrow(/network\.addressFor/);
     expect(without('onError')).toThrow(/network\.onError/);
+  });
+
+  it('names each missing piece of the units: a word, a sentence, the address functions, the address check', () => {
+    const client = fakeClient();
+    const build = (units: unknown, withClient: unknown = client): (() => unknown) => () =>
+      createWebTenantNetwork({ ...config(withClient as never), units } as never);
+    expect(build(UNITS)).not.toThrow();
+    expect(build(undefined)).not.toThrow();
+    expect(build('units')).toThrow(/network\.units/);
+    expect(build({ ...UNITS, copy: { ...UNIT_PACK, addUnit: ' ' } })).toThrow(/network\.units\.copy\.addUnit/);
+    expect(build({ ...UNITS, copy: { ...UNIT_PACK, addressFree: 'free' } })).toThrow(
+      /network\.units\.copy\.addressFree/,
+    );
+    expect(build({ ...UNITS, copy: undefined })).toThrow(/network\.units\.copy/);
+    expect(build({ ...UNITS, addressFor: undefined })).toThrow(/network\.units\.addressFor/);
+    expect(build({ ...UNITS, normalizeAddress: 'x' })).toThrow(/network\.units\.normalizeAddress/);
+    expect(build({ ...UNITS, finalizeAddress: undefined })).toThrow(/network\.units\.finalizeAddress/);
+    expect(build(UNITS, { ...client, checkAddress: undefined })).toThrow(/network\.client\.checkAddress/);
+    expect(build(UNITS, { ...client, checkAddress: undefined })).toThrow(TenantConfigError);
   });
 });

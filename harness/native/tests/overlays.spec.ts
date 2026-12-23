@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — Modal, StackedModal, UsableModal,
- * Drawer, TopLayer, Popover, MultiSelectDropdown, ContentToolbar and the Dashboard frame, from the PUBLISHED tarball through Metro
+ * Drawer, TopLayer, Popover, Tooltip, MultiSelectDropdown, ContentToolbar and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
  */
@@ -308,6 +308,17 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByRole('dialog', { name: 'Leitor' })).toBeVisible();
   });
 
+  test('Tooltip shows its hint on a tap, under the portal, and closes on the second one', async ({ page }) => {
+    await openOverlays(page, 320);
+    await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
+    await page.getByTestId('tooltip-trigger').click();
+    await expect(page.getByTestId('tooltip-content')).toHaveText('Esta mesa não tem itens para imprimir.');
+    const box = await page.getByTestId('tooltip-content').boundingBox();
+    expect((box?.x ?? -1) + (box?.width ?? 0)).toBeLessThanOrEqual(320);
+    await page.getByTestId('tooltip-trigger').click();
+    await expect(page.getByTestId('tooltip-content')).toHaveCount(0);
+  });
+
   test('Popover opens under its button, wraps at maxWidth, and closes from outside and from Escape', async ({ page }) => {
     await openOverlays(page, 320);
     const paper = page.getByTestId('popover-paper');
@@ -353,6 +364,75 @@ test.describe('the overlays of the native build', () => {
 
   test.describe('by touch', () => {
     test.use({ hasTouch: true });
+
+    // A disabled `<button>` sends no mouse events from what is inside it, so the label is aimed at by its place.
+    for (const [state, label, hint] of [
+      ['disabled', 'Fechar conta', 'Lance um pedido antes de fechar.'],
+      ['loading', 'Enviar pedido', 'Aguarde o envio terminar.'],
+    ] as const) {
+      test(`Tooltip opens from the label of a ${state} Button, by tap and by long press`, async ({ page }) => {
+        await openOverlays(page, 320);
+        const text = page.getByTestId(`tooltip-${state}-button`).getByText(label);
+        // A tap and a mouse press are aimed at the window: what stands under its foot takes neither.
+        await text.scrollIntoViewIfNeeded();
+        const box = await text.boundingBox();
+        const x = (box?.x ?? 0) + (box?.width ?? 0) / 2;
+        const y = (box?.y ?? 0) + (box?.height ?? 0) / 2;
+        const bubble = page.getByTestId(`tooltip-${state}-content`);
+        await page.touchscreen.tap(x, y);
+        await expect(bubble).toHaveText(hint);
+        await page.touchscreen.tap(x, y);
+        await expect(bubble).toHaveCount(0);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await expect(bubble).toHaveText(hint);
+        await page.mouse.up();
+        await expect(bubble).toHaveText(hint);
+      });
+    }
+
+    test('a Tooltip over a Chip with no onClick opens on a tap on the chip', async ({ page }) => {
+      await openOverlays(page, 320);
+      const chip = page.getByTestId('tooltip-chip-trigger').getByText('Salão');
+      const bubble = page.getByTestId('tooltip-chip-content');
+      await chip.tap();
+      await expect(bubble).toHaveText('Pedidos feitos no salão.');
+      await chip.tap();
+      await expect(bubble).toHaveCount(0);
+    });
+
+    test('a loading Avatar opens its Tooltip by pointer and keeps its keyboard press', async ({ page }) => {
+      await openOverlays(page, 320);
+      const face = page.getByTestId('tooltip-avatar-face');
+      const bubble = page.getByTestId('tooltip-avatar-content');
+      const count = page.getByTestId('tooltip-avatar-count');
+      await face.scrollIntoViewIfNeeded();
+      await expect(face).toBeEnabled();
+      await face.press('Enter');
+      await face.press('Space');
+      await expect(count).toHaveText('Aberturas: 2');
+      await expect(bubble).toHaveCount(0);
+      // The spinner lies over the avatar, so the pointer is aimed at the place and not at the element.
+      const box = await face.boundingBox();
+      await page.mouse.click((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2);
+      await expect(bubble).toHaveText('Enviando a foto.');
+      await expect(count).toHaveText('Aberturas: 2');
+      await expect(page.getByTestId('tooltip-avatar-trigger')).not.toHaveAttribute('aria-disabled');
+      await expect(page.getByTestId('tooltip-avatar-trigger')).not.toHaveAttribute('tabindex');
+    });
+
+    test('a Tooltip with an empty title leaves the tap and the long press to the pressable around it', async ({ page }) => {
+      await openOverlays(page, 320);
+      const count = page.getByTestId('tooltip-around-count');
+      const row = page.getByText('Mesa 9, sem aviso');
+      await row.tap();
+      await expect(count).toHaveText('Toques: 1 · Longos: 0');
+      await row.hover();
+      await page.mouse.down();
+      await expect(count).toHaveText('Toques: 1 · Longos: 1');
+      await page.mouse.up();
+      await expect(count).toHaveText('Toques: 1 · Longos: 1');
+    });
 
     test('a tap outside a Popover closes it and does not press what is under the tap', async ({ page }) => {
       await openOverlays(page, 390);

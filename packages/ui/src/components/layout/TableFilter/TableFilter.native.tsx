@@ -21,6 +21,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { seenThrough, type InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlapInWindow } from '../../../platform/keyboard-overlap.native';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useEscapeKey } from '../../utility/TopLayer/TopLayer.native';
@@ -152,7 +153,9 @@ const TableFilterPanel = ({
             >
               <RNText style={[filterText(theme, TABLE_FILTER.labelFont), styles.clearText]}>{copy.clearAllFilters}</RNText>
             </Pressable>
-            <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
+            <NoRefreshScope when={covering}>
+              <ClearCountContext.Provider value={clears}>{renderTextChildren(children, slotText(theme))}</ClearCountContext.Provider>
+            </NoRefreshScope>
           </View>
         </ScrollView>
       </Animated.View>

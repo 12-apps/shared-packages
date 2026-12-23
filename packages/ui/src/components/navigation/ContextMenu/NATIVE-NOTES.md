@@ -1,0 +1,13 @@
+- A long press opens the menu at the finger (500 ms, a drift of up to 10 px, as React Native's own long press), and a right click does in a browser. It opens in a transparent `Modal` and stays inside the window, instead of MUI's popover; the MUI `MenuProps` and `triggerClassName` are web-only.
+- `onOpen` is given the point the menu was asked for, `{ x, y }` in the window, instead of a DOM mouse event.
+- A second right click closes the menu and calls `onClose`. The web closes it too, but calls `onOpen` again and never `onClose`.
+- The gestures are the trigger's touch events and leave its own `onPress` and `onLongPress` alone: a trigger with an `onLongPress` of its own runs that too. A single element must forward touch props and its `ref` to its host view, as every component here does; anything else is wrapped in a `View`.
+- The press that opened the menu does nothing else when it lifts. On a device a button nested inside the trigger loses that press at the finger's next movement, so one that never moves at all can still press it.
+- A screen reader opens the menu with an accessibility action on the trigger, under the trigger's bottom left corner. `openLabel` (native-only) is its spoken name. Without one TalkBack says its own words for a long press and VoiceOver reads the action's name, `longpress`, so give one on iOS.
+- Focus returns to what had it, or to the trigger, only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.
+- A touch screen has no hover: the wash is drawn while the row is pressed. Arrow keys do not move between rows; Tab does.
+- `variant="glass"` draws a translucent bordered paper, not the web's blur and sheen.
+- `variant="dark"` draws every row in white at every size. The web does at `md` only: its `sm` and `lg` rules replace the one that whitens the rows, so a coloured row keeps its colour there. In dark mode the web's paper is also lighter (MUI lays an elevation wash over it).
+- A label longer than the window wraps; the web cuts it off at the menu's edge.
+- At the default size a row takes 42 px, its 2 px gap included, where the web's takes 50, and the paper leaves no 8 px above its first row and below its last.
+- The shortcut of a disabled row keeps its ink; the web fades it with the row.

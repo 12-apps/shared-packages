@@ -5,9 +5,11 @@ import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
 import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
+import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -64,31 +66,33 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
 
   return (
     <RNModal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
-      <View style={look.overlay} onLayout={keyboard.onLayout}>
-        <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
-          {pulse ? (
-            <PulseRing
-              color={theme.palette.primary.main}
-              radius={look.radius}
-              spread={MODAL_PULSE.spread}
-              durationMs={MODAL_PULSE.durationMs}
-              fadeAt={MODAL_PULSE.fadeAt}
-              opacity={MODAL_PULSE.alpha}
-              testID={`${testID}-pulse`}
-            />
-          ) : null}
-          <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
-            {renderTextChildren(children, modalTextStyle(theme))}
-          </ScrollView>
+      <NoRefreshScope>
+        <View style={look.overlay} onFocus={claimFocus} onLayout={keyboard.onLayout}>
+          <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
+            {pulse ? (
+              <PulseRing
+                color={theme.palette.primary.main}
+                radius={look.radius}
+                spread={MODAL_PULSE.spread}
+                durationMs={MODAL_PULSE.durationMs}
+                fadeAt={MODAL_PULSE.fadeAt}
+                opacity={MODAL_PULSE.alpha}
+                testID={`${testID}-pulse`}
+              />
+            ) : null}
+            <ScrollView style={styles.body} keyboardShouldPersistTaps="handled">
+              {renderTextChildren(children, modalTextStyle(theme))}
+            </ScrollView>
+          </View>
+          <Pressable
+            aria-hidden
+            tabIndex={-1}
+            testID={`${testID}-backdrop`}
+            onPress={dismiss}
+            style={[StyleSheet.absoluteFill, modalBackdrop(isGlass)]}
+          />
         </View>
-        <Pressable
-          aria-hidden
-          tabIndex={-1}
-          testID={`${testID}-backdrop`}
-          onPress={dismiss}
-          style={[StyleSheet.absoluteFill, modalBackdrop(isGlass)]}
-        />
-      </View>
+      </NoRefreshScope>
     </RNModal>
   );
 }

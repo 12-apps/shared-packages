@@ -290,7 +290,7 @@ const config: TestRunnerConfig = {
     }
 
     if (storyContext.parameters?.trustedStepLabel) {
-      await runTrustedStepLabel(page);
+      await runTrustedStepLabel(page, storyContext.parameters.trustedStepLabel);
       return;
     }
 

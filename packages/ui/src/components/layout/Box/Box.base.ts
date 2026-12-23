@@ -1,5 +1,6 @@
 import type * as React from 'react';
 
+import type { BoxPx } from './box-px';
 import type { UiPaletteKey, UiTheme } from '../../../tokens/theme';
 
 /**
@@ -43,8 +44,8 @@ export interface BoxTint {
 }
 /** What both renderers accept as a size: px, a percentage, or `auto`. */
 export type BoxDimension = number | 'auto' | `${number}%`;
-/** An offset from the containing box's edge: px or a percentage of it. */
-export type BoxOffset = number | `${number}%`;
+/** An offset from the containing box's edge: px, a percentage of it, or a measured `px(N)` ({@link BoxPx}). */
+export type BoxOffset = number | `${number}%` | BoxPx;
 export type BoxPosition = 'relative' | 'absolute' | 'sticky';
 /** The viewport's height less this many px (never below 0), following a rotation or a resize. */
 export interface BoxViewportHeight {
@@ -189,7 +190,7 @@ export interface BoxBaseProps extends BoxSpacingProps {
   /** px, a percentage, or `auto` (the box's own size). */
   basis?: BoxDimension;
   /** The floor a shrinking box stops at; `0` lets a flex child shrink below its content. */
-  minHeight?: BoxDimension;
+  minHeight?: BoxDimension | BoxPx;
   /** The floor a shrinking box stops at across; `0` lets a flex or grid child shrink below its content. */
   minWidth?: BoxDimension;
   /**

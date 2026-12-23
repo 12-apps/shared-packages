@@ -33,6 +33,8 @@ interface RolePanelProps extends RoleDraftOptions {
   /** Ticked from the start in a new role: the host's "see orders". */
   defaultPermissions: readonly string[];
   onClose: () => void;
+  /** A store's screen has no level to choose: it says this sentence instead. */
+  note?: string;
 }
 
 function formValue(
@@ -96,7 +98,14 @@ function LevelChoice(props: RolePanelProps & { draft: RoleDraft }): JSX.Element 
 
 /** What stands between the name and the permissions. */
 function panelExtras(props: RolePanelProps & { draft: RoleDraft }, editable: boolean): ReactNode {
-  const { role, copy } = props;
+  const { role, copy, note } = props;
+  if (note) {
+    return (
+      <Text color="secondary" dataTestId="network-role-panel-line">
+        {note}
+      </Text>
+    );
+  }
   if (role && (role.system || role.owner)) return <ReadyRoleLine role={role} copy={copy} />;
   if (!editable) {
     return role ? (

@@ -11,6 +11,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { recentSection, slug } from './CommandPalette.state';
 import { ShortcutChip } from './ShortcutChip';
 import type { PaletteCommand } from './CommandPalette.types';
 import type { CommandPaletteCopy } from '../../../copy';
@@ -94,8 +95,6 @@ const CommandRow: React.FC<{
   </CommandItem>
 );
 
-const slug = (value: string) => value.toLowerCase().replace(/\s+/g, '-');
-
 // The list, its recent section and the empty state. The running commandIndex
 // has to stay consistent across both sections, so it is threaded through here
 // rather than mutated from inside the render as it was before.
@@ -139,12 +138,7 @@ export const PaletteResults: React.FC<{
     );
   }
 
-  const showRecentSection = !searchQuery && showRecent && recentCommandIds.length > 0;
-  const recent = showRecentSection
-    ? (recentCommandIds
-        .map((id) => commands.find((command) => command.id === id))
-        .filter(Boolean) as PaletteCommand[])
-    : [];
+  const recent = recentSection({ commands, searchQuery, showRecent, recentCommandIds });
 
   // One running index across both sections, so keyboard selection lines up with
   // what is on screen.
@@ -168,7 +162,7 @@ export const PaletteResults: React.FC<{
 
   return (
     <ResultsList ref={listRef} data-testid={`${dataTestId}-list`}>
-      {showRecentSection && (
+      {recent && (
         <>
           <CategoryLabel data-testid={`${dataTestId}-group-recent`}>
             <RecentIcon sx={{ fontSize: sxRem(14), mr: 0.5, verticalAlign: 'middle' }} />

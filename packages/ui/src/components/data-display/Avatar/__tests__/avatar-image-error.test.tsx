@@ -9,6 +9,10 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { createTheme, ThemeProvider } from '../../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { getContrastRatio } from '../../../../tokens/color';
+import { createUiTheme } from '../../../../tokens/theme';
 import { Avatar } from '../Avatar';
 
 class FailingImage {
@@ -56,4 +60,18 @@ describe('Avatar with a src that fails to load', () => {
     });
     await waitFor(() => expect(screen.getByTestId('a')).toHaveTextContent('ERR'));
   });
+
+  it.each(['light', 'dark'] as const)(
+    'keeps the initials at AA (4.5:1) on the error fill in %s',
+    async (mode) => {
+      render(
+        <ThemeProvider theme={createTheme(muiThemeOptionsFrom(createUiTheme({ mode })))}>
+          <Avatar src="https://example.test/broken.jpg" fallback="MS" dataTestId="a" />
+        </ThemeProvider>,
+      );
+      await waitFor(() => expect(screen.getByTestId('a')).toHaveTextContent('MS'));
+      const box = getComputedStyle(screen.getByTestId('a').querySelector('.MuiAvatar-root') ?? screen.getByTestId('a'));
+      expect(getContrastRatio(box.color, box.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 });

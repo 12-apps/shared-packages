@@ -93,8 +93,8 @@ packages/marketplace
 # it is the newest.
 packages/messaging
 # `@12-apps/card-terminal` needs nothing here at runtime (no dependencies; react
-# and MUI are optional peers for its ./react half), so its position is free. It
-# sits last because it is the newest.
+# and `@12-apps/ui` are optional peers for its ./react half). It has to come
+# after `packages/ui`, whose release its screens need.
 packages/card-terminal
 # `@12-apps/tenant` needs nothing here at runtime (no dependencies; wiring is
 # an optional type-only peer and hono an optional peer of its ./hono half), so
@@ -120,3 +120,10 @@ packages/video-upload
 # `@12-apps/media-player` has no runtime dependency (react is an optional peer).
 # It sits last because it is the newest.
 packages/media-player
+# `@12-apps/device-copy` has no runtime dependency and nothing here depends on
+# it. It sits last because it is the newest.
+packages/device-copy
+# `@12-apps/br-lookup` depends on forms-core (the CNPJ shape and its check
+# digits) and on shared-helpers (the memory cache), so it is released after
+# both. It sits last because it is the newest.
+packages/br-lookup

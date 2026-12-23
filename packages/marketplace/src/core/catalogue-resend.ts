@@ -1,5 +1,6 @@
 import { catalogueChanges, type CatalogueChange } from "./catalogue-changes";
 import { CATALOGUE_ROW_SELECT, catalogueTable, isLive, type CatalogueRow } from "./catalogue-store";
+import { underCurrentCategoryNames } from "./category-sent-name";
 import type { EngineContext } from "./ports";
 
 /**
@@ -52,8 +53,9 @@ async function changesOf(ctx: EngineContext, clientId: string, rows: readonly Ca
   if (rows.length === 0) return [];
   const productIds = [...new Set(rows.map((row) => row.productId))];
   const items = await ctx.ports.catalogue?.items(clientId, productIds, { optionGroups: true });
-  return rows.flatMap((row) => {
-    const item = items?.get(row.productId);
+  if (!items) return [];
+  return (await underCurrentCategoryNames(ctx, clientId, rows, items)).flatMap((row) => {
+    const item = items.get(row.productId);
     if (!item) return [];
     const sent = { priceCents: row.sentPriceCents, item: row.sentItem, options: row.sentOptions };
     return [{ row, changes: catalogueChanges(sent, { ...item, priceCents: row.priceCents ?? item.priceCents }) }];

@@ -1,18 +1,10 @@
-import type { SizeValue } from '../../../tokens/scales';
-import type { ReactNode } from 'react';
+import type { SeparatorBaseProps } from './Separator.base';
+
+export type { SeparatorOrientation, SeparatorSize } from './Separator.base';
 
 export type SeparatorVariant = 'solid' | 'dashed' | 'dotted' | 'gradient';
-export type SeparatorOrientation = 'horizontal' | 'vertical';
-export type SeparatorSize = SizeValue;
 
-export interface SeparatorProps {
+export interface SeparatorProps extends SeparatorBaseProps {
   variant?: SeparatorVariant;
-  orientation?: SeparatorOrientation;
-  size?: SeparatorSize;
-  color?: string;
-  margin?: number | string;
-  length?: number | string;
-  children?: ReactNode;
   className?: string;
-  'data-testid'?: string;
 }

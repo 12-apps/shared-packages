@@ -4,28 +4,21 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   View,
   useWindowDimensions,
   type TextStyle,
-  type ViewStyle,
 } from 'react-native';
 
 import type { DropdownMenuItem, DropdownMenuProps } from './DropdownMenu.types.native';
-import {
-  MENU_EDGE_GAP,
-  MENU_ITEM_FONT_SIZE,
-  MENU_ITEM_MIN_HEIGHT,
-  MENU_MAX_HEIGHT,
-  MENU_MIN_WIDTH,
-} from './DropdownMenu.metrics';
+import { MENU_EDGE_GAP, MENU_ITEM_FONT_SIZE, MENU_MAX_HEIGHT, MENU_MIN_WIDTH } from './DropdownMenu.metrics';
+import { inkOf, isLeaf, MenuEntry, menuLook, menuPaperStyle, menuRowSize } from './MenuPaper.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { claimFocus } from '../../../platform/focused-field.native';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import type { UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** What a trigger node or an item answers on a DOM-backed renderer. */
@@ -40,130 +33,11 @@ const FLIP = { vertical: true };
 
 const styles = StyleSheet.create({
   fill: { ...StyleSheet.absoluteFillObject },
-  row: { flexDirection: 'row', alignItems: 'center' },
 });
-
-const INK = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
-
-function inkOf(theme: UiTheme, color: DropdownMenuItem['color']): string {
-  return color !== undefined && INK.includes(color) ? theme.palette[color].main : theme.palette.text.primary;
-}
 
 function lengthOf(value: number | string | undefined, fallback: number, whole: number): number {
   if (typeof value === 'number') return value <= 1 && value !== 0 ? value * whole : value;
   return fallback;
-}
-
-interface EntryProps {
-  item: DropdownMenuItem;
-  size: 'sm' | 'md' | 'lg';
-  showIconSpace: boolean;
-  theme: UiTheme;
-  onPick: (item: DropdownMenuItem) => void;
-  itemRef?: ((node: View | null) => void) | undefined;
-}
-
-/** A row that is pressed, as opposed to a divider, a header or a custom node. */
-function isLeaf(item: DropdownMenuItem): boolean {
-  return item.type !== 'divider' && item.type !== 'header' && !item.component;
-}
-
-function ItemRow({
-  item,
-  size,
-  showIconSpace,
-  theme,
-  onPick,
-  itemRef,
-}: EntryProps): React.JSX.Element {
-  const ink = inkOf(theme, item.color);
-  const label: TextStyle = {
-    flexGrow: 1,
-    flexShrink: 1,
-    color: item.disabled ? theme.palette.text.disabled : ink,
-    fontSize: MENU_ITEM_FONT_SIZE[size],
-  };
-  const hasChildren = (item.children?.length ?? 0) > 0;
-  return (
-    <Pressable
-      ref={itemRef}
-      role="menuitem"
-      aria-label={item.label}
-      aria-disabled={item.disabled ? true : undefined}
-      disabled={item.disabled}
-      testID={item.dataTestId}
-      onPress={() => onPick(item)}
-      style={({ pressed }) => [
-        styles.row,
-        {
-          minHeight: MENU_ITEM_MIN_HEIGHT[size],
-          paddingHorizontal: theme.spacing(2),
-          paddingLeft: showIconSpace && !item.icon ? theme.spacing(5) : theme.spacing(2),
-          marginHorizontal: theme.spacing(1),
-          marginVertical: theme.spacing(0.5),
-          borderRadius: theme.spacing(0.5),
-          backgroundColor: pressed && !item.disabled ? theme.palette.action.hover : undefined,
-        },
-      ]}
-    >
-      {item.icon ? (
-        <View style={{ marginRight: theme.spacing(1.5) }}>{renderTextChildren(item.icon, { color: ink })}</View>
-      ) : null}
-      <Text style={label}>{item.label}</Text>
-      {item.shortcut ? (
-        <Text style={{ color: theme.palette.text.secondary, fontSize: 12, paddingLeft: theme.spacing(2) }}>
-          {item.shortcut}
-        </Text>
-      ) : null}
-      {hasChildren && item.showChevron !== false ? (
-        <Text style={{ color: theme.palette.text.secondary, marginLeft: theme.spacing(1) }}>{'›'}</Text>
-      ) : null}
-    </Pressable>
-  );
-}
-
-function Entry(props: EntryProps): React.JSX.Element {
-  const { item, theme } = props;
-  if (item.type === 'divider') {
-    return <View role="separator" style={{ height: 1, marginVertical: theme.spacing(0.5), backgroundColor: theme.palette.divider }} />;
-  }
-  if (item.type === 'header') {
-    return (
-      <Text
-        role="heading"
-        style={{
-          paddingHorizontal: theme.spacing(2),
-          paddingVertical: theme.spacing(1),
-          fontSize: 12,
-          fontWeight: '600',
-          textTransform: 'uppercase',
-          color: theme.palette.text.secondary,
-        }}
-      >
-        {item.label}
-      </Text>
-    );
-  }
-  if (item.component) {
-    return (
-      <View style={{ paddingHorizontal: theme.spacing(2), paddingVertical: theme.spacing(1) }}>
-        {renderTextChildren(item.component, { color: theme.palette.text.primary })}
-      </View>
-    );
-  }
-  return <ItemRow {...props} />;
-}
-
-function paperStyle(theme: UiTheme, variant: DropdownMenuProps['variant']): ViewStyle {
-  return {
-    backgroundColor: theme.palette.background.paper,
-    borderRadius: theme.spacing(1),
-    borderWidth: variant === 'minimal' || variant === 'glass' ? 1 : 0,
-    borderColor: theme.palette.divider,
-    overflow: 'hidden',
-    zIndex: theme.zIndex.modal,
-    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 16, spreadDistance: 0, color: 'rgba(0,0,0,0.2)' }],
-  };
 }
 
 interface MenuState {
@@ -291,7 +165,8 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
   const win = useWindowDimensions();
   const { open, panel, triggerRef, focusFirst, toggle, close, trail, pick } = useMenuState(props);
   const testID = resolveTestId(props, 'dropdown-menu');
-  const rowSize = size === 'sm' || size === 'lg' ? size : 'md';
+  const rowSize = menuRowSize(size);
+  const look = menuLook(theme);
   const wrapped = wrapTrigger(trigger, toggle, triggerRef, { color: theme.palette.text.primary, fontSize: MENU_ITEM_FONT_SIZE[rowSize] });
   const firstId = levelOf(items, trail).find((it) => isLeaf(it) && !it.disabled)?.id;
   // The helper lays the paper out over the whole window and moves it after: the gap to both edges is kept here.
@@ -302,32 +177,36 @@ export function DropdownMenu(props: DropdownMenuProps): React.JSX.Element {
     <>
       {wrapped}
       <Modal visible={open && panel.measured} transparent animationType="none" onRequestClose={close}>
-        <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
-        <View
-          role="menu"
-          testID={testID}
-          onLayout={panel.onLayout}
-          onFocus={claimFocus}
-          style={[
-            paperStyle(theme, variant),
-            panel.style,
-            { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
-          ]}
-        >
-          <ScrollView>
-            {levelOf(items, trail).map((item) => (
-              <Entry
-                key={item.id}
-                item={item}
-                size={rowSize}
-                showIconSpace={showIconSpace}
-                theme={theme}
-                onPick={pick}
-                itemRef={item.id === firstId ? focusFirst : undefined}
-              />
-            ))}
-          </ScrollView>
-        </View>
+        <NoRefreshScope>
+          <Pressable aria-hidden tabIndex={-1} testID={`${testID}-backdrop`} onPress={close} style={styles.fill} />
+          <View
+            role="menu"
+            testID={testID}
+            onLayout={panel.onLayout}
+            onFocus={claimFocus}
+            style={[
+              menuPaperStyle(theme, variant === 'minimal' || variant === 'glass'),
+              panel.style,
+              { minWidth: Math.min(lengthOf(minWidth, MENU_MIN_WIDTH, win.width), maxW), maxWidth: maxW, maxHeight: maxH },
+            ]}
+          >
+            <ScrollView>
+              {levelOf(items, trail).map((item) => (
+                <MenuEntry
+                  key={item.id}
+                  item={item}
+                  size={rowSize}
+                  showIconSpace={showIconSpace}
+                  theme={theme}
+                  look={look}
+                  ink={inkOf(theme, item.color)}
+                  onPick={() => pick(item)}
+                  itemRef={item.id === firstId ? focusFirst : undefined}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </NoRefreshScope>
       </Modal>
     </>
   );

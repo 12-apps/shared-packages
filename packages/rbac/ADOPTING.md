@@ -372,14 +372,44 @@ permissions, so every gate refuses them.
 | GET | `/permissions` | holds at least one permission here (or platform operator) | `{ data: { permissions, ...permissionsExtras } }` |
 | GET | `/team` | `team:read` | `{ data, pagination }` — `q`, `role_in`, `status_in`, `sort`, paging |
 | POST | `/team` | `team:manage` + invites port | `{ data: { status: 'added' \| 'invited' } }`, 501 without the port. Any number of roles: `role` (first system role, optional) + `customRoles` (every other role, system or custom); each system role must be in `assignableBaseRoles`; the port grants ALL of them additively |
-| GET | `/team/context` | `team:read` | custom roles by member, assignable roles, pending invites, `invitesEnabled`, `invitesResendable`, `customRoleNames` (the assignable roles that are the tenant's own; absent when a role row answers no `kind`, and the role dialog then reads a tier's name as held) |
-| GET | `/team/:userId` | `team:read` | member detail, 404 reveals nothing |
+| GET | `/team/context` | `team:read` | custom roles by member (each entry's own `customRoleNames` says which of its `roles` are the tenant's own, archived ones included; absent when a role row answers no `kind`), assignable roles, pending invites, `invitesEnabled`, `invitesResendable`, `customRoleNames` (the assignable roles that are the tenant's own; absent when a role row answers no `kind`, and the role dialog then reads a tier's name as held) |
+| GET | `/team/:userId` | `team:read` | member detail, 404 reveals nothing; `customRoleNames` names which of its `customRoles` are the tenant's own, absent when a role row answers no `kind` |
 | DELETE | `/team/:userId` | `team:manage` (owner rules inside) | `{ data: { status: 'removed' } }` — an owner's removal counts ACTIVE owners only, decided inside the write |
 | PATCH | `/team/:userId/status` | `team:manage` | enable/disable; owner never disabled (TOCTOU-safe) |
 | POST | `/team/:userId/roles` | `roles:manage` + governance | grant one more role — system or custom, any number per member (idempotent) |
 | DELETE | `/team/:userId/roles/:role` | `roles:manage` | revoke (idempotent); an owner role the member holds follows the removal's owner rules |
 | DELETE | `/team/invites/:inviteId` | `team:manage` + invites port | cancel a pending invite |
 | POST | `/team/invites/:inviteId/resend` | `team:manage` + `invites.resend` | mail a pending invite a fresh link: `{ data: { status: 'resent', email } }`; 404 (`inviteNotFound`) when no longer pending, 502 (`inviteNotSent`) when the mail did not leave, 501 without `resend` |
+| GET | `/network-team` | `team:read` at some place of the network (judged per place) | mounted only with the `network` and `levels` ports; `view=person` (default) or `view=place`: each access at its origin, the people from above a place counted, nearest first |
+| POST | `/network-team/accesses` | `team:manage` at each place written (judged per place) | `{ validateOnly?, people: [{ userId, grant, revoke }] }`, one act: all or none (422 with a `path` per problem), see "The network team" below |
+
+
+## The network team (FUT-8305)
+
+Bind `network: { places, messages }` (the host's tree, `RbacNetworkPort`) next
+to `levels` and two routes mount. An access is a role at a place: at a store it
+is a membership link, at a group or the network root an `org:<id>` grant whose
+role resolves by the chain rule (the live role at the place, else the root's).
+
+- **One act.** A save is judged whole before anything is written, then written
+  in one transaction with bulk statements: missing store memberships
+  (`membership.createMany`, skipDuplicates), the links, the `org:` grants, and
+  the removals. One audit event per access changed; the enrolment has none.
+- **Enrolment.** Giving a store access to a person with no membership at that
+  store enrols them there. Taking their last store access off removes the link
+  only; the membership stays (removal is `DELETE /team/:userId`). People who
+  do not exist yet are invites, not this route.
+  A store access for a person whose membership there is disabled is refused
+  (`memberDisabled`, the whole save 422s): turning them back on is the store's
+  call, never a side effect of the network save.
+- **Owner roles follow the store, no wider.** Nobody gives an owner role
+  through the network team, owner or platform, at any level: it is refused
+  exactly as `POST /team/:userId/roles` refuses it (`checkOwnerProtected`,
+  `governance.ownerProtected`). Taking one off a store runs the store's own
+  rules under its ownership lock (only a counted owner of that store or the
+  platform, never the last owner); at the network root the last owner stays
+  (`lastNetworkOwner`). Ownership moves remain the host's (see the owner lock
+  above).
 
 ## Minimal host (Hono)
 

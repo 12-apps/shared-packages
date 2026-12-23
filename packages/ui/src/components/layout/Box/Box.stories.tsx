@@ -575,6 +575,23 @@ export const PaddedRoundedScroller: Story = {
 };
 
 /**
+ * A scroller with `p`, its sides set again by `style` (FUT-8210): the `style` wins on the sides it
+ * covers. `paddingHorizontal` is a native name, not a CSS one, so on the web the first box keeps `p`.
+ */
+export const StylePaddingOverProps: Story = {
+  render: () => (
+    <Box direction="row" wrap gap={1} p={1} bg="default">
+      {[{ paddingHorizontal: 24 }, { paddingBlock: 24 }, { padding: 24, paddingLeft: 4 }, { paddingInlineStart: 32 }].map((style, index) => (
+        <Box key={index} scroll direction="column" p={1} height={96} width={240} radius={24} bordered bg="paper" style={style} dataTestId={`over-${index}`}>
+          <Text>Hello</Text>
+          <Text>{Object.keys(style).join(' + ')}</Text>
+        </Box>
+      ))}
+    </Box>
+  ),
+};
+
+/**
  * A list pane beside a long page (FUT-8178): `position="sticky"` keeps it in view and
  * `maxHeight={{ viewportMinus }}` keeps its last row above the bottom edge. On native it is drawn in place.
  */
