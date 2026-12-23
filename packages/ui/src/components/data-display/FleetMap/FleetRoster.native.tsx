@@ -16,6 +16,7 @@ import { freshnessOf } from './FleetMap.helpers';
 import type { FleetKeyEvent } from './FleetMap.hooks';
 import { FLEET_DOT, FLEET_ROSTER, FLEET_ROW, FLEET_SKELETON } from './FleetMap.metrics';
 import type { FleetFreshness, FleetMapCopy, FleetUnit } from './FleetMap.types.native';
+import { newGeometry, useKeptInView, type RosterGeometry } from './use-kept-in-view.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { webKeyDown } from '../../../platform/web-keys';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -57,55 +58,6 @@ function freshnessColor(freshness: FleetFreshness, theme: UiTheme): string {
   if (freshness === 'live') return theme.palette.success.main;
   if (freshness === 'lagging') return theme.palette.warning.main;
   return theme.palette.text.disabled;
-}
-
-/** Where each row sits inside the scrolling content, and what is on screen. */
-interface RosterGeometry {
-  rows: Map<string, { y: number; height: number }>;
-  offset: number;
-  viewport: number;
-}
-
-/**
- * Keep the selected row visible INSIDE the roster — the same arithmetic the web
- * does with `scrollTop`, expressed in the only terms React Native has.
- *
- * The web reads `box.offsetTop - list.offsetTop` against `list.scrollTop` and
- * `list.clientHeight`. None of those exist here, so the three numbers are
- * gathered as they arrive: a row's `onLayout` gives its `y` inside the content
- * container (already relative to the list, which is what the web computes by
- * subtraction), the `ScrollView`'s own `onLayout` gives the viewport height,
- * and `onScroll` gives the offset. The comparison below is then line-for-line
- * the web's.
- *
- * `scrollTo` rather than react-native's `scrollToEnd`/`ScrollView.scrollIntoView`
- * for the same reason the web refuses `scrollIntoView({ block: 'nearest' })`:
- * this must move THIS list and nothing else. A native `ScrollView` cannot walk
- * its ancestors, so the hazard is smaller here — but the arithmetic is shared,
- * and two renderers agreeing by construction beats two agreeing by coincidence.
- *
- * Watches `position` as well as the id, because the roster re-sorts on every
- * poll: a rider who stays selected while their staleness moves them down the
- * list would otherwise slide out of view with the effect never re-running.
- */
-function useKeptInView(
-  scroll: React.RefObject<ScrollView | null>,
-  geometry: React.RefObject<RosterGeometry>,
-  activeId: string | null,
-  position: number,
-): void {
-  React.useEffect(() => {
-    if (activeId === null) return;
-    const { rows, offset, viewport } = geometry.current;
-    const row = rows.get(activeId);
-    // Nothing has laid out yet on the first commit; the next poll re-runs this.
-    if (!row || viewport === 0) return;
-    if (row.y < offset) {
-      scroll.current?.scrollTo({ y: row.y, animated: false });
-    } else if (row.y + row.height > offset + viewport) {
-      scroll.current?.scrollTo({ y: row.y + row.height - viewport, animated: false });
-    }
-  }, [scroll, geometry, activeId, position]);
 }
 
 /**
@@ -157,6 +109,8 @@ interface RowProps {
   selected: boolean;
   onSelect: (id: string) => void;
   onMeasured: (id: string, y: number, height: number) => void;
+  /** Given to the selected row only. */
+  rowRef: React.RefObject<View | null> | undefined;
   /** The row's own DOM id, which `aria-activedescendant` points at. */
   optionId: string;
   testId: string;
@@ -178,6 +132,7 @@ function FleetRow({
   selected,
   onSelect,
   onMeasured,
+  rowRef,
   optionId,
   testId,
 }: RowProps): React.JSX.Element {
@@ -193,6 +148,7 @@ function FleetRow({
 
   return (
     <Pressable
+      ref={rowRef}
       {...webRole('option')}
       {...webDataFreshness(freshness)}
       // Without this the roster's `aria-activedescendant` names an element that
@@ -305,7 +261,7 @@ export function FleetRoster({
 }: FleetRosterProps): React.JSX.Element {
   const theme = useUiTheme();
   const scroll = React.useRef<ScrollView>(null);
-  const geometry = React.useRef<RosterGeometry>({ rows: new Map(), offset: 0, viewport: 0 });
+  const geometry = React.useRef<RosterGeometry>(newGeometry());
 
   // Generated, not derived from `dataTestId`: two boards on one screen filtered
   // from the same fleet would otherwise emit duplicate ids and an ambiguous
@@ -319,13 +275,10 @@ export function FleetRoster({
   const active = units.some((unit) => unit.id === selectedId) ? (selectedId ?? null) : null;
   const position = active === null ? -1 : units.findIndex((unit) => unit.id === active);
 
-  const onMeasured = React.useCallback((id: string, y: number, height: number) => {
-    geometry.current.rows.set(id, { y, height });
-  }, []);
+  const waiting = loading && units.length === 0;
+  const { selectedRow, onMeasured, onLaidOut } = useKeptInView(scroll, geometry, active, position, waiting);
 
-  useKeptInView(scroll, geometry, active, position);
-
-  if (loading && units.length === 0) return <FirstLoad testId={testId} />;
+  if (waiting) return <FirstLoad testId={testId} />;
 
   return (
     <ScrollView
@@ -346,6 +299,7 @@ export function FleetRoster({
       contentContainerStyle={{ gap: theme.spacing(FLEET_ROSTER.gapUnits) }}
       onLayout={(event: LayoutChangeEvent) => {
         geometry.current.viewport = event.nativeEvent.layout.height;
+        onLaidOut();
       }}
       onScroll={(event: NativeSyntheticEvent<NativeScrollEvent>) => {
         geometry.current.offset = event.nativeEvent.contentOffset.y;
@@ -361,6 +315,7 @@ export function FleetRoster({
           selected={unit.id === active}
           onSelect={onSelect}
           onMeasured={onMeasured}
+          rowRef={unit.id === active ? selectedRow : undefined}
           optionId={`${rowIdPrefix}-${unit.id}`}
           testId={`${testId}-${unit.id}`}
         />
