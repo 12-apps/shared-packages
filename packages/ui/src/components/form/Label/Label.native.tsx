@@ -2,24 +2,24 @@ import * as React from 'react';
 import {
   ActivityIndicator,
   Animated,
-  Platform,
   Pressable,
+  StyleSheet,
   Text as RNText,
+  View,
   type GestureResponderEvent,
-  type LayoutChangeEvent,
   type TextStyle,
-  type View,
 } from 'react-native';
 
 import type { LabelBaseProps } from './Label.base';
+import { labelFloor, spinnerSize, unbrokenWords, useLabelMeasure, WidestWord, type LabelMeasure } from './Label.floor.native';
 import { LABEL_DEFAULTS, LABEL_GAP_UNITS, LABEL_PULSE } from './Label.metrics';
 import {
   labelBoxStyle,
   labelHelperStyle,
   labelInk,
   labelMarkInk,
-  labelShrinkStyle,
   labelTextStyle,
+  type LabelTextStyle,
   type LabelLook,
 } from './Label.styles.native';
 import type { LabelProps } from './Label.types.native';
@@ -32,6 +32,7 @@ import { useReducedMotion } from '../../../platform/reduced-motion.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { plainText, renderTextChildren, textContent } from '../../../platform/text-children';
+import { boxPresses, type TakesTooltipPress } from '../../../platform/tooltip-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -64,17 +65,19 @@ function spokenName({ children, icon, iconPosition, required, asteriskPlacement,
   return parts.filter(Boolean).join(' ');
 }
 
+const hasIcon = (icon: React.ReactNode): boolean => React.Children.toArray(icon).length > 0;
+
 interface LabelBodyProps {
   label: ResolvedProps;
   theme: UiTheme;
   look: LabelLook;
-  onWordsLayout: ((event: LayoutChangeEvent) => void) | undefined;
+  text: LabelTextStyle;
+  measure: LabelMeasure;
 }
 
 /** The mark and the icon on the side each was asked for, the words, and the spinner after it all. */
-function LabelBody({ label, theme, look, onWordsLayout }: LabelBodyProps): React.JSX.Element {
+function LabelBody({ label, theme, look, text, measure }: LabelBodyProps): React.JSX.Element {
   const { children, icon, iconPosition, required, asteriskPlacement, loading, nowrap, truncate } = label;
-  const text = labelTextStyle(theme, look);
   const margin = theme.spacing(LABEL_GAP_UNITS);
   const markAt = (side: Side): React.ReactNode => {
     if (!required || asteriskPlacement !== side) return null;
@@ -84,21 +87,30 @@ function LabelBody({ label, theme, look, onWordsLayout }: LabelBodyProps): React
       color: labelMarkInk(theme, look),
       ...(side === 'start' ? { marginRight: margin } : { marginLeft: margin }),
     };
-    return <RNText style={mark}>*</RNText>;
+    return <RNText style={mark} onLayout={measure.mark}>*</RNText>;
   };
-  const iconAt = (side: Side): React.ReactNode =>
-    iconPosition === side ? renderTextChildren(icon, { ...text, flexShrink: 0 }) : null;
+  const iconAt = (side: Side): React.ReactNode => {
+    if (!hasIcon(icon) || iconPosition !== side) return null;
+    return (
+      <View style={[styles.line, { gap: margin }]} onLayout={measure.icon}>
+        {renderTextChildren(icon, { ...text, flexShrink: 0 })}
+      </View>
+    );
+  };
 
   return (
     <>
       {markAt('start')}
       {iconAt('start')}
-      {renderTextChildren(children, text, nowrap || truncate ? 1 : undefined, onWordsLayout)}
+      {/* One box round whatever the words are, an element too, so that they have a height to hold. */}
+      <View style={[styles.line, styles.words, { gap: margin }]} onLayout={measure.height}>
+        {renderTextChildren(children, text, nowrap || truncate ? 1 : undefined)}
+      </View>
       {iconAt('end')}
       {markAt('end')}
       {loading ? (
         <ActivityIndicator
-          size={Platform.OS === 'ios' ? 'small' : text.fontSize}
+          size={spinnerSize(text.fontSize)}
           color={labelInk(theme, look)}
           style={{ marginLeft: margin }}
         />
@@ -106,6 +118,11 @@ function LabelBody({ label, theme, look, onWordsLayout }: LabelBodyProps): React
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  line: { flexDirection: 'row', alignItems: 'center' },
+  words: { flexShrink: 1, minWidth: 0 },
+});
 
 /** The caller's handlers first, then the field, unless one of them prevented it: a browser's order. */
 function usePress(
@@ -126,36 +143,43 @@ function usePress(
  * browser's `<label>`, it is neither a button nor a stop of the tab order.
  */
 export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
-  const label = withDefaults(props, LABEL_DEFAULTS) as ResolvedProps;
+  const label = withDefaults(props, LABEL_DEFAULTS) as ResolvedProps & TakesTooltipPress;
   const {
     children, htmlFor, required, disabled, error, variant, size, color, glow, pulse, loading,
     helperText, asteriskPlacement: _asteriskPlacement, icon, iconPosition: _iconPosition, srOnly, weight,
-    transform, align, nowrap: _nowrap, truncate: _truncate, onClick, onPress, style, ...others
+    transform, align, nowrap: _nowrap, truncate: _truncate, onClick, onPress, style, tooltipPress, ...others
   } = label;
   const theme = useUiTheme();
   const press = usePress({ onClick, onPress }, useFieldLabel(htmlFor, spokenName(label)));
   const beat = usePulse(pulse);
-  const [wordsHeight, setWordsHeight] = React.useState(0);
+  const [measured, measure] = useLabelMeasure();
 
   if (srOnly) return <VisuallyHidden testID={resolveTestId(others)}>{children}</VisuallyHidden>;
 
   const look: LabelLook = { variant, size, color, weight, transform, align, error, disabled, glow };
-  const pieces = [required, icon, loading].filter(Boolean).length;
-  const givesWay = labelShrinkStyle(theme, look, textContent(children), pieces, wordsHeight);
+  const text = labelTextStyle(theme, look);
+  const ownBox = labelBoxStyle(theme, look);
+  const held = unbrokenWords(textContent(children));
+  const pieces = { required, loading, hasIcon: hasIcon(icon) };
+  const givesWay = held.length > 0 ? labelFloor(measured, { theme, box: ownBox, style, fontSize: text.fontSize, pieces }) : null;
   const box = {
     // One stop for the words and their mark; a link inside keeps its own.
     accessible: plainText(children) !== null,
     ...withoutTestIdProps(others),
     testID: resolveTestId(others),
-    style: [labelBoxStyle(theme, look), givesWay, { cursor: onClick || onPress ? 'pointer' : 'auto' } as const, beat, style],
+    style: [ownBox, givesWay, { cursor: onClick || onPress ? 'pointer' : 'auto' } as const, beat, style],
   };
-  const measure = (event: LayoutChangeEvent): void => setWordsHeight(Math.floor(event.nativeEvent.layout.height));
-  const body = <LabelBody label={label} theme={theme} look={look} onWordsLayout={givesWay ? measure : undefined} />;
+  const body = (
+    <>
+      <LabelBody label={label} theme={theme} look={look} text={text} measure={measure} />
+      {held.length > 0 ? <WidestWord words={held} text={text} onLayout={measure.words} /> : null}
+    </>
+  );
 
   return (
     <>
       {press ? (
-        <AnimatedPressable ref={ref} tabIndex={-1} {...box} onPress={press}>
+        <AnimatedPressable ref={ref} tabIndex={-1} {...boxPresses(press, tooltipPress)} {...box}>
           {body}
         </AnimatedPressable>
       ) : (

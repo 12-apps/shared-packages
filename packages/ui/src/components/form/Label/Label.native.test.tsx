@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, type View } from 'react-native';
+import { AccessibilityInfo, Platform, type View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Label, type LabelProps } from './index.native';
@@ -28,8 +28,36 @@ vi.mock('react-native', async (original) => {
     return Watched;
   };
   const Animated = { ...native.Animated, View: watched(native.Animated.View) };
-  return { ...native, Animated, Pressable: watched(native.Pressable) };
+  const Platform = { ...native.Platform, get OS() { return native.Platform.OS; } };
+  return { ...native, Animated, Platform, Pressable: watched(native.Pressable) };
 });
+
+/** jsdom has no layout: what react-native-web observes, and the word to it that a box was laid out. */
+const layout = vi.hoisted(() => {
+  const observed = new Set<Element>();
+  const pass: { notify?: ResizeObserverCallback } = {};
+  globalThis.ResizeObserver = class {
+    constructor(notify: ResizeObserverCallback) {
+      pass.notify = notify;
+    }
+    observe(element: Element): void { observed.add(element); }
+    unobserve(element: Element): void { observed.delete(element); }
+    disconnect(): void { observed.clear(); }
+  };
+  return { observed, pass };
+});
+
+/** Lays a box out at a size, as a device's layout pass does: react-native-web reads it a tick later. */
+async function layOut(element: Element, width: number, height = 24): Promise<void> {
+  if (!layout.observed.has(element)) throw new Error('nothing listens to the layout of this box');
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+  await act(async () => {
+    layout.pass.notify!([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
+    await new Promise((read) => { setTimeout(read, 0); });
+  });
+}
 
 const theme = createUiTheme();
 const dark = createUiTheme({ mode: 'dark' });
@@ -43,6 +71,17 @@ function drawn(color: string): string {
 }
 
 const label = (): HTMLElement => screen.getByTestId('label');
+/** The unseen box whose width is the widest word's, and the words it measures. */
+const unseen = (): HTMLElement => label().querySelector<HTMLElement>('[aria-hidden="true"]')!;
+const measuredWords = (): string[] => [...unseen().firstElementChild!.firstElementChild!.children].map((word) => word.textContent!);
+/** The box round the drawn words: the first the label listens to, its mark and its icon aside. */
+const drawnWords = (): Element =>
+  [...label().children].find((part) => layout.observed.has(part) && !/^[*#]$/.test(part.textContent!))!;
+/** The label laid out with its widest word at `width` and its drawn words at `height`. */
+const layOutWords = async (width: number, height = 24): Promise<void> => {
+  await layOut(unseen().firstElementChild!.firstElementChild!, width);
+  await layOut(drawnWords(), width, height);
+};
 const words = (text = 'CEP'): HTMLElement => screen.getByText(text);
 const draw = (props: LabelProps = {}): ReturnType<typeof render> => render(<Label dataTestId="label" {...props}>{props.children ?? 'CEP'}</Label>);
 /** A label and its field, joined the way a screen joins them. */
@@ -350,20 +389,94 @@ describe('Label (native): how it is drawn', () => {
     }
   });
 
-  // jsdom lays nothing out: the widths are the `BesideAControl` story's and the packed harness's.
-  it.each<[string, LabelProps, number]>([
-    ['the longest word, whatever the label\'s length', { children: LONG }, 116],
-    ['a short longest word', { children: 'Rua e número' }, 76],
-    ['the size, xs', { children: 'Rua e número', size: 'xs' }, 53],
-    ['the size, xl', { children: 'Rua e número', size: 'xl' }, 99],
-    ['capitals, which are wider', { children: 'Rua e número', transform: 'uppercase' }, 95],
-    ['the mark, the icon and the spinner', { children: 'Rua e número', required: true, icon: '#', loading: true }, 136],
-    ['words inside an element', { children: <Text>Rua e número</Text> }, 76],
-    ['a word of 19 letters, as one of 18', { children: 'a'.repeat(19) }, 172],
-    ['an e-mail, as 18 letters of it', { children: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br' }, 172],
-  ])('gives way in a row down to %s', (_case, props, floor) => {
+  // The widths are given here: the `BesideAControl` story and the packed harness measure real ones.
+  it.each<[string, LabelProps, string[], number]>([
+    ['the longest word, whatever the label\'s length', { children: LONG }, ['Nome', 'completo', 'do', 'responsável', 'pelo', 'recebimento', 'da', 'encomenda', 'no', 'endereço', 'de', 'entrega'], 117],
+    ['its words and the space round them, xs', { children: 'Rua e número', size: 'xs' }, ['Rua', 'e', 'número'], 109],
+    ['its words and the space round them, xl', { children: 'Rua e número', size: 'xl' }, ['Rua', 'e', 'número'], 125],
+    ['its words and its border', { children: 'Rua e número', variant: 'outlined' }, ['Rua', 'e', 'número'], 119],
+    ['its words alone when minimal', { children: 'Rua e número', variant: 'minimal' }, ['Rua', 'e', 'número'], 101],
+    ['its words and its spinner', { children: 'Rua e número', loading: true }, ['Rua', 'e', 'número'], 141],
+    ['words inside an element', { children: <Text>Rua e número</Text> }, ['Rua', 'e', 'número'], 117],
+    ['a word of 19 letters, as one of 18', { children: 'a'.repeat(19) }, ['a'.repeat(18)], 117],
+    ['an e-mail, as 18 letters of it', { children: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br' }, ['financeiro.contasa'], 117],
+  ])('gives way in a row down to %s', async (_case, props, unbroken, floor) => {
     draw(props);
+    expect(measuredWords()).toEqual(unbroken);
+    await layOutWords(100);
     expect(label()).toHaveStyle({ flexShrink: '1', minWidth: `${floor}px` });
+  });
+
+  it('gives way down to its widest word with its mark and its icon beside it', async () => {
+    draw({ children: 'Rua e número', required: true, icon: '#' });
+    await layOutWords(100);
+    await layOut(words('*'), 7);
+    await layOut(words('#').parentElement!, 30);
+    // 117 for the words, 8 + 4 + 4 for the mark, 31 + 4 for the icon.
+    expect(label()).toHaveStyle({ minWidth: '168px' });
+  });
+
+  it('measures its words in the type it draws them in', () => {
+    draw({ children: 'Rua e número', weight: 'bold', transform: 'uppercase', size: 'lg' });
+    const drawnIn = words('Rua e número').style;
+    const { fontFamily, fontSize, fontWeight, textTransform } = drawnIn;
+    expect(words('número').style).toMatchObject({ fontFamily, fontSize, fontWeight, textTransform });
+    expect([fontWeight, textTransform]).toEqual(['700', 'uppercase']);
+  });
+
+  it('keeps the measured words out of its layout, its name and the way of a touch', () => {
+    render(joined({ children: 'Rua e número' }));
+    expect(unseen()).toHaveStyle({ position: 'absolute', width: '0px', height: '0px', overflowX: 'hidden', overflowY: 'hidden' });
+    expect(getComputedStyle(unseen()).pointerEvents).toBe('none');
+    expect(screen.getByRole('textbox', { name: 'Rua e número' })).toBe(screen.getByTestId('cep'));
+  });
+
+  it('gives them a blank name on iOS, where a pressable round the label reads hidden words into its own', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    draw({ children: 'Rua e número' });
+    expect(unseen()).toHaveAttribute('aria-label', ' ');
+  });
+
+  it('keeps its words whole until they are measured', async () => {
+    draw({ children: 'Rua e número' });
+    expect(label()).toHaveStyle({ flexShrink: '0' });
+    await layOutWords(100);
+    expect(label()).toHaveStyle({ flexShrink: '1' });
+  });
+
+  it('is measured again when its type grows, the reader\'s font size included', async () => {
+    draw({ children: 'Rua e número' });
+    await layOutWords(100);
+    await layOutWords(200);
+    expect(label()).toHaveStyle({ minWidth: '217px' });
+  });
+
+  it.each<[string, LabelProps['style'], string]>([
+    ['a narrower width', { width: 90 }, '90px'],
+    ['a narrower maxWidth, in a list of styles', [{ marginTop: 7 }, { maxWidth: 90 }], '90px'],
+    ['a wider width', { width: 300 }, '117px'],
+    ['a share of the row', { width: '30%' }, '0px'],
+    ['a share of the row at most', { maxWidth: '30%' }, '0px'],
+  ])('never holds more than its caller\'s %s', async (_case, style, floor) => {
+    draw({ children: 'Rua e número', style });
+    await layOutWords(100);
+    expect(label()).toHaveStyle({ flexShrink: '1', minWidth: floor });
+  });
+
+  it.each<[string, React.ReactNode]>([
+    ['plain words', 'Rua e número'],
+    ['words in an element', <Text key="words">Rua e número</Text>],
+  ])('is not squashed under %s in a column too short for it', async (_case, children) => {
+    draw({ children, variant: 'outlined' });
+    await layOutWords(100, 48);
+    // 47 for the words, 6 + 1 above and below.
+    expect(label()).toHaveStyle({ minHeight: '61px' });
+  });
+
+  it('is as low as its caller asks', async () => {
+    draw({ children: 'Rua e número', style: { height: 20 } });
+    await layOutWords(100, 48);
+    expect(label()).toHaveStyle({ minHeight: '20px' });
   });
 
   const Words = (): React.JSX.Element => <>{LONG}</>;
@@ -376,6 +489,7 @@ describe('Label (native): how it is drawn', () => {
   ])('keeps its own width in a row with %s', (_case, children, size) => {
     draw({ children, size });
     expect(label()).toHaveStyle({ flexShrink: '0' });
+    expect(label().querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
   });
 
   it('may break one long word inside its box', () => {

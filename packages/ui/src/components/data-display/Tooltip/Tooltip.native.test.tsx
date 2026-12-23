@@ -7,7 +7,9 @@ import { Tooltip } from './index.native';
 import { closeDelay } from './Tooltip.look.native';
 import { anchorAt, drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { Button } from '../../form/Button/index.native';
+import { FormControl } from '../../form/Form/index.native';
 import { Input } from '../../form/Input/index.native';
+import { Label } from '../../form/Label/index.native';
 import { NumberField } from '../../form/NumberField/index.native';
 import { Toggle } from '../../form/Toggle/index.native';
 import { Avatar } from '../Avatar/index.native';
@@ -226,6 +228,45 @@ describe('Tooltip (native)', () => {
     tap(trigger());
     expect(onPress).toHaveBeenCalledTimes(2);
     expect(bubble()).toBeNull();
+  });
+
+  /** `press`, by a finger: the mouse events a browser sends after it are no second press. */
+  const byFinger = (node: HTMLElement, ms: number): void => {
+    const touch = { identifier: 1, target: node, pageX: 0, pageY: 0 };
+    act(() => {
+      fireEvent.touchStart(node, { touches: [touch], changedTouches: [touch], targetTouches: [touch] });
+      vi.advanceTimersByTime(ms);
+    });
+    act(() => {
+      fireEvent.touchEnd(node, { touches: [], changedTouches: [touch], targetTouches: [] });
+      fireEvent.mouseDown(node, { button: 0 });
+      fireEvent.mouseUp(node, { button: 0 });
+      fireEvent.click(node);
+    });
+  };
+
+  it.each<[string, React.ComponentProps<typeof Label>, typeof press]>([
+    ['by a finger', {}, byFinger],
+    ['by a mouse', {}, press],
+    ['by a finger, with a helper text', { helperText: 'Só números' }, byFinger],
+    ['by a mouse, with a helper text', { helperText: 'Só números' }, press],
+    ['by a mouse, with a press of its own', { onClick: () => {} }, press],
+  ])('opens on a long press on the Label of a field, %s, and its tap still goes to the field', (_name, props, pressed) => {
+    const onFocus = vi.fn();
+    render(
+      wrap(
+        <FormControl>
+          <Tooltip title={HINT} dataTestId="tip"><Label htmlFor="cep" {...props}>CEP</Label></Tooltip>
+          <Input id="cep" onFocus={onFocus} />
+        </FormControl>,
+      ),
+    );
+    pressed(screen.getByText('CEP'), 600);
+    expect(bubble()?.textContent).toBe(HINT);
+    expect(onFocus).not.toHaveBeenCalled();
+    pressed(screen.getByText('CEP'), 50);
+    elapse(100);
+    expect(onFocus).toHaveBeenCalledTimes(1);
   });
 
   it('keeps the pressable child own long press and press-in', () => {

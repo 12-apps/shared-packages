@@ -8,6 +8,7 @@ import type { LabelProps } from './Label.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
+import { Text } from '../../typography/Text/Text.native';
 import { Checkbox } from '../Checkbox/Checkbox.native';
 import { FormControl } from '../Form/index.native';
 import { Input } from '../Input/Input.native';
@@ -116,7 +117,14 @@ function linesOfWords(element: HTMLElement): number[] {
   });
 }
 
-const SQUEEZED = ['Rua e número', 'Nome do responsável', 'É mês'];
+const SQUEEZED = ['Rua e número', 'Nome do responsável', 'É mês', 'Acompanhamento do pedido', 'WWW com mamão', 'ESTABELECIMENTO COMERCIAL'];
+/** What is drawn beside or in the words, and so changes the width they need. */
+const SQUEEZED_SHAPES: LabelProps[] = [
+  { required: true },
+  { weight: 'bold' },
+  { loading: true, variant: 'outlined' },
+  { transform: 'uppercase', icon: '#' },
+];
 
 /** Long words give way beside a control in the width of a 320 phone; no word is broken beside a field that never gives way. */
 export const BesideAControl: Story = {
@@ -138,16 +146,22 @@ export const BesideAControl: Story = {
           <FormControl><Input fullWidth /></FormControl>
         </Stack>
         {(['xs', 'md', 'xl'] as const).flatMap((size) =>
-          SQUEEZED.map((words) => (
-            <Stack key={`${size}-${words}`} direction="row" gap={1}>
-              <Label size={size} required>{words}</Label>
-              <Input fullWidth />
-            </Stack>
-          )),
+          SQUEEZED.flatMap((words) =>
+            SQUEEZED_SHAPES.map((shape, index) => (
+              <Stack key={`${size}-${words}-${index}`} direction="row" gap={1}>
+                <Label size={size} {...shape} dataTestId="held">{words}</Label>
+                <Input fullWidth />
+              </Stack>
+            )),
+          ),
         )}
         <View style={styles.tight}>
           <Label dataTestId="squeezed">{LONG}</Label>
           <Label dataTestId="below">{LONG}</Label>
+        </View>
+        <View style={styles.tight}>
+          <Label dataTestId="element"><Text>{LONG}</Text></Label>
+          <Label dataTestId="below-element">{LONG}</Label>
         </View>
       </View>
     </Page>
@@ -155,7 +169,7 @@ export const BesideAControl: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const box = (id: string): DOMRect => canvas.getByTestId(id).getBoundingClientRect();
-    for (const inside of [...canvas.getAllByTestId('row'), canvas.getByTestId('email')].flatMap((row) => [...row.querySelectorAll('*')])) {
+    for (const inside of [...canvas.getAllByTestId('row'), canvas.getByTestId('email')].flatMap((row) => [...row.querySelectorAll('*')]).filter((part) => !part.closest('[aria-hidden]'))) {
       await expect(inside.getBoundingClientRect().right).toBeLessThanOrEqual(box('phone').right);
     }
     for (const words of canvas.getAllByText(EMAIL)) {
@@ -163,9 +177,21 @@ export const BesideAControl: Story = {
     }
     await expect([box('beside').width, canvas.getAllByText('CEP')[1]!.getBoundingClientRect().height]).toEqual([box('alone').width, 24]);
     for (const words of SQUEEZED.flatMap((text) => canvas.getAllByText(text))) {
+      await waitFor(() => expect([words.textContent, words.parentElement!.offsetHeight > parseFloat(getComputedStyle(words).lineHeight) + 1]).toEqual([words.textContent, true]));
       await expect(linesOfWords(words).every((lines) => lines === 1)).toBe(true);
     }
+    // The room held is what the widest word needs, not more: each label is as wide as a browser's own `min-content`.
+    for (const held of canvas.getAllByTestId('held')) {
+      const { width } = held.getBoundingClientRect();
+      held.style.minWidth = 'min-content';
+      held.style.width = 'min-content';
+      const least = held.getBoundingClientRect().width;
+      held.style.minWidth = '';
+      held.style.width = '';
+      await expect(width - least).toBeLessThanOrEqual(4);
+    }
     // A column too short for them squashes none.
+    await waitFor(() => expect(box('below-element').top).toBeGreaterThanOrEqual(within(canvas.getByTestId('element')).getByText(LONG).getBoundingClientRect().bottom));
     await waitFor(() => expect(box('below').top).toBeGreaterThanOrEqual(within(canvas.getByTestId('squeezed')).getByText(LONG).getBoundingClientRect().bottom));
   },
 };
