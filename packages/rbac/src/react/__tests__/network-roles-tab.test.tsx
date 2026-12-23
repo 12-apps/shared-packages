@@ -314,6 +314,23 @@ describe('network Papéis panel: a write that does not land', () => {
     expect(notify).not.toHaveBeenCalled();
   });
 
+  it('leaves the next panel open when a write lands after its own was closed', async () => {
+    const { port, notify } = await mount();
+    const answer = new EventTarget();
+    port.createRole.mockReturnValueOnce(
+      new Promise((resolve) => answer.addEventListener('land', () => resolve({ ok: true }))),
+    );
+    await openNew();
+    typeName('Supervisor');
+    fireEvent.click(submit());
+    fireEvent.click(within(screen.getByTestId('network-role-panel')).getByRole('button', { name: /fechar|close/i }));
+    await vi.waitFor(() => expect(screen.queryByTestId('network-role-panel')).toBeNull());
+    await openRole('trainee');
+    answer.dispatchEvent(new Event('land'));
+    await vi.waitFor(() => expect(notify).toHaveBeenCalledWith(copy.notices.created));
+    expect(screen.getByTestId('network-role-panel')).toBeTruthy();
+  });
+
   it('offers to try again when the roles do not load', async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('offline'));

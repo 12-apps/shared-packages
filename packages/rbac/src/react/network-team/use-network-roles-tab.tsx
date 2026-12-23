@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type JSX } from 'react';
+import { useRef, useState, type JSX } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -46,8 +46,11 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
   const { data, reload } = useNetworkRoles(port);
   const [opened, setOpened] = useState<Opened | null>(null);
   const [changes, setChanges] = useState(0);
-  const open = (roleId: string | null): void =>
-    setOpened((current) => ({ roleId, key: (current?.key ?? 0) + 1 }));
+  const openings = useRef(0);
+  const open = (roleId: string | null): void => {
+    openings.current += 1;
+    setOpened({ roleId, key: openings.current });
+  };
   const changed = (): void => {
     setChanges((count) => count + 1);
     void reload();
@@ -89,7 +92,9 @@ export function useNetworkRolesTab(options: NetworkRolesTabOptions): NetworkTeam
             viewer={data.snapshot.viewer}
             onClose={() => setOpened(null)}
             onDone={() => {
-              setOpened(null);
+              // A write that lands after its panel was closed must not close the next one.
+              const { key } = opened;
+              setOpened((current) => (current?.key === key ? null : current));
               changed();
             }}
             onLost={changed}
