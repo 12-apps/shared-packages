@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { exactSeen } from './measure';
 import { muiThemeOptionsFrom, uiThemeFromMui } from '../../provider/mui-bridge';
 import { blend, decomposeColor } from '../color';
+import { holdContrast } from '../hold-contrast';
+import { ABSOLUTE_INK } from '../ink.core';
 import { inkFor, paintFill } from '../ink-for.entry';
 import type { InkTheme } from '../ink-for.entry';
 import { accentFor } from '../scales';
@@ -71,6 +73,24 @@ describe.each(MODES)('the theme in %s mode', (mode) => {
 
 it('keeps the hue of a stock fill it darkens', () => {
   for (const key of STOCK) expectSameHue(at(7).palette[key].main, at(undefined).palette[key].main);
+});
+
+it.each([5, 6, 7])('moves a dark stock fill until it reads as a word on a lifted surface too (%s)', (text) => {
+  const theme = at(text, 'dark');
+  const lifted = plain(theme).map((ground) => blend(ground, '#fff', 0.051));
+  const moved = STOCK.filter((key) => theme.palette[key].declared);
+  expect(moved).toContain('neutral');
+  for (const key of moved) {
+    const { main, contrastText, declared } = theme.palette[key];
+    expect(worst(main, [...plain(theme), ...lifted]), key).toBeGreaterThanOrEqual(text);
+    expect(exactSeen(contrastText, main), key).toBeGreaterThanOrEqual(text);
+    expect(declared?.main, key).toBe(at(undefined, 'dark').palette[key].main);
+  }
+});
+
+it('takes the dark danger to the step the outlined Button takes from the stock red', () => {
+  const grounds = plain(at(7, 'dark')).map((ground) => blend(ground, '#fff', 0.051));
+  expect(at(7, 'dark').palette.danger.main).toBe(holdContrast('#f44336', grounds, 7, ABSOLUTE_INK));
 });
 
 it('keeps the pair a host states, at any ratio', () => {
