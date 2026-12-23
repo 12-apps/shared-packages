@@ -126,14 +126,14 @@ describe('itau webhook parse', () => {
     expect(events[1]?.refund).toMatchObject({ providerChargeId: TXID, status: 'REFUNDED', amount: { amountCents: 12_50 } });
   });
 
-  it('gives each part the bank total and what was captured, and moves the charge id with the parts', async () => {
+  it('gives each part the bank total and what was captured', async () => {
     const parts = [
       { id: 'D1', valor: '5.00', status: 'DEVOLVIDO' },
       { id: 'D2', valor: '2.50', status: 'DEVOLVIDO' },
     ];
     stubItauFetch(() => ({ body: paidCob('12.50', parts) }));
     const [charge, ...refunds] = await itauProvider(PT_BR_ITAU_COPY).webhook.parse(delivery(GENUINE), SANDBOX_CREDS);
-    expect(charge?.eventId).toMatch(new RegExp(`^${E2E}:PARTIALLY_REFUNDED:[0-9a-f]{64}$`));
+    expect(charge?.eventId).toBe(`${E2E}:PARTIALLY_REFUNDED`);
     expect(refunds.map(({ refund }) => refund)).toMatchObject([
       { amount: { amountCents: 5_00 }, returnedSoFarCents: 7_50, capturedCents: 12_50 },
       { amount: { amountCents: 2_50 }, returnedSoFarCents: 7_50, capturedCents: 12_50 },
@@ -155,37 +155,41 @@ describe('itau webhook parse', () => {
 
 const part = (id: string, valor: string, status = 'DEVOLVIDO') => ({ id, valor, status });
 
-/** The id of the charge event for a R$ 71,00 Pix carrying these devoluções. */
-async function chargeEventId(...parts: ReturnType<typeof part>[]): Promise<string | undefined> {
+/** What each event of a R$ 71,00 Pix carrying these devoluções says: its id, and the charge total it brings. */
+async function eventsOf(...parts: ReturnType<typeof part>[]) {
   stubItauFetch(() => ({ body: paidCob('71.00', parts) }));
-  const [charge] = await itauProvider(PT_BR_ITAU_COPY).webhook.parse(delivery(GENUINE), SANDBOX_CREDS);
-  return charge?.eventId;
+  const events = await itauProvider(PT_BR_ITAU_COPY).webhook.parse(delivery(GENUINE), SANDBOX_CREDS);
+  return events.map(({ eventId, charge }) => [eventId, charge?.refundedAmount?.amountCents ?? null]);
 }
 
-describe('itau webhook charge event id', () => {
+describe('itau webhook event ids', () => {
   const A = part('A', '10.00');
-  const B = part('B', '20.00', 'EM_PROCESSAMENTO');
 
-  it('is the same whatever order the bank lists the devoluções in', async () => {
-    expect(await chargeEventId(A, B)).toBe(await chargeEventId(B, A));
+  it('keeps the id that settles a PAID Pix, whatever its devoluções say', async () => {
+    expect(await eventsOf()).toEqual([[`${E2E}:PAID`, 0]]);
+    expect(await eventsOf(part('B', '20.00', 'EM_PROCESSAMENTO'))).toEqual([
+      [`${E2E}:PAID`, 20_00],
+      [`${E2E}:B:PENDING`, 20_00],
+    ]);
+    expect(await eventsOf(part('B', '20.00', 'NAO_REALIZADO'))).toEqual([
+      [`${E2E}:PAID`, 0],
+      [`${E2E}:B:FAILED`, 0],
+    ]);
   });
 
-  it('is new on every change of the devoluções, even back to an earlier total', async () => {
-    const steps = [
-      await chargeEventId(),
-      await chargeEventId(A),
-      await chargeEventId(A, B),
-      await chargeEventId(A, part('B', '20.00', 'NAO_REALIZADO')),
-      await chargeEventId(A, part('B', '20.00')),
-      await chargeEventId(part('A', '10.00', 'EM_PROCESSAMENTO')),
-      await chargeEventId(part('A', '10.00', 'NAO_REALIZADO')),
-    ];
-    expect(new Set(steps).size).toBe(steps.length);
+  it('brings the charge as it stands with each devolução', async () => {
+    expect(await eventsOf(A, part('B', '20.00', 'EM_PROCESSAMENTO'))).toEqual([
+      [`${E2E}:PARTIALLY_REFUNDED`, 30_00],
+      [`${E2E}:A:REFUNDED`, 30_00],
+      [`${E2E}:B:PENDING`, 30_00],
+    ]);
   });
 
-  it('keeps a fixed length, however many devoluções there are', async () => {
-    const many = Array.from({ length: 60 }, (_, i) => part(`D${i}`.padEnd(35, 'x'), '1.00'));
-    expect(await chargeEventId(...many)).toHaveLength((await chargeEventId(A))?.length ?? 0);
+  it('leaves a whole refund to its own charge event', async () => {
+    expect(await eventsOf(part('W', '71.00'))).toEqual([
+      [`${E2E}:REFUNDED`, 71_00],
+      [`${E2E}:W:REFUNDED`, null],
+    ]);
   });
 });
 
@@ -207,8 +211,10 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
   credentials.set(MERCHANT, NAME, SANDBOX_CREDS);
   const webhooks = createMemoryWebhookInbox();
   const told: (number | string)[] = [];
+  const settled: string[] = [];
+  const settlePayable = vi.fn(async ({ reference }: { reference: string }) => void settled.push(reference));
   const reactor = vi.fn(createWebhookReactor({
-    settlePayable: async () => undefined,
+    settlePayable,
     payableIsOpen: async () => false,
     recordDispute: async () => undefined,
     referenceOf: async (_merchant, provider, id) =>
@@ -227,6 +233,9 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
   return {
     webhooks,
     told,
+    settled,
+    settlePayable,
+    replay: () => gateway.replayWebhooks({ now: new Date(Date.now() + 60 * 60_000) }),
     reactions: () => reactor.mock.calls.length,
     row() {
       const snapshot = charges.all()[0]?.snapshot;
@@ -290,5 +299,85 @@ describe('itau webhook: a devolução that is pending and then fails', () => {
     await h.notify(A, failed);
     expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 10_00]);
     expect(h.told).toEqual([]);
+  });
+});
+
+describe('itau webhook: a paid Pix settles its payable once', () => {
+  const A = part('A', '10.00');
+  const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
+  const failed = part('B', '20.00', 'NAO_REALIZADO');
+  const unpaid = { status: 'PENDING' } as const;
+
+  it('and not again when a devolução is pending, then fails', async () => {
+    const h = await storedCharge(unpaid);
+    await h.notify();
+    await h.notify(pending);
+    expect(h.row()).toEqual(['PAID', 20_00]);
+    await h.notify(failed);
+    expect(h.row()).toEqual(['PAID', 0]);
+    expect(h.settlePayable).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([['pending', pending, 20_00], ['failed', failed, 0]])(
+    'when its first notice already carries a %s devolução',
+    async (_state, devolucao, refunded) => {
+      const h = await storedCharge(unpaid);
+      await h.notify(devolucao);
+      expect(h.settled).toEqual(['order_1']);
+      expect(h.settlePayable).toHaveBeenCalledTimes(1);
+      expect(h.row()).toEqual(['PAID', refunded]);
+    },
+  );
+
+  it.each([
+    ['the same notice again', []],
+    ['a later notice, with a devolução', [pending]],
+  ])('when the delivery died before settling and the bank sends %s', async (_name, later) => {
+    const h = await storedCharge(unpaid);
+    h.settlePayable.mockRejectedValueOnce(new Error('died'));
+    await expect(h.notify()).rejects.toThrow('died');
+    expect(h.settled).toEqual([]);
+    await h.notify(...later);
+    await h.notify(failed);
+    await h.replay();
+    expect(h.settled).toEqual(['order_1']);
+    expect(h.row()).toEqual(['PAID', 0]);
+  });
+
+  it('when the delivery died before settling and the sweep replays it', async () => {
+    const h = await storedCharge(unpaid);
+    h.settlePayable.mockRejectedValueOnce(new Error('died'));
+    await expect(h.notify(pending)).rejects.toThrow('died');
+    await expect(h.replay()).resolves.toMatchObject({ processed: 1, failed: 0 });
+    expect(h.settled).toEqual(['order_1']);
+    expect(h.row()).toEqual(['PAID', 20_00]);
+  });
+
+  it('and not again when it was settled before the deploy', async () => {
+    const h = await storedCharge();
+    const { id } = await h.webhooks.record(MERCHANT, delivery(GENUINE), `${E2E}:PAID`);
+    await h.webhooks.markProcessed(id);
+    await h.notify(pending);
+    await h.notify(failed);
+    expect(h.settlePayable).not.toHaveBeenCalled();
+    expect(h.row()).toEqual(['PAID', 0]);
+  });
+
+  it('with each part told once and the right total when the second part fails', async () => {
+    const h = await storedCharge(unpaid);
+    for (const step of [[], [A], [A, pending], [A, failed], [A, failed, part('C', '5.00')]]) await h.notify(...step);
+    expect(h.row()).toEqual(['PARTIALLY_REFUNDED', 15_00]);
+    expect(h.told).toEqual([10_00, 5_00]);
+    expect(h.settlePayable).toHaveBeenCalledTimes(1);
+  });
+
+  it('and a devolução refused after the whole went back parks nothing again', async () => {
+    const h = await storedCharge();
+    await h.notify(part('W', '71.00'));
+    const before = [...h.told];
+    expect(before).toContain('PARKED');
+    await h.notify(part('W', '71.00'), failed);
+    expect(h.told).toEqual(before);
+    expect(h.row()).toEqual(['REFUNDED', 71_00]);
   });
 });

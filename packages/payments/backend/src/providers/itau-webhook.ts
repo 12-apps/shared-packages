@@ -1,8 +1,6 @@
 import { stubDeliveryTrusted } from '../core/stub-mode';
 import type {
-  ChargeSnapshot,
   NormalizedWebhookEvent,
-  RefundSnapshot,
   ResolvedCredentials,
   WebhookDelivery,
 } from '../core/types';
@@ -128,6 +126,13 @@ function stubEvents(entries: ConfirmableEntry[]): NormalizedWebhookEvent[] {
  * devolução on it moves, so each devolução is its own `REFUND_UPDATED`; the
  * event ids carry the state they report, because a later delivery for the
  * same end-to-end id is news, not a duplicate for the inbox to drop.
+ *
+ * Settling and correcting the row are two facts with two ids (FUT-8477). The
+ * charge event's id is the status alone, so a PAID Pix settles once whatever
+ * its devoluções do. Each devolução brings the charge as it now stands, so its
+ * own id is what gets the stored total corrected, down as well as up, when one
+ * fails. A REFUNDED charge is final and its own event parks the payable, so no
+ * devolução repeats it.
  */
 function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): NormalizedWebhookEvent[] {
   const charge = snapshotFromCob(cob);
@@ -143,29 +148,15 @@ function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): Normali
       provider: NAME,
       eventId: `${entry.endToEndId}:${refund.providerRefundId}:${refund.status}`,
       type: 'REFUND_UPDATED' as const,
+      ...(charge.status === 'REFUNDED' ? {} : { charge }),
       refund,
       raw: devolucao,
     };
   });
-  const state = chargeState(charge.status, refunds.map(({ refund }) => refund));
   return [
-    { provider: NAME, eventId: `${entry.endToEndId}:${state}`, type: 'CHARGE_UPDATED', charge, raw: entry },
+    { provider: NAME, eventId: `${entry.endToEndId}:${charge.status}`, type: 'CHARGE_UPDATED', charge, raw: entry },
     ...refunds,
   ];
-}
-
-/**
- * The state a charge event reports, for its inbox id: the status, and the id
- * and state of every devolução (FUT-8477). Never their total, which returns to
- * an earlier value when a pending one fails, so the inbox would drop the event
- * that corrects the row. Sorted, because the bank's order is not news; hashed,
- * because the list has no bound and the id is indexed. `REFUNDED` stays bare:
- * it is final, and a new id for it would park a payable already dealt with.
- */
-function chargeState(status: ChargeSnapshot['status'], refunds: RefundSnapshot[]): string {
-  if (refunds.length === 0 || status === 'REFUNDED') return status;
-  const states = refunds.map((refund) => JSON.stringify([refund.providerRefundId, refund.status])).sort();
-  return `${status}:${sha256Hex(states.join())}`;
 }
 
 /** Parse an already-VERIFIED delivery into normalized events. */
