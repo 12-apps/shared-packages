@@ -16,7 +16,16 @@ const meta: Meta<typeof InlineKeyword> = {
   component: InlineKeyword,
   parameters: { layout: 'padded' },
   tags: ['test', 'component:DataViews'],
-  decorators: [(Story) => <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}><Story /></DataViewsCopyProvider>],
+  decorators: [
+    (Story) => (
+      <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+        {/* The screen's own surface, so the night theme is seen on its paper, not on the white canvas. */}
+        <Box bg="paper" p={2}>
+          <Story />
+        </Box>
+      </DataViewsCopyProvider>
+    ),
+  ],
 };
 
 export default meta;

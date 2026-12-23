@@ -45,9 +45,10 @@ export function NumberBoundInput({
     />
   );
   if (fill) return field;
-  // The text grows with the reader's font size, so the box does, as the web's rem does.
+  // The text grows with the reader's font size, so the box does, as the web's rem does;
+  // it shrinks when a min and a max side by side are wider than a narrow phone.
   return (
-    <Box width={FIELD_WIDTH * fontScale} maxWidth="100%">
+    <Box width={FIELD_WIDTH * fontScale} maxWidth="100%" shrink={1} minWidth={0}>
       {field}
     </Box>
   );

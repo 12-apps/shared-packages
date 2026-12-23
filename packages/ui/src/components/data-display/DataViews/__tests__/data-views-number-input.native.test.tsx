@@ -74,4 +74,13 @@ describe("NumberBoundInput (native)", () => {
     expect(level({})).toBe(true);
     expect(level({ fill: true })).toBe(false);
   });
+
+  it("gives up width beside its pair on a narrow phone instead of running past the edge", () => {
+    const { input } = field(undefined);
+    let box: HTMLElement | null = input;
+    while (box && box.style.width !== "140px") box = box.parentElement;
+    expect(box).not.toBeNull();
+    expect(box?.style.flexShrink).toBe("1");
+    expect(box?.style.minWidth).toBe("0px");
+  });
 });
