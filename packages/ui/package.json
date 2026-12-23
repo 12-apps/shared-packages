@@ -289,6 +289,10 @@
       "default": "./dist/data-display/ShareBar.js"
     },
     "./data-display/SectionOnboarding": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/SectionOnboarding/index.native.d.ts",
+        "default": "./dist/native/data-display/SectionOnboarding.js"
+      },
       "types": "./dist/types/components/data-display/SectionOnboarding/index.d.ts",
       "default": "./dist/data-display/SectionOnboarding.js"
     },
@@ -309,6 +313,10 @@
       "default": "./dist/data-display/StatusMark.js"
     },
     "./data-display/StepCardList": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StepCardList/index.native.d.ts",
+        "default": "./dist/native/data-display/StepCardList.js"
+      },
       "types": "./dist/types/components/data-display/StepCardList/index.d.ts",
       "default": "./dist/data-display/StepCardList.js"
     },
