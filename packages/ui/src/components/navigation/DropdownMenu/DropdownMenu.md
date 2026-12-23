@@ -93,6 +93,7 @@ function MyComponent() {
 | `showChevron` | `boolean` | `true` | Show chevron for submenus |
 | `component` | `ReactNode` | - | Custom component to render |
 | `shortcut` | `string` | - | Keyboard shortcut text |
+| `checked` | `boolean` | - | Set, the item is a `menuitemcheckbox` announced checked or not (web and native); it draws no box, so pass one as `icon` |
 | `color` | `'default' \| 'primary' \| 'secondary' \| 'error' \| 'warning' \| 'info' \| 'success'` | `'default'` | Color variant |
 
 ## Variants

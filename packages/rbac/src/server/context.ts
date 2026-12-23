@@ -6,6 +6,7 @@ import type { RbacAuditSink } from './audit';
 import type { RbacDbProvider } from './db';
 import type { RbacGrantsOption } from './grants';
 import type { RbacInvitesPort } from './invites';
+import type { RbacLevelsPort } from './levels';
 import type { RbacNotifyPort } from './notifications';
 import type { InputProblem } from './problems';
 import type { RbacRoleGrantCheckOption } from './role-grant-check';
@@ -245,6 +246,11 @@ export interface RbacServerConfig<
   scopeParent?: (scope: string) => string | null;
   /** Awaited before a scoped decision, caching an async parent edge for `scopeParent`. */
   warmScope?: (scope: string) => Promise<void>;
+  /**
+   * OPTIONAL role levels over the `org:` chain (FUT-8301) — see
+   * {@link RbacLevelsPort}. Unbound, grants and role writes behave as before.
+   */
+  levels?: RbacLevelsPort;
   /** Entity-gate ownership map for INSTANCE permissions. Default: none. */
   ownership?: (subject: string, resourceType: string) => OwnershipPredicate | null;
   /**

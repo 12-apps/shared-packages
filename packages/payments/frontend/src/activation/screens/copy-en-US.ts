@@ -1,4 +1,4 @@
-import { EN_US_CARD_COPY } from '../../card';
+import { EN_US_CARD_COPY } from '../../card/en-US';
 
 import type { ActivationStepCopy } from './copy';
 

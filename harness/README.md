@@ -25,13 +25,18 @@ node scripts/harness-install.mjs --only harness/native   # one of them
 ```
 
 `harness/native` installs `@12-apps/ui`, `@12-apps/card-terminal` for the charge
-screens of its `./react`, plus the four packages whose portable
+screens of its `./react`, `@12-apps/notifications` for its mail preview page
+(`?view=email-previews`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
 `entitlements/react/plan-compare`, `observability-frontend/report`,
+`payments-frontend/hosted-return`, `payments-frontend/locales`,
 `rbac/react/labels`), and no other (its `harnessPackages` in
 `package.base.json`): a React Native consumer has none of the other packages'
-peers. `harness/backend`'s `tests/native-entries.test.ts` walks those entries'
-published closures the way a consumer's multi-device gate does. Then, from `harness/native`: `npm test` type-checks against the
+peers. (`payments-frontend` does bring its web peers, MUI and emotion, into the
+install; `check-bundle.mjs` proves none reaches the bundle.) `harness/backend`'s
+`tests/native-entries.test.ts` walks those entries' published closures the way a
+consumer's multi-device gate does, except the two of `payments-frontend`, whose
+own `narrow-entries.test.ts` pins their native graph. Then, from `harness/native`: `npm test` type-checks against the
 tarball's native declarations, exports the android bundle through Metro and
 reads it (`scripts/check-bundle.mjs`), and runs Playwright against the web
 export (react-native-web in Chromium). `HARNESS_CHROMIUM_PATH=/path/to/chrome`

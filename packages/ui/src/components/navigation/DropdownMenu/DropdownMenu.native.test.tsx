@@ -35,6 +35,20 @@ describe('DropdownMenu (native)', () => {
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull());
   });
 
+  it('announces a checkable item as a menuitemcheckbox with its state, and a plain one as a menuitem', async () => {
+    const checkable: DropdownMenuItem[] = [
+      { id: 'on', label: 'Shown', checked: true },
+      { id: 'off', label: 'Hidden', checked: false },
+      { id: 'plain', label: 'Plain' },
+    ];
+    render(<DropdownMenu items={checkable} trigger={<Button aria-label="More">⋮</Button>} />);
+    await open();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Shown' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Hidden' })).toHaveAttribute('aria-checked', 'false');
+    const plain = screen.getByRole('menuitem', { name: 'Plain' });
+    expect(plain).not.toHaveAttribute('aria-checked');
+  });
+
   it('announces a disabled item and does nothing when it is pressed', async () => {
     render(<DropdownMenu items={items()} trigger={<Button aria-label="More">⋮</Button>} />);
     await open();
