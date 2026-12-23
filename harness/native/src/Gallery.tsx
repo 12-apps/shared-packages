@@ -5,6 +5,7 @@ import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
+import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
@@ -225,6 +226,8 @@ export function Gallery(): React.JSX.Element {
       <DialogSection />
       <ChipSection onCount={onCount} />
       <AvatarSection />
+      <UserAvatarSection />
+      <SocialLoginSection />
       <BadgeSection onCount={onCount} />
       <ProgressSection />
       <SkeletonSection />
