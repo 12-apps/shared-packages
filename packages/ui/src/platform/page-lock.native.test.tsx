@@ -120,6 +120,18 @@ describe('usePageLock (native, in a browser): what it gives back', () => {
     expect(names.map((name) => inline(body, name))).toEqual(before);
   });
 
+  it('holds the body while open, and gives it back what it had', () => {
+    barTakes(15);
+    body.setAttribute('style', 'overflow: auto; padding-right: 4px');
+    const { rerender, unmount } = render(<List />);
+    rerender(<List />);
+    expect(inline(body, 'overflow')).toBe('hidden!important');
+    expect(body.style.paddingRight).toBe('4px');
+    unmount();
+    expect(body.style.overflow).toBe('auto');
+    expect(body.style.paddingRight).toBe('4px');
+  });
+
   it('gives the page back with the last of two lists, whichever closes first', () => {
     const first = render(<List />);
     const second = render(<List />);

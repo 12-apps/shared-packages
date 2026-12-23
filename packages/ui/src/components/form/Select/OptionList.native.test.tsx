@@ -140,6 +140,8 @@ describe('the open list (native): the field moves under it, in a browser', () =>
     });
   });
 
+  afterEach(() => vi.unstubAllGlobals());
+
   it('goes with a field still scrolled when it opened, on every frame, and rests where that rests', async () => {
     const { nextFrame } = await openAt();
     for (const y of [420, 300, 260, 250]) {
@@ -188,6 +190,18 @@ describe('the open list (native): the field moves under it, in a browser', () =>
     await nextFrame();
     expect(drawnAt(paper())).toMatchObject({ left: 20, top: 140 });
     expect(screen.getByRole('listbox')).toHaveStyle({ width: '300px' });
+  });
+
+  it('stays where it is over a field the scroll does not move, as in a dialog', async () => {
+    const { nextFrame } = await openAt();
+    vi.stubGlobal('scrollY', 150);
+    fireEvent.scroll(document);
+    await nextFrame();
+    expect(drawnAt(paper())).toMatchObject({ left: 20, top: 140 });
+    // Nor is that scroll added to a later move of the field.
+    moveField(20, 180);
+    await nextFrame();
+    expect(drawnAt(paper())).toMatchObject({ left: 20, top: 220 });
   });
 
   it('measures nothing on a frame where the field stands still', async () => {
