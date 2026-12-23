@@ -1,6 +1,8 @@
+import type React from 'react';
 import type {
   GestureResponderEvent,
   StyleProp,
+  TextInput as RNTextInput,
   TextInputProps as RNTextInputProps,
   TextStyle,
   ViewStyle,
@@ -35,4 +37,6 @@ export type InputProps = InputBaseProps &
     inputStyle?: StyleProp<TextStyle>;
     /** The ids of the `FormMessage`s in the same `FormField` or `FormControl` that the field reads as its hint. */
     'aria-describedby'?: string;
+    /** A handle on the `TextInput`, the web `inputRef`'s twin; `ref` reaches it too. */
+    inputRef?: React.Ref<RNTextInput>;
   };

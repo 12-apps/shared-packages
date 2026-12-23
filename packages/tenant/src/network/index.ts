@@ -12,7 +12,31 @@ export {
   createApiTenantNetwork,
   type TenantNetworkApi,
   type TenantNetworkBulkResult,
+  type TenantNetworkBulkRowResult,
   type TenantNetworkLogger,
+  type TenantNetworkProblem,
+  type TenantNetworkProblemCode,
   type TenantNetworkServerConfig,
   type TenantNetworkTree,
+  type TenantNetworkTreePlace,
 } from './server';
+export { TENANT_NETWORK_BULK_LIMIT, TENANT_NETWORK_TREE_LIMIT } from './server-config';
+export type { TenantNetworkAccess, TenantNetworkGrant } from './access';
+export {
+  TENANT_PLACE_HOOKS,
+  TenantPlaceError,
+  createTenantPlaces,
+  type TenantPlaceCreate,
+  type TenantPlaceErrorCode,
+  type TenantPlaceHooks,
+  type TenantPlaces,
+  type TenantPlacesOptions,
+} from './places';
+export {
+  TENANT_PLACE_KINDS,
+  TENANT_PLACES_PORT_METHODS,
+  type TenantPlace,
+  type TenantPlaceDraft,
+  type TenantPlaceKind,
+  type TenantPlacesPort,
+} from '../port';

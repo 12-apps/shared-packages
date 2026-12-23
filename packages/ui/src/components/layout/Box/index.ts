@@ -18,6 +18,7 @@ export type {
   BoxJustify,
   BoxLayer,
   BoxMargin,
+  BoxMaxHeight,
   BoxOffset,
   BoxPosition,
   BoxProps,
@@ -25,6 +26,7 @@ export type {
   BoxSpacingProps,
   BoxTint,
   BoxTintColor,
+  BoxViewportHeight,
 } from './Box.types';
 export { resolveBoxLayout } from './box-layout';
 export type { BoxLayout } from './box-layout';

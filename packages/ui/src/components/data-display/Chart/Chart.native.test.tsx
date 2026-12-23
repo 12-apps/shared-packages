@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Chart } from './Chart.native';
 import type { ChartProps } from './Chart.types.native';
-import { nearestRow } from './ChartCartesian.native';
+import { nearestRow } from './chart-target.base';
 import { UiProvider } from '../../../provider/UiProvider.native';
 
 // A device's React Native (0.86) has no `absoluteFillObject`; react-native-web still does, and would hide its use.
@@ -26,13 +26,22 @@ class LayoutObserver {
   disconnect(): void {}
 }
 
-/** Gives an element a size, as a device's layout pass does: react-native-web reads the box a tick later. */
+/**
+ * Gives an element a size, as a device's layout pass does: react-native-web reads the box a tick later.
+ * In one `act`, so what the size draws is there with its effects: react-native-web hears a press only from an effect on.
+ */
 async function layOut(element: Element, width: number, height: number): Promise<void> {
-  const readWidth = vi.fn(() => width);
-  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
-  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
-  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
-  await waitFor(() => expect(readWidth).toHaveBeenCalled());
+  await act(async () => {
+    await new Promise<void>((read) => {
+      const readWidth = (): number => {
+        read();
+        return width;
+      };
+      Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
+      Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+      layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
+  });
 }
 
 const rows = (): ChartProps['data'] => [
@@ -411,8 +420,8 @@ describe('Chart (native)', () => {
       expect(onClick).toHaveBeenCalledWith(expect.objectContaining({ name }));
     });
 
-    it('has no target without a handler', async () => {
-      await draw();
+    it('has no target with no tooltip and no handler', async () => {
+      await draw({ showTooltip: false });
       expect(screen.queryAllByTestId('c-press')).toHaveLength(0);
     });
 

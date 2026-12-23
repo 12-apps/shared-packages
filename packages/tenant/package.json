@@ -14,6 +14,7 @@
     "./domains/react": "./src/domains/react/index.ts",
     "./lifecycle/react": "./src/lifecycle/react/index.ts",
     "./export": "./src/export/index.ts",
+    "./inherit": "./src/inherit/index.ts",
     "./network": "./src/network/index.ts",
     "./network/react": "./src/network/react.tsx",
     "./manifest": "./src/manifest/index.ts",

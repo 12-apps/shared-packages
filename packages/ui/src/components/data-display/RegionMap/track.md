@@ -9,5 +9,5 @@ what it draws.
 - [x] Component, types, helpers, fixtures (real IBGE outlines, public data)
 - [x] Docs (`RegionMap.md`), stories, test stories, vitest suites
 - [x] Catalog entry, `data-display` export, `entries.json` subpath
-- [ ] React Native build — not planned until a native host needs it
+- [x] React Native build (`index.native.ts`); its gaps are in `NATIVE-NOTES.md`
 - [ ] Zoom and pan — the list covers areas too small to tap
