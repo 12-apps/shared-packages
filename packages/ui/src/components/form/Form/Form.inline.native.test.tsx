@@ -245,6 +245,7 @@ const WEB: Record<string, Row[]> = {
   Pagination: line,
   Panel: line,
   Paragraph: [...line, [{ as: 'span' }, 'shares']],
+  PasswordStrength: line,
   PickerSheet: nothingInPlace,
   Popover: [...nothingInPlace, [{ open: true, nonModal: true }, 'shares']],
   Portal: [...nothingInPlace, ...asItHolds.map(([props, is]): Row => [{ ...props, disablePortal: true }, is])],

@@ -72,6 +72,7 @@
   "form/Menubar": "src/components/form/Menubar/index.native.ts",
   "form/NativeSelect": "src/components/form/NativeSelect/index.native.ts",
   "form/NumberField": "src/components/form/NumberField/index.native.ts",
+  "form/PasswordStrength": "src/components/form/PasswordStrength/index.native.ts",
   "form/PickerSheet": "src/components/form/PickerSheet/index.native.ts",
   "form/RadioGroup": "src/components/form/RadioGroup/index.native.ts",
   "form/SearchPalette": "src/components/form/SearchPalette/index.native.ts",
