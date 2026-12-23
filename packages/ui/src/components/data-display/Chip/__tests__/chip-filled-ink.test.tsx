@@ -10,6 +10,7 @@ import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { alpha, getContrastRatio, hexToRgb } from '../../../../tokens/color';
 import { solidRole } from '../../../../tokens/palette-role';
 import { createUiTheme } from '../../../../tokens/theme';
+import { Card } from '../../../layout/Card';
 import { Avatar } from '../../Avatar';
 import { Chip } from '../Chip';
 import type { ChipColor } from '../Chip.types';
@@ -85,5 +86,17 @@ describe('an Avatar inside a chip', () => {
     const { own, ink, fill } = inChip('light', 'primary', 'filled');
     expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(own.contrast.text);
     expect(fill).not.toBe(css(own.palette.primary.main));
+  });
+
+  it('a letter\'s ground stands on a fill the gradient Card moved, and reads', () => {
+    render(
+      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'dark' })))}>
+        <Card variant="gradient"><Chip label="Etiqueta" color="primary" avatarSrc="x.png" /></Card>
+      </ThemeProvider>,
+    );
+    const chip = screen.getByTestId('chip');
+    const { color, backgroundColor } = getComputedStyle(chip.querySelector('.MuiChip-avatar') as Element);
+    expect(getContrastRatio(backgroundColor, getComputedStyle(chip).backgroundColor)).toBeGreaterThanOrEqual(3);
+    expect(getContrastRatio(color, backgroundColor)).toBeGreaterThanOrEqual(4.5);
   });
 });

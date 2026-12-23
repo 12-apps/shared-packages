@@ -153,7 +153,8 @@ const accentedStates = (
 /**
  * `filled`: MUI's own chip, except where the calculated pair ({@link solidRole}) differs from
  * the one MUI paints. A plain letter as the avatar takes the fill's ink, where MUI's grey read
- * under 3; only primary and secondary give the avatar a ground of its own.
+ * under 3; only primary and secondary give the avatar a ground of its own, and on a
+ * gradient Card that ground is the ink, since the `dark` of a role held there sank into its fill.
  */
 const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme): object => {
   const key = paletteKey(color);
@@ -163,6 +164,7 @@ const filledStyles = (color: NonNullable<ChipProps['color']>) => (theme: Theme):
   const ownGround = key === 'primary' || key === 'secondary';
   return {
     ...(main !== painted.main && { backgroundColor: main }),
+    ...(ownGround && theme.heldOn && { '& .MuiChip-avatar': { backgroundColor: ink, color: main } }),
     ...(!ownGround && { '& .MuiChip-avatar:not(.MuiAvatar-root)': { color: ink } }),
     ...(ink !== painted.contrastText && {
       color: ink,
