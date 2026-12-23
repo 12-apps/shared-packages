@@ -750,6 +750,22 @@ describe("the ask", () => {
     expect(categoryRows(h)).toMatchObject([{ name: "Burgers", externalId: "cat-1" }]);
   });
 
+  it("is retried with what was thrown when that is not an Error", async () => {
+    const { h } = await mount({ host: [], held: [], options: { categories: { list: () => Promise.reject("host is down") } } });
+    await ask(h);
+
+    expect(await run(h, LAST)).toEqual({ kind: "owed", reason: "host is down" });
+  });
+
+  it("is not recorded, and has no state, on a host that has not run the migration", async () => {
+    const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [] });
+    delete (h.memory.db as { marketplaceCatalogueCategorySync?: unknown }).marketplaceCatalogueCategorySync;
+
+    expect(await ask(h)).toEqual({ marketplaces: [] });
+    expect(await h.engine.categorySyncState(TENANT)).toEqual([]);
+    expect(ifood.http.requests).toEqual([]);
+  });
+
   it("leaves a category iFood never had to its next publish, and one with a blank name as it is", async () => {
     const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: " " }], held: [{ id: "cat-2", name: "Drinks" }] });
     stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: null });
