@@ -83,6 +83,7 @@ env:
     packages/postal-code
     packages/video-upload
     packages/media-player
+    packages/device-copy
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────
