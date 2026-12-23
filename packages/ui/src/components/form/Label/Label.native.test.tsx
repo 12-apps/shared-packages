@@ -79,9 +79,10 @@ describe('Label (native): the field it names', () => {
   });
 
   it('leaves a disabled field alone, and still names it', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     render(joined({}, <Input id="cep" disabled testID="cep" />));
     fireEvent.click(label());
-    expect(document.body).toHaveFocus();
+    expect(focus).not.toHaveBeenCalled();
     expect(screen.getByRole('textbox', { name: 'CEP' })).toBeDisabled();
   });
 
@@ -89,10 +90,11 @@ describe('Label (native): the field it names', () => {
     ['no htmlFor', { htmlFor: undefined }],
     ['an htmlFor that names nothing', { htmlFor: 'numero' }],
   ])('does nothing with %s, and is never a button', (_case, props) => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     render(joined(props));
     fireEvent.click(label());
-    expect(document.body).toHaveFocus();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(focus).not.toHaveBeenCalled();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
     expect(screen.getByTestId('cep')).not.toHaveAttribute('aria-label');
   });
 
@@ -121,9 +123,10 @@ describe('Label (native): the field it names', () => {
   });
 
   it('does not focus the field when onClick prevents it', () => {
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     render(joined({ onClick: (event) => event.preventDefault() }));
     fireEvent.click(label());
-    expect(document.body).toHaveFocus();
+    expect(focus).not.toHaveBeenCalled();
   });
 
   it('calls onClick when disabled, as the web does', () => {
@@ -139,9 +142,10 @@ describe('Label (native): the field it names', () => {
     expect(screen.getByRole('textbox', { name: 'CEP' })).toBeInTheDocument();
     rerender(joined({ children: 'Código postal' }));
     expect(screen.getByRole('textbox', { name: 'Código postal' })).toBeInTheDocument();
+    const focus = vi.spyOn(HTMLElement.prototype, 'focus');
     rerender(joined({}, <Input id="numero" testID="numero" />));
     fireEvent.click(label());
-    expect(document.body).toHaveFocus();
+    expect(focus).not.toHaveBeenCalled();
     expect(screen.getByTestId('numero')).not.toHaveAttribute('aria-label');
     rerender(joined({ htmlFor: 'numero' }, <Input id="numero" testID="numero" />));
     fireEvent.click(label());
@@ -219,8 +223,8 @@ describe('Label (native): what a screen reader stops at', () => {
     draw({ srOnly: true, required: true, loading: true, icon: '#', helperText: 'Só números' });
     expect(label()).toHaveTextContent(/^CEP$/);
     expect(label()).toHaveStyle({ width: '1px', height: '1px', position: 'absolute' });
-    expect(screen.queryByText('Só números')).toBeNull();
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryAllByText('Só números')).toHaveLength(0);
+    expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
   });
 });
 
@@ -303,7 +307,7 @@ describe('Label (native): how it is drawn', () => {
     expect(words('*').style.color).toBe(drawn(theme.palette.danger.main));
     rerender(<Label dataTestId="label" required icon="#" iconPosition="end" asteriskPlacement="start">CEP</Label>);
     expect(label()).toHaveTextContent(/^\*CEP#$/);
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
   });
 
   it('casts and aligns its words', () => {
@@ -354,7 +358,9 @@ describe('Label (native): how it is drawn', () => {
 });
 
 describe('Label (native): the pulse', () => {
-  const settled = (): Promise<void> => act(async () => { await Promise.resolve(); });
+  const settled = async (): Promise<void> => {
+    await act(async () => { await Promise.resolve(); });
+  };
 
   it('breathes when asked to', async () => {
     reducedMotion(false);
