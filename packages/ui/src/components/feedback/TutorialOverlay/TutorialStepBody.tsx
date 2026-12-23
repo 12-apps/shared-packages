@@ -15,6 +15,7 @@ import React, {  } from 'react';
 import { onMedia, uiInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
+import { TUTORIAL_METRICS as M } from './TutorialOverlay.metrics';
 import type { TutorialOverlayProps } from './TutorialOverlay.types';
 import type { TutorialCopy } from '../../../copy';
 
@@ -29,8 +30,8 @@ const StepIndicator = styled(Box)(({ theme }) => ({
 
 const StepDot = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'active' && prop !== 'completed' })<{ active?: boolean; completed?: boolean }>(({ theme, active, completed }) => ({
-  width: rem(theme, 8),
-  height: rem(theme, 8),
+  width: rem(theme, M.dot),
+  height: rem(theme, M.dot),
   borderRadius: '50%',
   background: completed
     ? theme.palette.success.main
@@ -39,7 +40,7 @@ const StepDot = styled(Box, {
       : alpha(theme.palette.text.primary, 0.3),
   transition: 'all 0.3s ease',
   ...(active && {
-    transform: 'scale(1.5)' }) }));
+    transform: `scale(${M.activeDotScale})` }) }));
 
 // Title, body copy, the step dots and the navigation row.
 
