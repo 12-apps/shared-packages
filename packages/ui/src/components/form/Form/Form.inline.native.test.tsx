@@ -92,6 +92,7 @@ const WEB: Record<string, Row[]> = {
   'Dashboard.Body': line,
   'Dashboard.Header': line,
   'Dashboard.Spacer': line,
+  DayRuler: line,
   Dialog: nothingInPlace,
   DialogActions: line,
   DialogContent: line,

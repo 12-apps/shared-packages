@@ -88,7 +88,8 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
   };
 
   useDragWindow(byPointer && drag !== null, {
-    move: (event) => over(event.clientX),
+    // `clientX` by hand: the native type program has no DOM.
+    move: (event) => over((event as unknown as { clientX: number }).clientX),
     up: () => {
       if (drop()) click.arm(true);
     },
