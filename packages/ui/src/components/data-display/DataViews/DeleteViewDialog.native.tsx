@@ -60,7 +60,7 @@ export function DeleteViewDialog({
             {copy.deleteView.rowsUnaffected(entityLabel ?? copy.deleteView.entityFallback)}
           </Text>
 
-          <Stack direction="row" gap={1.5} justify="end" pt={0.5}>
+          <Stack direction="row" gap={1.5} justify="end" wrap pt={0.5}>
             <Button variant="text" color="neutral" onClick={onClose} dataTestId={`${testIdPrefix}-delete-cancel`}>
               {copy.deleteView.cancel}
             </Button>

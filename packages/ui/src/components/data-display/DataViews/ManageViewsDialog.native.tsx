@@ -41,8 +41,10 @@ function ManageViewRow({
   const copy = useDataViewsCopy();
   const tags = viewTags(view, copy.manageViews);
   return (
-    <Stack direction="row" gap={1} align="center" justify="between" testID={`${testIdPrefix}-manage-row-${view.id}`}>
-      <Box flex={1} minWidth={0}>
+    // The actions sit under the words, not beside them: at 320 px two text
+    // buttons beside the name left the description a 90 px column.
+    <Stack gap={0.5} testID={`${testIdPrefix}-manage-row-${view.id}`}>
+      <Box minWidth={0}>
         <Text variant="body" size="sm" weight="semibold">
           {view.name}
         </Text>
@@ -58,7 +60,7 @@ function ManageViewRow({
         )}
       </Box>
       {view.isOwner && (
-        <Stack direction="row" gap={1} shrink={0}>
+        <Stack direction="row" gap={1}>
           <Button variant="text" size="sm" onClick={() => onEdit(view)} dataTestId={`${testIdPrefix}-manage-edit-${view.id}`}>
             {copy.manageViews.edit}
           </Button>

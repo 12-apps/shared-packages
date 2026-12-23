@@ -188,7 +188,7 @@ export function SaveViewModal<T extends Record<string, unknown>>({
           )}
 
           {/* Cancel first, primary last, as on the web. */}
-          <Stack direction="row" gap={1.5} justify="end">
+          <Stack direction="row" gap={1.5} justify="end" wrap>
             <Button variant="text" color="neutral" onClick={onClose} dataTestId={`${testIdPrefix}-save-cancel`}>
               {copy.saveView.cancel}
             </Button>
