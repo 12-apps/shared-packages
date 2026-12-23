@@ -233,6 +233,10 @@
       "default": "./dist/data-display/DataViews/wire.js"
     },
     "./data-display/DayRuler": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DayRuler/index.native.d.ts",
+        "default": "./dist/native/data-display/DayRuler.js"
+      },
       "types": "./dist/types/components/data-display/DayRuler/index.d.ts",
       "default": "./dist/data-display/DayRuler.js"
     },
@@ -333,10 +337,18 @@
       "default": "./dist/data-display/StepCardList.js"
     },
     "./data-display/HoverCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/HoverCard/index.native.d.ts",
+        "default": "./dist/native/data-display/HoverCard.js"
+      },
       "types": "./dist/types/components/data-display/HoverCard/index.d.ts",
       "default": "./dist/data-display/HoverCard.js"
     },
     "./data-display/InteractiveTooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/InteractiveTooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/InteractiveTooltip.js"
+      },
       "types": "./dist/types/components/data-display/InteractiveTooltip/index.d.ts",
       "default": "./dist/data-display/InteractiveTooltip.js"
     },
@@ -389,6 +401,10 @@
       "default": "./dist/data-display/Progress.js"
     },
     "./data-display/Sheet": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Sheet/index.native.d.ts",
+        "default": "./dist/native/data-display/Sheet.js"
+      },
       "types": "./dist/types/components/data-display/Sheet/index.d.ts",
       "default": "./dist/data-display/Sheet.js"
     },
@@ -589,6 +605,10 @@
       "default": "./dist/form/Checkbox.js"
     },
     "./form/CodeEditor": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CodeEditor/index.native.d.ts",
+        "default": "./dist/native/form/CodeEditor.js"
+      },
       "types": "./dist/types/components/form/CodeEditor/index.d.ts",
       "default": "./dist/form/CodeEditor.js"
     },
@@ -1171,6 +1191,14 @@
       },
       "types": "./dist/types/components/utility/Portal/index.d.ts",
       "default": "./dist/utility/Portal.js"
+    },
+    "./utility/PullRefresh": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/PullRefresh/index.native.d.ts",
+        "default": "./dist/native/utility/PullRefresh.js"
+      },
+      "types": "./dist/types/components/utility/PullRefresh/index.d.ts",
+      "default": "./dist/utility/PullRefresh.js"
     },
     "./utility/Transition": {
       "react-native": {

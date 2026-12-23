@@ -151,6 +151,18 @@
     "kind": "exempt",
     "why": "the room is the layer's measured height in screen px, published as a CSS variable the page pads its end with; a runtime measurement, not a design size"
   },
+  "packages/ui/src/components/utility/PullRefresh/PullRefresh.gesture.ts — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the distance is the px the finger has pulled, from the tracker; the chip must follow the finger exactly at any type scale, so it stays px"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefreshIndicator.tsx — raw-number-length ×1": {
+    "kind": "exempt",
+    "why": "offsetTop is the caller's distance from the top of the screen, in practice a header's measured height in px; a runtime measurement, not a design size, and in rem it would scale twice"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefresh.fixtures.ts — layout-constant ×1": {
+    "kind": "exempt",
+    "why": "THRESHOLD is how far a test or a story drags the finger, in the touch event's px; nothing is drawn at it"
+  },
   "packages/ui/src/components/utility/Overflow/overflow.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "useMeasuredWidth returns the ResizeObserver contentRect width, the live container measurement the fit algorithm prices against"

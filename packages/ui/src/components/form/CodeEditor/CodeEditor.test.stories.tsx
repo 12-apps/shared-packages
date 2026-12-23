@@ -32,6 +32,8 @@ const sampleCode = `function fibonacci(n) {
 console.log(fibonacci(10));`;
 
 export const BasicInteraction: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'javascript',
     value: sampleCode,
@@ -183,6 +185,8 @@ export const FormInteraction: Story = {
 };
 
 export const KeyboardNavigation: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'javascript',
     value: sampleCode,
@@ -288,6 +292,8 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReader: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'python',
     value: 'print("Hello, World!")',
@@ -327,6 +333,8 @@ export const ScreenReader: Story = {
 };
 
 export const FocusManagement: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'css',
     value: '.test { color: red; }',
@@ -352,6 +360,8 @@ export const FocusManagement: Story = {
 };
 
 export const ResponsiveDesign: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'html',
     value: '<div>Responsive test</div>',
@@ -389,6 +399,8 @@ export const ResponsiveDesign: Story = {
 };
 
 export const ThemeVariations: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'javascript',
     value: '// Theme test\nconst test = "hello";',
@@ -419,6 +431,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   render: () => (
     <Stack spacing={3}>
       <CodeEditor copy={PT_BR_CODE_EDITOR_COPY} language="javascript" value="// Normal state" height="150px" />
@@ -459,6 +473,8 @@ export const VisualStates: Story = {
 };
 
 export const Performance: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   args: {
     language: 'javascript',
     value: sampleCode.repeat(50), // Large content to test performance
@@ -483,6 +499,8 @@ export const Performance: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   render: () => (
     <Stack spacing={3}>
       <CodeEditor copy={PT_BR_CODE_EDITOR_COPY} language="javascript" value="" height="100px" showToolbar={false} />
@@ -561,6 +579,8 @@ export const EdgeCases: Story = {
 const SAVED_FLASH_MS = 2000;
 
 export const Integration: Story = {
+  // Drives Monaco (its `.monaco-editor` node, tokens or keybindings): the native editor has none.
+  tags: ['native-skip'],
   render: () => {
     const [code, setCode] = React.useState('// Integration test');
     const [isSaved, setIsSaved] = React.useState(false);

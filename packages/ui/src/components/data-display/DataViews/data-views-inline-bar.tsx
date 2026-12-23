@@ -44,7 +44,10 @@ function SearchSlot({
   onOpen,
   onEscape,
   testIdPrefix,
+  hidden,
 }: {
+  /** The host owns the search (`hideSearch`): draw neither form. */
+  hidden?: boolean;
   search: string;
   onSearchChange: (value: string) => void;
   collapsed: boolean;
@@ -54,7 +57,8 @@ function SearchSlot({
   onOpen: () => void;
   onEscape: () => void;
   testIdPrefix: string;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  if (hidden) return null;
   if (collapsed) {
     return (
       <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />
@@ -77,6 +81,7 @@ type InlineFilterBarProps<T extends Record<string, unknown>> = Pick<
   GridFilterPanelProps<T>,
   | "testIdPrefix"
   | "search"
+  | "hideSearch"
   | "fields"
   | "rangeFields"
   | "pills"
@@ -208,7 +213,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   testIdPrefix,
   pills,
   ranges,
-  search,
+  search, hideSearch,
   onSearchChange,
   onTogglePill,
   onChangeRange,
@@ -259,7 +264,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         fill={fill}
         onOpen={open}
         onEscape={close}
-        testIdPrefix={testIdPrefix}
+        testIdPrefix={testIdPrefix} hidden={hideSearch}
       />
       {takesOver && <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />}
       {!takesOver && (

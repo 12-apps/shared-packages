@@ -9,6 +9,8 @@ export const CSS_EASE = CSS_EASINGS.ease;
 export interface EntranceOptions {
   durationMs: number;
   delayMs?: number;
+  /** CSS's `ease` unless the keyframe names another. */
+  easing?: (value: number) => number;
   /** `false` where the value drives a layout property (a width). */
   useNativeDriver?: boolean;
 }
@@ -22,7 +24,7 @@ export interface EntranceOptions {
  * and so does everybody when the device cannot answer.
  */
 export function useEntrance(enabled: boolean, options: EntranceOptions): Animated.Value {
-  const { durationMs, delayMs = 0, useNativeDriver = Platform.OS !== 'web' } = options;
+  const { durationMs, delayMs = 0, easing = CSS_EASE, useNativeDriver = Platform.OS !== 'web' } = options;
   const progress = React.useRef(new Animated.Value(enabled ? 0 : 1)).current;
 
   React.useEffect(() => {
@@ -35,7 +37,7 @@ export function useEntrance(enabled: boolean, options: EntranceOptions): Animate
       toValue: 1,
       duration: durationMs,
       delay: delayMs,
-      easing: CSS_EASE,
+      easing,
       useNativeDriver,
     });
     const settle = (reduced: boolean): void => {
@@ -48,7 +50,7 @@ export function useEntrance(enabled: boolean, options: EntranceOptions): Animate
       mounted = false;
       entrance.stop();
     };
-  }, [enabled, durationMs, delayMs, useNativeDriver, progress]);
+  }, [enabled, durationMs, delayMs, easing, useNativeDriver, progress]);
 
   return progress;
 }
