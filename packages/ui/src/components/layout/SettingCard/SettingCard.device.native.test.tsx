@@ -4,6 +4,7 @@ import * as React from 'react';
 import { AccessibilityInfo, TextInput, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { deferred } from './__tests__/deferred';
 import { SettingCard } from './SettingCard.native';
 import type { SettingCardProps } from './SettingCard.types.native';
 import { SettingGrid } from './SettingGrid.native';
@@ -48,7 +49,9 @@ afterEach(() => {
 });
 
 const byId = (testID: string): Drawn | undefined => drawn.filter((props) => props.testID === testID).at(-1);
-const press = (testId: string) => act(async () => void fireEvent.click(screen.getByTestId(testId)));
+const press = async (testId: string): Promise<void> => {
+  await act(async () => void fireEvent.click(screen.getByTestId(testId)));
+};
 /** As Android asks: the last to listen first, until one takes it. */
 const pressBack = () => act(() => [...back].reverse().some((listener) => listener()));
 const card = (testID: string, props: Partial<SettingCardProps> = {}) => (
@@ -103,13 +106,13 @@ describe('an editable card on a device', () => {
   });
 
   it('says Save is busy, at 16 for the spinner, and speaks a failure outright', async () => {
-    let refuse = (_: Error): void => undefined;
-    render(card('a', { defaultOpen: true, onSave: () => new Promise((_, reject) => void (refuse = reject)) }));
+    const save = deferred();
+    render(card('a', { defaultOpen: true, onSave: () => save.promise }));
     expect(byId('a-save')).not.toHaveProperty('aria-busy', true);
     await press('a-save');
     expect(byId('a-save')).toMatchObject({ 'aria-busy': true });
     expect(drawn.filter((props) => props.element === 'ActivityIndicator').at(-1)).toMatchObject({ size: 16 });
-    await act(async () => refuse(new Error('x')));
+    await act(async () => save.reject(new Error('x')));
     expect(byId('a-error')).toMatchObject({ role: 'alert', accessibilityLiveRegion: 'assertive' });
     expect(AccessibilityInfo.announceForAccessibilityWithOptions).toHaveBeenCalledWith(COPY.saveFailed, { queue: false });
   });

@@ -7,7 +7,7 @@ import { SettingToggle } from './SettingToggle.native';
 import { PT_BR_SETTING_SWITCH_COPY as COPY } from '../../../pt-BR';
 
 type Drawn = Record<string, unknown>;
-const texts: Drawn[] = [];
+const { texts } = vi.hoisted(() => ({ texts: [] as Record<string, unknown>[] }));
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();

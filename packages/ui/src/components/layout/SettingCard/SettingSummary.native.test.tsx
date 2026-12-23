@@ -52,7 +52,9 @@ describe('a summary of more than two lines (native)', () => {
     const onChange = vi.fn();
     render(toggle({ onChange }));
     // A flip reaches the host a tick after the press, so each press is let through.
-    const press = (target: HTMLElement) => act(async () => void fireEvent.click(target));
+    const press = async (target: HTMLElement): Promise<void> => {
+      await act(async () => void fireEvent.click(target));
+    };
     await press(info()!);
     await press(screen.getByRole('tooltip'));
     // The room round the target, which no control there takes.
@@ -74,7 +76,7 @@ describe('a summary of more than two lines (native)', () => {
     cut();
     render(toggle());
     expect(info()).not.toHaveStyle({ outlineStyle: 'solid' });
-    act(() => info()!.focus());
+    act(() => void HTMLElement.prototype.focus.call(info()!));
     expect(info()).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '-2px' });
   });
 

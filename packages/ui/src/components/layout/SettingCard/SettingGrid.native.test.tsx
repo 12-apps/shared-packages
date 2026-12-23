@@ -51,7 +51,9 @@ const id = (testId: string) => screen.getByTestId(testId);
 const cells = () => [...id('g-grid').children] as HTMLElement[];
 const widths = () => cells().map((cell) => cell.style.width);
 const firstWidth = () => widths()[0] ?? '';
-const press = (testId: string) => act(async () => void fireEvent.click(id(testId)));
+const press = async (testId: string): Promise<void> => {
+  await act(async () => void fireEvent.click(id(testId)));
+};
 const all = (width: string) => [width, width, width];
 
 describe('the columns (native)', () => {
@@ -99,6 +101,7 @@ describe('a grid that changes width (native)', () => {
     wide(width);
     await act(async () => {
       observers.forEach((run) => run());
+      // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
   };

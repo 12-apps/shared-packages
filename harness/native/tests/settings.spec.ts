@@ -5,6 +5,7 @@ test('a card opens in place, keeps a refused save, and closes on a good one', as
   await page.goto('/');
   await page.getByRole('button', { name: 'Editar Nome da loja' }).click();
   const field = page.getByTestId('store-name-field');
+  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself
   await expect(field).toBeFocused();
 
   await field.fill('');
@@ -14,6 +15,7 @@ test('a card opens in place, keeps a refused save, and closes on a good one', as
   await field.fill('Loja Norte');
   await page.getByTestId('store-name-save').click();
   await expect(page.getByTestId('store-name-summary')).toHaveText('Loja Norte');
+  // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself
   await expect(page.getByTestId('store-name-edit')).toBeFocused();
 });
 

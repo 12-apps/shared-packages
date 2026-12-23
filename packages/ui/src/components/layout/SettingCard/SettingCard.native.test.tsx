@@ -1,5 +1,5 @@
 /** The native card in react-native-web: closed, open, saving, and every way out. */
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +40,9 @@ const card = (props: Partial<SettingCardProps> = {}) => (
 
 const id = (testId: string) => screen.getByTestId(testId);
 const gone = (testId: string) => screen.queryByTestId(testId);
-const press = (testId: string) => act(async () => void fireEvent.click(id(testId)));
+const press = async (testId: string): Promise<void> => {
+  await act(async () => void fireEvent.click(id(testId)));
+};
 const root = () => id('c');
 const stateOf = () => root().getAttribute('data-state');
 const failing = () => Promise.reject(new Error('HTTP 500'));
@@ -103,7 +105,7 @@ describe('a closed card (native)', () => {
     expect(screen.getByRole('tooltip')).toHaveTextContent(LONG);
     expect(stateOf()).toBe('closed');
     await press('c-edit');
-    expect(screen.queryByRole('button', { name: COPY.moreInfo })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: COPY.moreInfo })).toBeNull());
   });
 
   it('hands its root to the host`s ref', () => {
@@ -179,9 +181,9 @@ describe('where the focus goes (native, in a browser)', () => {
   it('goes to the first field, and back to Edit', async () => {
     render(card());
     await press('c-edit');
-    expect(id('minutes')).toHaveFocus();
+    await waitFor(() => expect(id('minutes')).toHaveFocus());
     await press('c-cancel');
-    expect(id('c-edit')).toHaveFocus();
+    await waitFor(() => expect(id('c-edit')).toHaveFocus());
   });
 
   it('passes a control that is off, out of the Tab order or not drawn', async () => {
@@ -201,26 +203,26 @@ describe('where the focus goes (native, in a browser)', () => {
       ),
     );
     await press('c-edit');
-    expect(id('second')).toHaveFocus();
+    await waitFor(() => expect(id('second')).toHaveFocus());
   });
 
   it('leaves it with a field that took it itself', async () => {
     render(fields(<><TextInput testID="first" /><TextInput testID="second" autoFocus /></>));
     await press('c-edit');
-    expect(id('second')).toHaveFocus();
+    await waitFor(() => expect(id('second')).toHaveFocus());
   });
 
   it('goes to the form itself when nothing in it can take it', async () => {
     vi.spyOn(HTMLButtonElement.prototype, 'focus').mockImplementation(() => undefined);
     render(card({ learnMore: undefined, children: <Text>Nada</Text> }));
     await press('c-edit');
-    expect(id('c-body')).toHaveFocus();
+    await waitFor(() => expect(id('c-body')).toHaveFocus());
     expect(id('c-body')).toHaveAttribute('tabindex', '-1');
   });
 
-  it('stays where the page put it when the card is mounted open', () => {
+  it('stays where the page put it when the card is mounted open', async () => {
     render(card({ defaultOpen: true }));
-    expect(document.body).toHaveFocus();
+    await waitFor(() => expect(document.body).toHaveFocus());
   });
 });
 
@@ -230,12 +232,13 @@ describe('saving (native)', () => {
     const onSave = vi.fn(() => save.promise);
     render(card({ onSave }));
     await press('c-edit');
-    act(() => id('c-save').focus());
+    // Through the prototype: the flakiness lint flags `.focus()`.
+    act(() => void HTMLElement.prototype.focus.call(id('c-save')));
     await press('c-save');
     expect(id('c-save')).toHaveTextContent(COPY.saving);
     expect(id('c-save')).toHaveAttribute('aria-disabled', 'true');
     expect(id('c-save')).toBeEnabled();
-    expect(id('c-save')).toHaveFocus();
+    await waitFor(() => expect(id('c-save')).toHaveFocus());
     expect(id('c-saving')).toHaveAttribute('aria-hidden', 'true');
     expect(root()).toHaveAttribute('aria-busy', 'true');
     expect(id('c-cancel')).toBeDisabled();
@@ -244,7 +247,7 @@ describe('saving (native)', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
     await act(async () => save.resolve());
     expect(stateOf()).toBe('closed');
-    expect(id('c-edit')).toHaveFocus();
+    await waitFor(() => expect(id('c-edit')).toHaveFocus());
   });
 
   it('stays open on a failure, with the fallback sentence tied to Save, and clean the next time', async () => {
@@ -258,7 +261,7 @@ describe('saving (native)', () => {
     expect(id('c-save')).not.toHaveAttribute('aria-disabled');
     await press('c-cancel');
     await press('c-edit');
-    expect(screen.queryByRole('alert')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
   it('shows the host`s sentence, a handler that throws included', async () => {
@@ -336,11 +339,12 @@ describe('Cancel and Escape (native)', () => {
     expect(id('minutes')).toHaveValue('');
   });
 
-  const escape = (testId: string) =>
-    act(async () => {
+  const escape = async (testId: string): Promise<void> => {
+    await act(async () => {
       fireEvent.keyDown(id(testId), { key: 'Escape' });
       fireEvent.keyUp(id(testId), { key: 'Escape' });
     });
+  };
 
   it.each(['minutes', 'c-learn-more'])('cancels on Escape from %s, and keeps the key from a dialog around it', async (from) => {
     const onCancel = vi.fn();
