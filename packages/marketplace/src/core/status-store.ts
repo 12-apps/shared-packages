@@ -28,7 +28,7 @@ export interface StatusRow {
   updatedAt: Date;
 }
 
-type StatusTable = NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>;
+export type StatusTable = NonNullable<MarketplaceDb["marketplaceStatusUpdate"]>;
 
 /** The status delegate, or null on a host that has not composed the model: the paths that need it then do nothing. */
 export function statusTable(db: MarketplaceDb): StatusTable | null {

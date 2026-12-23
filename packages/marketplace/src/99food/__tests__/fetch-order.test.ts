@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import { ninetyNineFoodFetchOrder } from "../fetch-order";
+import { NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR } from "../pt-BR";
 import { normalizeNinetyNineFoodEvent } from "../webhook";
 import { BAD_SECRET, EXPIRED, NOT_AUTHORIZED, NOW, REFRESHED, answer, openPlatform, store, tokenAnswer } from "./open-platform";
 import { ORDER_ID, orderAnswer, pickup, storeDelivery } from "./order-bodies";
 
 /** `GET /v1/order/order/detail` as the store: what it asks, and what each answer means. */
 
-const OPTIONS = { missingStreetNumber: "s/n" };
+const OPTIONS = NINETY_NINE_FOOD_ADAPTER_COPY_PT_BR;
 const token = (name: string) => tokenAnswer(name, NOW + 3_600_000);
 
 async function fetched(script: Parameters<typeof openPlatform>[0]) {
@@ -68,7 +69,7 @@ describe("ninetyNineFoodFetchOrder", () => {
     [981, "99Food's system"],
   ])("[guard] never ingests an order already cancelled (%i), and says by whom", async (status, who) => {
     const { result } = await fetched({ other: [orderAnswer(storeDelivery({ status }))] });
-    expect(result).toEqual({ kind: "refused", status: 200, message: `99Food order cancelled by ${who} (status ${status})` });
+    expect(result).toEqual({ kind: "refused", status: 200, message: `99Food order cancelled by ${who} (status ${status})`, nothingLeft: true });
   });
 
   it("refuses an order with no items", async () => {

@@ -207,13 +207,13 @@ export async function runCancellationReasons(
   return { kind: "failed", reason };
 }
 
-/** One order's reasons, for the refusal dialog: its own, else the static list. Empty for an unknown order. */
+/** One order's reasons, for the refusal dialog: its own, else the static ones that apply to it. Empty for an unknown order. */
 export async function readOrderReasons(ctx: EngineContext, clientId: string, orderId: string): Promise<readonly CancellationReason[]> {
   const db = await ctx.ports.db();
   const row = (await db.marketplaceAcceptance.findFirst({
     where: { orderId, clientId },
-    select: { provider: true, cancellationReasons: true },
-  })) as { provider: string; cancellationReasons: unknown } | null;
+    select: { provider: true, cancellationReasons: true, deliveredBy: true },
+  })) as { provider: string; cancellationReasons: unknown; deliveredBy: string | null } | null;
   const adapter = row ? ctx.registry.get(row.provider) : null;
-  return adapter ? reasonsForOrder(adapter, row?.cancellationReasons) : [];
+  return row && adapter ? reasonsForOrder(adapter, row.cancellationReasons, row.deliveredBy) : [];
 }

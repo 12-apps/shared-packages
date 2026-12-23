@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 
-import type { MarketplaceAdapter, MarketplaceHttpRequest, OutboundResult } from "../../core/adapter";
+import type { MarketplaceHttpRequest } from "../../core/adapter";
 import { pacedCall } from "../../core/call-pace";
 import { MARKETPLACE_FETCH_ORDER_JOB, type FetchOrderJobPayload } from "../../core/fetch-order";
 import { TENANT, createHarness, scriptedHttp, type Harness } from "../../__tests__/harness";
 import { throughQueue, type Attempt } from "../../__tests__/waiting-queue";
 import { createNinetyNineFoodAdapter, NINETY_NINE_FOOD_PROVIDER } from "..";
-import type { NinetyNineFoodRequest } from "../client";
 import { NINETY_NINE_FOOD_ADAPTER_COPY_EN_US } from "../en-US";
-import { ninetyNineFoodStoreCall, ninetyNineFoodStoreToken } from "../token";
-import { SPEC_MERCHANT_ID, SPEC_ORDER_ID, foodEvent } from "./fixtures";
+import { ninetyNineFoodStoreToken } from "../token";
+import { SPEC_MERCHANT_ID, foodEvent } from "./fixtures";
 import { EXPIRED, REFRESHED, answer, openPlatform, store, tokenAnswer } from "./open-platform";
-import { orderAnswer, storeDelivery } from "./order-bodies";
+import { ORDER_ID, orderAnswer, storeDelivery } from "./order-bodies";
 
 /**
  * FUT-7876 through 99Food's token limits: the token port names the time left
@@ -19,9 +18,6 @@ import { orderAnswer, storeDelivery } from "./order-bodies";
  * it out. The engine and the token port are the real ones; the platform and
  * the queue are fakes on one clock. [guard] marks a case that already held
  * before FUT-7876.
- *
- * The fetch is the adapter's own. Its confirm is still Open Delivery's, so
- * `mounted` puts that one on the Open Platform call the token port serves.
  */
 
 const SECOND = 1_000;
@@ -104,24 +100,13 @@ function limitedPlatform(clock: { ms: number }, failedRefreshes: number) {
   });
 }
 
-/** The 99Food adapter, its confirm made as the store on the Open Platform. */
-function openPlatformAdapter(): MarketplaceAdapter {
-  const call = async (ctx: Parameters<typeof ninetyNineFoodStoreCall>[0], request: NinetyNineFoodRequest): Promise<OutboundResult> => {
-    const said = await ninetyNineFoodStoreCall(ctx, request);
-    if (said.kind === "ok") return { kind: "accepted" };
-    return said.kind === "errno" ? { kind: "refused", status: 0, message: said.message } : said;
-  };
-  return {
-    ...createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US }),
-    confirm: (ctx, order) => call(ctx, { method: "POST", path: "/v1/order/order/confirm", fields: { order_id: order.externalOrderId } }),
-  };
-}
+const adapter = () => createNinetyNineFoodAdapter({ copy: NINETY_NINE_FOOD_ADAPTER_COPY_EN_US });
 
 /** A connected store on that platform; `secondWorker` is another process over the same rows. */
 async function mounted(failedRefreshes = 0) {
   const clock = { ms: 0 };
   const http = limitedPlatform(clock, failedRefreshes);
-  const h = createHarness({ http, adapters: [openPlatformAdapter()] });
+  const h = createHarness({ http, adapters: [adapter()] });
   const start = h.clock.at.getTime();
   clock.ms = start;
   await h.connect(PROVIDER);
@@ -133,7 +118,7 @@ async function mounted(failedRefreshes = 0) {
   };
   /** The same database, with its own token cache and its own pace. */
   const secondWorker = (): Harness => {
-    const other = createHarness({ http, adapters: [openPlatformAdapter()], store: { db: h.memory.db, transaction: h.memory.transaction } });
+    const other = createHarness({ http, adapters: [adapter()], store: { db: h.memory.db, transaction: h.memory.transaction } });
     workers.push(other);
     at(clock.ms - start);
     return other;
@@ -165,7 +150,7 @@ async function accepted(failedRefreshes = 0) {
     clientId: TENANT,
     orderId,
     provider: PROVIDER,
-    externalOrderId: SPEC_ORDER_ID,
+    externalOrderId: ORDER_ID,
     externalDisplayId: "12345",
     status: "ACCEPTED",
     acknowledgedAt: h.clock.at,

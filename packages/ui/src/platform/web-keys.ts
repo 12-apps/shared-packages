@@ -17,7 +17,18 @@
  */
 export interface WebKeyEvent {
   key: string;
+  /** Absent on a synthetic event that has no modifier to report. */
+  shiftKey?: boolean;
   preventDefault: () => void;
+  stopPropagation: () => void;
+  /** True on each keydown a held key sends after its first. */
+  repeat?: boolean;
+  altKey?: boolean;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  /** Where the key went, and the element whose handler this is: the same when it holds the focus itself. */
+  target?: unknown;
+  currentTarget?: unknown;
 }
 
 export type WebKeyHandler = (event: WebKeyEvent) => void;
@@ -25,4 +36,13 @@ export type WebKeyHandler = (event: WebKeyEvent) => void;
 /** `{ onKeyDown }` as something JSX can spread onto a react-native element. */
 export function webKeyDown(handler: WebKeyHandler | undefined): object {
   return handler === undefined ? {} : { onKeyDown: handler };
+}
+
+/**
+ * `{ onKeyDownCapture }`: ahead of the element's own key handling, so stopping
+ * the event here keeps it from react-native-web's `Pressable` too, which starts
+ * a press on any Enter it hears.
+ */
+export function webKeyDownCapture(handler: (event: WebKeyEvent & { stopPropagation: () => void }) => void): object {
+  return { onKeyDownCapture: handler };
 }

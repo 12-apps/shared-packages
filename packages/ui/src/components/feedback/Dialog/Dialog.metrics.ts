@@ -34,6 +34,13 @@ export const DIALOG_MAX_WIDTH: Record<DialogSize, number> = {
 };
 
 /**
+ * `bottom-sheet`: below this width it is flush with the screen's side and bottom
+ * edges, from it up an inset card. MUI's `sm`; the web reads it from the theme
+ * (`theme.breakpoints.down('sm')`), native from the window (FUT-4807).
+ */
+export const DIALOG_PHONE_BELOW_PX = 600;
+
+/**
  * `side-panel`: the width from which it is the right-hand panel rather than the
  * bottom sheet. MUI's `md`; the web reads it from the theme
  * (`theme.breakpoints.up('md')`), native from the window (ADR 0369).
@@ -136,12 +143,6 @@ export const DIALOG_TITLE = {
   paddingBottomUnits: { withSubtitle: 1, plain: 2 },
   subtitleGapUnits: 0.5,
 } as const;
-
-/**
- * The close button: MUI's `IconButton` at its default 8px padding around a
- * 24px glyph, on a circular hover wash.
- */
-export const DIALOG_CLOSE_BUTTON = { padding: 8, iconSize: 24 } as const;
 
 /** `DialogContent`: `theme.spacing(3)`, tightened by `dense`. */
 export const DIALOG_CONTENT_PADDING_UNITS = { normal: 3, dense: 1.5 } as const;

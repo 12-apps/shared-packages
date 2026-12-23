@@ -11,11 +11,11 @@ import {
   GLASS_SLATE,
   HIGHLIGHT_MARK,
   MAP_SURFACE,
-  NEUTRAL_RAMP,
   PANEL_SHADOW_INK,
   SOCIAL_BRAND,
   TIMING_PHASES,
 } from './ink.core';
+import { neutralStep } from './neutral-tones';
 
 /**
  * EVERY COLOUR A COMPONENT DRAWS, BY ROLE (FUT-2593, under FUT-2585).
@@ -151,37 +151,7 @@ export type { InkChoices } from './ink-over';
 
 /* ── Neutral tones over the grey ramp ─────────────────────────────────────── */
 
-const step = (theme: Theme, n: keyof typeof NEUTRAL_RAMP): string => theme.palette.grey[n] ?? NEUTRAL_RAMP[n];
-
-/**
- * The neutral scale by ROLE. The names say what a tone is for, so a component
- * reads `neutralTones(theme).track` rather than "grey 300", and a host that
- * re-greys the ramp moves every one of them together.
- */
-export function neutralTones(theme: Theme) {
-  return {
-    /** A dark chip on a light UI: a tooltip, a context menu, a code block's dark ground. */
-    inverseSurface: step(theme, 900),
-    /** A raised dark panel. */
-    raised: step(theme, 800),
-    /** A neutral control's fill. */
-    strong: step(theme, 700),
-    /** A neutral accent: a badge, a strong scrollbar thumb. */
-    emphasis: step(theme, 600),
-    /** A quiet mark: an offline dot, a secondary icon. */
-    muted: step(theme, 500),
-    /** An idle connector, a light scrollbar thumb. */
-    subtle: step(theme, 400),
-    /** An idle track, a placeholder fill. */
-    track: step(theme, 300),
-    /** A faint track, a light scrollbar channel. */
-    faint: step(theme, 200),
-    /** A light code block, a light card. */
-    surface: step(theme, 100),
-    /** The lightest ground. */
-    canvas: step(theme, 50),
-  };
-}
+export { neutralTones } from './neutral-tones';
 
 /** The four-stop accent a component's `neutral` colour resolves to. */
 export interface NeutralAccent {
@@ -198,11 +168,11 @@ export interface NeutralAccent {
  * controls have always been one step darker.
  */
 export function controlNeutral(theme: Theme): NeutralAccent {
-  return { main: step(theme, 700), dark: step(theme, 800), light: step(theme, 500), contrastText: theme.palette.common.white };
+  return { main: neutralStep(theme, 700), dark: neutralStep(theme, 800), light: neutralStep(theme, 500), contrastText: theme.palette.common.white };
 }
 
 /** The softer neutral a notice or a progress track draws with — 500 on a 300 ground, 700 pressed. */
 export function softNeutral(theme: Theme): NeutralAccent {
-  const main = step(theme, 500);
-  return { main, light: step(theme, 300), dark: step(theme, 700), contrastText: theme.palette.getContrastText(main) };
+  const main = neutralStep(theme, 500);
+  return { main, light: neutralStep(theme, 300), dark: neutralStep(theme, 700), contrastText: theme.palette.getContrastText(main) };
 }

@@ -6,12 +6,11 @@ import type { CalendarLabels } from '../../../copy/labels';
 
 import { getMonthLabel } from './Calendar.dates';
 import type { CalendarPicker } from './Calendar.picker';
-import type { MonthMatrix } from './Calendar.types';
+import { MONTH_COLUMNS, YEAR_COLUMNS } from './Calendar.metrics';
+import type { DayCellContext, MonthMatrix } from './Calendar.types';
 import type { DateBounds } from './Calendar.views';
-import { MONTH_INDEXES, canShiftMonth, isMonthOutOfBounds, isYearOutOfBounds, yearOptions } from './Calendar.views';
-import type { DayCellContext } from './CalendarDayCell';
+import { MONTH_INDEXES, canShiftMonth, monthOptions, yearPickerOptions } from './Calendar.views';
 import { MonthDays, monthSx } from './CalendarMonth';
-import type { PickerOption } from './CalendarPickerGrid';
 import { CalendarPickerGrid } from './CalendarPickerGrid';
 import { CalendarSelectorsCaption } from './CalendarSelectorsCaption';
 
@@ -25,9 +24,6 @@ const PICKER_SLOT_SX = {
   minHeight: '100%',
 } as const;
 
-const YEAR_COLUMNS = 4;
-const MONTH_COLUMNS = 3;
-
 export interface CalendarSelectorsMonthProps {
   matrix: MonthMatrix;
   locale: string;
@@ -39,25 +35,6 @@ export interface CalendarSelectorsMonthProps {
   onPreviousMonth: () => void;
   onNextMonth: () => void;
 }
-
-const monthOptions = ({ year, month }: MonthMatrix, locale: string, bounds: DateBounds): PickerOption[] =>
-  MONTH_INDEXES.map((index) => ({
-    value: index,
-    label: getMonthLabel(index, locale, 'short'),
-    ariaLabel: getMonthLabel(index, locale, 'long'),
-    disabled: isMonthOutOfBounds(year, index, bounds),
-    current: index === month,
-  }));
-
-// The list is cut at the bounds' years, so only a shown year outside them is
-// disabled.
-const yearPickerOptions = ({ year }: MonthMatrix, bounds: DateBounds): PickerOption[] =>
-  yearOptions(bounds, year).map((option) => ({
-    value: option,
-    label: String(option),
-    disabled: isYearOutOfBounds(option, bounds),
-    current: option === year,
-  }));
 
 /**
  * The one month of `captionLayout="selectors"`: the month/year caption over the

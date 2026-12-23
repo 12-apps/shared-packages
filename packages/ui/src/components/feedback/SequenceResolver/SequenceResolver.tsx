@@ -282,8 +282,8 @@ function useRunEnding<I extends SequenceItem, R>(
  * a progress bar, the host's step, and an end screen (FUT-3671) — or none,
  * with `done: null`: the run's end closes it (FUT-3833).
  *
- * A centred `Dialog` from the `sm` breakpoint up; the `Dialog` inset
- * bottom-sheet variant below it, never taller than 95% of the viewport. Either
+ * A centred `Dialog` from the `sm` breakpoint up; the `Dialog` bottom-sheet
+ * variant, flush with the screen's edges, below it, never taller than 95% of the viewport. Either
  * way the paper scrolls inside the viewport, so a long step is never cut off.
  *
  * The component owns the run — which step is on screen, what was answered or

@@ -43,3 +43,39 @@ export async function throughQueue<T>(
   }
   return { outcome: await job.run({ attempt: 3, maxAttempts: 3 }), endedAt: elapsed };
 }
+
+/** A job waiting its turn, `dueMs` after the start. */
+interface Due<T> {
+  payload: T;
+  dueMs: number;
+  attempt: number;
+}
+
+/**
+ * Run several jobs as one queue would, earliest first, each with three attempts
+ * and its own waits, until none is left. `taken` answers the jobs queued since it
+ * was last asked, which join the others at once. Returns every run as
+ * `[startMs, payload, what it did]`; a run to be made again reads `retry`.
+ */
+export async function drainQueue<T, R extends { kind: string }>(
+  queue: { backoffMs: number; run: (payload: T, attempt: Attempt) => Promise<R>; at: (ms: number) => void; taken: () => readonly T[] },
+  jobs: readonly { payload: T; atMs: number }[],
+): Promise<[number, T, R | "retry"][]> {
+  const due: Due<T>[] = jobs.map(({ payload, atMs }) => ({ payload, dueMs: atMs, attempt: 1 }));
+  const runs: [number, T, R | "retry"][] = [];
+  while (due.length > 0) {
+    const next = due.reduce((first, job) => (job.dueMs < first.dueMs ? job : first));
+    due.splice(due.indexOf(next), 1);
+    queue.at(next.dueMs);
+    try {
+      runs.push([next.dueMs, next.payload, await queue.run(next.payload, { attempt: next.attempt, maxAttempts: 3 })]);
+    } catch (error) {
+      if (next.attempt === 3) throw error;
+      runs.push([next.dueMs, next.payload, "retry"]);
+      const delay = delayAfter(queue.backoffMs, next.attempt, error as { retryAfterMs?: unknown });
+      due.push({ ...next, dueMs: next.dueMs + delay, attempt: next.attempt + 1 });
+    }
+    due.push(...queue.taken().map((payload) => ({ payload, dueMs: next.dueMs, attempt: 1 })));
+  }
+  return runs;
+}

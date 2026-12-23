@@ -2,7 +2,7 @@ import type { MarketplaceCatalogue } from "./catalogue-port";
 import type { MarketplaceCourierApi } from "./courier-port";
 import type { MarketplaceDisputeApi } from "./dispute-port";
 import type { CatalogueReader } from "./catalogue-read-port";
-import type { MarketplaceAppLinking, MarketplaceLinking } from "./linking-port";
+import type { AfterLinkAdapter, MarketplaceAppLinking, MarketplaceLinking } from "./linking-port";
 import type { LogisticsAdapter } from "./logistics";
 import type { ShippingAdapter } from "./shipping";
 import type { MarketplaceAvailability } from "./pause-port";
@@ -257,7 +257,7 @@ export type OutboundResult =
  */
 export type FetchOrderResult =
   | { kind: "order"; order: NormalizedMarketplaceOrder }
-  | Exclude<OutboundResult, { kind: "accepted" }>;
+  | (Exclude<OutboundResult, { kind: "accepted" }> & { nothingLeft?: true }); // On a refusal: the order is cancelled, or every item is.
 
 /** What a cancellation request carries. */
 export interface CancellationRequestInput {
@@ -269,7 +269,7 @@ export interface CancellationRequestInput {
 }
 
 /** One marketplace, in and out. */
-export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
+export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter, AfterLinkAdapter {
   readonly provider: MarketplaceProvider;
   readonly capabilities: MarketplaceCapabilities;
   /** Inbound: one delivery into the canonical shape, or null when it carries no order id. */
@@ -291,6 +291,11 @@ export interface MarketplaceAdapter extends LogisticsAdapter, ShippingAdapter {
    * order whose own list could not be read.
    */
   cancellationReasons(): readonly CancellationReason[];
+  /**
+   * OPTIONAL (FUT-7708). Whether one of `cancellationReasons()` may be given for an order carried by
+   * `deliveredBy` (null: a take-out, or unstated). Pure and offline. Absent: every reason, for every order.
+   */
+  reasonApplies?(code: string, deliveredBy: MarketplaceDeliveredBy | null): boolean;
   /** Tell the marketplace the store accepted the order. */
   confirm(
     ctx: AdapterCallContext,

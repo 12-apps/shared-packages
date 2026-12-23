@@ -40,11 +40,15 @@ export interface WebAria {
    * atomic flag directly rather than through this helper.
    */
   'aria-activedescendant'?: string;
+  /** The one item of a set that is the present one: today's day, the shown month. */
+  'aria-current'?: 'date' | 'true';
   /**
    * What a `combobox` offers while its reader types: `list` for one that opens
    * a list of matches. React Native has no word for it.
    */
   'aria-autocomplete'?: 'none' | 'inline' | 'list' | 'both';
+  /** The id of what a control opens or a `combobox` drives, which a browser needs beside `aria-expanded`. */
+  'aria-controls'?: string;
 }
 
 /**

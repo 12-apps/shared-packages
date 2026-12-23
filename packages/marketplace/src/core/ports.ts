@@ -3,7 +3,7 @@ import type { AdapterTokenCache, MarketplaceAdapter, MarketplaceHttp, StatusStep
 import type { CatalogueImage, CatalogueItem, CatalogueItemsOptions } from "./catalogue-port";
 import type { MarketplaceCourierAnswer, MarketplaceCourierFacts, PickupCodeValidation } from "./courier-port";
 import type { MarketplaceDisputeChange, MarketplaceDisputeDelegate } from "./dispute-port";
-import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts } from "./lifecycle-port";
+import type { MarketplaceLifecycleAnswer, MarketplaceLifecycleFacts, OrderChangedPort } from "./lifecycle-port";
 import type { MarketplaceAppCredentialsPort, MarketplaceLinkAttemptDelegate } from "./linking-port";
 import type { MarketplaceOpeningHoursDelegate, MarketplaceOpeningHoursPorts } from "./opening-hours-port";
 import type { LinkTargetOrderPort } from "./link-target-port";
@@ -115,7 +115,7 @@ export interface MarketplaceDb {
     findMany(args: unknown): Promise<unknown[]>;
     create(args: unknown): Promise<unknown>;
     updateMany(args: unknown): Promise<{ count: number }>;
-    /** OPTIONAL (FUT-6166): a Logistics run lets go of its claims when the order has no courier now. */
+    /** OPTIONAL (FUT-6166): lets go of a claim nothing was sent under (no courier now; a step held for a confirm that failed). */
     deleteMany?(args: unknown): Promise<{ count: number }>;
   };
   marketplaceOpeningHours?: MarketplaceOpeningHoursDelegate; // OPTIONAL (FUT-7394): the week's send state per marketplace.
@@ -146,7 +146,7 @@ export interface MarketplaceAdmissionRequest {
  * transition has already been claimed and committed when they are called, and
  * a host that fails its half must not un-decide the acceptance.
  */
-export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort {
+export interface MarketplaceOrderPort extends LogisticsOrderPort, LinkTargetOrderPort, OrderChangedPort {
   /**
    * Judge a decision BEFORE its claim commits, inside the claim's
    * transaction: the stock check (and the draw) of an accept, anything the

@@ -4,6 +4,9 @@ import MuiPopover from '@mui/material/Popover/index.js';
 import { alpha, keyframes, styled, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { POPOVER_ELEVATION, POPOVER_TEST_ID } from './Popover.metrics';
+import { PopoverNotice } from './Popover.notice';
+import { modalPaperSx, noticePaperSx } from './Popover.paper';
 import type { PopoverProps } from './Popover.types';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -104,16 +107,7 @@ const StyledPaper = styled(Paper, {
   }),
 }));
 
-/**
- * The paper's cap: 400 design px unless the caller says otherwise. `sx` has
- * always read a number of 1 or less as a fraction of the parent, and that stays so.
- */
-const popoverCap =
-  (maxWidth: number | undefined) =>
-  (theme: Theme): string => {
-    const cap = maxWidth ?? 400;
-    return cap <= 1 && cap !== 0 ? `${cap * 100}%` : rem(theme, cap);
-  };
+const sxList = (sx: PaperProps['sx']) => (Array.isArray(sx) ? sx : [sx ?? {}]);
 
 export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
   ({
@@ -121,33 +115,42 @@ export const Popover = React.forwardRef<HTMLDivElement, PopoverProps>(
     glow = false,
     pulse = false,
     maxWidth,
+    paperStyle,
+    nonModal = false,
     dataTestId,
     children,
     PaperProps: callerPaper,
     ...props
-  }, ref) => (
-      <MuiPopover
-        ref={ref}
-        data-testid={dataTestId || 'popover-content'}
-        {...props}
-        // After the spread, and merged rather than replaced: a caller's
-        // `PaperProps` used to land last and drop the styled paper, its variant
-        // and the width cap; and its `sx` now adds to the cap instead.
-        PaperProps={{
-          ...callerPaper,
-          component: StyledPaper as React.ComponentType<PaperProps>,
-          customVariant: variant,
-          glow,
-          pulse,
-          sx: [
-            { maxWidth: popoverCap(maxWidth) },
-            ...(Array.isArray(callerPaper?.sx) ? callerPaper.sx : [callerPaper?.sx ?? {}]),
-          ],
-        } as PaperProps & { customVariant?: string; glow?: boolean; pulse?: boolean }}
-      >
+  }, ref) => {
+    const paperOf = nonModal ? noticePaperSx : modalPaperSx;
+    // After the caller's props, and merged rather than replaced: a caller's
+    // `PaperProps` used to land last and drop the styled paper, its variant
+    // and the width cap; and its `sx` now adds to the cap instead.
+    const paper = {
+      ...callerPaper,
+      component: StyledPaper as React.ComponentType<PaperProps>,
+      customVariant: variant,
+      glow,
+      pulse,
+      sx: [...paperOf({ variant, cap: maxWidth, paperStyle }), ...sxList(callerPaper?.sx)],
+    } as PaperProps & { customVariant?: string; glow?: boolean; pulse?: boolean };
+    const testId = dataTestId || POPOVER_TEST_ID;
+
+    if (nonModal) {
+      return (
+        <PopoverNotice ref={ref} testId={testId} paperStyle={paperStyle} {...props}>
+          <Paper elevation={POPOVER_ELEVATION} {...paper}>
+            {children}
+          </Paper>
+        </PopoverNotice>
+      );
+    }
+    return (
+      <MuiPopover ref={ref} data-testid={testId} {...props} PaperProps={paper}>
         {children}
       </MuiPopover>
-    )
+    );
+  },
 );
 
 Popover.displayName = 'Popover';

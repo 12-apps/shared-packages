@@ -1,2 +1,11 @@
 export { List } from './List.native';
-export type { ListBaseProps, ListItemBaseProps, ListItemProps, ListProps } from './List.types.native';
+export type {
+  ListBaseProps,
+  ListCellBaseProps,
+  ListCellProps,
+  ListColumns,
+  ListItemBaseProps,
+  ListItemProps,
+  ListProps,
+  ListTrack,
+} from './List.types.native';

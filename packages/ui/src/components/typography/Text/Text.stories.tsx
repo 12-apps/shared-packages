@@ -40,6 +40,11 @@ const meta: Meta<typeof Text> = {
       options: ['light', 'normal', 'medium', 'semibold', 'bold'],
       description: 'Font weight',
     },
+    family: {
+      control: { type: 'select' },
+      options: [undefined, 'mono'],
+      description: 'Monospace font on any variant',
+    },
     italic: {
       control: 'boolean',
       description: 'Italic text',
@@ -63,6 +68,8 @@ const meta: Meta<typeof Text> = {
     },
   },
 };
+
+const PAYLOAD = JSON.stringify({ event: 'order.paid', id: 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0', items: [1, 2] }, null, 2);
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -484,6 +491,18 @@ export const CodeDigits: Story = {
   ),
 };
 
+/** `family="mono"`: a monospace font on any variant, without the `code` variant's ground, border and padding. */
+export const MonoFamily: Story = {
+  render: () => (
+    <LayoutBox gap={1}>
+      <Text variant="figure" family="mono" tracking={0.12}>7K4P9Q</Text>
+      <Text family="mono">7K4P9Q</Text>
+      <Text variant="caption" family="mono">7K4P9Q</Text>
+      <Text variant="code">7K4P9Q</Text>
+    </LayoutBox>
+  ),
+};
+
 /** A size in px past the scale's 20px top, for a screen read from afar, with its line height and the heavy weights. */
 export const DisplaySizes: Story = {
   render: () => (
@@ -556,6 +575,15 @@ export const InkSteps: Story = {
           <Text color="danger" ink={ink} weight="bold">danger · {ink}</Text>
         </LayoutBox>
       ))}
+    </LayoutBox>
+  ),
+};
+
+/** `preserveLines`: a payload with its own lines and indentation; the long line still wraps inside its box. */
+export const PreserveLines: Story = {
+  render: () => (
+    <LayoutBox width={280} p={2} bordered radius="md">
+      <Text family="mono" size="sm" preserveLines wrapAnywhere>{PAYLOAD}</Text>
     </LayoutBox>
   ),
 };

@@ -21,6 +21,7 @@ import {
   buttonSize,
   rippleUnderLabelStyles,
   buttonUnderlineStyles,
+  buttonLabelStartStyles,
   buttonEmphasis,
   buttonInline,
 } from './Button.styles';
@@ -29,7 +30,7 @@ import type { ButtonComponent, ButtonProps } from './Button.types';
 
 const StyledButton = styled(MuiButton, {
   shouldForwardProp: (prop) =>
-    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline'].indexOf(
+    ['glow', 'pulse', 'loading', 'customVariant', 'customColor', 'ripple', 'progressing', 'held', 'busy', 'underline', 'labelAlign'].indexOf(
       prop as string,
     ) === -1,
 })<{
@@ -42,7 +43,8 @@ const StyledButton = styled(MuiButton, {
   held?: boolean;
   busy?: boolean;
   underline?: boolean;
-}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline }) => {
+  labelAlign?: ButtonProps['labelAlign'];
+}>(({ theme, customVariant, customColor = 'primary', glow, pulse, progressing, held, busy, underline, labelAlign }) => {
   const colorPalette = getColorFromTheme(theme, customColor);
 
   return {
@@ -64,6 +66,7 @@ const StyledButton = styled(MuiButton, {
     // disabled look does not draw — the same one a held button gets.
     ...(busy ? heldFocusRing(theme) : {}),
     ...(underline ? buttonUnderlineStyles : {}),
+    ...(labelAlign === 'start' ? buttonLabelStartStyles : {}),
   };
 });
 
@@ -175,6 +178,17 @@ function ButtonLabel({
   );
 }
 
+/** What the button holds: its progress while one runs, else its label. */
+function ButtonContent({
+  progress,
+  ...label
+}: React.ComponentProps<typeof ButtonLabel> & {
+  progress: ButtonProps['progress'];
+}): React.ReactElement {
+  if (progress) return <ButtonProgressContent progress={progress} testId={label.testId} />;
+  return <ButtonLabel {...label} />;
+}
+
 interface KeepFocusProps {
   keepFocus?: boolean;
   onMouseDown?: React.MouseEventHandler<HTMLButtonElement>;
@@ -271,7 +285,9 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
       ripple,
       active,
       underline,
-      weight, minTapHeight, inline,
+      weight, minTapHeight, inline, labelAlign,
+      // The web label already wraps: nothing to do, and it never reaches the element.
+      wrapLabel: _wrapLabel,
       children,
       disabled,
       progress,
@@ -308,7 +324,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         progressing={progress != null}
         held={press.held}
         busy={press.busy}
-        underline={underline}
+        underline={underline} labelAlign={labelAlign}
         disabled={press.disabled}
         // Only when held or in progress: an explicit undefined would erase the
         // aria-disabled MUI sets on a disabled link (href), which has no `disabled`.
@@ -328,13 +344,9 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={mergedClassName}
       >
-        {progress ? (
-          <ButtonProgressContent progress={progress} testId={testId} />
-        ) : (
-          <ButtonLabel loading={loading} theme={theme} testId={testId}>
-            {children}
-          </ButtonLabel>
-        )}
+        <ButtonContent progress={progress} loading={loading} theme={theme} testId={testId}>
+          {children}
+        </ButtonContent>
       </StyledButton>
     );
   },

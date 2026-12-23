@@ -15,6 +15,16 @@ export type ButtonVariant = 'solid' | 'outline' | 'ghost' | 'text' | 'glass' | '
 export type ButtonWeight = 'medium' | 'bold';
 
 /**
+ * The button as a progress bar (`Button`'s `progress`): `fraction` 0–1 fills it
+ * left to right, `null` shows a spinner; `label` replaces the children and says
+ * what the button is waiting for ("Sending photo · ~5 s").
+ */
+export interface ButtonProgress {
+  fraction: number | null;
+  label: string;
+}
+
+/**
  * The contract both renderers honour. Handlers are NOT here: their names are
  * the same on both sides (`onClick`, `onFocus`, `onBlur`) but their event types
  * are the renderer's own, so each side declares them beside its own extras.
@@ -132,6 +142,24 @@ export interface ButtonBaseProps {
    * `variant="text"` and, for a link's look, `underline`.
    */
   inline?: boolean;
+
+  /**
+   * Where the icon and the label sit in a button wider than they are:
+   * `center` (the default) or `start`, for options read as a list. They move
+   * together, a label on several lines aligns every line the same way, and the
+   * place holds while loading.
+   */
+  labelAlign?: 'start' | 'center';
+
+  /**
+   * A label that does not fit breaks onto more lines inside the button, so a
+   * long pt-BR action is read whole. Web: what the label already does, so it
+   * changes nothing there. Native: the label gives way to the button's width
+   * and wraps, where it is otherwise one line ending in an ellipsis. The
+   * button needs a width to wrap in: give it one (`fullWidth`, or a parent
+   * that caps it).
+   */
+  wrapLabel?: boolean;
 
   children?: React.ReactNode;
 
