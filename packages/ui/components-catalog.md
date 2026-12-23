@@ -1115,6 +1115,7 @@ Components for site and app navigation.
 **Features**: `bar` (destinations with counts — a `badge` for what waits on the viewer and a neutral `quietBadge` beside it for what only queues — a `more` sheet, a raised `primary` action in the middle opening its own sheet) and `rail` (a way back, destinations, every menu listed); router-agnostic links via `linkComponent`; copy as a required prop; also a bar of VERBS pinned at a screen's foot — action slots (`onSelect`, `disabled`, `dimmed` — looks disabled but still answers a tap, `loading` — focusable and busy, `active` as a pressed toggle), a raised `primary` that acts on tap with its label under it, disabled menu entries, host-owned `dataTestId`s; `compact` — both layouts as icons only, a size down (48px bar, 40px raised button, a rail for a 64px column), every label kept as the control's name, for a host that folds its chrome
 **Also exports**: `RaisedActionButton` — the raised round action alone, for a bar the host already draws
 **Types**: `SectionNavProps`, `SectionNavDestination`, `SectionNavAction`, `SectionNavMenu`, `SectionNavGroup`, `SectionNavEntry`, `SectionNavCopy`
+**Native**: yes (the `bar` layout only, with an action as its `primary`: no rail, no `more` slot, no menus, no `RaisedActionButton`)
 **Location**: `src/components/navigation/SectionNav`
 **Docs**: `src/components/navigation/SectionNav/SectionNav.md`
 
