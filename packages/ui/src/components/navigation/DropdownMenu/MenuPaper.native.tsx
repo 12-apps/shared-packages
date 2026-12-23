@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } fro
 
 import type { DropdownMenuItem } from './DropdownMenu.base';
 import { MENU_ITEM_FONT_SIZE, MENU_ITEM_MIN_HEIGHT } from './DropdownMenu.metrics';
+import { webRole } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -87,7 +88,11 @@ function ItemRow({
     <Pressable
       ref={itemRef}
       role="menuitem"
+      // A checkable item is the web's `menuitemcheckbox`, which React Native's `Role` lacks;
+      // a device reads its state from `aria-checked` (`accessibilityState.checked`).
+      {...(item.checked === undefined ? {} : webRole('menuitemcheckbox'))}
       aria-label={item.label}
+      aria-checked={item.checked}
       aria-disabled={item.disabled ? true : undefined}
       disabled={item.disabled}
       testID={item.dataTestId}
