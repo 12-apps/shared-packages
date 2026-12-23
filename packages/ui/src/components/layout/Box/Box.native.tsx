@@ -265,18 +265,39 @@ function useKeptEnd(keep: boolean) {
  * frame less the insets it draws, known on the frame a prop changes. A scroller whose `style` pads it
  * with what `contentWidth` cannot count (`scrollInsets` is `null`) reads the View that arranges its
  * children instead, one frame late. That View is there for every such scroller, so a new `style` never
- * remounts the children. The outer View is measured from its first render: react-native-web never
- * starts observing a View later, so a box that stops scrolling would have no width.
+ * remounts the children. The outer View is measured from the box's first grid or container on:
+ * react-native-web never starts observing a View later, so a box that stops scrolling would have no width.
+ *
+ * One rule keeps the answer current: the only widths kept are the latest `onLayout` of a mounted View
+ * (the outer one, observed from then on; the arranging one, dropped with it). The rest is worked out on
+ * each render from the current props and `style`, so no prop needs a case of its own.
  */
 function useContentWidth(base: NativeBoxLayout, style: BoxProps['style'], scroll: boolean, measures: boolean, onLayout: BoxProps['onLayout']) {
   const outer = useMeasure<View>();
-  const arranged = useMeasure<View>();
-  const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, outer.onLayout) } : onLayoutProp(onLayout);
+  const arranged = useArrangedWidth(scroll && measures);
+  // A box that was ever measured goes on being measured, so its width is never a kept one.
+  const [measured, setMeasured] = React.useState(measures);
+  if (measures && !measured) setMeasured(true);
+  const layoutHandler = measures || measured ? { onLayout: bothLayouts(onLayout, outer.onLayout) } : onLayoutProp(onLayout);
   const computed = contentWidth(outer.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
   if (!scroll || !measures) return { width: computed, layoutHandler, arrangedLayout: undefined };
-  const insets = scrollInsets(splitScrollLayout(base), style);
-  const width = insets === null ? arranged.width ?? computed : contentWidth(outer.width, insets as HorizontalInsets);
-  return { width, layoutHandler, arrangedLayout: arranged.onLayout };
+  const insets = scrollInsets(splitScrollLayout(base), style) as HorizontalInsets | null;
+  return { width: scrollerWidth(insets, outer.width, arranged.width, computed), layoutHandler, arrangedLayout: arranged.onLayout };
+}
+
+/** `insets` is `null` when the arithmetic cannot count the padding: the arranging View's width, then. */
+function scrollerWidth(insets: HorizontalInsets | null, outer: number | null, arranged: number | null, computed: number | null): number | null {
+  if (insets === null) return arranged ?? computed;
+  // The arranging View also answers where the outer one never did (react-native-web, a box that gained its grid).
+  return contentWidth(outer, insets) ?? arranged;
+}
+
+/** The width of the View that arranges a scroller's children. It goes with that View: none is kept. */
+function useArrangedWidth(mounted: boolean) {
+  const [width, setWidth] = React.useState<number | null>(null);
+  const onLayout = React.useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+  if (!mounted && width !== null) setWidth(null);
+  return { width, onLayout };
 }
 
 /**
