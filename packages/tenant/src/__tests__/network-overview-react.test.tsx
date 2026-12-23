@@ -336,6 +336,36 @@ describe('the focus when a place opens', () => {
     expect(text('tenant-overview-title')).toBe('North');
     await waitFor(() => expect(document.activeElement).toBe(document.body));
   });
+
+  it('leaves the focus alone on a host-driven place after a frame open whose read failed', async () => {
+    const tops: TenantOverviewRead = { state: 'ready', places: TWO_TOPS, values: VALUES, notices: [] };
+    const { rerender, NetworkOverview, all, onOpenPlace } = draw({ read: tops });
+    fireEvent.click(screen.getByTestId('tenant-overview-open-south'));
+    expect(onOpenPlace).toHaveBeenCalledWith('south');
+    rerender(<NetworkOverview {...all} placeId="south" read={{ state: 'failed' }} />);
+    expect(screen.getByTestId('tenant-overview-error')).toBeTruthy();
+    rerender(<NetworkOverview {...all} placeId="north" read={tops} />);
+    expect(text('tenant-overview-title')).toBe('North');
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(screen.getByTestId('tenant-overview-title'));
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
+
+  it('leaves the focus alone on a host-driven place after a frame open the host ignored', async () => {
+    const tops: TenantOverviewRead = { state: 'ready', places: TWO_TOPS, values: VALUES, notices: [] };
+    const { rerender, NetworkOverview, all, onOpenPlace } = draw({ read: tops });
+    fireEvent.click(screen.getByTestId('tenant-overview-open-south'));
+    expect(onOpenPlace).toHaveBeenCalledWith('south');
+    rerender(<NetworkOverview {...all} read={tops} />);
+    expect(text('tenant-overview-title')).toBe('«Overview»');
+    rerender(<NetworkOverview {...all} placeId="north" read={tops} />);
+    expect(text('tenant-overview-title')).toBe('North');
+    await waitFor(() => {
+      expect(document.activeElement).not.toBe(screen.getByTestId('tenant-overview-title'));
+      expect(document.activeElement).toBe(document.body);
+    });
+  });
 });
 
 describe('a new read', () => {
