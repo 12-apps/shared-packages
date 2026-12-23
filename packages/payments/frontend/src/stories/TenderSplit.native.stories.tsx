@@ -1,0 +1,130 @@
+import { Icon, type IconName } from '@12-apps/ui/icons';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
+import type { Meta, StoryObj } from '@storybook/react-native-web-vite';
+import { useState, type JSX } from 'react';
+
+// Through the PUBLISHED native entry, as the web stories go through theirs.
+import {
+  EN_US_TENDER_SPLIT_COPY,
+  PT_BR_TENDER_SPLIT_COPY,
+  TenderSplit,
+  type TenderOption,
+  type TenderSplitAnswer,
+  type TenderSplitCopy,
+} from '../tender-split/index.native';
+
+/** The web stories' panel, bills and prices (`TenderSplit.stories.tsx`), drawn by the native build. */
+const meta: Meta = {
+  title: 'In person/Tender split',
+  parameters: { layout: 'centered' },
+};
+export default meta;
+
+type Tender = 'CASH' | 'CREDIT' | 'DEBIT' | 'PIX';
+
+const tender = (id: Tender, label: string, icon: IconName, givesChange = false): TenderOption<Tender> => ({
+  id,
+  label,
+  icon: <Icon name={icon} size={22} color="primary" />,
+  givesChange,
+});
+
+/** A host's catalogue: its own names, and cash as the tender that gives change. */
+const TENDERS: TenderOption<Tender>[] = [
+  tender('CASH', 'Dinheiro', 'LocalAtmOutlined', true),
+  tender('CREDIT', 'Crédito', 'CreditCardOutlined'),
+  tender('DEBIT', 'Débito', 'CreditScoreOutlined'),
+  tender('PIX', 'Pix', 'QrCode'),
+];
+
+interface HostProps {
+  copy?: TenderSplitCopy;
+  locale?: string;
+  currency?: string;
+  totalCents?: number;
+  tenders?: TenderOption<Tender>[];
+  width?: number;
+  /** Bounds the panel, as a sheet's body does: what `pinActions` fills. */
+  height?: number;
+  pinActions?: boolean;
+}
+
+function Host({
+  copy = PT_BR_TENDER_SPLIT_COPY,
+  locale = 'pt-BR',
+  currency = 'BRL',
+  totalCents = 44440,
+  tenders = TENDERS,
+  width = 360,
+  height,
+  pinActions,
+}: HostProps): JSX.Element {
+  const [answer, setAnswer] = useState<TenderSplitAnswer<Tender> | null>(null);
+  return (
+    <Box width={width} maxWidth="100%" direction="column" gap={2}>
+      <Box bg="paper" radius={4} bordered p={2.5} direction="column" testID="story-panel" {...(height === undefined ? {} : { height })}>
+        <TenderSplit
+          tenders={tenders}
+          totalCents={totalCents}
+          copy={copy}
+          locale={locale}
+          currency={currency}
+          onConfirm={setAnswer}
+          onCancel={() => setAnswer(null)}
+          pinActions={pinActions}
+        />
+      </Box>
+      <Text variant="caption" testID="story-answer">
+        {answer === null ? '' : JSON.stringify(answer)}
+      </Text>
+    </Box>
+  );
+}
+
+export const PtBr: StoryObj = {
+  name: 'pt-BR, R$ 444,40',
+  render: () => <Host />,
+};
+
+/** FUT-4416: each card says what the bill comes to paid that way. */
+const PRICES: Record<Tender, number> = { CASH: 8216, CREDIT: 8470, DEBIT: 8301, PIX: 7520 };
+const PRICED_TENDERS = TENDERS.map((option) => ({ ...option, priceCents: PRICES[option.id] }));
+
+export const PricedPtBr: StoryObj = {
+  name: 'pt-BR, priced per tender, R$ 84,70',
+  render: () => <Host totalCents={8470} tenders={PRICED_TENDERS} />,
+};
+
+export const EnUs: StoryObj = {
+  name: 'en-US, $82.00',
+  render: () => <Host copy={EN_US_TENDER_SPLIT_COPY} locale="en-US" currency="USD" totalCents={8200} />,
+};
+
+const LONG_TENDERS: TenderOption<Tender>[] = [
+  tender('CASH', 'Dinheiro recebido no balcão', 'LocalAtmOutlined', true),
+  tender('CREDIT', 'Cartão de crédito parcelado', 'CreditCardOutlined'),
+  tender('DEBIT', 'Cartão de débito na maquininha', 'CreditScoreOutlined'),
+  tender('PIX', 'Pix copia e cola', 'QrCode'),
+];
+
+/** Long names and a six-figure bill: the names wrap, no figure is cut. */
+export const LongNames: StoryObj = {
+  name: 'pt-BR, long names, R$ 123.456,78',
+  render: () => <Host totalCents={12345678} tenders={LONG_TENDERS} />,
+};
+
+/**
+ * `pinActions` in a panel too short for its cards: the cards scroll and the
+ * actions stay under them, side by side from 400px of split and one per row,
+ * the confirm on top, below that.
+ */
+export const PinnedNarrow: StoryObj = {
+  name: 'Actions pinned, 360px',
+  render: () => <Host height={320} pinActions />,
+};
+
+export const PinnedWide: StoryObj = {
+  name: 'Actions pinned, 560px',
+  render: () => <Host width={560} height={280} pinActions />,
+};

@@ -56,6 +56,7 @@ import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { ScheduleDragSection } from './ScheduleDragSection';
 import { ScheduleGridSection } from './ScheduleSections';
+import { TenderSplitSection } from './TenderSplitSection';
 import { TimelineSection } from './TimelineSections';
 import { TimingDiagramSection } from './TimingSections';
 import {
@@ -261,6 +262,7 @@ export function Gallery(): React.JSX.Element {
       <ListPaneSection />
       <PortableEntriesSection />
       <CardTerminalSection />
+      <TenderSplitSection />
       <RecordSections />
       <TableFilterSection />
       <HeadingSection />

@@ -1,15 +1,15 @@
-import { createUiTheme, UiProvider } from '@12-apps/ui/provider';
+import { UiProvider } from '@12-apps/ui/provider';
 import type { Preview } from '@storybook/react-native-web-vite';
 import React from 'react';
 
-const light = createUiTheme({ mode: 'light' });
-const dark = createUiTheme({ mode: 'dark' });
+const LIGHT = { mode: 'light' } as const;
+const DARK = { mode: 'dark' } as const;
 
 /** The native `UiProvider` with the library's own seeds: no MUI theme, no CssBaseline, no emotion. */
 const preview: Preview = {
   decorators: [
     (Story, context) => (
-      <UiProvider theme={context.globals.theme === 'dark' ? dark : light}>
+      <UiProvider theme={context.globals.theme === 'dark' ? DARK : LIGHT}>
         <Story />
       </UiProvider>
     ),
