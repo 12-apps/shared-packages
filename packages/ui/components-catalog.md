@@ -815,7 +815,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
-**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
+**Native**: yes — `ContentToolbar`, `FilterTrigger` and `MultiSelectDropdown` (with `ContentToolbarProps`, `FilterTriggerProps`, `MultiSelectOption`); `ViewSelector`, `SortByDropdown`, `ColumnsMenu` and `SavedViewsMenu` are web-only; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -1182,6 +1182,7 @@ General-purpose utility components.
 **Purpose**: Load more content on scroll
 **Use Cases**: Feeds, long lists, pagination alternative
 **Features**: Loading states, threshold control, reverse scroll
+**Native**: yes. It is its own `ScrollView` and needs a bounded height; no `scrollableTarget`; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/InfiniteScroll`
 **Docs**: `src/components/utility/InfiniteScroll/InfiniteScroll.md`
 

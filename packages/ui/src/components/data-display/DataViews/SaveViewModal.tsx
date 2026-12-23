@@ -24,14 +24,9 @@ import type {
 } from "./data-views-types";
 import { sxRem } from "../../../tokens/relative";
 
-/** The values the modal collects (the current view state is captured by the parent). */
-export interface SaveViewPayload {
-  name: string;
-  description: string;
-  shared: boolean;
-  pinned: boolean;
-  isDefault: boolean;
-}
+import type { SaveViewPayload } from "./save-view-payload";
+
+export type { SaveViewPayload } from "./save-view-payload";
 
 interface SaveViewModalProps<T extends Record<string, unknown>> {
   open: boolean;
