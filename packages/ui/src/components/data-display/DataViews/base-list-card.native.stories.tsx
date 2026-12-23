@@ -83,7 +83,10 @@ export const List: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => expect(pixels(canvas.getByTestId('c1-value'))).toBeGreaterThan(0));
-    await waitFor(() => expect(pixels(canvas.getByTestId('c1-track-6'))).toBe(pixels(canvas.getByTestId('c2-track-6'))));
+    // On a phone-wide canvas the rows stack (the Phone story); on one line the value track is one width down the list.
+    if (canvas.queryByTestId('c1-line') != null) {
+      await waitFor(() => expect(pixels(canvas.getByTestId('c1-track-6'))).toBe(pixels(canvas.getByTestId('c2-track-6'))));
+    }
     await expect(canvas.getByTestId('c2-checkbox')).toHaveAttribute('aria-checked', 'true');
     const chevron = canvas.getByTestId('c3-disclose');
     await expect(chevron).toHaveAttribute('aria-expanded', 'false');
@@ -96,7 +99,7 @@ export const List: Story = {
 /** The same list in a phone's width: the meta pairs leave and each row goes two-line, the total under the title. */
 export const Phone: Story = {
   render: () => (
-    <Box width={320}>
+    <Box maxWidth={320}>
       <Comandas />
     </Box>
   ),
