@@ -121,10 +121,10 @@ it('the words of a paper inside the bar, of a filled Button and of a disabled Li
   for (const id of ['red', 'link']) expect(fromGround(screen.getByTestId(id), '.MuiToolbar-root')).toEqual({});
 });
 
-describe('a stated danger on a gradient Card', () => {
+describe('a Button on a gradient Card', () => {
   const onCard = (element: Element) => {
     const rules = [...document.styleSheets].flatMap((sheet) => [...sheet.cssRules] as CSSStyleRule[]);
-    return rules.filter(({ selectorText = '' }) => selectorText.includes('data-page-ink="danger"') && element.matches(selectorText));
+    return rules.filter(({ selectorText = '' }) => /data-page-ink="\w*"\]:not/.test(selectorText) && element.matches(selectorText));
   };
 
   const BRANDS = ['#0E9F6E', 'rgba(21, 101, 192, 0.6)'];
@@ -140,12 +140,35 @@ describe('a stated danger on a gradient Card', () => {
     }
   });
 
-  it('the other Buttons there, a disabled one and one on a Card inside it are not reached', () => {
+  // The dark default's border read 1.86 there on main, and 1.72 once its shade stepped for the page alone.
+  it.each(['outline', 'glass'] as const)('%s: its border and its label read as the theme declares, or as well as a colour can, whatever its role', (variant) => {
+    for (const [mode, text] of [['light', 4.5], ['light', 7], ['dark', 4.5], ['dark', 7]] as const) {
+      const { paper } = themeOf(mode, text, '#6366F1').palette.background;
+      for (const color of [undefined, ...COLORS, 'neutral'] as const) {
+        const { unmount } = show(themeOf(mode, text, '#6366F1'), <Card variant="gradient" dataTestId="card"><Button variant={variant} color={color} dataTestId="b">a</Button></Card>);
+        const stops = stopsOf(getComputedStyle(screen.getByTestId('card')).background);
+        const fills = variant === 'glass' ? stops.flatMap((stop) => [0.1, 0.2].map((share) => blend(stop, paper, share))) : stops;
+        const reads = (ink: string) => Math.min(...fills.map((fill) => exactSeen(ink, fill)));
+        const [rule] = onCard(screen.getByTestId('b'));
+        expect(rule, `${mode} ${text} ${color}: the Card reaches it`).toBeDefined();
+        expect(rule!.style.getPropertyValue('border-color').toLowerCase()).toBe('currentcolor');
+        expect(reads(rule!.style.color), `${mode} ${text} ${color}`).toBeGreaterThanOrEqual(Math.min(text, Math.max(reads('#fff'), reads('#000'))) - 0.01);
+        unmount();
+      }
+    }
+  });
+
+  it('a Text inside an outline takes its ink', () => {
+    show(themeOf('dark', 7), <Card variant="gradient"><Button variant="outline"><Text dataTestId="word">a</Text></Button></Card>);
+    expect(fromGround(screen.getByTestId('word'), '').color).toBe('inherit');
+  });
+
+  it('a solid one there, a disabled one and one on a Card inside it are not reached', () => {
     const danger = { variant: 'outline', color: 'danger' } as const;
     show(
       themeOf('dark', 7),
       <Card variant="gradient">
-        <Button variant="outline" dataTestId="a">a</Button>
+        <Button dataTestId="a">a</Button>
         <Button {...danger} disabled dataTestId="b">a</Button>
         <Card><Button {...danger} dataTestId="c">a</Button></Card>
       </Card>,

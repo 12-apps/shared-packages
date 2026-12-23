@@ -20,7 +20,7 @@ import { declaredPair } from '../../../tokens/hover-fill';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiShadow } from '../../../tokens/shadow';
-import { dangerOnGradient } from '../../form/Button/Button.on-ground';
+import { statedOnGradient } from '../../form/Button/Button.on-ground';
 
 type BorderRadius = CardBorderRadius;
 
@@ -143,7 +143,7 @@ const VARIANT_SURFACES: Record<CardVariant, (theme: Theme, lifted: boolean) => S
     surface: {
       background: cardGradient(theme, false),
       color: declaredPair(theme.palette.primary).contrastText,
-      ...dangerOnGradient(theme, [declaredPair(theme.palette.primary).main, declaredPair(theme.palette.secondary).main]),
+      ...statedOnGradient(theme, [declaredPair(theme.palette.primary).main, declaredPair(theme.palette.secondary).main]),
       boxShadow: `${rems(theme, 0, CARD_GRADIENT.shadow.offsetY, CARD_GRADIENT.shadow.blurRadius)} ${alpha(declaredPair(theme.palette.primary).main, CARD_GRADIENT.shadow.alpha)}`,
     },
     hover: { background: cardGradient(theme, lifted) },
