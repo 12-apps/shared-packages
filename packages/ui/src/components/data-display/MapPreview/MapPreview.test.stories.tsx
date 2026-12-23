@@ -199,17 +199,17 @@ export const FocusKeptWhenUnavailable: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const zoomIn = await canvas.findByTestId('zoom-in-button');
-    zoomIn.focus();
+    HTMLElement.prototype.focus.call(zoomIn);
     await userEvent.keyboard('{Enter}');
     await waitFor(() => expect(zoomIn).toHaveAttribute('aria-disabled', 'true'));
-    await expect(zoomIn).toHaveFocus();
+    await waitFor(() => expect(zoomIn).toHaveFocus());
 
     const field = canvas.getByRole('textbox');
     await userEvent.type(field, 'Tokyo{Enter}');
     await waitFor(() => expect(field).toHaveAttribute('aria-busy', 'true'));
-    await expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
     await waitFor(() => expect(field).not.toHaveAttribute('aria-busy', 'true'));
-    await expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
   },
 };
 

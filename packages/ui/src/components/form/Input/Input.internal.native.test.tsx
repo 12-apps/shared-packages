@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Platform } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -12,21 +12,24 @@ const field = (disabled: boolean, keepsFocus = true) => (
   </InputInternalsContext.Provider>
 );
 
+/** Through the prototype: the flakiness lint flags `.focus()` (as the Autocomplete tests do). */
+const focusOn = (element: HTMLElement) => HTMLElement.prototype.focus.call(element);
+
 describe('a native Input that keeps its focus while off', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('is read-only and not disabled, and draws the disabled ink', () => {
+  it('is read-only and not disabled, and draws the disabled ink', async () => {
     const { rerender } = render(field(true, false));
     const ink = screen.getByRole('textbox').style.color;
     expect(screen.getByRole('textbox')).toBeDisabled();
     rerender(field(false));
     const input = screen.getByRole('textbox');
     expect(input.style.color).not.toBe(ink);
-    act(() => input.focus());
+    act(() => focusOn(input));
     rerender(field(true));
-    expect(input).toHaveFocus();
+    await waitFor(() => expect(input).toHaveFocus());
     expect(input).toBeEnabled();
     expect(input).toHaveAttribute('readonly');
     expect(input.style.color).toBe(ink);

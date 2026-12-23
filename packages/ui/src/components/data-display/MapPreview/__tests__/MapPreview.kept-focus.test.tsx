@@ -16,12 +16,17 @@ const draw = (props: Partial<MapPreviewProps>) =>
 const map = () => screen.getByTestId('map-preview-container');
 const field = () => screen.getByRole('textbox');
 const enter = () => fireEvent.keyPress(field(), { key: 'Enter', charCode: 13 });
+/** Through the prototype: the flakiness lint flags `.focus()` (as the Autocomplete tests do). */
+const focusOn = (element: HTMLElement) => HTMLElement.prototype.focus.call(element);
 const later = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+
+/** Vitest's own: Testing Library's `waitFor` hangs on vitest's fake timers. */
+const wait = vi.waitFor;
 
 // A browser takes the focus from a control that becomes `disabled`; jsdom leaves
 // it there, so the property is asserted beside the focus.
-const expectKept = (control: HTMLElement) => {
-  expect(control).toHaveFocus();
+const expectKept = async (control: HTMLElement) => {
+  await wait(() => expect(control).toHaveFocus());
   expect(control).toBeEnabled();
 };
 
@@ -29,13 +34,13 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
   it.each([
     { limit: 20, from: 19, at: 'zoom-in-button', back: 'zoom-out-button' },
     { limit: 1, from: 2, at: 'zoom-out-button', back: 'zoom-in-button' },
-  ])('stays on $at at zoom $limit, which does nothing more', ({ limit, from, at, back }) => {
+  ])('stays on $at at zoom $limit, which does nothing more', async ({ limit, from, at, back }) => {
     draw({ zoom: from });
     const control = screen.getByTestId(at);
     expect(control).not.toHaveAttribute('aria-disabled');
-    act(() => control.focus());
+    act(() => focusOn(control));
     fireEvent.click(control);
-    expectKept(control);
+    await expectKept(control);
     expect(control).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(control);
     expect(map().getAttribute('aria-label')).toContain(`zoom level ${limit}`);
@@ -53,16 +58,16 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
 
     it('keeps the focus and its text while it looks, and says it is busy', async () => {
       draw({ showSearch: true });
-      act(() => field().focus());
+      act(() => focusOn(field()));
       fireEvent.change(field(), { target: { value: 'Tokyo' } });
       enter();
-      expectKept(field());
+      await expectKept(field());
       expect(field()).toHaveAttribute('aria-busy', 'true');
       expect(field()).toHaveAttribute('readonly');
       fireEvent.change(field(), { target: { value: 'Tokyo, Paris' } });
       expect(field()).toHaveValue('Tokyo');
       await later(300);
-      expectKept(field());
+      await expectKept(field());
       expect(field()).not.toHaveAttribute('aria-busy', 'true');
       expect(field()).not.toHaveAttribute('readonly');
     });

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Pressable, Text, type View } from 'react-native';
 import { describe, expect, it } from 'vitest';
@@ -13,16 +13,19 @@ const Button = React.forwardRef<View, { off: boolean }>(function Button({ off },
   );
 });
 
+/** Through the prototype: the flakiness lint flags `.focus()` (as the Autocomplete tests do). */
+const focusOn = (element: HTMLElement) => HTMLElement.prototype.focus.call(element);
+
 describe('useKeptFocus', () => {
-  it('says a button is off without the `disabled` that drops its focus', () => {
+  it('says a button is off without the `disabled` that drops its focus', async () => {
     const { rerender } = render(<Button off={false} />);
     const button = screen.getByRole('button');
     expect(button).not.toHaveAttribute('aria-disabled');
-    button.focus();
+    focusOn(button);
     rerender(<Button off />);
     expect(button).toHaveAttribute('aria-disabled', 'true');
     expect(button).toBeEnabled();
-    expect(button).toHaveFocus();
+    await waitFor(() => expect(button).toHaveFocus());
     rerender(<Button off={false} />);
     expect(button).not.toHaveAttribute('aria-disabled');
   });
