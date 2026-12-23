@@ -1,0 +1,110 @@
+// @vitest-environment jsdom
+/** Every state of the screen: what it shows of what the host hands it. */
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { createWebBilling } from "../create-web-billing";
+import { account, formatDate, formatMoney, words } from "./fixtures";
+import { deferred, ready, renderScreen, slots } from "./render";
+
+afterEach(cleanup);
+
+const text = (testId: string): string => screen.getByTestId(testId).textContent ?? "";
+// A loading button is aria-disabled rather than natively disabled, so it keeps focus.
+const disabled = (testId: string): boolean => screen.getByTestId(testId).getAttribute("aria-disabled") === "true";
+
+describe("the ready screen", () => {
+  it("shows the total, its breakdown, the next charge, the card and the footnote", () => {
+    renderScreen();
+    expect(text("billing-total")).toBe("$120.00");
+    expect(text("billing-breakdown")).toBe("12 x $10.00");
+    expect(text("billing-next-charge")).toContain("Next charge on 2027-01-14");
+    expect(text("billing-next-charge")).toContain("$120.00");
+    expect(text("billing-payment")).toContain("Card ending 4242");
+    expect(screen.getByText("Each unit shows its plan.")).toBeDefined();
+  });
+
+  it("lists the history in the order given, each row with the units of THAT charge", () => {
+    renderScreen();
+    const rows = screen.getAllByTestId("billing-history-row").map((row) => row.textContent);
+    expect(rows).toEqual([
+      "2026-12-14Max MONTH, 12 units, paid$120.00",
+      "2026-11-14Max MONTH, 1 units, paid$10.00",
+    ]);
+  });
+
+  it("says the history is empty in the host's words", () => {
+    renderScreen({ view: ready({ history: [] }) });
+    expect(screen.getByText("No charge yet")).toBeDefined();
+    expect(screen.queryAllByTestId("billing-history-row")).toHaveLength(0);
+  });
+
+  it("offers no card replacement to an account paid by Pix", () => {
+    renderScreen({ view: ready({ payment: { method: "pix" } }) });
+    expect(text("billing-payment")).toContain("Paid by Pix");
+    expect(screen.queryAllByTestId("billing-change-card")).toHaveLength(0);
+  });
+
+  it("renders what the host puts in the charge-status and identity slots", () => {
+    renderScreen({ slots: { ...slots, chargeStatus: <p>refused block</p>, identityRow: <p>identity row</p> } });
+    expect(screen.getByText("refused block")).toBeDefined();
+    expect(within(screen.getByTestId("billing-plan-card")).getByText("identity row")).toBeDefined();
+  });
+
+  it("opens the host's card form in a panel, and closes it once the card is saved", async () => {
+    renderScreen();
+    fireEvent.click(screen.getByTestId("billing-change-card"));
+    fireEvent.click(screen.getByText("save card"));
+    await waitFor(() => expect(screen.queryByTestId("billing-card-panel")).toBeNull());
+  });
+
+  it("reads No next charge, with no amount, once the change is to free", () => {
+    const scheduled = { target: { kind: "FREE" as const }, effectiveAt: new Date("2027-01-14T12:00:00Z") };
+    renderScreen({ view: ready({ nextCharge: null, scheduled }) });
+    expect(text("billing-next-charge")).toBe("No next chargeValid until 2027-01-14");
+    expect(text("billing-pending")).toContain("Moves to free on 2027-01-14");
+  });
+
+  it("words the no-charge row without a date when no change waits", () => {
+    renderScreen({ view: ready({ nextCharge: null }) });
+    expect(text("billing-next-charge")).toContain("Valid until -");
+  });
+});
+
+describe("loading and a failed read", () => {
+  it("shows the skeleton of the two cards and names itself", () => {
+    renderScreen({ view: { status: "loading" } });
+    expect(screen.getByRole("status").getAttribute("aria-label")).toBe("Loading the plan");
+    expect(screen.queryAllByTestId("billing-plan-card")).toHaveLength(0);
+  });
+
+  it("offers retry, disabled while pending and enabled again after a rejection", async () => {
+    const attempt = deferred();
+    const onRetry = vi.fn(() => attempt.promise);
+    renderScreen({ view: { status: "error" }, onRetry });
+    expect(screen.getByText("The plan could not be read")).toBeDefined();
+    fireEvent.click(screen.getByTestId("billing-retry"));
+    fireEvent.click(screen.getByTestId("billing-retry"));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+    expect(disabled("billing-retry")).toBe(true);
+    attempt.reject(new Error("still down"));
+    await waitFor(() => expect(disabled("billing-retry")).toBe(false));
+  });
+});
+
+describe("the bound screen of the web surface", () => {
+  it("takes the words and formatters once", () => {
+    const { PlanScreen } = createWebBilling({ words, formatMoney, formatDate });
+    const settle = async () => undefined;
+    render(
+      <PlanScreen
+        view={{ status: "ready", account, options: [] }}
+        slots={slots}
+        onScheduleChange={settle}
+        onUndoChange={settle}
+        onRetry={settle}
+      />,
+    );
+    expect(screen.getByTestId("billing-total").textContent).toBe("$120.00");
+  });
+});

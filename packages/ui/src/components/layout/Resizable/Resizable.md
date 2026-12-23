@@ -67,6 +67,22 @@ Every size prop — and what `onResize` reports — is in design px, the unit th
 whole package draws in, scaled with the theme's type scale (`remPx`). A drag
 follows the pointer in real pixels.
 
+## React Native
+
+`@12-apps/ui/layout/Resizable` resolves to the native build under Metro. The
+props are the same, without `className`, plus:
+
+| Prop     | Type                       | Description                                                             |
+| -------- | -------------------------- | ----------------------------------------------------------------------- |
+| `labels` | `Partial<ResizableLabels>` | The handles' names for a screen reader, English when absent; `RESIZABLE_LABELS['pt-BR']` has the Portuguese ones |
+| `style`  | `StyleProp<ViewStyle>`     | Places the component in its parent                                       |
+
+- The handles are always seen. Each has a 44 dp touch area outside the box, so
+  the component is 44 dp larger than its box on each side with a handle.
+- A screen reader resizes with increment and decrement on a handle.
+- Sizes, `onResize`'s included, are in dp. The other gaps are in
+  `NATIVE-NOTES.md`.
+
 ## Handle Positions
 
 The `handles` prop accepts an array of the following positions:

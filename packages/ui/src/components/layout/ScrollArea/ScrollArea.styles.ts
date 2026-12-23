@@ -1,6 +1,7 @@
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import { alpha } from '@mui/material/styles/index.js';
 
+import { sharePercent } from './ScrollArea.metrics';
 import type { ScrollAreaProps } from './ScrollArea.types';
 import { neutralTones, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -23,7 +24,7 @@ const getScrollbarSize = (scrollbarSize?: string): number =>
  */
 export const sizeCss = (theme: Theme, value: number | string | undefined): string | undefined => {
   if (typeof value !== 'number') return value;
-  return value <= 1 && value !== 0 ? `${value * 100}%` : rem(theme, value);
+  return sharePercent(value) ?? rem(theme, value);
 };
 
 const getScrollbarColors = ({

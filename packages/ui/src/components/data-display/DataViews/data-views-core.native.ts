@@ -1,0 +1,40 @@
+/**
+ * The DataViews core a native host builds on: the view state, the saved views,
+ * the scopes, the column derivations and the drag contract, with no MUI and no
+ * DOM. Not a public subpath yet: the native `DataViews` entry (FUT-7943) is
+ * built on it. A native host hands its own column builders to
+ * `useDataViewsStateCore` (see `DataViewsColumnBuilders`).
+ */
+export {
+  useDataViewsStateCore,
+  type DataViewsColumnBuilders,
+  type DataViewsController,
+  type HideableColumn,
+  type UseDataViewsStateArgs,
+} from "./use-data-views-state.core";
+export type { ActionsColumnBuild } from "./data-views-columns.core";
+export { useSavedViewsController, type SavedViewsController } from "./use-saved-views-controller";
+export {
+  assertNoScopePillOverlap,
+  resolveScope,
+  useScopeConfigChecks,
+  warnScopesNeedServer,
+  type ScopeConfig,
+} from "./data-views-scopes.core";
+export {
+  bulkMenuItems,
+  computeActiveFilterCount,
+  defaultSortFields,
+  isActionsColumn,
+  togglePillValues,
+} from "./data-views-grid-helpers.core";
+export {
+  DragContainerProvider,
+  DragHandle,
+  DropIndicator,
+  useDragItem,
+  type DragContainerValue,
+  type DragItemProps,
+} from "./data-views-drag.native";
+export { DataViewsCopyProvider, useDataViewsCopy } from "./data-views-copy-context";
+export type { SaveViewPayload } from "./save-view-payload";
