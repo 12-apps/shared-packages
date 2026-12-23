@@ -78,11 +78,13 @@ describe('Code (native)', () => {
     expect(inlineCodeStyle(ui, 'xl').paddingVertical).toBeUndefined();
   });
 
-  it('inks inline code in the primary, a block in the text colour, white on a dark block', () => {
+  it('inks inline code in the dark primary (the primary in dark mode), a block in the text colour, white on a dark block', () => {
     const light = createUiTheme();
-    expect(codeTextStyle(light, 'inline', 'md').color).toBe(light.palette.primary.main);
+    // primary.main on its own 8% wash measured 4.04:1 in light mode; primary.dark clears 4.5:1.
+    expect(codeTextStyle(light, 'inline', 'md').color).toBe(light.palette.primary.dark);
     expect(codeTextStyle(light, 'block', 'md').color).toBe(light.palette.text.primary);
     const dark = createUiTheme({ mode: 'dark' });
+    expect(codeTextStyle(dark, 'inline', 'md').color).toBe(dark.palette.primary.main);
     expect(codeTextStyle(dark, 'block', 'md').color).toBe(ABSOLUTE_INK.white);
     expect(codeTextStyle(dark, 'highlight', 'md').color).toBe(dark.palette.text.primary);
   });
@@ -118,6 +120,9 @@ describe('Code (native)', () => {
     expect(screen.getByText('1')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.getByText('const b = 2;')).toBeInTheDocument();
+    // The gutter is the theme's secondary ink, not the code's ink faded (0.5 measured 3.15:1).
+    expect(screen.getByText('1')).toHaveStyle({ color: createUiTheme().palette.text.secondary });
+    expect(screen.getByText('1')).not.toHaveStyle({ opacity: '0.5' });
   });
 
   it('draws the gradient ground only for a highlight', () => {

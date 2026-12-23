@@ -8,6 +8,7 @@ import React from 'react';
 import {
   AUTHOR_FONT_SIZE,
   AUTHOR_FONT_WEIGHT,
+  AUTHOR_OPACITY,
   BLOCKQUOTE_FONT_SIZE,
   BLOCKQUOTE_LINE_HEIGHT,
   BORDERED_BORDER_ALPHA,
@@ -20,14 +21,12 @@ import {
   CITATION_BORDER_ALPHA,
   CITATION_CANVAS_ALPHA_LIGHT,
   CITATION_ELEVATION_DARK,
-  CITATION_OPACITY,
   CITATION_PAPER_ALPHA_DARK,
   DEFAULT_RULE_WIDTH,
   DEFAULT_WASH_ALPHA,
   QUOTE_MARK_OPACITY,
   QUOTE_MARK_SIZE,
   SOURCE_FONT_SIZE,
-  SOURCE_OPACITY,
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
@@ -142,18 +141,20 @@ const CitationContainer = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
   textAlign: 'right',
   fontStyle: 'normal',
-  opacity: CITATION_OPACITY,
 }));
 
 const AuthorName = styled(Typography)(({ theme }) => ({
   fontWeight: AUTHOR_FONT_WEIGHT,
   fontSize: rem(theme, AUTHOR_FONT_SIZE),
   marginBottom: theme.spacing(0.5),
+  opacity: AUTHOR_OPACITY,
 }));
 
 const SourceName = styled(Typography)(({ theme }) => ({
   fontSize: rem(theme, SOURCE_FONT_SIZE),
-  opacity: SOURCE_OPACITY,
+  // The theme's secondary ink, not an opacity on the quote's: 0.7 inside the
+  // citation's old 0.8 measured 3.77:1 at 12px.
+  color: theme.palette.text.secondary,
 }));
 
 export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, BlockquoteProps>(

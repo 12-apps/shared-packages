@@ -96,6 +96,20 @@ describe('Blockquote (native)', () => {
     expect(screen.getByText('Notes, 1843')).toBeInTheDocument();
   });
 
+  it('fades only the author, and inks the source in the secondary text with no opacity', () => {
+    render(
+      <Blockquote testID="q" author="Ada Lovelace" source="Notes, 1843">
+        Quoted
+      </Blockquote>,
+    );
+    // A 0.7 source inside a 0.8 citation measured 3.77:1 at 12px; text.secondary alone clears 4.5:1.
+    expect(screen.getByText('— Ada Lovelace')).toHaveStyle({ opacity: '0.8' });
+    const source = screen.getByText('Notes, 1843');
+    expect(source).toHaveStyle({ color: createUiTheme().palette.text.secondary });
+    expect(source).not.toHaveStyle({ opacity: '0.7' });
+    expect(source.parentElement).not.toHaveStyle({ opacity: '0.8' });
+  });
+
   it('draws nothing for an empty author or source', () => {
     render(
       <Blockquote testID="q" author="" source="">

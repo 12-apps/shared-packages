@@ -5,6 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import {
   AUTHOR_FONT_SIZE,
   AUTHOR_FONT_WEIGHT,
+  AUTHOR_OPACITY,
   BLOCKQUOTE_FONT_SIZE,
   BLOCKQUOTE_LINE_HEIGHT,
   BLOCKQUOTE_MARGIN_Y_EM,
@@ -18,14 +19,12 @@ import {
   CITATION_CANVAS_ALPHA_LIGHT,
   CITATION_ELEVATION_DARK,
   CITATION_LINE_HEIGHT,
-  CITATION_OPACITY,
   CITATION_PAPER_ALPHA_DARK,
   DEFAULT_RULE_WIDTH,
   DEFAULT_WASH_ALPHA,
   QUOTE_MARK_OPACITY,
   QUOTE_MARK_SIZE,
   SOURCE_FONT_SIZE,
-  SOURCE_OPACITY,
 } from './Blockquote.metrics';
 import type { BlockquoteProps, BlockquoteVariant } from './Blockquote.types.native';
 import FormatQuote from '../../../icons/glyphs/FormatQuote';
@@ -185,13 +184,15 @@ export const Blockquote = React.forwardRef<View, BlockquoteProps>(
         <View>{renderTextChildren(children, text)}</View>
 
         {hasAuthor || hasSource ? (
-          <View style={[styles.citation, { marginTop: theme.spacing(2) }]}>
+          <View style={{ marginTop: theme.spacing(2) }}>
             {hasAuthor ? (
               <RNText style={[citationInk, styles.author, { marginBottom: theme.spacing(0.5) }]}>
                 — {author}
               </RNText>
             ) : null}
-            {hasSource ? <RNText style={[citationInk, styles.source]}>{source}</RNText> : null}
+            {hasSource ? (
+              <RNText style={[citationInk, styles.source, { color: theme.palette.text.secondary }]}>{source}</RNText>
+            ) : null}
           </View>
         ) : null}
       </View>
@@ -212,8 +213,8 @@ const styles = StyleSheet.create({
     opacity: QUOTE_MARK_OPACITY,
     transform: [{ rotate: '180deg' }],
   },
-  citation: { opacity: CITATION_OPACITY },
   author: {
+    opacity: AUTHOR_OPACITY,
     fontSize: AUTHOR_FONT_SIZE,
     lineHeight: AUTHOR_FONT_SIZE * CITATION_LINE_HEIGHT,
     fontWeight: String(AUTHOR_FONT_WEIGHT) as TextStyle['fontWeight'],
@@ -222,7 +223,6 @@ const styles = StyleSheet.create({
   source: {
     fontSize: SOURCE_FONT_SIZE,
     lineHeight: SOURCE_FONT_SIZE * CITATION_LINE_HEIGHT,
-    opacity: SOURCE_OPACITY,
     textAlign: 'right',
   },
 });

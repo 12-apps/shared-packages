@@ -23,7 +23,6 @@ import {
   COPYABLE_PADDING_RIGHT,
   GUTTER_GAP_EM,
   GUTTER_MIN_WIDTH_EM,
-  GUTTER_OPACITY,
   HIGHLIGHT_BORDER_ALPHA,
   HIGHLIGHT_RULE_WIDTH,
   HIGHLIGHT_WASH_ALPHA,
@@ -89,7 +88,7 @@ const StyledCodeContainer = styled(Box, {
       ...baseStyles,
       display: 'inline',
       backgroundColor: alpha(theme.palette.primary.main, INLINE_WASH_ALPHA),
-      color: theme.palette.primary.main,
+      color: theme.palette.mode === 'dark' ? theme.palette.primary.main : theme.palette.primary.dark,
       border: `1px solid ${alpha(theme.palette.primary.main, INLINE_BORDER_ALPHA)}`,
       ...sizeMap[customSize as keyof typeof sizeMap],
     },
@@ -189,6 +188,17 @@ const LanguageLabel = styled(Box)(({ theme }) => ({
   boxShadow: theme.palette.mode === 'light' ? theme.shadows[1] : 'none',
 }));
 
+// The line number beside each line: three digits wide at least, one em from the
+// code, in `text.secondary` (an opacity on the code's ink fell under 4.5:1).
+const GutterNumber = styled('span')(({ theme }) => ({
+  display: 'inline-block',
+  minWidth: `${GUTTER_MIN_WIDTH_EM}em`,
+  color: theme.palette.text.secondary,
+  userSelect: 'none',
+  marginRight: `${GUTTER_GAP_EM}em`,
+  textAlign: 'right',
+}));
+
 // Renders each source line beside a gutter number. Keys combine the line number
 // with a slice of the content and its length, so editing one line in place does
 // not reshuffle the keys of the lines around it.
@@ -198,18 +208,7 @@ const renderNumberedLines = (source: string) =>
 
     return (
       <div key={stableKey} style={{ display: 'flex' }}>
-        <span
-          style={{
-            display: 'inline-block',
-            minWidth: `${GUTTER_MIN_WIDTH_EM}em`,
-            opacity: GUTTER_OPACITY,
-            userSelect: 'none',
-            marginRight: `${GUTTER_GAP_EM}em`,
-            textAlign: 'right',
-          }}
-        >
-          {index + 1}
-        </span>
+        <GutterNumber>{index + 1}</GutterNumber>
         <span>{line}</span>
       </div>
     );

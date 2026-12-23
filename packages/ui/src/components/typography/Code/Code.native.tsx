@@ -27,7 +27,6 @@ import {
   COPYABLE_PADDING_RIGHT,
   GUTTER_GAP_EM,
   GUTTER_MIN_WIDTH_EM,
-  GUTTER_OPACITY,
   HIGHLIGHT_BORDER_ALPHA,
   HIGHLIGHT_RULE_WIDTH,
   HIGHLIGHT_WASH_ALPHA,
@@ -70,7 +69,9 @@ export function codeTextStyle(theme: UiTheme, variant: CodeVariant, size: SizeVa
   const dark = theme.palette.mode === 'dark';
   const color =
     variant === 'inline'
-      ? theme.palette.primary.main
+      ? dark
+        ? theme.palette.primary.main
+        : theme.palette.primary.dark
       : variant === 'block' && dark
         ? ABSOLUTE_INK.white
         : theme.palette.text.primary;
@@ -270,8 +271,12 @@ function CodeCopyButton({
   );
 }
 
-/** Each line beside its number; the gutter is three digits wide at least and one em from the code. */
+/**
+ * Each line beside its number; the gutter is three digits wide at least, one em
+ * from the code, and in `text.secondary` (an opacity on the code's ink fell under 4.5:1).
+ */
 function NumberedLines({ source, text }: { source: string; text: TextStyle }): React.JSX.Element {
+  const theme = useUiTheme();
   const em = text.fontSize ?? 14;
   return (
     <View {...webRole('code')}>
@@ -280,7 +285,7 @@ function NumberedLines({ source, text }: { source: string; text: TextStyle }): R
         <View key={index} style={styles.row}>
           <RNText
             selectable={false}
-            style={[text, styles.gutter, { minWidth: GUTTER_MIN_WIDTH_EM * em, marginRight: GUTTER_GAP_EM * em }]}
+            style={[text, styles.gutter, { color: theme.palette.text.secondary, minWidth: GUTTER_MIN_WIDTH_EM * em, marginRight: GUTTER_GAP_EM * em }]}
           >
             {index + 1}
           </RNText>
@@ -375,7 +380,7 @@ export const Code = React.forwardRef<View, CodeProps>(
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
-  gutter: { opacity: GUTTER_OPACITY, textAlign: 'right' },
+  gutter: { textAlign: 'right' },
   copy: {
     width: COPY_BUTTON_SIZE,
     height: COPY_BUTTON_SIZE,

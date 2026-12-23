@@ -35,7 +35,11 @@ export const BLOCK_SIZES: Record<CodeSize, CodeStep> = {
 
 export const CODE_LINE_HEIGHT = 1.5;
 
-/** `inline`: the primary hue's wash and hairline. */
+/**
+ * `inline`: the primary hue's wash and hairline. The ink is `primary.dark` in
+ * light mode (`primary.main` on the wash measured 4.04:1, under AA's 4.5:1)
+ * and `primary.main` in dark mode.
+ */
 export const INLINE_WASH_ALPHA = 0.08;
 export const INLINE_BORDER_ALPHA = 0.12;
 
@@ -77,7 +81,9 @@ export const CHIP_HOVER_PAPER_ALPHA_DARK = 0.9;
  */
 export const LANGUAGE_CLEARANCE = LANGUAGE_FONT_SIZE * CODE_LINE_HEIGHT + LANGUAGE_PADDING[0] * 2 + 2;
 
-/** The line-number gutter: at least three digits wide, one em from the code, faded. */
+/**
+ * The line-number gutter: at least three digits wide, one em from the code, in
+ * the theme's `text.secondary` (a 0.5 opacity on the code's ink measured 3.15:1).
+ */
 export const GUTTER_MIN_WIDTH_EM = 3;
 export const GUTTER_GAP_EM = 1;
-export const GUTTER_OPACITY = 0.5;

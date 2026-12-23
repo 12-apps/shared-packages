@@ -1,3 +1,4 @@
+import { createTheme } from '@mui/material/styles/index.js';
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { describe, expect, it } from 'vitest';
@@ -28,4 +29,29 @@ describe('Code (web) test id spellings', () => {
       });
     }
   }
+});
+
+/**
+ * Round 1 measured light-mode contrast under 4.5:1 on two inks the web and the
+ * native `Code` share: inline code in `primary.main` on its own wash (4.04:1)
+ * and line numbers at 0.5 opacity (3.15:1). Both now come from theme tokens.
+ */
+describe('Code (web) inks', () => {
+  const theme = createTheme();
+
+  it('inks inline code in the dark primary in light mode', () => {
+    render(<Code dataTestId="inline">x</Code>);
+    expect(screen.getByTestId('inline')).toHaveStyle({ color: theme.palette.primary.dark });
+  });
+
+  it('inks the line numbers in the secondary text, with no opacity', () => {
+    render(
+      <Code variant="block" lineNumbers>
+        {'a\nb'}
+      </Code>,
+    );
+    const gutter = screen.getByText('1');
+    expect(gutter).toHaveStyle({ color: theme.palette.text.secondary });
+    expect(gutter).not.toHaveStyle({ opacity: '0.5' });
+  });
 });
