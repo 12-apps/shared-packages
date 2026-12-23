@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Button } from './Button';
 
@@ -28,5 +28,30 @@ describe('Button labelAlign (web)', () => {
   it('never reaches the DOM', () => {
     render(<Button dataTestId="b" labelAlign="start">Cobrar</Button>);
     expect(button().outerHTML.toLowerCase()).not.toContain('labelalign');
+  });
+});
+
+describe('Button wrapLabel (web)', () => {
+  // React drops a boolean true on an unknown attribute, so the markup alone
+  // cannot show a leaked prop: React's own warning about it can.
+  let consoleError: ReturnType<typeof vi.spyOn>;
+  beforeEach(() => {
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    consoleError.mockRestore();
+  });
+
+  const warnedAboutWrapLabel = () =>
+    consoleError.mock.calls.some((call) => call.some((arg) => String(arg).includes('wrapLabel')));
+
+  it('is exactly the button it was, since the web label already wraps, and never reaches the DOM', () => {
+    const { rerender } = render(<Button dataTestId="b">Ligar notificações neste aparelho</Button>);
+    const before = { className: button().className, html: button().outerHTML };
+    rerender(<Button dataTestId="b" wrapLabel>Ligar notificações neste aparelho</Button>);
+    expect(button().className).toBe(before.className);
+    expect(button().outerHTML).toBe(before.html);
+    expect(button()).not.toHaveStyle({ whiteSpace: 'nowrap' });
+    expect(warnedAboutWrapLabel()).toBe(false);
   });
 });

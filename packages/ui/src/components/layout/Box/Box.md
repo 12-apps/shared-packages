@@ -60,9 +60,10 @@ import { Box } from '@12-apps/ui/layout/Box';
 | `cursor` | `pointer` `default` | the pointer over the box: `pointer` on what a click acts on |
 | `width` `height` | `number` `'auto'` `'50%'` | what both renderers accept as a size |
 | `maxWidth` | `number` `'auto'` `'50%'` | the ceiling a growing box stops at across |
+| `maxHeight` | `number` `'50%'` `{ viewportMinus: number }` | the ceiling down the page: a number above 1 is px (it does not follow the type scale), 1 or less that fraction of the parent, `{ viewportMinus: 96 }` the viewport's height less 96px, following a rotation or a resize. `minHeight` wins over it. With `scroll`, what does not fit scrolls. The web also takes every value MUI's `maxHeight` does |
 | `aspectRatio` | `number` | width over height (`4 / 3`, `1`); the unset side follows the set one |
 | `overflow` | `hidden` | clip the children to the box and its `radius` |
-| `position` | `relative` `absolute` | `relative` makes the box the frame its `absolute` children are placed in |
+| `position` | `relative` `absolute` `sticky` | `relative` makes the box the frame its `absolute` children are placed in; `sticky` keeps it in view at its offset (`top={16}`) while its parent scrolls past. Native has no `sticky`: the box is drawn in place and its offsets are ignored |
 | `inset` `top` `right` `bottom` `left` | `number` `'50%'` | offsets, px or a percentage; a side set on its own wins over `inset` |
 | `zIndex` | `appBar` `drawer` `modal` `snackbar` `tooltip` `stackedOverlay` or a `number` | a layer of the theme's `zIndex` scale (`stackedOverlay` clears a stack of sheets, `tokens/layers`), or a small number ordering siblings inside one positioned box |
 | `androidElevation` | `number` | Android's `elevation`, only for a box that asks for it (see below); iOS and the web draw nothing |

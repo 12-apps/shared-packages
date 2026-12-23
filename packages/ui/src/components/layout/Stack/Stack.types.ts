@@ -1,16 +1,16 @@
 import type * as React from 'react';
 
 import type { StackBaseProps } from './Stack.base';
-import type { BoxElementProps, BoxProps, Flat, LayoutFallbacks, WithCorner } from '../Box/Box.types';
+import type { BoxElementProps, BoxProps, Flat, LayoutFallbacks, WithCorner, WithCssMaxHeight } from '../Box/Box.types';
 import type { BoxElement } from '../Box/box-element';
 
 export type { StackBaseProps } from './Stack.base';
 
-export type StackProps = StackBaseProps & Omit<BoxProps, keyof StackBaseProps>;
+export type StackProps = WithCssMaxHeight<StackBaseProps> & Omit<BoxProps, keyof StackBaseProps>;
 
 /** The props of a stack drawn as `E` (see `BoxElementProps`). */
 export type StackElementProps<E extends BoxElement> = Flat<
-  WithCorner<StackBaseProps> & Omit<BoxElementProps<E>, keyof StackBaseProps>
+  WithCorner<WithCssMaxHeight<StackBaseProps>> & Omit<BoxElementProps<E>, keyof StackBaseProps>
 >;
 
 interface TypedStack {

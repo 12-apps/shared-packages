@@ -13,12 +13,15 @@ import {
   assertExportsMirror,
   defineManifest,
   defineServerManifest,
+  defineWebManifest,
 } from "@12-apps/wiring/producer";
 
 import packageJson from "../../../package.json";
+import { createWebBilling } from "../../react/create-web-billing";
 import { createApiBilling } from "../../server/routes";
 import { billingManifest } from "../index";
 import { billingServerManifest } from "../server";
+import { billingWebManifest } from "../web";
 
 describe("the shared manifest", () => {
   it("passes the producer assertions — the contract is a devDependency, so the check lives here", () => {
@@ -36,10 +39,13 @@ describe("the shared manifest", () => {
     expect(billingManifest.observability).toEqual({ namespace: "billing" });
   });
 
-  it("declares no web half at all", () => {
-    // There is no packaged screen: the card form is the provider's SDK in the
-    // host's own page, and everything else here is server work.
-    expect(billingManifest).not.toHaveProperty("web");
+  it("declares the web half as a surface alone: the plan screen, with no area of its own", () => {
+    // The screen is a tab of a page the host owns, under a permission the host
+    // names, so the package ships no route and no nav entry.
+    expect(billingManifest.web).toEqual(["surface"]);
+    expect(defineWebManifest(billingManifest, billingWebManifest)).toBe(billingWebManifest);
+    expect(billingWebManifest.surface.create).toBe(createWebBilling);
+    expect(billingWebManifest).not.toHaveProperty("areas");
   });
 
   it("declares NO db contribution — every model still points at a host table", () => {
