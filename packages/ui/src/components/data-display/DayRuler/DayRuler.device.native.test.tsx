@@ -99,4 +99,13 @@ describe('DayRuler (native) on a device', () => {
     hold(at('block-p1'), 10, 12);
     expect(on.onMove).toHaveBeenCalledExactlyOnceWith('p1', 10, 16);
   });
+
+  it('creates the usual hours when a finger holds the empty track and lifts there', () => {
+    render(tree({ touchDrag: 'always' }));
+    const layer = at('create-bia');
+    touch(layer, 'touchstart', [xOf(12), 20], 1000);
+    act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+    touch(layer, 'touchend', [xOf(12), 20], 1600);
+    expect(on.onCreate).toHaveBeenCalledExactlyOnceWith('bia', 12, 16);
+  });
 });

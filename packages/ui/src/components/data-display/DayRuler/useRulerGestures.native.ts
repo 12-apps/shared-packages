@@ -39,7 +39,7 @@ export interface RulerGestures {
 }
 
 /** A touch counts from the page's corner and a box from the window's: the same but in a browser that has scrolled. */
-const page = globalThis as { scrollX?: number };
+const page = globalThis as { scrollX?: number; scrollY?: number };
 const inWindow = (pageX: number): number => pageX - (page.scrollX ?? 0);
 
 /**
@@ -58,15 +58,18 @@ interface RulerGesturesOptions {
   touchOn: boolean;
   /** Whether a block is still on the ruler. */
   has: (blockId: string) => boolean;
+  open: (blockId: string) => void;
 }
 
 /**
  * The ruler's one drag, from a mouse (the web's own, at once) or from a finger
  * (after a long press, where the host turned it on).
  */
-export function useRulerGestures({ root, scale, handlers, touchOn, has }: RulerGesturesOptions): RulerGestures {
+export function useRulerGestures({ root, scale, handlers, touchOn, has, open }: RulerGesturesOptions): RulerGestures {
   const api = useRulerDrag(scale, handlers);
   const offset = React.useRef(0);
+  /** Whether the finger is still over the row it took something from. */
+  const row = React.useRef({ top: 0, bottom: 0, under: true });
   const touch = useLongPressDrag<FingerGrab>({
     enabled: touchOn,
     surface: root,
@@ -75,10 +78,19 @@ export function useRulerGestures({ root, scale, handlers, touchOn, has }: RulerG
       if (!box) return;
       const x = inWindow(pageX);
       offset.current = endOffset(grab, x, box, scale);
+      row.current = { top: box.top, bottom: box.top + box.height, under: true };
       api.held.begin(grab, x + offset.current, box);
     },
-    onMove: (point) => api.held.over(inWindow(point.x) + offset.current),
-    onDrop: api.held.drop,
+    onMove: (point) => {
+      const y = point.y - (page.scrollY ?? 0);
+      row.current.under = y >= row.current.top && y <= row.current.bottom;
+      api.held.over(inWindow(point.x) + offset.current);
+    },
+    // A block that drifted within its own hours is pressed, as with a mouse; no click comes after a finger's drag.
+    onDrop: () => {
+      const { drag } = api;
+      if (!api.held.drop() && drag?.mode === 'move' && drag.blockId !== undefined && row.current.under) open(drag.blockId);
+    },
     onCancel: api.held.abort,
   });
 
@@ -92,6 +104,14 @@ export function useRulerGestures({ root, scale, handlers, touchOn, has }: RulerG
   const landOn = (event: GestureResponderEvent, grab: RulerGrab, track: React.RefObject<View | null>): void =>
     land(event, { grab, track, x: (event.nativeEvent.touches?.[0] ?? event.nativeEvent).pageX });
 
+  /** Lifted where it held an empty stretch: the hook has nothing to drop, and a mouse's click creates there. */
+  const createInPlace = (event: GestureResponderEvent): void => {
+    if (api.drag?.mode !== 'create') return;
+    // The click would land on the block just made.
+    if (IS_WEB) event.preventDefault();
+    api.held.drop();
+  };
+
   return {
     drag: api.drag,
     createByMouse: (rowId) => mouseDown((event) => api.startCreate(event, rowId)),
@@ -102,6 +122,7 @@ export function useRulerGestures({ root, scale, handlers, touchOn, has }: RulerG
               // In a browser the track hears its blocks' touches too, and a block that cannot move is no empty stretch.
               if (!IS_WEB || event.target === event.currentTarget) landOn(event, { mode: 'create', rowId }, track);
             },
+            onTouchEnd: createInPlace,
           }
         : {},
     blockByMouse: (rowId, block, part) => mouseDown((event) => api.startBlock(event, rowId, block, part)),

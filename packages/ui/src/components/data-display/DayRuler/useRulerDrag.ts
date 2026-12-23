@@ -21,7 +21,8 @@ export type { RulerDrag } from './day-ruler-drag';
 export interface HeldRulerDrag {
   begin: (grab: RulerGrab, x: number, box: TrackBox) => void;
   over: (x: number) => void;
-  drop: () => void;
+  /** False when a block's middle was held and never left its hours: a press, not a drag. */
+  drop: () => boolean;
   abort: () => void;
 }
 
@@ -144,7 +145,7 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
       set(beginDrag(grab, x, box, latest.current.scale));
     },
     over,
-    drop: () => void drop(),
+    drop,
     abort: () => set(null),
   };
 

@@ -392,6 +392,47 @@ describe('DayRuler (native) under a pointer, a key or a reader', () => {
       expect(on.onCreate).toHaveBeenCalledExactlyOnceWith('bia', 12, 15);
     });
 
+    it.each([['lifted where it held', 0], ['drifted within the same hour', 4]])('creates the usual hours on an empty track, %s, and leaves no click', (_, px) => {
+      const { on, props } = host();
+      draw({ ...props, touchDrag: 'always' });
+      const track = at('track-bia');
+      const heard = vi.fn((event: Event) => event.defaultPrevented);
+      document.addEventListener('touchend', heard, { once: true });
+      touch(track, 'touchstart', [xOf(12), 20], 1000);
+      act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+      if (px > 0) touch(track, 'touchmove', [xOf(12) + px, 40], 1500);
+      expect(on.onCreate).not.toHaveBeenCalled();
+      touch(track, 'touchend', [xOf(12) + px, 20], 2500);
+      expect(on.onCreate).toHaveBeenCalledExactlyOnceWith('bia', 12, 16);
+      expect(heard).toHaveReturnedWith(true);
+    });
+
+    it('creates nothing with a tap on an empty track', () => {
+      const { on, props } = host();
+      draw({ ...props, touchDrag: 'always' });
+      touch(at('track-bia'), 'touchstart', [xOf(12), 20], 1000);
+      touch(at('track-bia'), 'touchend', [xOf(12), 20], 1100);
+      expect(on.onCreate).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['opens a block it moved a little within the same hour', 0, [[xOf(10) + 4, 32]], 1],
+      ['does the same on a page that has scrolled down', 500, [[xOf(10) + 4, 532]], 1],
+      ['does not open a block it left by going off its row', 0, [[xOf(10), 90]], 0],
+      ['does not open a block it moved and brought back', 0, [[xOf(12), 20], [xOf(10), 20]], 0],
+    ] as const)('%s', (_, scrollY, moves, opened) => {
+      vi.stubGlobal('scrollY', scrollY);
+      const { on, props } = host();
+      draw({ ...props, touchDrag: 'always' });
+      const block = at('block-p1');
+      touch(block, 'touchstart', [xOf(10), scrollY + 20], 1000);
+      act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+      moves.forEach((point, index) => touch(block, 'touchmove', point, 1500 + index * 100));
+      touch(block, 'touchend', moves[moves.length - 1] ?? [xOf(10), 20], 2500);
+      expect(on.onBlockClick.mock.calls).toEqual(opened ? [['p1']] : []);
+      expect(on.onMove).not.toHaveBeenCalled();
+    });
+
     it('does not create through a block that cannot move', () => {
       const { on, props } = host();
       draw({ ...props, touchDrag: 'always' });

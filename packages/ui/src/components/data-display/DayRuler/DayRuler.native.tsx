@@ -113,6 +113,7 @@ export function DayRuler(props: DayRulerProps): React.JSX.Element {
     handlers: reportersOf(props),
     touchOn: touchDrags(props.touchDrag, window.width) && Object.values(can).some(Boolean),
     has: (blockId) => props.rows.some((row) => row.blocks.some((block) => block.id === blockId)),
+    open: (blockId) => props.onBlockClick?.(blockId),
   });
   const { touch } = gestures;
   const cancelDrag = (): void => {
