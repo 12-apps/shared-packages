@@ -595,6 +595,8 @@ export const EdgeCases: Story = {
 
 // Test 11: Integration Test
 export const Integration: Story = {
+  // Reads the position off the scroll event's DOM target.
+  tags: ['native-skip'],
   args: {
     width: 600,
     height: 400,
