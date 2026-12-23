@@ -3,7 +3,9 @@ import {
   MEMBERSHIP_ROLE_SELECT,
   MEMBERSHIP_SELECT,
   ROLE_SELECT,
-  type RbacDbClient,
+  type MembershipDelegate,
+  type MembershipRoleDelegate,
+  type RoleDelegate,
   type RoleRow,
 } from './db';
 import type { RbacActorTier } from './roster-policy';
@@ -25,6 +27,16 @@ import type { RbacActorTier } from './roster-policy';
  */
 
 /**
+ * What the ownership lock and read run on: any transaction client, the
+ * five-model one (`./db`) or the chain one (`./chain-db`).
+ */
+export interface OwnershipTx {
+  role: Pick<RoleDelegate, 'findMany' | 'updateMany'>;
+  membership: Pick<MembershipDelegate, 'findMany'>;
+  membershipRole: Pick<MembershipRoleDelegate, 'findMany'>;
+}
+
+/**
  * Take the tenant's ownership lock inside `tx`: a no-op UPDATE of every LIVE
  * owner-role row, in id order. Resolves to those rows.
  *
@@ -43,7 +55,7 @@ import type { RbacActorTier } from './roster-policy';
  * (ADOPTING.md, host wiring rule 10).
  */
 export async function lockTenantOwnership(
-  tx: RbacDbClient,
+  tx: OwnershipTx,
   tenantId: string,
   ownerRoles: Iterable<string>,
 ): Promise<readonly RoleRow[]> {
@@ -73,7 +85,7 @@ function byId(a: RoleRow, b: RoleRow): number {
 }
 
 /** What one ownership decision reads, after the lock. */
-interface TenantOwnership {
+export interface TenantOwnership {
   /** Per live owner-role NAME, the user ids holding a link to that row. */
   readonly linkHolders: ReadonlyMap<string, ReadonlySet<string>>;
   /** The user ids that count as an owner (see {@link readOwnership}). */
@@ -96,7 +108,7 @@ interface TenantOwnership {
  * column alone decides, as it did before the links existed.
  */
 export async function readOwnership(
-  tx: RbacDbClient,
+  tx: OwnershipTx,
   tenantId: string,
   ownerRoles: ReadonlySet<string>,
   ownerRows: readonly RoleRow[],
