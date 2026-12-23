@@ -100,8 +100,11 @@ function Paper(props: ListProps & { scroll: CursorScroll; style: ViewStyle }): R
   );
 }
 
-/** Before it has a place it is laid out and not seen, so the ids the field names are there at once. */
-const UNPLACED: ViewStyle = { opacity: 0, left: 0, top: 0 };
+/**
+ * Before it has a place it is laid out and not seen, so the ids the field names are there at once.
+ * It takes no pointer: a mouse resting on the field may be over one of its rows.
+ */
+const UNPLACED: ViewStyle = { opacity: 0, left: 0, top: 0, pointerEvents: 'none' };
 
 /** Where the window stops showing the page: at the keyboard, or at its own end in a browser, whose document may be longer. */
 function useVisibleEnd(): number | null {

@@ -168,6 +168,45 @@ test('in a bottom sheet every option is reachable, and the open list leaves the 
   }
 });
 
+test('with the mouse left on the field, the first option is the highlighted one, and Enter picks it', async ({ page }) => {
+  await openPage(page, 390, 844);
+  const field = fieldOf(page, 'clipped');
+  await field.click();
+  // A measure answers in a zero timer: held back, the list stays without its place for as long as the case looks.
+  await page.evaluate(() => {
+    const later = window.setTimeout.bind(window);
+    const held: Array<() => void> = [];
+    const hold = (run: () => void, ms?: number): number =>
+      !ms && document.querySelector('[role="listbox"]') ? held.push(run) : later(run, ms);
+    Object.assign(window, {
+      setTimeout: hold,
+      release: () => {
+        Object.assign(window, { setTimeout: later });
+        held.forEach((run) => run());
+      },
+    });
+  });
+  await page.keyboard.type('p');
+  await expect(page.getByRole('option')).toHaveCount(5);
+  await expect(listOf(page)).toHaveCSS('opacity', '0');
+  const box = await field.boundingBox();
+  const middle = [(box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2] as const;
+  const under = await page.evaluate(([x, y]) => {
+    const lies = ({ left, right, top, bottom }: DOMRect): boolean => left <= x && x <= right && top <= y && y <= bottom;
+    return {
+      rows: Array.from(document.querySelectorAll('[role="option"]')).filter((row) => lies(row.getBoundingClientRect())).length,
+      takes: document.elementFromPoint(x, y)?.getAttribute('role'),
+    };
+  }, middle);
+  // One row lies where the mouse is, and the field is what takes it.
+  expect(under).toEqual({ rows: 1, takes: 'combobox' });
+  await page.evaluate(() => (window as unknown as { release: () => void }).release());
+  await expect(listOf(page)).toHaveCSS('opacity', '1');
+  await expect(page.locator('[role="option"][aria-selected="true"]')).toHaveText('Pão de queijo');
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('clipped-picked')).toHaveText('Escolhido: Pão de queijo');
+});
+
 test('the arrows keep the option under the cursor in view, and Enter picks it', async ({ page }) => {
   await openPage(page, 390, 700);
   await typeIn(page, 'many', 'produto');

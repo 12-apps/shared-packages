@@ -96,6 +96,22 @@ describe('the list', () => {
     expect(named('aria-activedescendant')).toBe(screen.getAllByRole('option')[0]);
   });
 
+  it('moves its highlight with the mouse, and leaves it on that line when typing changes the rows, as the web does', () => {
+    draw({ suggestions: ['Acerola', 'Cacau', 'Caju'].map((label) => option(label)) });
+    const highlighted = () => document.querySelector('[role="option"][aria-selected="true"]')?.textContent;
+    enter('a');
+    expect(highlighted()).toBe('Acerola');
+    const row = screen.getByRole('option', { name: 'Cacau' });
+    fireEvent.pointerEnter(row);
+    fireEvent.mouseEnter(row);
+    expect(highlighted()).toBe('Cacau');
+    enter('ca');
+    expect(labels()).toEqual(['Cacau', 'Caju']);
+    expect(highlighted()).toBe('Caju');
+    press('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ label: 'Caju' }));
+  });
+
   it('never points at an option that a shorter list no longer has', () => {
     draw();
     enter('a');

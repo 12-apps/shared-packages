@@ -112,6 +112,14 @@ const touch = (target: Element) => {
   fireEvent.touchEnd(target, { touches: [], changedTouches: [finger], targetTouches: [] });
 };
 
+/** The mouse is where the row is: a browser tells the row only when its style lets it take the pointer. */
+const mouseIsOver = (id: string) => {
+  const target = screen.getByTestId(id);
+  if (getComputedStyle(target).pointerEvents === 'none') return;
+  fireEvent.pointerEnter(target);
+  fireEvent.mouseEnter(target);
+};
+
 describe('where the list is drawn', () => {
   it('is over the page, out of a clipping ancestor, on its field', async () => {
     draw(<View testID="clip" style={{ overflow: 'hidden' }}><Subject /></View>);
@@ -169,6 +177,18 @@ describe('where the list is drawn', () => {
 });
 
 describe('rows', () => {
+  it('tell of the mouse only once the list has its place', async () => {
+    measureInWindowLate();
+    const onHover = vi.fn();
+    draw(<Subject onHover={onHover} />);
+    expect(styleOf('paper').opacity).toBe('0');
+    mouseIsOver('row-1');
+    expect(onHover).not.toHaveBeenCalled();
+    await placed();
+    mouseIsOver('row-1');
+    expect(onHover).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
   it('picks on the first press and leaves the focus in the field', async () => {
     draw(<Subject />);
     const field = screen.getByTestId('field');
