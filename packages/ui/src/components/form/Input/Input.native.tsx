@@ -16,7 +16,7 @@ import {
 
 import { resolveInputProps } from './Input.helpers';
 import { FieldPulse } from '../field-pulse.native';
-import { fieldLook, helperStyle, labelStyle, type FieldState } from './Input.look.native';
+import { fieldLook, helperStyle, labelStyle, valueTypeStyle, type FieldState } from './Input.look.native';
 import { ADORNMENT_GAP, INPUT_GLOW, INPUT_LOADING } from './Input.metrics';
 import type { InputProps } from './Input.types.native';
 import { webAria, webClick, webDisabled } from '../../../platform/aria';
@@ -243,7 +243,7 @@ export const fieldDescribingText = ({ startAdornment, endAdornment, loading, hel
 export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) => {
   const {
     variant, size, type, label, error, tone, helperText, startAdornment, endAdornment,
-    fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
+    align, weight, tabularNums, fullWidth, floating: _floating, glow, pulse, loading, loadingLabel = EN_US_UI_LABELS.common.loading, disabled, required,
     style, inputStyle, inputRef: _inputRef, onClick, onPress, onFocus, onBlur, onChange, ...others
   } = resolveInputProps(rawProps);
 
@@ -288,7 +288,7 @@ export const Input = React.forwardRef<RNTextInput, InputProps>((rawProps, ref) =
         <RNTextInput
           ref={field}
           testID={resolveTestId(others, 'input')}
-          style={[look.value, inputStyle]}
+          style={[look.value, valueTypeStyle({ align, weight, tabularNums }), inputStyle]}
           placeholderTextColor={look.placeholder}
           editable={!inactive}
           // The web input keeps focus on Enter (a form submits, the caret stays);
