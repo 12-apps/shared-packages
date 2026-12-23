@@ -10,6 +10,7 @@ import { Button } from '../components/form/Button/Button.native';
 import { EN_US_SOCIAL_LOGIN_COPY } from '../en-US.form';
 import { EN_US_UI_LABELS } from '../en-US.labels';
 import { UiProvider } from '../provider/UiProvider.native';
+import { getContrastRatio } from '../tokens/color';
 import { SOCIAL_BRAND } from '../tokens/ink.core';
 import { createUiTheme } from '../tokens/theme';
 
@@ -52,6 +53,17 @@ describe('SocialLoginButton (native)', () => {
     expect(getComputedStyle(button).justifyContent).toBe('flex-start');
     expect(screen.getByText(EN_US_SOCIAL_LOGIN_COPY[provider])).toHaveStyle({ color: ink });
   });
+
+  it.each(['google', 'facebook', 'apple'] as const)(
+    "reads %s's label at AA (4.5:1) on its fill, at rest and pressed",
+    (provider) => {
+      render(<SocialLoginButton provider={provider} dataTestId="b" />);
+      const fill = getComputedStyle(screen.getByTestId('b')).backgroundColor;
+      const ink = getComputedStyle(screen.getByText(EN_US_SOCIAL_LOGIN_COPY[provider])).color;
+      expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(SOCIAL_BRAND[provider].text, SOCIAL_BRAND[provider].hover)).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   it('wraps a long label rather than cutting off the provider name', () => {
     render(<SocialLoginButton provider="facebook" copy={PT} />);

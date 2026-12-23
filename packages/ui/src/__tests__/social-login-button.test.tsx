@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor, within } from "@testing-library/rea
 import { createTheme, ThemeProvider } from "@mui/material/styles/index.js";
 import { EN_US_SOCIAL_LOGIN_COPY } from "../en-US";
 import { PT_BR_SOCIAL_LOGIN_COPY } from "../pt-BR";
+import { getContrastRatio } from "../tokens/color";
+import { SOCIAL_BRAND } from "../tokens/ink.core";
 import {
   SocialLoginButton,
   SocialLoginContainer,
@@ -262,6 +264,16 @@ describe("SocialLoginButton's logo, pressable or not (FUT-2393)", () => {
       expect(["", "1"]).toContain(getComputedStyle(drawn).opacity);
     }
     expect(["", "1"]).toContain(getComputedStyle(handingOff).opacity);
+  });
+});
+
+describe("SocialLoginButton's label contrast", () => {
+  it.each(["google", "facebook", "apple"] as const)("reads %s's label at AA (4.5:1) on its fill, at rest and hovered", (provider) => {
+    render(<SocialLoginButton provider={provider} />);
+    const button = getComputedStyle(screen.getByRole("button"));
+    expect(getContrastRatio(button.color, button.backgroundColor)).toBeGreaterThanOrEqual(4.5);
+    const brand = SOCIAL_BRAND[provider];
+    expect(getContrastRatio(brand.text, brand.hover)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

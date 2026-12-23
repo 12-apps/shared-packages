@@ -109,7 +109,7 @@ const GOOGLE_LOGO_WHEN_DISABLED_SX = {
  * Facebook's logo in its button's own colour (FUT-2393).
  *
  * `FacebookIcon` is the blue roundel, drawn in #1877F2 with the "f" cut out of
- * it. On the button's own #1877F2 the roundel vanished: a label beside nothing,
+ * it. On the button's own blue the roundel vanished: a label beside nothing,
  * and an icon-only button an empty blue slab. In `currentColor` it is the white
  * roundel Facebook's own button carries, and a disabled button greys it with
  * the label. Set on the button rather than in `FacebookIcon`, which a host may
