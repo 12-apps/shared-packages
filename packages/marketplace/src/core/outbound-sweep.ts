@@ -1,6 +1,7 @@
 import { NO_STANDING_REQUEST } from "./cancellation";
 import { isHeld, settleHeldSteps } from "./held-steps";
 import { sweepCatalogue } from "./catalogue-sweep";
+import { sweepCategories } from "./category-sweep";
 import { sweepDisputes } from "./dispute-job";
 import { cancellationWindowMs, failedRequestData, requestsFirst, tellCancellationFailed } from "./cancellation-outcome";
 import { MARKETPLACE_OUTBOUND_JOB, enqueueOutbound, stepPayload, type OutboundAction } from "./outbound-queue";
@@ -192,7 +193,8 @@ async function sweepStatus(ctx: EngineContext, now: Date): Promise<{ requeued: n
 /**
  * One sweep pass: expire the requests nobody answered, give up on the very old,
  * and re-queue what is still owed, the catalogue's publishes and withdraws
- * included (`./catalogue-sweep.ts`).
+ * (`./catalogue-sweep.ts`) and the category renames (`./category-sweep.ts`)
+ * included.
  */
 export async function sweepOutbound(ctx: EngineContext, now: Date): Promise<OutboundSweepResult> {
   const db = await ctx.ports.db();
@@ -225,9 +227,10 @@ export async function sweepOutbound(ctx: EngineContext, now: Date): Promise<Outb
   const status = await sweepStatus(ctx, now);
   // A dispute's answer still owed (FUT-6099): re-queued, or given back after a day.
   const disputes = await sweepDisputes(ctx, now);
+  const categories = await sweepCategories(ctx, now);
   return {
-    requeued: requeued + status.requeued + disputes.requeued,
-    givenUp: givenUp + status.givenUp + disputes.givenUp,
+    requeued: requeued + status.requeued + disputes.requeued + categories.requeued,
+    givenUp: givenUp + status.givenUp + disputes.givenUp + categories.givenUp,
     timedOut,
     catalogueRequeued,
   };

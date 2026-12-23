@@ -150,6 +150,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Render a configurable page section three ways by lifecycle so first-time users get a friendly hero + CTA instead of a wall of empty fields
 **Use Cases**: Settings/integration sections (payments, AI, location), any "set up once then manage" surface
 **Features**: `unconfigured` hero / `in-progress` steps + form / `configured` compact summary with reveal toggle, composes EmptyState + Stepper, server-derivable status, aria-expanded toggle
+**Native**: yes
 **Location**: `src/components/data-display/SectionOnboarding`
 **Docs**: `src/components/data-display/SectionOnboarding/SectionOnboarding.md`
 
@@ -296,6 +297,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Every step of a form on screen at once, as a stack of cards: answered steps collapse into one button that reopens them, the current step draws its face, the rest wait dashed
 **Use Cases**: A long form split in steps where the visitor must see how many steps there are and how many are left (a "new X" dialog, a discount or ingredient form), not a wizard that hides the other steps. `Stepper` cannot carry this: it is a progress strip of labels with no per-step face, no answer summary and no reopen control
 **Features**: `<ol>` of cards in four states (`done`, `current`, `todo`, `error` = done with an invalid answer); a done card is one `type="button"` holding caption, bold answer, muted line and the caller's change word; the current item has `aria-current="step"` and its heading takes focus when the step arrives; the arrival scrolls just far enough to read the card whole (`reveal` insets for sticky bars, `prefers-reduced-motion` honoured, from `utils/reveal-block`); no default copy; theme tokens only; container queries
+**Native**: yes
 **Location**: `src/components/data-display/StepCardList`
 **Docs**: `src/components/data-display/StepCardList/StepCardList.md`
 
@@ -303,6 +305,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display tabular data
 **Use Cases**: Simple data tables, lists with columns, comparison tables
 **Features**: Sorting, row selection, responsive, customizable cells
+**Native**: part A in source (`Table.native.tsx`: layout, sort, selection, loading and empty); the `react-native` entry comes with FUT-7904
 **Location**: `src/components/data-display/Table`
 **Docs**: `src/components/data-display/Table/Table.md`
 
@@ -432,6 +435,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: Any image upload (a product photo, a logo, a variation thumbnail); pair with `@12-apps/storage/react`'s `useUpload().progress`
 **Features**: Three stages in order — `preparing` (step "1 of 3", its time or the total until the bytes are up), `sending` (percentage, time left once measured), `saving` (spinner and the word, no number), and the spinner for any stage with no estimate; a determinate bar (composes `data-display/Progress`); the live region stays mounted, empty, while idle; seconds rounded up and never jumping up by more than one between renders (`useUploadTimeLeft` for a caller's own slot); `compact` size (bar alone, for a 44 px thumbnail); the stage word is the only text in a polite `role="status"`, so stage changes are announced and percents are not; structural `progress` type (no import from storage); required `copy` (no shipped words)
 **Types**: `UploadProgressProps`, `UploadProgressValue`, `UploadProgressCopy`, `UploadProgressStage`
+**Native**: yes. iOS speaks each stage outright, having no live region; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/UploadProgress`
 **Docs**: `src/components/feedback/UploadProgress/UploadProgress.md`
 
@@ -503,6 +507,7 @@ Components for user input and form interactions.
 **Purpose**: Command menu component for keyboard-driven interfaces
 **Use Cases**: Command palettes, search interfaces, action menus
 **Features**: Keyboard navigation, search, grouping, custom commands
+**Native**: yes
 **Location**: `src/components/form/Command`
 **Docs**: `src/components/form/Command/Command.md`
 
@@ -534,6 +539,14 @@ Components for user input and form interactions.
 **Features**: Declared as a list rather than composed as JSX (so the count is knowable), priority order (index 0 keeps its button), falsy/`visible: false` entries dropped at the call site, test ids that survive an action moving into the overflow menu, required `moreLabel` (no shipped copy)
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
+
+### HeaderButton
+**Purpose**: A page-header action that adapts to width (web AND React Native)
+**Use Cases**: Back, print and similar actions in a page header
+**Features**: Icon alone below the `md` breakpoint, icon and label from it up, `text` as the accessible name in both
+**Location**: `src/components/form/HeaderButton`
+**Docs**: `src/components/form/HeaderButton/HeaderButton.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Input
 **Purpose**: Text input field
@@ -671,6 +684,7 @@ Components for user input and form interactions.
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
 **Features**: Multiple files, drag & drop, progress, file type filtering
+**Native**: yes. The host must pass `pickFiles`, as a device has no file dialog, and the callbacks get a `PickedFile`; no drag; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/UploadButton`
 **Docs**: `src/components/form/UploadButton/UploadButton.md`
 
@@ -748,6 +762,14 @@ Components for structuring and organizing page layouts.
 **Location**: `src/components/layout/BoxInput`
 **Docs**: `src/components/layout/BoxInput/BoxInput.md`
 
+### BoxLink
+**Purpose**: The layout `Box` as an `<a>`, with nothing reset and no look added, on the host's router or to a plain address (web AND React Native)
+**Use Cases**: A card, a row or a chip that is a link, in place of `<Box component={Link}>` or `<Box component="a">`, and the `component` of a `Button` that moves. A link that looks like one is `Link`
+**Features**: Every `Box` prop; `to` (a string or `pathname`/`search`/`hash`) through the bound router with `replace` and `state`, or `href`, never both; `underline` (`none`, `hover`, `always`; left out, the platform's own); an anchor's own typed attributes, events and ref; `sx`, `className` and `style` for existing code only, never a colour; native is a `Pressable` with the link role
+**Native**: yes
+**Location**: `src/components/layout/BoxLink`
+**Docs**: `src/components/layout/BoxLink/BoxLink.md`
+
 ### BoxImage
 **Purpose**: The layout `Box` as an `<img>`, with nothing reset and no look added (web AND React Native)
 **Use Cases**: A picture the screen sizes and frames itself, in place of `<Box component="img">`. A fitted, cropped or lazy one is `Image`
@@ -815,7 +837,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
-**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
+**Native**: yes — `ContentToolbar`, `FilterTrigger` and `MultiSelectDropdown` (with `ContentToolbarProps`, `FilterTriggerProps`, `MultiSelectOption`); `ViewSelector`, `SortByDropdown`, `ColumnsMenu` and `SavedViewsMenu` are web-only; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -986,7 +1008,7 @@ Device capabilities a screen draws, with one implementation per platform.
 ### HtmlFrame
 **Purpose**: One whole HTML document, shown and nothing more (web AND React Native)
 **Use Cases**: Previewing the e-mail a template will send or a page about to be printed, instead of an `<iframe srcDoc>` in the screen. Not for a page at an address, nor a video (`VideoEmbed`)
-**Features**: `html`, `title` (the accessible name), `width` (default `100%`) and `height` in px or a percentage; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
+**Features**: `html`, `title` (the accessible name), `width` (default `100%`), `maxWidth` (none by default; `100%` keeps a fixed width inside a narrower parent) and `height` in px or a percentage, `px(N)` for a px that does not grow with the text size; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
 **Native**: yes
 **Location**: `src/components/media/HtmlFrame`
 **Docs**: `src/components/media/HtmlFrame/HtmlFrame.md`
@@ -1018,6 +1040,7 @@ Components for site and app navigation.
 **Use Cases**: Global search, keyboard shortcuts, quick actions
 **Features**: Fuzzy search, recent commands, keyboard navigation, categories
 **Types**: `PaletteCommand`, `CommandPaletteProps`
+**Native**: yes
 **Location**: `src/components/navigation/CommandPalette`
 **Docs**: `src/components/navigation/CommandPalette/CommandPalette.md`
 
@@ -1057,6 +1080,7 @@ Components for site and app navigation.
 - Mega menu layout variant
 - Progressive indentation for deep hierarchies
 **Variants**: `horizontal`, `vertical`, `mega`
+**Native**: yes (a bar's submenus open by press, never by hover)
 **Location**: `src/components/navigation/NavigationMenu`
 **Docs**: `src/components/navigation/NavigationMenu/NavigationMenu.md`
 

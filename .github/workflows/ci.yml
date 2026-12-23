@@ -83,6 +83,8 @@ env:
     packages/postal-code
     packages/video-upload
     packages/media-player
+    packages/device-copy
+    packages/br-lookup
 
 jobs:
   # ── Change detection ───────────────────────────────────────────────────────

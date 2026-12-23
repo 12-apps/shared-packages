@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type JSX, type ReactNode } from 'react';
+import { useEffect, useState, type JSX, type ReactNode } from 'react';
 
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
@@ -15,7 +15,7 @@ import type { RowWords } from './people-rows';
 import { PeopleTab, type NetworkTeamView } from './people-tab';
 import type { RosterFilter } from './roster';
 import type { NetworkTeamPanelTarget } from './use-access-draft';
-import { useNetworkTeam, type NetworkTeamData } from './use-network-team';
+import { useNetworkLoad, type NetworkData } from './use-network-load';
 import type { NetworkTeamPort, NetworkTeamSnapshot } from './types';
 
 /**
@@ -30,6 +30,10 @@ export interface NetworkTeamRolesTab {
   content: ReactNode;
   /** The button at the title's right while the tab is open: "Novo papel". */
   action?: { label: string; onClick: () => void };
+  /** Counts the role writes; on each one the team is read again, so Pessoas has the new roles. */
+  changes?: number;
+  /** Called after each write in Pessoas, lost answers included, so the roles are read again. */
+  onPeopleChange?: () => void;
 }
 
 export interface NetworkTeamScreenProps {
@@ -80,7 +84,7 @@ function freshTarget(target: NetworkTeamPanelTarget, snapshot: NetworkTeamSnapsh
 }
 
 function PeopleBody(props: {
-  data: NetworkTeamData;
+  data: NetworkData<NetworkTeamSnapshot>;
   copy: NetworkTeamCopy;
   retry: () => void;
   render: (snapshot: NetworkTeamSnapshot, words: RowWords) => ReactNode;
@@ -159,11 +163,25 @@ function tabItems(
   return items;
 }
 
+/** A role write changes what a person can be given: the team is read again. */
+function useReadAgainOn(rolesTab: NetworkTeamRolesTab | undefined, reload: () => Promise<void>): void {
+  const changes = rolesTab?.changes;
+  useEffect(() => {
+    if (changes) void reload();
+  }, [changes, reload]);
+}
+
 export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
   const { copy, rolesTab } = props;
-  const { data, reload } = useNetworkTeam(props.port);
+  const { data, reload } = useNetworkLoad(props.port);
   const state = useScreenState();
   const tab: TabId = props.showPeople ? state.tab : 'roles';
+  useReadAgainOn(rolesTab, reload);
+  // A People write changes who holds each role, so both tabs are read again.
+  const peopleChanged = (): void => {
+    void reload();
+    rolesTab?.onPeopleChange?.();
+  };
 
   const people = (
     <PeopleBody
@@ -195,9 +213,9 @@ export function NetworkTeamScreen(props: NetworkTeamScreenProps): JSX.Element {
               onClose={state.close}
               onDone={() => {
                 state.close();
-                void reload();
+                peopleChanged();
               }}
-              onLost={() => void reload()}
+              onLost={peopleChanged}
             />
           )}
         </>

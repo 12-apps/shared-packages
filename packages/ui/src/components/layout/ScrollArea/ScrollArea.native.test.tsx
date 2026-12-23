@@ -17,7 +17,7 @@ import {
   type ScrollView,
   type ScrollViewProps,
 } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollArea, type ScrollAreaProps } from './index.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
@@ -102,6 +102,18 @@ beforeEach(() => {
   pressables.clear();
   scrollTo = vi.fn();
   Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scrollTo });
+});
+
+/**
+ * react-native-web's `ScrollView` tells the end of a scroll from a timer
+ * (`ScrollViewBase`, 100 ms) that an unmount does not cancel. Let the last test's
+ * one run while jsdom still has a window, or it fires after the file's
+ * environment is torn down and fails a run whose tests all passed ("window is not
+ * defined").
+ */
+afterAll(async () => {
+  vi.useRealTimers();
+  await new Promise<void>((resolve) => setTimeout(resolve, 150));
 });
 
 afterEach(() => {

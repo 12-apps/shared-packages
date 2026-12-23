@@ -33,10 +33,18 @@
       "default": "./dist/charts.js"
     },
     "./social-login-button": {
+      "react-native": {
+        "types": "./dist/types-native/social-login-button/index.native.d.ts",
+        "default": "./dist/native/social-login-button.js"
+      },
       "types": "./dist/types/social-login-button/index.d.ts",
       "default": "./dist/social-login-button.js"
     },
     "./user-avatar": {
+      "react-native": {
+        "types": "./dist/types-native/user-avatar/index.native.d.ts",
+        "default": "./dist/native/user-avatar.js"
+      },
       "types": "./dist/types/user-avatar/index.d.ts",
       "default": "./dist/user-avatar.js"
     },
@@ -233,6 +241,10 @@
       "default": "./dist/data-display/HeatMap.js"
     },
     "./data-display/DescriptionItem": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DescriptionItem/index.native.d.ts",
+        "default": "./dist/native/data-display/DescriptionItem.js"
+      },
       "types": "./dist/types/components/data-display/DescriptionItem/index.d.ts",
       "default": "./dist/data-display/DescriptionItem.js"
     },
@@ -285,6 +297,10 @@
       "default": "./dist/data-display/ShareBar.js"
     },
     "./data-display/SectionOnboarding": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/SectionOnboarding/index.native.d.ts",
+        "default": "./dist/native/data-display/SectionOnboarding.js"
+      },
       "types": "./dist/types/components/data-display/SectionOnboarding/index.d.ts",
       "default": "./dist/data-display/SectionOnboarding.js"
     },
@@ -305,6 +321,10 @@
       "default": "./dist/data-display/StatusMark.js"
     },
     "./data-display/StepCardList": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/StepCardList/index.native.d.ts",
+        "default": "./dist/native/data-display/StepCardList.js"
+      },
       "types": "./dist/types/components/data-display/StepCardList/index.d.ts",
       "default": "./dist/data-display/StepCardList.js"
     },
@@ -377,6 +397,10 @@
       "default": "./dist/data-display/Stepper.js"
     },
     "./data-display/Table": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Table/index.native.d.ts",
+        "default": "./dist/native/data-display/Table.js"
+      },
       "types": "./dist/types/components/data-display/Table/index.d.ts",
       "default": "./dist/data-display/Table.js"
     },
@@ -397,6 +421,10 @@
       "default": "./dist/data-display/TimingDiagram.js"
     },
     "./data-display/Tooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/Tooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/Tooltip.js"
+      },
       "types": "./dist/types/components/data-display/Tooltip/index.d.ts",
       "default": "./dist/data-display/Tooltip.js"
     },
@@ -497,6 +525,10 @@
       "default": "./dist/feedback/TutorialOverlay.js"
     },
     "./feedback/UploadProgress": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/UploadProgress/index.native.d.ts",
+        "default": "./dist/native/feedback/UploadProgress.js"
+      },
       "types": "./dist/types/components/feedback/UploadProgress/index.d.ts",
       "default": "./dist/feedback/UploadProgress.js"
     },
@@ -513,6 +545,10 @@
       "default": "./dist/form/AddressAutocomplete.js"
     },
     "./form/Autocomplete": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Autocomplete/index.native.d.ts",
+        "default": "./dist/native/form/Autocomplete.js"
+      },
       "types": "./dist/types/components/form/Autocomplete/index.d.ts",
       "default": "./dist/form/Autocomplete.js"
     },
@@ -553,6 +589,10 @@
       "default": "./dist/form/CodeEditor.js"
     },
     "./form/Command": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Command/index.native.d.ts",
+        "default": "./dist/native/form/Command.js"
+      },
       "types": "./dist/types/components/form/Command/index.d.ts",
       "default": "./dist/form/Command.js"
     },
@@ -585,6 +625,10 @@
       "default": "./dist/form/HeaderActions.js"
     },
     "./form/HeaderButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/HeaderButton/index.native.d.ts",
+        "default": "./dist/native/form/HeaderButton.js"
+      },
       "types": "./dist/types/components/form/HeaderButton/index.d.ts",
       "default": "./dist/form/HeaderButton.js"
     },
@@ -621,6 +665,10 @@
       "default": "./dist/form/Label.js"
     },
     "./form/Menubar": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Menubar/index.native.d.ts",
+        "default": "./dist/native/form/Menubar.js"
+      },
       "types": "./dist/types/components/form/Menubar/index.d.ts",
       "default": "./dist/form/Menubar.js"
     },
@@ -685,6 +733,10 @@
       "default": "./dist/form/Select.js"
     },
     "./form/Slider": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Slider/index.native.d.ts",
+        "default": "./dist/native/form/Slider.js"
+      },
       "types": "./dist/types/components/form/Slider/index.d.ts",
       "default": "./dist/form/Slider.js"
     },
@@ -725,6 +777,10 @@
       "default": "./dist/form/FilePicker.js"
     },
     "./form/UploadButton": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/UploadButton/index.native.d.ts",
+        "default": "./dist/native/form/UploadButton.js"
+      },
       "types": "./dist/types/components/form/UploadButton/index.d.ts",
       "default": "./dist/form/UploadButton.js"
     },
@@ -761,6 +817,10 @@
       "default": "./dist/layout/CardGrid.js"
     },
     "./layout/Collapsible": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Collapsible/index.native.d.ts",
+        "default": "./dist/native/layout/Collapsible.js"
+      },
       "types": "./dist/types/components/layout/Collapsible/index.d.ts",
       "default": "./dist/layout/Collapsible.js"
     },
@@ -836,6 +896,14 @@
       "types": "./dist/types/components/layout/BoxInput/index.d.ts",
       "default": "./dist/layout/BoxInput.js"
     },
+    "./layout/BoxLink": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/BoxLink/index.native.d.ts",
+        "default": "./dist/native/layout/BoxLink.js"
+      },
+      "types": "./dist/types/components/layout/BoxLink/index.d.ts",
+      "default": "./dist/layout/BoxLink.js"
+    },
     "./layout/BoxImage": {
       "react-native": {
         "types": "./dist/types-native/components/layout/BoxImage/index.native.d.ts",
@@ -861,6 +929,10 @@
       "default": "./dist/layout/ScrollArea.js"
     },
     "./layout/Separator": {
+      "react-native": {
+        "types": "./dist/types-native/components/layout/Separator/index.native.d.ts",
+        "default": "./dist/native/layout/Separator.js"
+      },
       "types": "./dist/types/components/layout/Separator/index.d.ts",
       "default": "./dist/layout/Separator.js"
     },
@@ -961,10 +1033,18 @@
       "default": "./dist/navigation/Breadcrumbs.js"
     },
     "./navigation/CommandPalette": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/CommandPalette/index.native.d.ts",
+        "default": "./dist/native/navigation/CommandPalette.js"
+      },
       "types": "./dist/types/components/navigation/CommandPalette/index.d.ts",
       "default": "./dist/navigation/CommandPalette.js"
     },
     "./navigation/ContextMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/ContextMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/ContextMenu.js"
+      },
       "types": "./dist/types/components/navigation/ContextMenu/index.d.ts",
       "default": "./dist/navigation/ContextMenu.js"
     },
@@ -977,10 +1057,18 @@
       "default": "./dist/navigation/DropdownMenu.js"
     },
     "./navigation/NavigationMenu": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/NavigationMenu/index.native.d.ts",
+        "default": "./dist/native/navigation/NavigationMenu.js"
+      },
       "types": "./dist/types/components/navigation/NavigationMenu/index.d.ts",
       "default": "./dist/navigation/NavigationMenu.js"
     },
     "./navigation/Pagination": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/Pagination/index.native.d.ts",
+        "default": "./dist/native/navigation/Pagination.js"
+      },
       "types": "./dist/types/components/navigation/Pagination/index.d.ts",
       "default": "./dist/navigation/Pagination.js"
     },
@@ -997,10 +1085,18 @@
       "default": "./dist/navigation/Tabs.js"
     },
     "./typography/Blockquote": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/Blockquote/index.native.d.ts",
+        "default": "./dist/native/typography/Blockquote.js"
+      },
       "types": "./dist/types/components/typography/Blockquote/index.d.ts",
       "default": "./dist/typography/Blockquote.js"
     },
     "./typography/Code": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/Code/index.native.d.ts",
+        "default": "./dist/native/typography/Code.js"
+      },
       "types": "./dist/types/components/typography/Code/index.d.ts",
       "default": "./dist/typography/Code.js"
     },
@@ -1093,6 +1189,10 @@
       "default": "./dist/utility/WorkflowStep.js"
     },
     "./data-display/CardKit": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/CardKit/index.native.d.ts",
+        "default": "./dist/native/data-display/CardKit.js"
+      },
       "types": "./dist/types/components/data-display/CardKit/index.d.ts",
       "default": "./dist/data-display/CardKit.js"
     },
