@@ -12,8 +12,9 @@ import { TENANT, type Harness } from "./harness";
  * FUT-7684: whatever the order, iFood ends with ONE category per category of
  * the store, under the store's name. Every pair of steps (every three too),
  * from a store that never sent and from one that did, one after the other and
- * the second inside each iFood call of the first; then the connection is on,
- * the queue is drained and the sweep has passed.
+ * the second inside the first: as its publish read the product, and in each of
+ * its iFood calls. Then the connection is on, the queue is drained and the
+ * sweep has passed.
  */
 
 type Store = Awaited<ReturnType<typeof open>>;
@@ -63,7 +64,7 @@ async function open(sent: boolean) {
   /** Another step, fired inside the `at`-th iFood call from now. */
   const inside: { at: number; step: (() => Promise<unknown>) | null } = { at: 0, step: null };
   let created = 0;
-  const { h, ifood } = await mount({
+  const { h, ifood, during } = await mount({
     host,
     items,
     held: [],
@@ -93,7 +94,7 @@ async function open(sent: boolean) {
   const tick = (ms: number) => {
     h.clock.at = new Date(h.clock.at.getTime() + ms);
   };
-  const store = { h, ifood, host, items, lose, inside, tick, work: workerOf(h) };
+  const store = { h, ifood, host, items, lose, inside, during, tick, work: workerOf(h) };
   if (sent) {
     for (const productId of ["p-1", "p-3"]) await send(store, productId);
     await drain(store);
@@ -123,21 +124,25 @@ const publish = (productId: string): Step => async (store) => {
   await store.work();
 };
 
+const syncRun: Step = async (store) => {
+  await ask(store.h);
+  await store.work();
+};
+
+/** A sync whose rename gets no answer; with nothing to rename now, the next one that goes out gets none. */
+const answerLost = (next: "taken" | "not taken"): Step => async (store) => {
+  store.lose.next = next;
+  await syncRun(store);
+};
+
 const STEPS: Record<string, Step> = {
   rename: rename("Lanches"),
   "rename back": rename("Burgers"),
   publish: publish("p-1"),
   "first publish": publish("p-2"),
-  "sync run": async (store) => {
-    await ask(store.h);
-    await store.work();
-  },
-  "answer lost, name taken": async ({ lose }) => {
-    lose.next = "taken";
-  },
-  "answer lost, name not taken": async ({ lose }) => {
-    lose.next = "not taken";
-  },
+  "sync run": syncRun,
+  "answer lost, name taken": answerLost("taken"),
+  "answer lost, name not taken": answerLost("not taken"),
   "connection off": save(false),
   "connection on": save(true),
   "deleted on iFood": async ({ ifood, h }) => {
@@ -147,8 +152,8 @@ const STEPS: Record<string, Step> = {
 };
 const NAMES = Object.keys(STEPS);
 
-/** Steps whose iFood calls another step falls into. */
-const CALLING: Record<string, Step> = {
+/** Steps another step falls into. */
+const OUTER: Record<string, Step> = {
   publish: STEPS.publish!,
   "first publish": STEPS["first publish"]!,
   "a rename and its sync": async (store) => {
@@ -160,6 +165,9 @@ const CALLING: Record<string, Step> = {
     await STEPS.publish!(store);
   },
 };
+
+/** What falls into them: a step, or a whole rename and what follows it. */
+const INNER = { ...OUTER, ...STEPS };
 
 /** The connection on, every job done, and three passes of the sweep. */
 async function settle(store: Store) {
@@ -196,21 +204,26 @@ async function afterSteps(sent: boolean, steps: string[]): Promise<string[]> {
   return wrong ? [`${steps.join(" > ")}: ${wrong}`] : [];
 }
 
-/** `second` inside each iFood call `first` makes: how many there were, and what went wrong. */
+/** The moment before the first call: the publish has read the product. */
+const READ = -1;
+
+/** `second` once `first` read the product, then inside each iFood call it makes: how many there were, and what went wrong. */
 async function insideEach(sent: boolean, first: string, second: string) {
   const wrong: string[] = [];
-  for (let call = 0; ; call += 1) {
+  for (let call = READ; ; call += 1) {
     const store = await open(sent);
     store.tick(1000);
     const step = () => {
       store.tick(1000);
-      return STEPS[second]!(store);
+      return INNER[second]!(store);
     };
-    Object.assign(store.inside, { at: call, step });
-    await CALLING[first]!(store);
+    if (call === READ) store.during.itemsRead = step;
+    else Object.assign(store.inside, { at: call, step });
+    await OUTER[first]!(store);
     if (store.inside.step) return { calls: call, wrong };
+    store.during.itemsRead = null;
     const found = await wrongIn(store);
-    if (found) wrong.push(`${second} inside call ${call} of ${first}: ${found}`);
+    if (found) wrong.push(`${second} inside ${call === READ ? "the read" : `call ${call}`} of ${first}: ${found}`);
   }
 }
 
@@ -230,10 +243,10 @@ describe.each([
     expect(wrong).toEqual([]);
   }, 60_000);
 
-  it.each(Object.keys(CALLING))("with a step inside any iFood call of %s", async (first) => {
+  it.each(Object.keys(OUTER))("with a step inside %s, at any moment of it", async (first) => {
     const wrong: string[] = [];
     let moments = 0;
-    for (const second of NAMES) {
+    for (const second of Object.keys(INNER)) {
       const found = await insideEach(sent, first, second);
       moments += found.calls;
       wrong.push(...found.wrong);
