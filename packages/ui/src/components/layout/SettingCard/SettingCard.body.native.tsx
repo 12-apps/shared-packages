@@ -6,7 +6,6 @@ import { SETTING_CARD, SETTING_SPACE } from './SettingCard.metrics';
 import { partTestId } from './SettingCard.part-id';
 import type { useSettingCardState } from './SettingCard.state';
 import type { SettingCardProps } from './SettingCard.types.native';
-import { InsideCard } from './SettingGrid.cell.native';
 import { Icon } from '../../../icons/Icon.native';
 import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
@@ -192,9 +191,7 @@ export function OpenBody({ bodyRef, titleId, errorId, copy, learnMore, children,
       style={bodyLook(theme)}
     >
       <FormHoldScope value={hold}>
-        <InsideCard>
-          <View>{renderTextChildren(children, bodyTextLook(theme))}</View>
-        </InsideCard>
+        <View>{renderTextChildren(children, bodyTextLook(theme))}</View>
       </FormHoldScope>
       {learnMore ? (
         <LearnMore label={copy.learnMore} testId={testId}>

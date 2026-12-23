@@ -1,26 +1,71 @@
-import { createContext, useContext, useLayoutEffect } from 'react';
-import type { ViewStyle } from 'react-native';
+import * as React from 'react';
+import type { View, ViewStyle } from 'react-native';
+
+type HoldRow = () => () => void;
 
 /**
  * What a native `SettingGrid`'s cell tells the cards in it. The web needs none
- * of this: its grid stretches an item, and finds an open card with `:has()`.
+ * of this: its grid gives every box in it a column and stretches it, and finds
+ * an open card with `:has()`.
  */
-interface SettingCell {
+export interface SettingCell {
   /** Whether a card here is the cell's own content, and so fills its height. */
   fills: boolean;
-  /** Gives the cell the whole row until the returned call: an open card asks, however deep it is. */
-  holdRow: () => () => void;
+  /** The cards that take a column EACH: a component that draws several puts them all in one cell. */
+  columns: readonly string[];
+  /** One column's width. */
+  width?: ViewStyle['width'];
+  /** Gives the row to whatever holds the caller, until the returned call: an open card asks, however deep it is. */
+  holdRow: HoldRow;
+  /** Tells the cell of a card in it, until the returned call. */
+  join?: (id: string, node: View) => () => void;
 }
 
-export const SettingCellContext = createContext<SettingCell | null>(null);
+export const SettingCellContext = React.createContext<SettingCell | null>(null);
+
+export const NO_COLUMNS: readonly string[] = [];
 
 const FILL: ViewStyle = { flexGrow: 1 };
 
-/** As tall as the row's tallest card, in a grid; as tall as its content anywhere else. */
-export const useCellFill = (): ViewStyle | null => (useContext(SettingCellContext)?.fills ? FILL : null);
+/** Whether something in here holds the whole row, and how to hold it: here and in all that is `around`. */
+export function useHeldRow(around: HoldRow | undefined): { held: boolean; holdRow: HoldRow } {
+  const [holds, setHolds] = React.useState(0);
+  const holdRow = React.useCallback(() => {
+    setHolds((count) => count + 1);
+    const release = around?.();
+    return () => {
+      setHolds((count) => count - 1);
+      release?.();
+    };
+  }, [around]);
+  return { held: holds > 0, holdRow };
+}
 
-/** Holds the whole row while `open`. In a layout effect, so no frame draws an open card in one column. */
-export function useWholeRow(open: boolean): void {
-  const holdRow = useContext(SettingCellContext)?.holdRow;
-  useLayoutEffect(() => (open ? holdRow?.() : undefined), [open, holdRow]);
+interface GridPlace {
+  /** For the card's outer view. */
+  ref: React.RefObject<View | null>;
+  /** One column or the row, as tall as the row's tallest card, in a grid. Nothing anywhere else. */
+  look: ViewStyle | null;
+  /** The context for what the card holds: a card in there is not the cell's own, though an open one still takes the row. */
+  inside: SettingCell | null;
+}
+
+function placeLook(cell: SettingCell | null, id: string, { held, fill }: { held: boolean; fill: boolean }): ViewStyle | null {
+  if (cell?.columns.includes(id)) return { width: held ? '100%' : cell.width };
+  return fill && cell?.fills ? FILL : null;
+}
+
+/** A card's place in the grid around it, if any. `open` takes the whole row, with no frame drawn in one column. */
+export function useGridPlace(host: React.ForwardedRef<View>, { open = false, fill = true } = {}): GridPlace {
+  const cell = React.useContext(SettingCellContext);
+  const id = React.useId();
+  const ref = React.useRef<View>(null);
+  React.useImperativeHandle(host, () => ref.current as View);
+  const { held, holdRow } = useHeldRow(cell?.holdRow);
+  const inGrid = cell !== null;
+  const join = cell?.join;
+  React.useLayoutEffect(() => (ref.current ? join?.(id, ref.current) : undefined), [id, join]);
+  React.useLayoutEffect(() => (open && inGrid ? holdRow() : undefined), [open, inGrid, holdRow]);
+  const inside = React.useMemo(() => (inGrid ? { fills: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, holdRow]);
+  return { ref, look: placeLook(cell, id, { held, fill }), inside };
 }

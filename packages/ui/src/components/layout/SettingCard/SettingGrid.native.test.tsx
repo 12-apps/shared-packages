@@ -1,7 +1,7 @@
 /** Columns by the width the grid is given. jsdom lays nothing out, so the width a browser gives is stubbed. */
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { bodyTextLook } from './SettingCard.look.native';
@@ -184,6 +184,86 @@ describe('a card`s place (native)', () => {
   it('is only as tall as its content outside a grid', () => {
     render(card('alone'));
     expect(id('alone')).not.toHaveStyle({ flexGrow: 1 });
+  });
+});
+
+describe('a component that draws several cards (native)', () => {
+  const own = (testId: string) => id(testId).style.width;
+  const flip = { checked: true, onChange: vi.fn(), copy: SWITCH_COPY };
+  const Kinds = () => (
+    <>
+      {card('a')}
+      <SettingToggle title="t" {...flip} testID="t" />
+      <SettingToggle title="r" {...flip} variant="row" testID="r" />
+      <SettingGroup title="s" {...flip} inactiveHint="Ative" testID="s">
+        <SettingToggle title="in" {...flip} testID="in" />
+      </SettingGroup>
+      <SettingGrid testID="i">{card('b')}</SettingGrid>
+    </>
+  );
+  /** As many cards as the component itself says, from its own state. */
+  const Growing = () => {
+    const [more, setMore] = React.useState(false);
+    return (
+      <>
+        {card('a', <TextInput testID="draft" />)}
+        {more ? card('b') : null}
+        <Text testID="more" onPress={() => setMore(!more)}>mais</Text>
+      </>
+    );
+  };
+
+  it('gives each a column of the grid`s own, in a cell that is no box', () => {
+    wide(1000);
+    render(grid({ children: [<Kinds key="k" />, card('z')] }));
+    const column = widths()[1];
+    expect(cells()[0]).toHaveStyle({ display: 'contents' });
+    expect(column).toMatch(/^322\.6/);
+    expect(['a', 't', 'r', 's', 'i'].map(own)).toEqual(Array(5).fill(column));
+    // Across the row now: a card that grew would take its neighbours' room.
+    for (const each of ['a', 't', 's']) expect(id(each)).not.toHaveStyle({ flexGrow: 1 });
+    expect(own('in')).toBe('');
+    expect(own('b')).toBe('');
+  });
+
+  it('gives an open one the row, and a grid with an open one in it, and no other', async () => {
+    wide(1000);
+    render(grid({ children: <Kinds /> }));
+    const column = own('t');
+    await press('a-edit');
+    expect(['a', 't', 'i'].map(own)).toEqual(['100%', column, column]);
+    await press('b-edit');
+    await press('a-cancel');
+    expect(['a', 't', 'i'].map(own)).toEqual([column, column, '100%']);
+  });
+
+  it('stacks them whole until a width is known', () => {
+    render(grid({ children: <Kinds /> }));
+    expect(['a', 't', 'r', 's', 'i'].map(own)).toEqual(all('100%').concat('100%', '100%'));
+  });
+
+  it('keeps a typed draft as one card becomes two and one again', async () => {
+    wide(1000);
+    render(grid({ children: <Growing /> }));
+    await press('a-edit');
+    fireEvent.change(id('draft'), { target: { value: '45' } });
+    const field = id('draft');
+    expect([widths()[0], own('a')]).toEqual(['100%', '']);
+    await press('more');
+    expect([own('a'), own('b')]).toEqual(['100%', expect.stringMatching(/^322\.6/)]);
+    await press('more');
+    expect([widths()[0], own('a')]).toEqual(['100%', '']);
+    expect(id('draft')).toBe(field);
+    expect(field).toHaveValue('45');
+  });
+
+  it('leaves the cards of a host`s own box in its one column, and pieces that are no card a gap apart', () => {
+    wide(1000);
+    const Boxed = () => <View>{card('a')}{card('b')}</View>;
+    render(grid({ children: <Boxed /> }));
+    expect(widths()).toEqual([expect.stringMatching(/^322\.6/)]);
+    expect([own('a'), own('b')]).toEqual(['', '']);
+    expect(cells()[0]).toHaveStyle({ gap: '16px' });
   });
 });
 

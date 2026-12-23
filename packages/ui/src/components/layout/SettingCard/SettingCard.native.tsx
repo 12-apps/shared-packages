@@ -9,8 +9,7 @@ import { partTestId } from './SettingCard.part-id';
 import { useSettingCardState } from './SettingCard.state';
 import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
 import type { SettingCardProps, SettingHeadingLevel } from './SettingCard.types.native';
-import { InsideCard } from './SettingGrid.cell.native';
-import { useCellFill, useWholeRow } from './SettingGrid.context.native';
+import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria, type WebAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -82,8 +81,7 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
   const card = useSettingCardState(props);
   const { open, disabled } = card;
   const { bodyRef, titleRef, editRef } = useFocusHandoff(open);
-  useWholeRow(open);
-  const fill = useCellFill();
+  const place = useGridPlace(ref, { open });
   const testId = resolveTestId(props);
   const { text, info } = useSummaryInfo({ summary, titleAction, show: !open, label: copy.moreInfo ?? title, testId });
 
@@ -107,27 +105,29 @@ export const SettingCard = React.forwardRef<View, SettingCardProps>(function Set
   );
 
   return (
-    <View
-      ref={ref}
-      role="region"
-      aria-labelledby={titleId}
-      aria-busy={card.saving || undefined}
-      {...webData({ state: open ? 'open' : 'closed' })}
-      testID={testId}
-      style={[surfaceLook(theme), open ? openLook(theme) : null, fill, style]}
-    >
-      <CardHeader props={props} titleId={titleId} titleRef={titleRef} testId={testId} info={info} edit={edit} />
-      {open ? (
-        <OpenBody bodyRef={bodyRef} titleId={titleId} errorId={`${base}-error`} copy={copy} learnMore={learnMore} card={card} testId={testId}>
-          {children}
-        </OpenBody>
-      ) : (
-        <>
-          {summary == null ? null : <SummaryText {...text} />}
-          <InsideCard>{renderTextChildren(closedPreview, bodyTextLook(theme))}</InsideCard>
-        </>
-      )}
-    </View>
+    <SettingCellContext.Provider value={place.inside}>
+      <View
+        ref={place.ref}
+        role="region"
+        aria-labelledby={titleId}
+        aria-busy={card.saving || undefined}
+        {...webData({ state: open ? 'open' : 'closed' })}
+        testID={testId}
+        style={[surfaceLook(theme), open ? openLook(theme) : null, place.look, style]}
+      >
+        <CardHeader props={props} titleId={titleId} titleRef={titleRef} testId={testId} info={info} edit={edit} />
+        {open ? (
+          <OpenBody bodyRef={bodyRef} titleId={titleId} errorId={`${base}-error`} copy={copy} learnMore={learnMore} card={card} testId={testId}>
+            {children}
+          </OpenBody>
+        ) : (
+          <>
+            {summary == null ? null : <SummaryText {...text} />}
+            {renderTextChildren(closedPreview, bodyTextLook(theme))}
+          </>
+        )}
+      </View>
+    </SettingCellContext.Provider>
   );
 });
 

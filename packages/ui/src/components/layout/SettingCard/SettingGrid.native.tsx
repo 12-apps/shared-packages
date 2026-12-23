@@ -5,6 +5,7 @@ import { SETTING_CARD, SETTING_GRID_GAP_UNITS } from './SettingCard.metrics';
 import { partTestId } from './SettingCard.part-id';
 import type { SettingGridProps } from './SettingCard.types.native';
 import { SettingGridCell } from './SettingGrid.cell.native';
+import { SettingCellContext, useGridPlace } from './SettingGrid.context.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { laidOutSize } from '../../../platform/laid-out-size.native';
@@ -66,22 +67,26 @@ export const SettingGrid = React.forwardRef<View, SettingGridProps>(function Set
   const gap = theme.spacing(gapUnits);
   const column = columnWidth(width, { min: minColumnWidth * theme.density.factor, max: maxColumns, gap });
   const testId = resolveTestId(props);
+  // A grid in another one is an item of it, as a card is.
+  const place = useGridPlace(ref, { fill: false });
 
   return (
-    <View ref={ref} role={label ? 'region' : undefined} aria-label={label} testID={testId} style={[{ minWidth: 0 }, style]}>
-      <View
-        {...measured}
-        {...webData({ maxColumns: String(maxColumns) })}
-        testID={partTestId(testId, 'grid')}
-        style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}
-      >
-        {flatChildren(children).map(({ key, child }) => (
-          <SettingGridCell key={key} width={column}>
-            {child}
-          </SettingGridCell>
-        ))}
+    <SettingCellContext.Provider value={place.inside}>
+      <View ref={place.ref} role={label ? 'region' : undefined} aria-label={label} testID={testId} style={[{ minWidth: 0 }, place.look, style]}>
+        <View
+          {...measured}
+          {...webData({ maxColumns: String(maxColumns) })}
+          testID={partTestId(testId, 'grid')}
+          style={{ flexDirection: 'row', flexWrap: 'wrap', gap }}
+        >
+          {flatChildren(children).map(({ key, child }) => (
+            <SettingGridCell key={key} width={column} gap={gap}>
+              {child}
+            </SettingGridCell>
+          ))}
+        </View>
       </View>
-    </View>
+    </SettingCellContext.Provider>
   );
 });
 

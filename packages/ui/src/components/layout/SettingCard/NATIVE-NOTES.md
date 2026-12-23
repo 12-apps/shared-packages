@@ -11,7 +11,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - The spinner is `ActivityIndicator` at 16. iOS has two sizes only and draws its small one, 20.
 - A group's rows dim and light with no transition.
 - A group that is off disables its own rows. Another control inside it takes no touch and is hidden from a screen reader, but a browser's Tab still reaches it through react-native-web, which has no `inert`: pass that control `disabled` as well.
-- A card fills its row's height only as the direct child of a `SettingGrid`. A host's own box between the two takes the height only with `flexGrow: 1`, and the card in it the same. Outside a grid the web's `height: 100%` is not kept.
+- A card fills its row's height only as a `SettingGrid`'s own item: its child, or one of the cards a component among its children draws. A host's own box between the two takes the height only with `flexGrow: 1`, and the card in it the same. Outside a grid the web's `height: 100%` is not kept.
 - Type is MUI's own (`subtitle1` at 16 over 28, `body2` at 14 over 20); a host that re-themes MUI's typography moves the web only.
 - A group's title and switch take a touch across 40px of height (`hitSlop`), the touch floor, and are drawn at the web's 28 and 26; the web's take a click at the height they are drawn.
 - An open card's border and shadow, and the arrow of "learn more", change with no transition.
@@ -21,3 +21,4 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - While Save waits, a device says "busy" and not "dimmed"; a browser gets `aria-disabled` as on the web.
 - `SettingGrid` counts its columns from its own measured width, so in a browser a resize shows the old columns for one frame. `SETTING_GRID_CONTAINER` is web only: there is no container query to name.
 - A child of `SettingGrid` that is a component drawing nothing still takes a column; leave it out instead.
+- A component that draws several pieces as one child of `SettingGrid` gets a column for each setting card, switch, group or grid it draws straight into it, as on the web, and an open one takes the row. Anything else it draws beside two or more of those is as wide as its content, not a column. Beside one of them or none, all of it is stacked in one column, a gap apart. Put such a piece straight in the grid, or in a fragment, and it has a column of its own.
