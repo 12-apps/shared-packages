@@ -208,15 +208,15 @@ describe('network Papéis panel: the role in use', () => {
   it('names the person the new level would strand and blocks the save (E-P1)', async () => {
     await mount();
     await openRole('sommelier');
-    expect(screen.queryByTestId('network-role-in-use')).toBeNull();
+    expect(screen.queryByTestId('role-form-error')).toBeNull();
     expect(submit().disabled).toBe(false);
     chooseLevel('Só a gerência');
-    expect(screen.getByTestId('network-role-in-use').textContent).toContain(
+    expect(screen.getByTestId('role-form-error').textContent).toContain(
       'Tomás Reis usa este papel fora daí. Troque o papel antes.',
     );
     expect(submit().disabled).toBe(true);
     chooseLevel('Todas as lojas');
-    expect(screen.queryByTestId('network-role-in-use')).toBeNull();
+    expect(screen.queryByTestId('role-form-error')).toBeNull();
     expect(submit().disabled).toBe(false);
   });
 
@@ -224,7 +224,7 @@ describe('network Papéis panel: the role in use', () => {
     await mount();
     await openRole('host');
     chooseLevel('Só a gerência');
-    expect(screen.getByTestId('network-role-in-use').textContent).toContain(
+    expect(screen.getByTestId('role-form-error').textContent).toContain(
       'Ana Lima, eva@sabor.com usam este papel fora daí. Troque o papel antes.',
     );
   });

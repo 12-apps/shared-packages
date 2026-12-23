@@ -1,8 +1,8 @@
 import { useState, type JSX } from 'react';
 
 import { Checkbox } from '@12-apps/ui/form/Checkbox';
-import { Box } from '@12-apps/ui/mui/Box';
-import { Stack } from '@12-apps/ui/mui/Stack';
+import { Box } from '@12-apps/ui/layout/Box';
+import { Stack } from '@12-apps/ui/layout/Stack';
 
 import type { GovernanceCatalog } from '../governance';
 import type { PermissionRegistry } from '../core/types';
@@ -88,7 +88,7 @@ export function PermissionGroup(props: PermissionGroupProps): JSX.Element {
   const allChosen = shown.length > 0 && chosen.length === shown.length;
   const someChosen = chosen.length > 0 && !allChosen;
   return (
-    <Box sx={{ mb: 1.5 }}>
+    <Box mb={1.5}>
       <Checkbox
         label={props.labels.domainLabel(domain)}
         checked={allChosen}
@@ -97,7 +97,7 @@ export function PermissionGroup(props: PermissionGroupProps): JSX.Element {
         data-testid={`perm-group-${domain}`}
         onChange={(_event, next) => props.onToggleMany(target, next)}
       />
-      <Stack sx={{ pl: 3 }}>
+      <Stack pl={3}>
         {domainPermissions.map((permission) => (
           <PermissionRow key={permission} permission={permission} {...props} />
         ))}

@@ -2,7 +2,6 @@
 
 import { useState, type JSX, type ReactNode } from 'react';
 
-import { Alert } from '@12-apps/ui/data-display/Alert';
 import { Dialog, DialogActions, DialogContent } from '@12-apps/ui/feedback/Dialog';
 import { InlineConfirm } from '@12-apps/ui/feedback/InlineConfirm';
 import { Button } from '@12-apps/ui/form/Button';
@@ -97,7 +96,7 @@ function LevelChoice(props: RolePanelProps & { draft: RoleDraft }): JSX.Element 
 
 /** What stands between the name and the permissions. */
 function panelExtras(props: RolePanelProps & { draft: RoleDraft }, editable: boolean): ReactNode {
-  const { role, copy, draft } = props;
+  const { role, copy } = props;
   if (role && (role.system || role.owner)) return <ReadyRoleLine role={role} copy={copy} />;
   if (!editable) {
     return role ? (
@@ -106,14 +105,7 @@ function panelExtras(props: RolePanelProps & { draft: RoleDraft }, editable: boo
       </Text>
     ) : null;
   }
-  return (
-    <Stack gap={2}>
-      <LevelChoice {...props} />
-      {draft.stranded.length > 0 && (
-        <Alert variant="danger" description={copy.panel.inUse(draft.stranded)} data-testid="network-role-in-use" />
-      )}
-    </Stack>
-  );
+  return <LevelChoice {...props} />;
 }
 
 /** "Excluir", only for a custom role nobody has (C-P5). */
@@ -151,6 +143,10 @@ export function RolePanel(props: RolePanelProps): JSX.Element {
   const [confirming, setConfirming] = useState(false);
   const editable = role === undefined || canEditRole(role, scope);
 
+  // The in-use sentence sits by the "Salvar" it disables (E-P1), like a
+  // server refusal, so a phone never shows the button off with the why scrolled away.
+  const inUse = draft.stranded.length > 0 ? copy.panel.inUse(draft.stranded) : undefined;
+
   const frame = ({ body, footer }: RoleFormParts): ReactNode => (
     <>
       <DialogContent>{body}</DialogContent>
@@ -184,13 +180,13 @@ export function RolePanel(props: RolePanelProps): JSX.Element {
         template={role?.system}
         readOnly={!editable}
         busy={draft.busy}
-        error={draft.error}
+        error={inUse ?? draft.error}
         namePlaceholder={copy.panel.namePlaceholder}
         nameRequiredError={copy.panel.nameRequired}
         nameError={draft.nameError}
         onNameChange={draft.clearNameError}
         grantable={viewer.permissions}
-        blocked={draft.stranded.length > 0}
+        blocked={inUse !== undefined}
         cancelable={false}
         footerStart={
           canDelete(role, editable) ? (
