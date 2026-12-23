@@ -114,7 +114,7 @@ test.describe('the form components of the native build', () => {
     await expect(field).toHaveValue('12');
   });
 
-  // The next twenty-four measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  // The next ones measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
     for (const [row, one, two] of [
@@ -190,14 +190,18 @@ test.describe('the form components of the native build', () => {
     });
   }
 
-  // What each may not break: Chromium keeps `a/b` whole, so the slash is only held to its row and its box.
+  // What each may not break, as Chromium lays it out.
   for (const [id, whole] of [
     ['price', ['R$\u00a01.234,56']],
     ['code', ['CNPJ', '12.345.678/0001-', '90']],
     ['hyphen', ['Auto-', 'atendimento', 'loja']],
     ['dash', ['Segunda\u2013', 'sexta', 's\u00e1bado\u2013', 'domingo']],
     ['japanese', ['\u304a']],
-    ['slash', []],
+    ['slash', ['Entrada/Sa\u00edda', 'caixa']],
+    ['amount', ['Saldo', 'atual', '(-1.234,56)']],
+    ['nested', ['Endere\u00e7o', 'restaurante']],
+    ['unread', ['Total', 'R$\u00a01.234,56']],
+    ['margin', ['Nome', 'respons\u00e1vel']],
     ['text', ['Total', 'pedido', 'R$', '89,90']],
     ['element', ['Novo', 'local']],
     ['start', ['Nome', 'respons\u00e1vel']],
@@ -214,31 +218,45 @@ test.describe('the form components of the native build', () => {
         .toBeLessThanOrEqual(1);
       /** On how many lines each piece is drawn, and how far the words reach past the label's box. */
       const drawn = await page.getByTestId(`label-tight-${id}`).evaluate((label, pieces) => {
-        const lines = Object.fromEntries(pieces.map((piece): [string, number] => [piece, 0]));
-        let past = 0;
+        /** Every character drawn, whichever text holds it: a piece may cross from one into another. */
+        const drawnAt: { letter: string; top: number; right: number }[] = [];
         const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
           if (node.parentElement!.closest('[aria-hidden="true"]')) continue;
-          const rectsOf = (from: number, to: number): DOMRect[] => {
+          [...node.textContent!].forEach((letter, at) => {
             const range = document.createRange();
-            range.setStart(node!, from);
-            range.setEnd(node!, to);
-            return Array.from(range.getClientRects());
-          };
-          const words = node.textContent!;
-          const edge = label.getBoundingClientRect().right;
-          past = Math.max(past, ...rectsOf(0, words.length).map(({ right }) => right - edge));
-          for (const piece of pieces) {
-            const at = words.indexOf(piece);
-            if (at >= 0) lines[piece] = new Set(rectsOf(at, at + piece.length).map(({ top }) => Math.round(top))).size;
-          }
+            range.setStart(node!, at);
+            range.setEnd(node!, at + 1);
+            const rect = Array.from(range.getClientRects()).at(-1);
+            drawnAt.push({ letter, top: Math.round(rect?.top ?? 0), right: rect?.right ?? 0 });
+          });
         }
+        const words = drawnAt.map(({ letter }) => letter).join('');
+        const lines = Object.fromEntries(
+          pieces.map((piece): [string, number] => {
+            const at = words.indexOf(piece);
+            const letters = at < 0 ? [] : drawnAt.slice(at, at + piece.length);
+            return [piece, new Set(letters.map(({ top }) => top)).size];
+          }),
+        );
+        const past = Math.max(...drawnAt.map(({ right }) => right)) - label.getBoundingClientRect().right;
         return { lines, past };
       }, [...whole]);
       expect(drawn.lines).toEqual(Object.fromEntries(whole.map((piece) => [piece, 1])));
       expect(drawn.past).toBeLessThanOrEqual(1);
     });
   }
+
+  test('a Label given wider insets later is as wide as one that had them from the start', async ({ page }) => {
+    await openAt320(page);
+    const widthOf = async (testId: string): Promise<number> => (await boxOf(page, testId)).width;
+    const before = await widthOf('label-live');
+    for (const wide of [true, false]) {
+      await page.getByTestId('label-live-press').click();
+      await expect.poll(async () => (await widthOf('label-live')) - (await widthOf(`label-fresh-${wide}`))).toBe(0);
+      expect(await widthOf('label-live')).toBe(before + (wide ? 32 : 0));
+    }
+  });
 
   test('a column too short for its Form fields squashes none of them', async ({ page }) => {
     await openAt320(page);

@@ -3,7 +3,6 @@ import {
   ActivityIndicator,
   Platform,
   StyleSheet,
-  Text as RNText,
   View,
   type LayoutChangeEvent,
   type StyleProp,

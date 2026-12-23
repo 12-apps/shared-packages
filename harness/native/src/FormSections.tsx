@@ -43,6 +43,9 @@ const HELD_WORDS = [
   { id: 'capitals', children: 'Nome do estabelecimento', transform: 'uppercase', required: true },
 ] as const;
 
+/** Words no parent can read from its children. */
+const Amount = (): React.JSX.Element => <Text>{'R$\u00a01.234,56'}</Text>;
+
 /** Words with a sign, an element or an inset of their own: each beside a box `beside` wide, and beside one with no room left. */
 const PIECES = [
   { id: 'price', beside: 150, children: 'Taxa de R$\u00a01.234,56' },
@@ -50,12 +53,33 @@ const PIECES = [
   { id: 'hyphen', beside: 150, children: 'Auto-atendimento da loja' },
   { id: 'dash', beside: 150, children: 'Segunda\u2013sexta e sábado\u2013domingo' },
   { id: 'japanese', beside: 150, children: 'お届け先の住所と電話番号を入力' },
-  { id: 'slash', beside: 150, children: 'Entrega/retirada/consumo no local' },
+  { id: 'slash', beside: 150, children: 'Entrada/Saída do caixa' },
+  { id: 'amount', beside: 150, children: 'Saldo atual (-1.234,56)' },
+  { id: 'nested', beside: 150, children: <Text>Endereço do resta<Text weight="bold">urante</Text></Text> },
+  { id: 'unread', beside: 100, children: <Text>Total de <Amount /></Text> },
+  { id: 'margin', beside: 130, children: <><Text style={{ marginLeft: 24 }}>Nome do responsável</Text></> },
   { id: 'text', beside: 140, children: <>Total do pedido R$<Text>89,90</Text></> },
   { id: 'element', beside: 120, children: <><Chip label="Novo" />do local</> },
   { id: 'start', beside: 140, children: 'Nome do responsável', style: { paddingStart: 24 } },
   { id: 'gap', beside: 140, children: 'Nome do local', required: true, style: { columnGap: 20 } },
 ] as const;
+
+/** A label whose insets change after its first layout, and the same label drawn with them from the start. */
+function LiveInsets(): React.JSX.Element {
+  const [wide, setWide] = React.useState(false);
+  const style = { paddingLeft: wide ? 40 : 8 };
+  return (
+    <>
+      <Button dataTestId="label-live-press" onClick={() => setWide((last) => !last)}>Recuar</Button>
+      {['live', `fresh-${wide}`].map((id) => (
+        <Stack key={id} direction="row" style={{ overflow: 'hidden' }}>
+          <Label dataTestId={`label-${id}`} style={style}>Nome completo do responsável</Label>
+          <Box style={{ width: 400, height: 24, flexShrink: 0 }} />
+        </Stack>
+      ))}
+    </>
+  );
+}
 
 /** Long labels beside a control, and a short one beside a field. */
 function LabelRows(): React.JSX.Element {
@@ -93,6 +117,7 @@ function LabelRows(): React.JSX.Element {
           </Stack>
         </React.Fragment>
       ))}
+      <LiveInsets />
       <Stack direction="row" gap={1} dataTestId="label-given-row">
         <Label variant="outlined" style={{ width: 100 }} dataTestId="label-given">Nome do responsável</Label>
         <Box dataTestId="label-given-control" style={{ width: 150, height: 24, flexShrink: 0 }} />

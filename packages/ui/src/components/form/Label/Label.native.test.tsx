@@ -496,12 +496,24 @@ describe('Label (native): how it is drawn', () => {
 
   it.each<[string, ViewStyle, Record<string, string>]>([
     ['margins', { marginLeft: 24, marginRight: 6 }, { marginLeft: '24px', marginRight: '6px' }],
+    ['padding', { paddingLeft: 12 }, { paddingLeft: '12px' }],
     ['width', { width: 90 }, { width: '90px' }],
     ['minWidth', { minWidth: 120 }, { minWidth: '120px' }],
     ['maxWidth', { maxWidth: 50 }, { maxWidth: '50px' }],
   ])('measures the %s of a text with its words', (_case, style, measured) => {
     draw({ children: <Text style={style}>Nome do local</Text> });
     expect(heldItems()[0]!.firstElementChild).toHaveStyle(measured);
+  });
+
+  it('leaves out of its measure a share a text asks of the row, unknown there', () => {
+    draw({ children: <Text style={{ paddingLeft: '10%', paddingRight: 24 }}>Nome do local</Text> });
+    const piece = heldItems()[0]!.firstElementChild as HTMLElement;
+    expect([piece.style.paddingLeft, piece.style.paddingRight]).toEqual(['', '24px']);
+  });
+
+  it('leaves a child on the side of the line it asks for', () => {
+    draw({ children: <>Nome <Text style={{ alignSelf: 'flex-end' }}>do local</Text></> });
+    expect(drawnWords().lastElementChild).toHaveStyle({ alignSelf: 'flex-end' });
   });
 
   const Money = (): React.JSX.Element => <Text>R$ 1.234,56</Text>;
