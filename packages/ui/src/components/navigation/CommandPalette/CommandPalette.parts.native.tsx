@@ -101,7 +101,7 @@ function PaletteRow({ command, testID, onPress }: { command: PaletteCommand; tes
         onPress={onPress}
         testID={testID}
         {...webKeepsFocus()}
-        {...ring.handlers}
+        
         style={({ pressed }) => rowStyle(theme, { pressed, focused: ring.focused })}
       >
         {command.icon ? <View style={styles.icon}>{renderTextChildren(command.icon, labelStyle(theme))}</View> : null}

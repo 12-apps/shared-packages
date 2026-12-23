@@ -8,6 +8,7 @@ import * as React from 'react';
 import { Platform, StyleSheet, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { beforeEach, afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest';
 
+import { PaletteSearch } from './CommandPalette.parts.native';
 import { CommandPalette, type CommandPaletteProps, type PaletteCommand } from './index.native';
 import * as keyboard from '../../../platform/keyboard-overlap.native';
 import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
@@ -156,6 +157,31 @@ describe('CommandPalette on React Native: the field', () => {
     await isGone(drawn);
     search('');
     expect(drawn()).toBeInTheDocument();
+  });
+
+  it('draws no placeholder over a value of the parent, and draws it again once the parent empties the field', async () => {
+    const searchRow = (value: string) => (
+      <UiProvider theme={light}>
+        <PaletteSearch
+          testId="alone"
+          fieldRef={{ current: null }}
+          autoFocus={false}
+          value={value}
+          placeholder="Buscar"
+          closeLabel="Fechar"
+          onChange={noop}
+          onClose={noop}
+        />
+      </UiProvider>
+    );
+    const drawn = () => screen.queryByText('Buscar');
+    const { rerender } = render(searchRow('ped'));
+    expect(screen.getByTestId('alone-input')).toHaveValue('ped');
+    await isGone(drawn);
+    rerender(searchRow(''));
+    expect(drawn()).toBeInTheDocument();
+    rerender(searchRow('exp'));
+    await isGone(drawn);
   });
 
   it('opens with the focus on it, named by its placeholder', async () => {
