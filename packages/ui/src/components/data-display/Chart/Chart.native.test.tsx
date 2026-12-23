@@ -26,15 +26,21 @@ class LayoutObserver {
   disconnect(): void {}
 }
 
-/** Gives an element a size, as a device's layout pass does: react-native-web reads the box a tick later. */
+/**
+ * Gives an element a size, as a device's layout pass does: react-native-web reads the box a tick later.
+ * In one `act`, so what the size draws is there with its effects: react-native-web hears a press only from an effect on.
+ */
 async function layOut(element: Element, width: number, height: number): Promise<void> {
-  const readWidth = vi.fn(() => width);
-  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
-  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
-  // Inside one `act`, so what the size draws has its listeners before the test goes on.
   await act(async () => {
-    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    await vi.waitFor(() => expect(readWidth).toHaveBeenCalled());
+    await new Promise<void>((read) => {
+      const readWidth = (): number => {
+        read();
+        return width;
+      };
+      Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
+      Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+      layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+    });
   });
 }
 

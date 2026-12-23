@@ -89,6 +89,14 @@ describe('an element Box (web) is the Box it stands for', () => {
     expect(box.css).toEqual(stack.css);
   });
 
+  it("takes every height cap the MUI Box takes, and the layout Box's own", () => {
+    expect(drawn(<BoxButton maxHeight="50vh" />)).toEqual(drawn(<Mui component="button" maxHeight="50vh" />));
+    expect(drawn(<BoxForm maxHeight={200} />)).toEqual(drawn(<Mui component="form" maxHeight={200} />));
+    expect(drawn(<BoxInput maxHeight={{ viewportMinus: 96 }} />)).toEqual(drawn(<Ui component="input" maxHeight={{ viewportMinus: 96 }} />));
+    expect(drawn(<BoxImage maxHeight={{ xs: 100 }} />)).toEqual(drawn(<Mui component="img" maxHeight={{ xs: 100 }} />));
+    expect((drawn(<BoxButton maxHeight="50vh" />) as { css: Record<string, string> }).css['max-height']).toBe('50vh');
+  });
+
   it('lets no spread change the element', () => {
     const smuggled = { component: 'div' } as object;
     const tags = [<BoxButton {...smuggled} />, <BoxForm {...smuggled} />, <BoxInput {...smuggled} />, <BoxImage {...smuggled} />].map(
