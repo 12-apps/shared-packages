@@ -161,7 +161,7 @@ describe('Sheet (native) header and footer', () => {
   it('draws no close button at all, named or not, with showCloseButton off', () => {
     renderSheet({ showCloseButton: false });
     expect(headerOf()).toBeInTheDocument();
-    expect(screen.queryByTestId('s-header-close-button')).toBeNull();
+    expect(screen.queryAllByTestId('s-header-close-button')).toHaveLength(0);
   });
 
   it('draws the description under the title', () => {
