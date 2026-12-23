@@ -97,6 +97,9 @@ Tones are `ScheduleGrid`'s; on the ruler a `plan` block is a dashed outline over
   moves it (a drag-create starts only on track the bands leave free). The end handles sit above
   the band, so a press on a bar's end still resizes it.
 
+The native build has the same props and one of its own, `touchDrag` (`false`, `'wide'` or `'always'`),
+which lets a long press drag; its `labels` also name the screen reader's actions. See `NATIVE-NOTES.md`.
+
 ## Accessibility
 
 Rows are a `list` per group. Blocks are native buttons with `aria-keyshortcuts`; the `selected`

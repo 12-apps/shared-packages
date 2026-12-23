@@ -1,0 +1,12 @@
+- A finger drags only where the host asks: `touchDrag` (`false` by default, `'wide'` in a window of 600 px or more, `'always'`) turns on a drag that starts with a long press of 400 ms: on empty track it creates, on a bar it moves, on a bar's end it changes that end. A finger that moves first scrolls, and one lifted where it pressed is a tap. In a browser a mouse drags at once, as on the web, whatever `touchDrag` says.
+- With the drag off or on, each bar that can be moved or resized has actions for a screen reader (`accessibilityActions`): one step earlier or later, its start or its end too, and cancel while a finger holds it. Their names are in `labels`, and each result is said. A bar made by a reader's action on the track is not said, as the web's Enter says nothing.
+- The web's keys work in a browser only: React Native 0.83.1 has no key event on a `View`, so on a device the actions stand in for them.
+- A press reaches 44 px round a bar, and round each of its ends while a finger can drag. Two bars that touch, or a bar shorter than its ends need, leave less than that: the actions and a wider window remain.
+- A drag does not scroll the page, as on the web. A host's own vertical `ScrollView` may still take the finger on iOS: the drag then ends with nothing reported. This has not been seen on a real device.
+- A finger's place is read left to right: a right-to-left layout is not handled.
+- There is no `title` tooltip: a bar says its `title` to a screen reader only. On a device it says its person first, since a device does not say a list row before what is in it.
+- How much of its words a bar shows (all, the start, none) is read from the texts drawn unseen, for the web's container queries.
+- Where the ruler stacks, the actual hours' label is said and not shown, and a row's actions take at most 60% of the line beside the name. Beside its bar, a label past 75% of the track stands before the start of the hours.
+- The coverage line and each footer line are read as one sentence, not cell by cell.
+- The reader's font scale takes `rem`'s place: columns, bars and gaps grow with it and with the theme's density.
+- The page's ground behind the ruler is the host's, as on the web.
