@@ -4,9 +4,10 @@ import { TextInput } from 'react-native';
 import type { BoxInputProps } from './BoxInput.types.native';
 import { webAria, webDisabled } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { textChangeHandler } from '../../../platform/text-change.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { typeProps } from '../../form/Input/Input.native';
+import { fieldValueRead, typeProps } from '../../form/Input/Input.native';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
@@ -41,5 +42,6 @@ export const BoxInput = React.forwardRef<TextInput, BoxInputProps>(({ style: own
 });
 
 BoxInput.displayName = 'BoxInput';
+(BoxInput as NoPressRuled<BoxInputProps>).readsWhenOffAs = fieldValueRead;
 (BoxInput as RowReadable).rowReadable = true;
 (BoxInput as InlineLevel).inlineLevel = (props) => sharesLine(props, true);

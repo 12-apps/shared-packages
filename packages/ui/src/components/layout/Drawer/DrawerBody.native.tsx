@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
 
 import { DRAWER_CONTENT_MIN_HEIGHT, DRAWER_CONTENT_PADDING_UNITS } from './Drawer.metrics';
 import type { DrawerContentProps } from './Drawer.types.native';
-import { fieldOf, revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
+import { useFieldScroller, useLessRoom, type ScrollViewProps } from '../../../platform/field-scroller.native';
+import { revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -16,24 +17,22 @@ export const bodyText = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.primary,
 });
 
-type ScrollerProps = Pick<
-  React.ComponentProps<typeof ScrollView>,
-  'onFocus' | 'onLayout' | 'onContentSizeChange'
-> & { ref?: React.Ref<ScrollView> };
+type ScrollerProps = Pick<ScrollViewProps, 'ref' | 'onFocus' | 'onLayout' | 'onContentSizeChange'>;
 
 /** What `DrawerContent` draws. `scroller` is the drawer's own, so it stays off the public props. */
 function ContentScroller({
   children,
   padding = true,
   scroller,
+  hug = false,
   ...others
-}: DrawerContentProps & { scroller?: ScrollerProps }): React.JSX.Element {
+}: DrawerContentProps & { scroller?: ScrollerProps; hug?: boolean }): React.JSX.Element {
   const theme = useUiTheme();
   return (
     <ScrollView
       {...scroller}
       testID={resolveTestId(others, 'drawer-content')}
-      style={styles.scroller}
+      style={[styles.scroller, hug ? styles.hug : null]}
       contentContainerStyle={{ padding: padding ? theme.spacing(DRAWER_CONTENT_PADDING_UNITS) : 0 }}
       // With nothing left of its own to scroll, a drag here belongs to the drawer's scroller.
       alwaysBounceVertical={false}
@@ -54,23 +53,6 @@ DrawerContent.displayName = 'DrawerContent';
 
 const isContent = (child: React.ReactNode): child is React.ReactElement<DrawerContentProps> =>
   React.isValidElement(child) && child.type === DrawerContent;
-
-/** What `revealFocusedField` needs of a scroller, and the props that keep it. */
-function useScroller(): { at: React.RefObject<FieldScroller>; props: ScrollerProps } {
-  const at = React.useRef<FieldScroller>({ node: null, field: null });
-  const props = React.useMemo<ScrollerProps>(
-    () => ({
-      ref: (node) => {
-        at.current.node = node as unknown as ScrollerNode | null;
-      },
-      onFocus: (event) => {
-        at.current.field = fieldOf(event);
-      },
-    }),
-    [],
-  );
-  return { at, props };
-}
 
 /** What stands above and below the content, and the height the content needs. */
 interface Column {
@@ -146,23 +128,20 @@ function useColumn(scroller: React.RefObject<FieldScroller>): {
  *
  * Behind a wrapper the drawer cannot know that the wrapper would shrink, and
  * one that does not would lose the foot, so there it scrolls everything.
+ *
+ * `hug` is for a paper as tall as what it holds (`Sheet`): nothing inside
+ * grows. React Native can hand a growing child the whole of its parent's
+ * `maxHeight`, which a browser never does.
  */
-export function DrawerBody({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const outer = useScroller();
-  const inner = useScroller();
+export function DrawerBody({ children, hug = false }: { children: React.ReactNode; hug?: boolean }): React.JSX.Element {
+  const outer = useFieldScroller();
+  const inner = useFieldScroller();
   const { minHeight, measure, foot, end, measureBelow } = useColumn(outer.at);
-  const room = React.useRef(0);
 
   const slots = React.Children.toArray(children);
   const pinned = slots.filter(isContent).length === 1;
 
-  // Less room means the keyboard opened, or grew. More room hides nothing.
-  const onRoom = (event: LayoutChangeEvent): void => {
-    const next = event.nativeEvent.layout.height;
-    const shrank = next < room.current;
-    room.current = next;
-    if (shrank) void revealFocusedField([inner.at.current, outer.at.current]);
-  };
+  const onRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
   const scroller: ScrollerProps = {
     ...inner.props,
     onLayout: ({ nativeEvent: { layout } }) => measure({ above: layout.y }),
@@ -172,8 +151,11 @@ export function DrawerBody({ children }: { children: React.ReactNode }): React.J
   return (
     <ScrollView
       {...outer.props}
-      style={styles.scroller}
-      contentContainerStyle={pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column}
+      style={[styles.scroller, hug ? styles.hug : null]}
+      contentContainerStyle={[
+        pinned && minHeight !== null ? [styles.pinnedColumn, { minHeight }] : styles.column,
+        hug ? styles.hug : null,
+      ]}
       alwaysBounceVertical={false}
       keyboardShouldPersistTaps="handled"
       onLayout={onRoom}
@@ -182,7 +164,7 @@ export function DrawerBody({ children }: { children: React.ReactNode }): React.J
         isContent(slot) ? (
           // The same elements pinned or not, so a second content remounts nothing.
           <React.Fragment key={slot.key}>
-            <ContentScroller {...slot.props} scroller={pinned ? scroller : undefined} />
+            <ContentScroller {...slot.props} scroller={pinned ? scroller : undefined} hug={hug} />
             {pinned ? <View ref={foot} collapsable={false} onLayout={measureBelow} /> : null}
           </React.Fragment>
         ) : (
@@ -200,4 +182,5 @@ const styles = StyleSheet.create({
   /** At least the scroller's height, so a wrapper that grows still fills the panel. */
   column: { flexGrow: 1 },
   pinnedColumn: { flexGrow: 1, flexShrink: 1 },
+  hug: { flexGrow: 0 },
 });

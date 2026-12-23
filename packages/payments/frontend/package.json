@@ -8,7 +8,10 @@
     ".": "./src/index.ts",
     "./locales": "./src/locales.ts",
     "./host-checkout": "./src/host-checkout/index.ts",
-    "./hosted-return": "./src/hosted-return/index.ts",
+    "./hosted-return": {
+      "react-native": "./src/hosted-return/index.native.ts",
+      "default": "./src/hosted-return/index.ts"
+    },
     "./live": "./src/live/index.ts",
     "./tax-id": "./src/tax-id/index.ts",
     "./manifest": "./src/manifest/index.ts",
@@ -49,6 +52,7 @@
     "@storybook/builder-vite": "^9.1.10",
     "@storybook/react-vite": "^9.1.10",
     "@testing-library/react": "^16.1.0",
+    "@testing-library/user-event": "^14.6.1",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
     "eslint": "^9.39.1",

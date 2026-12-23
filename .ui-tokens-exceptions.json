@@ -89,7 +89,7 @@
   },
   "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×2": {
     "kind": "exempt",
-    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
+    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; a `px(N)` offset or minHeight is a measured px by contract and is written by the same helper (box-px.ts); and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
   },
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
@@ -135,7 +135,7 @@
     "kind": "exempt",
     "why": "the fixed bar's spacer height comes from getBoundingClientRect and a ResizeObserver: the bar's own rendered height, measured at runtime"
   },
-  "packages/ui/src/components/navigation/CommandPalette/CommandPalette.hooks.ts — raw-number-length ×1": {
+  "packages/ui/src/components/navigation/CommandPalette/CommandPalette.state.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "threshold is Fuse.js's fuzzy-match score between 0 and 1, not a length; the rule matches the key name only"
   },
@@ -151,13 +151,21 @@
     "kind": "exempt",
     "why": "the room is the layer's measured height in screen px, published as a CSS variable the page pads its end with; a runtime measurement, not a design size"
   },
+  "packages/ui/src/components/utility/PullRefresh/PullRefresh.gesture.ts — raw-length ×1": {
+    "kind": "exempt",
+    "why": "the distance is the px the finger has pulled, from the tracker; the chip must follow the finger exactly at any type scale, so it stays px"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefreshIndicator.tsx — raw-number-length ×1": {
+    "kind": "exempt",
+    "why": "offsetTop is the caller's distance from the top of the screen, in practice a header's measured height in px; a runtime measurement, not a design size, and in rem it would scale twice"
+  },
+  "packages/ui/src/components/utility/PullRefresh/PullRefresh.fixtures.ts — layout-constant ×1": {
+    "kind": "exempt",
+    "why": "THRESHOLD is how far a test or a story drags the finger, in the touch event's px; nothing is drawn at it"
+  },
   "packages/ui/src/components/utility/Overflow/overflow.ts — raw-number-length ×1": {
     "kind": "exempt",
     "why": "useMeasuredWidth returns the ResizeObserver contentRect width, the live container measurement the fit algorithm prices against"
-  },
-  "packages/ui/src/components/data-display/DayRuler/useRulerDrag.ts — raw-number-length ×1": {
-    "kind": "exempt",
-    "why": "boxSize is the track's getBoundingClientRect() width, read in screen px when a drag starts so the pointer's clientX maps to an hour; a runtime measurement, not a design size"
   },
   "packages/ui/src/components/data-display/ScheduleGrid/useScrollToDay.ts — raw-number-length ×1": {
     "kind": "exempt",
@@ -194,5 +202,17 @@
   "packages/ui/src/components/media/QrCamera/use-qr-camera.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "canvas.width/height set the off-screen frame-grab canvas's BACKING STORE in camera pixels (the frame plan's dw x dh), which is never drawn; it is the decoder's input resolution, not a CSS length"
+  },
+  "packages/ui/src/components/media/HtmlFrame/HtmlFrame.tsx — raw-length ×1": {
+    "kind": "exempt",
+    "why": "a size spelled px(N) is real px by contract: a mail is tried at a phone's own width, and through rem it would grow with the reader's text size past the mail's breakpoint; a plain number still goes through rem"
+  },
+  "packages/ui/src/components/data-display/DataGrid/DataGrid.layout.ts — raw-number-length ×2": {
+    "kind": "exempt",
+    "why": "re-shapes a caller's column width and minWidth (design px, or a fraction made a percent) into the native Table's layoutColumns, which multiplies them by the theme's density factor itself; converting here would scale them twice (FUT-7813)"
+  },
+  "packages/ui/src/components/data-display/DataGrid/DataGrid.state.ts — raw-number-length ×1": {
+    "kind": "exempt",
+    "why": "designRowHeight is the shared state's design-px row pitch (main's local, now returned to both renderers): the web reads it through rem/remPx and the native through the density factor, so converting it here would scale it twice (FUT-7813)"
   }
 }

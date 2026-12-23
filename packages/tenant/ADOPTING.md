@@ -871,8 +871,8 @@ A host that runs several units as one network adopts this half through the
 wiring consumer, never by hand: `@12-apps/tenant/manifest/server` binds the
 routes to `http`, `@12-apps/tenant/manifest/web` binds the screen to `surface`.
 The routes read and write your places through the port below, and check every
-act at the place it touches. The screen still draws one heading; its tree
-arrives in a later version.
+act at the place it touches. The screen draws the tree with its group panels
+(below).
 
 ```ts
 // backend: the http binding's config
@@ -906,7 +906,18 @@ import { tenantWebManifest } from '@12-apps/tenant/manifest/web';
 webHost.adoptWeb({
   manifest: tenantManifest,
   web: tenantWebManifest,
-  bindings: { surface: { config: { isEnabled: () => flags.isOn('network'), copy: { heading } } } },
+  bindings: {
+    surface: {
+      config: {
+        isEnabled: () => flags.isOn('network'),
+        copy, // every word the screen shows: TenantNetworkCopy, below
+        client, // your calls to the routes: TenantNetworkClient, below
+        notify: (message) => toast.success(message), // your own toast
+        addressFor: ({ name, parent }) => yourAddress(name, parent), // a new group's address
+        onError: (error, context) => logger.error(context, error), // your error reporter
+      },
+    },
+  },
 });
 ```
 
@@ -977,13 +988,271 @@ webHost.adoptWeb({
   with no place, so it cannot guard real places: with `places`, `access` is
   required. When both are given, `access` wins and `can` is never asked.
 - **The screen.** `NetworkScreen` renders nothing while `isEnabled()` is false,
-  else a section (test id `tenant-network`) with your `copy.heading` as its h1.
+  else a section (test id `tenant-network`) with your `copy.heading` as its h1
+  and the network's tree under it (below).
 - **Config errors.** `TenantConfigError` keys `network`, `network.isEnabled`,
   `network.access` (neither `access` nor `can`, or `places` without `access`),
   `network.places` (`transaction` without `places`), `network.transaction`
   (`places` without `transaction`), `network.treeLimit` (not a positive
-  integer), `network.logger`, `network.logger.error`, `network.copy.heading`,
-  and every `places.<method>` of the port.
+  integer), `network.logger`, `network.logger.error`, and every
+  `places.<method>` of the port; on the web half `network.notify`,
+  `network.addressFor`, `network.onError`, `network.client`,
+  `network.client.<method>` and `network.copy.<key>`
+  (`network.copy.refusals.lost`).
+
+#### The screen: the tree and its panels (`createWebTenantNetwork`)
+
+The config fields this version requires (`client`, `notify`, `addressFor`,
+`onError` and the full `copy`) are not a breaking change: the earlier
+`createWebTenantNetwork` skeleton (a heading behind a flag) was never adopted
+by a host, so no existing call loses its config, and this ships as a minor.
+
+The screen reads the tree once (`client.readTree()`), draws it at any depth
+(the network, its groups with how many units each holds, its units with their
+address and code) and changes it in place after each write, with no re-read.
+Where the caller manages a place (`canManage` on the place) it offers
+"edit"; where it manages any place to hold one, "new group". A caller who only
+reads sees the tree and no action.
+
+- **New group**, **edit group** and **edit network** are side panels (from
+  900px at the right edge, a bottom sheet below). Each write is ONE
+  `client.writePlaces({ rows: [row] })`: a create row
+  `{ kind: 'group', parentId, name, address: addressFor(...) }`, or a patch row
+  `{ id, name?, parentId? }` with only what changed (nothing changed: no call).
+  "Where it sits" offers only the network and groups the caller manages, in
+  the place's own network, never the group itself nor anything inside it.
+- **A caller granted on a group.** The read answers only what is at or below
+  each grant, so a grant on a group draws that group as a top row. Its places
+  are edited, moved and created in exactly as inside a network, within that
+  group; the group itself offers its name and its delete but no "where it
+  sits" (its parent is not in the tree).
+- **Focus.** Closing a panel returns focus to the control that opened it.
+  After a delete (that control is gone), focus lands on the "edit" of the row
+  the group sat in, else on "new group", else on the heading.
+- **Delete.** A group with a unit anywhere inside it cannot be deleted: the
+  panel says `copy.deleteBlocked`. Any other group, a leaf included, is deleted
+  only after the in-panel dangerous-action confirmation
+  (`deleteQuestion(name)`, `deleteBody(name, groups)` naming the empty groups
+  that go with it, `deleteIrreversible`), then
+  `client.deletePlace(id, { confirm: true })`; cancelling sends nothing.
+- **Refusals** are drawn where they belong: a `name` or `address` problem under
+  the name, a `parentId` problem (or a move refused for a taken address or
+  code) under "where it sits", anything else on the panel. A client that
+  rejects (no answer came) shows `copy.refusals.lost`, and the panel keeps what
+  was typed. The rejection is never swallowed: it reaches `onError(error, context)`
+  first, with `context` one of `tenant-network.read`, `.create-group`,
+  `.edit-group`, `.delete-group` or `.edit-network` (and the units' own,
+  below).
+- **After a write** the screen calls `notify` with `copy.done.created`,
+  `moved` (the parent changed), `saved` or `deleted`.
+
+```ts
+// Each method answers what the route answered; it rejects only when no answer came.
+interface TenantNetworkClient {
+  readTree(): Promise<TenantNetworkAnswer<TenantNetworkTree>>;
+  writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkWriteResult>>;
+  deletePlace(id: string, options: { confirm: true }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
+  // Required only with `units` (below): GET /network/address, answering { address, free }.
+  checkAddress?(query: { parentId: string; address: string; exceptId?: string }): Promise<TenantNetworkAnswer<TenantNetworkAddressCheck>>;
+}
+type TenantNetworkAnswer<T> =
+  | { ok: true; data: T }
+  | { ok: false; status: number; problems: TenantNetworkProblem[] };
+```
+
+`TenantNetworkCopy` holds every word: plain strings, plus `unitCount(n)`,
+`toggle(name)`, `editLabel(name)`, `atNetwork(name)`, `deleteQuestion(name)`
+and `deleteBody(name, groups)` that write their own plurals, `refusals` (one
+sentence per refusal) and `done` (one per act). The package carries none.
+
+#### The journeys ship with the package (`@12-apps/tenant/e2e`)
+
+Seven scenarios for the network screen run against your host: create a group
+and a unit, refuse a taken address, move a unit, delete a group of empty
+groups (asked first, then cancelled or confirmed), and offer no delete for a
+group that holds a unit. They read the screen's own test ids and the names the
+run typed, so they carry none of your words. Mount the screen with `units`.
+
+A new release may add a scenario, and it runs on your next version bump. The
+peers `@playwright/test` and `playwright-bdd` are optional: install them only
+where the journeys run.
+
+```ts
+// <your app>/tests/e2e/steps/network-world.ts, inside your `steps` glob
+import { defineTenantNetworkWorld } from '@12-apps/tenant/e2e';
+
+defineTenantNetworkWorld({
+  signInAsManager, // back to the seeded network, as somebody who manages all of it
+  openNetworkScreen, // your route to the screen, waiting for the tree
+  fixtures: {
+    newName: (prefix) => `${prefix} ${Date.now()}`,
+    move: { unitId, groupId }, // a unit, and a group that does not hold it
+    emptyGroup: { id, innerIds: [innerId] }, // no unit inside; at least one group
+    groupWithUnitId,
+  },
+});
+```
+
+```ts
+// playwright.config.ts
+import {
+  tenantNetworkFeatures,
+  tenantNetworkFeaturesRoot,
+  tenantNetworkSteps,
+} from '@12-apps/tenant/e2e';
+
+defineBddConfig({
+  features: tenantNetworkFeatures,
+  featuresRoot: tenantNetworkFeaturesRoot,
+  steps: [tenantNetworkSteps, 'tests/e2e/steps/**/*.ts'],
+});
+```
+
+The wiring manifest declares the `e2e` capability, so a host that assembles
+`tenantManifest` must answer for it: bind it with your `featuresRoot` where the
+journeys run, or decline it in writing (`e2e: { declined: '<why>' }`) where
+they cannot, as a server host does. Otherwise the assembly fails at boot.
+
+#### The units: add a unit and edit a unit (opt-in, `units`)
+
+Give `units` and the screen also adds units (your host's word for a leaf
+place, in your copy) and edits them; leave it out and it stays a tree of
+groups (a unit row has no "edit", the toolbar no "add unit"). It is optional,
+so adding it is a minor.
+
+```ts
+createWebTenantNetwork({
+  …,
+  client, // now with checkAddress, required when units is given
+  units: {
+    copy: unitCopy, // TenantNetworkUnitCopy, below
+    addressFor: ({ name, parent }) => `${yourPrefix}-${slug(name)}`, // the address proposed from the name
+    normalizeAddress: (typed) => yourSlugWhileTyping(typed), // what is typed, made an address as it is typed
+    finalizeAddress: (typed) => yourSlug(typed), // the typed address as it is checked and written
+  },
+});
+```
+
+- **Add a unit** (toolbar, next to "new group") is a side panel: the unit's
+  name, its address after `copy.addressPrefix` (proposed by
+  `units.addressFor` until the person types one, then `normalizeAddress` of
+  what they type), where it sits, and an optional e-mail of who looks after
+  it. Once the typing pauses (350 ms), the screen asks
+  `client.checkAddress({ parentId, address })` (your call to
+  `GET /network/address`) and says `addressFree(address)` (a `role="status"`
+  line) or `addressTaken(address)` under the field. Only the last question's
+  answer is drawn: an older one arriving after it is dropped. The check is
+  advisory: a refused or failed check says nothing and never blocks the save
+  (a throw reaches `onError` with `tenant-network.check-address`). An empty
+  name or address, an address the check found taken, or an e-mail that is not
+  one is refused at its field with nothing sent. The write is ONE create row
+  `{ kind: 'unit', parentId, name, address, contactEmail? }` (`contactEmail`
+  only when given; what it triggers is your after-create hook's). The new
+  unit is born the way your host makes it: the package sends nothing else.
+- **The address's two forms.** The field shows `normalizeAddress(typed)`,
+  which may keep what the next word needs (`lourdes ` shown as `lourdes-`).
+  What is checked, named in `addressFree` / `addressTaken`, and written in the
+  create row is `finalizeAddress(typed)`, the final form (`lourdes`): take off
+  there whatever `normalizeAddress` keeps only for typing. A proposed address
+  (from `addressFor`) is used as it is, so return it final.
+- **Edit a unit** (a unit row's "edit") shows its address, its code
+  (`code`, `codeHint`) and where it sits with `unitMoveHint`. The patch row
+  is `{ id, code?, parentId? }` with only what changed (a cleared code is
+  `null`; nothing changed: no call). The address is not edited, so the patch
+  never carries one.
+- **Refusals**: each at its field (`name`, `address` naming the address,
+  `contactEmail` at the e-mail, `code`). On a move, a taken address
+  (`moveAddressTaken`), a code in use when the code was not changed, and a
+  bad parent are drawn under "where it sits". A rejected write shows
+  `copy.refusals.lost` and reaches `onError` with
+  `tenant-network.create-unit` or `.edit-unit`.
+- **After a write** `notify` gets `unitCopy.unitCreated`, or the shared
+  `done.saved` / `done.moved`.
+- **Config errors.** `network.units`, `network.units.addressFor`,
+  `network.units.normalizeAddress`, `network.units.finalizeAddress`,
+  `network.units.copy.<key>` and `network.client.checkAddress`.
+
+`TenantNetworkUnitCopy` holds the unit words: plain strings plus
+`addressFree(address)` and `addressTaken(address)`. The test ids are
+`tenant-network-new-unit-open`, `tenant-network-new-unit`,
+`tenant-network-create-unit`, `tenant-network-edit-unit`,
+`tenant-network-panel-address` and `tenant-network-address-free`.
+
+#### The switcher: go to another place (opt-in, `switcher`)
+
+Give `switcher` and the surface also returns `Switcher`, the button for your
+top bar that takes the person to another place: a group, a unit, or a place
+of theirs outside any network. Leave it out and `Switcher` is `undefined`. It
+is optional, so adding it is a minor; the manifest does not change.
+
+```tsx
+const { NetworkScreen, Switcher } = createWebTenantNetwork({
+  …,
+  switcher: { copy: switcherCopy }, // TenantNetworkSwitcherCopy, below
+});
+
+<Switcher
+  current={{ id, name }} // where the person is: the button shows its name, its row is marked
+  recent={recentIds} // the ids opened last, newest first: keep them with rememberPlace(recent, id)
+  outside={[{ id, name }]} // places the person has outside any network (optional)
+  figures={{ [id]: 'R$ 4.210' }} // a short figure at a row's end (optional)
+  onChoose={({ id, name, kind, outside }) => goTo(id)} // where to go, and which section, is yours
+  onAdd={() => openAdd()} // the add action at the end (optional)
+  onOpenChange={(open) => holdPrompts(open)} // told on each open and close (optional)
+  trigger="auto" // 'auto' (default) | 'named' | 'icon': the button's shape (optional)
+  icon="Home" // an @12-apps/ui IconName: the place's mark (optional)
+/>;
+```
+
+- **Reads** through the same `client.readTree` as the screen, once when it
+  mounts. A 403 means the person has no network. With no network place and
+  one place outside or none, it renders nothing (also while that read is on
+  its way, so nothing flashes); `isEnabled()` false renders nothing too.
+- **A failed read** (an error or no answer) also renders nothing for that
+  person (one place outside or none), so an outage never gives a one-place
+  person a control that only says the read failed. The trade-off: someone in
+  a network whose read failed, with one place outside or none, has no
+  switcher until the page mounts it again (the read runs once, at mount). With
+  two or more places outside the button shows and the failure is said inside
+  it, with `retry`; once open it stays while the retry reads.
+- **The button** shows the current place's name and a chevron, the name
+  cut with an ellipsis past 220 px so a long name never pushes your bar's
+  other controls; `icon`, when given, comes before it. Below 640 px wide
+  (`trigger="auto"`, the default) it is only the icon (yours, or a neutral
+  one) and the chevron. `trigger="named"` keeps the name at every width (a
+  phone's line under your brand); `trigger="icon"` is the icon at every
+  width. In every shape the whole name is the button's tooltip, and its
+  accessible name is `copy.open(name)`.
+- **`onOpenChange(open)`** is called with `true` when the switcher opens and
+  `false` when it closes (never at mount). It is also called with `false` when the switcher
+  unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
+  trial pop-up) while it is open, so none opens over it.
+- **Opens** under the button as a popover 340 wide and at most the screen's
+  height less 240 px high (only its list scrolls); below 600 px wide, as a sheet from the bottom. Titled
+  `copy.title` with the network copy's `close`. Escape, the veil and "close"
+  close it and change nothing; focus goes back to the button.
+- **Inside**: the search (`copy.search`, focused) finds groups and units at
+  any depth and the places outside, accents and case aside; each hit shows
+  its path under the network joined by " · ", and Enter goes to the first.
+  Nothing found says `copy.nothingFound`. With no search: `copy.recent` (the
+  first three of `recent` the person can still reach), `copy.network` (the
+  tree, the network's rows in sight and every group closed, with the network
+  copy's `unitCount` and `toggle`), and `copy.outside`. With 3 units or fewer
+  the whole tree is open and the recent places are left out.
+- **Choosing** a row closes the switcher and calls `onChoose`; the current
+  place only closes it. A failed read shows the network copy's `readFailed`
+  (or `refusals.lost`, after `onError` with `tenant-network.switcher.read`)
+  with `retry`, inside the switcher.
+- **Config errors.** `network.switcher` and `network.switcher.copy.<key>`.
+
+`TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
+`recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
+name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
+`switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
+`switcher-trigger-glyph` (the `icon` before the name),
+`switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
+`switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
+`switcher-add` and `switcher-close`.
 
 #### The places: port and rules (`createTenantPlaces`)
 

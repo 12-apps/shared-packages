@@ -20,6 +20,8 @@ import type {
 
 interface RoleRecord extends RoleRow {
   isTemplate: boolean;
+  /** `roles.level` (FUT-8301), only when a write named it; absent reads the column default. */
+  level?: string;
   archivedAt: Date | null;
   createdAt: Date;
   /**
@@ -111,6 +113,7 @@ const WRITES = new Set([
   'membership.update',
   'membership.updateMany',
   'membership.deleteMany',
+  'membership.createMany',
   'membershipRole.createMany',
   'membershipRole.deleteMany',
   'roleAssignment.deleteMany',
@@ -157,6 +160,9 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
   if (where.kind !== undefined && !where.kind.in.includes(row.kind)) return false;
   if (where.locked !== undefined && row.locked !== where.locked) return false;
   if (where.archivedAt === null && row.archivedAt !== null) return false;
+  if (where.description !== undefined && row.description !== where.description) return false;
+  if (where.permissions !== undefined && row.permissions !== where.permissions) return false;
+  if (where.level !== undefined && row.level !== where.level) return false;
   if (where.OR) {
     const any = where.OR.some(
       (branch) =>
@@ -170,7 +176,7 @@ function matchRole(row: RoleRecord, where: RoleWhere): boolean {
 }
 
 function matchMembership(row: MembershipRecord, where: MembershipWhere): boolean {
-  if (where.clientId !== undefined && row.clientId !== where.clientId) return false;
+  if (!matchString(row.clientId, where.clientId)) return false;
   if (where.userId !== undefined && !matchString(row.userId, where.userId)) return false;
   if (where.active !== undefined && row.active !== where.active) return false;
   if (where.role !== undefined) {
@@ -208,7 +214,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
     locked: row.locked,
   });
 
-  const membershipRoleMatches = (row: MembershipRoleRecord, where: MembershipRoleWhere) => {
+  const membershipRoleMatches = (row: MembershipRoleRecord, where: MembershipRoleWhere): boolean => {
     if (where.membershipId !== undefined && row.membershipId !== where.membershipId) {
       return false;
     }
@@ -217,25 +223,16 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
     const role = state.roles.find((r) => r.id === row.roleId);
     if (where.membership) {
       if (!membership) return false;
-      if (
-        where.membership.userId !== undefined &&
-        membership.userId !== where.membership.userId
-      ) {
-        return false;
-      }
-      if (
-        where.membership.clientId !== undefined &&
-        membership.clientId !== where.membership.clientId
-      ) {
-        return false;
-      }
+      if (!matchString(membership.userId, where.membership.userId)) return false;
+      if (!matchString(membership.clientId, where.membership.clientId)) return false;
     }
     if (where.role) {
       if (!role) return false;
-      if (role.clientId !== where.role.clientId || role.name !== where.role.name) {
+      if (!matchString(role.clientId, where.role.clientId) || role.name !== where.role.name) {
         return false;
       }
     }
+    if (where.OR && !where.OR.some((branch) => membershipRoleMatches(row, branch))) return false;
     return true;
   };
 
@@ -277,6 +274,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           isTemplate: data.isTemplate,
           kind: data.kind ?? 'CUSTOM',
           locked: data.locked ?? false,
+          ...(data.level === undefined ? {} : { level: data.level }),
           archivedAt: null,
           createdAt: nextTimestamp(),
           updatedAt: nextTimestamp(),
@@ -337,6 +335,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           if (data.description !== undefined) row.description = data.description;
           if (data.permissions !== undefined) row.permissions = data.permissions;
           if (data.kind !== undefined) row.kind = data.kind;
+          if (data.level !== undefined) row.level = data.level;
           if (data.archivedAt !== undefined) row.archivedAt = data.archivedAt;
           row.updatedAt = nextTimestamp();
         }
@@ -403,6 +402,22 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           (link) => !doomed.some((row) => row.id === link.membershipId),
         );
         return { count: doomed.length };
+      },
+      async createMany({ data, skipDuplicates }) {
+        const created: string[] = [];
+        for (const item of data) {
+          const duplicate = state.memberships.some(
+            (row) => row.userId === item.userId && row.clientId === item.clientId,
+          );
+          if (duplicate) {
+            if (skipDuplicates) continue;
+            throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
+          }
+          const rowId = id();
+          state.memberships.push({ id: rowId, ...item, createdAt: nextTimestamp() });
+          created.push(rowId);
+        }
+        return { count: created.length };
       },
     },
     membershipRole: {

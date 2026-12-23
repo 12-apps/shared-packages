@@ -37,6 +37,7 @@ error at mount, never a default that quietly adopts another host's policy.
 | `reconcileBatchSize` | `number` | Stored deliveries one reconciliation pass re-runs (origin: 50). |
 | `maxInboxAttempts` | `number` | Re-runs before a stored delivery is retired (origin: 5). |
 | `catalogue` | OPTIONAL. `{ items(clientId, productIds) => Promise<Map<string, CatalogueItem>>; image(url) => Promise<{ contentType; base64 } \| null> }` | Catalogue publishing (1.2, FUT-4768). `items` maps the host's products into `{ name, description, imageUrl, categoryName, priceCents }` (the store's price, smallest unit; the photo an absolute https URL that CHANGES when the photo changes, such as a content hash or upload id in it: a marketplace's uploaded copy is reused while the URL is the same), keyed by product id; a missing id is a product that no longer exists. Called at publish (to check it exists) and by the job when it sends, so what goes out is the product as it is then. `image` reads a photo's bytes for a marketplace that takes an upload (iFood); null publishes without a photo. Absent: every catalogue call answers `UNSUPPORTED`. |
+| `categories` | OPTIONAL. `{ list(clientId) => Promise<readonly { id; name }[]> }` | The store's live categories, in the menu's order (FUT-7684, §27). Absent: a renamed category is found or created under its new name at the next publish. |
 | `appCredentials` | OPTIONAL. `(provider, environment) => { clientId; clientSecret; webhookSecret } \| null` (sync or async) | The software's OWN app on each marketplace, for linking a store without its own credentials (FUT-5613, section 9). Absent or null: linking is unavailable there and the per-store credentials work as before. |
 | `cancellationWindowMs` | OPTIONAL. `number` | For a host that requests first (binds `onCancellationConfirmed`): how long a store's cancellation request may wait (PENDING: not yet delivered, or REQUESTED: delivered and unanswered) before the outbound sweep fails it as TIMEOUT, for every adapter; a PENDING request's retries stop with it. A 1.0.0 host has no window: its requests are re-queued and given up after 24 hours, as before. Absent: each adapter's `capabilities.cancellationAnswerWindowMs` (iFood: 5 minutes, estimated); an adapter with none is given up on only after 24 hours. |
 
@@ -1384,7 +1385,7 @@ own date; otherwise the job keeps its own backoff.
 | `marketplace.outbound`, confirm | the acceptance | 10 min |
 | `marketplace.outbound`, cancellation | the request, and the wait also ends inside its answer window | 10 min |
 | `marketplace.outbound`, status and courier steps | the step's claim | 10 min |
-| `marketplace.catalogue`, `marketplace.availability` | the request | 10 min |
+| `marketplace.catalogue`, `marketplace.availability`, `marketplace.categories` | the request | 10 min |
 | `marketplace.dispute-answer` | the store's answer | 10 min |
 | the pickup code, `marketplace.after-link`, `marketplace.acknowledge`, `marketplace.cancellation-reasons`, `marketplace.opening-hours` | not counted: the wait is passed on as it is | none |
 
@@ -1578,3 +1579,80 @@ one more dispute (§15), answered as §25's cancel requests are.
 An adapter of your own whose marketplace wants a reason's text back, and not only its
 code, keeps it as the reason's optional `text`: the engine hands it over as the
 refusal's `reasonText`, and a host never sees it.
+
+## 27. A category renamed in place (FUT-7684)
+
+A category the store renames is renamed on the marketplace too, by the id already
+stored for it. Before, its next publish found or created a second category under the
+new name and left the old one behind. Optional: a host that does not bind the port
+below keeps that behaviour.
+
+- **The port.** `ports.categories.list(clientId)` answers the store's live categories,
+  `{ id, name }`, in the menu's order, with archived and deleted ones left out. `id` is
+  the `hostCategoryId` its items state (§5). The job reads it when it sends, so the
+  name that goes out is the store's name then.
+- **The models.** The delegate `marketplaceCatalogueCategorySync`, and `findMany` on
+  `marketplaceCatalogueCategory`. Without either, the port does nothing.
+- **The send.** Call `engine.syncCategories({ clientId, provider? })` after EVERY
+  rename: once the port is bound, a publish to a marketplace that can rename no longer
+  moves an item to a category of the new name. Each connected marketplace answers
+  `queued`, `not-queued` (recorded, and the sweep queues it again), `not-connected`
+  (credentials or the merchant id are missing) or `unsupported` (its adapter cannot rename
+  a category, or it pulls the menu): there a renamed category works as before. A
+  connection that is off or archived is not in the answer.
+- **What the engine asks for by itself.** A connection that comes on (linked, its
+  merchant chosen, switched on, unarchived) and a publish that meets a category whose
+  name on the marketplace is not the store's each ask for the sync, through the same job
+  and state. This closes what a rename could not send; it does not replace the call.
+- **The job.** `marketplace.categories` (3 attempts, exponential backoff). Register its
+  blueprint with the other jobs, and add it to any list of allowed jobs your `enqueue`
+  port keeps. An ask with no answer is queued again by `marketplace.outbound-sweep`
+  after 10 minutes and is `FAILED UNANSWERED` after 24 hours. A newer ask replaces an
+  older one.
+- **The state.** `engine.categorySyncState(clientId)` is the last ask per marketplace:
+  `SENDING`, `SENT` or `FAILED`, with `failureCode` `REFUSED` (the marketplace's words
+  are in `failureDetail`), `UNANSWERED`, `NOT_CONNECTED` or `CREDENTIALS`. Each change
+  publishes the realtime hint. No route is added.
+- **A refusal creates nothing.** The category keeps its old name on the marketplace, and
+  the next ask tries again. iFood's body for the rename is not on an official page
+  (README, "iFood"), so show a FAILED state to the store.
+- **What a rename no longer does.** The items of a renamed category are not listed by
+  `engine.catalogueChanges` for its name, and a publish does not send them again for it,
+  while the sync is `SENDING` and once the marketplace took the name. After a refusal, a
+  sync with no answer, or where nothing was asked (the connection was off, or the port
+  bound later), they are listed, from the name the marketplace has, also when the store
+  went back to the name they were sent under. That `from` is `""` when the name is the
+  store's but the marketplace never answered to a rename: word it as not known. The list
+  takes one read of the category rows, whatever the number of products, and one of the asks
+  when a name is not confirmed or an item kept no category id.
+- **Items an older release sent.** They kept no marketplace category id, only its name, and
+  the sync writes nothing on them. `engine.catalogueChanges` lists for them all it lists
+  without the port: a rename shows, from the old name, until the item's next publish sends it
+  whole and keeps the id. It lists one change more. The item may be in a category a rename
+  took this name off, while another category has the name now: then it is listed from what
+  that category is called now, `""` when its row is gone. That can be one change too many,
+  when two categories gave up the same name; it ends with the same publish.
+- **Keep the ask row.** `freedNames` on it holds each name a rename took off a category,
+  with the category's marketplace id, written before the rename goes out. The rule above
+  reads it. The engine only adds to it and never deletes the row, and neither unlinking nor
+  switching off does. Delete it only together with the store's publications.
+- **What a refusal costs.** While the marketplace refuses the name, each publish of an
+  item in that category sends the item whole and asks for the sync once more.
+- **Rows with no host category.** Where a category row stored by name alone shares its
+  marketplace category with one of the store's, renaming that one is not done in place:
+  its next publish finds or creates a second category, as without the port.
+- **Two categories sharing one id.** An older version could store one marketplace
+  category's id for two of the store's. Neither is renamed on the marketplace; the renamed
+  one lets go of the id, and its next publish finds or creates one of its own.
+- **The migration.** `20261222120000_marketplace_catalogue_category_syncs` creates
+  `marketplace_catalogue_category_syncs`, one row per store and marketplace, and adds the
+  nullable `rename_sent_at` to `marketplace_catalogue_categories`. Additive, replay-safe.
+  Take it in with `prisma:sync-partials`. It must have RUN before the port is bound: from
+  then on a publish and `engine.catalogueChanges` read both, and fail without them.
+  Without the port neither is read.
+
+**An adapter of your own.** `catalogue.updateCategory(ctx, externalId, { name })` changes
+one category by its id and answers `accepted`, `retry`, `refused`, or `gone` when the
+marketplace no longer has it. Leave it out when the marketplace cannot. One that calls
+`ctx.category(name, resolve)` is now handed the ids other categories of the store hold,
+`resolve(held)`: never adopt one of them by its name.

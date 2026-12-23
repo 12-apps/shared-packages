@@ -5,3 +5,4 @@
 - Submenus replace the list in place with a "‹ <parent>" row that goes back, instead of a fly-out panel beside the item.
 - A touch screen has no hover: the wash is drawn while the item is pressed, and arrow-key navigation between items is the screen reader's own gesture.
 - `variant="glass"` draws a bordered paper, not the web's blur and sheen.
+- An item with `checked` is a `menuitemcheckbox` under react-native-web, as on the web; React Native's `Role` has no such role, so a device announces it with no role and reads its state from `aria-checked` (`accessibilityState.checked`).

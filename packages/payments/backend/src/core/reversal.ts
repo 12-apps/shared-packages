@@ -1,3 +1,6 @@
+import type { RefundStanding } from './refund-part';
+import { refundPartId } from './refund-parts';
+import type { RefundSnapshot } from './types';
 import type { NormalizedWebhookEvent } from './webhook-event-types';
 
 /**
@@ -23,6 +26,12 @@ import type { NormalizedWebhookEvent } from './webhook-event-types';
  * `PARTIALLY_REFUNDED` is deliberately NOT a reversal: part of the money
  * stands, so "no longer paid" would overstate it exactly the way PAID
  * overstates it. The charge row still records the state.
+ *
+ * The same rule holds for the refund OBJECT (FUT-8477). An adapter that says a
+ * refund is a `PART` gets `PARTIAL_REFUND` here, never `REFUND`, until nothing
+ * of the payment stands: that is read off the stored charge when the pipeline
+ * recorded the part (`refundStanding`), and off the notice alone when it could
+ * not. An adapter that says nothing about coverage is read as it always was.
  *
  * What a host does about it — park the order, write the audit row, alert
  * finance — stays the host's, along with the fallback lookup when no reference
@@ -57,7 +66,24 @@ export interface RefundFacts {
   refundedCents: number;
 }
 
-export type ReversalFacts = DisputeFacts | RefundFacts;
+/** Part of the payment went back; the rest stands, and so does the payable. */
+export interface PartialRefundFacts {
+  kind: 'PARTIAL_REFUND';
+  reference: string | null;
+  providerChargeId: string;
+  /** The provider's id for this refund, or null when it named none. */
+  providerRefundId: string | null;
+  /** This part alone. */
+  refundedCents: number;
+  /** Everything known to have gone back on the charge, this part included. */
+  totalRefundedCents: number;
+  /** The provider's figures have two readings: a person must look. */
+  uncertain: boolean;
+  /** The host already knows of this part: there is nothing to announce. */
+  told: boolean;
+}
+
+export type ReversalFacts = DisputeFacts | RefundFacts | PartialRefundFacts;
 
 /**
  * A non-empty string field read off a payload the type does not describe.
@@ -100,15 +126,50 @@ export function classifyReversalEvent(event: NormalizedWebhookEvent): ReversalFa
     };
   }
 
-  const refund = event.refund;
-  if (event.type === 'REFUND_UPDATED' && refund?.status === 'REFUNDED') {
-    return {
-      kind: 'REFUND',
-      reference: refund.reference ?? null,
-      providerChargeId: refund.providerChargeId,
-      refundedCents: refund.amount.amountCents,
-    };
-  }
+  return event.type === 'REFUND_UPDATED' ? refundObjectFacts(event) : null;
+}
 
-  return null;
+/** The refund OBJECT, once the money is back: the whole, or a part of it. */
+function refundObjectFacts(event: NormalizedWebhookEvent): ReversalFacts | null {
+  const refund = event.refund;
+  if (refund?.status !== 'REFUNDED') return null;
+  return refund.coverage === 'PART'
+    ? partFacts(refund, event.refundStanding ?? standingAlone(refund))
+    : wholeFacts(refund, event.refundStanding?.capturedCents ?? refund.amount.amountCents);
+}
+
+function wholeFacts(refund: RefundSnapshot, refundedCents: number): RefundFacts {
+  return {
+    kind: 'REFUND',
+    reference: refund.reference ?? null,
+    providerChargeId: refund.providerChargeId,
+    refundedCents,
+  };
+}
+
+/** What a part's notice proves by itself, with no stored charge to read. */
+function standingAlone(refund: RefundSnapshot): RefundStanding {
+  const totalCents = Math.max(
+    refund.amount.amountCents,
+    refund.returnedSoFarCents ?? 0,
+    refund.returnedAtLeastCents ?? 0,
+  );
+  const capturedCents = refund.capturedCents ?? 0;
+  const whole = capturedCents > 0 && totalCents >= capturedCents;
+  return { capturedCents, totalCents, whole, told: false, uncertain: false };
+}
+
+function partFacts(refund: RefundSnapshot, standing: RefundStanding): ReversalFacts | null {
+  if (refund.amount.amountCents <= 0) return null;
+  if (standing.whole) return wholeFacts(refund, standing.capturedCents);
+  return {
+    kind: 'PARTIAL_REFUND',
+    reference: refund.reference ?? null,
+    providerChargeId: refund.providerChargeId,
+    providerRefundId: refundPartId(refund),
+    refundedCents: refund.amount.amountCents,
+    totalRefundedCents: standing.totalCents,
+    uncertain: standing.uncertain,
+    told: standing.told,
+  };
 }

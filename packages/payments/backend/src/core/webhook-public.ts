@@ -7,7 +7,9 @@
  * the root unchanged, so nothing an adopter imports moves.
  */
 export { classifyReversalEvent } from './reversal';
-export type { DisputeFacts, RefundFacts, ReversalFacts } from './reversal';
+export type { DisputeFacts, PartialRefundFacts, RefundFacts, ReversalFacts } from './reversal';
+export type { RefundCoverage, RefundPart, RefundStanding } from './refund-part';
+export type { RecordedRefund } from './ports';
 export {
   applyStoredCharge,
   createWebhookReactor,

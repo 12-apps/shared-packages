@@ -1,10 +1,6 @@
 import type { CodeEditorProps } from './CodeEditor.types';
 
-// Every element repeated the same conditional test id; this is that ternary once.
-export const makeTestId =
-  (dataTestId?: string) =>
-  (suffix: string): string =>
-    dataTestId ? `${dataTestId}-${suffix}` : `code-editor-${suffix}`;
+export { makeTestId } from './CodeEditor.base';
 
 type CodeEditorDefaultedKeys =
   | 'theme'

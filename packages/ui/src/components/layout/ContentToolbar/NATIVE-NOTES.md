@@ -2,7 +2,14 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- Only `MultiSelectDropdown` and the type `MultiSelectOption` are built. `ContentToolbar`, `ViewSelector`, `SortByDropdown`, `FilterTrigger`, `ColumnsMenu` and `SavedViewsMenu` are web-only, so a screen that composes one does not compile for native.
+- `ContentToolbar`, `FilterTrigger` and `MultiSelectDropdown` are built, with the types `ContentToolbarProps`, `FilterTriggerProps` and `MultiSelectOption`. `ViewSelector`, `SortByDropdown`, `ColumnsMenu` and `SavedViewsMenu` are web-only, so a screen that composes one does not compile for native.
+- `ContentToolbar` reads the `md` breakpoint from the window's width, as the web's media query does, not from its own box: below it the select-all is the checkbox, from it the text button.
+- `ContentToolbar`'s leading group scrolls sideways in a `ScrollView` with no scrollbar; the web's shows a thin one.
+- `ContentToolbar`'s Select All and Clear All are the native `Button` at `sm` in the neutral ink, weight 500, where the web's are 12 px at 600 in `text.primary`.
+- `ContentToolbar`'s count wraps by whole words when its line is too narrow, where the web's keeps one line (`nowrap`, no shrink) and runs past its cluster. Yoga has no `min-content`, so the count and Clear All each draw their words alone in a hidden copy and keep its width as their floor: squeezed beside `leadingControls`, they never break inside a word, and the scrolling leading group gives way instead.
+- `ContentToolbar`'s right-hand controls keep their own width as React Native's flex items do; the web sets `flex-shrink: 0` on each.
+- `FilterTrigger` open is the native text `Button`'s `active` wash (its colour at low alpha), not the web's `action.selected` grey, and its label is weight 500, not 600.
+- `FilterTrigger` and the toolbar's buttons have no hover tint; the pressed tint is the native `Button`'s.
 - `aria-disabled` is not in the props on either renderer: both drop it, so a caller's pending state does not reach the trigger.
 - Every ink the component paints is held at 4.5:1 on its own ground, in light and dark, so a muted or a pill label can be darker (lighter at night) than the web's. The "no results" line is not faded as the web's disabled menu item is.
 - A disabled "Clear" keeps the native `Button`'s faded paint.

@@ -6,6 +6,7 @@ import { CARTESIAN } from './Chart.metrics';
 import type { ChartProps } from './Chart.types.native';
 import type { AxisTick, CartesianLayout } from './chart-cartesian';
 import { gridInk, RECHARTS_INK } from './chart-look.native';
+import type { Side } from './chart-polar';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 /** The category axis' strip under the plot, in px at the web's type size. */
@@ -57,6 +58,18 @@ function CentredText({ x, y, width, line, style, children }: { x: number; y: num
   const half = Math.ceil(Math.max(Math.min(x, width - x), 0)) + 1;
   return (
     <Text numberOfLines={1} style={[styles.label, style, { left: x - half, top: y - line / 2, width: half * 2, textAlign: 'center' }]}>
+      {children}
+    </Text>
+  );
+}
+
+/** One label beginning, ending or centred at x, cut short with an ellipsis at the chart's edge. */
+export function SideText({ side, ...text }: React.ComponentProps<typeof CentredText> & { side: Side }): React.JSX.Element {
+  if (side === 'middle') return <CentredText {...text} />;
+  const { x, y, width, line, style, children } = text;
+  const box: TextStyle = side === 'start' ? { left: x, width: Math.max(width - x, 0) } : { left: 0, width: Math.max(x, 0), textAlign: 'right' };
+  return (
+    <Text numberOfLines={1} style={[styles.label, style, { top: y - line / 2 }, box]}>
       {children}
     </Text>
   );

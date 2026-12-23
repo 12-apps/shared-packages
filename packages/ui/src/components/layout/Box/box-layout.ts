@@ -14,6 +14,7 @@ import {
   type BoxTint,
   type BoxTransformOrigin,
 } from './Box.base';
+import { writePx, type BoxPx, type WithoutPx } from './box-px';
 import { alpha, blend } from '../../../tokens/color';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
@@ -60,7 +61,7 @@ export interface BoxLayout {
   borderColor?: string;
   width?: BoxDimension;
   height?: BoxDimension;
-  minHeight?: BoxDimension;
+  minHeight?: BoxDimension | BoxPx;
   minWidth?: BoxDimension;
   maxWidth?: BoxDimension;
   aspectRatio?: number;
@@ -180,8 +181,8 @@ function gapLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
 export const isBoxGrid = (props: Pick<BoxBaseProps, 'columns' | 'rows'>): boolean =>
   props.columns !== undefined || props.rows !== undefined;
 
-/** A box that any flex prop makes a flex container, whatever its `display` says. */
-export const isFlexBox = (props: BoxBaseProps): boolean =>
+/** A box with any flex prop, which makes it a flex container. */
+export const isBoxFlex = (props: BoxBaseProps): boolean =>
   [props.direction, props.align, props.justify, props.gap, props.rowGap, props.columnGap].some((value) => value !== undefined) ||
   props.wrap === true;
 
@@ -192,7 +193,7 @@ export const isFlexBox = (props: BoxBaseProps): boolean =>
  */
 function flexLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   const layout: BoxLayout = {};
-  if (!isFlexBox(props)) return layout;
+  if (!isBoxFlex(props)) return layout;
 
   if (!isBoxGrid(props)) {
     layout.display = 'flex';
@@ -320,7 +321,7 @@ function surfaceLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout {
   // Design px on both sides: `Box.tsx` writes them through `rem`, native reads them as dp.
   for (const key of SIZE_KEYS) {
     const size = props[key];
-    if (size !== undefined) layout[key] = size;
+    if (size !== undefined) Object.assign(layout, { [key]: size });
   }
   if (props.area !== undefined) layout.gridArea = props.area;
   return { ...layout, ...placementLayout(props, theme) };
@@ -331,8 +332,8 @@ export function resolveBoxLayout(props: BoxBaseProps, theme: UiTheme): BoxLayout
   return { ...spacingLayout(props, theme), ...flexLayout(props, theme), ...surfaceLayout(props, theme) };
 }
 
-/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's. */
-export interface NativeBoxLayout extends Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'> {
+/** What native's `View` style takes of a resolved layout: a box's own keys, never the web's, each `px(N)` its number. */
+export interface NativeBoxLayout extends WithoutPx<Omit<BoxLayout, 'gridArea' | 'overflowX' | 'overflowY' | 'cursor' | 'scale' | 'filter' | 'position'>> {
   cursor?: 'pointer' | 'auto';
   maxHeight?: number | `${number}%`;
   position?: 'relative' | 'absolute';
@@ -350,7 +351,7 @@ const OFFSETS = ['top', 'right', 'bottom', 'left'] as const;
 export function nativeBoxLayout(layout: BoxLayout): NativeBoxLayout {
   // `filter` (`grayscale`) has no React Native style: dropped, the box drawn as it is.
   const { gridArea: _gridArea, filter: _filter, overflowX, overflowY, cursor, scale, position, ...rest } = layout;
-  const native: NativeBoxLayout = rest;
+  const native = writePx(rest, (px) => px) as NativeBoxLayout;
   if (position === 'sticky') OFFSETS.forEach((side) => delete native[side]);
   else if (position !== undefined) native.position = position;
   if (scale !== undefined) native.transform = [{ scale }];

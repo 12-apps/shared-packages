@@ -29,7 +29,7 @@ const DRAG_PRESS_WINDOW_MS = 300;
 const IS_WEB = Platform.OS === 'web';
 
 /** The part of the DOM the two browser listeners below need, without the DOM lib. */
-interface WebEvent {
+export interface WebEvent {
   type: string;
   target: WebNode;
   /** On a touch event, the fingers still down. */
@@ -37,11 +37,12 @@ interface WebEvent {
   preventDefault: () => void;
   stopPropagation: () => void;
 }
-interface WebNode {
+export interface WebNode {
   isConnected: boolean;
-  addEventListener: (type: string, listener: (event: WebEvent) => void, capture?: boolean) => void;
+  addEventListener: (type: string, listener: (event: WebEvent) => void, options?: boolean | { passive: boolean }) => void;
   removeEventListener: (type: string, listener: (event: WebEvent) => void, capture?: boolean) => void;
-  dispatchEvent: (event: WebEvent) => void;
+  /** False when a listener refused what the browser does next. */
+  dispatchEvent: (event: WebEvent) => boolean;
 }
 
 /**
@@ -97,7 +98,7 @@ function swallowDragClick(node: WebNode, drag: DragFlag): () => void {
  * view has left too there is nothing to send: its responder ended with it, and
  * an end sent from it would come back here for ever.
  */
-function hearLostTouchEnd(node: WebNode): () => void {
+export function hearLostTouchEnd(node: WebNode): () => void {
   const sendAgain = (event: WebEvent): void => {
     if (event.touches.length === 0) {
       event.target.removeEventListener('touchend', sendAgain);
@@ -105,7 +106,8 @@ function hearLostTouchEnd(node: WebNode): () => void {
     }
     if (event.target.isConnected || !node.isConnected) return;
     const Again = event.constructor as new (type: string, init: WebEvent) => WebEvent;
-    node.dispatchEvent(new Again(event.type, event));
+    // The browser clicks after the first event, not after its copy.
+    if (!node.dispatchEvent(new Again(event.type, event))) event.preventDefault();
   };
   // The same listener added twice to one element is added once.
   const follow = ({ target }: WebEvent): void => {

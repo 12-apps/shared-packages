@@ -4,7 +4,9 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 import type * as React from 'react';
 
 import type { ScheduleGridLabels } from './ScheduleGrid.labels';
-import { daysBetween, isOpen } from './schedule-grid-model';
+import { ghostOf, isOver, shortcutsOf, type CellAbilities, type DragPlace, type GridDrag } from './schedule-grid-drag';
+import { isOpen } from './schedule-grid-model';
+import { breakInside, keepDatesWhole, keepRangesWhole, titleOf } from './schedule-grid-text';
 import { SCHEDULE_GRID_METRICS } from './ScheduleGrid.metrics';
 import {
   blockedLabelSx,
@@ -35,14 +37,7 @@ import type {
   ScheduleGridRow,
 } from './ScheduleGrid.types';
 import { ScheduleNameCell } from './ScheduleNameCell';
-import type { GridDrag, GridDragApi } from './useGridDrag';
-
-/** What the grid lets a cell do, resolved once per render. */
-export interface CellAbilities {
-  create: boolean;
-  copy: boolean;
-  move: boolean;
-}
+import type { GridDragApi } from './useGridDrag';
 
 /** A row's shared columns, as an `sx` part. */
 type RowSx = (theme: Theme) => CSSObject;
@@ -62,23 +57,6 @@ interface CellProps {
   testId: string;
 }
 
-/** The ghost text this cell shows during a create or copy, or `null` when the gesture does not land here. */
-function ghostFor(props: CellProps): string | null {
-  const { drag, row, day, cell, createPreview } = props;
-  if (!drag || drag.mode === 'move' || drag.rowId !== row.id || !isOpen(cell)) return null;
-  if (!daysBetween(drag.anchor, drag.day).includes(day)) return null;
-  if (drag.mode === 'copy') return day === drag.anchor ? null : drag.preview;
-  return createPreview?.(row.id) ?? '';
-}
-
-/** The keys a block answers to, for `aria-keyshortcuts`. */
-function shortcutsOf(movable: boolean, copyable: boolean): string | undefined {
-  const keys = [movable ? 'Alt+ArrowLeft Alt+ArrowRight' : '', copyable ? 'Shift+ArrowLeft Shift+ArrowRight' : ''];
-  return keys.filter(Boolean).join(' ') || undefined;
-}
-
-const titleOf = (block: ScheduleGridBlock): string => block.title ?? [block.label, block.note].filter(Boolean).join(' · ');
-
 interface BlockProps {
   block: ScheduleGridBlock;
   row: ScheduleGridRow;
@@ -95,10 +73,9 @@ function Grip({ side, onPointerDown, testId }: { side: 'l' | 'r'; onPointerDown:
 
 /** The block's break, kept inside it whatever the host sent. */
 function BreakBand({ span, testId }: { span: { start: number; end: number }; testId: string }): React.JSX.Element | null {
-  const start = Math.min(1, Math.max(0, span.start));
-  const end = Math.min(1, Math.max(0, span.end));
-  if (!(end > start)) return null;
-  return <Box component="span" aria-hidden sx={breakSx({ start, end })} data-sg-break="" data-testid={testId} />;
+  const inside = breakInside(span);
+  if (!inside) return null;
+  return <Box component="span" aria-hidden sx={breakSx(inside)} data-sg-break="" data-testid={testId} />;
 }
 
 function BlockButton({ block, row, day, can, dragApi, onBlockClick, testId }: BlockProps): React.JSX.Element {
@@ -191,15 +168,17 @@ function ClosedWords({ cell }: { cell: ScheduleGridCell }): React.JSX.Element | 
   );
 }
 
+const placeOf = ({ drag, row, day, cell }: CellProps): DragPlace => ({ drag, rowId: row.id, day, cell });
+
 /** How the cell is drawn right now. */
 function lookOf(props: CellProps, ghost: string | null): CellLook {
-  const { row, day, column, cell, drag, can } = props;
+  const { column, cell, can } = props;
   return {
     today: Boolean(column.today),
     blocked: Boolean(cell.blocked),
     closed: Boolean(cell.closed),
     target: ghost !== null,
-    over: drag?.mode === 'move' && drag.moved && drag.rowId === row.id && drag.day === day,
+    over: isOver(placeOf(props)),
     interactive: can.create && isOpen(cell),
   };
 }
@@ -207,7 +186,7 @@ function lookOf(props: CellProps, ghost: string | null): CellLook {
 /** One day of one row: its blocks, a "+" when it is empty, the hatch when it is closed. */
 export function GridCell(props: CellProps): React.JSX.Element {
   const { row, day, column, cell, can, labels, testId } = props;
-  const ghost = ghostFor(props);
+  const ghost = ghostOf(placeOf(props), props.createPreview);
   const look = lookOf(props, ghost);
   const blocked = look.blocked;
   const closedName = blocked && cell.blocks.length === 0 ? (cell.blockedLabel ?? labels.blockedCell(row.label, column.label)) : undefined;
@@ -256,17 +235,6 @@ interface HeaderProps {
 }
 
 /** The days, their counts and the total column's header — pinned while the grid scrolls. */
-
-/** A range ("11h–23h") breaks before or after it, never at its dash; a spaced dash ("11h – 23h") keeps its spaces. */
-function keepRangesWhole(node: React.ReactNode): React.ReactNode {
-  return typeof node === 'string' ? node.replace(/(\S)–(\S)/g, '$1\u2060–\u2060$2') : node;
-}
-
-/** A label wraps between words, never inside "Seg 19/10": the space before a number holds. */
-function keepDatesWhole(label: string): string {
-  return label.replace(/ (?=\d)/g, '\u00a0');
-}
-
 export function GridHeader({ columns, totalLabel, corner, rowSx, testId }: HeaderProps): React.JSX.Element {
   return (
     <Box role="row" sx={[rowSx, headerRowSx]} data-testid={`${testId}-header`}>

@@ -6,6 +6,7 @@ import { popoverPaper, spillsOver } from './Popover.look.native';
 import { POPOVER_EDGE_GAP, POPOVER_TEST_ID } from './Popover.metrics';
 import type { PopoverProps } from './Popover.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useAnchorRect, useAnchoredPanel, type AnchoredPanel } from '../../../platform/use-anchored-panel.native';
@@ -65,6 +66,7 @@ function ModalPopover(props: PartProps): React.JSX.Element {
       open={open}
       onClose={onClose ?? noop}
       label={props['aria-label'] ?? ''}
+      initialFocusRef={props.initialFocusRef}
       dataTestId={resolveTestId(props, POPOVER_TEST_ID)}
     >
       {/* Not a `Pressable`: that always has a `tabindex`, and react-native-web's focus trap focuses even a -1. */}
@@ -108,7 +110,9 @@ function NonModalPopover(props: PartProps): React.JSX.Element | null {
           { width: window.width, height: window.height, left: -(origin?.x ?? 0), top: -(origin?.y ?? 0) },
         ]}
       >
-        <Paper {...props} panel={panel} />
+        <NoRefreshScope>
+          <Paper {...props} panel={panel} />
+        </NoRefreshScope>
       </View>
     </View>
   );
