@@ -3,10 +3,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { MarketplaceAdapter } from "../core/adapter";
 import type { CatalogueJobPayload } from "../core/catalogue-job";
 import type { CatalogueItem, CatalogueSentItem, PushCatalogue } from "../core/catalogue-port";
-import type { CategorySyncJobPayload } from "../core/category-sync";
+import { CategorySyncRetryError, type CategorySyncJobPayload } from "../core/category-sync";
 import type { HostCategory } from "../core/category-sync-port";
 import { createIfoodAdapter } from "../ifood";
 import { IFOOD_ADAPTER_COPY_EN_US } from "../ifood/en-US";
+import { MARKETPLACE_JOBS } from "../server/jobs";
 import { fakeIfood, type FakeCategory } from "./fake-ifood-categories";
 import { NOW, TENANT, createHarness, type Harness } from "./harness";
 
@@ -681,5 +682,32 @@ describe("the ask", () => {
     expect(await run(h, FIRST)).toEqual({ kind: "skipped", reason: "already SENT" });
 
     expect(ifood.patches()).toHaveLength(1);
+  });
+});
+
+describe("the categories job", () => {
+  const payload: CategorySyncJobPayload = { clientId: TENANT, provider: "IFOOD", requestedAt: NOW.toISOString() };
+  const blueprint = MARKETPLACE_JOBS.blueprints.categories;
+  const logger = () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() });
+
+  it("has three attempts, and hands the engine the ask and the attempt it is on", async () => {
+    expect(blueprint).toMatchObject({ name: "categories", attempts: 3, backoff: { type: "exponential" } });
+    const engine = { runCategorySync: vi.fn(async () => ({ kind: "skipped", reason: "already SENT" })) };
+    const log = logger();
+
+    await blueprint.handle(payload, { engine } as never, { runId: "r", attempt: 2, maxAttempts: 3, logger: log });
+
+    expect(engine.runCategorySync.mock.calls).toEqual([[payload, { attempt: 2, maxAttempts: 3 }]]);
+    expect(log.info).toHaveBeenCalledWith(`marketplace.categories: IFOOD ${TENANT} skipped: already SENT`);
+  });
+
+  it("throws what the engine throws, so the queue retries with the wait iFood named", async () => {
+    const owed = new CategorySyncRetryError("Burgers: 429", 20_000);
+    const log = logger();
+
+    await expect(
+      blueprint.handle(payload, { engine: { runCategorySync: () => Promise.reject(owed) } } as never, { runId: "r", attempt: 1, maxAttempts: 3, logger: log }),
+    ).rejects.toBe(owed);
+    expect(log.warn).toHaveBeenCalledWith("marketplace.categories: Burgers: 429");
   });
 });
