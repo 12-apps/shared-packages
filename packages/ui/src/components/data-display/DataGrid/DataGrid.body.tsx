@@ -16,7 +16,9 @@ import type React from 'react';
 import { rem } from '../../../tokens/relative';
 
 import { GridRow, HeaderCell } from './DataGrid.cells';
+import { GRID_HEADER_HEIGHT } from './DataGrid.metrics';
 import type { DataGridModel } from './DataGrid.model';
+import { rowIdOf as neutralRowIdOf } from './DataGrid.state';
 import type { DataGridProps } from './DataGrid.types';
 
 export interface GridSectionProps<T extends Record<string, unknown>> {
@@ -71,9 +73,7 @@ export function rowIdOf<T extends Record<string, unknown>>(
   row: T,
   index: number,
 ): string | number {
-  if (props.getRowId) return props.getRowId(row, index);
-  const candidate = (row as { id?: string | number }).id;
-  return candidate ?? index;
+  return neutralRowIdOf(row, index, props.getRowId);
 }
 
 export function GridHeader<T extends Record<string, unknown>>(
@@ -83,7 +83,7 @@ export function GridHeader<T extends Record<string, unknown>>(
   const theme = useTheme();
   const { sorting = {}, stickyHeader = true } = props;
   // 56 design px unless the caller says, drawn through the type scale.
-  const headerHeight = rem(theme, props.headerHeight ?? 56);
+  const headerHeight = rem(theme, props.headerHeight ?? GRID_HEADER_HEIGHT);
   const sortable = sorting.mode === 'client' || sorting.mode === 'server';
   return (
     <TableHead data-slot="header">

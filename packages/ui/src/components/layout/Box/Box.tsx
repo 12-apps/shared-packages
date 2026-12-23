@@ -6,6 +6,7 @@ import * as React from 'react';
 import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
+import { writePx } from './box-px';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
 import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
@@ -27,7 +28,7 @@ import { surfaces } from '../../../tokens/surfaces';
  * Spacing, radius and the border are already the host theme's own px (read
  * through `uiThemeFromMui`), so they stay px: through `rem` they would scale
  * twice. `width`/`height`, the size limits and the offsets are the caller's
- * design px, so they go through `rem`. `zIndex` and `aspectRatio` are bare
+ * design px, so they go through `rem`, unless spelled `px(N)` (`box-px.ts`). `zIndex` and `aspectRatio` are bare
  * numbers in CSS too and pass through untouched.
  */
 const PX_KEYS = new Set<keyof BoxLayout>([
@@ -41,14 +42,17 @@ const DESIGN_PX_KEYS = new Set<keyof BoxLayout>([
   'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'flexBasis', 'top', 'right', 'bottom', 'left',
 ]);
 
+/** A length that is px by contract: the theme's own, or one spelled `px(N)`. */
+const rawPx = (value: number): string => `${value}px`;
+
 function lengthOf(theme: Theme, key: keyof BoxLayout, value: number): string | number {
   if (DESIGN_PX_KEYS.has(key)) return rem(theme, value);
-  return PX_KEYS.has(key) ? `${value}px` : value;
+  return PX_KEYS.has(key) ? rawPx(value) : value;
 }
 
 export function layoutToSx(layout: BoxLayout, theme: Theme): Record<string, string | number> {
   return Object.fromEntries(
-    Object.entries(layout).map(([key, value]) =>
+    Object.entries(writePx(layout, rawPx)).map(([key, value]) =>
       // `scale` as `transform`, not CSS's own `scale` property, which older browsers (TV ones) lack.
       key === 'scale'
         ? ['transform', `scale(${value})`]
