@@ -13,6 +13,8 @@ const Field = styled(MuiSelect<string>)(({ theme }) => ({
   backgroundColor: theme.palette.background.paper,
   '& select': {
     boxSizing: 'border-box',
+    // MUI's own height counts the text alone, so in a border box it would leave the padding no room for it.
+    height: 'auto',
     minHeight: rem(theme, NATIVE_SELECT_MIN_HEIGHT),
     // A value too long for the field ends in an ellipsis, not in the middle of a letter.
     overflow: 'hidden',
