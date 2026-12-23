@@ -5,7 +5,7 @@
  */
 import { render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from './Table.native';
 import { stripeInk, TABLE_GLOW_COLOR, TABLE_INK, TABLE_PULSE_TINT, TABLE_VARIANT_INK } from './Table.ink';
@@ -27,10 +27,13 @@ vi.mock('../../layout/Box/Box.native', async (importOriginal) => {
   return { ...actual, Box: Recording };
 });
 
-afterEach(() => {
+beforeEach(() => {
   boxes.clear();
   everyBox.length = 0;
 });
+
+/** Whether any Box this test drew was asked for `tint`. */
+const someBoxTinted = (tint: unknown): boolean => everyBox.some((props) => props.tint === tint);
 
 type Row = Record<string, unknown>;
 const columns: TableProps['columns'] = [{ key: 'name', label: 'Nome' }];
@@ -91,13 +94,14 @@ describe('native Table, effects', () => {
   it('draws no ring and no wash by default', () => {
     draw();
     expect(box('table-surface').outline).toBeUndefined();
-    expect(screen.queryByTestId('table-pulse')).toBeNull();
+    expect(screen.queryAllByTestId('table-pulse')).toHaveLength(0);
+    expect(someBoxTinted(TABLE_PULSE_TINT)).toBe(false);
   });
 
   it('lays a wash over the table with pulse, which takes no touch', () => {
     draw({ pulse: true });
     expect(screen.getByTestId('table-pulse')).toBeTruthy();
     expect(screen.getByTestId('table-pulse')).toHaveStyle({ pointerEvents: 'none' });
-    expect(everyBox.some((props) => props.tint === TABLE_PULSE_TINT)).toBe(true);
+    expect(someBoxTinted(TABLE_PULSE_TINT)).toBe(true);
   });
 });

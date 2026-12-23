@@ -5,7 +5,7 @@
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
@@ -24,10 +24,6 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
-afterEach(() => {
-  windowWidth.value = 390;
-});
-
 const columns: TableProps['columns'] = [
   { key: 'name', label: 'Nome' },
   { key: 'qty', label: 'Quantidade' },
@@ -41,12 +37,15 @@ const data = [
 /** The last two columns are the lowest priority. */
 const priorities = [1, 2, 3, 4];
 
-const draw = (props: Partial<TableProps> = {}) =>
-  render(
+/** Draws the table in a window `width` wide (a phone by default): every render sets its own width. */
+const draw = (props: Partial<TableProps> = {}, width = 390) => {
+  windowWidth.value = width;
+  return render(
     <UiProvider>
       <Table emptyText="Nada aqui" columns={columns} data={data} responsive columnPriorities={priorities} {...props} />
     </UiProvider>,
   );
+};
 
 const headerLabels = (): string[] =>
   columns.filter(column => screen.queryByTestId(`table-header-${column.key}`)).map(column => column.label);
@@ -60,16 +59,15 @@ describe('native Table, responsive columns', () => {
   it('hides half the columns, the lowest priority, on a phone', () => {
     draw();
     expect(headerLabels()).toEqual(['Nome', 'Quantidade']);
-    expect(screen.queryByText('R$ 6,00')).toBeNull();
+    expect(screen.getByText('Coxinha')).toBeTruthy();
+    expect(screen.queryAllByText('R$ 6,00')).toHaveLength(0);
   });
 
   it('hides a third of them on a tablet, and none on a wide window', () => {
-    windowWidth.value = 1000;
-    const { unmount } = draw();
+    const { unmount } = draw({}, 1000);
     expect(headerLabels()).toEqual(['Nome', 'Quantidade', 'Preço']);
     unmount();
-    windowWidth.value = 1300;
-    draw();
+    draw({}, 1300);
     expect(headerLabels()).toHaveLength(4);
   });
 
@@ -79,7 +77,7 @@ describe('native Table, responsive columns', () => {
     unmount();
     draw({ columnPriorities: undefined });
     expect(headerLabels()).toHaveLength(4);
-    expect(screen.queryByRole('button', { name: 'Show or hide columns' })).toBeNull();
+    expect(screen.queryAllByRole('button', { name: 'Show or hide columns' })).toHaveLength(0);
   });
 
   it('keeps a toggle when the caller hands new priorities of the same values', async () => {
@@ -107,11 +105,13 @@ describe('native Table, column menu', () => {
 
   it('shows only on a phone, with something hidden, unless showColumnToggle is off', () => {
     const { unmount } = draw({ showColumnToggle: false });
-    expect(screen.queryByRole('button', { name: 'Show or hide columns' })).toBeNull();
+    // Something is hidden on the phone, so only the prop keeps the button away.
+    expect(headerLabels()).toEqual(['Nome', 'Quantidade']);
+    expect(screen.queryAllByRole('button', { name: 'Show or hide columns' })).toHaveLength(0);
     unmount();
-    windowWidth.value = 1000;
-    draw();
-    expect(screen.queryByRole('button', { name: 'Show or hide columns' })).toBeNull();
+    draw({}, 1000);
+    expect(headerLabels()).toEqual(['Nome', 'Quantidade', 'Preço']);
+    expect(screen.queryAllByRole('button', { name: 'Show or hide columns' })).toHaveLength(0);
   });
 
   it('keeps the last header label clear of the toggle, and only while the toggle shows', () => {
@@ -148,9 +148,10 @@ describe('native Table, column menu', () => {
   it('hides a shown column', async () => {
     draw();
     await openMenu();
+    expect(screen.getByText('Coxinha')).toBeTruthy();
     fireEvent.click(screen.getByTestId('table-column-name'));
     expect(headerLabels()).toEqual(['Quantidade']);
-    expect(screen.queryByText('Coxinha')).toBeNull();
+    expect(screen.queryAllByText('Coxinha')).toHaveLength(0);
   });
 
   it('closes on the backdrop and on Escape', async () => {

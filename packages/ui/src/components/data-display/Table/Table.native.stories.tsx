@@ -125,7 +125,7 @@ export const ResponsiveColumnMenu: Story = {
     const canvas = within(canvasElement);
     if (window.innerWidth >= 1200) return;
     await userEvent.click(canvas.getByRole('button', { name: 'Show or hide columns' }));
-    await userEvent.click(await within(document.body).findByRole('menuitem', { name: 'Observação' }));
+    await userEvent.click(await within(document.body).findByRole('menuitemcheckbox', { name: 'Observação' }));
     await expect(canvas.getByTestId('table-header-obs')).toBeInTheDocument();
   },
 };
@@ -139,6 +139,7 @@ export const Variants: Story = {
           testID={`table-${variant}`}
           variant={variant}
           stripeColor={variant === 'striped' ? 'primary' : undefined}
+          emptyText="Nenhum pedido ainda"
           columns={COLUMNS}
           data={ROWS}
         />
@@ -150,8 +151,8 @@ export const Variants: Story = {
 export const GlowAndPulse: Story = {
   render: () => (
     <Box p={2} bg="default" flex={1} gap={2}>
-      <Table testID="table-glow" glow columns={COLUMNS} data={ROWS} />
-      <Table testID="table-pulse" pulse columns={COLUMNS} data={ROWS} />
+      <Table testID="table-glow" glow emptyText="Nenhum pedido ainda" columns={COLUMNS} data={ROWS} />
+      <Table testID="table-pulse" pulse emptyText="Nenhum pedido ainda" columns={COLUMNS} data={ROWS} />
     </Box>
   ),
 };

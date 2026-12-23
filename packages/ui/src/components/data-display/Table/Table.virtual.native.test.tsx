@@ -6,7 +6,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import type { FlatListProps } from 'react-native';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
@@ -42,7 +42,7 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
-afterEach(() => {
+beforeEach(() => {
   flatLists.length = 0;
   scrollers.length = 0;
   texts.length = 0;
@@ -74,7 +74,7 @@ describe('native Table, virtual rows', () => {
   it('mounts a window of 1,000 rows, not all of them', () => {
     draw();
     expect(screen.getByText('Linha 1')).toBeTruthy();
-    expect(screen.queryByText('Linha 1000')).toBeNull();
+    expect(screen.queryAllByText('Linha 1000')).toHaveLength(0);
     expect(screen.getAllByTestId(/^table-row-\d+$/).length).toBeLessThan(100);
   });
 
@@ -109,7 +109,7 @@ describe('native Table, virtual rows', () => {
   it('draws a caller’s renderRow in the window, held to the row height', () => {
     draw({ renderRow: (row: Row) => <span key={String(row.id)}>{`custom ${String(row.name)}`}</span> });
     expect(screen.getByText('custom Linha 1')).toBeTruthy();
-    expect(screen.queryByText('custom Linha 1000')).toBeNull();
+    expect(screen.queryAllByText('custom Linha 1000')).toHaveLength(0);
     // The list cell, not the caller's node, holds it: a taller row is clipped at the pitch.
     const cell = screen.getByText('custom Linha 1').parentElement;
     expect(cell).toHaveStyle({ height: `${TABLE_VIRTUAL_ROW_HEIGHT * factor}px`, ...CLIPS });
@@ -127,7 +127,7 @@ describe('native Table, virtual rows', () => {
     const { unmount } = draw({ data: long });
     expect(cellText()).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
     unmount();
-    texts.length = 0;
+    // cellText() reads the last Text drawn, so from here on it is this second table's.
     draw({ data: long, rowHeight: 120 });
     const lines = cellLines(createUiTheme(), 'normal', 120 * factor);
     expect(lines).toBeGreaterThan(1);
