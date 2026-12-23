@@ -11,13 +11,14 @@ const PEOPLE = [
   { id: 'marina', label: 'Marina Albuquerque', meta: 'em turno desde 12:00' },
   { id: 'priscila', label: 'Priscila' },
   { id: 'alice', label: 'Alice' },
+  { id: 'bruno', label: 'Bruno' },
 ];
 const SHIFTS: Shift[] = [
   { id: 'one', who: 'marina', start: 12, end: 13, tone: 'plan' },
   { id: 'l', who: 'priscila', start: 12, end: 13, tone: 'plan' },
   { id: 'r', who: 'priscila', start: 13.5, end: 14.5, tone: 'plan' },
   { id: 'late', who: 'alice', start: 7.5, end: 13, tone: 'late' },
-  { id: 'plan', who: 'alice', start: 14, end: 20, tone: 'plan' },
+  { id: 'plan', who: 'bruno', start: 8, end: 13, tone: 'plan' },
 ];
 const clock = (hour: number): string => `${String(Math.floor(hour)).padStart(2, '0')}:${String((hour % 1) * 60).padStart(2, '0')}`;
 
