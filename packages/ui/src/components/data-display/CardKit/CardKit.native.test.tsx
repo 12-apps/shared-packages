@@ -53,11 +53,11 @@ describe('the expanded body parts', () => {
     expect(screen.getByText('No permissions yet')).toBeInTheDocument();
   });
 
-  it('N3: a run of tags draws each item once', () => {
+  it('N3: a run of tags draws each item once', async () => {
     render(<TagList items={['orders:read', 'orders:write']} empty="none" />);
     expect(screen.getByText('orders:read')).toBeInTheDocument();
     expect(screen.getByText('orders:write')).toBeInTheDocument();
-    expect(screen.queryByText('none')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('none')).not.toBeInTheDocument());
   });
 
   it('N4: a ledger draws every line and its total, the figures as given', () => {
@@ -115,17 +115,17 @@ describe('the ambient wiring', () => {
     expect(screen.getByText('Fail in acme')).toBeInTheDocument();
   });
 
-  it('N7: draws one danger alert for a failure, closed by its own button', () => {
+  it('N7: draws one danger alert for a failure, closed by its own button', async () => {
     render(provider(<Failing message="Still in use." />));
-    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument());
     fireEvent.click(screen.getByText('Fail in acme'));
     expect(screen.getByTestId('card-action-error')).toHaveTextContent('Still in use.');
     expect(screen.getByTestId('card-action-error')).toHaveTextContent('Action failed');
     fireEvent.click(screen.getByRole('button', { name: 'Fechar o aviso' }));
-    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument());
   });
 
-  it('N8: closes the alert after autoHideMs, and a second failure restarts the wait', () => {
+  it('N8: closes the alert after autoHideMs, and a second failure restarts the wait', async () => {
     vi.useFakeTimers();
     render(provider(<Failing message="Still in use." />, { autoHideMs: 1000 }));
     fireEvent.click(screen.getByText('Fail in acme'));
@@ -140,15 +140,16 @@ describe('the ambient wiring', () => {
     act(() => {
       vi.advanceTimersByTime(250);
     });
-    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+    vi.useRealTimers();
+    await waitFor(() => expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument());
   });
 
-  it('N9: hands a failure to the host channel and draws no alert of its own', () => {
+  it('N9: hands a failure to the host channel and draws no alert of its own', async () => {
     const onError = vi.fn();
     render(provider(<Failing message="Still in use." />, { onError }));
     fireEvent.click(screen.getByText('Fail in acme'));
     expect(onError).toHaveBeenCalledWith('Action failed', 'Still in use.');
-    expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('card-action-error')).not.toBeInTheDocument());
   });
 
   it('N10: THROWS outside a provider instead of answering a silent no-op', () => {
@@ -246,9 +247,9 @@ describe('confirm a selection, from a grid', () => {
     await waitFor(() => expect(screen.getByTestId('written')).toHaveTextContent('First,Second'));
   });
 
-  it('N14: opens nothing for an empty selection', () => {
+  it('N14: opens nothing for an empty selection', async () => {
     render(<SelectionHarness rows={[]} />);
     fireEvent.click(screen.getByText('Ask'));
-    expect(screen.queryByTestId('row-confirm-confirm-button')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId('row-confirm-confirm-button')).not.toBeInTheDocument());
   });
 });

@@ -30,10 +30,8 @@ interface DemoRow extends Record<string, unknown> {
   name: string;
 }
 
-const ROWS: DemoRow[] = [
-  { id: 'd-1', name: 'Combo pipoca' },
-  { id: 'd-2', name: 'Combo refrigerante grande com borda recheada' },
-];
+const FIRST: DemoRow = { id: 'd-1', name: 'Combo pipoca' };
+const ROWS: DemoRow[] = [FIRST, { id: 'd-2', name: 'Combo refrigerante grande com borda recheada' }];
 
 const wired = (children: JSX.Element): JSX.Element => (
   <CardActionsProvider tenantSlug="cinema-centro" onRefresh={() => {}} errorTitle="Não deu para concluir" errorDismissLabel="Fechar o aviso">
@@ -101,7 +99,7 @@ function RemoveMenu({ refuse }: { refuse: boolean }): JSX.Element {
     copy: PT_BR_CONFIRM_ACTION_COPY,
     write: () => Promise.resolve(refuse ? { ok: false, error: 'O desconto está em uso por 3 combos ativos.' } : { ok: true }),
     title: 'Excluir o desconto?',
-    entityName: ROWS[0].name,
+    entityName: FIRST.name,
     description: 'Ele sai da lista e não volta.',
     confirmText: 'Excluir',
     fallbackError: 'Não deu para excluir.',
