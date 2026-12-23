@@ -5,7 +5,7 @@ import { Dialog } from '../Dialog';
 import { SequenceHeader } from './SequenceResolver.header';
 import { chromeSx, columnSx, paperSx, scrollBodySx } from './SequenceResolver.styles';
 import type { SequenceResolverLabels } from './SequenceResolver.types';
-import type { Screen } from './SequenceResolver';
+import type { Screen } from './SequenceResolver.run';
 
 /**
  * Esc closes. `persistent` turns MUI's own Esc off together with the veil's
@@ -28,7 +28,7 @@ export interface ResolverFrameProps {
   titleId: string;
   testId: string;
   labels: SequenceResolverLabels;
-  screen: Screen;
+  screen: Screen<HTMLHeadingElement>;
   close: () => void;
 }
 
