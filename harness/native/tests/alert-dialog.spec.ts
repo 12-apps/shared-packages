@@ -104,7 +104,7 @@ test.describe('the native AlertDialog', () => {
       await expect(async () => {
         await page.mouse.wheel(0, 60);
         await expect(button).toBeInViewport({ ratio: 1, timeout: 200 });
-      }).toPass();
+      }).toPass({ intervals: [100] });
     }
   });
 
@@ -127,7 +127,7 @@ test.describe('the native AlertDialog', () => {
         await page.mouse.wheel(0, 60);
         expect(await above(button)).toBeGreaterThanOrEqual(0);
         await expect(button).toBeInViewport({ ratio: 1, timeout: 200 });
-      }).toPass();
+      }).toPass({ intervals: [100] });
     }
   });
 
