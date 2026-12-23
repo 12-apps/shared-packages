@@ -140,10 +140,7 @@ type SpacingKey = keyof Pick<
   | 'marginTop' | 'marginRight' | 'marginBottom' | 'marginLeft'
 >;
 
-/**
- * Each side reads the most specific prop that is set: the side, then its axis,
- * then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`.
- */
+/** Each side reads the most specific prop that is set: the side, then its axis, then the shorthand — the precedence MUI's `Box` gives `pt`/`py`/`p`. */
 const SIDES: ReadonlyArray<readonly [SpacingKey, ReadonlyArray<keyof BoxBaseProps>]> = [
   ['paddingTop', ['pt', 'py', 'p']],
   ['paddingRight', ['pr', 'px', 'p']],
