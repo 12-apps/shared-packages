@@ -187,6 +187,7 @@ const WEB: Record<string, Row[]> = {
   SidebarFooter: line,
   SidebarHeader: line,
   Skeleton: line,
+  Slider: line,
   SonnerProvider: asItHolds,
   // An MUI Button: `fullWidth` (its default) is a block, else an inline-flex box.
   SocialLoginButton: fieldLike,
