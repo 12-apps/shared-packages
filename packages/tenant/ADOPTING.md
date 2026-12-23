@@ -1201,6 +1201,8 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   onOpenChange={(open) => holdPrompts(open)} // told on each open and close (optional)
   trigger="auto" // 'auto' (default) | 'named' | 'icon': the button's shape (optional)
   icon="Home" // an @12-apps/ui IconName: the place's mark (optional)
+  nameSuffix=" · copy" // drawn after the name, never cut: only the name gives way (optional)
+  label="Store A · copy" // the whole place, for the tooltip and copy.open(label) (optional)
 />;
 ```
 
@@ -1222,7 +1224,11 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   one) and the chevron. `trigger="named"` keeps the name at every width (a
   phone's line under your brand); `trigger="icon"` is the icon at every
   width. In every shape the whole name is the button's tooltip, and its
-  accessible name is `copy.open(name)`.
+  accessible name is `copy.open(name)`. `nameSuffix` is drawn right after
+  the name (its spaces kept) and never cut: past 220 px only the name gives
+  way, so a suffix that tells two places apart stays in view. `label` names
+  the place for the tooltip and `copy.open(label)` when the button shows a
+  shorter name; absent, it is the name followed by the suffix.
 - **`onOpenChange(open)`** is called with `true` when the switcher opens and
   `false` when it closes (never at mount). It is also called with `false` when the switcher
   unmounts while open, for example when a choice remounts your bar. Hold your one-time prompts (a
@@ -1250,6 +1256,7 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
 name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
 `switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
 `switcher-trigger-glyph` (the `icon` before the name),
+`switcher-trigger-suffix` (the `nameSuffix`),
 `switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
 `switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
 `switcher-add` and `switcher-close`.
