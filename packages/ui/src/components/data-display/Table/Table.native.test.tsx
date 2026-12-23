@@ -17,7 +17,7 @@ import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
 type Layout = (event: { nativeEvent: { layout: { width: number; height: number } } }) => void;
-const recorded: { onLayout?: Layout; horizontal?: Record<string, unknown> } = {};
+const recorded: { onLayout?: Layout; horizontal?: Record<string, unknown>; rows?: Record<string, unknown> } = {};
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -29,6 +29,7 @@ vi.mock('react-native', async (importOriginal) => {
     }),
     ScrollView: React.forwardRef<unknown, Record<string, unknown>>(function Recording(props, ref) {
       if (props.horizontal) recorded.horizontal = props;
+      if (props.testID === 'table-rows') recorded.rows = props;
       return React.createElement(actual.ScrollView as React.ElementType, { ...props, ref });
     }),
   };
@@ -37,6 +38,8 @@ vi.mock('react-native', async (importOriginal) => {
 afterEach(() => {
   recorded.onLayout = undefined;
   recorded.horizontal = undefined;
+  recorded.rows = undefined;
+  vi.restoreAllMocks();
 });
 
 const theme = createUiTheme();
@@ -91,6 +94,60 @@ describe('native Table', () => {
     rerender({ renderRow: (row, index) => <span data-testid={`custom-${index}`}>{String(row.name)}</span> });
     expect(screen.getByTestId('custom-0').textContent).toBe('Coxinha');
     await waitFor(() => expect(screen.queryByTestId('table-row-0')).toBeNull());
+  });
+
+  it('puts a string or number from render, renderCell and renderRow inside a Text, never bare in a View', () => {
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { rerender } = draw({
+      columns: [
+        { key: 'name', label: 'Name', render: (value) => `<${String(value)}>` },
+        { key: 'qty', label: 'Qty', render: (value) => Number(value) * 2 },
+      ],
+    });
+    expect(screen.getByText('<Coxinha>').tagName).toBe(screen.getByText('Name').tagName);
+    expect(screen.getByText('<Coxinha>').getAttribute('dir')).toBe('auto');
+    expect(screen.getByText('6').getAttribute('dir')).toBe('auto');
+    rerender({ renderCell: (value) => ['R$ ', Number(value)] as unknown as React.ReactNode });
+    expect(screen.getAllByText('R$ 3')[0]?.getAttribute('dir')).toBe('auto');
+    rerender({ renderRow: (row) => String(row.name) });
+    expect(screen.getByText('Pastel').getAttribute('dir')).toBe('auto');
+    expect(errors.mock.calls.flat().join(' ')).not.toMatch(/text node/i);
+  });
+
+  it('keeps the header in place over scrolling rows only with stickyHeader, at the containerHeight given', () => {
+    const { rerender } = draw({ containerHeight: 200 });
+    expect(recorded.rows?.stickyHeaderIndices).toBeUndefined();
+    expect((recorded.rows?.style as { height?: unknown }).height).toBe(200 * factor);
+    rerender({ containerHeight: '50%', stickyHeader: true });
+    expect(recorded.rows?.stickyHeaderIndices).toEqual([0]);
+    expect((recorded.rows?.style as { height?: unknown }).height).toBe('50%');
+  });
+
+  it('draws no vertical scroller without containerHeight', () => {
+    draw({ stickyHeader: true });
+    expect(recorded.rows).toBeUndefined();
+    expect(screen.getByTestId('table-row-0')).toBeTruthy();
+  });
+
+  it('sizes rows by density', () => {
+    const { rerender } = draw({ density: 'compact' });
+    const minHeight = () => Number.parseFloat((screen.getByTestId('table-row-0') as HTMLElement).style.minHeight);
+    expect(minHeight()).toBe(36 * factor);
+    rerender({ density: 'normal' });
+    expect(minHeight()).toBe(52 * factor);
+    rerender({ density: 'comfortable' });
+    expect(minHeight()).toBe(68 * factor);
+  });
+
+  it('names its controls with the caller’s labels', () => {
+    draw({
+      sortable: true,
+      selectable: true,
+      labels: { sortBy: (header) => `Ordenar por ${header}`, selectRow: (n) => `selecionar linha ${n}`, selectAllRows: 'selecionar todas' },
+    });
+    expect(screen.getByRole('button', { name: 'Ordenar por Name' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'selecionar linha 2' })).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: 'selecionar todas' })).toBeTruthy();
   });
 
   it('sorts: a sortable header is a named button that starts at asc and flips the sorted column', () => {
@@ -208,6 +265,14 @@ describe('layoutColumns', () => {
     const layout = layoutColumns([{ minWidth: 150 }, {}], 200, 2);
     expect(layout.widths).toEqual([300, TABLE_COLUMN_MIN_WIDTH * 2]);
     expect(layout.scrolls).toBe(true);
+  });
+
+  it('takes percents of the room after the checkbox column, so 100% fits without scrolling', () => {
+    const leading = TABLE_CHECKBOX_COLUMN_WIDTH * factor;
+    const layout = layoutColumns([{ width: '30%' }, { width: '70%' }], 400, factor, leading);
+    expect(layout.widths).toEqual([0.3 * (400 - leading), 0.7 * (400 - leading)]);
+    expect(layout.total).toBeCloseTo(400);
+    expect(layout.scrolls).toBe(false);
   });
 
   it('counts the leading checkbox column', () => {

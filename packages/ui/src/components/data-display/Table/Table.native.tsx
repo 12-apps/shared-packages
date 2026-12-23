@@ -10,7 +10,7 @@ import { layoutColumns } from './Table.layout';
 import { TABLE_CHECKBOX_COLUMN_WIDTH } from './Table.metrics';
 import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
-import { BodyRow, HeaderRow } from './TableParts.native';
+import { BodyRow, callerContent, HeaderRow } from './TableParts.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 
 export type { TableProps } from './Table.types.native';
@@ -58,7 +58,9 @@ const TableRows: React.FC<{ props: TableProps; drawn: Drawn }> = ({ props, drawn
   return data.map((rowData, index) => {
     const key = rowKeyOf(rowData, index, rowKeyExtractor);
     const selected = selectedRows.includes(key);
-    if (renderRow) return <React.Fragment key={key}>{renderRow(rowData, index, selected)}</React.Fragment>;
+    if (renderRow) {
+      return <React.Fragment key={key}>{callerContent(renderRow(rowData, index, selected), drawn.theme, drawn.density)}</React.Fragment>;
+    }
     return (
       <BodyRow
         key={key}

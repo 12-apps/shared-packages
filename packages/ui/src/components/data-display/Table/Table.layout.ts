@@ -8,7 +8,7 @@ import { TABLE_COLUMN_MIN_WIDTH } from './Table.metrics';
  *
  * - a numeric `width` is design px, scaled by `factor`, and fixed;
  * - a `'Npx'` string is the same number of design px;
- * - a `'N%'` string is that share of `available`;
+ * - a `'N%'` string is that share of `available` less `leading`;
  * - every other column shares what is left equally, never below its
  *   `minWidth` (or `TABLE_COLUMN_MIN_WIDTH`), scaled by `factor`.
  *
@@ -41,7 +41,9 @@ export const layoutColumns = (
   factor = 1,
   leading = 0,
 ): TableColumnLayout => {
-  const fixed = columns.map(column => fixedWidth(column.width, factor, available));
+  // A percent is a share of the room the columns have, after the checkbox column.
+  const room = Math.max(0, available - leading);
+  const fixed = columns.map(column => fixedWidth(column.width, factor, room));
   const floor = (index: number) => (columns[index]?.minWidth ?? TABLE_COLUMN_MIN_WIDTH) * factor;
   const used = leading + fixed.reduce<number>((sum, width) => sum + (width ?? 0), 0);
   const flexible = fixed.filter(width => width === undefined).length;
