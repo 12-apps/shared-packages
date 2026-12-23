@@ -308,6 +308,31 @@ describe('native ContentToolbar', () => {
       expect(copy.querySelectorAll('[tabindex="0"]')).toHaveLength(0);
     }
   });
+
+  it('re-measures the count floor when the label grows to a longer word, and drops the cluster floor on deselect', async () => {
+    const four = ['Categoria', 'Status', 'Estoque', 'Fornecedor'].map((name) => <span key={name}>{name}</span>);
+    const toolbar = (count: number) => (
+      <UiProvider theme={createUiTheme({ mode: 'light' })}>
+        <Toolbar hasSelection={count > 0} selectedCount={count} leadingControls={<>{four}</>} />
+      </UiProvider>
+    );
+    const { rerender } = renderAt(PHONE, <Toolbar hasSelection selectedCount={1} leadingControls={<>{four}</>} />);
+    await layOut('content-toolbar-clear-all-floor', 66);
+    await layOut('content-toolbar-count-floor', 77);
+    await waitFor(() => expect(canShrink('content-toolbar-selection')).toEqual(['1', '77px']));
+    // A second item turns "1 selecionado" into "2 selecionados": a longer word, so the floor follows it.
+    rerender(toolbar(2));
+    const countWords = screen.getByTestId('content-toolbar-count-floor');
+    expect([...countWords.children].map((word) => word.textContent)).toEqual(['2', 'selecionados']);
+    await layOut('content-toolbar-count-floor', 84);
+    await waitFor(() => expect(canShrink('content-toolbar-count')).toEqual(['1', '84px']));
+    expect(canShrink('content-toolbar-selection')).toEqual(['1', '84px']);
+    expect(canShrink('content-toolbar-clear-all')).toEqual(['1', '66px']);
+    // Nothing selected: the count leaves and the cluster holds no floor.
+    rerender(toolbar(0));
+    await absent('content-toolbar-count');
+    expect(canShrink('content-toolbar-selection')[1]).toBe('0px');
+  });
 });
 
 describe('native FilterTrigger', () => {
