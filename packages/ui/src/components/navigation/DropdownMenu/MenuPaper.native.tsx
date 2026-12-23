@@ -1,0 +1,171 @@
+import * as React from 'react';
+import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native';
+
+import type { DropdownMenuItem } from './DropdownMenu.base';
+import { MENU_ITEM_FONT_SIZE, MENU_ITEM_MIN_HEIGHT } from './DropdownMenu.metrics';
+import { webRole } from '../../../platform/aria';
+import { renderTextChildren } from '../../../platform/text-children';
+import type { UiTheme } from '../../../tokens/theme';
+
+/** The paper and the rows of a native menu: `DropdownMenu` and `ContextMenu` draw the same ones. */
+
+export type MenuRowSize = keyof typeof MENU_ITEM_MIN_HEIGHT;
+
+/** The three sizes a row has: every other name is the middle one. */
+export function menuRowSize(size: string | undefined): MenuRowSize {
+  return size === 'sm' || size === 'lg' ? size : 'md';
+}
+
+/** What a menu's rows are drawn with, besides each row's own ink. */
+export interface MenuLook {
+  text: string;
+  secondary: string;
+  disabled: string;
+  divider: string;
+  pressed: string;
+  /** The room around a row. */
+  row: ViewStyle;
+  header?: TextStyle;
+}
+
+export function menuLook(theme: UiTheme): MenuLook {
+  const { text, divider, action } = theme.palette;
+  return {
+    text: text.primary,
+    secondary: text.secondary,
+    disabled: text.disabled,
+    divider,
+    pressed: action.hover,
+    row: { marginHorizontal: theme.spacing(1), marginVertical: theme.spacing(0.5) },
+  };
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+});
+
+const INK = ['primary', 'secondary', 'success', 'warning', 'info', 'danger', 'neutral'] as const;
+
+export function inkOf(theme: UiTheme, color: DropdownMenuItem['color']): string {
+  return color !== undefined && INK.includes(color) ? theme.palette[color].main : theme.palette.text.primary;
+}
+
+interface MenuEntryProps {
+  item: DropdownMenuItem;
+  size: MenuRowSize;
+  showIconSpace?: boolean;
+  theme: UiTheme;
+  look: MenuLook;
+  /** The colour of an enabled row's label and icon. */
+  ink: string;
+  onPick: () => void;
+  itemRef?: ((node: View | null) => void) | undefined;
+}
+
+/** A row that is pressed, as opposed to a divider, a header or a custom node. */
+export function isLeaf(item: Pick<DropdownMenuItem, 'type' | 'component'>): boolean {
+  return item.type !== 'divider' && item.type !== 'header' && !item.component;
+}
+
+function ItemRow({
+  item,
+  size,
+  showIconSpace,
+  theme,
+  look,
+  ink,
+  onPick,
+  itemRef,
+}: MenuEntryProps): React.JSX.Element {
+  const label: TextStyle = {
+    flexGrow: 1,
+    flexShrink: 1,
+    color: item.disabled ? look.disabled : ink,
+    fontSize: MENU_ITEM_FONT_SIZE[size],
+  };
+  const hasChildren = (item.children?.length ?? 0) > 0;
+  return (
+    <Pressable
+      ref={itemRef}
+      role="menuitem"
+      // A checkable item is the web's `menuitemcheckbox`, which React Native's `Role` lacks;
+      // a device reads its state from `aria-checked` (`accessibilityState.checked`).
+      {...(item.checked === undefined ? {} : webRole('menuitemcheckbox'))}
+      aria-label={item.label}
+      aria-checked={item.checked}
+      aria-disabled={item.disabled ? true : undefined}
+      disabled={item.disabled}
+      testID={item.dataTestId}
+      onPress={onPick}
+      style={({ pressed }) => [
+        styles.row,
+        {
+          minHeight: MENU_ITEM_MIN_HEIGHT[size],
+          paddingHorizontal: theme.spacing(2),
+          paddingLeft: showIconSpace && !item.icon ? theme.spacing(5) : theme.spacing(2),
+          ...look.row,
+          borderRadius: theme.spacing(0.5),
+          backgroundColor: pressed && !item.disabled ? look.pressed : undefined,
+        },
+      ]}
+    >
+      {item.icon ? (
+        <View style={{ marginRight: theme.spacing(1.5) }}>{renderTextChildren(item.icon, { color: ink })}</View>
+      ) : null}
+      <Text style={label}>{item.label}</Text>
+      {item.shortcut ? (
+        <Text style={{ color: look.secondary, fontSize: 12, paddingLeft: theme.spacing(2) }}>
+          {item.shortcut}
+        </Text>
+      ) : null}
+      {hasChildren && item.showChevron !== false ? (
+        <Text style={{ color: look.secondary, marginLeft: theme.spacing(1) }}>{'›'}</Text>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function MenuEntry(props: MenuEntryProps): React.JSX.Element {
+  const { item, theme, look } = props;
+  if (item.type === 'divider') {
+    return <View role="separator" style={{ height: 1, marginVertical: theme.spacing(0.5), backgroundColor: look.divider }} />;
+  }
+  if (item.type === 'header') {
+    return (
+      <Text
+        role="heading"
+        style={{
+          paddingHorizontal: theme.spacing(2),
+          paddingVertical: theme.spacing(1),
+          fontSize: 12,
+          fontWeight: '600',
+          textTransform: 'uppercase',
+          color: look.secondary,
+          ...look.header,
+        }}
+      >
+        {item.label}
+      </Text>
+    );
+  }
+  if (item.component) {
+    return (
+      <View style={{ paddingHorizontal: theme.spacing(2), paddingVertical: theme.spacing(1) }}>
+        {renderTextChildren(item.component, { color: look.text })}
+      </View>
+    );
+  }
+  return <ItemRow {...props} />;
+}
+
+export function menuPaperStyle(theme: UiTheme, bordered: boolean): ViewStyle {
+  return {
+    backgroundColor: theme.palette.background.paper,
+    borderRadius: theme.spacing(1),
+    borderWidth: bordered ? 1 : 0,
+    borderColor: theme.palette.divider,
+    overflow: 'hidden',
+    zIndex: theme.zIndex.modal,
+    boxShadow: [{ offsetX: 0, offsetY: 4, blurRadius: 16, spreadDistance: 0, color: 'rgba(0,0,0,0.2)' }],
+  };
+}
