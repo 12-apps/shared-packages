@@ -175,7 +175,7 @@ describe("CollapsedSearch (native)", () => {
     await waitFor(() => expect(square.style.backgroundColor).toBe(selected));
   });
 
-  it.each(["light", "dark"] as const)("keeps the primary glyph at 3:1 on the held wash of an applied magnifier (%s)", async (mode) => {
+  it.each(["light", "dark"] as const)("goes heavier than its selected ground while an applied magnifier is pressed, keeping its glyph at 3:1 (%s)", async (mode) => {
     const themed = createUiTheme({ mode });
     render(inTheme(themed)(<CollapsedSearch active onOpen={vi.fn()} testId="busca" />));
     const button = screen.getByTestId("busca-collapsed");
