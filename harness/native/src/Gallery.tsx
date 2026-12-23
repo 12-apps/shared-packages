@@ -6,8 +6,10 @@ import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
 import { CalendarSection } from './CalendarSections';
+import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
@@ -233,6 +235,7 @@ export function Gallery(): React.JSX.Element {
       <StatCardSection />
       <ScheduleGridSection />
       <ChartSection />
+      <ChartRoundSection />
       <ResizeAndScrollSection />
       <ShareBarSection />
       <RegionMapSection />
@@ -248,6 +251,7 @@ export function Gallery(): React.JSX.Element {
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <CalendarSection />
+      <DateRangePickerSection />
       <OverlaySections />
     </Stack>
   );

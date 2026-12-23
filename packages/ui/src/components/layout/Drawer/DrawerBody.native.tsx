@@ -1,9 +1,10 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
 
 import { DRAWER_CONTENT_MIN_HEIGHT, DRAWER_CONTENT_PADDING_UNITS } from './Drawer.metrics';
 import type { DrawerContentProps } from './Drawer.types.native';
-import { fieldOf, revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
+import { useFieldScroller, useLessRoom, type ScrollViewProps } from '../../../platform/field-scroller.native';
+import { revealFocusedField, type FieldScroller, type ScrollerNode } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -16,10 +17,7 @@ export const bodyText = (theme: UiTheme): TextStyle => ({
   color: theme.palette.text.primary,
 });
 
-type ScrollerProps = Pick<
-  React.ComponentProps<typeof ScrollView>,
-  'onFocus' | 'onLayout' | 'onContentSizeChange'
-> & { ref?: React.Ref<ScrollView> };
+type ScrollerProps = Pick<ScrollViewProps, 'ref' | 'onFocus' | 'onLayout' | 'onContentSizeChange'>;
 
 /** What `DrawerContent` draws. `scroller` is the drawer's own, so it stays off the public props. */
 function ContentScroller({
@@ -54,23 +52,6 @@ DrawerContent.displayName = 'DrawerContent';
 
 const isContent = (child: React.ReactNode): child is React.ReactElement<DrawerContentProps> =>
   React.isValidElement(child) && child.type === DrawerContent;
-
-/** What `revealFocusedField` needs of a scroller, and the props that keep it. */
-function useScroller(): { at: React.RefObject<FieldScroller>; props: ScrollerProps } {
-  const at = React.useRef<FieldScroller>({ node: null, field: null });
-  const props = React.useMemo<ScrollerProps>(
-    () => ({
-      ref: (node) => {
-        at.current.node = node as unknown as ScrollerNode | null;
-      },
-      onFocus: (event) => {
-        at.current.field = fieldOf(event);
-      },
-    }),
-    [],
-  );
-  return { at, props };
-}
 
 /** What stands above and below the content, and the height the content needs. */
 interface Column {
@@ -148,21 +129,14 @@ function useColumn(scroller: React.RefObject<FieldScroller>): {
  * one that does not would lose the foot, so there it scrolls everything.
  */
 export function DrawerBody({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const outer = useScroller();
-  const inner = useScroller();
+  const outer = useFieldScroller();
+  const inner = useFieldScroller();
   const { minHeight, measure, foot, end, measureBelow } = useColumn(outer.at);
-  const room = React.useRef(0);
 
   const slots = React.Children.toArray(children);
   const pinned = slots.filter(isContent).length === 1;
 
-  // Less room means the keyboard opened, or grew. More room hides nothing.
-  const onRoom = (event: LayoutChangeEvent): void => {
-    const next = event.nativeEvent.layout.height;
-    const shrank = next < room.current;
-    room.current = next;
-    if (shrank) void revealFocusedField([inner.at.current, outer.at.current]);
-  };
+  const onRoom = useLessRoom(() => void revealFocusedField([inner.at.current, outer.at.current]));
   const scroller: ScrollerProps = {
     ...inner.props,
     onLayout: ({ nativeEvent: { layout } }) => measure({ above: layout.y }),
