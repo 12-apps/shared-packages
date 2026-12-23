@@ -33,6 +33,7 @@ import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
+import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { PullRefreshSection } from './PullRefreshSection';
@@ -337,6 +338,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
     <>
       <InputSection />
       <FormSection />
+      <PhoneInputSection />
       <CepFieldSection />
       <TextareaSection />
       <CodeEditorSection />

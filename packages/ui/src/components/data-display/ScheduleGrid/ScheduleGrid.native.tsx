@@ -2,7 +2,7 @@ import * as React from 'react';
 import { Platform, useWindowDimensions, View, type GestureResponderEvent } from 'react-native';
 
 import { withRoomForHours } from './hours-room.native';
-import { abilitiesOf } from './schedule-grid-drag';
+import { abilitiesOf, standsOn } from './schedule-grid-drag';
 import { EN_US_GRID_WORDS } from './schedule-grid-words.native';
 import { handleGridKey, stepBlock } from './ScheduleGrid.keyboard';
 import { SCHEDULE_GRID_METRICS as M } from './ScheduleGrid.metrics';
@@ -95,7 +95,7 @@ function useGridHands(props: ScheduleGridProps, { rows, windowWidth, look, track
   const gestures = useGridGestures({
     root,
     frame,
-    handlers: { cell, can, onCreate, onCopy, onMove },
+    handlers: { cell, can, stands: (drag) => standsOn(props, drag), onCreate, onCopy, onMove },
     onTap: (drag) => {
       if (drag.mode === 'move') props.onBlockClick?.(drag.blockId);
       if (drag.mode !== 'create') return;

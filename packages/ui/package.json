@@ -737,6 +737,10 @@
       "default": "./dist/form/PasswordStrength.js"
     },
     "./form/PhoneInput": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/PhoneInput/index.native.d.ts",
+        "default": "./dist/native/form/PhoneInput.js"
+      },
       "types": "./dist/types/components/form/PhoneInput/index.d.ts",
       "default": "./dist/form/PhoneInput.js"
     },

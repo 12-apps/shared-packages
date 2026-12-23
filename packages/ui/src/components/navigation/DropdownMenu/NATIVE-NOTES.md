@@ -6,3 +6,4 @@
 - A touch screen has no hover: the wash is drawn while the item is pressed, and arrow-key navigation between items is the screen reader's own gesture.
 - `variant="glass"` draws a bordered paper, not the web's blur and sheen.
 - An item with `checked` is a `menuitemcheckbox` under react-native-web, as on the web; React Native's `Role` has no such role, so a device announces it with no role and reads its state from `aria-checked` (`accessibilityState.checked`).
+- An item with `selected` is the current choice, which the web's `DropdownMenu` has no prop for: it is washed as the chosen option of a `Select` is, the menu opens scrolled to it when it is in the first list, and a device says "selected" where a browser says it is the current one (`aria-current`).

@@ -85,9 +85,9 @@ export function useGridGestures({ root, frame, handlers, onTap, touchOn, places,
     },
     onCancel: api.held.abort,
   });
-  // The week closed under a drag, which ends here even if it opens again; what never left its cell may still be a tap.
+  // The week closed under a drag, or lost it: it ends here even if that comes back. What never left its cell may still be a tap.
   React.useLayoutEffect(() => {
-    if (touch.held && !api.drag && api.held.hasMoved()) touch.cancel();
+    if (touch.held && !api.drag && !api.held.isInPlace()) touch.cancel();
   });
   return {
     drag: api.drag,

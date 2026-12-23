@@ -1,7 +1,7 @@
 import type * as React from 'react';
 import { useCallback, useRef, useState } from 'react';
 
-import { useDragWindow, useTrailingClick } from './drag-session';
+import { useAbandonWhen, useDragWindow, useTrailingClick } from './drag-session';
 import { cellUnder } from './schedule-grid-dom';
 import { copyDrag, createDrag, dragOver, finishDrag, moveDrag, type DragHandlers, type GridDrag } from './schedule-grid-drag';
 
@@ -9,8 +9,8 @@ import { copyDrag, createDrag, dragOver, finishDrag, moveDrag, type DragHandlers
 export interface HeldDrag {
   begin: (drag: GridDrag) => void;
   over: (under: { rowId: string; day: number }) => void;
-  /** It has left the cell it was held in. */
-  hasMoved: () => boolean;
+  /** It is still held, and never left its cell. */
+  isInPlace: () => boolean;
   /** Returns the drag when it never left its cell: nothing is reported of it, and it may be a press. */
   drop: () => GridDrag | null;
   abort: () => void;
@@ -42,7 +42,8 @@ function startsDrag(event: React.PointerEvent): boolean {
  * come back, and a release anywhere commits; the cell under the pointer comes
  * from the event's own target (a mouse is never captured, so it is the
  * element under the pointer). Escape, the window losing focus, or a move with
- * no button down abandons the drag: nothing is reported.
+ * no button down abandons the drag: nothing is reported. So does a block, a
+ * row, a group or a day a live host took away: it stays abandoned if it returns.
  */
 export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHandlers): GridDragApi {
   const [drag, setDrag] = useState<GridDrag | null>(null);
@@ -64,10 +65,7 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
   const drop = (): boolean => {
     const current = live.current;
     set(null);
-    if (!current) return false;
-    // Not allowed any more, it reports to nobody; the click it leaves is still not a click.
-    const { cell, can } = latest.current;
-    return finishDrag(current, can[current.mode] ? latest.current : { cell, can });
+    return current !== null && finishDrag(current, latest.current);
   };
 
   useDragWindow(byPointer && drag !== null, {
@@ -84,6 +82,12 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
       set(null);
       if (reason === 'escape' || reason === 'blur') click.arm(false);
     },
+  });
+
+  const isGone = drag !== null && !handlers.stands(drag);
+  useAbandonWhen(isGone, () => {
+    set(null);
+    if (byPointer) click.arm(false);
   });
 
   const begin = (event: React.PointerEvent, next: GridDrag): void => {
@@ -107,7 +111,7 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
       set(next);
     },
     over,
-    hasMoved: () => live.current?.moved ?? false,
+    isInPlace: () => live.current?.moved === false,
     drop: () => {
       const pressed = live.current;
       return drop() ? null : pressed;
@@ -115,6 +119,6 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
     abort: () => set(null),
   };
 
-  const allowed = drag && handlers.can[drag.mode] ? drag : null;
+  const allowed = drag && !isGone && handlers.can[drag.mode] ? drag : null;
   return { drag: allowed, startCreate, startCopy, startMove, takeClick: click.take, held };
 }
