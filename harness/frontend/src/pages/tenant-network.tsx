@@ -279,8 +279,7 @@ const config: TenantNetworkWebConfig = {
   copy: COPY,
   client: state === 'api' ? httpClient() : memoryClient(),
   notify: (message) => {
-    // Bottom lane: the top one lies over the page heading and a side panel's title.
-    toast.success(message, { testId: 'host-toast', placement: 'bottom' });
+    toast.success(message, { testId: 'host-toast' });
   },
   addressFor: ({ name, parent }) => `${parent.address}-${slug(name)}`,
   units: {
