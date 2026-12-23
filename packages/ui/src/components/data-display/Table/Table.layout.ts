@@ -1,0 +1,54 @@
+import type { ColumnConfig } from './Table.base';
+import { TABLE_COLUMN_MIN_WIDTH } from './Table.metrics';
+
+/**
+ * Column widths for a renderer that has no table layout of its own (native
+ * has no `<table>`): every header cell and every body cell of a column is
+ * drawn at the one width this returns, so the columns line up.
+ *
+ * - a numeric `width` is design px, scaled by `factor`, and fixed;
+ * - a `'Npx'` string is the same number of design px;
+ * - a `'N%'` string is that share of `available`;
+ * - every other column shares what is left equally, never below its
+ *   `minWidth` (or `TABLE_COLUMN_MIN_WIDTH`), scaled by `factor`.
+ *
+ * When the columns need more than `available`, `scrolls` is true and the
+ * renderer lets the table scroll sideways rather than squeeze a column.
+ */
+export interface TableColumnLayout {
+  widths: number[];
+  total: number;
+  scrolls: boolean;
+}
+
+const PX = /^(\d+(?:\.\d+)?)px$/;
+const PERCENT = /^(\d+(?:\.\d+)?)%$/;
+
+const fixedWidth = (width: ColumnConfig['width'], factor: number, available: number) => {
+  if (typeof width === 'number') return width * factor;
+  if (typeof width !== 'string') return undefined;
+  const trimmed = width.trim();
+  const px = PX.exec(trimmed);
+  if (px) return Number(px[1]) * factor;
+  const percent = PERCENT.exec(trimmed);
+  if (percent) return (Number(percent[1]) / 100) * available;
+  return undefined;
+};
+
+export const layoutColumns = (
+  columns: readonly Pick<ColumnConfig, 'width' | 'minWidth'>[],
+  available: number,
+  factor = 1,
+  leading = 0,
+): TableColumnLayout => {
+  const fixed = columns.map(column => fixedWidth(column.width, factor, available));
+  const floor = (index: number) => (columns[index]?.minWidth ?? TABLE_COLUMN_MIN_WIDTH) * factor;
+  const used = leading + fixed.reduce<number>((sum, width) => sum + (width ?? 0), 0);
+  const flexible = fixed.filter(width => width === undefined).length;
+  const share = flexible ? Math.max(0, available - used) / flexible : 0;
+  const widths = fixed.map((width, index) =>
+    width === undefined ? Math.max(share, floor(index)) : Math.max(width, columns[index]?.minWidth ? floor(index) : 0),
+  );
+  const total = leading + widths.reduce((sum, width) => sum + width, 0);
+  return { widths, total, scrolls: total > available + 0.5 };
+};

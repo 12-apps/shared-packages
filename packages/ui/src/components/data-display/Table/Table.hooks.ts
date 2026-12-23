@@ -10,6 +10,7 @@ const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : us
 import { remPx } from '../../../tokens/relative';
 
 import type { ColumnConfig, TableProps, VirtualWindow } from './Table.types';
+import { allRowKeys, toggleSelection } from './Table.model';
 
 /**
  * The virtual window. `rowHeight` and `containerHeight` are design px: the
@@ -181,23 +182,14 @@ export const useTableSelection = ({
   const handleSelectionChange = useCallback((rowKey: string | number, selected: boolean) => {
     if (!onSelectionChange) return;
     
-    let newSelection: (string | number)[];
-    if (selected) {
-      newSelection = [...selectedRows, rowKey];
-    } else {
-      newSelection = selectedRows.filter(key => key !== rowKey);
-    }
-    onSelectionChange(newSelection);
+    onSelectionChange(toggleSelection(selectedRows, rowKey, selected));
   }, [selectedRows, onSelectionChange]);
 
   const handleSelectAll = useCallback((selected: boolean) => {
     if (!onSelectionChange || !data) return;
     
     if (selected) {
-      const allKeys = data.map((rowData, index) => 
-        rowKeyExtractor ? rowKeyExtractor(rowData, index) : (rowData.id as string | number) || index
-      );
-      onSelectionChange(allKeys);
+      onSelectionChange(allRowKeys(data, rowKeyExtractor));
     } else {
       onSelectionChange([]);
     }

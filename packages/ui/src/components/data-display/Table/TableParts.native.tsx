@@ -1,0 +1,211 @@
+import React from 'react';
+import { Pressable, View, type ViewStyle } from 'react-native';
+
+import { Icon } from '../../../icons/Icon.native';
+import type { UiTheme } from '../../../tokens/theme';
+import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import { Box } from '../../layout/Box/Box.native';
+import { Text } from '../../typography/Text/Text.native';
+
+import { TABLE_INK } from './Table.ink';
+import { TABLE_DENSITY_METRICS } from './Table.metrics';
+import { nextSortDirection, selectAllState } from './Table.model';
+import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
+
+const dp = (theme: UiTheme, design: number): number => design * theme.density.factor;
+
+const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const;
+
+/** One cell's box: its column's width and the density's padding. */
+const cellStyle = (
+  theme: UiTheme,
+  width: number,
+  padding: readonly [number, number],
+  align: ColumnConfig['align'],
+): ViewStyle => ({
+  width,
+  paddingVertical: dp(theme, padding[0]),
+  paddingHorizontal: dp(theme, padding[1]),
+  flexDirection: 'row',
+  alignItems: 'center',
+  justifyContent: JUSTIFY[align ?? 'left'],
+});
+
+/** The checkbox column: the same width in the header and in every row. */
+const CheckCell: React.FC<{ width: number; children: React.ReactNode }> = ({ width, children }) => (
+  <View style={{ width, alignItems: 'center', justifyContent: 'center' }}>{children}</View>
+);
+
+interface HeaderProps {
+  theme: UiTheme;
+  columns: ColumnConfig[];
+  widths: number[];
+  leading: number;
+  density: TableDensity;
+  labels: TableLabels;
+  sortable: boolean;
+  sortConfig?: SortConfig;
+  onSortChange?: TableProps['onSortChange'];
+  selectable: boolean;
+  selectedCount: number;
+  rowCount: number;
+  onSelectAll: (selected: boolean) => void;
+  testID: string;
+}
+
+/** A header label; a sortable column's is a button that names its column and shows its direction. */
+const HeaderCell: React.FC<{
+  theme: UiTheme;
+  column: ColumnConfig;
+  width: number;
+  density: TableDensity;
+  labels: TableLabels;
+  sortable: boolean;
+  sortConfig?: SortConfig;
+  onSortChange?: TableProps['onSortChange'];
+  testID: string;
+}> = ({ theme, column, width, density, labels, sortable, sortConfig, onSortChange, testID }) => {
+  const style = cellStyle(theme, width, TABLE_DENSITY_METRICS[density].headerPadding, column.align);
+  const label = (
+    <Text weight="medium" color={TABLE_INK.headerText} size={TABLE_DENSITY_METRICS[density].fontSize}>
+      {column.label}
+    </Text>
+  );
+  if (!sortable || column.sortable === false) {
+    return (
+      <View testID={testID} style={style}>
+        {label}
+      </View>
+    );
+  }
+  const sorted = sortConfig?.key === column.key ? sortConfig.direction : undefined;
+  return (
+    <Pressable
+      testID={testID}
+      role="button"
+      aria-label={labels.sortBy(column.label)}
+      onPress={() => onSortChange?.(column.key, nextSortDirection(sortConfig, column.key))}
+      style={style}
+    >
+      {label}
+      {sorted && (
+        <Icon
+          name={sorted === 'asc' ? 'ArrowUpward' : 'ArrowDownward'}
+          size="sm"
+          color={TABLE_INK.sortIcon}
+          testID={`${testID}-sort-${sorted}`}
+        />
+      )}
+    </Pressable>
+  );
+};
+
+export const HeaderRow: React.FC<HeaderProps> = props => {
+  const { theme, columns, widths, leading, selectable, selectedCount, rowCount, testID } = props;
+  return (
+    <Box
+      testID={testID}
+      direction="row"
+      bg={TABLE_INK.headerBg}
+      bordered="bottom"
+      borderColor={TABLE_INK.rule}
+    >
+      {selectable && (
+        <CheckCell width={leading}>
+          <Checkbox
+            {...selectAllState(selectedCount, rowCount)}
+            aria-label={props.labels.selectAllRows}
+            testID={`${testID}-select-all`}
+            onChange={(_event, checked) => props.onSelectAll(checked)}
+          />
+        </CheckCell>
+      )}
+      {columns.map((column, index) => (
+        <HeaderCell
+          key={column.key}
+          theme={theme}
+          column={column}
+          width={widths[index] ?? 0}
+          density={props.density}
+          labels={props.labels}
+          sortable={props.sortable}
+          sortConfig={props.sortConfig}
+          onSortChange={props.onSortChange}
+          testID={`${testID}-${column.key}`}
+        />
+      ))}
+    </Box>
+  );
+};
+
+interface RowProps {
+  theme: UiTheme;
+  rowData: Record<string, unknown>;
+  index: number;
+  columns: ColumnConfig[];
+  widths: number[];
+  leading: number;
+  density: TableDensity;
+  labels: TableLabels;
+  selectable: boolean;
+  selected: boolean;
+  onSelect: (selected: boolean) => void;
+  onRowClick?: TableProps['onRowClick'];
+  renderCell?: TableProps['renderCell'];
+  testID: string;
+}
+
+/** A body cell's content: the caller's `renderCell`, else the column's `render`, else the value as text. */
+const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => {
+  const value = props.rowData[column.key];
+  if (props.renderCell) return props.renderCell(value, column, props.rowData, props.index);
+  if (column.render) return column.render(value, props.rowData);
+  return (
+    <Text size={TABLE_DENSITY_METRICS[props.density].fontSize}>
+      {value === undefined || value === null ? '' : String(value as string)}
+    </Text>
+  );
+};
+
+export const BodyRow: React.FC<RowProps> = props => {
+  const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
+  const minHeight = dp(theme, TABLE_DENSITY_METRICS[props.density].rowHeight);
+  const cells = (
+    <Box
+      direction="row"
+      align="center"
+      bg={selected ? TABLE_INK.selectedRowBg : TABLE_INK.rowBg}
+      bordered="bottom"
+      borderColor={TABLE_INK.rule}
+      style={{ minHeight }}
+      testID={testID}
+      aria-selected={selectable ? selected : undefined}
+    >
+      {selectable && (
+        <CheckCell width={leading}>
+          <Checkbox
+            checked={selected}
+            aria-label={props.labels.selectRow(index + 1)}
+            testID={`${testID}-select`}
+            onChange={(_event, checked) => props.onSelect(checked)}
+          />
+        </CheckCell>
+      )}
+      {columns.map((column, at) => (
+        <View
+          key={column.key}
+          style={cellStyle(theme, widths[at] ?? 0, TABLE_DENSITY_METRICS[props.density].cellPadding, column.align)}
+        >
+          {cellContent(props, column)}
+        </View>
+      ))}
+    </Box>
+  );
+  if (!props.onRowClick) return cells;
+  const onRowClick = props.onRowClick;
+  return (
+    <Pressable onPress={() => onRowClick(props.rowData, index)} testID={`${testID}-press`}>
+      {cells}
+    </Pressable>
+  );
+};

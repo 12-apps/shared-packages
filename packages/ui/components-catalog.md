@@ -303,6 +303,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display tabular data
 **Use Cases**: Simple data tables, lists with columns, comparison tables
 **Features**: Sorting, row selection, responsive, customizable cells
+**Native**: part A in source (`Table.native.tsx`: layout, sort, selection, loading and empty); the `react-native` entry comes with FUT-7904
 **Location**: `src/components/data-display/Table`
 **Docs**: `src/components/data-display/Table/Table.md`
 
