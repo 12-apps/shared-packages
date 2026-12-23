@@ -292,6 +292,9 @@ const config: TenantNetworkWebConfig = {
 };
 
 const { surface } = webWiringHost.adoptWeb({
+  // Bound, not declined: this harness answers for the world in
+  // `tests/e2e/steps/tenant-network-world.ts`.
+  e2e: { featuresRoot: '.features-gen' },
   manifest: tenantManifest,
   web: tenantWebManifest,
   bindings: { surface: { config } },
