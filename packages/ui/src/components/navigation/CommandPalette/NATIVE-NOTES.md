@@ -15,5 +15,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A shortcut that does not fit beside the whole label and description takes a line under them, at the row's end; the web keeps it beside them and wraps the words.
 - An icon is drawn as given. The web tints it through CSS `color`; React Native has no inheritance, so pass an `<Icon color>` in the ink you want.
 - The placeholder is `text.secondary` at full strength (the web fades it to 0.8), and so is the second line of the empty state (the web's `text.disabled`): both are under the 4.5:1 a text needs on the web.
+- A placeholder too long for the field ends in an ellipsis; the web's is cut at the field's edge. React Native does not end one by itself, so the words are drawn over the empty field, hidden from a screen reader, and go when something is typed. The field keeps the full words as its placeholder and its name.
+- The dialog has no name of its own for a screen reader; the field in it has one.
 - The close button is a 24px glyph in a 40px target; the web's is 20px in 30px.
 - Text is set in MUI's own numbers (`body1`, `body2`, `caption`); a host that re-themes MUI's typography variants moves the web only.

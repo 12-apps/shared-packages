@@ -14,6 +14,9 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - A shortcut that does not fit beside the whole label and description takes a line under them, at the row's end; the web keeps it beside them and wraps the words.
 - The button that empties the field has a name (`clearLabel`, "Clear search" by default), a 24px glyph in a 40px target, and hands the focus back to the field. The web's is a smaller button with no name.
 - The placeholder is `text.secondary` at full strength; the web fades it to 0.42, under the 4.5:1 a text needs.
+- A placeholder too long for the field ends in an ellipsis; the web's is cut at the field's edge. React Native does not end one by itself, so the words are drawn over the empty field, hidden from a screen reader, and go when something is typed. The field keeps the full words as its placeholder and its name.
+- The dialog has no name of its own for a screen reader; the field in it has one.
+- The paper is centred in the window, as on the web, so the field moves down as the search leaves fewer rows and back up when it is emptied.
 - `maxHeight` is dp or a share of the window; the web takes any CSS length. The area gets shorter than that while the keyboard is up.
 - `onClick` hears a tap anywhere on the paper, not one on the backdrop, which only closes. The web hears both.
 - `pulse` stands still for a person who asked the device for less motion.
