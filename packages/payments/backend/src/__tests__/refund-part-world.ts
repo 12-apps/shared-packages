@@ -1,9 +1,10 @@
 import { expect, vi } from 'vitest';
 
-import { PaymentsError, ProviderRequestError } from '../core/errors';
+import { CredentialsError, PaymentsError, ProviderRequestError, UnsupportedOperationError } from '../core/errors';
 import { createRefundRetrier } from '../core/refund-series';
 import type { RefundSeriesKey, RefundSeriesRow } from '../core/refund-series-store';
 import { createMemoryRefundRetryStore } from '../memory';
+import { createPrismaRefundRetryStore, type RefundRetryDelegate } from '../prisma/refund-retry-store';
 
 /** The world of the part refund suites (FUT-5306): one charge, a provider told what to answer, one clock per process. */
 
@@ -25,7 +26,14 @@ export const A = part('part:a', 1_000);
 export const B = part('part:b', 700);
 export const WHOLE = part('order', null);
 
-type Answer = 'OK' | 'LOST' | 'DOWN' | 'REFUSED' | 'FAILED' | 'NOT_YET' | 'NOT_CONNECTED';
+/** Errors thrown before the cancel's own request; NOT_CONNECTED is a host's own, which says nothing of when. */
+const NEVER_DISPATCHED = {
+  NOT_CONNECTED: () => notConnected(),
+  CREDENTIALS: () => new CredentialsError('pagbank', 'the store is not connected'),
+  UNSUPPORTED: () => new UnsupportedOperationError('pagbank', 'partialRefund'),
+};
+
+type Answer = 'OK' | 'LOST' | 'DOWN' | 'REFUSED' | 'FAILED' | 'NOT_YET' | keyof typeof NEVER_DISPATCHED;
 export const answered = (httpStatus: number) => new ProviderRequestError('pagbank', `answered ${httpStatus}`, { httpStatus });
 export const notConnected = () => new PaymentsError('NotConnected', 'the store is not connected');
 
@@ -48,7 +56,40 @@ const counted = <T extends object>(port: T, calls: string[], interruptions: Inte
     },
   });
 
-export function world({ readBack = true } = {}) {
+type PrismaRow = Awaited<ReturnType<RefundRetryDelegate['create']>>;
+
+/** The table behind the Prisma store: one row per part, and a write only over the version it read. */
+function refundTable(): RefundRetryDelegate {
+  const rows: PrismaRow[] = [];
+  const due = (row: PrismaRow, now: Date) => row.settledAt === null && !row.exhausted && row.nextAt !== null && row.nextAt <= now;
+  const at = (key: Pick<PrismaRow, 'provider' | 'providerChargeId' | 'subject'>) =>
+    rows.find((row) => row.provider === key.provider && row.providerChargeId === key.providerChargeId && row.subject === key.subject);
+  return {
+    async findUnique({ where }) {
+      const row = at(where.provider_providerChargeId_subject);
+      return row ? { ...row } : null;
+    },
+    async findMany({ where, take }) {
+      const found = rows.filter((row) => ('reference' in where ? row.reference === where.reference : due(row, where.nextAt.lte)));
+      return found.sort((one, other) => Number(one.nextAt) - Number(other.nextAt)).slice(0, take).map((row) => ({ ...row }));
+    },
+    async create({ data }) {
+      if (at(data)) throw Object.assign(new Error('unique'), { code: 'P2002' });
+      const row = { refundedBeforeCents: null, refundedBeforeAt: null, lastSentCents: null, ...data, id: `row-${rows.length + 1}`, version: 0 };
+      rows.push(row);
+      return { ...row };
+    },
+    async updateMany({ where, data }) {
+      const row = rows.find((each) => each.id === where.id && each.version === where.version);
+      if (row) Object.assign(row, data);
+      return { count: row ? 1 : 0 };
+    },
+  };
+}
+
+export const STORES = { memory: createMemoryRefundRetryStore, prisma: () => createPrismaRefundRetryStore(refundTable()) };
+
+export function world({ readBack = true, kept = 'memory' as keyof typeof STORES } = {}) {
   const clock = { at: T0 };
   const calls: string[] = [];
   const interruptions: Interruption[] = [];
@@ -56,7 +97,7 @@ export function world({ readBack = true } = {}) {
   const gateway = {
     async refund(_merchant: unknown, _provider: unknown, input: { amount?: { amountCents: number }; reason?: string }) {
       const next = provider.script.shift() ?? 'OK';
-      if (next === 'NOT_CONNECTED') throw notConnected();
+      if (next in NEVER_DISPATCHED) throw NEVER_DISPATCHED[next as keyof typeof NEVER_DISPATCHED]();
       const cents = input.amount?.amountCents ?? CAPTURE - provider.back;
       provider.sent.push(cents);
       provider.reasons.push(input.reason);
@@ -81,7 +122,7 @@ export function world({ readBack = true } = {}) {
       };
     },
   };
-  const store = createMemoryRefundRetryStore();
+  const store = STORES[kept]();
   const host = { stillOwed: vi.fn(async () => true), attempted: vi.fn(async () => undefined), refunded: vi.fn(async () => undefined) };
   const onProviderFailure = vi.fn();
   /** A process of its own, whose clock runs `ahead` ms (behind, when negative) of the others'. */

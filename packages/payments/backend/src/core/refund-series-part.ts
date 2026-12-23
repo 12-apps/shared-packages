@@ -131,7 +131,7 @@ export function instantAfter(now: Date, siblings: readonly RefundSeriesRow[]): s
   return new Date(Math.max(now.getTime(), ...known.filter((ms) => !Number.isNaN(ms)))).toISOString();
 }
 
-const NO_BASELINE = { refundedBeforeCents: null, refundedBeforeAt: null };
+export const NO_BASELINE = { refundedBeforeCents: null, refundedBeforeAt: null };
 
 /**
  * What an attempt knew before its claim: the siblings of its first check, its own row (null: none for
@@ -148,21 +148,24 @@ const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDE
 
 /** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
-  stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && !moneyBack(stored);
+  stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== 0 && !moneyBack(stored);
 
-/** The baseline of an ask made under ANOTHER claim, which the new claim drops from the row. */
-const askedBefore = ({ stored, before }: Pick<PartTurn, 'stored' | 'before'>): RefundSeriesRow | null =>
-  stored !== null && before === null && baselineOf(stored) !== null && !moneyBack(stored) ? stored : null;
+/** The provider answered the last ask of the row, "no" or "not yet"; a release that marked no send cannot say so. */
+const answeredNo = (row: RefundSeriesRow): boolean => Boolean(row.lastSentCents) && row.refusal !== 'UNKNOWN';
 
 /**
- * What a part's stored row, of any claim, says of its last ask; `none` when nothing is stored. A baseline
- * of another claim reads UNKNOWN until {@link weighPart} compares it: a release that marked nothing
- * before its send left the answer of the ask before it.
+ * The row with the baseline of a part's ask made under ANOTHER claim, which no attempt has compared yet;
+ * null when nothing of it is open: its money is back, or the provider answered it.
  */
-export function lastAnswer(stored: RefundSeriesRow | null, key: Pick<RefundSeriesKey, 'boundTo'>, none: RefundRefusal | null): RefundRefusal | null {
+export function askedBefore({ stored, before }: Pick<PartTurn, 'stored' | 'before'>): RefundSeriesRow | null {
+  if (stored === null || baselineOf(stored) === null || moneyBack(stored) || answeredNo(stored)) return null;
+  return before === null || stored.lastSentCents === 0 ? stored : null;
+}
+
+/** What a part's stored row, of any claim, says of its last ask; `none` when nothing is stored. */
+export function lastAnswer(stored: RefundSeriesRow | null, none: RefundRefusal | null): RefundRefusal | null {
   if (stored === null) return none;
-  if (moneyBack(stored)) return null;
-  return askedBefore({ stored, before: stored.boundTo === key.boundTo ? stored : null }) ? 'UNKNOWN' : stored.refusal;
+  return moneyBack(stored) ? null : stored.refusal;
 }
 
 /** A sibling written since the first check that settled or ran out: what was read may miss its money. */
@@ -188,6 +191,8 @@ export const fencedOff = (turn: PartTurn, siblings: readonly RefundSeriesRow[]):
  */
 export function deferredPart(claimed: RefundSeriesRow, blockers: readonly RefundSeriesRow[], turn: PartTurn, nothingLanded: boolean, now: Date): RefundSeriesRow {
   const { before } = turn;
+  const earlier = askedBefore(turn);
+  if (earlier && !nothingLanded) return heldRow(claimed, earlier);
   const steps = blockers.filter((other) => other.id < claimed.id).length;
   const nextAt = new Date(Date.parse(deferredUntil(blockers, now)) + steps * DEFER_MIN_MS).toISOString();
   const waiting = { ...claimed, attempt: claimed.attempt - 1, claimedAt: null, exhausted: false, nextAt };
@@ -199,6 +204,21 @@ export function deferredPart(claimed: RefundSeriesRow, blockers: readonly Refund
   if (nothingLanded) return { ...waiting, ...NO_BASELINE, refusal: null };
   return { ...before, version: claimed.version, settledAt: null, settledHow: null, exhausted: true, nextAt: null, claimedAt: null };
 }
+
+/**
+ * A part whose ask under another claim nobody has compared yet, given back to a sibling: pending, for a
+ * person, with all that is known of that ask. The next press compares it.
+ */
+const heldRow = (claimed: RefundSeriesRow, earlier: RefundSeriesRow): RefundSeriesRow => ({
+  ...claimed,
+  attempt: claimed.attempt - 1,
+  refusal: earlier.refusal,
+  refundedBeforeCents: earlier.refundedBeforeCents,
+  refundedBeforeAt: earlier.refundedBeforeAt,
+  exhausted: true,
+  nextAt: null,
+  claimedAt: null,
+});
 
 /** What siblings proven back account for in the charge's refunded total; one pending, unknown or settled by hand accounts for nothing. */
 const explainedCents = (siblings: readonly RefundSeriesRow[]): number =>
@@ -217,20 +237,23 @@ function unprovenCents(row: PartRow, refundedNow: number, siblings: readonly Ref
 }
 
 /** Why a part with no baseline may have left already; null when the total proves it did not. */
-function maybeLeft(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[], earlier: RefundSeriesRow | null): string | null {
+function maybeLeft(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[]): string | null {
   if (row.refusal !== 'UNKNOWN') return null;
-  // Asked under another claim, its baseline kept: the total is what it was then, but for its siblings.
-  if (earlier) {
-    const still = !ambiguousSince(earlier, siblings) && grownCents(earlier, refundedNow, siblings) === 0;
-    return still ? null : 'the refunded total of the charge moved since the part was asked under another claim';
-  }
   // It may have been asked with nothing kept of it: only a total its siblings explain exactly proves it did not leave.
   return refundedNow === explainedCents(siblings) ? null : 'the refunded total of the charge is not the sum of its settled parts';
 }
 
+/** Why a part asked under another claim may have left then; null when the total is what it was, but for its siblings. */
+function movedUnder(earlier: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[]): string | null {
+  const still = !ambiguousSince(earlier, siblings) && grownCents(earlier, refundedNow, siblings) === 0;
+  return still ? null : 'the refunded total of the charge moved since the part was asked under another claim';
+}
+
 /** What the part still owes given the total read now, or why only a person can tell. */
-export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[], turn: Pick<PartTurn, 'stored' | 'before'> | null = null): number | string {
-  if (baselineOf(row) === null) return maybeLeft(row, refundedNow, siblings, turn && askedBefore(turn)) ?? row.amountCents ?? 0;
+export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[], turn: Pick<PartTurn, 'stored' | 'before'> = { stored: row, before: row }): number | string {
+  const earlier = askedBefore(turn);
+  if (earlier) return movedUnder(earlier, refundedNow, siblings) ?? row.amountCents ?? 0;
+  if (baselineOf(row) === null) return maybeLeft(row, refundedNow, siblings) ?? row.amountCents ?? 0;
   // A sibling adopted since, whose money may have landed before or after this baseline.
   if (ambiguousSince(row, siblings)) return 'a sibling refund adopted since the baseline';
   const owed = owedCents(row, refundedNow, siblings);
@@ -239,9 +262,16 @@ export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: r
   return owed;
 }
 
-/** A series re-opened for ANOTHER claim starts with no baseline; the same claim keeps its own. */
-export const baselineFor = (stored: RefundSeriesRow, key: Pick<RefundSeriesKey, 'boundTo'>) =>
-  stored.boundTo === key.boundTo || baselineOf(stored) === null ? {} : NO_BASELINE;
+/**
+ * What a series re-opened for `key` starts from. For ANOTHER claim nothing was sent yet, and the baseline
+ * goes when nothing of the claim before is open; else it is kept until an attempt compares it, for a
+ * process may die before it does (FUT-5306). A part asked with no baseline keeps saying it was asked.
+ */
+export function baselineFor(stored: RefundSeriesRow, key: Pick<RefundSeriesKey, 'boundTo'>) {
+  if (stored.boundTo === key.boundTo) return {};
+  if (moneyBack(stored) || answeredNo(stored)) return { ...NO_BASELINE, lastSentCents: 0 };
+  return baselineOf(stored) === null ? {} : { lastSentCents: 0 };
+}
 
 /** A part read back whose figure proves nothing is owed any more: adopted by a CLOSE (a dead claimant's last attempt). */
 export function provenBack(row: RefundSeriesRow, readBack: number | null, siblings: readonly RefundSeriesRow[]): boolean {

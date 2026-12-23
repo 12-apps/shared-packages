@@ -119,7 +119,7 @@ async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstI
   if (seen.settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
   if (seen.running) return { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: seen.current };
   const start = await startOf(ctx, key, seen);
-  const refusal = lastAnswer(seen.stored, key, null);
+  const refusal = lastAnswer(seen.stored, null);
   if (start.blockers.length > 0) return waited(ctx, await waitForSiblings(ctx, key, start, refusal));
   const out: FirstOutcome = { snapshot: null, undispatched: null, refunded: null, refused: null };
   const ran = await startSeries(recording(ctx, out, input), key, start, refusal);
