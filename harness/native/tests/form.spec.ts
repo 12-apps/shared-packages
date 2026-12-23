@@ -114,7 +114,7 @@ test.describe('the form components of the native build', () => {
     await expect(field).toHaveValue('12');
   });
 
-  // The next nine measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  // The next fourteen measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
     for (const [row, one, two] of [
@@ -150,6 +150,43 @@ test.describe('the form components of the native build', () => {
       expect(short.width).toBeCloseTo(alone.width, 0);
       const [row, field] = [await boxOf(page, 'label-short-row'), await boxOf(page, 'label-short-field')];
       expect(field.x + field.width).toBeLessThanOrEqual(row.x + row.width + 1);
+    });
+  }
+
+  test('a Label in capitals stays in the row with its Button at 320, and one with a width keeps to it', async ({ page }) => {
+    await openAt320(page);
+    for (const id of ['shop', 'given']) {
+      const inRow = async (): Promise<number> => {
+        const [row, control] = [await boxOf(page, `label-${id}-row`), await boxOf(page, `label-${id}-control`)];
+        return control.x + control.width - (row.x + row.width);
+      };
+      await expect.poll(inRow, id).toBeLessThanOrEqual(1);
+    }
+    expect((await boxOf(page, 'label-given')).width).toBe(100);
+  });
+
+  for (const [id, words] of [
+    ['wide', 'Acompanhamento do pedido'],
+    ['bold', 'Pagamento comum'],
+    ['loading', 'Rua e número'],
+    ['capitals', 'Nome do estabelecimento'],
+  ] as const) {
+    test(`a Label beside a field that never gives way wraps between its words and breaks none: ${id}`, async ({ page }) => {
+      await openAt320(page);
+      /** The lines each word is drawn on: two when it is broken; and those of them all. */
+      const lines = (): Promise<{ each: number[]; all: number }> =>
+        page.getByTestId(`label-held-${id}`).getByText(words, { exact: true }).evaluate((element) => {
+          const text = element.firstChild!;
+          const tops = [...text.textContent!.matchAll(/\S+/g)].map(({ index, 0: word }) => {
+            const range = document.createRange();
+            range.setStart(text, index);
+            range.setEnd(text, index + word.length);
+            return [...new Set(Array.from(range.getClientRects(), ({ top }) => Math.round(top)))];
+          });
+          return { each: tops.map((of) => of.length), all: new Set(tops.flat()).size };
+        });
+      await expect.poll(async () => (await lines()).all).toBeGreaterThan(1);
+      expect((await lines()).each).toEqual(words.split(' ').map(() => 1));
     });
   }
 

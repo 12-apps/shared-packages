@@ -34,6 +34,14 @@ const LONG_WORDS = {
   email: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br',
 };
 
+/** Words beside a field that never gives way: the label is as narrow as it can be. */
+const HELD_WORDS = [
+  { id: 'wide', children: 'Acompanhamento do pedido' },
+  { id: 'bold', children: 'Pagamento comum', weight: 'bold' },
+  { id: 'loading', children: 'Rua e número', loading: true },
+  { id: 'capitals', children: 'Nome do estabelecimento', transform: 'uppercase', required: true },
+] as const;
+
 /** Long labels beside a control, and a short one beside a field. */
 function LabelRows(): React.JSX.Element {
   return (
@@ -48,6 +56,20 @@ function LabelRows(): React.JSX.Element {
           </Box>
         </Stack>
       ))}
+      <Stack direction="row" gap={1} align="center" dataTestId="label-shop-row">
+        <Label required dataTestId="label-shop">ESTABELECIMENTO COMERCIAL</Label>
+        <Button dataTestId="label-shop-control">Editar</Button>
+      </Stack>
+      {HELD_WORDS.map(({ id, ...held }) => (
+        <Stack key={id} direction="row" style={{ overflow: 'hidden' }}>
+          <Label dataTestId={`label-held-${id}`} {...held} />
+          <Box style={{ width: 400, height: 24, flexShrink: 0 }} />
+        </Stack>
+      ))}
+      <Stack direction="row" gap={1} dataTestId="label-given-row">
+        <Label variant="outlined" style={{ width: 100 }} dataTestId="label-given">Nome do responsável</Label>
+        <Box dataTestId="label-given-control" style={{ width: 150, height: 24, flexShrink: 0 }} />
+      </Stack>
       <Stack align="start">
         <Label dataTestId="label-alone">Rua</Label>
       </Stack>
