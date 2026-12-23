@@ -78,6 +78,7 @@ const WEB: Record<string, Row[]> = {
   Checkbox: [[{}, 'shares'], [{ label: '' }, 'shares'], [{ label: null }, 'shares'], [{ label: 'Pago' }, 'line']],
   Chip: shares,
   ChoiceRow: [[{}, 'shares'], [{ children: <Button /> }, 'line']],
+  CodeEditor: line,
   Columns: line,
   ConfirmAction: [
     [{ children: () => <Button /> }, 'shares'],
