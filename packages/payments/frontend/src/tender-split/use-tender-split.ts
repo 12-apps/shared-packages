@@ -4,7 +4,7 @@ import { readTenderSplit, withPicked, withTyped, withoutPicked, type TenderPick,
 import { moneyFormats, pricedCents, priceLookup, type MoneyFormats, type TenderOption, type TenderSplitProps } from './tender-split.base';
 
 /** One card as it is drawn now: a choice nobody picked, or a picked tender and its amount. */
-export type TenderCardState<T extends string> = {
+type TenderCardState<T extends string> = {
   readonly tender: TenderOption<T>;
   /** The card that just changed keeps the focus: the amount picked, or the choice removed. */
   readonly autoFocus: boolean;
