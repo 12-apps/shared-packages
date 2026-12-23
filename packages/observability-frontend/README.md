@@ -33,7 +33,7 @@ Sentry project each app reports to, and how the upload token reaches
 
 | import | what it is | pulls in |
 |---|---|---|
-| `@12-apps/observability-frontend` | init, the pre-init buffer, context tags, `beforeSend`, `reportRouteCrash` / `reportWarning` / `reportError` | `@sentry/react` |
+| `@12-apps/observability-frontend` | init, the pre-init buffer, context tags, `beforeSend`, `reportRouteCrash` / `reportWarning` / `reportError`; with a `react-native` condition whose build has the same names and reports to the reporter the host bound (see [Reporting from every device](#reporting-from-every-device)) | `@sentry/react` on the web; React alone on native |
 | `@12-apps/observability-frontend/report` | `reportError` alone, plus `bindErrorReporter` and the `ErrorReporter` / `ReportDetail` types, with a `react-native` condition: on the web it IS the root's `reportError` (the Sentry path); the native build calls the reporter the host bound and does nothing until one is bound (see [Reporting from every device](#reporting-from-every-device)) | nothing on native; the root entry on the web |
 | `@12-apps/observability-frontend/react` | `createRouteErrorBoundary`, `createObservabilityPage` | + React, `react-router-dom` |
 | `@12-apps/observability-frontend/self-check` | the self-check page itself | + `@12-apps/ui` |
@@ -51,7 +51,7 @@ What LOADS the code decides what the code must be:
 
 | entry | loaded by | so it ships as |
 |---|---|---|
-| `.` / `/report` / `/react` / `/self-check` | the consumer's bundler (Metro for `/report`'s native build) | TypeScript source |
+| `.` / `/report` / `/react` / `/self-check` | the consumer's bundler (Metro for the native builds of `.` and `/report`) | TypeScript source |
 | `/vite` | **Node** (Vite bundles a config but leaves bare specifiers external) | compiled ESM |
 | `/service-worker` | **`importScripts()`** | a classic script (IIFE) |
 
@@ -231,9 +231,9 @@ problem that did not throw, use `reportWarning`.
 
 ### Reporting from every device
 
-A module that also runs on React Native (a screen's data helper) cannot import
-the root entry: it installs `window` handlers and loads `@sentry/react`.
-Import `reportError` from `@12-apps/observability-frontend/report` instead:
+The root entry and `/report` both have a `react-native` build, and both report
+to the one reporter the host binds. A module that only reports a caught error
+(a screen's data helper) imports the smaller one:
 
 ```ts
 import { reportError } from "@12-apps/observability-frontend/report";
@@ -251,9 +251,32 @@ bindErrorReporter((error, detail) => nativeSentry.captureException(error, { extr
 
 The port is shared by both builds. A web host that binds a reporter takes over
 the root's `reportError` too, and `bindErrorReporter(null)` restores the Sentry
-path. A bound reporter gets the detail exactly as the caller gave it. The PII
-scrub is the web path's job, so a host reporter that sends anything off the
-device scrubs it first.
+path. Through `/report`, a bound reporter gets the detail exactly as the caller
+gave it, so a host reporter that sends anything off the device scrubs it first.
+
+The root's native build has every name of the web's, with the same types, and
+does the web's `beforeSend` work before the reporter is called: the noise rules
+with the host's `setErrorClassifiers`, then the [PII](#pii) scrub, over the
+detail and over what the error itself carries (an HTTP error's body, its
+`cause`). An error that carries nothing but its text arrives as the same object;
+any other arrives as a redacted copy of the same class, message and stack. One
+reporter takes all three kinds of report, told apart by the detail:
+
+| call | first argument | what the detail gains |
+|---|---|---|
+| `reportError(error, detail)` | the error | `level: "error"` |
+| `reportWarning(message, detail)` | the message, a string | `level: "warning"` |
+| `reportRouteCrash(error, componentStack)` | the error | `level: "error"`, `componentStack`, and `tags["error.source"]` = `"route-boundary"` |
+
+`tags` also carries what `setObservabilityContext` set, under the web's tag
+names. `level` and `tags` are the package's: a caller's own keys of those names
+are replaced. A `url` in the detail keeps its path only.
+
+Until a reporter is bound a report is **dropped**, as one made before
+`startObservability` is on the web; bind it before the first render. The context
+is kept either way. `startObservability` fetches nothing and installs no global
+handler there: the host's native SDK owns both. `/react` and `/self-check` stay
+web-only.
 
 ## The self-check page
 

@@ -28,7 +28,7 @@ node scripts/harness-install.mjs --only harness/native   # one of them
 screens of its `./react`, `@12-apps/notifications` for its mail preview page
 (`?view=email-previews`), plus the five packages whose portable
 non-UI entries a screen's helpers import (the `app-shell` root, `app-shell/api`,
-`entitlements/react/plan-compare`, `observability-frontend/report`,
+`entitlements/react/plan-compare`, the `observability-frontend` root, `observability-frontend/report`,
 `payments-frontend/hosted-return`, `payments-frontend/locales`,
 `rbac/react/labels`), and no other (its `harnessPackages` in
 `package.base.json`): a React Native consumer has none of the other packages'
