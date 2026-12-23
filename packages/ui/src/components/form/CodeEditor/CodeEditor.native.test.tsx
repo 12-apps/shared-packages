@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -17,6 +17,9 @@ const editor = (props: Partial<CodeEditorProps> = {}) => <CodeEditor copy={copy}
 
 /** The line numbers the gutter draws, in order. */
 const numbers = (): string[] => screen.queryAllByText(/^\d+$/).map((node) => node.textContent ?? '');
+
+/** Waits for a node to be gone: an absence is only proven once React has settled. */
+const absent = (testId: string): Promise<void> => waitFor(() => expect(screen.queryByTestId(testId)).toBeNull());
 
 /** The clipboard a browser has; a device has none. */
 const withClipboard = (writeText: (text: string) => Promise<void>): void => {
@@ -75,11 +78,11 @@ describe('CodeEditor (native)', () => {
     expect(screen.getByRole('textbox')).toHaveValue('one\ntwo');
   });
 
-  it('shows the placeholder only while empty', () => {
+  it('shows the placeholder only while empty', async () => {
     const { rerender } = render(editor({ value: '', placeholder: 'Escreva o código' }));
     expect(screen.getByTestId('code-editor-placeholder')).toHaveTextContent('Escreva o código');
     rerender(editor({ value: 'x', placeholder: 'Escreva o código' }));
-    expect(screen.queryByTestId('code-editor-placeholder')).toBeNull();
+    await absent('code-editor-placeholder');
   });
 
   it('is read-only when asked, and says so in the toolbar', () => {
@@ -88,12 +91,12 @@ describe('CodeEditor (native)', () => {
     expect(screen.getByText(copy.readOnly)).toBeTruthy();
   });
 
-  it('draws no toolbar with showToolbar off, and no format button ever', () => {
+  it('draws no toolbar with showToolbar off, and no format button ever', async () => {
     const { unmount } = render(editor());
-    expect(screen.queryByTestId('code-editor-format-btn')).toBeNull();
+    await absent('code-editor-format-btn');
     unmount();
     render(editor({ showToolbar: false }));
-    expect(screen.queryByTestId('code-editor-toolbar')).toBeNull();
+    await absent('code-editor-toolbar');
   });
 
   it('toggles the wrap, its name saying what a press does', () => {
@@ -113,7 +116,7 @@ describe('CodeEditor (native)', () => {
 
   it('copies the text, says so for two seconds, and has no copy button without a clipboard', async () => {
     const { unmount } = render(editor());
-    expect(screen.queryByTestId('code-editor-copy-btn')).toBeNull();
+    await absent('code-editor-copy-btn');
     unmount();
 
     vi.useFakeTimers();

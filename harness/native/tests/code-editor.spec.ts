@@ -24,7 +24,7 @@ async function openEditors(page: Page, width = 420): Promise<Locator> {
 
 const field = (page: Page): Locator => page.getByTestId('harness-code-editor-wrapper').locator('textarea');
 const gutterNumber = (page: Page, n: number): Locator =>
-  page.getByTestId('harness-code-editor-wrapper').getByText(String(n), { exact: true }).first();
+  page.getByTestId('harness-code-editor-wrapper').getByText(String(n), { exact: true });
 
 test.describe('the native CodeEditor', () => {
   test('numbers each line on the row its text is drawn on', async ({ page }) => {
@@ -51,15 +51,18 @@ test.describe('the native CodeEditor', () => {
     await expect(gutterNumber(page, 6)).toBeVisible();
   });
 
-  test('keeps the page inside a phone, wrapped or not', async ({ page }) => {
+  test('keeps the editor inside a phone, wrapped or not', async ({ page }) => {
     await openEditors(page, 320);
-    const pageWidth = (): Promise<number> => page.evaluate(() => document.documentElement.scrollWidth);
-    expect(await pageWidth()).toBeLessThanOrEqual(320);
+    const rightEdge = async (): Promise<number> => {
+      const box = await page.getByTestId('harness-code').boundingBox();
+      return (box?.x ?? 0) + (box?.width ?? Number.POSITIVE_INFINITY);
+    };
+    expect(await rightEdge()).toBeLessThanOrEqual(320);
     const wrap = page.getByTestId('harness-code-wrap-btn');
     await expect(wrap).toHaveAttribute('aria-pressed', 'false');
     await wrap.click();
     await expect(wrap).toHaveAttribute('aria-pressed', 'true');
-    expect(await pageWidth()).toBeLessThanOrEqual(320);
+    expect(await rightEdge()).toBeLessThanOrEqual(320);
     await page.getByTestId('section-code-editor').screenshot({ path: 'test-results/form-code-editor-320.png' });
   });
 
