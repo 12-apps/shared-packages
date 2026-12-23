@@ -42,4 +42,11 @@ export interface InputProps
    * `aria-busy` still lands last.
    */
   inputProps?: InputBaseComponentProps;
+  /**
+   * A handle on the `<input>` element itself, to `focus()` it. `ref` reaches
+   * the text field's ROOT `<div>`, which takes no focus, so a form that puts the
+   * caret back on an empty required field holds this one (FUT-8311). The
+   * native `Input` takes the same prop, over its `TextInput`.
+   */
+  inputRef?: React.Ref<HTMLInputElement>;
 }

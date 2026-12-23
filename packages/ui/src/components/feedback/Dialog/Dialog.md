@@ -325,7 +325,7 @@ The Dialog component implements comprehensive accessibility features:
 - **Focus Management** (FUT-2696):
   - Focus is trapped within dialog when open
   - Focus returns to trigger element when closed
-  - On open, focus moves to the first tabbable descendant of the
+  - On open, focus moves to the first drawn, enabled, tabbable descendant of the
     `role="dialog"` paper — or, when the paper holds nothing focusable, to the
     paper itself (`tabIndex={-1}`). This is NOT where MUI's own `FocusTrap`
     would otherwise park it: left alone, `FocusTrap` focuses its root, which
