@@ -20,6 +20,7 @@ import {
 } from './Card.metrics';
 import { cardStyles, webGradient } from './Card.styles';
 import { ReplaceTheme, themeOnGrounds, usePageTheme } from '../../../provider/PageTheme';
+import { onGrounds } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import type {
@@ -258,6 +259,8 @@ export const CardHeader: React.FC<CardHeaderProps> = ({
       } as Record<string, unknown>}
       subheaderTypographyProps={{
         'data-testid': childTestId(others, 'subtitle', 'card'),
+        // The muted ink, calculated on the stops of a gradient Card.
+        sx: { color: (theme: Theme) => onGrounds(theme).palette.text.secondary },
       } as Record<string, unknown>}
       {...props}
     />

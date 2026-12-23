@@ -3,6 +3,7 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Card } from './Card.native';
+import { cardSubtitleStyle } from './CardParts.native';
 import { Box } from '../Box/Box.native';
 import { BoxButton } from '../BoxButton/BoxButton.native';
 import { Panel } from '../Panel/Panel.native';
@@ -82,6 +83,13 @@ describe('native gradient Card (FUT-8028)', () => {
   it.each(Object.entries(THEMES))('%s: a child that reads only the palette gets the page\u2019s', (_name, options) => {
     const page = createUiTheme(options);
     expect(themesInside(page).gradient?.palette).toBe(page.palette);
+  });
+
+  it.each(Object.entries(THEMES))("%s: the header's subtitle reads on the stops", (_name, options) => {
+    const page = createUiTheme(options);
+    const inside = themesInside(page).gradient ?? page;
+    for (const ground of inside.grounds ?? []) expect(exactSeen(String(cardSubtitleStyle(inside, false).color), ground)).toBeGreaterThanOrEqual(page.contrast.text - near);
+    expect(cardSubtitleStyle(page, false).color).toBe(page.palette.text.secondary);
   });
 
   it('gives what paints its own paper the theme of the page, and what paints none the stops', () => {

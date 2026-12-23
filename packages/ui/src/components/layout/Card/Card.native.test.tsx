@@ -21,6 +21,7 @@ import {
   mediaHeight,
 } from './CardParts.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { onGrounds } from '../../../tokens/palette-role';
 import { createUiTheme } from '../../../tokens/theme';
 
 /**
@@ -194,13 +195,15 @@ describe('Card (native)', () => {
 
     const ink = cardInk(theme, 'gradient');
     // The bare text child, the header title and the body all paint in
-    // `primary.contrastText` \u2014 one `color` on the card on the web, a context here.
+    // the calculated ink \u2014 one `color` on the card on the web, a context here.
     expect(screen.getByText('solto')).toHaveStyle({ color: ink });
     expect(screen.getByTestId('hdr-title')).toHaveStyle({ color: ink });
     expect(screen.getByText('dentro')).toHaveStyle({ color: ink });
-    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink.
+    // MUI pins the subheader to `textSecondary`, so it does NOT follow the ink: it is that muted
+    // ink, calculated on the stop.
+    const { grounds } = cardGradient(theme, [theme.palette.primary], false);
     expect(screen.getByTestId('hdr-subtitle')).toHaveStyle({
-      color: theme.palette.text.secondary,
+      color: onGrounds({ ...theme, grounds }).palette.text.secondary,
     });
   });
 

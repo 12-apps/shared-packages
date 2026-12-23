@@ -15,7 +15,7 @@ import { Text } from '../../../typography/Text';
 import { Box } from '../../Box';
 import { Panel } from '../../Panel';
 import { RowButton } from '../../RowButton';
-import { Card } from '../Card';
+import { Card, CardHeader } from '../Card';
 import { cardGradient } from '../Card.gradient';
 import { cardInk, cardSurface } from '../Card.look.native';
 
@@ -61,6 +61,14 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     expect(rest.map((stop) => stop.toUpperCase())).toEqual([primary, secondary]);
     expect(exactSeen(ink, '#ffffff')).toBeGreaterThan(exactSeen(ink, '#000000'));
     for (const [i, stop] of hover.entries()) expect(exactSeen(ink, stop)).toBeGreaterThan(exactSeen(ink, rest[i] ?? stop));
+  });
+
+  it.each(Object.entries(THEMES))("%s: the header's subtitle reads on the web Card's stops", (_name, options) => {
+    const ui = createUiTheme(options);
+    const { rest, hover } = cardGradient(ui, [ui.palette.primary, ui.palette.secondary], true);
+    render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}><Card variant="gradient" interactive><CardHeader title="t" subtitle="s" /></Card></ThemeProvider>);
+    const ink = written(screen.getByText('s'), '', 'color');
+    for (const stop of [...rest, ...hover]) expect(exactSeen(ink, stop)).toBeGreaterThanOrEqual(ui.contrast.text - near);
   });
 
   it('keeps the ink the host stated where it reads on every stop', () => {
