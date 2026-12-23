@@ -22,6 +22,6 @@ it.each([
   ['no stop around controls, which it would hide', [<TextInput key="a" />, <TextInput key="b" />], false],
 ])('makes the box of its own %s', (_name, children, accessible) => {
   render(<ContextMenu items={[]} triggerStyle={{ width: 77 }}>{children}</ContextMenu>);
-  const box = view.mock.calls.map(([props]) => props).findLast(({ style }) => (style as { width?: number } | undefined)?.width === 77);
-  expect(box).toMatchObject({ accessible });
+  const boxes = view.mock.calls.map(([props]) => props).filter((props) => (props.style as { width?: number } | undefined)?.width === 77);
+  expect(boxes.at(-1)).toMatchObject({ accessible });
 });
