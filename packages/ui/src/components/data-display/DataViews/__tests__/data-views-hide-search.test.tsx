@@ -33,14 +33,17 @@ function grid(props: { hideSearch?: boolean; inlineFilters: boolean; search?: st
   );
 }
 
-describe("DataViewsGrid hideSearch", () => {
+describe.each([
+  { bar: "the inline bar", inlineFilters: true },
+  { bar: "the filter panel", inlineFilters: false },
+])("DataViewsGrid hideSearch on $bar", ({ inlineFilters }) => {
   it("draws the search box without the prop", () => {
-    render(grid({ inlineFilters: true }));
+    render(grid({ inlineFilters }));
     expect(screen.getByTestId("people-search-all")).toBeInTheDocument();
   });
 
   it("draws none with it, and still filters by the search it is given", async () => {
-    render(grid({ inlineFilters: true, hideSearch: true, search: "bru" }));
+    render(grid({ inlineFilters, hideSearch: true, search: "bru" }));
     await waitFor(() => expect(screen.queryByTestId("people-search-all")).not.toBeInTheDocument());
     expect(screen.getByText("Bruno")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Ana")).not.toBeInTheDocument());
