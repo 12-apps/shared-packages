@@ -43,7 +43,7 @@ const DRAGS = [
   ['ScheduleGrid', grid, () => plus(1), () => day(3)],
 ] as const;
 
-const press = (): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+const press = (repeat = false): boolean => fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape', repeat });
 const release = (): boolean => fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape' });
 
 describe('Escape in a drag inside a dialog, on the web', () => {
@@ -58,7 +58,8 @@ describe('Escape in a drag inside a dialog, on the web', () => {
     vi.restoreAllMocks();
   });
 
-  it.each(DRAGS)('drops the drag of a %s and keeps the dialog open, and the next Escape closes it', (_name, ui, from, to) => {
+  /** `ui` in an open dialog, with a drag of it running; the answer is what the dialog reports to. */
+  function dragInDialog(ui: React.JSX.Element, from: () => Element, to: () => Element) {
     const onClose = vi.fn();
     render(
       <Dialog open onClose={onClose}>
@@ -69,10 +70,26 @@ describe('Escape in a drag inside a dialog, on the web', () => {
     fireEvent.pointerDown(from(), { button: 0, buttons: 1, clientX: 200, pointerType: 'mouse' });
     fireEvent.pointerMove(to(), { buttons: 1, clientX: 400, pointerType: 'mouse' });
     expect(screen.getByRole('dialog').innerHTML).not.toBe(before);
+    return onClose;
+  }
+
+  it.each(DRAGS)('drops the drag of a %s and keeps the dialog open, and the next Escape closes it', (_name, ui, from, to) => {
+    const onClose = dragInDialog(ui, from, to);
     press();
     release();
     fireEvent.pointerUp(to(), { clientX: 400, pointerType: 'mouse' });
     expect(onCreate).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+    press();
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(DRAGS)('keeps the dialog of a %s open for as long as the key is held', (_name, ui, from, to) => {
+    const onClose = dragInDialog(ui, from, to);
+    press();
+    press(true);
+    press(true);
+    release();
     expect(onClose).not.toHaveBeenCalled();
     press();
     expect(onClose).toHaveBeenCalledTimes(1);
