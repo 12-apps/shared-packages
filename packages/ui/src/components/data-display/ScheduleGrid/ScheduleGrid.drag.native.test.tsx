@@ -205,6 +205,18 @@ describe('ScheduleGrid (native) drags', () => {
       expect(on.onMove).not.toHaveBeenCalled();
     });
 
+    it('drops nothing when the week starts to load under it, nor when that week is back', () => {
+      const { on, props } = host();
+      const { again } = draw({ ...props, touchDrag: 'always' });
+      const from = at('block-s1');
+      holdAndMove(['ana', 1], [['ana', 5]]);
+      again({ ...props, touchDrag: 'always', loading: true });
+      again({ ...props, touchDrag: 'always' });
+      liftFrom(from.isConnected ? from : document.body, ['ana', 5]);
+      expect(on.onMove).not.toHaveBeenCalled();
+      expect(at('cell-ana-5').style.borderColor).toBe(at('cell-ana-4').style.borderColor);
+    });
+
     it('keeps the last day it was over when it lifts past the days', () => {
       const { on, props } = host();
       draw({ ...props, touchDrag: 'always' });
