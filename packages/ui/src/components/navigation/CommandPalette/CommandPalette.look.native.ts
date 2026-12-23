@@ -33,7 +33,6 @@ export const layerStyle = (theme: UiTheme): ViewStyle => ({
 /** The room above the paper. It gives way first when the keyboard takes the paper's. */
 export const spacerStyle = (theme: UiTheme, windowHeight: number): ViewStyle => ({
   height: Math.max(0, windowHeight * TOP_SHARE - marginOf(theme)),
-  flexShrink: 10000,
   pointerEvents: 'none',
 });
 
