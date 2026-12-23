@@ -68,7 +68,7 @@ function RowContent({ item, look, submenu }: RowProps): React.JSX.Element {
   const active = Boolean(item.active);
   const bar = look.variant === 'horizontal';
   return (
-    <View style={contentStyle(theme, look)}>
+    <View >
       <View style={wordsStyle(look, Boolean(item.description))}>
         <Text style={labelStyle(theme, look, active)}>{item.label}</Text>
         {item.description ? <Text style={descriptionStyle(theme)}>{item.description}</Text> : null}
