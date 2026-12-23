@@ -1178,6 +1178,58 @@ createWebTenantNetwork({
 `tenant-network-create-unit`, `tenant-network-edit-unit`,
 `tenant-network-panel-address` and `tenant-network-address-free`.
 
+#### The switcher: go to another place (opt-in, `switcher`)
+
+Give `switcher` and the surface also returns `Switcher`, the button for your
+top bar that takes the person to another place: a group, a unit, or a place
+of theirs outside any network. Leave it out and `Switcher` is `undefined`. It
+is optional, so adding it is a minor; the manifest does not change.
+
+```tsx
+const { NetworkScreen, Switcher } = createWebTenantNetwork({
+  …,
+  switcher: { copy: switcherCopy }, // TenantNetworkSwitcherCopy, below
+});
+
+<Switcher
+  current={{ id, name }} // where the person is: the button shows its name, its row is marked
+  recent={recentIds} // the ids opened last, newest first: keep them with rememberPlace(recent, id)
+  outside={[{ id, name }]} // places the person has outside any network (optional)
+  figures={{ [id]: 'R$ 4.210' }} // a short figure at a row's end (optional)
+  onChoose={({ id, name, kind, outside }) => goTo(id)} // where to go, and which section, is yours
+  onAdd={() => openAdd()} // the add action at the end (optional)
+/>;
+```
+
+- **Reads** through the same `client.readTree` as the screen, once when it
+  mounts. A 403 means the person has no network. With no network place and
+  one place outside or none, it renders nothing (also while that read is on
+  its way, so nothing flashes); `isEnabled()` false renders nothing too.
+- **Opens** under the button as a popover 340 wide and at most 70% of the
+  screen high; below 600 px wide, as a sheet from the bottom. Titled
+  `copy.title` with the network copy's `close`. Escape, the veil and "close"
+  close it and change nothing; focus goes back to the button.
+- **Inside**: the search (`copy.search`, focused) finds groups and units at
+  any depth and the places outside, accents and case aside; each hit shows
+  its path under the network joined by " · ", and Enter goes to the first.
+  Nothing found says `copy.nothingFound`. With no search: `copy.recent` (the
+  first three of `recent` the person can still reach), `copy.network` (the
+  tree, the network's rows in sight and every group closed, with the network
+  copy's `unitCount` and `toggle`), and `copy.outside`. With 3 units or fewer
+  the whole tree is open and the recent places are left out.
+- **Choosing** a row closes the switcher and calls `onChoose`; the current
+  place only closes it. A failed read shows the network copy's `readFailed`
+  (or `refusals.lost`, after `onError` with `tenant-network.switcher.read`)
+  with `retry`, inside the switcher.
+- **Config errors.** `network.switcher` and `network.switcher.copy.<key>`.
+
+`TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
+`recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
+name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
+`switcher`, `switcher-search`, `switcher-row-<id>`, `switcher-toggle-<id>`,
+`switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
+`switcher-add` and `switcher-close`.
+
 #### The places: port and rules (`createTenantPlaces`)
 
 The network's places are your tenant rows, read and written through

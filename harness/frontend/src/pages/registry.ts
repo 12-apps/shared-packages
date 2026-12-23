@@ -7,6 +7,7 @@ import { ChatThreadPage } from './chat-thread';
 import { RouteMapPage } from './route-map';
 import { DiscountsPage } from './discounts';
 import { TenantNetworkPage } from './tenant-network';
+import { TenantSwitcherPage } from './tenant-switcher';
 import { McpAiConnectPage } from './mcp-ai-connect';
 import { DeviceCopyPage } from './device-copy';
 import { MediaPlayerPage } from './media-player';
@@ -261,6 +262,13 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/tenant',
     group: 'backoffice',
     Component: TenantNetworkPage,
+  },
+  {
+    slug: 'tenant-switcher',
+    title: 'Store switcher',
+    pkg: '@12-apps/tenant',
+    group: 'backoffice',
+    Component: TenantSwitcherPage,
   },
   {
     slug: 'mcp-ai-connect',
