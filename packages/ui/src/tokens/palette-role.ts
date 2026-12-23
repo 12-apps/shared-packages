@@ -1,6 +1,6 @@
 import { darken, lighten } from './color';
 import { DEFAULT_CONTRAST, resolveContrast, type UiContrastOptions } from './contrast.core';
-import { fillUnderInk, heldPair, holdContrast, inkOn, isTranslucent, pageGrounds, roleAtRest } from './hold-contrast';
+import { fillUnderInk, heldPair, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, readsOnGrounds, roleAtRest } from './hold-contrast';
 import { hoverFill, hoverUnderInk, solidHover, tintOf } from './hover-fill';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText } from './ink-over';
@@ -105,3 +105,15 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
 
 /** `role` with its `hover` resolved: the one it states, else {@link hoverFill}'s. */
 export const withHover = (role: UiPaletteColor, min: number, grounds: readonly string[]): UiPaletteColor => ({ ...role, hover: hoverFill(role, min, grounds) });
+
+/**
+ * A stock semantic keeps MUI's own pair, held only by whoever writes on it, for as long as the ink
+ * of that pair also holds a hover that stands on the page. White on the dark `danger` does not above
+ * AA (its hover at 7 sinks to 2.6 there), so that role is paired like a seeded one, whose ink holds both.
+ */
+export function stockRole({ contrastText: ink, ...shades }: UiPaletteColor, min: number, page: string, paper: string): UiPaletteColor {
+  const role = withHover({ ...shades, contrastText: ink }, min, [page, paper]);
+  const { main, hover = main } = role;
+  const holds = min <= DEFAULT_CONTRAST.text || (holdsAt(hover, ink, min) && readsOnGrounds(hover, main, [page, paper]));
+  return holds ? role : paletteRole(shades, min, page, paper);
+}

@@ -69,9 +69,7 @@ describe.each(MODES)('the default %s theme', (mode) => {
   it.each(RATIOS)('its stock semantic roles too, their `main` and `dark` as declared, at %s', (text) => {
     const { palette } = createUiTheme({ mode, contrast: { text } });
     for (const key of ['success', 'warning', 'info', 'danger', 'neutral'] as const) {
-      // The dark `danger` rests on MUI's 3.68 pair. A hover at 7 would sink to 2.6 on the page, so it stays MUI's own, at 4.98.
-      const floor = mode === 'dark' && key === 'danger' ? Math.min(text, 4.97) : text;
-      expect(exactSeen(palette[key].contrastText, String(palette[key].hover))).toBeGreaterThanOrEqual(floor);
+      expect(exactSeen(palette[key].contrastText, String(palette[key].hover))).toBeGreaterThanOrEqual(text);
     }
   });
 });
@@ -186,7 +184,6 @@ describe('filledPair at a declared 7', () => {
   it.each([
     ['light', 'warning'],
     ['light', 'info'],
-    ['dark', 'danger'],
   ] as const)('%s %s writes in full black where the softer dark ink misses it', (mode, name) => {
     const theme = createUiTheme({ mode, contrast: { text: 7 } });
     const role = theme.palette[name];
@@ -195,6 +192,17 @@ describe('filledPair at a declared 7', () => {
     expect(exactSeen(ink, role.main)).toBeGreaterThan(exactSeen(DARK_INK, role.main));
     expect(exactSeen(ink, hover)).toBeGreaterThanOrEqual(7);
     expect(filledPair(role, 4.5, pageGrounds(theme)).ink).toBe(DARK_INK);
+  });
+
+  it('dark danger keeps the pair its role was given, whose rest and hover both hold and stand on the page', () => {
+    const theme = createUiTheme({ mode: 'dark', contrast: { text: 7 } });
+    const { danger } = theme.palette;
+    const { ink, hover } = filledPair(danger, 7, pageGrounds(theme));
+    expect(ink).toBe(DARK_INK);
+    for (const fill of [danger.main, hover]) {
+      expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(7);
+      for (const ground of pageGrounds(theme)) expect(exactSeen(fill, ground)).toBeGreaterThanOrEqual(3);
+    }
   });
 });
 

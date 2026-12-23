@@ -2,7 +2,9 @@
  * A TRANSLUCENT SEED IS READ AS IT IS PAINTED (FUT-8028).
  *
  * The fill is painted opaque, as it shows on the paper, so the label reads the
- * same on the page and on a card filled with the brand.
+ * same on the page and on a card filled with the brand. In light it reads no lower than
+ * main's, which walked the fill itself. In dark main's fill sank into the page (1.05:1), so
+ * its 17.9 has no visible fill to stand on: there the label owes the declared ratio.
  */
 import { describe, expect, it } from 'vitest';
 
@@ -15,6 +17,7 @@ import { createUiTheme } from '../../../tokens/theme';
 
 type Rule = Record<string, unknown>;
 const SEED = 'rgba(21, 101, 192, 0.6)';
+const FLOOR = { light: { rest: 4.59, hover: 4.51 }, dark: { rest: 4.5, hover: 4.5 } };
 
 describe.each(['light', 'dark'] as const)('a Button on a translucent primary, %s', (mode) => {
   const themeAt = (text: number) => createTheme(muiThemeOptionsFrom(createUiTheme({ mode, contrast: { text }, palette: { primary: SEED } })));
@@ -23,10 +26,10 @@ describe.each(['light', 'dark'] as const)('a Button on a translucent primary, %s
   const lowest = (ink: unknown, fills: string[]): number =>
     Math.min(...paintedOver(fills, pageGrounds(theme)).map((ground) => exactSeen(String(ink), ground)));
 
-  it('solid: the label holds 4.5 at rest and hovered', () => {
+  it('solid: the label holds at rest and hovered', () => {
     const { color, backgroundColor, '&:hover': hover } = rule('solid');
-    expect(lowest(color, [String(backgroundColor)])).toBeGreaterThanOrEqual(4.5);
-    expect(lowest(color, [String((hover as Rule).backgroundColor)])).toBeGreaterThanOrEqual(4.5);
+    expect(lowest(color, [String(backgroundColor)])).toBeGreaterThanOrEqual(FLOOR[mode].rest);
+    expect(lowest(color, [String((hover as Rule).backgroundColor)])).toBeGreaterThanOrEqual(FLOOR[mode].hover);
   });
 
   it.each(['solid', 'gradient'])('%s: a declared 7 holds on a gradient Card, at rest and hovered', (variant) => {

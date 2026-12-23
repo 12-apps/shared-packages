@@ -169,7 +169,11 @@ export function solidAtRest(
  * ({@link readsOnGrounds}): {@link inkOver}'s own, full black, then the other. A step under the dark
  * ink sinks into a light page, and one under white into a dark page: a warning at a declared 7 fell
  * from 3.11 to 2.52. Each fill owes what it reads as typed (a see-through `typed`, with no opacity) and
- * at AA under its own ink; where no pair reaches both, the first of them, then `fills`, what it shows. Where none does, `inkOver`'s own at its best step.
+ * at AA under its own ink; where no pair reaches both, the first of them, then `fills`, what it shows.
+ * Where none does, `inkOver`'s own at its best step.
+ *
+ * Fills that already hold stay as typed, but for one case above AA: white on a fill that sinks into a
+ * dark page leaves its hover no room to step away from it. The dark ink holds both, so it is taken.
  */
 export function heldPair(
   fills: readonly string[],
@@ -183,7 +187,12 @@ export function heldPair(
   const own = inkOver(typed, incumbent, inks);
   const under = (ink: string, at = min) => ({ ink, fills: stopsUnderInk(fills, ink, absolutes, at) });
   const wide = Math.max(min, DEFAULT_CONTRAST.text);
-  if (typed.every((fill) => holdsAt(fill, own, wide))) return under(own);
+  const stands = (pair: { ink: string; fills: string[] }): boolean =>
+    pair.fills.every((held) => holdsAt(held, pair.ink, min) && worstRatio(held, grounds, min) >= DEFAULT_CONTRAST.nonText);
+  if (typed.every((fill) => holdsAt(fill, own, wide))) {
+    const sinks = min > DEFAULT_CONTRAST.text && own === inks.light && !stands(under(own));
+    return (sinks ? [under(inks.dark), under(absolutes.black)].find(stands) : undefined) ?? under(own);
+  }
   const pairs = [own, ...(own === inks.light ? [inks.dark, absolutes.black] : [absolutes.black, inks.light])].flatMap((ink) => [under(ink), under(ink, wide)]);
   const solid = (fill: string): string => `rgb(${rgbaValues(fill).slice(0, 3).join(', ')})`;
   const atAA = under(own, DEFAULT_CONTRAST.text).fills;

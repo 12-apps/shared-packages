@@ -18,8 +18,11 @@ export type { Absolutes } from '../../../tokens/hold-contrast';
 export const LABEL_MIN_CONTRAST = DEFAULT_CONTRAST.text;
 export const BOUNDARY_MIN_CONTRAST = DEFAULT_CONTRAST.nonText;
 
-/** Nearest to the look (1.1) first, alternating sides, so the first pass is the smallest change that holds. */
-const BRIGHTNESS_LADDER = [1.1, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6];
+/** The factor of a hovered gradient, where its label holds on it. */
+const HOVER_LOOK = 1.1;
+
+/** Nearest to the look first, alternating sides, so the first pass is the smallest change that holds. */
+const BRIGHTNESS_LADDER = [HOVER_LOOK, 0.9, 1.15, 0.85, 1.2, 0.8, 1.25, 0.75, 1.3, 0.7, 1.4, 0.6];
 
 /**
  * `color` as CSS `brightness(factor)` paints it: r, g and b multiplied, capped
@@ -54,7 +57,8 @@ const worstUnderFilter = (ink: string, fills: readonly string[], grounds: readon
  * paints white as #e6e6e6, and measuring it unscaled let a hovered light
  * primary read 4.32:1. With a white label near AA every factor but 1 loses
  * contrast, so when no rung holds the filter is 1: the held stops hold there
- * by construction. A rung that sinks a stop into the `grounds` is skipped. Only a pair that fails even at 1 gets the best rung seen.
+ * by construction. A rung that sinks a stop into the `grounds` is skipped; where every rung
+ * does (a stop darker than a dark page), the look stays. Only a pair that fails even at 1 gets the best rung seen.
  */
 export function gradientHoverBrightness(
   ink: string,
@@ -66,7 +70,8 @@ export function gradientHoverBrightness(
   let bestRatio = -1;
   const stands = (factor: number): boolean => stops.every((stop) => readsOnGrounds(`rgb(${litOver(stop, factor, [0, 0, 0]).join(', ')})`, stop, grounds));
   try {
-    for (const factor of [...BRIGHTNESS_LADDER.filter(stands), 1]) {
+    const standing = BRIGHTNESS_LADDER.filter(stands);
+    for (const factor of [...(standing.length ? standing : [HOVER_LOOK]), 1]) {
       const ratio = worstUnderFilter(ink, stops, stops, factor);
       if (ratio >= min) return factor;
       if (ratio > bestRatio) {

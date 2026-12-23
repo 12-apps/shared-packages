@@ -1,5 +1,5 @@
 import { contrastText, DARK_TEXT_PRIMARY, inkOver } from './ink-over';
-import { augmentColor, paletteRole, withHover } from './palette-role';
+import { augmentColor, paletteRole, stockRole, withHover } from './palette-role';
 
 /*
   RE-EXPORTED rather than moved out of the public surface. These were published
@@ -291,7 +291,7 @@ const semantic = (
   min: number,
   ground: UiPalette['background'],
 ): UiPaletteColor =>
-  seed === undefined ? withHover(SEMANTIC_DEFAULTS[mode][key], min, [ground.default, ground.paper]) : paletteRole(seed, min, ground.default, ground.paper);
+  seed === undefined ? stockRole(SEMANTIC_DEFAULTS[mode][key], min, ground.default, ground.paper) : paletteRole(seed, min, ground.default, ground.paper);
 
 /** `neutral` as `accentFor` in `./scales` has always drawn it: three greys and white. */
 export const NEUTRAL: UiPaletteColor = {

@@ -90,7 +90,6 @@ export function hoverUnderInk(rest: string, dark: string, ink: string, min: numb
   const capped = farthestShift(rest, (fill) => holdsAt(fill, ink, min), grounds);
   if (isVisibleShift(rest, capped) && stands(capped)) return capped;
   if (isVisibleShift(rest, held) && stands(held)) return held;
-  if (!holdsAt(rest, ink, min) && holdsAt(dark, ink, worstRatio(ink, [rest], min)) && stands(dark)) return dark;
   return isVisibleShift(rest, held) ? held : (firstShift(rest, shows) ?? held);
 }
 
