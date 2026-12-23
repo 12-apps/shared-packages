@@ -87,6 +87,7 @@ export const GridBodyRow = <T extends Record<string, unknown>>({
             row={row}
             index={index}
             lead={at === 0 ? label : undefined}
+            leadName={pinned && at === 0 ? props.pinnedRowLabel : undefined}
           />
         ))}
         {pinned && <PinnedAccent theme={theme} testID={`${testID}-pinned-accent`} />}

@@ -13,7 +13,7 @@ import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metri
 import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
 import { hasHideableColumns } from './Table.responsive';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
-import { BodyRow, callerContent, HeaderRow } from './TableParts.native';
+import { BodyRow, callerContent, cellScaleCap, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { fitColumns } from './TableFit.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
@@ -177,14 +177,16 @@ const useDrawn = (props: TableProps) => {
   const density = props.density ?? 'normal';
   const responsive = useResponsiveColumns(columns, props.responsive === true, props.columnPriorities);
   const { fontScale } = useWindowDimensions();
-  // Each column at least as wide as its widest amount or number (FUT-8543).
-  const fitted = useMemo(
-    () => fitColumns(responsive.visibleColumns, props.data ?? [], density, fontScale),
-    [responsive.visibleColumns, props.data, density, fontScale],
-  );
-  const layout = useColumnLayout(fitted, props.selectable === true, factor);
   const windowHeight = virtualHeight(props);
   const pitch = tableRowHeight(props.rowHeight) * factor;
+  // A virtual row's font-scale cap: there an amount stays on one line, drawn at that scale (FUT-8673).
+  const cap = windowHeight === undefined ? undefined : cellScaleCap(theme, density, pitch);
+  // Each column at least as wide as its widest amount or number (FUT-8543).
+  const fitted = useMemo(
+    () => fitColumns(responsive.visibleColumns, props.data ?? [], density, fontScale, cap),
+    [responsive.visibleColumns, props.data, density, fontScale, cap],
+  );
+  const layout = useColumnLayout(fitted, props.selectable === true, factor);
   const drawn: Drawn = {
     theme,
     labels,

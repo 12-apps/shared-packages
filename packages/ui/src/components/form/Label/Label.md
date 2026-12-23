@@ -15,6 +15,10 @@ The Label component is essential for:
 - Screen reader-only labels for accessibility
 - Enhanced visual effects (glow, pulse, ripple)
 
+## React Native
+
+The same import renders on React Native. Inside a `FormField` or a `FormControl`, pressing the label focuses the `Input` or `NumberField` whose `id` is its `htmlFor`, and names it. `tooltip`, `className` and `ripple` are absent there: put the hint in `helperText`. The gaps are in `NATIVE-NOTES.md`.
+
 ## Props
 
 ### Basic Props

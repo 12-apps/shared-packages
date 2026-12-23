@@ -101,6 +101,11 @@ export interface RefundRetryState {
   nextAt: string | null;
   /** No automatic attempt is left: out of attempts, or the provider refused for good. */
   exhausted: boolean;
+  /**
+   * What is known of the last ask. UNKNOWN means one thing: a send may have started and its answer is
+   * not known. A part's row says it from the write just before its send until the answer replaces it; an
+   * attempt that sent nothing leaves what the row said before it. Null: no ask is known of.
+   */
   refusal: RefundRefusal | null;
   /** When an attempt claimed the right to send its cancel, while it has not answered. */
   claimedAt: string | null;
