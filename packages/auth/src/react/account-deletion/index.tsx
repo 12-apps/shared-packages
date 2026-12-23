@@ -118,7 +118,8 @@ const ACTION_SX = {
 
 /** The flat, lightly tinted box of the prototype: static, so `status`, not `alert`. */
 const NOTICE_SX = {
-  bgcolor: (theme: { palette: { warning: { main: string } } }) => alpha(theme.palette.warning.main, 0.1),
+  bgcolor: ({ palette: { warning } }: { palette: { warning: { main: string; declared?: { main: string } } } }) =>
+    alpha(warning.declared?.main ?? warning.main, 0.1),
   color: "text.primary",
   borderRadius: 1,
   px: 2,

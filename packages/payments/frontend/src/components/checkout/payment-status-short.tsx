@@ -8,6 +8,7 @@ import { CheckCircleOutlineIcon, ErrorOutlineIcon, ScheduleIcon } from "./icons"
 import { useCheckoutCopy } from "./copy-context";
 import { Fact } from "./payment-status-parts";
 import type { ShortPaymentCopy } from "./short-copy";
+import { tintOf } from "../../tint-of";
 import { useCheckoutComponents } from "./ui";
 import type { StatusOutcomeCopy } from "./view-copy";
 
@@ -74,7 +75,7 @@ function Headline({ outcome, tone, glyph, testId }: { outcome: StatusOutcomeCopy
           alignItems: "center",
           justifyContent: "center",
           color: TONE_COLOR[tone],
-          bgcolor: (theme) => alpha(theme.palette[tone].main, CHIP_TINT),
+          bgcolor: (theme) => alpha(tintOf(theme.palette[tone]), CHIP_TINT),
         }}
       >
         <Icon fontSize="large" />
