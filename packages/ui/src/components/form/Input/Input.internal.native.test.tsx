@@ -6,6 +6,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fieldOff, InputInternalsContext } from './Input.internal.native';
 import { Input } from './Input.native';
 
+/** What the field was given last: a device reads these props, never an attribute. */
+const given = vi.hoisted(() => ({ props: {} as Record<string, unknown> }));
+
+vi.mock('react-native', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react-native')>();
+  const TextInput = React.forwardRef<unknown, Record<string, unknown>>(function TextInput(props, ref) {
+    given.props = props;
+    return React.createElement(actual.TextInput as React.ElementType, { ...props, ref });
+  });
+  return { ...actual, TextInput };
+});
+
 const field = (disabled: boolean, keepsFocus = true) => (
   <InputInternalsContext.Provider value={{ keepsFocus }}>
     <Input aria-label="f" value="v" disabled={disabled} />
@@ -42,5 +54,13 @@ describe('a native Input that keeps its focus while off', () => {
     vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
     expect(fieldOff(true, { keepsFocus: true })).toEqual({ off: false, kept: true, editable: true });
     expect(fieldOff(true, {})).toEqual({ off: true, kept: false, editable: false });
+  });
+
+  it('tells the reader of a device that it is off, and that it is on again', () => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    const { rerender } = render(field(true));
+    expect(given.props).toMatchObject({ 'aria-disabled': true, editable: true });
+    rerender(field(false));
+    expect(given.props['aria-disabled']).toBe(false);
   });
 });
