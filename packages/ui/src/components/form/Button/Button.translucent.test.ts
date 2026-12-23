@@ -15,6 +15,7 @@ import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
 import { blend } from '../../../tokens/color';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { neutralTones } from '../../../tokens/ink';
 import { surfaces } from '../../../tokens/surfaces';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -65,4 +66,12 @@ describe.each(['light', 'dark'] as const)('a Button on a translucent primary, %s
     expect(stops).toHaveLength(2);
     expect(lowest(color, stops)).toBeGreaterThanOrEqual(4.5);
   });
+});
+
+it("outline hovered: a declared 3 holds for its label and border in a dark theme's bubble", () => {
+  const theme = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'dark', contrast: { text: 3 }, palette: { primary: SEED } })));
+  const { '&:hover': hover } = buttonVariantStyles(theme, 'outline', getColorFromTheme(theme, 'primary'), 'primary') as Rule;
+  const { backgroundColor: wash, color, borderColor } = hover as Rule;
+  const [bubble = ''] = paintedOver([String(wash)], [neutralTones(theme).inverseSurface]);
+  for (const drawn of [color, borderColor]) expect(exactSeen(String(drawn), bubble)).toBeGreaterThanOrEqual(3);
 });

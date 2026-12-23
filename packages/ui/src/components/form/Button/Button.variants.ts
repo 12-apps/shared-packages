@@ -14,7 +14,7 @@ import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { fieldBorder } from '../../../tokens/field-height';
 import { heldPair, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { declaredPair, solidHover, tintOf } from '../../../tokens/hover-fill';
-import { absoluteInk, inkPair } from '../../../tokens/ink';
+import { absoluteInk, inkPair, neutralTones } from '../../../tokens/ink';
 import { opaqueRole } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 import { surfaces } from '../../../tokens/surfaces';
@@ -124,13 +124,16 @@ const outlineGrounds = (theme: Theme): string[] => {
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
   holdContrast(palette.main, outlineGrounds(theme), themeContrast(theme).text, absoluteInk(theme));
 
+/** A tooltip's bubble in a dark theme: a hair lighter than the paper, so a colour that just reads there missed on it. */
+const darkBubble = (theme: Theme): string[] => (theme.palette.mode === 'dark' ? [neutralTones(theme).inverseSurface] : []);
+
 /**
  * `ink` over a hovered `wash` (FUT-6356): held on the paper, and on the other grounds never under
  * the ratio of a large text, which a theme that declares 3 missed on a raised Card.
  */
 const washedInk = (theme: Theme, ink: string, wash: string, share = WASH): string => {
   const over = (from: string, grounds: string[], min: number) => inkOverWash(from, wash, grounds, share, absoluteInk(theme), min);
-  return over(over(ink, [paper(theme)], themeContrast(theme).text), outlineGrounds(theme), DEFAULT_CONTRAST.large);
+  return over(over(ink, [paper(theme)], themeContrast(theme).text), [...outlineGrounds(theme), ...darkBubble(theme)], DEFAULT_CONTRAST.large);
 };
 
 /** A ghost or text label over its own hover wash. */
@@ -174,7 +177,7 @@ const VARIANT_STYLES: Record<
         color: washedInk(theme, ink, ink),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? theme.palette.text.secondary : palette.dark,
-          [paper(theme), blend(paper(theme), ink, WASH)],
+          [paper(theme), ...[paper(theme), ...darkBubble(theme)].map((ground) => blend(ground, ink, WASH))],
           absoluteInk(theme),
           themeContrast(theme).nonText,
         ),
