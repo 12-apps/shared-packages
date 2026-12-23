@@ -12,6 +12,7 @@ import { CalendarMonth } from './CalendarMonth.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsMonth } from './CalendarSelectorsMonth.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -191,6 +192,7 @@ export const Calendar = React.forwardRef<View, CalendarProps>(({ style, ...compo
   );
 });
 
+(Calendar as KeepsTouch).keepsItsTouch = true;
 Calendar.displayName = 'Calendar';
 (Calendar as InlineLevel).inlineLevel = false;
 

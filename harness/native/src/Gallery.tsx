@@ -20,6 +20,7 @@ import { OverlayFocusSection } from './FocusSections';
 import { CodeEditorSection } from './CodeEditorSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
+import { HoverCardSection, InteractiveTooltipSection } from './HoverCardSections';
 import { HtmlFrameSection } from './HtmlFrameSection';
 import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
@@ -336,6 +337,8 @@ export function OverlaySections(): React.JSX.Element {
       <DrawerSection />
       <TopLayerSection />
       <TooltipSection />
+      <HoverCardSection />
+      <InteractiveTooltipSection />
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
