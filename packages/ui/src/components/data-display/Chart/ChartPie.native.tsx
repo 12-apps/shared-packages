@@ -19,8 +19,6 @@ const HOLE_WIDTH = 1.7;
 const SMALLEST = 0.5;
 /** A width is rounded on the way to the screen, and an exact fit would be cut short. */
 const ROUNDING = 1;
-/** The least a size gives up after a try that did not fit: letters rounded to whole px keep one width over a run of sizes, and each try is a layout pass before the chart is seen. */
-const STEP = 0.04;
 
 /** Each part's size, over the chart's type size, and its weight. */
 const CENTRE = {
@@ -32,14 +30,13 @@ const CENTRE = {
 interface CentrePart {
   part: keyof typeof CENTRE;
   words: string;
-  /** Its width as drawn, at a share of its full size. */
-  lengthAt: (share: number) => number;
+  /** Its width at its full size, the one it is measured and laid out at. */
+  length: number;
 }
 
-interface CentreLine {
-  words: string;
-  fontSize: number;
-  part: CentrePart['part'];
+interface CentreLine extends Omit<CentrePart, 'length'> {
+  /** The share of its full size it is drawn at. */
+  share: number;
 }
 
 /** The centre's words and their widths. Asked for with the drawing, not in it: a text measured later would change size after it is seen. */
@@ -48,34 +45,33 @@ function centreParts(centre: ChartProps['centerLabel'], { measure }: ChartText):
   const of = (part: CentrePart['part'], words: string): CentrePart => ({
     part,
     words,
-    lengthAt: (share) => measure(words, { weight: CENTRE[part].fontWeight, scale: CENTRE[part].em * share }),
+    length: measure(words, { weight: CENTRE[part].fontWeight, scale: CENTRE[part].em }),
   });
   if (typeof centre === 'string') return [of('title', centre)];
   return [of('label', centre.label), of('value', String(centre.value))];
 }
 
 /** The smallest hole the words fit in, at the smallest they are written. */
-const leastHole = (parts: readonly CentrePart[]): number =>
-  Math.max(0, ...parts.map(({ lengthAt }) => (lengthAt(SMALLEST) + ROUNDING) / HOLE_WIDTH));
-
-/** The share of its full size a part is written at: the first that fits, each tried at its own measured width. */
-function shareThatFits({ lengthAt }: CentrePart, room: number): number {
-  let share = 1;
-  for (let length = lengthAt(share); length > room && share > SMALLEST; length = lengthAt(share)) {
-    // Rounded down, or a width that grows evenly could still miss by a hair.
-    const next = Math.floor(((share * room) / length) * 10000) / 10000;
-    share = Math.max(share === 1 ? next : Math.min(next, share - STEP), SMALLEST);
-  }
-  return share;
-}
+const leastHole = (parts: readonly CentrePart[]): number => Math.max(0, ...parts.map(({ length }) => (length * SMALLEST + ROUNDING) / HOLE_WIDTH));
 
 /** The centre's lines, smaller where the hole is narrower than they are. */
-const centreLines = (parts: readonly CentrePart[], ring: Ring, fontPx: number): CentreLine[] =>
-  parts.map((one) => ({
-    part: one.part,
-    words: one.words,
-    fontSize: fontPx * CENTRE[one.part].em * shareThatFits(one, ring.inner * HOLE_WIDTH - ROUNDING),
-  }));
+function centreLines(parts: readonly CentrePart[], ring: Ring): CentreLine[] {
+  const room = ring.inner * HOLE_WIDTH - ROUNDING;
+  return parts.map(({ part, words, length }) => ({ part, words, share: length > room ? Math.max(room / length, SMALLEST) : 1 }));
+}
+
+/**
+ * A line laid out at its full size and drawn at a share of it, in a box as wide
+ * as the hole once drawn. A smaller font would need its own layout pass to know
+ * its width, since letters rounded to whole px do not shrink evenly, and a total
+ * that changes faster than two passes would never be drawn.
+ */
+function shrunk({ part, share }: CentreLine, width: number, em: number): TextStyle {
+  if (share === 1) return {};
+  const full = width / share;
+  // Wider than its parent, which react-native-web allows a one-line text only when told. The margins take back the room its full size takes and its drawn size does not.
+  return { width: full, maxWidth: full, marginHorizontal: (width - full) / 2, marginVertical: (-(1 - share) * em * CENTRE[part].em * TICK_LINE) / 2, transform: [{ scale: share }] };
+}
 
 function PieCentre({ lines, ring, text, variant, testID }: { lines: CentreLine[]; ring: Ring; text: ChartText; variant: ChartProps['variant']; testID: string }): React.JSX.Element {
   const width = ring.inner * HOLE_WIDTH;
@@ -83,11 +79,15 @@ function PieCentre({ lines, ring, text, variant, testID }: { lines: CentreLine[]
   const inks: Record<CentreLine['part'], TextStyle['color']> = { title: color, label: text.theme.palette.text.secondary, value: color };
   return (
     <View testID={testID} style={[styles.centre, { left: ring.cx - width / 2, top: ring.cy - ring.inner, width, height: ring.inner * 2 }]}>
-      {lines.map(({ part, words, fontSize }) => (
-        <Text key={part} numberOfLines={1} style={[text.style, styles.centred, { fontSize, lineHeight: fontSize * TICK_LINE, color: inks[part], fontWeight: CENTRE[part].fontWeight }]}>
-          {words}
-        </Text>
-      ))}
+      {lines.map((line) => {
+        const { em, fontWeight } = CENTRE[line.part];
+        const fontSize = text.fontPx * em;
+        return (
+          <Text key={line.part} numberOfLines={1} style={[text.style, styles.centred, { fontSize, lineHeight: fontSize * TICK_LINE, color: inks[line.part], fontWeight }, shrunk(line, width, text.em)]}>
+            {line.words}
+          </Text>
+        );
+      })}
     </View>
   );
 }
@@ -143,7 +143,7 @@ function PieLayers({ chart, width, height, testID, slices, ring, labels, centre,
 
 /** The pie's circle, its slices and their values' texts, in the room the legend leaves. */
 function pieDrawing({ chart, width, height }: ChartPlotProps, values: ReadonlyArray<number | null>, legend: number, text: ChartText) {
-  const { fontScale, line, measure, fontPx } = text;
+  const { fontScale, line, measure } = text;
   const formatValue = chart.valueFormatter ?? String;
   const spans = sliceSpans(values);
   const asked = chart.showValues ? values.map((value) => (value === null ? '' : formatValue(value))) : null;
@@ -155,7 +155,7 @@ function pieDrawing({ chart, width, height }: ChartPlotProps, values: ReadonlyAr
   if (!ring) return null;
   const slices = pieSlices(spans, ring, line);
   const labels = asked?.map((label, row) => (ring.leftOut.includes(row) ? null : label)) ?? null;
-  return { ring, slices, labels, centre: centreLines(parts, ring, fontPx), target: pieTarget(spans, slices, ring, room) };
+  return { ring, slices, labels, centre: centreLines(parts, ring), target: pieTarget(spans, slices, ring, room) };
 }
 
 /** Each row's share of a circle, or of a ring with an `innerRadius`. */

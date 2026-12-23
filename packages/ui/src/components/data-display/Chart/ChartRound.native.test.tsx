@@ -19,17 +19,21 @@ class LayoutObserver {
   disconnect(): void {}
 }
 
-/** Gives an element a size, as a device's layout pass does: react-native-web reads the box a tick later. */
-async function layOut(element: Element, width: number, height: number): Promise<void> {
-  const readWidth = vi.fn(() => width);
-  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
-  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+/** Gives elements their sizes in one go, as a device's layout pass does: react-native-web reads the boxes a tick later. */
+async function layOutAll(sizes: ReadonlyArray<readonly [element: Element, width: number, height: number]>): Promise<void> {
+  const reads = sizes.map(([element, width, height]) => {
+    const readWidth = vi.fn(() => width);
+    Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
+    Object.defineProperty(element, 'offsetHeight', { configurable: true, value: height });
+    return readWidth;
+  });
   // Inside one `act`, so what the size draws has its listeners before the test goes on.
   await act(async () => {
-    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
-    await vi.waitFor(() => expect(readWidth).toHaveBeenCalled());
+    layout.notify?.(sizes.map(([target]) => ({ target }) as unknown as ResizeObserverEntry), {} as ResizeObserver);
+    await vi.waitFor(() => reads.forEach((readWidth) => expect(readWidth).toHaveBeenCalled()));
   });
 }
+const layOut = (element: Element, width: number, height: number): Promise<void> => layOutAll([[element, width, height]]);
 
 /** A quarter, a half and a quarter: their middles are at 45°, 180° and 315°. */
 const shares = (): ChartProps['data'] => [
@@ -93,7 +97,12 @@ const weightOf = (text: Element): number => Number((text as HTMLElement).style.f
 /** A text's width as if it were written at 16 px; `size` is the one it has. */
 type WidthOf = (text: string, weight: number, size: number) => number;
 
-/** How wide a text is at the size and in the weight it is written in. */
+/** The share of its own size a text is drawn at. */
+const shareOf = (text: Element): number => Number(/scale\(([\d.]+)\)/.exec((text as HTMLElement).style.transform)?.[1] ?? 1);
+/** The size a text is seen at, in px. */
+const sizeOf = (text: Element): number => px((text as HTMLElement).style.fontSize) * shareOf(text);
+
+/** How wide a text is as laid out, at the size and in the weight it is written in. */
 function widthAs(widthOf: WidthOf, text: Element): number {
   const size = px((text as HTMLElement).style.fontSize);
   return (widthOf(text.textContent ?? '', weightOf(text), size) * size) / 16;
@@ -113,6 +122,11 @@ async function drawTextsAs(widthOf: WidthOf, legendHeight = 30): Promise<void> {
   const legend = screen.queryByTestId('c-legend')?.parentElement;
   if (legend) await layOut(legend, 300, legendHeight);
   await drawAll();
+}
+/** One layout pass: the texts asked for now, and the legend. What they make the chart ask for next is not drawn. */
+async function passOnce(widthOf: WidthOf): Promise<void> {
+  const legend = screen.getByTestId('c-legend').parentElement as Element;
+  await layOutAll([...[...(plot().nextElementSibling?.children ?? [])].map((text) => [text, widthAs(widthOf, text), 24] as const), [legend, 300, 30]]);
 }
 /** The same with each character `per` wide, and a tenth wider in bold. */
 const drawTexts = (per = 8): Promise<void> => drawTextsAs((text, weight) => text.length * per * (weight >= 700 ? 1.1 : 1));
@@ -206,7 +220,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
     });
 
     it('writes a long centre smaller, never under half of its size', async () => {
-      const size = (value: string): number => px(within(screen.getByTestId('c-centre')).getByText(value).style.fontSize);
+      const size = (value: string): number => sizeOf(within(screen.getByTestId('c-centre')).getByText(value));
       const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: '12' } });
       expect(size('12')).toBe(24);
       rerender(chartOf({ type: 'pie', innerRadius: 60, centerLabel: { label: 'Total', value: 'R$ 12.345' } }));
@@ -217,7 +231,7 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
 
     /** Each line of the centre, with its size in px. */
     const centre = (): Array<[string | null, number]> =>
-      [...(screen.queryByTestId('c-centre')?.children ?? [])].map((line) => [line.textContent, Number(px((line as HTMLElement).style.fontSize).toFixed(2))]);
+      [...(screen.queryByTestId('c-centre')?.children ?? [])].map((line) => [line.textContent, Number(sizeOf(line).toFixed(2))]);
     const total = (value: string) => ({ label: 'Total', value });
 
     it.each([
@@ -257,11 +271,11 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(centre()).toEqual([['Total', 14], ['R$ 12.345', 20.4]]);
     });
 
-    /** Each line of the centre: the width its words take at the size they are drawn, and the width they have. */
+    /** Each line of the centre: the width its words take as they are drawn, and the width it has, never over the hole's. */
     const roomOfCentre = (widthOf: WidthOf): Array<{ needed: number; has: number }> =>
       [...screen.getByTestId('c-centre').children].map((line) => ({
-        needed: widthAs(widthOf, line),
-        has: px(screen.getByTestId('c-centre').style.width),
+        needed: widthAs(widthOf, line) * shareOf(line),
+        has: Math.min(px((line as HTMLElement).style.width || '9999') * shareOf(line), px(screen.getByTestId('c-centre').style.width)),
       }));
 
     it.each([
@@ -289,15 +303,80 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       }
     });
 
-    it('finds the centre’s size in few layout passes where a run of sizes has one width', async () => {
-      // 109 px from 19.5 to 20.5 px, as Liberation Sans draws it; the hole has room for a little less.
-      const flat: WidthOf = (text, _, size) => (text === 'R$ 1.656,40' && size > 19.5 && size < 20.5 ? (109 * 16) / size : text.length * 7.9);
+    it('finds the centre’s size in one layout pass, each of its words measured once', async () => {
       await draw({ type: 'pie', innerRadius: 70, centerLabel: total('R$ 1.656,40') }, [256, 400]);
-      await drawTextsAs(flat, 64);
-      await waitFor(() => expect(seen()).toBe(true));
-      for (const { needed, has } of roomOfCentre(flat)) expect(needed).toBeLessThan(has);
-      const tried = [...(plot().nextElementSibling?.children ?? [])].filter((text) => text.textContent === 'R$ 1.656,40');
-      expect(tried.length).toBeLessThanOrEqual(4);
+      const asked = (): Array<string | null> => [...(plot().nextElementSibling?.children ?? [])].map((text) => text.textContent);
+      expect(asked()).toEqual(['Total', 'R$ 1.656,40']);
+      await passOnce((text) => text.length * 7.9);
+      expect(asked()).toEqual(['Total', 'R$ 1.656,40']);
+      expect(seen()).toBe(true);
+      for (const { needed, has } of roomOfCentre((text) => text.length * 7.9)) expect(needed).toBeLessThan(has);
+    });
+
+    it('gives a smaller line the room it is seen in, up and down too, at a font scale of 1.3', async () => {
+      readAt(1.3);
+      await draw({ type: 'pie', innerRadius: 60, centerLabel: total('R$ 1.656,40') }, [424, 520]);
+      await drawTexts(8 * 1.3);
+      const [label, value] = [...screen.getByTestId('c-centre').children] as [HTMLElement, HTMLElement];
+      expect([shareOf(label), label.style.width]).toEqual([1, '']);
+      expect(shareOf(value)).toBeLessThan(1);
+      const { style } = value;
+      // A one-line text is held to its parent's width in a browser, where its words would be cut.
+      expect(getComputedStyle(value).maxWidth).toBe(style.width);
+      expect(px(style.width) * shareOf(value)).toBeCloseTo(px(screen.getByTestId('c-centre').style.width), 3);
+      expect(px(style.width) + 2 * px(style.marginLeft)).toBeCloseTo(px(screen.getByTestId('c-centre').style.width), 3);
+      // The device makes the line height 1.3 times what is written.
+      const height = px(style.lineHeight) * 1.3;
+      expect(height + 2 * px(style.marginTop)).toBeCloseTo(height * shareOf(value), 3);
+    });
+
+    describe('with a total too wide for its hole, that changes again before the last one is measured', () => {
+      const widthOf: WidthOf = (text, weight) => text.length * 8 * (weight >= 700 ? 1.1 : 1);
+      const counting = (step: number) => chartOf({ type: 'pie', innerRadius: 60, centerLabel: total(`R$ ${1000 + step * 7},00`) });
+      const shown = (): string | null | undefined => screen.getByTestId('c-centre').lastElementChild?.textContent;
+      /** The total moves on twice, and has one layout pass, before it moves on again. */
+      const countUp = async (rerender: (ui: React.ReactElement) => void): Promise<void> => {
+        for (const step of [2, 4, 6, 8]) {
+          rerender(counting(step - 1));
+          rerender(counting(step));
+          await passOnce(widthOf);
+          expect(seen(), `step ${step}`).toBe(true);
+          expect(shown()).toBe(`R$ ${1000 + step * 7},00`);
+          for (const { needed, has } of roomOfCentre(widthOf)) expect(needed).toBeLessThan(has);
+        }
+      };
+
+      it('is seen from the first layout pass, and keeps up', async () => {
+        const { rerender } = render(counting(0));
+        await layOut(screen.getByTestId('c-container'), 326, 400);
+        expect(seen()).toBe(false);
+        await countUp(rerender);
+      });
+
+      it('keeps up when it is already on screen, and is never unseen', async () => {
+        const { rerender } = await draw({ type: 'pie', innerRadius: 60, centerLabel: total('R$ 9') });
+        await drawTexts();
+        await waitFor(() => expect(seen()).toBe(true));
+        rerender(counting(0));
+        expect([seen(), shown()]).toEqual([true, 'R$ 9']);
+        await countUp(rerender);
+      });
+
+      it('follows a box whose width changes while it is measured, and after, with nothing more to measure', async () => {
+        render(counting(0));
+        const widths = [326, 200, 240, 326];
+        const box = screen.getByTestId('c-container');
+        const holes: number[] = [];
+        for (const [step, width] of widths.entries()) {
+          await layOut(box, width, 400);
+          if (step === 1) await passOnce(widthOf);
+          expect(seen(), `at ${width}`).toBe(step > 0);
+          for (const { needed, has } of roomOfCentre(widthOf)) if (step > 0) expect(needed).toBeLessThan(has);
+          holes.push(px(screen.getByTestId('c-centre').style.width));
+        }
+        expect(holes[1]).toBeLessThan(holes[2] ?? 0);
+        expect(holes[2]).toBeLessThan(holes[3] ?? 0);
+      });
     });
 
     describe('with a centre its slices’ values leave no room for', () => {
@@ -360,15 +439,10 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
         for (const { needed, has } of roomOfCentre(widthOf)) expect(needed).toBeLessThan(has);
       });
 
-      it('leaves out the value where the total at its smallest is wider than half its full width', async () => {
-        // At 12 px each figure is rounded up: 67 px, where half the full width is 65.4.
-        const rounded: WidthOf = (text, _, size) => (text === 'R$ 1.656,40' && size === 12 ? (67 * 16) / 12 : widthOf(text));
-        cleanup();
-        await draw({ ...donut, innerRadius: 74, centerLabel: total('R$ 1.656,40') }, [256, 400]);
-        await drawTextsAs(rounded, 64);
-        await waitFor(() => expect(seen()).toBe(true));
-        expect(written()).toEqual([]);
-        for (const { needed, has } of roomOfCentre(rounded)) expect(needed).toBeLessThan(has);
+      it('keeps the value beside the circle where the total just fits at half of its size', async () => {
+        await drawDonut({ innerRadius: 74, centerLabel: total('R$ 1.656,40') });
+        expect(written()).toEqual(['R$ 310,00']);
+        for (const { needed, has } of roomOfCentre(widthOf)) expect(needed).toBeLessThan(has);
       });
 
       it('leaves out no more values than the centre needs', async () => {
