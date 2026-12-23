@@ -19,6 +19,7 @@ import {
   type SelectedLift,
 } from './Pagination.metrics';
 import { themeHoverFill } from '../../../tokens/contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 const itemSize = ({ fontSize, side, padding }: PaginationItemSize) => (theme: Theme): CSSObject => ({
@@ -50,7 +51,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
   default: (theme, _customSize) => ({
       borderRadius: theme.spacing(DEFAULT_ITEM_RADIUS),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.default),
+        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.default),
         transform: `translateY(${rem(theme, -1)})`,
         boxShadow: `0 ${rems(theme, 2, 8)} ${alpha(theme.palette.primary.main, 0.15)}` },
       '&.Mui-selected': {
@@ -66,7 +67,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       minWidth: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       width: rem(theme, scaleFor(customSize ?? '', ROUNDED_SIDE)),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.rounded),
+        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.rounded),
         transform: 'scale(1.1)',
         boxShadow: `0 ${rems(theme, 4, 16)} ${alpha(theme.palette.primary.main, 0.2)}` },
       '&.Mui-selected': {
@@ -86,7 +87,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       fontSize: 0,
       backgroundColor: alpha(theme.palette.text.secondary, DOT_ALPHA),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.dots),
+        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.dots),
         transform: 'scale(1.3)' },
       '&.Mui-selected': {
         backgroundColor: theme.palette.primary.main,
@@ -102,7 +103,7 @@ const ITEM_VARIANTS: Record<string, (theme: Theme, customSize?: string) => CSSOb
       color: theme.palette.text.secondary,
       padding: theme.spacing(MINIMAL_ITEM_PADDING.y, MINIMAL_ITEM_PADDING.x),
       '&:hover': {
-        backgroundColor: alpha(theme.palette.primary.main, POINTER_WASH.minimal),
+        backgroundColor: alpha(tintOf(theme.palette.primary), POINTER_WASH.minimal),
         color: theme.palette.primary.main },
       '&.Mui-selected': {
         backgroundColor: 'transparent',

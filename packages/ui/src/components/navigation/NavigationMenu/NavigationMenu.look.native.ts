@@ -3,6 +3,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 import type { NavigationMenuBaseProps } from './NavigationMenu.base';
 import { RAIL_WIDTH } from './NavigationMenu.metrics';
 import { alpha, blend } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { ATTENTION_INK } from '../../../tokens/ink.core';
 import { inkOver } from '../../../tokens/ink-over';
 import { muiTypeStyle } from '../../../tokens/mui-type';
@@ -202,7 +203,7 @@ export function dividerStyle(theme: UiTheme, variant: Variant): ViewStyle {
 }
 
 const barGround = ({ palette }: UiTheme): ViewStyle => ({
-  backgroundColor: alpha(palette.primary.main, WASH.bar),
+  backgroundColor: alpha(tintOf(palette.primary), WASH.bar),
   borderColor: alpha(palette.primary.main, 0.2),
 });
 
@@ -229,7 +230,7 @@ export const collapseControlStyle = (
   borderWidth: 1,
   borderRadius: theme.spacing(1.5),
   ...(pressed
-    ? { backgroundColor: alpha(theme.palette.primary.main, WASH.pressed), transform: [{ scale: 0.98 }] }
+    ? { backgroundColor: alpha(tintOf(theme.palette.primary), WASH.pressed), transform: [{ scale: 0.98 }] }
     : {}),
   ...(focused ? focusRing(theme) : {}),
 });

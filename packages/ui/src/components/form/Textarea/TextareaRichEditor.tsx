@@ -23,6 +23,7 @@ import { EN_US_RICH_EDITOR_TOOLBAR_COPY } from '../../../en-US.form';
 import { fieldEdge } from '../../../tokens/field-edge';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 const RichToolbar = styled(Box)<{ glass?: boolean }>(({ theme, glass }) => ({
@@ -44,7 +45,7 @@ const ToolbarButton = styled(IconButton, {
   padding: theme.spacing(0.75),
   borderRadius: theme.spacing(0.5),
   color: active ? theme.palette.primary.main : theme.palette.text.secondary,
-  backgroundColor: active ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
+  backgroundColor: active ? alpha(tintOf(theme.palette.primary), 0.1) : 'transparent',
   transition: 'all 0.2s ease',
   position: 'relative',
   overflow: 'hidden',
@@ -57,13 +58,13 @@ const ToolbarButton = styled(IconButton, {
     width: 0,
     height: 0,
     borderRadius: '50%',
-    backgroundColor: alpha(theme.palette.primary.main, 0.3),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.3),
     transform: 'translate(-50%, -50%)',
     transition: 'width 0.3s, height 0.3s' },
 
   '&:hover': {
     color: theme.palette.primary.main,
-    backgroundColor: alpha(theme.palette.primary.main, 0.15),
+    backgroundColor: alpha(tintOf(theme.palette.primary), 0.15),
     transform: `translateY(${rem(theme, -1)})`,
     animation: `${floatAnimation(theme)} 1.5s ease-in-out infinite`,
 

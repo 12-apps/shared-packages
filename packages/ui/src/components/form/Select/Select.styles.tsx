@@ -16,6 +16,7 @@ import { fieldEdge } from '../../../tokens/field-edge';
 import { FIELD_BORDER_WIDTH, fieldControlStyles, fieldHeight } from '../../../tokens/field-height';
 import type { SizeValue } from '../../../tokens/vocabulary';
 import { fieldRadius } from '../../../tokens/field-radius';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -91,7 +92,7 @@ const glassVariant = (theme: Theme): CSSObject => ({
 
 /** `gradient` variant: gradient fill with a masked gradient border. */
 const gradientFill = (theme: Theme, strength: number): string =>
-  `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${alpha(theme.palette.primary.main, strength)}, ${alpha(theme.palette.secondary.main, strength)})`;
+  `linear-gradient(${SELECT_GRADIENT.angleDeg}deg, ${alpha(tintOf(theme.palette.primary), strength)}, ${alpha(tintOf(theme.palette.secondary), strength)})`;
 
 const gradientVariant = (theme: Theme): CSSObject => ({
   background: gradientFill(theme, SELECT_GRADIENT.fill.rest),

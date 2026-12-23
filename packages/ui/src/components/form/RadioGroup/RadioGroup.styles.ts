@@ -139,7 +139,7 @@ const cardBase = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette): CSS
     cursor: 'pointer',
     transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
     border: `${rem(theme, 2)} solid ${selected ? palette.main : fieldEdge(theme)}`,
-    backgroundColor: selected ? alpha(palette.main, 0.05) : theme.palette.background.paper,
+    backgroundColor: selected ? alpha(tintOf(palette), 0.05) : theme.palette.background.paper,
     position: 'relative' as const,
     overflow: 'hidden' as const,
     // The card is the radio (keyboard focus lands on it): a ring that shows where.
@@ -187,7 +187,7 @@ const compactCardSx = (theme: Theme, flags: SurfaceFlags, palette: ColorPalette)
     boxShadow: 'none',
     borderRadius: rem(theme, 10),
     border: `1px solid ${selected ? palette.main : theme.palette.divider}`,
-    backgroundColor: selected ? alpha(palette.main, 0.08) : theme.palette.background.paper,
+    backgroundColor: selected ? alpha(tintOf(palette), 0.08) : theme.palette.background.paper,
     transition: 'border-color 0.2s ease, background-color 0.2s ease',
     padding: customSize === 'xs' ? rem(theme, 8) : rems(theme, 12, 14),
     '&:hover': { borderColor: palette.main },

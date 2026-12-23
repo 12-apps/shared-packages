@@ -20,6 +20,7 @@ import {
 } from './Pagination.metrics';
 import { alpha } from '../../../tokens/color';
 import { pageGrounds } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { hoverFill } from '../../../tokens/hover-fill';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
@@ -137,14 +138,14 @@ const selectedBorder = (theme: UiTheme, color: PaginationColor): string =>
 
 /** The ground of an item that is not the current page. */
 function restGround(theme: UiTheme, variant: PaginationVariant, pressed: boolean): string {
-  if (pressed) return alpha(theme.palette.primary.main, POINTER_WASH[variant]);
+  if (pressed) return alpha(tintOf(theme.palette.primary), POINTER_WASH[variant]);
   return variant === 'dots' ? alpha(theme.palette.text.secondary, DOT_ALPHA) : 'transparent';
 }
 
 /** How the current page stands out; the fill is `primary` whatever `color` says, as on the web. */
 function selectedPaint(theme: UiTheme, variant: PaginationVariant, pressed: boolean): ViewStyle {
   const { primary } = theme.palette;
-  if (variant === 'minimal') return { backgroundColor: pressed ? alpha(primary.main, POINTER_WASH.minimal) : 'transparent' };
+  if (variant === 'minimal') return { backgroundColor: pressed ? alpha(tintOf(primary), POINTER_WASH.minimal) : 'transparent' };
   const backgroundColor = pressed ? hoverFill(primary, theme.contrast.text, pageGrounds(theme)) : primary.main;
   if (variant === 'dots') return { backgroundColor, transform: [{ scale: DOT_SELECTED_SCALE }] };
   const lift = SELECTED_LIFT[variant];

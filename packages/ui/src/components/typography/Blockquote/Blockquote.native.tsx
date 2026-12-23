@@ -35,6 +35,7 @@ import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
 import type { UiTheme } from '../../../tokens/theme';
@@ -44,13 +45,15 @@ import type { ColorValue } from '../../../tokens/vocabulary';
 export interface BlockquoteHue {
   main: string;
   light: string;
+  /** The hue as typed, where the theme moved `main`: the wash is laid from it. */
+  declared?: { main: string };
 }
 
 /** Same mapping as the web `getColorFromTheme`: `neutral` is the controls' grey 700 over 500. */
 export function blockquoteHue(theme: UiTheme, color: ColorValue): BlockquoteHue {
   if (color === 'neutral') return { main: neutralStep(theme, 700), light: neutralStep(theme, 500) };
   const slot = theme.palette[color];
-  return { main: slot.main, light: slot.light };
+  return { main: slot.main, light: slot.light, declared: slot.declared };
 }
 
 /**
@@ -68,7 +71,7 @@ export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, colo
       borderWidth: BORDERED_BORDER_WIDTH,
       borderColor: alpha(hue.main, BORDERED_BORDER_ALPHA),
       borderRadius: theme.radius.md * CARD_RADIUS_MULTIPLE,
-      backgroundColor: alpha(hue.main, BORDERED_WASH_ALPHA),
+      backgroundColor: alpha(tintOf(hue), BORDERED_WASH_ALPHA),
     };
   }
 
@@ -94,7 +97,7 @@ export function blockquoteStyle(theme: UiTheme, variant: BlockquoteVariant, colo
     paddingHorizontal: theme.spacing(3),
     borderLeftWidth: DEFAULT_RULE_WIDTH,
     borderLeftColor: hue.main,
-    backgroundColor: alpha(hue.main, DEFAULT_WASH_ALPHA),
+    backgroundColor: alpha(tintOf(hue), DEFAULT_WASH_ALPHA),
     borderRadius: theme.radius.md,
   };
 }

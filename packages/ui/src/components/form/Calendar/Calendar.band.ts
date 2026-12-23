@@ -1,4 +1,5 @@
 import { alpha, blend, darken, decomposeColor, getContrastRatio, getLuminance, lighten } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 
 import { isSameDay } from './Calendar.dates';
 import type { DateRange, DayRenderArgs, SelectionMode } from './Calendar.types';
@@ -57,7 +58,7 @@ export const bandFor = ({
 
 /** The two colours the band and its ends are drawn from; the MUI theme and the native one both have them. */
 export interface BandTheme {
-  palette: { primary: { main: string; contrastText: string } };
+  palette: { primary: { main: string; contrastText: string; declared?: { main: string } } };
 }
 
 /**
@@ -66,7 +67,7 @@ export interface BandTheme {
  */
 export const BAND_OPACITY = 0.25;
 
-export const bandColor = (theme: BandTheme): string => alpha(theme.palette.primary.main, BAND_OPACITY);
+export const bandColor = (theme: BandTheme): string => alpha(tintOf(theme.palette.primary), BAND_OPACITY);
 
 /**
  * WCAG AA for body text, plus a margin: `getLuminance` rounds to three

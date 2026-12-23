@@ -54,6 +54,6 @@ describe('the ink on a wash of the primary (FUT-8028)', () => {
     for (const wash of [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]) {
       expect(reads(openInk(theme, [ACTIVE_ROW_OPACITY, SELECTED_ROW_OPACITY]), [wash], tintOf(brand))).toBeGreaterThanOrEqual(text);
     }
-    expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft], brand.main)).toBeGreaterThanOrEqual(text);
+    expect(reads(String(triggerSx(theme, true, false).color), [ACCENT_ALPHA.soft], tintOf(brand))).toBeGreaterThanOrEqual(text);
   });
 });

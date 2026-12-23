@@ -3,6 +3,7 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, type Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, remPx } from '../../../tokens/relative';
 
 import type { AreaGeometry, DrawnRegion, PlaneBox } from './RegionMap.helpers';
@@ -131,7 +132,7 @@ function Highlights({
           d={d.geometry.path}
           fillRule="evenodd"
           vectorEffect="non-scaling-stroke"
-          fill={alpha(theme.palette.primary.main, M.highlight.fillAlpha)}
+          fill={alpha(tintOf(theme.palette.primary), M.highlight.fillAlpha)}
           stroke={theme.palette.primary.main}
           strokeWidth={M.highlight.stroke}
           pointerEvents="none"

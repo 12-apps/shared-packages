@@ -19,6 +19,7 @@ import {
 } from './Badge.metrics';
 import { alpha } from '../../../tokens/color';
 import { pageGrounds } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { filledPair } from '../../../tokens/hover-fill';
 import { opaqueRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
@@ -54,7 +55,7 @@ function variantPaint(
     case 'glass':
       return {
         box: {
-          backgroundColor: alpha(accent.main, GLASS_BACKGROUND_ALPHA),
+          backgroundColor: alpha(tintOf(accent), GLASS_BACKGROUND_ALPHA),
           borderWidth: 1,
           borderColor: alpha(accent.main, GLASS_BORDER_ALPHA),
         },
@@ -76,7 +77,7 @@ function variantPaint(
     case 'secondary':
       return {
         box: {
-          backgroundColor: alpha(accent.main, SECONDARY_BACKGROUND_ALPHA),
+          backgroundColor: alpha(tintOf(accent), SECONDARY_BACKGROUND_ALPHA),
           borderWidth: 1,
           borderColor: alpha(accent.main, SECONDARY_BORDER_ALPHA),
         },

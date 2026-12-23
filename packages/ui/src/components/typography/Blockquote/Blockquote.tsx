@@ -30,6 +30,7 @@ import {
 } from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { tintOf } from '../../../tokens/hover-fill';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -77,7 +78,7 @@ const StyledBlockquote = styled('blockquote', {
       padding: theme.spacing(3),
       border: `${rem(theme, BORDERED_BORDER_WIDTH)} solid ${alpha(colorPalette.main, BORDERED_BORDER_ALPHA)}`,
       borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
-      backgroundColor: alpha(colorPalette.main, BORDERED_WASH_ALPHA),
+      backgroundColor: alpha(tintOf(colorPalette), BORDERED_WASH_ALPHA),
       '&::before': {
         content: '""',
         position: 'absolute',
@@ -117,7 +118,7 @@ const StyledBlockquote = styled('blockquote', {
     ...baseStyles,
     paddingLeft: theme.spacing(3),
     borderLeft: `${rem(theme, DEFAULT_RULE_WIDTH)} solid ${colorPalette.main}`,
-    backgroundColor: alpha(colorPalette.main, DEFAULT_WASH_ALPHA),
+    backgroundColor: alpha(tintOf(colorPalette), DEFAULT_WASH_ALPHA),
     padding: theme.spacing(2, 3),
     borderRadius: theme.shape.borderRadius,
   };

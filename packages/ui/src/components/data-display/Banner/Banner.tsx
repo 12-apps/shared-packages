@@ -15,6 +15,7 @@ import { BANNER_CHILDREN_CLASS, BANNER_TINT_S, bannerInk, bannerPartStyles, bann
 import { FOCUS } from '../Alert/Alert.metrics';
 import { BANNER_ACTION_FONT_SIZE, BANNER_CONTROL_MIN, bannerAnnouncement, bannerTestId } from './Banner.metrics';
 import type { BannerProps, BannerVariant } from './Banner.types';
+import { tintOf } from '../../../tokens/hover-fill';
 import { inkOver } from '../../../tokens/ink-over';
 import { rem } from '../../../tokens/relative';
 
@@ -36,7 +37,7 @@ const StyledBanner = styled(Box, {
     gap: theme.spacing(1.5),
     padding: theme.spacing(1.5, 2),
     borderRadius: theme.spacing(1),
-    backgroundColor: alpha(colorPalette.main, 0.1),
+    backgroundColor: alpha(tintOf(colorPalette), 0.1),
     border: `1px solid ${alpha(colorPalette.main, 0.2)}`,
     color: bannerInk(theme, colorPalette.main),
     position: sticky ? 'sticky' : 'relative',
@@ -165,7 +166,7 @@ const buildActionSx = (
       color: 'inherit',
 
       '&:hover': {
-        backgroundColor: alpha(palette.main, 0.1),
+        backgroundColor: alpha(tintOf(palette), 0.1),
         borderColor: palette.main,
       },
     }),

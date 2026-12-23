@@ -1,5 +1,6 @@
 import { alpha, keyframes } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { tintOf } from '../../../tokens/hover-fill';
 import { rem, rems } from '../../../tokens/relative';
 
 import { EFFECT_GLOW } from '../../../tokens/ink.core';
@@ -69,7 +70,7 @@ const activeStyles = (theme: Theme, _variant?: string): CSSObject => ({
 
       '&::before': {
         opacity: 1,
-        background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.2)} 0%, ${alpha(theme.palette.primary.main, 0.05)} 100%)`,
+        background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.2)} 0%, ${alpha(tintOf(theme.palette.primary), 0.05)} 100%)`,
       },
 
       '&:hover': {
@@ -100,7 +101,7 @@ const navDecorationStyles = (theme: Theme): CSSObject => ({
       left: 0,
       right: 0,
       bottom: 0,
-      background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0)} 0%, ${alpha(theme.palette.primary.main, 0.08)} 100%)`,
+      background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0)} 0%, ${alpha(tintOf(theme.palette.primary), 0.08)} 100%)`,
       opacity: 0,
       transition: 'opacity 0.3s ease',
     },
@@ -111,7 +112,7 @@ const navDecorationStyles = (theme: Theme): CSSObject => ({
       left: '50%',
       width: '100%',
       height: '100%',
-      background: `radial-gradient(circle, ${alpha(theme.palette.primary.main, 0.3)} 0%, transparent 70%)`,
+      background: `radial-gradient(circle, ${alpha(tintOf(theme.palette.primary), 0.3)} 0%, transparent 70%)`,
       transform: 'translate(-50%, -50%) scale(0)',
       transition: 'transform 0.6s ease',
       borderRadius: '50%',
@@ -137,10 +138,10 @@ const navInteractionStyles = (
         }
       : {
           // Fancy hover for non-minimal variant
-          background: `linear-gradient(135deg, ${alpha(theme.palette.primary.main, 0.15)} 0%, ${alpha(theme.palette.primary.main, 0.08)} 100%)`,
+          background: `linear-gradient(135deg, ${alpha(tintOf(theme.palette.primary), 0.15)} 0%, ${alpha(tintOf(theme.palette.primary), 0.08)} 100%)`,
           color: theme.palette.primary.main,
           boxShadow: `0 ${rems(theme, 8, 24)} ${alpha(theme.palette.primary.main, 0.15)}`,
-          backgroundColor: alpha(theme.palette.primary.main, 0.04),
+          backgroundColor: alpha(tintOf(theme.palette.primary), 0.04),
 
           '&::before': {
             opacity: 1,

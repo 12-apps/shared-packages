@@ -1,5 +1,6 @@
 import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, Theme } from '@mui/material/styles/index.js';
+import { tintOf } from '../../../tokens/hover-fill';
 
 export const installPromptStyles = (theme: Theme): CSSObject => ({
   display: 'flex',
@@ -7,7 +8,7 @@ export const installPromptStyles = (theme: Theme): CSSObject => ({
   gap: theme.spacing(1.5),
   padding: theme.spacing(1.5, 2),
   borderRadius: theme.spacing(1),
-  backgroundColor: alpha(theme.palette.primary.main, 0.08),
+  backgroundColor: alpha(tintOf(theme.palette.primary), 0.08),
   border: `1px solid ${alpha(theme.palette.primary.main, 0.2)}`,
 
   '.install-prompt-icon': {
