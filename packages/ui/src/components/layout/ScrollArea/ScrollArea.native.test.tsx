@@ -17,7 +17,7 @@ import {
   type ScrollView,
   type ScrollViewProps,
 } from 'react-native';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ScrollArea, type ScrollAreaProps } from './index.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
@@ -102,6 +102,18 @@ beforeEach(() => {
   pressables.clear();
   scrollTo = vi.fn();
   Object.defineProperty(HTMLElement.prototype, 'scroll', { configurable: true, value: scrollTo });
+});
+
+/**
+ * react-native-web's `ScrollView` tells the end of a scroll from a timer
+ * (`ScrollViewBase`, 100 ms) that an unmount does not cancel. Let the last test's
+ * one run while jsdom still has a window, or it fires after the file's
+ * environment is torn down and fails a run whose tests all passed ("window is not
+ * defined").
+ */
+afterAll(async () => {
+  vi.useRealTimers();
+  await new Promise<void>((resolve) => setTimeout(resolve, 150));
 });
 
 afterEach(() => {
@@ -629,14 +641,31 @@ describe('ScrollArea (native) back to the top', () => {
     expect(button).toHaveStyle({ outlineStyle: 'solid', outlineWidth: '2px', outlineOffset: '2px', outlineColor: main });
   });
 
-  it('stays for the way out when motion is wanted', async () => {
+  it.each([
+    ['before', true],
+    ['just after', false],
+  ])('stays for the way out when the way in ended %s it began', async (_name, before) => {
+    // Under test the timing jumps to its end, so each motion's end is held here until it is told.
+    const ends = new Map<unknown, (result: { finished: boolean }) => void>();
+    const { timing } = Animated;
+    vi.spyOn(Animated, 'timing').mockImplementation((value, config) => ({
+      ...timing(value, config),
+      start: (done) => void ends.set(config.toValue, done as (result: { finished: boolean }) => void),
+    }));
+    const end = (toValue: 0 | 1) => act(() => ends.get(toValue)?.({ finished: true }));
     motion(false);
     render(<Area {...withButton} />);
     await settle();
+    ends.clear();
     scroll(viewport(), { top: 200 });
+    if (before) end(1);
     scroll(viewport(), { top: 0 });
+    // The scroll back may be told only at the end of its frame: until the way out is asked for, the button proves nothing.
+    await waitFor(() => expect(ends.has(0)).toBe(true));
+    if (!before) end(1);
     expect(topButton()).not.toBeNull();
-    await waitFor(() => expect(topButton()).toBeNull());
+    end(0);
+    expect(topButton()).toBeNull();
   });
 
   it.each([

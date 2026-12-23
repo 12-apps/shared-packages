@@ -12,6 +12,8 @@ import { expect, userEvent, waitFor,within } from 'storybook/test';
 
 import { Tooltip } from './Tooltip';
 
+// Web only (`native-skip`): every play drives hover, Tab or mouse-leave, which a phone has none of.
+// The native behaviour is covered by Tooltip.native.stories.tsx and Tooltip.native.test.tsx.
 const meta: Meta<typeof Tooltip> = {
   title: 'Overlays/Tooltip/Tests',
   component: Tooltip,
@@ -19,7 +21,7 @@ const meta: Meta<typeof Tooltip> = {
     layout: 'centered',
     chromatic: { disableSnapshot: false },
   },
-  tags: ['autodocs', 'test', 'component:Tooltip'],
+  tags: ['autodocs', 'test', 'component:Tooltip', 'native-skip'],
 };
 
 export default meta;

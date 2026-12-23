@@ -6,6 +6,7 @@ import { Input } from '@12-apps/ui/form/Input';
 import { Label } from '@12-apps/ui/form/Label';
 import { MenuSelect } from '@12-apps/ui/form/MenuSelect';
 import { Select } from '@12-apps/ui/form/Select';
+import { Slider } from '@12-apps/ui/form/Slider';
 import { Switch } from '@12-apps/ui/form/Switch';
 import { Textarea } from '@12-apps/ui/form/Textarea';
 import { Icon } from '@12-apps/ui/icons';
@@ -167,6 +168,37 @@ export function ToggleSection({ onCount }: { onCount: () => void }): React.JSX.E
       <Checkbox label="Indeterminado" indeterminate testID="checkbox-indeterminate" />
       <Checkbox label="Com erro" error helperText="Obrigatório" testID="checkbox-error" />
       <Checkbox label="Desabilitado" disabled testID="checkbox-disabled" />
+    </Section>
+  );
+}
+
+const readRange = (value: number | number[]): number[] => (Array.isArray(value) ? value : [value]);
+
+export function SliderSection(): React.JSX.Element {
+  const [discount, setDiscount] = React.useState<number | number[]>(50);
+  const [prices, setPrices] = React.useState<number[]>([20, 80]);
+  return (
+    <Section title="Slider" testID="section-slider">
+      <Slider
+        label="Desconto"
+        unit="%"
+        showValue
+        value={discount}
+        onChange={(_event, value) => setDiscount(value)}
+        dataTestId="slider-basic"
+      />
+      <Slider
+        label="Faixa de preço"
+        value={prices}
+        onChange={(_event, value) => setPrices(readRange(value))}
+        getAriaLabel={(index) => (index === 0 ? 'Preço mínimo' : 'Preço máximo')}
+        dataTestId="slider-range"
+      />
+      <Text testID="slider-range-text">{`Faixa: ${prices.join(' a ')}`}</Text>
+      {SIZES.map((size) => (
+        <Slider key={size} size={size} label={`Tamanho ${size}`} defaultValue={40} dataTestId={`slider-size-${size}`} />
+      ))}
+      <Slider label="Desabilitado" disabled showValue value={30} dataTestId="slider-disabled" />
     </Section>
   );
 }
