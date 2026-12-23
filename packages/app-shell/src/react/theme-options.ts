@@ -132,9 +132,9 @@ export interface AppThemeOptions {
   /**
    * The contrast this theme declares, as `@12-apps/ui`'s `UiThemeOptions.contrast`:
    * minimum WCAG ratios, defaults 4.5 (`text`), 3 (`large`) and 3 (`nonText`).
-   * The host's tokens, a tenant's seed and a stated semantic are computed to
-   * `text` under their own ink; `{ text: 3 }` keeps every token as typed. A
-   * tenant's seed is held at 4.5:1 against the page whatever is stated here.
+   * Every role is calculated until its ink reads on it at `text` and it stands on
+   * the page at `nonText`; a host that wants a pale brand left as typed states
+   * `{ nonText: 1 }`. A tenant's seed is also held at `text` against the page.
    */
   contrast?: UiContrastOptions;
   /**

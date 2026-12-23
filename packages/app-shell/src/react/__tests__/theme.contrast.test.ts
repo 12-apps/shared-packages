@@ -2,7 +2,6 @@ import { createTheme } from '@12-apps/ui/mui/styles';
 import { createUiTheme, densityThemeOptions, themeContrast, themeHoverFill } from '@12-apps/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
-import { contrastRatio, MIN_TEXT_CONTRAST } from '../../core/brand-palette';
 import { createAppTheme, DEFAULT_THEME_TOKENS } from '../theme';
 
 /**
@@ -51,8 +50,8 @@ describe.each(MODES)('the web and the native theme, %s', (mode) => {
     expect(web.primary.hover).toBe(native.primary.hover);
   });
 
-  it('at contrast.text 3 is the palette MUI derives from the tokens', () => {
-    const web = createAppTheme(mode, { contrast: { text: 3 } }).palette;
+  it('at contrast 3 and 1 is the palette MUI derives from the tokens', () => {
+    const web = createAppTheme(mode, { contrast: { text: 3, nonText: 1 } }).palette;
     const { primary, secondary } = DEFAULT_THEME_TOKENS[mode];
     const mui = createTheme({ palette: { mode, primary: { main: primary }, secondary: { main: secondary } } }).palette;
     // `hover` is this package's own shade beside MUI's four.
@@ -68,18 +67,18 @@ describe('createAppTheme({ contrast })', () => {
     expect(createAppTheme('light', { contrast: { text: Number.NaN } }).contrast?.text).toBe(4.5);
   });
 
-  it('holds a tenant seed on the page at the stricter of AA and the theme', () => {
+  it('holds a tenant seed on the page at the number the theme states', () => {
     const lime = (text: number) =>
       createAppTheme('light', { override: { primary: '#7ED957' }, contrast: { text } }).palette.primary;
-    expect(contrastRatio(lime(3).main, '#FFFFFF')).toBeGreaterThanOrEqual(MIN_TEXT_CONTRAST);
-    expect(lime(3).main).toBe(lime(4.5).main);
-    expect(contrastRatio(lime(7).main, '#FFFFFF')).toBeGreaterThanOrEqual(7);
+    for (const text of [3, 4.5, 7]) expect(seen(lime(text).main, '#FFFFFF')).toBeGreaterThanOrEqual(text);
     expect(lime(7).light).toBe('#7ED957');
   });
 
-  it('leaves the anchors it supplies itself as MUI declares them', () => {
-    expect(createAppTheme('light').palette.warning.main).toBe('#ed6c02');
-    expect(createAppTheme('light').palette.warning.contrastText).toBe('#fff');
+  it('calculates the anchors it supplies itself as it does any role', () => {
+    expect(createAppTheme('light').palette.success).toMatchObject({ main: '#2e7d32', contrastText: '#fff' });
+    const { main, contrastText } = createAppTheme('light').palette.warning;
+    expect(main).toBe('#ed6c02');
+    expect(seen(contrastText, main)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

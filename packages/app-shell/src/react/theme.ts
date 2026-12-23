@@ -10,6 +10,7 @@ import {
   resolveContrast,
   resolveDensityFactor,
   type DensityLevel,
+  type UiContrast,
   type UiPaletteColor,
 } from '@12-apps/ui/tokens';
 
@@ -82,10 +83,10 @@ export { DEFAULT_SURFACES } from '../core/brand-palette';
  * decorative and wants the vivid original.
  *
  * Only OVERRIDES are corrected against the page. Every role, the platform's own
- * tokens included, is then held against its INK by `@12-apps/ui`'s `paletteRole`
- * at the theme's `contrast.text`: the fill and `contrastText` the
- * native renderer computes from the same seed. A pair that already makes it is
- * returned byte for byte.
+ * tokens included, is then calculated by `@12-apps/ui`'s `paletteRole` from the
+ * theme's `contrast`: its ink reads on it at `text` and it stands on the page at
+ * `nonText`, the pair the native renderer computes from the same seed. A pair
+ * that already makes both is returned byte for byte.
  */
 function brandRole(
   seed: string | null | undefined,
@@ -112,9 +113,7 @@ const SEMANTIC_ANCHORS = {
   info: '#0288d1',
 } as const;
 
-/** A stated semantic is resolved whole; an anchor is only its `main`, MUI derives the rest. */
-type SemanticRole = { main: string } | UiPaletteColor;
-type SemanticRoles = Record<keyof typeof SEMANTIC_ANCHORS, SemanticRole>;
+type SemanticRoles = Record<keyof typeof SEMANTIC_ANCHORS, UiPaletteColor>;
 
 /**
  * The four meanings — the host's where it stated one, this package's otherwise,
@@ -148,7 +147,7 @@ type SemanticRoles = Record<keyof typeof SEMANTIC_ANCHORS, SemanticRole>;
  * ## A semantic the HOST stated is never rotated
  *
  * A decision already made is not re-derived: only its pair with its ink is held
- * at `contrast.text`, as {@link brandRole} does with `tokens`. A host that says its danger is `#7C2A1C` has looked at its own
+ * at the theme's `contrast`, as {@link brandRole} does with `tokens`. A host that says its danger is `#7C2A1C` has looked at its own
  * palette and at its own primary, and a factory second-guessing that would move
  * a colour the designer chose for reasons this module cannot see. Rotation is
  * for the anchors THIS package supplies, which no host has approved.
@@ -159,10 +158,8 @@ function semantics(
   contrast: UiContrast,
   { page, paper }: Grounds,
 ): SemanticRoles {
-  const role = (key: keyof typeof SEMANTIC_ANCHORS): SemanticRole => {
-    const own = stated?.[key];
-    return own ? paletteRole(own, contrast, page, paper) : { main: separateFromBrand(SEMANTIC_ANCHORS[key], brand) };
-  };
+  const role = (key: keyof typeof SEMANTIC_ANCHORS): UiPaletteColor =>
+    paletteRole(stated?.[key] ?? separateFromBrand(SEMANTIC_ANCHORS[key], brand), contrast, page, paper);
   return {
     success: role('success'),
     warning: role('warning'),
@@ -195,6 +192,14 @@ function readingSurface(
   background: ModeSurfaces | undefined,
 ): string {
   return options.surface?.[mode] ?? background?.default ?? CORE_SURFACES[mode];
+}
+
+/** What every role is calculated on. A host that states only `surface` has said what its brand is read against, so its paper is not guessed. */
+function groundsOf(mode: ThemeMode, options: AppThemeOptions, background: ModeSurfaces | undefined): Grounds {
+  return {
+    page: readingSurface(mode, options, background),
+    paper: background?.paper ?? options.surface?.[mode] ?? CORE_SURFACES[mode],
+  };
 }
 
 /** One role pair, as {@link brandRole} resolves it. */
@@ -254,13 +259,13 @@ function themePalette(
   const background = options.background?.[mode];
   const { override } = options;
   const contrast = resolveContrast(options.contrast);
-  const grounds = { page: readingSurface(mode, options, background), paper: background?.paper ?? CORE_SURFACES[mode] };
+  const grounds = groundsOf(mode, options, background);
 
   return {
     mode,
     ...brandRoles(override, tokens, grounds, contrast),
     // The EFFECTIVE primary, not just the tenant's — see {@link semantics}.
-    ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode], text, grounds),
+    ...semantics(override?.primary ?? tokens.primary, options.semantics?.[mode], contrast, grounds),
     ...statedGrounds(background, options.divider?.[mode]),
   };
 }
