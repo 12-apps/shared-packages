@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Text as RNText } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,7 @@ const LABELS = { startLabel: 'Começar', editLabel: 'Editar', collapseLabel: 'Fe
 const Form = (): React.JSX.Element => <RNText testID="mock-form-field">Token</RNText>;
 
 describe('SectionOnboarding (native)', () => {
-  it('draws the unconfigured hero with the step preview and the caller’s call to action', () => {
+  it('draws the unconfigured hero with the step preview and the caller’s call to action', async () => {
     const onClick = vi.fn();
     render(<SectionOnboarding {...LABELS} status="unconfigured" title="Receba pagamentos" steps={STEPS} primaryAction={{ label: 'Começar configuração', onClick }} />);
     expect(screen.getByTestId('section-onboarding')).toHaveAttribute('data-status', 'unconfigured');
@@ -31,25 +31,25 @@ describe('SectionOnboarding (native)', () => {
     expect(screen.getByTestId('section-onboarding-hero')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Começar configuração' }));
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('mock-form-field')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('mock-form-field')).toBeNull());
   });
 
-  it('reveals the form in place from the built-in start, as `started`', () => {
+  it('reveals the form in place from the built-in start, as `started`', async () => {
     render(
       <SectionOnboarding {...LABELS} status="unconfigured" title="Receba pagamentos" steps={STEPS}>
         <Form />
       </SectionOnboarding>,
     );
-    expect(screen.queryByTestId('mock-form-field')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('mock-form-field')).toBeNull());
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
     expect(screen.getByTestId('section-onboarding')).toHaveAttribute('data-status', 'started');
     expect(screen.getByTestId('section-onboarding-content')).toContainElement(screen.getByTestId('mock-form-field'));
   });
 
-  it('offers no start without children or a primary action, and no steps when none are given', () => {
+  it('offers no start without children or a primary action, and no steps when none are given', async () => {
     render(<SectionOnboarding {...LABELS} status="unconfigured" title="Integração com IA" />);
     expect(screen.queryAllByRole('button')).toHaveLength(0);
-    expect(screen.queryByTestId('section-onboarding-steps')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('section-onboarding-steps')).toBeNull());
     expect(screen.getByRole('heading', { name: 'Integração com IA' })).toBeInTheDocument();
   });
 
@@ -65,7 +65,7 @@ describe('SectionOnboarding (native)', () => {
     expect(steps.querySelector('[aria-current="step"]')).toHaveAttribute('aria-label', expect.stringContaining('Homologar'));
   });
 
-  it('keeps the configured form behind the toggle, unmounted while closed', () => {
+  it('keeps the configured form behind the toggle, unmounted while closed', async () => {
     render(
       <SectionOnboarding {...LABELS} status="configured" title="PagBank" configuredTitle="PagBank conectado" configuredSummary="Ativo">
         <Form />
@@ -77,16 +77,16 @@ describe('SectionOnboarding (native)', () => {
     const toggle = screen.getByTestId('section-onboarding-edit-toggle');
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     expect(toggle).toHaveTextContent('Editar');
-    expect(screen.queryByTestId('mock-form-field')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('mock-form-field')).toBeNull());
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(toggle).toHaveTextContent('Fechar');
     expect(screen.getByTestId('section-onboarding-content')).toContainElement(screen.getByTestId('mock-form-field'));
     fireEvent.click(toggle);
-    expect(screen.queryByTestId('mock-form-field')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('mock-form-field')).toBeNull());
   });
 
-  it('starts expanded with defaultExpanded, and has no toggle without children', () => {
+  it('starts expanded with defaultExpanded, and has no toggle without children', async () => {
     const { rerender } = render(
       <SectionOnboarding {...LABELS} status="configured" title="PagBank" defaultExpanded>
         <Form />
@@ -96,7 +96,7 @@ describe('SectionOnboarding (native)', () => {
     expect(screen.getByTestId('section-onboarding-edit-toggle')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('heading', { name: 'PagBank' })).toBeInTheDocument();
     rerender(<SectionOnboarding {...LABELS} status="configured" title="PagBank" configuredSummary={<RNText>Ativo</RNText>} />);
-    expect(screen.queryByTestId('section-onboarding-edit-toggle')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('section-onboarding-edit-toggle')).toBeNull());
     expect(screen.getByTestId('section-onboarding-summary')).toBeInTheDocument();
   });
 

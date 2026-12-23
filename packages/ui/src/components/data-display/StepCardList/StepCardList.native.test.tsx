@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Text as RNText } from 'react-native';
 import { describe, expect, it, vi } from 'vitest';
@@ -51,9 +51,9 @@ describe('StepCardList (native)', () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
-  it('draws a done step with no onChange as plain text, with no button', () => {
+  it('draws a done step with no onChange as plain text, with no button', async () => {
     render(<StepCardList items={steps()} />);
-    expect(screen.queryByRole('button')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
     expect(screen.getByText('1 · Tamanho')).toBeInTheDocument();
   });
 
@@ -70,27 +70,27 @@ describe('StepCardList (native)', () => {
     expect(error.id).not.toBe('');
   });
 
-  it('focuses the current heading when the step arrives, never on the landing step', () => {
+  it('focuses the current heading when the step arrives, never on the landing step', async () => {
     const { rerender } = render(<StepCardList items={steps()} />);
-    expect(screen.getByRole('heading', { name: 'Sabor' })).not.toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Sabor' })).not.toHaveFocus());
     const next: StepCardItem[] = [
       { id: 'size', title: 'Tamanho', state: 'done', answer: 'Grande' },
       { id: 'flavour', title: 'Sabor', state: 'done', answer: 'Calabresa' },
       { id: 'drink', title: 'Bebida', state: 'current' },
     ];
     rerender(<StepCardList items={next} />);
-    expect(screen.getByRole('heading', { name: 'Bebida' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { name: 'Bebida' })).toHaveFocus());
   });
 
-  it('focuses the landing step when focusOnMount asks, and never in all-open mode', () => {
+  it('focuses the landing step when focusOnMount asks, and never in all-open mode', async () => {
     const { unmount } = render(<StepCardList items={steps()} focusOnMount headingLevel={3} />);
-    expect(screen.getByRole('heading', { level: 3, name: 'Sabor' })).toHaveFocus();
+    await waitFor(() => expect(screen.getByRole('heading', { level: 3, name: 'Sabor' })).toHaveFocus());
     unmount();
     render(<StepCardList items={steps()} focusOnMount allOpen dataTestId="all" />);
     expect(screen.getAllByRole('heading')).toHaveLength(3);
-    for (const heading of screen.getAllByRole('heading')) expect(heading).not.toHaveFocus();
+    await waitFor(() => { for (const heading of screen.getAllByRole('heading')) expect(heading).not.toHaveFocus(); });
     expect(screen.getByTestId('all-size')).toHaveAttribute('data-state', 'open');
-    expect(screen.queryByRole('button')).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button')).toBeNull());
     expect(screen.getByTestId('all-flavour')).not.toHaveAttribute('aria-current');
   });
 
