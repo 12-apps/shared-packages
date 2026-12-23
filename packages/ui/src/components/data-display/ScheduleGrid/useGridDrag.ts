@@ -9,7 +9,10 @@ import { copyDrag, createDrag, dragOver, finishDrag, moveDrag, type DragHandlers
 export interface HeldDrag {
   begin: (drag: GridDrag) => void;
   over: (under: { rowId: string; day: number }) => void;
-  drop: () => void;
+  /** It has left the cell it was held in. */
+  hasMoved: () => boolean;
+  /** Returns the drag when it never left its cell: nothing is reported of it, and it may be a press. */
+  drop: () => GridDrag | null;
   abort: () => void;
 }
 
@@ -104,7 +107,11 @@ export function useGridDrag(rootRef: React.RefObject<unknown>, handlers: DragHan
       set(next);
     },
     over,
-    drop: () => void drop(),
+    hasMoved: () => live.current?.moved ?? false,
+    drop: () => {
+      const pressed = live.current;
+      return drop() ? null : pressed;
+    },
     abort: () => set(null),
   };
 

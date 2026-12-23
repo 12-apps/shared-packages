@@ -96,7 +96,13 @@ function useGridHands(props: ScheduleGridProps, { rows, windowWidth, look, track
     root,
     frame,
     handlers: { cell, can, onCreate, onCopy, onMove },
-    touchOn: touchDrags(props.touchDrag, windowWidth) && (can.create || can.copy || can.move),
+    onTap: (drag) => {
+      if (drag.mode === 'move') props.onBlockClick?.(drag.blockId);
+      if (drag.mode !== 'create') return;
+      focus.created(null, drag.rowId, drag.day);
+      onCreate?.(drag.rowId, [drag.day]);
+    },
+    touchOn: touchDrags(props.touchDrag, windowWidth),
     places,
     tracks,
   });
@@ -106,7 +112,8 @@ function useGridHands(props: ScheduleGridProps, { rows, windowWidth, look, track
   };
   const grips = (IS_WEB || gestures.touchOn) && look.layout.name !== M.nameColumn.narrow;
   const keys = { root: root.current, rows, columns, cell, can, onCopy, onMove, labels, say, follow: focus.follow };
-  return { labels, root, frame, places, can, focus, said, gestures, cancelDrag, grips, keys };
+  const surfaceStyle = can.create || can.copy || can.move ? gestures.touch.surfaceStyle : undefined;
+  return { labels, root, frame, places, can, focus, said, gestures, cancelDrag, grips, keys, surfaceStyle };
 }
 
 /**
@@ -173,7 +180,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
         role="table"
         aria-label={props['aria-label']}
         aria-busy={loading ? true : undefined}
-        style={touch.surfaceStyle}
+        style={hands.surfaceStyle}
       >
         <GridPanes draw={draw} corner={corner} groups={groups} lines={lines} across={across} scroll={scroll} frame={hands.frame} />
         {lines === 'none' ? <MessageRow draw={draw}>{props.error ? props.error : props.empty}</MessageRow> : null}

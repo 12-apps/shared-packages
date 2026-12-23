@@ -60,7 +60,7 @@ describe('useLongPressDrag', () => {
     touch(inner(), 'touchmove', [160, 180], 1600);
     expect(on.onMove.mock.calls).toEqual([[{ x: 130, y: 110 }], [{ x: 160, y: 180 }]]);
     touch(inner(), 'touchend', [160, 180], 1700);
-    expect(on.onDrop).toHaveBeenCalledOnce();
+    expect(on.onDrop).toHaveBeenCalledExactlyOnceWith({ x: 160, y: 180 }, 'inner');
     expect(on.onCancel).not.toHaveBeenCalled();
     expect(state()).toBe('free');
   });
@@ -86,7 +86,7 @@ describe('useLongPressDrag', () => {
     expect(on.onHold).toHaveBeenCalledOnce();
   });
 
-  it('is a tap when it lifts early, and reports nothing when it lifts where it was held', () => {
+  it('is a tap when it lifts early, and drops where it is when it lifts where it was held', () => {
     render(<Board />);
     land();
     touch(inner(), 'touchend', [100, 100], 1100);
@@ -94,8 +94,8 @@ describe('useLongPressDrag', () => {
     expect(on.onHold).not.toHaveBeenCalled();
     hold();
     touch(inner(), 'touchend', [100, 100], 1600);
-    expect(on.onCancel).toHaveBeenCalledOnce();
-    expect(on.onDrop).not.toHaveBeenCalled();
+    expect(on.onDrop).toHaveBeenCalledExactlyOnceWith({ x: 100, y: 100 }, 'inner');
+    expect(on.onCancel).not.toHaveBeenCalled();
     expect(state()).toBe('free');
   });
 

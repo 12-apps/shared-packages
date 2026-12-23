@@ -8,9 +8,7 @@ export interface CellAbilities {
   move: boolean;
 }
 
-export function abilitiesOf(
-  props: Pick<ScheduleGridProps, 'readOnly' | 'loading' | 'onCreate' | 'onCopy' | 'onMove'>,
-): CellAbilities {
+export function abilitiesOf(props: ScheduleGridProps): CellAbilities {
   const open = !props.readOnly && !props.loading;
   return { create: open && Boolean(props.onCreate), copy: open && Boolean(props.onCopy), move: open && Boolean(props.onMove) };
 }

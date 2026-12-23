@@ -13,8 +13,8 @@ type Awaited = { day: number } & ({ id: string } | { rowId: string });
 export interface GridFocus {
   /** A block is on its way to `day`. */
   follow: (blockId: string, day: number) => void;
-  /** A "+" was pressed: the host's new block takes its place. */
-  created: (event: GestureResponderEvent, rowId: string, day: number) => void;
+  /** A "+" was pressed, or held and lifted (no event): the host's new block takes its place. */
+  created: (event: GestureResponderEvent | null, rowId: string, day: number) => void;
   /** A key is about to press a "+". */
   key: (event: WebKeyEvent) => void;
   /** A block was just drawn in a cell: it takes the focus if it is the awaited one. */
@@ -37,7 +37,8 @@ export function useGridFocus(root: React.RefObject<View | null>): GridFocus {
     },
     created: (event, rowId, day) => {
       // react-native-web presses on the browser's click, and hands that event over.
-      if (IS_WEB) browser.followClickCreate(event as unknown as Parameters<typeof browser.followClickCreate>[0]);
+      if (IS_WEB && !event) browser.followTapCreate(rowId, day);
+      else if (IS_WEB) browser.followClickCreate(event as unknown as Parameters<typeof browser.followClickCreate>[0]);
       else awaited.current = { rowId, day };
     },
     key: browser.followCreate,

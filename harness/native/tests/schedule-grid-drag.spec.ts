@@ -9,7 +9,7 @@ interface Point {
   x: number;
   y: number;
 }
-type Grid = 'schedule-drag' | 'schedule-drag-always';
+type Grid = 'schedule-week' | 'schedule-drag' | 'schedule-drag-always';
 type Finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', at?: Point) => Promise<void>;
 
 const WIDE = 1200;
@@ -20,7 +20,7 @@ async function open(page: Page, width: number, grid: Grid): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/');
   await page.getByTestId(`${grid}-row-bia`).scrollIntoViewIfNeeded();
-  await expect(block(page, grid)).toBeVisible();
+  await expect(page.getByTestId(`${grid}-cell-bia-1`)).toBeVisible();
 }
 
 async function middleOf(page: Page, testId: string): Promise<Point> {
@@ -104,11 +104,9 @@ test.describe('a finger', () => {
 
   // The first grid leaves `touchDrag` out. At 1280 every day fits, so the days have nothing to scroll themselves.
   for (const width of [390, 768, 1280]) {
-    for (const grid of ['schedule-week', 'schedule-drag', 'schedule-drag-always']) {
+    for (const grid of ['schedule-week', 'schedule-drag', 'schedule-drag-always'] as const) {
       test(`scrolls the page from the days of ${grid}, ${width} wide`, async ({ page }) => {
-        await page.setViewportSize({ width, height: 900 });
-        await page.goto('/');
-        await page.getByTestId(`${grid}-row-bia`).scrollIntoViewIfNeeded();
+        await open(page, width, grid);
         const finger = await fingerOn(page);
         const start = await middleOf(page, `${grid}-cell-bia-1`);
         await finger('touchStart', start);
@@ -144,12 +142,8 @@ for (const width of [704, 868]) {
     };
     await page.getByTestId('schedule-drag-block-a1').press('ArrowDown');
     await shown(1);
-    for (const day of [2, 3, 4, 5, 6]) {
-      await page.keyboard.press('ArrowRight');
-      await shown(day);
-    }
-    for (const day of [5, 4, 3, 2, 1, 0]) {
-      await page.keyboard.press('ArrowLeft');
+    for (const [step, day] of [2, 3, 4, 5, 6, 5, 4, 3, 2, 1, 0].entries()) {
+      await page.keyboard.press(step < 5 ? 'ArrowRight' : 'ArrowLeft');
       await shown(day);
     }
   });

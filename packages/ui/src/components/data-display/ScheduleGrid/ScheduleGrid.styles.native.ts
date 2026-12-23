@@ -14,9 +14,6 @@ export interface GridLook {
   layout: ScheduleGridLayout;
 }
 
-/** The least a finger is given to press, in px (the platforms' floor; it does not scale). */
-const TAP_FLOOR = 44;
-
 interface TextLook {
   size: number;
   color: string;
@@ -214,7 +211,7 @@ export function selectedRingStyle({ theme, scale }: GridLook): ViewStyle {
  * half the gap to a neighbour, and under the last one the rest of the smallest
  * cell. The cell clips what is past it.
  */
-export function blockReach({ scale }: GridLook, first: boolean, last: boolean): Insets {
+export function blockReach({ scale }: GridLook, first: boolean, last: boolean): Required<Insets> {
   const edge = scale(M.cellPadding);
   const between = scale(M.blockGap) / 2;
   return { top: first ? edge : between, bottom: last ? scale(M.cellMinHeight / 2) : between, left: edge, right: edge };
@@ -251,6 +248,9 @@ export const nameButtonStyle = (scale: GridLook['scale']): ViewStyle => ({
   justifyContent: 'center',
   borderRadius: scale(NAME.button.radius),
 });
+
+/** The least a finger is given to press, in px (the platforms' floor; it does not scale). */
+const TAP_FLOOR = 44;
 
 export const nameButtonReach = (scale: GridLook['scale']): number => Math.max(0, (TAP_FLOOR - scale(NAME.button.minHeight)) / 2);
 

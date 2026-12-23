@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { DataViewsCopyProvider } from '@12-apps/ui/data-display/DataViews';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -8,6 +9,7 @@ import { RbacProvider } from '../context';
 import { createRbacLabels } from '../labels';
 import { MemberScreen } from '../member-screen';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
+import { TeamCard } from '../team-card';
 import { teamColumns, teamExportColumns, type TeamRow } from '../team-grid-config';
 import { TeamScreen } from '../team-screen';
 import { composeTeamRows } from '../use-team-data';
@@ -42,7 +44,7 @@ function contextOf(extras: string[], own: string[] | null = ['HELPER', 'Outra'])
   };
 }
 
-function apiOf(extras: string[], stated?: string[], role = MEMBER.role) {
+function apiOf(extras: string[], stated?: string[], role = MEMBER.role, own?: string[]) {
   const ok = async () => ({ ok: true as const, data: { status: 'ok' } });
   return {
     listTeam: vi.fn(async () => ({
@@ -54,6 +56,7 @@ function apiOf(extras: string[], stated?: string[], role = MEMBER.role) {
       ...MEMBER,
       role,
       customRoles: extras,
+      ...(own ? { customRoleNames: own } : {}),
       memberSince: '2026-01-01T00:00:00.000Z',
       lastLoginAt: null,
     })),
@@ -79,9 +82,9 @@ function mountTeam(api: ReturnType<typeof apiOf>): void {
   );
 }
 
-function rowOf(extras: string[], stated?: string[]): TeamRow {
+function rowOf(extras: string[], stated?: string[], own?: string[] | null): TeamRow {
   const members = [{ ...MEMBER, ...(stated ? { roles: stated } : {}) }];
-  const [row] = composeTeamRows(members, contextOf(extras), new URLSearchParams());
+  const [row] = composeTeamRows(members, contextOf(extras, own), new URLSearchParams());
   if (!row) throw new Error('no row composed');
   return row;
 }
@@ -134,6 +137,89 @@ describe('the roster', () => {
   });
 });
 
+/**
+ * `CLERK` is a tier too, with a word of its own. A tenant's role of that name,
+ * held by a member of ANOTHER tier, is still the tenant's role: the kind the
+ * server states decides, never the name.
+ */
+describe("a tenant's own role named like another member's tier", () => {
+  const textOf = (row: TeamRow) => {
+    const column = teamColumns(LABELS, COPY.teamTable).find((c) => c.id === 'customRoles');
+    const exported = teamExportColumns(LABELS, COPY.teamTable).find(
+      (c) => c.header === COPY.teamTable.exportHeaders.customRoles,
+    );
+    return [
+      typeof column?.accessor === 'function' ? column.accessor(row) : null,
+      exported?.value(row),
+    ];
+  };
+
+  it.each([
+    ['the tenant own', ['CLERK'], ['Ajudante, CLERK', 'CLERK']],
+    ['a system role', [], ['Ajudante, Atendente', 'Atendente']],
+    ['not said by the server', null, ['Ajudante, Atendente', 'Atendente']],
+  ])('reads in the table and the export as %s', (_case, own, shown) => {
+    expect(textOf(rowOf(['CLERK'], undefined, own))).toEqual(shown);
+  });
+
+  /** What the server states about THIS member, beside the assignable names. */
+  const statedFor = (names: string[], assignable: string[]) => {
+    const context = contextOf(['CLERK'], assignable);
+    const customRolesByMember = context.customRolesByMember.map((entry) => ({
+      ...entry,
+      customRoleNames: names,
+    }));
+    return { ...context, customRolesByMember };
+  };
+
+  it.each([
+    // An archived role is held and is not assignable, so only the entry names it.
+    ['an archived role of the tenant', ['CLERK'], [], ['Ajudante, CLERK', 'CLERK']],
+    ['a system role', [], ['CLERK'], ['Ajudante, Atendente', 'Atendente']],
+  ])("believes the member's own entry first, for %s", (_case, names, assignable, shown) => {
+    const context = statedFor(names, assignable);
+    const [row] = composeTeamRows([MEMBER], context, new URLSearchParams());
+    expect(row && textOf(row)).toEqual(shown);
+  });
+
+  it('reads by its own name in the cell', async () => {
+    mountTeam({ ...apiOf(['CLERK']), teamContext: vi.fn(async () => contextOf(['CLERK'], ['CLERK'])) });
+    await waitFor(() => {
+      expect(screen.getByText('CLERK')).toBeTruthy();
+      expect(screen.queryByText('Atendente')).toBeNull();
+    });
+  });
+});
+
+describe('the team card', () => {
+  function subtitleOf(row: TeamRow): string | null {
+    render(
+      <DataViewsCopyProvider copy={COPY.dataViews}>
+        <TeamCard
+          row={row}
+          rowActions={[]}
+          labels={LABELS}
+          copy={COPY.teamTable}
+          menuLabel="Ações"
+          selection={{ scale: 1, selected: false, onToggleSelect: () => undefined }}
+        />
+      </DataViewsCopyProvider>,
+    );
+    const card = screen.getByTestId(`team-card-${row.userId}`);
+    return within(card).queryByText(/Ajudante/)?.textContent ?? null;
+  }
+
+  it('lists the tier and the roles held beside it, as the table does', () => {
+    expect(subtitleOf(rowOf(['HELPER', 'CLERK', 'Outra'], undefined, ['HELPER', 'Outra']))).toBe(
+      'Ajudante, HELPER, Atendente, Outra',
+    );
+  });
+
+  it('shows only the tier for a member with no other role', () => {
+    expect(subtitleOf(rowOf([]))).toBe('Ajudante');
+  });
+});
+
 describe('the member profile', () => {
   it.each([
     ['HELPER', ['HELPER', 'CLERK'], ['Ajudante', 'HELPER', 'Atendente']],
@@ -153,10 +239,48 @@ describe('the member profile', () => {
       </MemoryRouter>,
     );
     const roles = await screen.findByTestId('member-roles');
-    const chips = [...roles.querySelectorAll('.MuiChip-label')].map((chip) => chip.textContent);
-    expect(chips).toEqual(shown);
-    // The library's neutral ink: the accent one is under 4.5:1 on a dark card.
-    expect(roles.querySelectorAll('.MuiChip-colorDefault')).toHaveLength(shown.length);
+    const names = within(roles).getAllByTestId('member-role');
+    expect(names.map((name) => name.textContent)).toEqual(shown);
+  });
+
+  it.each([
+    ['the tenant own', ['CLERK'], 'CLERK'],
+    ['a system role', [], 'Atendente'],
+    ['not said by the server', undefined, 'Atendente'],
+  ])('reads a role named like another tier as %s', async (_case, own, shown) => {
+    render(
+      <MemoryRouter>
+        <MemberScreen
+          api={apiOf(['CLERK'], undefined, 'HELPER', own) as unknown as RbacApiClient}
+          labels={LABELS}
+          copy={COPY}
+          formatters={{ date: (iso) => iso, dateTime: (iso) => iso }}
+          userId="ana"
+        />
+      </MemoryRouter>,
+    );
+    const names = await screen.findAllByTestId('member-role');
+    expect(names.map((name) => name.textContent)).toEqual(['Ajudante', shown]);
+  });
+
+  it('wraps a long role name whole, and never keeps it on one line', async () => {
+    const long = 'Responsável pelo atendimento noturno e pelo fechamento';
+    render(
+      <MemoryRouter>
+        <MemberScreen
+          api={apiOf([long]) as unknown as RbacApiClient}
+          labels={LABELS}
+          copy={COPY}
+          formatters={{ date: (iso) => iso, dateTime: (iso) => iso }}
+          userId="ana"
+        />
+      </MemoryRouter>,
+    );
+    const name = await screen.findByText(long);
+    const style = getComputedStyle(name);
+    expect(style.overflowWrap).toBe('anywhere');
+    expect(style.whiteSpace).not.toBe('nowrap');
+    expect(style.textOverflow).not.toBe('ellipsis');
   });
 
   it('draws two roles that read the same, with no duplicate React key', async () => {

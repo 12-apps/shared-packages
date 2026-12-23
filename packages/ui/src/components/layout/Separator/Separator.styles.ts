@@ -6,33 +6,14 @@ import type {
   SeparatorSize,
   SeparatorVariant,
 } from './Separator.types';
+import {
+  isRelativeLength,
+  LABELLED_RULE_MIN_PX,
+  separatorMargin,
+  separatorThickness,
+} from './Separator.metrics';
 import { FIELD_BORDER_WIDTH } from '../../../tokens/field-height.core';
 import { rem } from '../../../tokens/relative';
-
-const THICKNESS_PX: Record<SeparatorSize, number> = {
-  xs: 1,
-  sm: 2,
-  md: 3,
-  lg: 4,
-  xl: 6,
-};
-
-const MARGIN_PX: Record<SeparatorSize, number> = {
-  xs: 4,
-  sm: 8,
-  md: 16,
-  lg: 24,
-  xl: 32,
-};
-
-const separatorThickness = (size: SeparatorSize): number =>
-  THICKNESS_PX[size] ?? THICKNESS_PX.md;
-
-/** An explicit `margin` wins; otherwise the size picks one. */
-export const separatorMargin = (
-  size: SeparatorSize,
-  margin?: number | string,
-): number | string => margin ?? MARGIN_PX[size] ?? MARGIN_PX.md;
 
 // `gradient` paints a background rather than a border, so it draws its line as a
 // solid border of zero visual consequence.
@@ -129,14 +110,6 @@ const ruleLength = (theme: Theme, length: SeparatorProps['length']): string => {
 };
 
 /**
- * Whether a set `length` is a fraction of the parent rather than a fixed
- * extent: a number of 1 or less, as {@link ruleLength} reads it, or any string
- * that carries a percentage (`'50%'`, `'calc(50% - 8px)'`).
- */
-const isRelativeLength = (length: number | string): boolean =>
-  typeof length === 'number' ? length <= 1 : length.includes('%');
-
-/**
  * What a labelled separator's rules add to {@link separatorStyles}, and whether
  * the group stretches to its parent (FUT-2617, FUT-2675).
  *
@@ -173,7 +146,7 @@ export const labelledSeparatorLayout = (
     // Either way a design 16px floor, as long as the gap beside the label at
     // the default spacing, so a short or unsized row still shows two rules and
     // not a word.
-    rule: { flex: length ? '0 1 auto' : '1 1 0', minHeight: rem(theme, 16) },
+    rule: { flex: length ? '0 1 auto' : '1 1 0', minHeight: rem(theme, LABELLED_RULE_MIN_PX) },
     group: { alignSelf: 'stretch' },
   };
 };
