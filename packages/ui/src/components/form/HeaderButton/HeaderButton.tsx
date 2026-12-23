@@ -6,6 +6,7 @@ import type { ButtonProps } from '@mui/material/Button/index.js';
 import type { ReactNode } from 'react';
 
 import { sxRem } from '../../../tokens/relative';
+import { PANEL_DISMISS_ATTRIBUTE } from '../../feedback/Dialog/Dialog.focus';
 
 type Breakpoint = 'sm' | 'md' | 'lg';
 
@@ -27,6 +28,11 @@ export interface HeaderButtonProps {
   fullWidth?: boolean;
   'aria-haspopup'?: ButtonProps['aria-haspopup'];
   'aria-expanded'?: boolean;
+  /**
+   * Marks the button as its panel's own Fechar or Voltar: as the first control of a
+   * `StackedModal` panel it then gets no first focus. See `PANEL_DISMISS_ATTRIBUTE`.
+   */
+  'data-panel-dismiss'?: boolean;
   dataTestId?: string;
 }
 
@@ -47,6 +53,7 @@ export function HeaderButton({
   collapseBelow = 'md',
   fullWidth,
   dataTestId,
+  [PANEL_DISMISS_ATTRIBUTE]: panelDismiss,
   ...aria
 }: HeaderButtonProps): React.JSX.Element {
   // Hide the label below the breakpoint; keep the icon(s). `gap` collapses around
@@ -65,6 +72,8 @@ export function HeaderButton({
       aria-haspopup={aria['aria-haspopup']}
       aria-expanded={aria['aria-expanded']}
       data-testid={dataTestId}
+      // `false` must drop the attribute: React writes `data-*="false"`, and the focus reads presence.
+      {...{ [PANEL_DISMISS_ATTRIBUTE]: panelDismiss || undefined }}
       sx={{ minWidth: 0, gap: 0.75, px: horizontalPad, py: 1, fontSize: sxRem(16), textTransform: 'none' }}
     >
       <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center' }}>
