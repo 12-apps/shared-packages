@@ -122,8 +122,15 @@ const PROVIDER_KEYS = new Set(PROVIDER_NAMES);
  * storefront bundle, and card-terminal importing payments would make the
  * independent package dependent again.
  *
- * Everything else under `@12-apps/*` / `@repo/*` — shared-helpers, ui, auth,
- * rbac, … — is repo-specific for this purpose: real or not as a shared
+ * card-terminal's screens, and only they (FUT-7302): `src/react/**` may also
+ * name `@12-apps/ui`, by any subpath. Every screen is made only of ui, and one
+ * set of screen files draws on the web and on a device because ui picks the
+ * renderer. The folder is compared as a resolved path. The other entries
+ * (`server`, `link`, `station`) stay free of it, so a till's server never
+ * installs a component library for them.
+ *
+ * Everything else under `@12-apps/*` / `@repo/*` — shared-helpers, auth,
+ * rbac, and ui outside those screens — is repo-specific for this purpose: real or not as a shared
  * library, it is not something an adopting repo is guaranteed to have.
  */
 const TOOLING = ["@12-apps/eslint-config", "@12-apps/typescript-config"];
@@ -137,6 +144,11 @@ const GUARDED_PACKAGES = [
     root: join(HERE, "packages", "card-terminal"),
     label: "packages/card-terminal/",
     allowed: new Set(["@12-apps/card-terminal", ...TOOLING]),
+    screens: {
+      root: join(HERE, "packages", "card-terminal", "src", "react"),
+      allowed: new Set(["@12-apps/ui"]),
+      note: "Only its screens, packages/card-terminal/src/react/, may name one: @12-apps/ui, which they are built from. ",
+    },
   },
 ];
 
@@ -146,11 +158,16 @@ const guardedPackageOf = (filename) =>
 
 const SCOPED_RE = /^(@12-apps\/[^/]+|@repo\/[^/]+)/;
 
-function scopedViolation(specifier, pkg) {
+/** Whether the file is one of the package's screens, naming what only its screens may. */
+const allowedInScreens = (scope, filename, { screens }) =>
+  screens !== undefined && screens.allowed.has(scope) && under(resolve(filename), screens.root);
+
+function scopedViolation(specifier, filename, pkg) {
   const scope = SCOPED_RE.exec(specifier)?.[1];
-  if (!scope || pkg.allowed.has(scope)) return null;
+  if (!scope || pkg.allowed.has(scope) || allowedInScreens(scope, filename, pkg)) return null;
   return (
     `\`${specifier}\` is a sibling workspace package. Nothing under ${pkg.label} may import one — ` +
+    (pkg.screens?.note ?? "") +
     `the package is meant to be published or vendored into a repo that does not have it (ADOPTING.md §6). ` +
     `Move what you need into ${pkg.label}, or take it as a constructor port from the host.`
   );
@@ -194,7 +211,7 @@ const noHostImports = {
     type: "problem",
     docs: {
       description:
-        "packages/payments/** and packages/card-terminal/** may not import the harness or a sibling workspace package",
+        "packages/payments/** and packages/card-terminal/** may not import the harness or a sibling workspace package (card-terminal's screens may import @12-apps/ui)",
     },
     schema: [],
   },
@@ -205,7 +222,7 @@ const noHostImports = {
       if (typeof specifier !== "string") return;
       const message =
         bareHarnessViolation(specifier) ??
-        scopedViolation(specifier, pkg) ??
+        scopedViolation(specifier, filename, pkg) ??
         relativeViolation(specifier, filename, pkg);
       if (message) context.report({ node, message });
     };

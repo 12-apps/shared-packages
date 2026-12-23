@@ -11,6 +11,7 @@ import { ChartScatter } from './ChartScatter.native';
 import { accentOf, subtitleStyle, surfaceStyle, titleStyle } from './chart-look.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { PulseRing } from '../../../platform/pulse-ring.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { useMeasure } from '../../layout/WidthQuery/useMeasure.native';
@@ -99,6 +100,8 @@ export function Chart(props: ChartProps): React.JSX.Element {
   );
 }
 
+/** Loading, it draws a spinner in place of the plot, so there is nothing to press. */
+(Chart as NoPressRuled<ChartProps>).takesNoPressWith = ({ loading, onClick }) => Boolean(loading && onClick);
 (Chart as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({

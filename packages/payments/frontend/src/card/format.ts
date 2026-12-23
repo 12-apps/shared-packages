@@ -32,6 +32,18 @@ export function cvvLength(brand: CardBrand): number {
   return brand === "Amex" ? 4 : 3;
 }
 
+/** The longest CVV any brand has. */
+const LONGEST_CVV = 4;
+
+/**
+ * How many CVV digits the field takes. The CVV may be filled before the number,
+ * by the buyer or by a password manager: until the brand is known the field
+ * takes the longest, so an Amex card keeps its fourth digit (FUT-7302).
+ */
+export function cvvInputLimit(brand: CardBrand): number {
+  return brand === "Unknown" ? LONGEST_CVV : cvvLength(brand);
+}
+
 /** Format a PAN into brand-appropriate groups, e.g. `4242 4242 4242 4242`. */
 export function formatCardNumber(value: string): string {
   const digits = onlyDigits(value).slice(0, 19);
@@ -62,7 +74,7 @@ export function formatExpiry(value: string): string {
 
 /** Keep CVV digits only (max 4). */
 export function formatCvv(value: string): string {
-  return onlyDigits(value).slice(0, 4);
+  return onlyDigits(value).slice(0, LONGEST_CVV);
 }
 
 /** Luhn checksum — rejects mistyped/invalid card numbers. */

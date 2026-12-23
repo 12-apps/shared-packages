@@ -1,9 +1,8 @@
-import type * as React from 'react';
-
 import type { DayRulerLabels } from './DayRuler.labels';
 import { DAY_RULER_METRICS as M } from './DayRuler.metrics';
 import { clamp, formatRange, moved, resized, snapTo } from './day-ruler-model';
 import type { DayRulerBlock, RulerHour } from './DayRuler.types';
+import type { WebKeyEvent } from '../../../platform/web-keys';
 
 /** The ruler's span and step, resolved once per render. */
 export interface RulerScale {
@@ -23,9 +22,9 @@ export interface RulerAbilities {
 }
 
 /** Which gesture a modified arrow asks of a block, if the ruler allows it. */
-type Gesture = 'move' | 'start' | 'end';
+export type BlockGesture = 'move' | 'start' | 'end';
 
-function gestureOf(event: React.KeyboardEvent, block: DayRulerBlock, can: RulerAbilities): Gesture | null {
+function gestureOf(event: WebKeyEvent, block: DayRulerBlock, can: RulerAbilities): BlockGesture | null {
   if (event.altKey && !event.shiftKey) return can.move && block.movable ? 'move' : null;
   if (!event.shiftKey) return null;
   if (!can.resize || !block.resizable) return null;
@@ -33,14 +32,14 @@ function gestureOf(event: React.KeyboardEvent, block: DayRulerBlock, can: RulerA
 }
 
 /** The block's hours after one snap of `gesture` in `direction`. */
-function stepped(block: DayRulerBlock, gesture: Gesture, direction: -1 | 1, scale: RulerScale): [RulerHour, RulerHour] {
+function stepped(block: DayRulerBlock, gesture: BlockGesture, direction: -1 | 1, scale: RulerScale): [RulerHour, RulerHour] {
   const step = direction * scale.snap;
   if (gesture === 'move') return moved(block.start, block.end, step, scale.from, scale.to);
   const edge = (gesture === 'start' ? block.start : block.end) + step;
   return resized(block.start, block.end, gesture, edge, M.minHours, scale.from, scale.to);
 }
 
-interface BlockKeyContext {
+export interface BlockKeyContext {
   scale: RulerScale;
   can: RulerAbilities;
   onMove?: (blockId: string, start: RulerHour, end: RulerHour) => void;
@@ -56,21 +55,25 @@ interface BlockKeyContext {
  * and changes nothing.
  */
 /** Shift and/or Alt with ← or →, and no Ctrl or Meta: a key the ruler answers for a block. */
-function isBlockKey(event: React.KeyboardEvent): boolean {
+function isBlockKey(event: WebKeyEvent): boolean {
   const arrow = event.key === 'ArrowLeft' || event.key === 'ArrowRight';
-  return arrow && (event.altKey || event.shiftKey) && !event.ctrlKey && !event.metaKey;
+  return arrow && Boolean(event.altKey || event.shiftKey) && !event.ctrlKey && !event.metaKey;
 }
 
-export function handleBlockKey(event: React.KeyboardEvent, block: DayRulerBlock, ctx: BlockKeyContext): void {
+export function handleBlockKey(event: WebKeyEvent, block: DayRulerBlock, ctx: BlockKeyContext): void {
   if (!isBlockKey(event)) return;
   // The key is the ruler's either way: Alt+← would otherwise be the browser's Back.
   event.preventDefault();
-  const gesture = gestureOf(event, block, ctx.can);
+  stepBlock(block, gestureOf(event, block, ctx.can), event.key === 'ArrowLeft' ? -1 : 1, ctx);
+}
+
+/** One snap of `gesture`, reported and said; `null` is a gesture the block does not allow. */
+export function stepBlock(block: DayRulerBlock, gesture: BlockGesture | null, direction: -1 | 1, ctx: BlockKeyContext): void {
   if (!gesture) {
     ctx.say(ctx.labels.notMovable);
     return;
   }
-  const [start, end] = stepped(block, gesture, event.key === 'ArrowLeft' ? -1 : 1, ctx.scale);
+  const [start, end] = stepped(block, gesture, direction, ctx.scale);
   if (start === block.start && end === block.end) {
     ctx.say(ctx.labels.refused);
     return;
