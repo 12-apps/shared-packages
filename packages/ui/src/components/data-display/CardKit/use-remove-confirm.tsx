@@ -1,46 +1,10 @@
 'use client';
 
-import type { ConfirmActionCopy } from "../../../copy";
-import type { JSX } from 'react';
+import { ConfirmActionDialog } from '../../feedback/ConfirmAction';
 
-import { ConfirmActionDialog, useConfirmAction } from '../../feedback/ConfirmAction';
+import { useRemoveConfirmState, type RemoveConfirm, type RemoveConfirmOptions } from './use-remove-confirm.core';
 
-import { useCardActions } from './card-actions-context';
-
-/** The `{ ok, error }` envelope a write action answers with. */
-export interface CardWriteResult {
-  ok: boolean;
-  error?: string;
-}
-
-interface RemoveConfirmOptions {
-  /** The destructive write. Called ONLY after the operator confirms. */
-  write: () => Promise<CardWriteResult>;
-  /** The popup's question. */
-  title: string;
-  /** The row being removed, echoed into the popup so it names a thing. */
-  entityName: string;
-  /**
-   * What happens, and whether it can be walked back. Say which — the difference
-   * between a soft delete a recycle bin recovers and one nothing recovers is
-   * the whole content of the decision being asked for.
-   */
-  description: string;
-  /** The confirm button's VERB. Required, never defaulted. */
-  confirmText: string;
-  /** Used when the write fails without a message of its own. */
-  fallbackError: string;
-  /** The dialog's own words. REQUIRED — this package ships no default copy. */
-  copy: ConfirmActionCopy;
-  dataTestId: string;
-}
-
-interface RemoveConfirm {
-  /** Hand this to the menu item's `onClick`: it opens the popup, nothing more. */
-  request: () => void;
-  /** Render alongside the trigger. */
-  dialog: JSX.Element;
-}
+export type { CardWriteResult } from './use-remove-confirm.core';
 
 /**
  * The confirm-before-removing wiring every card/row menu repeats, in one place.
@@ -70,42 +34,7 @@ interface RemoveConfirm {
  * });
  * ```
  */
-export function useRemoveConfirm({
-  write,
-  title,
-  entityName,
-  description,
-  confirmText,
-  fallbackError,
-  dataTestId,
-  copy,
-}: RemoveConfirmOptions): RemoveConfirm {
-  const { onRefresh, notifyError } = useCardActions();
-
-  const state = useConfirmAction(async () => {
-    const result = await write();
-    if (!result.ok) {
-      const message = result.error ?? fallbackError;
-      notifyError(message);
-      // Rejecting is what keeps the popup open carrying `message`; the snackbar
-      // above is what remains once the operator dismisses it.
-      throw new Error(message);
-    }
-    onRefresh();
-  }, fallbackError);
-
-  return {
-    request: state.request,
-    dialog: (
-      <ConfirmActionDialog
-        state={state}
-        copy={copy}
-        title={title}
-        entityName={entityName}
-        description={description}
-        confirmText={confirmText}
-        dataTestId={dataTestId}
-      />
-    ),
-  };
+export function useRemoveConfirm(options: RemoveConfirmOptions): RemoveConfirm {
+  const { request, dialog } = useRemoveConfirmState(options);
+  return { request, dialog: <ConfirmActionDialog {...dialog} /> };
 }
