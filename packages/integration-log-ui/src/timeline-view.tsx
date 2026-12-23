@@ -130,7 +130,8 @@ function RefPicker(props: {
 }): JSX.Element | null {
   if (props.refs.length < 2) return null;
   return (
-    <Box mb={1}>
+    // The layer is React Native's: there an open list hangs in this box, over the rows after it.
+    <Box mb={1} zIndex={1}>
       <NativeSelect
         aria-label={props.label}
         size="sm"

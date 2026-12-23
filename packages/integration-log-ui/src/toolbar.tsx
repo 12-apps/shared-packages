@@ -123,7 +123,9 @@ export function FilterBar(props: FilterBarProps): JSX.Element {
   return (
     // Two questions: the window, then the filters. Each keeps its options on one line; at 320 the
     // filters take a line of their own, wide enough to read which select is which.
-    <Box direction="row" wrap align="center" gap={1} px={phone ? 1.5 : 2} py={1.25}>
+    // The layer is React Native's, where an open list hangs in the bar and must draw over the
+    // failures after it; it stays below the header's.
+    <Box direction="row" wrap align="center" gap={1} px={phone ? 1.5 : 2} py={1.25} zIndex={1}>
       <Segments
         label={messages.windowLabel}
         segments={WINDOW_HOURS.map((hours) => ({
