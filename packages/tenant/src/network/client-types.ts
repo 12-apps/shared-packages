@@ -59,6 +59,20 @@ export interface TenantNetworkDeleteResult {
   readonly deleted: readonly string[];
 }
 
+/** `GET /network/address`'s query: whether `address` is free below `parentId`. */
+export interface TenantNetworkAddressQuery {
+  readonly parentId: string;
+  readonly address: string;
+  /** The place being edited, which may keep its own address. */
+  readonly exceptId?: string;
+}
+
+/** `GET /network/address`'s `data`. Advisory: the create checks it again. */
+export interface TenantNetworkAddressCheck {
+  readonly address: string;
+  readonly free: boolean;
+}
+
 /**
  * An endpoint's answer: its `data`, or its refusal with the HTTP status, the
  * problems and (on a 409 `confirm-required`) the ids the delete would take.
@@ -82,4 +96,9 @@ export interface TenantNetworkClient {
   readTree(): Promise<TenantNetworkAnswer<TenantNetworkTree>>;
   writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkBulkResult>>;
   deletePlace(id: string, options: { readonly confirm: boolean }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
+  /**
+   * `GET /network/address`: the live check under a new unit's address.
+   * Required when the host passes `units` (the unit panels), unused without.
+   */
+  checkAddress?(query: TenantNetworkAddressQuery): Promise<TenantNetworkAnswer<TenantNetworkAddressCheck>>;
 }
