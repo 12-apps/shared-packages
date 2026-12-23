@@ -320,13 +320,11 @@ describe('ContextMenu (native), a browser', () => {
 
   it('gives the focus back to its trigger, not to a page that had it', async () => {
     render(draw());
-    document.body.tabIndex = -1;
-    focusOn(document.body);
+    vi.spyOn(FocusEvent.prototype, 'relatedTarget', 'get').mockReturnValue(document.body);
     rightClick(row());
     const edit = await screen.findByRole('menuitem', { name: /Edit/ });
     fireEvent.keyUp(edit, { key: 'Escape' });
     await waitFor(() => expect(row()).toHaveFocus());
-    document.body.removeAttribute('tabindex');
   });
 
   it('gives the focus back to its trigger when the field that had it is gone', async () => {
