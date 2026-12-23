@@ -108,6 +108,7 @@
   "utility/Portal": "src/components/utility/Portal/index.native.ts",
   "utility/Storage": "src/components/utility/Storage/index.native.ts",
   "utility/TopLayer": "src/components/utility/TopLayer/index.native.ts",
+  "utility/VirtualList": "src/components/utility/VirtualList/index.native.ts",
   "utility/VisuallyHidden": "src/components/utility/VisuallyHidden/index.native.ts",
   "utility/lazyComponent": "src/components/utility/lazyComponent/index.native.ts",
   "utils": "src/utils/index.native.ts"

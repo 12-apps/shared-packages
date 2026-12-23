@@ -224,6 +224,8 @@ const WEB: Record<string, Row[]> = {
   UiProvider: asItHolds,
   UsableModal: nothingInPlace,
   VideoEmbed: line,
+  VirtualGrid: line,
+  VirtualList: line,
   VisuallyHidden: [[{ children: 'Mesa 4' }, 'shares'], [{ children: <Box /> }, 'shares']],
   WidthQuery: line,
 };
