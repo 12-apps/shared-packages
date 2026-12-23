@@ -13,6 +13,13 @@ import { Button } from '../../form/Button/Button.native';
 export const spinnerRoom = (theme: UiTheme): number =>
   (Platform.OS === 'ios' ? ALERT_DIALOG_NATIVE.iosSpinnerPx : ALERT_DIALOG_ACTIONS.spinnerPx) + theme.spacing(BUTTON_ICON_GAP_UNITS);
 
+/**
+ * Half the gap between two stacked buttons, over and under each. A `rowGap`
+ * would open under the empty line of `RowSlack` too, and Yoga swaps the top and
+ * the bottom margin in a reversed row: only two equal halves hold their place.
+ */
+export const stackMargin = (theme: UiTheme): number => theme.spacing(ALERT_DIALOG_ACTIONS.rowGapUnits) / 2;
+
 function LoadingSpinner({ testID }: { testID: string }): React.JSX.Element {
   const theme = useUiTheme();
   return (
@@ -70,7 +77,7 @@ export function FooterButton({
   const look =
     button === emphasis ? ({ variant: 'solid', color: solid } as const) : ({ variant: 'outline', color: 'neutral' } as const);
   return (
-    <View style={[styles.slot, fills ? styles.fills : null]}>
+    <View style={[styles.slot, { marginVertical: stackMargin(theme) }, fills ? styles.fills : null]}>
       <Button
         {...focus}
         {...look}

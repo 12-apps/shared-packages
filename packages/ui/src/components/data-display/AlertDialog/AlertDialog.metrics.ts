@@ -74,4 +74,9 @@ export const ALERT_DIALOG_NATIVE = {
   iosSpinnerPx: 20,
   /** The least a `Button` with a label is wide. */
   buttonMinWidth: 64,
+  /**
+   * What a pair that exactly fills its row has to spare. A device rounds the row
+   * to whole pixels, and would wrap a pair for a hundredth of one.
+   */
+  rowSlack: 0.01,
 } as const;

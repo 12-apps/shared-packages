@@ -226,7 +226,7 @@ describe('AlertDialog (native) buttons', () => {
     return { backgroundColor };
   };
   const order = (): (string | null | undefined)[] =>
-    [...part('actions').children].map((slot) => slot.querySelector('button')?.getAttribute('data-testid'));
+    [...part('actions').querySelectorAll('button')].map((button) => button.getAttribute('data-testid'));
 
   it('fills the confirm, last, and leaves the cancel a neutral outline', () => {
     ask();
@@ -272,9 +272,38 @@ describe('AlertDialog (native) buttons', () => {
       flexWrap: 'wrap-reverse',
       justifyContent: 'flex-end',
       columnGap: '16px',
-      rowGap: '8px',
     });
-    expect(part('actions').parentElement).toHaveStyle({ paddingTop: '16px', paddingBottom: '24px', paddingLeft: '24px' });
+    // 8 px between the two, 16 over them and 24 under: half the gap is on each side of a button.
+    for (const button of ['cancel', 'confirm'] as const) expect(slotOf(button)).toHaveStyle({ marginTop: '4px', marginBottom: '4px' });
+    expect(part('actions').parentElement).toHaveStyle({ paddingTop: '12px', paddingBottom: '20px', paddingLeft: '24px' });
+  });
+
+  // jsdom rounds nothing: a device wraps a pair that exactly fills its row, for the hundredth of a pixel it rounds away.
+  it.each<[string, number, Partial<AlertDialogProps>]>([
+    ['on a wide window', 1280, {}],
+    ['on a phone', 390, {}],
+    ['under emphasis="cancel"', 1280, { emphasis: 'cancel' }],
+    ['while loading', 1280, { loading: true }],
+  ])('leaves a pair a hair to spare in its row %s', (_name, width, props) => {
+    setWindowWidth(width);
+    ask(props);
+    const row = getComputedStyle(part('actions'));
+    const last = part('actions').lastElementChild as HTMLElement;
+    expect(part('actions').children).toHaveLength(3);
+    expect(last).toBeEmptyDOMElement();
+    const slack = getComputedStyle(last);
+    expect(Number.parseFloat(slack.width)).toBeGreaterThan(0);
+    expect(Number.parseFloat(slack.width)).toBeLessThan(0.1);
+    // It costs the row nothing else: no height, and its own gap taken back.
+    expect(slack.height).toBe('0px');
+    expect(slack.marginLeft).toBe(`-${row.columnGap}`);
+    // On a line of its own it would open a row gap.
+    expect(Number.parseFloat(row.rowGap) || 0).toBe(0);
+  });
+
+  it('puts nothing beside a lone button, which has no pair to wrap from', () => {
+    ask({ showCancel: false });
+    expect(part('actions').children).toHaveLength(1);
   });
 
   describe('on both sides of loading', () => {
@@ -434,6 +463,15 @@ describe('AlertDialog (native) room', () => {
     expect(getComputedStyle(part('content'))).toMatchObject({ flexShrink: '1', flexGrow: '1' });
     expect(part('title').parentElement).toHaveStyle({ flexShrink: '0' });
     expect(part('actions').parentElement?.parentElement).toHaveStyle({ flexShrink: '0' });
+  });
+
+  it('is as high as its words: the column never grows past them, and only the words take what is left', () => {
+    ask();
+    // A ScrollView grows by itself, and on a device a paper whose child grows is as high as the window.
+    expect(getComputedStyle(outer())).toMatchObject({ flexGrow: '0', flexShrink: '1' });
+    expect(Number(getComputedStyle(column()).flexGrow) || 0).toBe(0);
+    expect(getComputedStyle(column()).flexShrink).toBe('1');
+    expect(getComputedStyle(part('content')).flexGrow).toBe('1');
   });
 
   it('pads the words as the web does, and clears the X when no title stands beside it', () => {

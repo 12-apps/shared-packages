@@ -2,9 +2,9 @@ import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { effectiveEmphasis, focusesCancel, inSlotOrder, type AlertDialogButton } from './AlertDialog.base';
-import { ALERT_DIALOG_ACTIONS } from './AlertDialog.metrics';
+import { ALERT_DIALOG_ACTIONS, ALERT_DIALOG_NATIVE } from './AlertDialog.metrics';
 import type { AlertDialogProps } from './AlertDialog.types.native';
-import { FooterButton, spinnerRoom } from './AlertDialogFooter.native.button';
+import { FooterButton, spinnerRoom, stackMargin } from './AlertDialogFooter.native.button';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { focusOn } from '../../../platform/focus.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -84,7 +84,18 @@ type AlertDialogFooterProps = Pick<
 /** A pair shares the row on a phone, and when the cancel is the way it asks for. */
 const pairGrows = (pair: boolean, narrow: boolean, emphasis: AlertDialogButton): boolean => pair && (narrow || emphasis === 'cancel');
 
+/**
+ * The last thing in a pair's row: nothing to see, a hair wide, its gap taken
+ * back. The paper makes room for it, and it can drop to an empty line of its
+ * own, so the pair never wraps for what the rounding to whole pixels took.
+ */
+function RowSlack(): React.JSX.Element {
+  const theme = useUiTheme();
+  return <View style={[styles.slack, { marginStart: -theme.spacing(ALERT_DIALOG_ACTIONS.columnGapUnits) }]} />;
+}
+
 interface FooterRowProps {
+  pair: boolean;
   /** The spinner's room is in the confirm: it fills its share, or it has the spinner. */
   inside: boolean;
   testID: string;
@@ -96,15 +107,17 @@ interface FooterRowProps {
  * is in the row from the first layout on, so the answer is the same as the
  * dialog opens, before `loading` and during it.
  */
-function FooterRow({ inside, testID, children }: FooterRowProps): React.JSX.Element {
+function FooterRow({ pair, inside, testID, children }: FooterRowProps): React.JSX.Element {
   const theme = useUiTheme();
+  // The buttons bring the rest of the padding over and under the row.
+  const margin = stackMargin(theme);
   return (
     // The padding is outside the row: Yoga mirrors a reversed row's top and bottom.
     <View
       style={{
-        paddingTop: theme.spacing(ALERT_DIALOG_ACTIONS.topUnits),
+        paddingTop: theme.spacing(ALERT_DIALOG_ACTIONS.topUnits) - margin,
         paddingHorizontal: theme.spacing(ALERT_DIALOG_ACTIONS.sideUnits),
-        paddingBottom: theme.spacing(ALERT_DIALOG_ACTIONS.bottomUnits),
+        paddingBottom: theme.spacing(ALERT_DIALOG_ACTIONS.bottomUnits) - margin,
       }}
     >
       <OptionSlotContext.Provider value={WRAPPING}>
@@ -114,13 +127,13 @@ function FooterRow({ inside, testID, children }: FooterRowProps): React.JSX.Elem
             styles.row,
             {
               columnGap: theme.spacing(ALERT_DIALOG_ACTIONS.columnGapUnits),
-              rowGap: theme.spacing(ALERT_DIALOG_ACTIONS.rowGapUnits),
               // Until the spinner comes: at the start of the row, where nothing shows it.
               paddingStart: inside ? 0 : spinnerRoom(theme),
             },
           ]}
         >
           {children}
+          {pair ? <RowSlack /> : null}
         </View>
       </OptionSlotContext.Provider>
     </View>
@@ -181,7 +194,7 @@ export function AlertDialogFooter({
   );
 
   return (
-    <FooterRow inside={fills || loading} testID={testID}>
+    <FooterRow pair={showCancel} inside={fills || loading} testID={testID}>
       {inSlotOrder(emphasis, cancel, confirm)}
     </FooterRow>
   );
@@ -190,4 +203,5 @@ export function AlertDialogFooter({
 const styles = StyleSheet.create({
   /** Too long for one line, the last button goes on top. */
   row: { flexDirection: 'row', flexWrap: 'wrap-reverse', justifyContent: 'flex-end' },
+  slack: { width: ALERT_DIALOG_NATIVE.rowSlack, height: 0 },
 });

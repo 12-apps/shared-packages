@@ -69,8 +69,8 @@ export function AlertDialogBody({
   return (
     <ScrollView
       {...outer.props}
-      style={styles.scroller}
-      contentContainerStyle={[styles.scroller, { minHeight: columnMinHeight(heights) }]}
+      style={styles.column}
+      contentContainerStyle={[styles.columnContent, { minHeight: columnMinHeight(heights) }]}
       alwaysBounceVertical={false}
       keyboardShouldPersistTaps="handled"
       onLayout={onRoom}
@@ -80,7 +80,7 @@ export function AlertDialogBody({
       <ScrollView
         {...inner.props}
         testID={contentTestID}
-        style={styles.scroller}
+        style={styles.words}
         contentContainerStyle={contentPadding}
         // With nothing left of its own to scroll, a drag here belongs to the column.
         alwaysBounceVertical={false}
@@ -96,5 +96,12 @@ export function AlertDialogBody({
 }
 
 const styles = StyleSheet.create({
-  scroller: { flexGrow: 1, flexShrink: 1 },
+  /**
+   * Never past its content: a `ScrollView` grows unless it is told not to, and a
+   * paper whose child grows is as high as the window on a device, whatever it says.
+   */
+  column: { flexGrow: 0, flexShrink: 1 },
+  columnContent: { flexShrink: 1 },
+  /** Takes what the title and the buttons leave. */
+  words: { flexGrow: 1, flexShrink: 1 },
 });
