@@ -8,7 +8,8 @@ import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from './Table.native';
-import { stripeInk, TABLE_GLOW_COLOR, TABLE_GLOW_WIDTH, TABLE_INK, TABLE_PULSE_TINT, TABLE_VARIANT_INK } from './Table.ink';
+import { stripeInk, TABLE_GLOW_COLOR, TABLE_INK, TABLE_PULSE_TINT, TABLE_VARIANT_INK } from './Table.ink';
+import { TABLE_GLOW_WIDTH } from './Table.metrics';
 import type { TableProps } from './Table.types.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 

@@ -6,9 +6,9 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
 
-import { stripeInk, TABLE_VARIANT_INK } from './Table.ink';
+import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { layoutColumns } from './Table.layout';
-import { TABLE_CHECKBOX_COLUMN_WIDTH } from './Table.metrics';
+import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metrics';
 import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
 import { BodyRow, callerContent, HeaderRow } from './TableParts.native';
@@ -16,7 +16,7 @@ import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
-import { tableRowHeight, TABLE_VIRTUAL_HEIGHT, virtualHeight } from './Table.virtual';
+import { tableRowHeight, virtualHeight } from './Table.virtual';
 
 export type { TableProps } from './Table.types.native';
 
@@ -127,6 +127,96 @@ const TableGrid: React.FC<{
 const boxHeight = (props: TableProps): number | string | undefined =>
   props.containerHeight || (props.virtualScrolling ? TABLE_VIRTUAL_HEIGHT : undefined);
 
+/** Whether the column menu shows: responsive, on a phone, not turned off, and with columns hidden. */
+const showsToggle = (props: TableProps, responsive: ReturnType<typeof useResponsiveColumns>): boolean =>
+  props.responsive === true && responsive.mobile && props.showColumnToggle !== false && responsive.hidden.length > 0;
+
+/** The variant's stripe ink for the even rows, or none. */
+const stripeFor = (props: TableProps): Drawn['stripe'] =>
+  props.variant === 'striped' ? stripeInk(props.stripeColor ?? 'neutral') : undefined;
+
+/** The test id the table and its parts are named from. */
+const tableTestID = (props: TableProps): string => props.testID ?? props['data-testid'] ?? 'table';
+
+/** The theme, copy, responsive columns and layout one table draws with. */
+const useDrawn = (props: TableProps) => {
+  const columns = props.columns ?? [];
+  const theme = useUiTheme();
+  const factor = theme.density.factor;
+  const labels = resolveLabels(EN_US_UI_LABELS.table, props.labels);
+  const responsive = useResponsiveColumns(columns, props.responsive === true, props.columnPriorities);
+  const layout = useColumnLayout(responsive.visibleColumns, props.selectable === true, factor);
+  const windowHeight = virtualHeight(props);
+  const pitch = tableRowHeight(props.rowHeight) * factor;
+  const drawn: Drawn = {
+    theme,
+    labels,
+    density: props.density ?? 'normal',
+    columns: responsive.visibleColumns,
+    widths: layout.widths,
+    leading: layout.leading,
+    testID: tableTestID(props),
+    stripe: stripeFor(props),
+    rowHeight: windowHeight === undefined ? undefined : pitch,
+  };
+  return { drawn, responsive, layout, windowHeight, pitch, factor };
+};
+
+/** The header row, with its select-all wired to the caller's selection. */
+const useHeader = (props: TableProps, drawn: Drawn, ink: TableVariantInk) => {
+  const { data = [], selectedRows = [], onSelectionChange, rowKeyExtractor } = props;
+  const onSelectAll = useCallback(
+    (selected: boolean) => onSelectionChange?.(selected ? allRowKeys(data, rowKeyExtractor) : []),
+    [data, onSelectionChange, rowKeyExtractor],
+  );
+  return (
+    <HeaderRow
+      {...drawn}
+      ink={ink}
+      sortable={props.sortable === true}
+      sortConfig={props.sortConfig}
+      onSortChange={props.onSortChange}
+      selectable={props.selectable === true}
+      selectedCount={selectedRows.length}
+      rowCount={data.length}
+      onSelectAll={onSelectAll}
+      testID={`${drawn.testID}-header`}
+    />
+  );
+};
+
+/** The rows under the header: a window of virtual rows, else the whole grid. */
+const TableBody: React.FC<{
+  props: TableProps;
+  drawn: Drawn;
+  header: React.ReactNode;
+  total: number;
+  windowHeight: number | undefined;
+  pitch: number;
+  factor: number;
+}> = ({ props, drawn, header, total, windowHeight, pitch, factor }) =>
+  windowHeight !== undefined && rowsState(props, drawn) === undefined ? (
+    <VirtualRows
+      props={props}
+      height={windowHeight * factor}
+      pitch={pitch}
+      width={total}
+      testID={drawn.testID}
+      header={header}
+      renderAt={(rowData, index) => rowAt(props, drawn, rowData, index)}
+    />
+  ) : (
+    <TableGrid
+      total={total}
+      height={scrollerHeight(boxHeight(props), factor)}
+      sticky={props.stickyHeader === true}
+      testID={drawn.testID}
+      header={header}
+    >
+      <TableRows props={props} drawn={drawn} />
+    </TableGrid>
+  );
+
 /**
  * The native `Table` (FUT-7903 and FUT-7904): a header, rows, sorting, row
  * selection, the loading and empty states, virtual rows, responsive columns
@@ -140,82 +230,37 @@ const boxHeight = (props: TableProps): number | string | undefined =>
  * and a numeric `containerHeight` only a window of rows is mounted.
  */
 export const Table: React.FC<TableProps> = props => {
-  const { density = 'normal', selectable = false, columns = [], variant = 'default' } = props;
-  const testID = props.testID ?? props['data-testid'] ?? 'table';
-  const theme = useUiTheme();
-  const factor = theme.density.factor;
-  const labels = resolveLabels(EN_US_UI_LABELS.table, props.labels);
-  const responsive = useResponsiveColumns(columns, props.responsive === true, props.columnPriorities);
-  const { onLayout, leading, widths, total, scrolls } = useColumnLayout(responsive.visibleColumns, selectable, factor);
-  const windowHeight = virtualHeight(props);
-  const pitch = tableRowHeight(props.rowHeight) * factor;
-  const drawn: Drawn = {
-    theme,
-    labels,
-    density,
-    columns: responsive.visibleColumns,
-    widths,
-    leading,
-    testID,
-    stripe: variant === 'striped' ? stripeInk(props.stripeColor ?? 'neutral') : undefined,
-    rowHeight: windowHeight === undefined ? undefined : pitch,
-  };
-  const { data = [], selectedRows = [], onSelectionChange, rowKeyExtractor } = props;
-  const ink = TABLE_VARIANT_INK[variant];
-
-  const onSelectAll = useCallback(
-    (selected: boolean) => onSelectionChange?.(selected ? allRowKeys(data, rowKeyExtractor) : []),
-    [data, onSelectionChange, rowKeyExtractor],
-  );
-
-  const header = (
-    <HeaderRow
-      {...drawn}
-      ink={ink}
-      sortable={props.sortable === true}
-      sortConfig={props.sortConfig}
-      onSortChange={props.onSortChange}
-      selectable={selectable}
-      selectedCount={selectedRows.length}
-      rowCount={data.length}
-      onSelectAll={onSelectAll}
-      testID={`${testID}-header`}
-    />
-  );
-  const state = rowsState(props, drawn);
-  const body =
-    windowHeight !== undefined && state === undefined ? (
-      <VirtualRows
-        props={props}
-        height={windowHeight * factor}
-        pitch={pitch}
-        width={total}
-        testID={testID}
-        header={header}
-        renderAt={(rowData, index) => rowAt(props, drawn, rowData, index)}
-      />
-    ) : (
-      <TableGrid
-        total={total}
-        height={scrollerHeight(boxHeight(props), factor)}
-        sticky={props.stickyHeader === true}
-        testID={testID}
-        header={header}
-      >
-        <TableRows props={props} drawn={drawn} />
-      </TableGrid>
-    );
-  const showToggle =
-    props.responsive === true && responsive.mobile && props.showColumnToggle !== false && responsive.hidden.length > 0;
-
+  const { drawn, responsive, layout, windowHeight, pitch, factor } = useDrawn(props);
+  const { testID, labels } = drawn;
+  const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
+  const header = useHeader(props, drawn, ink);
   return (
-    <View testID={testID} style={props.style} onLayout={onLayout}>
+    <View testID={testID} style={props.style} onLayout={layout.onLayout}>
       <TableSurface ink={ink} glow={props.glow === true} pulse={props.pulse === true} testID={testID}>
-        <ScrollView testID={`${testID}-scroll`} horizontal scrollEnabled={scrolls} showsHorizontalScrollIndicator={scrolls}>
-          {body}
+        <ScrollView
+          testID={`${testID}-scroll`}
+          horizontal
+          scrollEnabled={layout.scrolls}
+          showsHorizontalScrollIndicator={layout.scrolls}
+        >
+          <TableBody
+            props={props}
+            drawn={drawn}
+            header={header}
+            total={layout.total}
+            windowHeight={windowHeight}
+            pitch={pitch}
+            factor={factor}
+          />
         </ScrollView>
-        {showToggle && (
-          <ColumnMenu columns={columns} hidden={responsive.hidden} onChange={responsive.setHidden} labels={labels} testID={testID} />
+        {showsToggle(props, responsive) && (
+          <ColumnMenu
+            columns={props.columns ?? []}
+            hidden={responsive.hidden}
+            onChange={responsive.setHidden}
+            labels={labels}
+            testID={testID}
+          />
         )}
       </TableSurface>
     </View>

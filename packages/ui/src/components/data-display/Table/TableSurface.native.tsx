@@ -4,7 +4,8 @@ import { Animated, StyleSheet } from 'react-native';
 import { useLoopedProgress } from '../../../platform/animation';
 import { Box } from '../../layout/Box/Box.native';
 
-import { TABLE_GLOW_COLOR, TABLE_GLOW_WIDTH, TABLE_PULSE_MS, TABLE_PULSE_TINT, type TableVariantInk } from './Table.ink';
+import { TABLE_GLOW_COLOR, TABLE_PULSE_MS, TABLE_PULSE_TINT, type TableVariantInk } from './Table.ink';
+import { TABLE_GLOW_WIDTH } from './Table.metrics';
 
 /**
  * The web's `pulseAnimation` on the table's `::after`: a wash of the accent

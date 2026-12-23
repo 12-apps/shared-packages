@@ -75,9 +75,8 @@ export const TABLE_VARIANT_INK: Readonly<Record<TableVariant, TableVariantInk>> 
 export const stripeInk = (stripeColor: TableStripeColor): { bg?: BoxBackground; tint?: BoxTint } =>
   stripeColor === 'neutral' ? { bg: 'hover' } : { tint: { color: stripeColor, alpha: 0.15 } };
 
-/** `glow`: a ring in this colour, `TABLE_GLOW_WIDTH` px wide (native has no blurred shadow). */
+/** `glow`: a ring in this colour, `TABLE_GLOW_WIDTH` (Table.metrics.ts) wide; native has no blurred shadow. */
 export const TABLE_GLOW_COLOR: BoxBorderColor = 'primary';
-export const TABLE_GLOW_WIDTH = 2;
 
 /** `pulse`: this wash over the table, fading out every `TABLE_PULSE_MS`. */
 export const TABLE_PULSE_TINT: BoxTint = { color: 'primary', alpha: 0.1 };

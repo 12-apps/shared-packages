@@ -195,20 +195,32 @@ const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => 
   );
 };
 
+/** A row's fill: the selected ink, else its stripe, else the plain row ink. */
+const rowFill = (props: RowProps): { bg: BoxBackground; tint?: BoxTint } => {
+  if (props.selected) return { bg: TABLE_INK.selectedRowBg };
+  return { bg: props.stripe?.bg ?? TABLE_INK.rowBg, tint: props.stripe?.tint };
+};
+
+/** A row's height: a virtual row is held to its fixed height and clips; any other grows from the density's minimum. */
+const rowSize = (props: RowProps): { overflow?: 'hidden'; style: ViewStyle } =>
+  props.height === undefined
+    ? { style: { minHeight: dp(props.theme, TABLE_DENSITY_METRICS[props.density].rowHeight) } }
+    : { overflow: 'hidden', style: { height: props.height } };
+
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
-  const minHeight = dp(theme, TABLE_DENSITY_METRICS[props.density].rowHeight);
-  const stripe = selected ? undefined : props.stripe;
+  const fill = rowFill(props);
+  const size = rowSize(props);
   const cells = (
     <Box
       direction="row"
       align="center"
-      bg={selected ? TABLE_INK.selectedRowBg : (stripe?.bg ?? TABLE_INK.rowBg)}
-      tint={stripe?.tint}
+      bg={fill.bg}
+      tint={fill.tint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
-      overflow={props.height === undefined ? undefined : 'hidden'}
-      style={props.height === undefined ? { minHeight } : { height: props.height }}
+      overflow={size.overflow}
+      style={size.style}
       testID={testID}
       aria-selected={selectable ? selected : undefined}
     >

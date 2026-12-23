@@ -3,11 +3,7 @@
  * on the web, `TableVirtual.native.tsx` on native). Heights are design px.
  */
 import type { TableBaseProps } from './Table.base';
-
-/** A virtual row's height when the caller gives none. */
-export const TABLE_VIRTUAL_ROW_HEIGHT = 52;
-/** The scroller's height when `virtualScrolling` is on and `containerHeight` is not set. */
-export const TABLE_VIRTUAL_HEIGHT = 400;
+import { TABLE_VIRTUAL_ROW_HEIGHT } from './Table.metrics';
 /** The rows drawn past each edge of the window when the caller gives no `overscan`. */
 export const TABLE_OVERSCAN = 5;
 

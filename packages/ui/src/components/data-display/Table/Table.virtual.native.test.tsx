@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
-import { TABLE_OVERSCAN, TABLE_VIRTUAL_ROW_HEIGHT, virtualHeight } from './Table.virtual';
+import { TABLE_VIRTUAL_ROW_HEIGHT } from './Table.metrics';
+import { TABLE_OVERSCAN, virtualHeight } from './Table.virtual';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
