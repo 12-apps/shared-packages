@@ -2,7 +2,9 @@
   "name": "@12-apps/impersonation",
   "version": "1.0.0",
   "type": "module",
-  "sideEffects": ["**/e2e/**"],
+  "sideEffects": [
+    "**/e2e/**"
+  ],
   "description": "Generic, portable impersonation / preview sessions. An operator previews as a tenant user: reads are scoped, writes are refused unless opted in, money paths are always refused, and revoking the entitlement ends the session live. Framework-free core (cookie codec, path rules, per-kind write rule, permission vocabulary), host-mounted backend surface (./server: start/stop/describe descriptors, the per-request write gate, the audit and directory ports), Hono adapter (./hono), React banner + start dialog (./react), and the packaged Gherkin journeys (./e2e). Standardized adoption contract in ADOPTING.md.",
   "exports": {
     ".": "./src/index.ts",
@@ -56,9 +58,9 @@
     }
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
-    "@12-apps/wiring": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
+    "@12-apps/wiring": "^1.0.0",
     "@playwright/test": "^1.56.1",
     "@testing-library/react": "^16.1.0",
     "@types/react": "19.2.2",
@@ -103,7 +105,7 @@
     "!**/test-helpers.*"
   ],
   "dependencies": {
-    "@12-apps/ui": "workspace:*",
+    "@12-apps/ui": "^6.185.0",
     "zod": "^4.3.5"
   }
 }
