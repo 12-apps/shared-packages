@@ -45,6 +45,8 @@ export const teamMemberSchema = z.object({
 const memberCustomRolesSchema = z.object({
   userId: z.string(),
   roles: z.array(z.string()),
+  /** Which of `roles` are the tenant's own. Absent when the server cannot tell. */
+  customRoleNames: z.array(z.string()).optional(),
 });
 
 /** A pending accountless invite shown on the roster (context read). */

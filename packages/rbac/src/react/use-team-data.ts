@@ -73,13 +73,17 @@ export function composeTeamRows(
   context: TeamContextWire,
   params: URLSearchParams,
 ): TeamRow[] {
-  const custom = new Map(context.customRolesByMember.map((e) => [e.userId, e.roles]));
+  const custom = new Map(context.customRolesByMember.map((e) => [e.userId, e]));
   const rows: TeamRow[] = members.map((member) => {
-    const customRoles = custom.get(member.userId) ?? [];
+    const held = custom.get(member.userId);
+    const customRoles = held?.roles ?? [];
     // Stated by the host, or derived as it always was. The empty base is
     // dropped rather than rendered as a nameless role.
     const roles = heldRoles(member.role, customRoles, member.roles);
-    const own = context.customRoleNames;
+    // The member's own statement covers an archived role, which the context's
+    // list of assignable names leaves out. A server that never states it is
+    // read by that list, as before.
+    const own = held?.customRoleNames ?? context.customRoleNames;
     return {
       // The member's OWN fields first, so anything a host puts on the wire
       // beside the contract survives into the row. Without this a host column

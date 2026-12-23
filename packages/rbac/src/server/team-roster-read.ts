@@ -6,6 +6,7 @@ import {
 import {
   MEMBERSHIP_ROLE_SELECT,
   MEMBERSHIP_SELECT,
+  type MembershipRoleRow,
   type MembershipWhere,
   type RbacDbClient,
 } from './db';
@@ -77,6 +78,11 @@ export interface MemberExtraRoles {
   /** Every member's ADDITIONAL role names (beyond their primary), by userId. */
   extras: Map<string, string[]>;
   /**
+   * Which of `extras` are the tenant's own roles, by userId: a member with none
+   * has no entry. It means something only when `kindsKnown`.
+   */
+  own: Map<string, string[]>;
+  /**
    * Whether every row answered its role's `kind`. When one did not, a held
    * role named like the tier was left out of `extras`, so a name missing there
    * does not mean "not held".
@@ -108,13 +114,21 @@ export async function readMemberExtraRoles(
   userId?: string,
 ): Promise<MemberExtraRoles> {
   const { rows, kindsKnown } = await readExtraRoleRows(db, tenantId, userId);
-  const extras = new Map<string, string[]>();
+  return {
+    extras: namesByUser(rows),
+    own: namesByUser(rows.filter((row) => row.role.kind === 'CUSTOM')),
+    kindsKnown,
+  };
+}
+
+function namesByUser(rows: readonly MembershipRoleRow[]): Map<string, string[]> {
+  const names = new Map<string, string[]>();
   for (const row of rows) {
-    const list = extras.get(row.membership.userId) ?? [];
+    const list = names.get(row.membership.userId) ?? [];
     list.push(row.role.name);
-    extras.set(row.membership.userId, list);
+    names.set(row.membership.userId, list);
   }
-  return { extras, kindsKnown };
+  return names;
 }
 
 /** Every member's ADDITIONAL role names (beyond their primary), by userId. */

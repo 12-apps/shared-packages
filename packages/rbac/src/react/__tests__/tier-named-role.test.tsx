@@ -162,6 +162,26 @@ describe("a tenant's own role named like another member's tier", () => {
     expect(textOf(rowOf(['CLERK'], undefined, own))).toEqual(shown);
   });
 
+  /** What the server states about THIS member, beside the assignable names. */
+  const statedFor = (names: string[], assignable: string[]) => {
+    const context = contextOf(['CLERK'], assignable);
+    const customRolesByMember = context.customRolesByMember.map((entry) => ({
+      ...entry,
+      customRoleNames: names,
+    }));
+    return { ...context, customRolesByMember };
+  };
+
+  it.each([
+    // An archived role is held and is not assignable, so only the entry names it.
+    ['an archived role of the tenant', ['CLERK'], [], ['Ajudante, CLERK', 'CLERK']],
+    ['a system role', [], ['CLERK'], ['Ajudante, Atendente', 'Atendente']],
+  ])("believes the member's own entry first, for %s", (_case, names, assignable, shown) => {
+    const context = statedFor(names, assignable);
+    const [row] = composeTeamRows([MEMBER], context, new URLSearchParams());
+    expect(row && textOf(row)).toEqual(shown);
+  });
+
   it('reads by its own name in the cell', async () => {
     mountTeam({ ...apiOf(['CLERK']), teamContext: vi.fn(async () => contextOf(['CLERK'], ['CLERK'])) });
     await waitFor(() => {

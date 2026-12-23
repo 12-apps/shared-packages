@@ -169,6 +169,9 @@ function contextRoute<P extends string>(deps: TeamRouteDeps<P>): RbacRoute {
           customRolesByMember: [...held.extras.entries()].map(([userId, names]) => ({
             userId,
             roles: names,
+            // From the held rows, not from `assignable`: an archived role is
+            // still held and still the tenant's own, and is not assignable.
+            ...(held.kindsKnown ? { customRoleNames: held.own.get(userId) ?? [] } : {}),
           })),
           assignableRoles: assignable.map((role) => role.name),
           // Stated only when a name missing from the lists above means "not
