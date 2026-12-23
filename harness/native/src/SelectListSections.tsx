@@ -6,7 +6,7 @@ import { Card } from '@12-apps/ui/layout/Card';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 
 const GREEK = [
   { value: 'alfa', label: 'Alfa' },
@@ -106,7 +106,7 @@ export function SelectListSections(): React.JSX.Element {
         <Field id="clipped" />
       </View>
       <ScrollView testID="list-scroller" style={{ height: 120, flexGrow: 0 }}>
-        <View style={{ height: 200 }} />
+        <View testID="scroller-above" style={{ height: 200 }} />
         <Field id="scrolled" />
         <View style={{ height: 200 }} />
       </ScrollView>
@@ -134,11 +134,18 @@ function RemovableField(): React.JSX.Element {
   );
 }
 
+/** What every component that sizes itself by the window reads. */
+function WindowWidth(): React.JSX.Element {
+  return <Text testID="window-width">{String(useWindowDimensions().width)}</Text>;
+}
+
 /** A page with no `ScrollView`: taller than the window, so in a browser the document itself scrolls. */
 export function SelectListDocument(): React.JSX.Element {
   return (
     <View testID="gallery-select-document" style={{ padding: 16, height: 2400 }}>
-      <View style={{ height: 240 }} />
+      <View testID="document-above" style={{ height: 240 }}>
+        <WindowWidth />
+      </View>
       <Field id="last" />
       <DialogCase />
       <PlainDialogCase />
