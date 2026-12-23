@@ -9,6 +9,7 @@ import { SocialLoginSection, UserAvatarSection } from './AccountSections';
 import { CalendarSection } from './CalendarSections';
 import { CardKitSection } from './CardKitSection';
 import { CardTerminalSection } from './CardTerminalSection';
+import { CepFieldSection } from './CepFieldSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
@@ -273,6 +274,7 @@ export function Gallery(): React.JSX.Element {
       <TimelineSection />
       <InputSection />
       <FormSection />
+      <CepFieldSection />
       <TextareaSection />
       <SelectSection />
       <PickerSheetSection />
