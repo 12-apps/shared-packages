@@ -235,7 +235,7 @@ async function storedCharge(before: Partial<ChargeSnapshot> = {}) {
     told,
     settled,
     settlePayable,
-    replay: () => gateway.replayWebhooks({ now: new Date(Date.now() + 60 * 60_000) }),
+    replay: () => gateway.replayWebhooks({ now: new Date('2999-01-01T00:00:00Z') }),
     reactions: () => reactor.mock.calls.length,
     row() {
       const snapshot = charges.all()[0]?.snapshot;
@@ -321,11 +321,11 @@ describe('itau webhook: a paid Pix settles its payable once', () => {
   it.each([['pending', pending, 20_00], ['failed', failed, 0]])(
     'when its first notice already carries a %s devolução',
     async (_state, devolucao, refunded) => {
-      const h = await storedCharge(unpaid);
-      await h.notify(devolucao);
-      expect(h.settled).toEqual(['order_1']);
-      expect(h.settlePayable).toHaveBeenCalledTimes(1);
-      expect(h.row()).toEqual(['PAID', refunded]);
+      const pix = await storedCharge(unpaid);
+      await pix.notify(devolucao);
+      expect(pix.settled).toEqual(['order_1']);
+      expect(pix.settlePayable).toHaveBeenCalledTimes(1);
+      expect(pix.row()).toEqual(['PAID', refunded]);
     },
   );
 
@@ -333,15 +333,15 @@ describe('itau webhook: a paid Pix settles its payable once', () => {
     ['the same notice again', []],
     ['a later notice, with a devolução', [pending]],
   ])('when the delivery died before settling and the bank sends %s', async (_name, later) => {
-    const h = await storedCharge(unpaid);
-    h.settlePayable.mockRejectedValueOnce(new Error('died'));
-    await expect(h.notify()).rejects.toThrow('died');
-    expect(h.settled).toEqual([]);
-    await h.notify(...later);
-    await h.notify(failed);
-    await h.replay();
-    expect(h.settled).toEqual(['order_1']);
-    expect(h.row()).toEqual(['PAID', 0]);
+    const pix = await storedCharge(unpaid);
+    pix.settlePayable.mockRejectedValueOnce(new Error('died'));
+    await expect(pix.notify()).rejects.toThrow('died');
+    expect(pix.settled).toEqual([]);
+    await pix.notify(...later);
+    await pix.notify(failed);
+    await pix.replay();
+    expect(pix.settled).toEqual(['order_1']);
+    expect(pix.row()).toEqual(['PAID', 0]);
   });
 
   it('when the delivery died before settling and the sweep replays it', async () => {
