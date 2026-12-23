@@ -205,6 +205,15 @@ describe('HeaderButton (native)', () => {
     expect(button().innerHTML).toBe(markup);
   });
 
+  it('writes a word icon of a disabled button in the page ink, faded once', () => {
+    atWidth(320);
+    render(<HeaderButton text="Voltar" icon="+" disabled />);
+    const word = screen.getByText('+');
+    expect(styleOf(word).color).toBe(painted(headerButtonInk(theme, { disabled: true })));
+    expect(styleOf(word).color).not.toBe(painted(headerButtonInk(theme, {})));
+    expect(word.closest('[style*="opacity: 0.38"]')).not.toBeNull();
+  });
+
   it('keeps the icon mounted when it turns disabled', () => {
     atWidth(320);
     const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
