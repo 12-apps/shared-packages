@@ -23,9 +23,14 @@ function start(staysEditable?: boolean) {
       useCepLookup({ digits, complete: true, disabled: false, debounceMs, onLookup, onResolved, staysEditable }),
     { initialProps: { digits: A } as { digits: string; debounceMs?: number } },
   );
-  return { ...hook, onLookup, onResolved, answer: (nth: number) => act(async () => answers[nth]?.(found)) };
+  const answer = async (nth: number) => {
+    await act(async () => answers[nth]?.(found));
+  };
+  return { ...hook, onLookup, onResolved, answer };
 }
-const wait = () => act(async () => void (await vi.advanceTimersByTimeAsync(500)));
+const wait = async () => {
+  await act(async () => void (await vi.advanceTimersByTimeAsync(500)));
+};
 
 describe('useCepLookup', () => {
   beforeEach(() => void vi.useFakeTimers());

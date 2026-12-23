@@ -42,6 +42,14 @@ function useWhileMounted({ onResolved, onNotFound }: Pick<CepFieldProps, 'onReso
 const statusWords = (status: CepLookupStatus, copy: CepFieldCopy, error: string | undefined): string =>
   status === 'idle' || error ? '' : copy[status];
 
+/** What a screen reader adds to the field: its error or status, then the caller's own hint. */
+const fieldHint = (error: string | undefined, words: string, own: string | undefined): string | undefined =>
+  [error || words, own].filter(Boolean).join(' ') || undefined;
+
+/** Where the label is drawn: over the box, or handed to the `Input` for its own place. */
+const placedLabel = ({ label = 'CEP', labelPlacement = 'above' }: Pick<CepFieldProps, 'label' | 'labelPlacement'>): { above?: string; inside?: string } =>
+  labelPlacement === 'inside' ? { inside: label } : { above: label };
+
 /** The lookup's outcome as a live region: always drawn, so that Android and a browser hear it fill. */
 function CepStatus({ status, words, testId }: { status: CepLookupStatus; words: string; testId: string }): React.JSX.Element {
   useAnnouncement(words, 'polite');
@@ -70,7 +78,7 @@ export function CepField({
   onLookup,
   onResolved,
   onNotFound,
-  label = 'CEP',
+  label,
   placeholder = PLACEHOLDER,
   error,
   disabled = false,
@@ -79,7 +87,7 @@ export function CepField({
   dataTestId,
   copy,
   size,
-  labelPlacement = 'above',
+  labelPlacement,
   autoComplete = 'postal-code',
   accessibilityHint,
 }: CepFieldProps): React.JSX.Element {
@@ -94,14 +102,15 @@ export function CepField({
     ...useWhileMounted({ onResolved, onNotFound }),
     staysEditable: true,
   });
+  const { above, inside } = placedLabel({ label, labelPlacement });
   const loading = status === 'loading';
   const words = statusWords(status, copy, error);
 
   return (
     <FormControl fullWidth>
-      {labelPlacement === 'above' && label ? (
+      {above ? (
         <FormLabel htmlFor={name} error={Boolean(error)}>
-          {label}
+          {above}
         </FormLabel>
       ) : null}
       <Input
@@ -110,7 +119,7 @@ export function CepField({
         inputMode="numeric"
         autoComplete={autoComplete}
         size={size}
-        label={labelPlacement === 'inside' ? label : undefined}
+        label={inside}
         placeholder={placeholder}
         value={value}
         error={Boolean(error)}
@@ -118,7 +127,7 @@ export function CepField({
         onChangeText={(text) => onChange(formatCep(text))}
         aria-busy={loading}
         // A device has no `aria-describedby`: it reads the same words as the field's hint.
-        accessibilityHint={[error || words, accessibilityHint].filter(Boolean).join(' ') || undefined}
+        accessibilityHint={fieldHint(error, words, accessibilityHint)}
         {...webAria({ 'aria-describedby': `${testId}-status` })}
         endAdornment={
           loading ? <Spinner color={theme.palette.primary.main} testID={`${testId}-spinner`} label={copy.loading} /> : undefined
