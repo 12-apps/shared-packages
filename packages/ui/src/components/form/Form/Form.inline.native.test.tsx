@@ -153,6 +153,7 @@ const WEB: Record<string, Row[]> = {
   QRCode: line,
   QrCamera: line,
   RadioGroup: line,
+  RegionMap: line,
   Resizable: line,
   RowButton: [...line, [{ current: true }, 'line']],
   Screen: line,
