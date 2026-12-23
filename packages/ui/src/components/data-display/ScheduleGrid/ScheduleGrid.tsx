@@ -39,8 +39,8 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const { text: announcement, say } = useAnnouncer();
   const focus = useFollowFocus(rootRef);
-  const dragApi = useGridDrag(rootRef, { cell, onCreate, onCopy, onMove });
   const can = abilitiesOf(props);
+  const dragApi = useGridDrag(rootRef, { cell, can, onCreate, onCopy, onMove });
   const rows = groups.flatMap((group) => group.rows);
   const hasTotal = props.totalLabel !== undefined || rows.some((row) => row.total !== undefined);
   const rowSx = rowGridSx(columns.length, hasTotal);

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-import type { WebKeyEvent } from '../../../platform/web-keys';
+import { hearEscape } from '../../../platform/web-keys';
 
 /**
  * WHAT THE WEEK GRID'S AND THE DAY RULER'S DRAGS SHARE (FUT-3825): the window
@@ -26,8 +26,6 @@ interface DragWindow {
 }
 const dragWindow = globalThis as unknown as DragWindow;
 
-type DragKey = Pick<WebKeyEvent, 'key' | 'preventDefault' | 'stopPropagation'>;
-
 export interface DragWindowHandlers {
   move: (event: PointerEvent) => void;
   /** The release, wherever it happens: a release outside the grid still commits. */
@@ -52,23 +50,17 @@ export function useDragWindow(active: boolean, handlers: DragWindowHandlers): vo
     const onUp = (event: PointerEvent): void => latest.current.up(event);
     const onCancel = (): void => latest.current.abort('pointercancel');
     const onBlur = (): void => latest.current.abort('blur');
-    const onKey = (event: DragKey): void => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      event.stopPropagation();
-      latest.current.abort('escape');
-    };
     dragWindow.addEventListener('pointermove', onMove);
     dragWindow.addEventListener('pointerup', onUp);
     dragWindow.addEventListener('pointercancel', onCancel);
     dragWindow.addEventListener('blur', onBlur);
-    dragWindow.addEventListener('keydown', onKey, true);
+    const stopEscape = hearEscape(() => latest.current.abort('escape'));
     return () => {
       dragWindow.removeEventListener('pointermove', onMove);
       dragWindow.removeEventListener('pointerup', onUp);
       dragWindow.removeEventListener('pointercancel', onCancel);
       dragWindow.removeEventListener('blur', onBlur);
-      dragWindow.removeEventListener('keydown', onKey, true);
+      stopEscape();
     };
   }, [active]);
 }

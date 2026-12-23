@@ -22,6 +22,8 @@ export type GridDrag =
   | { mode: 'move'; blockId: string; fromRow: string; fromDay: number; rowId: string; day: number; moved: boolean };
 
 export interface DragHandlers {
+  /** What the grid allows now: it may turn read-only or start to load under a drag. */
+  can: CellAbilities;
   cell: (rowId: string, day: number) => ScheduleGridCell;
   onCreate?: (rowId: string, days: number[]) => void;
   onCopy?: (blockId: string, days: number[]) => void;
