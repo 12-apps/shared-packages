@@ -67,8 +67,6 @@ export const KeyboardNavigation: Story = {
 };
 
 export const ScreenReader: Story = {
-  // The native chart draws no pie, radar or scatter yet (FUT-7890).
-  tags: ['native-skip'],
   args: {
     type: 'pie',
     data: [{ name: 'A', value: 50 }],
