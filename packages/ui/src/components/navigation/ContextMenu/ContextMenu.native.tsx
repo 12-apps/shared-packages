@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions, ty
 
 import { contextMenuLook, contextMenuPaper, contextRowInk } from './ContextMenu.look.native';
 import { CONTEXT_MENU_MIN_WIDTH, POINT_OFFSET } from './ContextMenu.metrics';
-import { claimForMenu, ContextTrigger } from './ContextMenu.trigger.native';
+import { claimForMenu, ContextTrigger, useRest } from './ContextMenu.trigger.native';
 import type { ContextMenuItem, ContextMenuOpenEvent, ContextMenuProps } from './ContextMenu.types.native';
 import { inkedIcon } from '../../../icons/inked-icon.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
@@ -135,6 +135,7 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
   const theme = useUiTheme();
   const [at, setAt] = React.useState<ContextMenuOpenEvent | null>(null);
   const trigger = React.useRef<View | null>(null);
+  const rest = useRest();
   const open = at !== null;
   const panel = useAnchoredPanel({
     open,
@@ -163,7 +164,12 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
   const closeByRightClick = {
     onContextMenu: (event: { nativeEvent: object; preventDefault: () => void }) => {
       event.preventDefault();
-      close();
+      // A browser says its own long press here, under the finger that has just opened the menu.
+      if (!rest.opened) close();
+    },
+    // A new press is another finger's or a mouse's, though the first one's lift may never have come.
+    onPointerDown: () => {
+      rest.opened = false;
     },
   };
 
@@ -174,6 +180,7 @@ export const ContextMenu = React.forwardRef<View, ContextMenuProps>((props, ref)
         onOpen={show}
         onClose={close}
         trigger={trigger}
+        rest={rest}
         disabled={disabled}
         openLabel={openLabel}
         triggerStyle={triggerStyle}

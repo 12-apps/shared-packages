@@ -60,14 +60,6 @@ export function claimForMenu({ nativeEvent }: { nativeEvent: object }): boolean 
   return true;
 }
 
-interface TriggerOptions {
-  open: boolean;
-  disabled: boolean;
-  onOpen: (at: ContextMenuOpenEvent) => void;
-  onClose: () => void;
-  trigger: React.RefObject<View | null>;
-}
-
 /** One finger's rest on the trigger, and whether the menu opened under it. */
 interface Rest {
   timer: ReturnType<typeof setTimeout> | undefined;
@@ -76,13 +68,26 @@ interface Rest {
   opened: boolean;
 }
 
+/** The trigger writes it, and the open menu reads it: the finger that opened a menu does not close it. */
+export function useRest(): Rest {
+  return React.useRef<Rest>({ timer: undefined, from: { x: 0, y: 0 }, down: false, opened: false }).current;
+}
+
+interface TriggerOptions {
+  open: boolean;
+  disabled: boolean;
+  onOpen: (at: ContextMenuOpenEvent) => void;
+  onClose: () => void;
+  trigger: React.RefObject<View | null>;
+  rest: Rest;
+}
+
 /**
  * The gestures that open the menu. The finger is timed here and not by a
  * `Pressable`, so any trigger will do: a `Text`, a card, a row that has its own
  * press. A press that opened the menu is over: it presses nothing when it lifts.
  */
-function useMenuGestures({ open, disabled, onOpen, onClose, trigger }: TriggerOptions) {
-  const rest = React.useRef<Rest>({ timer: undefined, from: { x: 0, y: 0 }, down: false, opened: false }).current;
+function useMenuGestures({ open, disabled, onOpen, onClose, trigger, rest }: TriggerOptions) {
   const openRef = React.useRef(onOpen);
   openRef.current = onOpen;
   // A trigger switched off or gone opens nothing under a finger already resting on it.

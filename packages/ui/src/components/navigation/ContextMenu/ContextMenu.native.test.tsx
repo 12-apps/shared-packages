@@ -198,6 +198,47 @@ describe('ContextMenu (native), a finger', () => {
     expect(menus()).toHaveLength(1);
   });
 
+  it('stays open when that long press lands on its backdrop, and closes at a right click once the finger lifts', () => {
+    const onClose = vi.fn();
+    render(draw({ onClose }));
+    const pressed = row();
+    hold(pressed);
+    expect(rightClick(backdrop())).toBe(false);
+    expect(menus()).toHaveLength(1);
+    expect(onClose).not.toHaveBeenCalled();
+    lift(pressed);
+    advance(1);
+    expect(rightClick(backdrop())).toBe(false);
+    expect(menus()).toHaveLength(0);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes at a right click after the browser took its finger away', () => {
+    render(draw());
+    const pressed = row();
+    hold(pressed);
+    touch(pressed, 'touchcancel', [40, 100], 1700);
+    rightClick(backdrop());
+    expect(menus()).toHaveLength(1);
+    advance(1);
+    rightClick(backdrop());
+    expect(menus()).toHaveLength(0);
+  });
+
+  it.each([
+    ['disabled', draw({ disabled: true })],
+    ['given another child', draw({ children: <View testID="other" /> })],
+  ])('closes at a new right click when its trigger was %s under the finger, whose lift never came', (_name, after) => {
+    const { rerender } = render(draw());
+    hold(row());
+    rerender(after);
+    rightClick(backdrop());
+    expect(menus()).toHaveLength(1);
+    fireEvent.pointerDown(backdrop());
+    rightClick(backdrop());
+    expect(menus()).toHaveLength(0);
+  });
+
   it('opens the innermost of two', () => {
     const outer = vi.fn();
     const inner = vi.fn();
