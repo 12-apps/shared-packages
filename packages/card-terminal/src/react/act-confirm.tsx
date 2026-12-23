@@ -75,6 +75,7 @@ export function ActConfirm({ title, copy, onSend, onDone, onBack, dataTestId = '
         helperText={copy.reasonHint}
         value={reason}
         onChange={(event) => setReason(event.target.value.slice(0, REASON_MAX))}
+        maxLength={REASON_MAX}
         dataTestId={`${dataTestId}-reason`}
         // The act opens on its first question; a point of sale is driven from the keyboard.
         autoFocus

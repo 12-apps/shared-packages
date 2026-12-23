@@ -111,6 +111,7 @@ export function ElsewhereForm(props: ElsewhereFormProps): JSX.Element {
           helperText={copy.referenceHint}
           value={reference}
           onChange={(event) => setReference(event.target.value.slice(0, ELSEWHERE_REFERENCE_MAX))}
+          maxLength={ELSEWHERE_REFERENCE_MAX}
           dataTestId={`${dataTestId}-reference`}
           size="sm"
           fullWidth
