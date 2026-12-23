@@ -157,7 +157,7 @@ interface StoneNotice {
   type?: string;
   canceled?: number;
   /** The cancel operation the charge carries: its own id and its own amount. */
-  op?: { id: string; amount: number; type?: string };
+  op?: { id: string; amount: number; type?: string; state?: string };
   status?: string;
 }
 
@@ -171,7 +171,7 @@ function stoneCharge({ canceled, op, status = 'paid' }: Omit<StoneNotice, 'hook'
     payment_method: 'pix',
     ...(canceled === undefined ? {} : { canceled_amount: canceled }),
     ...(op
-      ? { last_transaction: { id: op.id, amount: op.amount, operation_type: op.type ?? 'cancel', status: 'refunded' } }
+      ? { last_transaction: { id: op.id, amount: op.amount, operation_type: op.type ?? 'cancel', status: op.state ?? 'refunded' } }
       : {}),
   };
 }
@@ -193,7 +193,7 @@ const stone = (more: Partial<Setup> = {}) =>
 const tellStone = (h: Harness, notice: StoneNotice) => h.deliver(stoneNotice(notice), STONE_AUTH);
 
 /** Pagar.me's DELETE answers with the charge, carrying the cancel operation it just made. */
-function answerStoneRefund(op: { id: string; amount: number }, canceled: number, status: string) {
+function answerStoneRefund(op: NonNullable<StoneNotice['op']>, canceled: number, status: string) {
   vi.stubGlobal('fetch', async () => new Response(JSON.stringify(stoneCharge({ canceled, op, status })), { status: 200 }));
 }
 
@@ -337,6 +337,44 @@ describe('Stone: a part whose notice was lost, then a read of the charge', () =>
     await tellStone(h, { hook: 'h3', canceled: 3_000, op: lost });
     expect(h.payable.parts.map((part) => part.totalRefundedCents)).toEqual([2_000, 3_000]);
     expect(h.stored().refunded).toBe(3_000);
+  });
+});
+
+describe('Stone: our own part is on its way when another part is told', () => {
+  const ours = { id: 'tran_1', amount: 2_000 };
+  const other = { id: 'tran_2', amount: PART };
+  const asked = async (named: boolean) => {
+    const row = await stone();
+    answerStoneRefund({ ...ours, state: 'pending', type: named ? 'cancel' : 'unknown' }, 2_000, 'paid');
+    expect((await row.refundPart(2_000)).status).toBe('PENDING');
+    return row;
+  };
+
+  it('only the other part is back: ours can still fail', async () => {
+    const h = await asked(true);
+    await tellStone(h, { hook: 'h1', canceled: 3_000, op: other });
+    expect(h.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: PART });
+    expect(h.payable.parts).toEqual([expect.objectContaining({ refundedCents: PART, totalRefundedCents: PART })]);
+  });
+
+  it.each([
+    ['ours is told first', ['ours', 'other']],
+    ['ours is told last', ['other', 'ours']],
+  ] as const)('both back, %s: 3000 back, and only the other part is news', async (_name, order) => {
+    const row = await asked(true);
+    const op = { ours, other };
+    for (const each of order) await tellStone(row, { hook: each, canceled: 3_000, op: op[each] });
+    expect(row.stored()).toEqual({ status: 'PARTIALLY_REFUNDED', refunded: 3_000 });
+    expect(row.payable).toMatchObject(untouched);
+    expect(row.payable.parts.map((part) => part.providerRefundId)).toEqual(['tran_2']);
+  });
+
+  it('with no operation named, it sets no figure and is listed for a person', async () => {
+    const h = await asked(false);
+    await tellStone(h, { hook: 'h1', canceled: 3_000 });
+    expect(h.stored()).toEqual({ status: 'PAID', refunded: 0 });
+    expect(h.payable).toMatchObject(untouched);
+    expect(h.payable.parts).toEqual([expect.objectContaining({ refundedCents: 3_000, uncertain: true })]);
   });
 });
 

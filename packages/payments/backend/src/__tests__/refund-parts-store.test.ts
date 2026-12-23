@@ -241,6 +241,79 @@ describe.each(Object.entries(stores))('recordRefundPart in the %s store', (_name
     });
   });
 
+  describe('while our own part is still on its way', () => {
+    const own = (id: string, more: Partial<RefundSnapshot> = {}) => part(id, 1_500, { status: 'PENDING', ...more });
+    /** Another part's notice: its figure may hold ours. */
+    const other = (id: string, cents: number, figure: number) => part(id, cents, { returnedAtLeastCents: figure });
+
+    it('the figure of a notice does not count it; ours adds up once it is back', async () => {
+      const h = await paidCharge(build);
+      await h.record(own('own'), true);
+      expect((await h.record(other('r2', 500, 2_000)))?.standing).toMatchObject({ totalCents: 500, uncertain: false });
+      expect((await h.snapshot())?.refundedAmount?.amountCents).toBe(500);
+      const settled = own('own', { status: 'REFUNDED', returnedAtLeastCents: 2_000 });
+      expect((await h.record(settled))?.standing).toMatchObject({ told: true, totalCents: 2_000 });
+      expect((await h.record(settled))?.standing.totalCents).toBe(2_000);
+      expect((await h.snapshot())?.refundedAmount?.amountCents).toBe(2_000);
+    });
+
+    it('nothing of it is left when it fails', async () => {
+      const h = await paidCharge(build);
+      await h.record(own('own'), true);
+      await h.record(other('r2', 500, 2_000));
+      await h.record(own('own', { status: 'FAILED' }));
+      expect(await h.snapshot()).toMatchObject({
+        refundedAmount: { amountCents: 500 },
+        refundParts: [{ id: 'r2', cents: 500 }],
+      });
+    });
+
+    it('a whole made only by counting it is not whole', async () => {
+      const h = await paidCharge(build);
+      await h.record(own('own'), true);
+      expect((await h.record(other('r2', TOTAL - 1_500, TOTAL)))?.standing.whole).toBe(false);
+      expect((await h.snapshot())?.status).toBe('PARTIALLY_REFUNDED');
+    });
+
+    it.each([
+      ['a larger figure than ours', [own('ch_1')], 2_000],
+      ['any figure, when two of ours are on their way', [own('own'), own('own2')], 1_000],
+    ])('a notice with no id and %s sets nothing, and is told as uncertain', async (_name, ours, figure) => {
+      const row = await paidCharge(build);
+      for (const each of ours) await row.record(each, true);
+      const before = await row.snapshot();
+      const told = await row.record(other('ch_1', figure, figure));
+      expect(told?.standing).toMatchObject({ whole: false, told: false, uncertain: true, totalCents: 0 });
+      expect(await row.snapshot()).toEqual(before);
+      expect((await row.snapshot())?.status).toBe('PAID');
+    });
+
+    it('a notice with no id keeps the total already proven, and the next read decides', async () => {
+      const h = await paidCharge(build);
+      await h.record(other('ch_1', 500, 500), true);
+      await h.record(own('ch_1'), true);
+      expect((await h.record(other('ch_1', 2_000, 2_000)))?.standing).toMatchObject({ totalCents: 500, uncertain: true });
+      expect((await h.snapshot())?.refundedAmount?.amountCents).toBe(500);
+      await h.read('PARTIALLY_REFUNDED', { cents: 2_000 });
+      expect((await h.snapshot())?.refundedAmount?.amountCents).toBe(2_000);
+      expect((await h.record(other('ch_1', 2_500, 2_500)))?.standing).toMatchObject({ totalCents: 500, uncertain: true });
+    });
+
+    it('a notice with no id and no more than ours says for itself what is back', async () => {
+      const h = await paidCharge(build);
+      await h.record(own('ch_1'), true);
+      expect((await h.record(other('ch_1', 1_500, 1_500)))?.standing.totalCents).toBe(1_500);
+      expect(await h.snapshot()).toMatchObject({ status: 'PARTIALLY_REFUNDED', refundedAmount: { amountCents: 1_500 } });
+    });
+
+    it('a notice with no id after the whole leaves it whole', async () => {
+      const h = await paidCharge(build);
+      await h.record(own('ch_1'), true);
+      await h.record(part('ch_1', TOTAL, { coverage: 'WHOLE' }));
+      expect((await h.record(other('ch_1', 2_000, 2_000)))?.standing).toMatchObject({ whole: true, totalCents: TOTAL });
+    });
+  });
+
   it('two different parts at once: both are counted', async () => {
     const { record, snapshot } = await paidCharge(build);
     const both = await Promise.all([record(part('r1', 3_000)), record(part('r2', 4_100))]);

@@ -172,7 +172,9 @@ function applyWhole(stored: ChargeSnapshot, refund: RefundSnapshot, captured: nu
 function provenCents(refund: RefundSnapshot, parts: readonly RefundPart[]): number {
   const own = returnedPartsCents(parts);
   if (refund.status !== 'REFUNDED') return own;
-  return Math.max(own, refund.returnedSoFarCents ?? 0, refund.returnedAtLeastCents ?? 0);
+  // A figure with two readings may hold a part still on its way, and that one can fail.
+  const leaving = sumOf(parts.filter((part) => part.state === 'PENDING'));
+  return Math.max(own, refund.returnedSoFarCents ?? 0, (refund.returnedAtLeastCents ?? 0) - leaving);
 }
 
 /**
@@ -188,11 +190,25 @@ function partialTotal(snapshot: ChargeSnapshot, refund: RefundSnapshot, proven: 
   return refund.returnedSoFarCents === undefined ? (snapshot.noticedCents ?? refundedCents(snapshot)) : proven;
 }
 
-/** A refund over the row it belongs to: what to store, and where the charge then stands. */
-export function applyRefund(stored: ChargeSnapshot, refund: RefundSnapshot, told = false): AppliedRefund {
-  const captured = refund.capturedCents ?? stored.amount.amountCents;
-  if (refund.coverage === 'WHOLE') return applyWhole(stored, refund, captured);
+/**
+ * A notice with no id, while a part of ours is on its way: its figure may be
+ * that part with another one on top, and ours can still fail. Only a figure no
+ * larger than the one part on its way says for itself what is back.
+ */
+function mayHoldLeaving(stored: ChargeSnapshot, refund: RefundSnapshot): boolean {
+  if (stored.status === 'REFUNDED' || refund.returnedAtLeastCents === undefined) return false;
+  if (refund.status !== 'REFUNDED' || refundPartId(refund) !== null) return false;
+  const leaving = (stored.refundParts ?? []).filter((part) => part.state === 'PENDING');
+  return leaving.length > 1 || leaving.some((part) => refund.amount.amountCents > part.cents);
+}
 
+/** Nothing is stored, and the host is told it as uncertain, at the total already proven: the next read decides. */
+function applyUnclear(stored: ChargeSnapshot, captured: number): AppliedRefund {
+  const totalCents = stored.noticedCents ?? refundedCents(stored);
+  return { snapshot: stored, standing: { capturedCents: captured, totalCents, whole: false, told: false, uncertain: true } };
+}
+
+function applyPart(stored: ChargeSnapshot, refund: RefundSnapshot, captured: number, told: boolean): AppliedRefund {
   const { parts, part } = noted(stored, refund, told);
   const proven = provenCents(refund, parts);
   const whole = isWhole(stored, captured, proven);
@@ -207,6 +223,14 @@ export function applyRefund(stored: ChargeSnapshot, refund: RefundSnapshot, told
       uncertain: !whole && part?.uncertain === true,
     },
   };
+}
+
+/** A refund over the row it belongs to: what to store, and where the charge then stands. */
+export function applyRefund(stored: ChargeSnapshot, refund: RefundSnapshot, told = false): AppliedRefund {
+  const captured = refund.capturedCents ?? stored.amount.amountCents;
+  if (refund.coverage === 'WHOLE') return applyWhole(stored, refund, captured);
+  if (mayHoldLeaving(stored, refund)) return applyUnclear(stored, captured);
+  return applyPart(stored, refund, captured, told);
 }
 
 /** Does this refund say enough to be recorded? With no coverage or no amount, it does not. */
