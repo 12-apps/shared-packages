@@ -7,8 +7,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Box } from './Box.native';
 
 /** Each node is as wide as the page unless a test says otherwise; reported on observe, then on a change. */
-const page = { width: 505 };
-const own = new Map<Element, number>();
+let page: { width: number };
+let own: Map<Element, number>;
 const widthOf = (node: Element) => own.get(node) ?? page.width;
 const observers = new Set<{ tick: () => void }>();
 class Observer {
@@ -47,10 +47,16 @@ const report = async (node: Element, width: number) => {
   return direction();
 };
 const arrange = (width: number) => report(arranging(), width);
+/** Every node takes the page's new width, what a test gave one of them forgotten. */
+const resizePage = async (width: number) => {
+  own.clear();
+  page.width = width;
+  await settle();
+};
 
 beforeEach(() => {
-  page.width = 505;
-  own.clear();
+  page = { width: 505 };
+  own = new Map();
   vi.useFakeTimers();
 });
 afterEach(() => { vi.useRealTimers(); });
@@ -121,9 +127,7 @@ it('keeps no width of an arranging View that is gone', async () => {
   expect(await arrange(505)).toBe('column');
   rerender(<Page style={{ paddingInline: 0 }} scroll={false} />);
   await settle();
-  own.clear();
-  page.width = 490;
-  await settle();
+  await resizePage(490);
   rerender(<Page style={{ paddingInline: 0 }} />);
   await settle();
   expect(direction()).toBe('row');

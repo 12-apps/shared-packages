@@ -326,6 +326,11 @@ function boxStates(layout: ReturnType<typeof splitBoxProps>['layout'], hidden: b
   };
 }
 
+/** The scroller's kept-end props, with its own width heard as well where one is measured. */
+function heard(kept: ReturnType<typeof useKeptEnd>, measure: ((event: LayoutChangeEvent) => void) | undefined) {
+  return measure ? { ...kept, onLayout: bothLayouts(kept?.onLayout, measure) } : kept;
+}
+
 /** `component` is typed by {@link BoxComponent} and is no part of the plain props. */
 const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }>(({ children, style, onLayout, component, ...props }, ref) => {
   const { layout, rest: ownRest, grid, cells, resolved, corner, hidden, width, inside, layoutHandler, arrangedLayout, scrollerLayout } = useNativeBox(props, style, onLayout);
@@ -357,7 +362,7 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   return (
     <View ref={ref} style={[box, raised, corner, ...extraStyle, around]} testID={testID} {...heading} {...a11y} {...layoutHandler} {...rest}>
       <ScrollView style={[styles.fill, atBorder && scrollerCorner(box, corner, style)]} contentContainerStyle={[styles.content, direct && arranging, padded, padding]}
-        testID={testID ? `${testID}-viewport` : undefined} {...keptEnd} {...(scrollerLayout && { onLayout: bothLayouts(keptEnd?.onLayout, scrollerLayout) })}>
+        testID={testID ? `${testID}-viewport` : undefined} {...heard(keptEnd, scrollerLayout)}>
         {direct ? inner : <View style={[styles.content, styles.unpositioned, arranging]} onLayout={arrangedLayout}>{inner}</View>}
       </ScrollView>
     </View>
