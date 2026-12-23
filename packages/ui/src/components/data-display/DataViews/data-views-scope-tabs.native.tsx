@@ -6,10 +6,7 @@
 import type * as React from "react";
 
 import { useDataViewsLayout } from "./data-views-layout-context.native";
-import {
-  DataViewsScopeTabs,
-  type ScopeConfig,
-} from "./data-views-scopes.native";
+import { DataViewsScopeTabs, type ScopeConfig } from "./data-views-scopes.native";
 import type { InlineLevel } from "../../../platform/inline-level";
 
 export interface ScopeTabsSlotProps {
@@ -33,19 +30,10 @@ export function ScopeTabsSlot({
   testIdPrefix,
 }: ScopeTabsSlotProps): React.JSX.Element | null {
   const { layout } = useDataViewsLayout();
-  const boardOwnsThisPartition =
-    layout === "board" &&
-    Boolean(scopeFieldId) &&
-    scopeFieldId === board?.groupBy;
+  const boardOwnsThisPartition = layout === "board" && Boolean(scopeFieldId) && scopeFieldId === board?.groupBy;
   if (boardOwnsThisPartition) return null;
   return (
-    <DataViewsScopeTabs
-      scopes={scopes}
-      value={value}
-      onChange={onChange}
-      counts={counts}
-      testIdPrefix={testIdPrefix}
-    />
+    <DataViewsScopeTabs scopes={scopes} value={value} onChange={onChange} counts={counts} testIdPrefix={testIdPrefix} />
   );
 }
 (ScopeTabsSlot as InlineLevel).inlineLevel = false;

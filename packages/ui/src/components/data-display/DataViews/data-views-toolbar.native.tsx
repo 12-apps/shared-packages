@@ -16,14 +16,8 @@ import { BulkActions } from "./data-views-grid-helpers.native";
 import type { RowAction } from "./data-views-types";
 import type { DataViewsController } from "./use-data-views-state.core";
 import type { InlineLevel } from "../../../platform/inline-level";
-import type {
-  ColumnVisibilityOption,
-  SortFieldDefinition,
-} from "../../layout/ContentToolbar/ContentToolbar.types";
-import {
-  ContentToolbar,
-  FilterTrigger,
-} from "../../layout/ContentToolbar/index.native";
+import type { ColumnVisibilityOption, SortFieldDefinition } from "../../layout/ContentToolbar/ContentToolbar.types";
+import { ContentToolbar, FilterTrigger } from "../../layout/ContentToolbar/index.native";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
 
@@ -34,10 +28,7 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   selectAll: () => void;
   clearSelection: () => void;
   rowActions?: RowAction<T>[];
-  bulkActions?: (
-    selectedRows: T[],
-    clearSelection: () => void,
-  ) => React.ReactNode;
+  bulkActions?: (selectedRows: T[], clearSelection: () => void) => React.ReactNode;
   /** A control between the count and the actions menu — see `selectionExtra`. */
   selectionExtra?: React.ReactNode;
   /** Every row on the page is ticked: the select-all box reads checked, else partial. */
@@ -86,12 +77,7 @@ function Counter({
 }): React.JSX.Element {
   return (
     <>
-      <Text
-        variant="caption"
-        fade={false}
-        noWrap
-        testID={`${testIdPrefix}-counter`}
-      >
+      <Text variant="caption" fade={false} noWrap testID={`${testIdPrefix}-counter`}>
         {`${matched} de ${total}`}
       </Text>
       <Box mx={0.5} height={20} bordered="left" borderColor="divider" />
@@ -100,18 +86,12 @@ function Counter({
 }
 
 /** The right-aligned controls: the counter, the host's slot, Exibir, Exportar, the funnel. */
-function ToolbarRightControls<T extends Record<string, unknown>>(
-  props: GridToolbarProps<T>,
-): React.JSX.Element {
+function ToolbarRightControls<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const { testIdPrefix, filterOpen, setFilterOpen } = props;
   return (
     <>
       {props.counterHidden ? null : (
-        <Counter
-          matched={props.matchedCount}
-          total={props.totalCount}
-          testIdPrefix={testIdPrefix}
-        />
+        <Counter matched={props.matchedCount} total={props.totalCount} testIdPrefix={testIdPrefix} />
       )}
       {props.toolbarRightSlot}
       <DataViewsDisplayPanel
@@ -127,9 +107,7 @@ function ToolbarRightControls<T extends Record<string, unknown>>(
           query={props.c.currentQuery}
           totalCount={props.totalCount}
           selectedIds={[...props.c.selectedIds]}
-          columns={props.columnOptions
-            .filter((col) => col.visible)
-            .map((col) => ({ id: col.id, label: col.label }))}
+          columns={props.columnOptions.filter((col) => col.visible).map((col) => ({ id: col.id, label: col.label }))}
           testIdPrefix={testIdPrefix}
           compact={props.compactControls}
         />
@@ -147,9 +125,7 @@ function ToolbarRightControls<T extends Record<string, unknown>>(
 }
 
 /** The bordered toolbar band on the native renderer. */
-export function GridToolbar<T extends Record<string, unknown>>(
-  props: GridToolbarProps<T>,
-): React.JSX.Element {
+export function GridToolbar<T extends Record<string, unknown>>(props: GridToolbarProps<T>): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { testIdPrefix, selectedRows } = props;
   return (

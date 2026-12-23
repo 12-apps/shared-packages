@@ -27,11 +27,7 @@ import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
 import { Popover } from "../Popover/index.native";
 
-export type {
-  DataViewExport,
-  DataViewExportFormat,
-  DataViewExportRequest,
-} from "./data-views-export.core";
+export type { DataViewExport, DataViewExportFormat, DataViewExportRequest } from "./data-views-export.core";
 
 /** The menu's width, in design px; the popover never passes the window. */
 const MENU_WIDTH = 260;
@@ -76,9 +72,7 @@ function ExportTrigger({
       aria-label={copy.export.trigger}
     >
       {compact || narrow ? null : copy.export.triggerLabel}
-      {compact ? null : (
-        <Icon glyph={KeyboardArrowDownRounded} size="sm" color="inherit" />
-      )}
+      {compact ? null : <Icon glyph={KeyboardArrowDownRounded} size="sm" color="inherit" />}
     </Button>
   );
 }
@@ -95,11 +89,7 @@ function FormatRow({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   return (
-    <Pressable
-      role="button"
-      testID={`${testIdPrefix}-export-${format}`}
-      onPress={onPick}
-    >
+    <Pressable role="button" testID={`${testIdPrefix}-export-${format}`} onPress={onPick}>
       {({ pressed }) => (
         <Box px={1.5} py={1} bg={pressed ? "hover" : "transparent"}>
           <Text size={13}>{copy.export.formats[format]?.label ?? format}</Text>
@@ -132,11 +122,7 @@ function ExportPanel({
   return (
     <Box width={MENU_WIDTH} testID={`${testIdPrefix}-export-panel`}>
       <Box px={1.5} py={1} bordered="bottom" borderColor="divider">
-        <Text
-          variant="caption"
-          fade={false}
-          testID={`${testIdPrefix}-export-scope`}
-        >
+        <Text variant="caption" fade={false} testID={`${testIdPrefix}-export-scope`}>
           {copy.export.scopeLine(selectedCount, totalCount)}
         </Text>
         <Text variant="caption" color="secondary">
@@ -144,12 +130,7 @@ function ExportPanel({
         </Text>
       </Box>
       {formats.map((format) => (
-        <FormatRow
-          key={format}
-          format={format}
-          onPick={() => onPick(format)}
-          testIdPrefix={testIdPrefix}
-        />
+        <FormatRow key={format} format={format} onPick={() => onPick(format)} testIdPrefix={testIdPrefix} />
       ))}
     </Box>
   );
@@ -172,11 +153,7 @@ export function DataViewsExportMenu({
 
   const run = async (format: DataViewExportFormat): Promise<void> => {
     close();
-    await runExport(
-      config.onExport,
-      exportRequest(format, query, totalCount, selectedIds, columns),
-      setBusy,
-    );
+    await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
   };
 
   return (

@@ -24,10 +24,7 @@ export interface ShellToolbarProps<T extends Record<string, unknown>> {
   displayView?: DisplayPanelView;
   exportConfig?: DataViewExport;
   rowActions?: RowAction<T>[];
-  bulkActions?: (
-    selectedRows: T[],
-    clearSelection: () => void,
-  ) => React.ReactNode;
+  bulkActions?: (selectedRows: T[], clearSelection: () => void) => React.ReactNode;
   /** Already resolved by the shell, which is the party that knows the page. */
   selectionExtra?: React.ReactNode;
   /** Every row on the page is ticked: the select-all box reads checked, else partial. */
@@ -61,13 +58,11 @@ export function ShellToolbar<T extends Record<string, unknown>>({
   filterControls,
   sticky = false,
 }: ShellToolbarProps<T>): React.JSX.Element {
-  const columnOptions: ColumnVisibilityOption[] = c.hideableColumns.map(
-    (col) => ({
-      id: col.id,
-      label: col.label,
-      visible: c.state.visibleColumns.includes(col.id),
-    }),
-  );
+  const columnOptions: ColumnVisibilityOption[] = c.hideableColumns.map((col) => ({
+    id: col.id,
+    label: col.label,
+    visible: c.state.visibleColumns.includes(col.id),
+  }));
   return (
     <GridToolbar
       c={c}
@@ -89,9 +84,7 @@ export function ShellToolbar<T extends Record<string, unknown>>({
       sortFields={c.resolvedSortFields}
       activeSortField={c.activeSortField}
       activeSortOrder={c.activeSortOrder}
-      onChangeSort={(field, order) =>
-        c.patch({ sortBy: [{ id: field, dir: order }] })
-      }
+      onChangeSort={(field, order) => c.patch({ sortBy: [{ id: field, dir: order }] })}
       matchedCount={c.matched.length}
       totalCount={c.serverMode ? c.serverTotalCount : rows.length}
       toolbarRightSlot={toolbarRightSlot}

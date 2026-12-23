@@ -39,3 +39,7 @@
 - A disabled footer button (Restaurar, Salvar) draws the native `Button`'s disabled ink, close to the web's `text.disabled` but not the same value.
 - The back row in a view's actions returns to the list; it does not close the panel, so it needs no `data-panel-dismiss`. The panel closes on a tap outside, the device's back button, and after a save.
 - No `title` tooltips on the trigger or the tiles: a touch screen has no hover. The trigger carries an `aria-label`, and a tile is named by its own label.
+- The toolbar and "Exportar" (FUT-7938 part 2) have native halves: `data-views-export.native.tsx`, `data-views-toolbar.native.tsx`, `data-views-shell-toolbar.native.tsx` and `data-views-scope-tabs.native.tsx`, exported from `data-views-core.native.ts`. The export request (the grid's query, unpaginated, with the selection and the visible columns) and the busy hold read `data-views-export.core.ts`, which the web menu imports too.
+- "Exportar" states what it will export before the tap (the scope line) and lists only the host's formats; the trigger stays busy, through the native `Button`'s own spinner, until the host's export settles.
+- The shell toolbar forwards everything the web's does except `barRef`: the web measures the band to size the sticky offset, and native has no offset to size, since a screen's `ScrollView` pins the band through `stickyToolbarProps`.
+- The scope tabs are not drawn when the stored layout is a board grouped by the scope's own field, the same rule as the web: the board's columns already are that partition.
