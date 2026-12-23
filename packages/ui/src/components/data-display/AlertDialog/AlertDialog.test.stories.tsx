@@ -204,6 +204,10 @@ export const KeyboardNavigation: Story = {
       await waitFor(() => {
         expect(within(document.body).getByText('Keyboard Test')).toBeInTheDocument();
       });
+      // It answers the keyboard once it holds the focus, a moment after it is drawn.
+      await waitFor(() => {
+        expect(document.activeElement).toBe(button('Confirm'));
+      });
     });
 
     await step('Press Escape to close dialog', async () => {
