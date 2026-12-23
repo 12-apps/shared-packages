@@ -322,7 +322,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
       <ProgressContent progress={progress} palette={look.palette} radius={look.radius} label={look.label} idFor={idFor} />
     ) : (
       <ButtonContent
-        icon={icon && filled && !look.inactive ? <OnFill ink={look.label.color as string}>{icon}</OnFill> : icon}
+        icon={icon && filled ? <OnFill ink={look.inactive ? undefined : (look.label.color as string)}>{icon}</OnFill> : icon}
         iconPosition={iconPosition}
         loading={loading}
         label={label}

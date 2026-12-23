@@ -6,16 +6,10 @@ import type { Theme } from '@mui/material/styles/index.js';
 import React from 'react';
 
 import { rem } from '../../../tokens/relative';
-import type { SizeValue } from '../../../tokens/scales';
 
 import { brandGradient, initialsOf } from './AppHeader.colors';
+import { INITIALS_RATIO, INITIALS_TRACKING_EM, MARK_PX } from './AppHeader.metrics';
 import type { AppHeaderBrandProps } from './AppHeader.types';
-
-/** The mark's edge, per house size step. */
-const MARK_PX: Record<SizeValue, number> = { xs: 24, sm: 32, md: 40, lg: 48, xl: 56 };
-
-/** Initials are set at 40% of the mark so a two-letter pair never touches the edge. */
-const INITIALS_RATIO = 0.4;
 
 /** The mark's box, lifted out of the component to keep it inside the complexity bar. */
 function markSx(
@@ -39,7 +33,7 @@ function markSx(
     fontSize: rem(theme, Math.round(edge * INITIALS_RATIO)),
     fontWeight: 700,
     lineHeight: 1,
-    letterSpacing: '0.02em',
+    letterSpacing: `${INITIALS_TRACKING_EM}em`,
     userSelect: 'none',
   };
 }

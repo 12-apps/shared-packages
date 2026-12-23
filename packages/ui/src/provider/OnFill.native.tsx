@@ -5,14 +5,15 @@ import Svg from 'react-native-svg';
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
 
-const inkedSvg = (node: React.ReactNode, ink: string): React.ReactNode => {
+const inkedSvg = (node: React.ReactNode, ink: string | undefined): React.ReactNode => {
+  if (ink === undefined) return node;
   if (Array.isArray(node)) return node.map((child: React.ReactNode) => inkedSvg(child, ink));
   if (!React.isValidElement<{ color?: unknown }>(node) || node.type !== Svg || node.props.color !== undefined) return node;
   return React.cloneElement(node, { color: ink });
 };
 
-const Inherited = ({ ink, children }: { ink: string; children: React.ReactNode }): React.ReactNode =>
-  Platform.OS === 'web' ? <View style={[styles.through, { color: ink } as object]}>{children}</View> : children;
+const Inherited = ({ ink, children }: { ink: string | undefined; children: React.ReactNode }): React.ReactNode =>
+  Platform.OS === 'web' ? <View style={[styles.through, ink ? ({ color: ink } as object) : null]}>{children}</View> : children;
 
 /**
  * WHAT A HOST PUTS ON A FILL WRITES IN THE FILL'S INK (FUT-8028).
@@ -27,17 +28,20 @@ const Inherited = ({ ink, children }: { ink: string; children: React.ReactNode }
  * An `Svg` is handed the ink as its `color`, which is what a device reads. In a
  * browser the ink is also the inherited `color`, so an svg inside a host's own
  * component takes it too; on a device that component states its colour.
+ *
+ * With no `ink` (a disabled button) the subtree keeps the theme around it, in
+ * the same tree, so what stands in the slot stays mounted.
  */
-export function OnFill({ ink, children }: { ink: string; children: React.ReactNode }): React.JSX.Element {
+export function OnFill({ ink, children }: { ink: string | undefined; children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
   const value = React.useMemo(
-    () => ({ ...theme, fillInk: ink, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
+    () => (ink === undefined ? theme : { ...theme, fillInk: ink, palette: { ...theme.palette, text: { ...theme.palette.text, primary: ink } } }),
     [theme, ink],
   );
   const isBare = typeof children === 'string' || typeof children === 'number';
   return (
     <UiThemeContext.Provider value={value}>
-      {isBare ? <RNText style={{ color: ink }}>{children}</RNText> : <Inherited ink={ink}>{inkedSvg(children, ink)}</Inherited>}
+      {isBare ? <RNText style={ink ? { color: ink } : null}>{children}</RNText> : <Inherited ink={ink}>{inkedSvg(children, ink)}</Inherited>}
     </UiThemeContext.Provider>
   );
 }

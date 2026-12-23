@@ -18,6 +18,7 @@ import { Table } from '../../data-display/Table/index.native';
 import { SonnerToast } from '../../feedback/Sonner/SonnerToast.native';
 import { Toast } from '../../feedback/Toast/Toast.native';
 import { Menubar } from '../../form/Menubar/index.native';
+import { AppHeader } from '../../navigation/AppHeader/index.native';
 import { Breadcrumbs } from '../../navigation/Breadcrumbs/index.native';
 import { NavigationMenu } from '../../navigation/NavigationMenu/index.native';
 import { FixedLayer } from '../../utility/FixedLayer/index.native';
@@ -55,6 +56,7 @@ const PAPERS: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
   'a painted FixedLayer': (probe) => <FixedLayer surface="paper">{probe}</FixedLayer>,
   'a StatCard': (probe) => <StatCard label="l" value="1" icon={probe} />,
   'elevated Breadcrumbs': (probe) => <Breadcrumbs variant="elevated" copy={CRUMB_COPY} items={[{ label: 'a', icon: probe }]} />,
+  'an AppHeader': (probe) => <AppHeader actions={probe}>a</AppHeader>,
   'a Menubar': (probe) => <Menubar ariaLabel="m" items={[]} endContent={probe} />,
   'a NavigationMenu': (probe) => <NavigationMenu items={[]} endContent={probe} />,
 };

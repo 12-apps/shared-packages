@@ -1,14 +1,19 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
-import { Text } from 'react-native';
+import { Text, type View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { HeaderButton } from './HeaderButton.native';
+import { HeaderButton, headerButtonInk } from './HeaderButton.native';
 import { Button } from '../Button/Button.native';
+import { Icon } from '../../../icons/Icon.native';
+import Add from '../../../icons/glyphs/Add';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
+import { Card } from '../../layout/Card/Card.native';
 
 const theme = createUiTheme();
 const icon = <Text testID="glyph">g</Text>;
@@ -25,6 +30,15 @@ const painted = (colour: string): string => {
   probe.style.color = colour;
   return window.getComputedStyle(probe).color;
 };
+
+const fillOf = (id: string): string => screen.getByTestId(id).querySelector('path')?.getAttribute('fill') ?? '';
+const LOOKS = (['light', 'dark'] as const).flatMap((mode) =>
+  (['contained', 'outlined', 'text'] as const).flatMap((variant) =>
+    (['primary', 'secondary', 'success', 'error', 'info', 'warning', 'inherit'] as const).map(
+      (color) => [mode, variant, color] as const,
+    ),
+  ),
+);
 
 describe('HeaderButton (native)', () => {
   afterEach(() => {
@@ -151,6 +165,173 @@ describe('HeaderButton (native)', () => {
 
     rerender(<HeaderButton text="Voltar" icon={icon} disabled />);
     expect(faded()).toBe(true);
+  });
+
+  it.each(['sm', 'md', 'lg'] as const)('hides the label below %s and shows it from there', (collapseBelow) => {
+    atWidth(theme.breakpoints[collapseBelow] - 1);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} collapseBelow={collapseBelow} />);
+    expect(screen.queryAllByText('Voltar')).toHaveLength(0);
+
+    atWidth(theme.breakpoints[collapseBelow]);
+    rerender(<HeaderButton text="Voltar" icon={icon} collapseBelow={collapseBelow} />);
+    expect(screen.getByText('Voltar')).toBeInTheDocument();
+  });
+
+  it.each([320, 1200])('keeps the trailing icon at %i, after what comes before it', (width) => {
+    atWidth(width);
+    render(<HeaderButton text="Voltar" icon={icon} endIcon={<Text testID="chevron">v</Text>} />);
+
+    expect(button().textContent).toBe(width === 320 ? 'gv' : 'gVoltarv');
+  });
+
+  it('fades the trailing icon of a disabled button', () => {
+    atWidth(320);
+    const faded = (): boolean => screen.getByTestId('chevron').closest('[style*="opacity: 0.38"]') !== null;
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} endIcon={<Text testID="chevron">v</Text>} />);
+    expect(faded()).toBe(false);
+
+    rerender(<HeaderButton text="Voltar" icon={icon} endIcon={<Text testID="chevron">v</Text>} disabled />);
+    expect(faded()).toBe(true);
+  });
+
+  it.each([
+    ['a string', '+', '+'],
+    ['a number', 0, '0'],
+    ['a fragment', <>{'+'}{1}</>, '+1'],
+    ['a mix', <>+<Text testID="dot">.</Text></>, '+'],
+  ])('writes %s given as either icon in a Text, in the ink of the button', (_, words, run) => {
+    atWidth(320);
+    const look = { variant: 'outlined', color: 'error' } as const;
+    const raw = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(<HeaderButton text="Voltar" icon={words} endIcon={words} {...look} />);
+
+    const runs = screen.getAllByText(run);
+    expect(runs).toHaveLength(2);
+    for (const node of runs) expect(styleOf(node).color).toBe(painted(headerButtonInk(theme, look)));
+    expect(raw).not.toHaveBeenCalled();
+  });
+
+  it.each([false, null, ''])('draws no cell for the empty trailing icon %j', (empty) => {
+    atWidth(320);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
+    const markup = button().innerHTML;
+    rerender(<HeaderButton text="Voltar" icon={icon} endIcon={empty} />);
+    expect(button().innerHTML).toBe(markup);
+  });
+
+  it('writes a word icon of a disabled button in the page ink, faded once', () => {
+    atWidth(320);
+    render(<HeaderButton text="Voltar" icon="+" disabled />);
+    const word = screen.getByText('+');
+    expect(styleOf(word).color).toBe(painted(headerButtonInk(theme, { disabled: true })));
+    expect(styleOf(word).color).not.toBe(painted(headerButtonInk(theme, {})));
+    expect(word.closest('[style*="opacity: 0.38"]')).not.toBeNull();
+  });
+
+  it.each(LOOKS)('draws a house icon in the ink of its label: %s %s %s', (mode, variant, color) => {
+    atWidth(1200);
+    render(
+      <UiProvider theme={{ mode }}>
+        <HeaderButton
+          text="Voltar"
+          icon={<Icon glyph={Add} testID="lead" />}
+          endIcon={<><Icon glyph={Add} testID="end" /></>}
+          variant={variant}
+          color={color}
+        />
+      </UiProvider>,
+    );
+    const label = styleOf(screen.getByText('Voltar')).color;
+    expect([fillOf('lead'), fillOf('end')].map(painted)).toEqual([label, label]);
+    const { paper } = createUiTheme({ mode }).palette.background;
+    const ground = variant === 'contained' ? styleOf(button()).backgroundColor : paper;
+    expect(getContrastRatio(label, ground)).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['light', 'dark'] as const)('draws the house icons of a disabled %s button in the page ink, faded once', (mode) => {
+    atWidth(320);
+    const at = (disabled: boolean) => (
+      <UiProvider theme={{ mode }}>
+        <HeaderButton
+          text="Voltar"
+          icon={<Icon glyph={Add} testID="lead" />}
+          endIcon={<Icon glyph={Add} testID="end" />}
+          color="warning"
+          disabled={disabled}
+        />
+      </UiProvider>
+    );
+    const { rerender } = render(at(false));
+    const drawn = ['lead', 'end'].map((id) => screen.getByTestId(id));
+    rerender(at(true));
+    ['lead', 'end'].forEach((id, index) => {
+      expect(screen.getByTestId(id)).toBe(drawn[index]);
+      expect(fillOf(id)).toBe(createUiTheme({ mode }).palette.text.primary);
+      expect(screen.getByTestId(id).closest('[style*="opacity: 0.38"]')).not.toBeNull();
+    });
+  });
+
+  it('leaves an icon the colour it carries', () => {
+    render(
+      <HeaderButton
+        text="Voltar"
+        icon={<Icon glyph={Add} testID="lead" color="#123456" />}
+        endIcon={<Icon glyph={Add} testID="end" color="#654321" />}
+      />,
+    );
+    expect([fillOf('lead'), fillOf('end')]).toEqual(['#123456', '#654321']);
+  });
+
+  it('keeps the icon mounted when it turns disabled', () => {
+    atWidth(320);
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} />);
+    const glyph = screen.getByTestId('glyph');
+    rerender(<HeaderButton text="Voltar" icon={icon} disabled />);
+    expect(screen.getByTestId('glyph')).toBe(glyph);
+  });
+
+  it('says what it opens and whether it is open', () => {
+    const { rerender } = render(<HeaderButton text="Voltar" icon={icon} aria-haspopup="menu" aria-expanded={false} />);
+    expect(button()).toHaveAttribute('aria-haspopup', 'menu');
+    expect(button()).toHaveAttribute('aria-expanded', 'false');
+
+    rerender(<HeaderButton text="Voltar" icon={icon} aria-haspopup="menu" aria-expanded />);
+    expect(button()).toHaveAttribute('aria-expanded', 'true');
+
+    rerender(<HeaderButton text="Voltar" icon={icon} />);
+    expect(button()).not.toHaveAttribute('aria-haspopup');
+    expect(button()).not.toHaveAttribute('aria-expanded');
+  });
+
+  it('passes its ref on to the button', () => {
+    const ref = React.createRef<View>();
+    const { unmount } = render(<HeaderButton ref={ref} text="Voltar" icon={icon} />);
+    expect(ref.current).toBe(button());
+
+    unmount();
+    expect(ref.current).toBeNull();
+  });
+
+  it.each([
+    ['contained', 'primary'],
+    ['outlined', 'error'],
+    ['text', 'secondary'],
+    ['text', 'inherit'],
+  ] as const)('answers the ink a %s %s label is written in', (variant, color) => {
+    atWidth(1200);
+    render(<HeaderButton text="Voltar" icon={icon} variant={variant} color={color} />);
+    expect(styleOf(screen.getByText('Voltar')).color).toBe(painted(headerButtonInk(theme, { variant, color })));
+  });
+
+  it.each(['contained', 'outlined', 'text'] as const)('draws the icon of a %s button on a gradient Card in the ink of its label', (variant) => {
+    atWidth(1200);
+    const seven = createUiTheme({ contrast: { text: 7 } });
+    render(
+      <UiThemeContext.Provider value={seven}>
+        <Card variant="gradient"><HeaderButton text="Voltar" icon="+" variant={variant} /></Card>
+      </UiThemeContext.Provider>,
+    );
+    expect(styleOf(screen.getByText('+')).color).toBe(styleOf(screen.getByText('Voltar')).color);
   });
 
   it('shares its line', () => {
