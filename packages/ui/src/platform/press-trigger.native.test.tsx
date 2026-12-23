@@ -56,6 +56,7 @@ const PIECES: [name: string, panel: string, layer: string, draw: (child: React.R
   ],
 ];
 
+// eslint-disable-next-line test-flakiness/no-element-removal-check -- it tells open from closed; a press is answered inside act.
 const isOpen = (): boolean => screen.queryByTestId('tip-layer') !== null;
 const told = () => ({ onOpen: vi.fn(), onClose: vi.fn() });
 const box = (container: HTMLElement): HTMLElement => container.firstElementChild as HTMLElement;
@@ -256,10 +257,11 @@ describe.each(PIECES)('%s (native), round a child with no press of its own', (_p
     const { container } = render(draw(child));
     fireEvent.click(screen.getByTestId('child'));
     goBack();
-    await waitFor(() => expect(document.activeElement).toBe(box(container)));
+    const button = box(container);
+    await waitFor(() => expect(document.activeElement).toBe(button));
     // A `<button>`: the browser itself turns Enter and the space bar into a click on it.
-    expect(document.activeElement!.tagName).toBe('BUTTON');
-    fireEvent.click(document.activeElement!);
+    expect(button.tagName).toBe('BUTTON');
+    fireEvent.click(button);
     expect(isOpen()).toBe(true);
   });
 
@@ -268,6 +270,7 @@ describe.each(PIECES)('%s (native), round a child with no press of its own', (_p
     const child = screen.getByTestId('child');
     // As a browser's press leaves it: on the child under the finger, which is no stop.
     child.tabIndex = -1;
+    // eslint-disable-next-line test-flakiness/no-focus-check -- this gives the focus, it asserts none.
     child.focus();
     const focused: (EventTarget | null)[] = [];
     const note = (event: Event): void => void focused.push(event.target);
@@ -280,10 +283,10 @@ describe.each(PIECES)('%s (native), round a child with no press of its own', (_p
 
   it('opens from a bare Pressable, which takes the touch though it has no handler, and is the one stop', () => {
     const { container } = render(draw(<Pressable testID="own" aria-label="Mesa 4" />));
-    const pressed = container.querySelector<HTMLElement>('[aria-label="Mesa 4"]')!;
-    expect(pressed.getAttribute('aria-expanded')).toBe('false');
+    const bare = container.querySelector<HTMLElement>('[aria-label="Mesa 4"]')!;
+    expect(bare.getAttribute('aria-expanded')).toBe('false');
     expect(container.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
-    fireEvent.click(pressed);
+    fireEvent.click(bare);
     expect(isOpen()).toBe(true);
   });
 

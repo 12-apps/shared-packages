@@ -314,8 +314,8 @@ describe('HoverCard (native): its place', () => {
   });
 
   it('gives up its least width where the window has less room than that', () => {
-    layout.undo();
-    layout = layOut({ width: 200, height: 568 }, { width: 168, height: 100 });
+    // eslint-disable-next-line test-flakiness/no-test-isolation -- `beforeEach` lays the window out anew for each test.
+    layout.resizeWindow({ width: 200, height: 568 });
     open();
     expect(card().style.minWidth).toBe('168px');
   });
