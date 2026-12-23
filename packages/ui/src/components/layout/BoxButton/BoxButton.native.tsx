@@ -6,6 +6,7 @@ import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';
 import { deviceProps, useFixedElement } from '../fixed-element.native';
 import { FormSubmitContext } from '../BoxForm/BoxForm.submit.native';
@@ -58,4 +59,4 @@ export const BoxButton = React.forwardRef<View, BoxButtonProps>(({ children, sty
 
 BoxButton.displayName = 'BoxButton';
 (BoxButton as RowReadable).rowReadable = true;
-(BoxButton as InlineLevel).inlineLevel = true;
+(BoxButton as InlineLevel).inlineLevel = (props) => sharesLine(props, true);

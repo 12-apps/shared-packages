@@ -71,14 +71,15 @@ function useAtCap(maxHeight: number | undefined): {
 export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, ref) => {
   const {
     variant, color, size, error, disabled, required, readOnly, minRows, maxRows,
-    label, helperText, 'aria-label': ariaLabel, 'aria-describedby': describedBy,
+    label, helperText, 'aria-describedby': describedBy,
     onChange, onFocus, onBlur, ...others
   } = withDefaults(rawProps, DEFAULTS) as TextareaProps & typeof DEFAULTS;
 
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
-  const { field, pressLabel } = useLabelledField(ref, disabled);
+  // An empty label draws nothing, so it is no name of its own either.
+  const { field, pressLabel, name, hint } = useLabelledField(ref, disabled, { ...rawProps, label: label || undefined });
   const state: TextareaState = { focused: focused && !disabled, error, disabled };
   const heights = boxHeights(
     size,
@@ -100,7 +101,8 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
         style={[boxStyle(theme, color, size, state), heights]}
         placeholderTextColor={fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY)}
         editable={!disabled && !readOnly}
-        aria-label={ariaLabel ?? label}
+        aria-label={name}
+        accessibilityHint={hint}
         aria-disabled={disabled}
         onChange={textChangeHandler(onChange)}
         onFocus={handleFocus}

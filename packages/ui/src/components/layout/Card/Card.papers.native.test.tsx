@@ -1,5 +1,5 @@
 /** Which parts inside a native gradient Card stand on a paper of their own, and so on the page again (FUT-8028). */
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import * as React from 'react';
 import * as ReactNative from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,8 @@ import { PT_BR_CAROUSEL_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { createUiTheme, type UiTheme } from '../../../tokens/theme';
+import { AlertDialog } from '../../data-display/AlertDialog/index.native';
+import { alertDialogLook } from '../../data-display/AlertDialog/AlertDialog.look.native';
 import { Carousel } from '../../data-display/Carousel/index.native';
 import { Popover } from '../../data-display/Popover/index.native';
 import { StatCard } from '../../data-display/StatCard/index.native';
@@ -46,6 +48,7 @@ const PAPERS: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
       <TableFilter.Layout><TableFilter.Panel onClearAll={none}>{probe}</TableFilter.Panel></TableFilter.Layout>
     </TableFilter>
   ),
+  'an AlertDialog': (probe) => <AlertDialog open title="t">{probe}</AlertDialog>,
   'a Popover': (probe) => <Popover open anchorEl={null} nonModal>{probe}</Popover>,
   'a Toast': (probe) => <Toast id="t" message={<>{probe}</>} onClose={none} />,
   'a Sonner toast': (probe) => <SonnerToast toast={{ id: 't', title: <>{probe}</>, visible: true } as never} closable={false} onDismiss={none} />,
@@ -85,5 +88,10 @@ describe('papers in a native gradient Card (FUT-8028)', () => {
 
   it.each(Object.entries(CLEAR))('%s stands on the gradient', (_name, part) => {
     expect(themeIn(part)?.grounds?.length).toBeGreaterThan(0);
+  });
+
+  it('an AlertDialog written in it paints its own words as on the page', () => {
+    themeIn((probe) => <AlertDialog open title="t" description="d">{probe}</AlertDialog>);
+    expect(screen.getByRole('heading', { name: 't' })).toHaveStyle({ color: alertDialogLook(PAGE, 'default', false, false).title });
   });
 });
