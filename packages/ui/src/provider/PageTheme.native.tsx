@@ -3,19 +3,21 @@ import { Modal, type ModalProps } from 'react-native';
 
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
+import { pageAround, surfaceTheme } from '../tokens/page-around';
 import { onGrounds } from '../tokens/palette-role';
 import type { UiTheme } from '../tokens/theme';
 
 /** The theme of the page: the one a filled surface (a gradient Card) stands on, else the theme itself. */
 export const usePageTheme = (): UiTheme => {
   const theme = useUiTheme();
-  return theme.pageTheme ?? theme;
+  return pageAround(theme) ?? theme;
 };
 
 /** What leaves a filled surface, or lies on a paper of its own inside it, is drawn on the page again; not with `paper={false}`. */
 export function OnPageTheme({ paper = true, children }: { paper?: boolean; children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
-  return theme.pageTheme ? <UiThemeContext.Provider value={paper ? theme.pageTheme : theme}>{children}</UiThemeContext.Provider> : <>{children}</>;
+  const page = pageAround(theme);
+  return page ? <UiThemeContext.Provider value={paper ? page : theme}>{children}</UiThemeContext.Provider> : <>{children}</>;
 }
 
 /** React Native's `Modal`, whose content stands on the page and not on the Card it was written in. */
@@ -30,10 +32,5 @@ export function PageModal({ children, ...props }: ModalProps): React.JSX.Element
 /** The theme of what stands straight on a filled surface (a Button, a Chip, a Text): its colours calculated on the surface's grounds. */
 export const useHeldTheme = (): UiTheme => onGrounds(useUiTheme());
 
-/** `page` with `grounds` behind what is drawn. They are data: the palette stays the page's, and only {@link useHeldTheme} calculates on them. */
-export const themeOnGrounds = (page: UiTheme, grounds: readonly string[], typedOn: readonly string[] = grounds): UiTheme => ({
-  ...page,
-  grounds,
-  typedOn,
-  pageTheme: page,
-});
+/** `page` with `grounds` behind what is drawn. Only {@link useHeldTheme} calculates on them ({@link surfaceTheme}). */
+export const themeOnGrounds = (page: UiTheme, grounds: readonly string[], typedOn?: readonly string[]): UiTheme => surfaceTheme(page, grounds, typedOn);

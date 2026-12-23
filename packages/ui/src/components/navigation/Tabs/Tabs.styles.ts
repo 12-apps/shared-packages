@@ -6,6 +6,7 @@ import { themeContrast } from '../../../tokens/contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces, inkOn } from '../../../tokens/hold-contrast';
 import { absoluteInk } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { roleInk, solidRole } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -86,13 +87,14 @@ const compactVariantStyles = (theme: Theme, customVariant?: string, color?: stri
 
 /** The open enclosed tab is a paper of its own: on grounds that are not the page it is drawn, and read, as on the page. */
 const openTab = (theme: Theme, color?: string): CSSObject => {
-  const { palette } = theme.pageTheme ?? theme;
+  const page = pageAround(theme);
+  const { palette } = page ?? theme;
   return {
     backgroundColor: palette.background.paper,
     borderColor: enclosedLine(theme),
     borderBottomColor: palette.background.paper,
-    ...(theme.pageTheme && {
-      color: tabRole(theme.pageTheme, color).main,
+    ...(page && {
+      color: tabRole(page, color).main,
       '&.Mui-disabled': { color: palette.text.disabled },
       [`& .${TAB_CLOSE_CLASS}`]: { color: palette.action.active },
     }),

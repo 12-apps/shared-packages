@@ -8,7 +8,7 @@ import { Card } from './Card.native';
 import { PT_BR_CAROUSEL_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../pt-BR';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { createUiTheme } from '../../../tokens/theme';
+import { createUiTheme, type UiTheme } from '../../../tokens/theme';
 import { Carousel } from '../../data-display/Carousel/index.native';
 import { Popover } from '../../data-display/Popover/index.native';
 import { StatCard } from '../../data-display/StatCard/index.native';
@@ -65,22 +65,25 @@ const CLEAR: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
   'an unpainted FixedLayer': (probe) => <FixedLayer>{probe}</FixedLayer>,
 };
 
-/** The grounds read inside `part`, in a gradient Card. */
-function groundsIn(part: (probe: React.ReactNode) => React.ReactNode): readonly string[] | undefined {
+const PAGE = createUiTheme();
+/** The theme read inside `part`, in a gradient Card. */
+function themeIn(part: (probe: React.ReactNode) => React.ReactNode): UiTheme | undefined {
   vi.spyOn(ReactNative, 'useWindowDimensions').mockReturnValue({ width: 1280, height: 800, scale: 1, fontScale: 1 });
-  const read = vi.fn<(grounds: readonly string[] | undefined) => void>();
-  const Probe = () => { read(useUiTheme().grounds); return null; };
-  render(<UiThemeContext.Provider value={createUiTheme()}><Card variant="gradient">{part(<Probe />)}</Card></UiThemeContext.Provider>);
+  const read = vi.fn<(theme: UiTheme) => void>();
+  const Probe = () => { read(useUiTheme()); return null; };
+  render(<UiThemeContext.Provider value={PAGE}><Card variant="gradient">{part(<Probe />)}</Card></UiThemeContext.Provider>);
   expect(read).toHaveBeenCalled();
   return read.mock.lastCall?.[0];
 }
 
 describe('papers in a native gradient Card (FUT-8028)', () => {
-  it.each(Object.entries(PAPERS))('%s stands on the page', (_name, part) => {
-    expect(groundsIn(part)).toBeUndefined();
+  it.each(Object.entries(PAPERS))('%s stands on the page, with exactly its palette', (_name, part) => {
+    const inside = themeIn(part);
+    expect(inside?.grounds).toBeUndefined();
+    expect(inside?.palette).toBe(PAGE.palette);
   });
 
   it.each(Object.entries(CLEAR))('%s stands on the gradient', (_name, part) => {
-    expect(groundsIn(part)?.length).toBeGreaterThan(0);
+    expect(themeIn(part)?.grounds?.length).toBeGreaterThan(0);
   });
 });

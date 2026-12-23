@@ -199,10 +199,7 @@ const AdvancedTable: React.FC<RendererProps> = ({ resolved: p, selection, innerR
 
   return (
     <Box position="relative">
-      <TableContainer
-        style={containerStyle(theme, p)}
-        onScroll={windowHeight ? handleScroll : undefined}
-      >
+      <TableContainer style={containerStyle(theme, p)} onScroll={windowHeight ? handleScroll : undefined}>
         <StyledTable
           ref={innerRef}
           customVariant={p.variant}

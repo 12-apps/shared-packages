@@ -1,26 +1,31 @@
 /** Which parts inside a web gradient Card stand on a paper of their own, and so on the page again (FUT-8028). */
-import { cleanup, render } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createTheme, ThemeProvider, useTheme } from '../../../../mui/styles';
+import { createTheme, ThemeProvider, useTheme, type Theme } from '../../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
 import { PT_BR_CAROUSEL_COPY, PT_BR_TABLE_FILTER_COPY } from '../../../../pt-BR';
 import { createUiTheme } from '../../../../tokens/theme';
 import { Carousel } from '../../../data-display/Carousel';
+import { Chip } from '../../../data-display/Chip';
 import { Popover } from '../../../data-display/Popover';
 import { ScheduleGrid } from '../../../data-display/ScheduleGrid';
 import { StatCard } from '../../../data-display/StatCard';
 import { Table } from '../../../data-display/Table';
 import { SonnerToast } from '../../../feedback/Sonner/SonnerToast';
+import { Button } from '../../../form/Button';
 import { Menubar } from '../../../form/Menubar';
+import { Toggle } from '../../../form/Toggle';
 import { Breadcrumbs } from '../../../navigation/Breadcrumbs';
 import { NavigationMenu } from '../../../navigation/NavigationMenu';
 import { SectionNavBar } from '../../../navigation/SectionNav/SectionNav.bar';
 import { SectionNavRail } from '../../../navigation/SectionNav/SectionNav.rail';
+import { Text } from '../../../typography/Text';
 import { FixedLayer } from '../../../utility/FixedLayer';
 import { TopLayer } from '../../../utility/TopLayer';
 import { Accordion, AccordionDetails, AccordionSummary } from '../../Accordion';
+import { Box } from '../../Box';
 import { SettingsLayout } from '../../SettingsLayout';
 import { Sidebar } from '../../Sidebar';
 import { TableFilter } from '../../TableFilter';
@@ -80,21 +85,43 @@ const CLEAR: Record<string, (probe: React.ReactNode) => React.ReactNode> = {
   'a divided settings rail': rail('divided'),
 };
 
-/** The grounds read inside `part`, in a gradient Card. */
-function groundsIn(part: (probe: React.ReactNode) => React.ReactNode): readonly string[] | undefined {
-  const read = vi.fn<(grounds: readonly string[] | undefined) => void>();
-  const Probe = () => { read(useTheme().grounds); return null; };
-  render(<ThemeProvider theme={createTheme(muiThemeOptionsFrom(createUiTheme()))}><Card variant="gradient">{part(<Probe />)}</Card></ThemeProvider>);
+const PAGE = createTheme(muiThemeOptionsFrom(createUiTheme()));
+/** The theme read inside `part`, in a gradient Card. */
+function themeIn(part: (probe: React.ReactNode) => React.ReactNode): Theme | undefined {
+  const read = vi.fn<(theme: Theme) => void>();
+  const Probe = () => { read(useTheme()); return null; };
+  render(<ThemeProvider theme={PAGE}><Card variant="gradient">{part(<Probe />)}</Card></ThemeProvider>);
   expect(read).toHaveBeenCalled();
   return read.mock.lastCall?.[0];
 }
 
 describe('papers in a web gradient Card (FUT-8028)', () => {
-  it.each(Object.entries(PAPERS))('%s stands on the page', (_name, part) => {
-    expect(groundsIn(part)).toBeUndefined();
+  it.each(Object.entries(PAPERS))('%s stands on the page, with exactly its palette', (_name, part) => {
+    const inside = themeIn(part);
+    expect(inside?.grounds).toBeUndefined();
+    expect(inside?.palette).toBe(PAGE.palette);
   });
 
   it.each(Object.entries(CLEAR))('%s stands on the gradient', (_name, part) => {
-    expect(groundsIn(part)?.length).toBeGreaterThan(0);
+    expect(themeIn(part)?.grounds?.length).toBeGreaterThan(0);
+  });
+
+  it("a host's own ThemeProvider inside the Card paints as it does on the page", () => {
+    const own = createTheme(muiThemeOptionsFrom(createUiTheme({ mode: 'dark' })));
+    const parts = (at: string) => (
+      <ThemeProvider theme={own}>
+        <Button dataTestId={`button ${at}`}>a</Button>
+        <Button variant="outline" dataTestId={`outline ${at}`}>a</Button>
+        <Chip label="a" variant="soft" color="danger" dataTestId={`chip ${at}`} />
+        <Toggle value="a" selected dataTestId={`toggle ${at}`}>a</Toggle>
+        <Text dataTestId={`text ${at}`}>a</Text>
+        <Box bg="paper"><Text dataTestId={`paper ${at}`}>a</Text></Box>
+      </ThemeProvider>
+    );
+    render(<ThemeProvider theme={PAGE}>{parts('page')}<Card variant="gradient">{parts('card')}</Card></ThemeProvider>);
+    for (const id of ['button', 'outline', 'chip', 'toggle', 'text', 'paper']) {
+      const paint = (at: string) => { const { color, backgroundColor, borderTopColor } = window.getComputedStyle(screen.getByTestId(`${id} ${at}`)); return { color, backgroundColor, borderTopColor }; };
+      expect(paint('card'), id).toEqual(paint('page'));
+    }
   });
 });

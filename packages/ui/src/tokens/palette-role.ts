@@ -4,6 +4,7 @@ import { declaredPair, tintOf } from './declared-role';
 import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt, inkOn, isTranslucent, pageGrounds, paintedOver, rgbaValues, washAway, worstRatio } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
+import { pageAround } from './page-around';
 import { type Ends, type HeldSolid, heldSolid } from './pair';
 import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
 
@@ -145,13 +146,15 @@ const heldThemes = new WeakMap<object, object>();
 /**
  * `theme` with its palette calculated on the `grounds` it states, or `theme` itself where it states none.
  * Only what stands straight on them asks for it: what paints a paper of its own reads the page's palette.
+ * Under a filled surface it starts from the page's roles, and a host's own theme there has no such grounds.
  */
-export const onGrounds = <T extends SolidTheme & { grounds?: readonly string[] }>(theme: T): T => {
-  if (!theme.grounds || theme.heldOn) return theme;
+export const onGrounds = <T extends SolidTheme & { grounds?: readonly string[]; pageTheme?: Pick<T, 'palette'> }>(theme: T): T => {
+  const page = pageAround(theme);
+  if (!theme.grounds || theme.heldOn || (theme.pageTheme && !page)) return theme;
   const known = heldThemes.get(theme) as T | undefined;
   if (known) return known;
   const heldOn = theme.grounds;
-  const held = { ...theme, heldOn, palette: rolesOnGrounds({ ...theme, heldOn }) };
+  const held = { ...theme, heldOn, palette: rolesOnGrounds({ ...theme, heldOn, palette: (page ?? theme).palette }) };
   heldThemes.set(theme, held);
   return held;
 };

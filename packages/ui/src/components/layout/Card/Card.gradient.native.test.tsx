@@ -80,9 +80,13 @@ describe('native gradient Card (FUT-8028)', () => {
     }
   });
 
-  it.each(Object.entries(THEMES))('%s: a child that reads only the palette gets the page\u2019s', (_name, options) => {
+  it.each(Object.entries(THEMES))('%s: a child that reads only the palette gets the roles as typed', (_name, options) => {
     const page = createUiTheme(options);
-    expect(themesInside(page).gradient?.palette).toBe(page.palette);
+    const inside = themesInside(page).gradient?.palette as unknown as Record<string, unknown>;
+    for (const [key, value] of Object.entries(page.palette)) {
+      const declared = (value as { declared?: object }).declared;
+      expect(inside[key], key).toEqual(declared ? { ...value, ...declared } : value);
+    }
   });
 
   it.each(Object.entries(THEMES))("%s: the header's subtitle reads on the stops", (_name, options) => {

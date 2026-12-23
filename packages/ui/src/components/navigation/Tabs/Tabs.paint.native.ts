@@ -20,13 +20,14 @@ import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { tintOf } from '../../../tokens/declared-role';
 import { edgeOnSurfaces } from '../../../tokens/hold-contrast';
+import { pageAround } from '../../../tokens/page-around';
 import { roleAsText, roleInk, solidRole } from '../../../tokens/palette-role';
 
 /** The two ends a colour is stepped towards when its text would read under the theme's `contrast.text`. */
 const INK_ENDS = { white: LIGHT_TEXT_PRIMARY, black: DARK_TEXT_PRIMARY };
 
 /** The theme of the page, where this one stands on a gradient Card: the open enclosed tab and a count pill are papers of their own. */
-const pageOf = (theme: UiTheme): UiTheme => theme.pageTheme ?? theme;
+const pageOf = (theme: UiTheme): UiTheme => pageAround(theme) ?? theme;
 
 /** What one tab is, when it is drawn. */
 export interface TabState {

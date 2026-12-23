@@ -22,6 +22,7 @@ import { themeContrast } from '../../../tokens/contrast';
 import { holdContrast, inkOn, softOnGrounds } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
+import { pageAround } from '../../../tokens/page-around';
 import { rem, sxRem } from '../../../tokens/relative';
 import { OnPageTheme, onHeld, useHeldRoot } from '../../../provider/PageTheme';
 
@@ -63,7 +64,7 @@ const CountPill = styled('span', {
   // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
   // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
   // On a gradient Card's own ground the wash and the ink are the ones calculated there.
-  const { action, background, text, warning } = (theme.pageTheme ?? theme).palette;
+  const { action, background, text, warning } = (pageAround(theme) ?? theme).palette;
   const onPaper = (wash: string, own: string) => {
     const ground = inkOn(wash, background.paper);
     const seen = inkOn(own, ground);

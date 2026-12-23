@@ -124,7 +124,7 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     }
   });
 
-  it.each(Object.entries(THEMES))("%s: the text and the soft controls read on the stops of the web Card, and the palette stays the page's", (_name, options) => {
+  it.each(Object.entries(THEMES))("%s: the text and the soft controls read on the stops of the web Card, and any other part gets the roles as typed", (_name, options) => {
     const ui = createUiTheme(options);
     const seen: { theme?: Theme } = {};
     const Probe = () => { seen.theme = useTheme(); return null; };
@@ -147,8 +147,11 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       const style = window.getComputedStyle(screen.getByTestId(id));
       return [style.color, style.backgroundColor] as const;
     });
-    // What the ticket does not convert reads the page's own palette, as it did before.
-    expect(seen.theme?.palette).toBe(page.palette);
+    // What the ticket does not convert reads each role as the host typed it, and the rest as the page has it.
+    for (const [key, value] of Object.entries(page.palette)) {
+      const declared = (value as { declared?: object }).declared;
+      expect((seen.theme?.palette as unknown as Record<string, unknown>)[key], key).toEqual(declared ? { ...value, ...declared } : value);
+    }
     for (const ground of grounds) {
       for (const id of ['text', 'faint']) expect(exactSeen(window.getComputedStyle(screen.getByTestId(id)).color, ground), id).toBeGreaterThanOrEqual(ui.contrast.text - near);
       for (const [ink, fill] of pairs) expect(exactSeen(ink, inkOn(fill, ground)), `${ink} on ${fill}`).toBeGreaterThanOrEqual(ui.contrast.text - near);

@@ -3,6 +3,7 @@ import { ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.
 import * as React from 'react';
 
 import type {} from '../tokens/contrast';
+import { pageAround, surfaceTheme } from '../tokens/page-around';
 import { onGrounds } from '../tokens/palette-role';
 
 /** Whether a theme is mounted above: emotion's context holds an empty object without one. */
@@ -25,7 +26,7 @@ export function ReplaceTheme({ theme, children }: { theme: Theme; children: Reac
 /** The theme of the page: the one a filled surface (a gradient Card) stands on, else the theme itself. */
 export const usePageTheme = (): Theme => {
   const theme = useTheme();
-  return theme.pageTheme ?? theme;
+  return pageAround(theme) ?? theme;
 };
 
 /**
@@ -35,7 +36,8 @@ export const usePageTheme = (): Theme => {
  */
 export function OnPageTheme({ paper = true, children }: { paper?: boolean; children: React.ReactNode }): React.JSX.Element {
   const theme = useTheme();
-  return theme.pageTheme ? <ReplaceTheme theme={paper ? theme.pageTheme : theme}>{children}</ReplaceTheme> : <>{children}</>;
+  const page = pageAround(theme);
+  return page ? <ReplaceTheme theme={paper ? page : theme}>{children}</ReplaceTheme> : <>{children}</>;
 }
 
 /** The theme of what stands straight on a filled surface (a Button, a Chip, a Text): its colours calculated on the surface's grounds. */
@@ -44,7 +46,8 @@ export const useHeldTheme = (): Theme => onGrounds(useTheme());
 /** {@link useHeldTheme} for the root of a styled MUI part, and not for its children: nothing where the page is the ground. */
 export const useHeldRoot = (): { theme?: Theme } => {
   const theme = useTheme();
-  return theme.grounds ? { theme: onGrounds(theme) } : {};
+  const held = onGrounds(theme);
+  return held === theme ? {} : { theme: held };
 };
 
 /**
@@ -63,12 +66,9 @@ const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement
   );
 });
 
-/** `page` with `grounds` behind what is drawn. They are data: the palette stays the page's, and only {@link useHeldTheme} calculates on them. */
+/** `page` with `grounds` behind what is drawn. Only {@link useHeldTheme} calculates on them ({@link surfaceTheme}). */
 export const themeOnGrounds = (page: Theme, grounds: readonly string[], typedOn: readonly string[] = grounds): Theme => ({
-  ...page,
-  grounds,
-  typedOn,
-  pageTheme: page,
+  ...surfaceTheme(page, grounds, typedOn),
   components: {
     ...page.components,
     MuiPaper: { ...page.components?.MuiPaper, defaultProps: { ...page.components?.MuiPaper?.defaultProps, component: PagePaper } },

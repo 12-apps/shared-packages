@@ -19,6 +19,7 @@ import { resolveFieldHeight } from '../tokens/field-height.core';
 import { fieldOverrides, mergeMuiComponents } from '../tokens/field-height';
 import { fieldRadius } from '../tokens/field-radius';
 import { hoverFillOverrides } from '../tokens/hover-overrides';
+import { pageAround, surfaceTheme } from '../tokens/page-around';
 import { accentFor } from '../tokens/scales';
 import {
   FONT_WEIGHTS,
@@ -102,6 +103,8 @@ function headingScaleFrom(steps: Record<HeadingLevel, UiHeadingStep>): HeadingSc
 
 /** The host's MUI theme in the shape the native renderer reads. */
 export function uiThemeFromMui(theme: Theme): UiTheme {
+  const page = pageAround(theme);
+  if (page && theme.grounds && !theme.heldOn) return surfaceTheme(uiThemeFromMui(page), theme.grounds, theme.typedOn);
   const { palette } = theme;
   const unit = cssLengthToPx(theme.spacing(1), 8);
   const md = cssLengthToPx(theme.shape.borderRadius, 4);
@@ -153,7 +156,7 @@ export function uiThemeFromMui(theme: Theme): UiTheme {
     // carries no `theme.density` — read back as `'normal'`, factor `1`.
     density: theme.density ?? resolveDensityFactor(),
     contrast: themeContrast(theme),
-    ...(theme.grounds ? { grounds: theme.grounds, typedOn: theme.typedOn } : {}),
+    ...(theme.grounds && (page || !theme.pageTheme) ? { grounds: theme.grounds, typedOn: theme.typedOn } : {}),
     typography: {
       fontFamily: theme.typography.fontFamily ?? WEB_FONT_FAMILY,
       monospaceFontFamily: WEB_MONOSPACE_FONT_FAMILY,
