@@ -26,8 +26,8 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/eslint-config": "^1.0.1",
+    "@12-apps/typescript-config": "^1.0.2",
     "@types/node": "^22.10.2",
     "electron": "^33.2.0",
     "eslint": "^9.39.1",
