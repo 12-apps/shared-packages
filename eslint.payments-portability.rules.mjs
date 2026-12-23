@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { dirname, join, resolve, sep } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /**
@@ -127,31 +127,22 @@ const PROVIDER_KEYS = new Set(PROVIDER_NAMES);
  * set of screen files draws on the web and on a device because ui picks the
  * renderer. The folder is compared as a resolved path. The other entries
  * (`server`, `link`, `station`) stay free of it, so a till's server never
- * installs a component library for them.
- *
- * payments-frontend's NATIVE files, and only they (FUT-7240): `*.native.ts(x)`
- * and `.storybook-native/` under `packages/payments/frontend/` may name
- * `@12-apps/ui` too. A device has no MUI to fall back on, so the native build of
- * a piece is made of ui. The web files keep the slots over raw MUI: a web-only
- * host still needs no ui, which is an OPTIONAL peer there.
+ * installs a component library for them. payments-frontend's NATIVE files, and
+ * only they, may name it too (FUT-7240): a device has no MUI to fall back on.
  *
  * Everything else under `@12-apps/*` / `@repo/*` — shared-helpers, auth,
  * rbac, and ui outside those files — is repo-specific for this purpose: real or not as a shared
  * library, it is not something an adopting repo is guaranteed to have.
  */
 const TOOLING = ["@12-apps/eslint-config", "@12-apps/typescript-config"];
-const PAYMENTS_FRONTEND = join(HERE, "packages", "payments", "frontend");
-/** A native file, or the test or story of one: the suffix says it. */
-const NATIVE_FILE_RE = /\.native(\.(test|stories))?\.tsx?$/;
+const PAYMENTS_NATIVE_RE = /^packages\/payments\/frontend\/(\.storybook-native\/.+|.+\.native(\.(test|stories))?\.tsx?)$/;
 const GUARDED_PACKAGES = [
   {
     root: join(HERE, "packages", "payments"),
     label: "packages/payments/",
     allowed: new Set(["@12-apps/payments-backend", "@12-apps/payments-frontend", ...TOOLING]),
     screens: {
-      holds: (file) =>
-        under(file, PAYMENTS_FRONTEND) &&
-        (NATIVE_FILE_RE.test(file) || under(file, join(PAYMENTS_FRONTEND, ".storybook-native"))),
+      holds: (file) => PAYMENTS_NATIVE_RE.test(relative(HERE, file).replaceAll(sep, "/")),
       allowed: new Set(["@12-apps/ui"]),
       note: "Only the frontend's native files (*.native.ts, *.native.tsx, .storybook-native/) may name one: @12-apps/ui, which they are built from. ",
     },
