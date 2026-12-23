@@ -83,18 +83,22 @@ function RowContent({ item, look, submenu }: RowProps): React.JSX.Element {
   );
 }
 
+/** A browser announces the open page from `aria-current`, a device from the selected state. */
+function openAria(active: boolean, role: PressableProps['role']): object {
+  if (Platform.OS !== 'web') return { 'aria-selected': active };
+  const currentAs = role === 'link' ? 'page' : true;
+  return { 'aria-current': active ? currentAs : undefined };
+}
+
 /** What a screen reader hears beyond the row's words. */
 function rowAria({ item, look, submenu }: RowProps, role: PressableProps['role']): PressableProps {
-  const active = Boolean(item.active);
-  const currentAs = role === 'link' ? 'page' : true;
   // Beside a collapsed rail a submenu is not drawn, so the row does not claim to open one.
   const says = submenu && (submenu.flyout || !look.collapsed) ? submenu : undefined;
   return {
     'aria-label': look.collapsed ? item.label : undefined,
     'aria-expanded': says?.open,
     ...(says?.flyout ? webAria({ 'aria-haspopup': 'dialog' }) : {}),
-    // A browser announces the open page from `aria-current`, a device from the selected state.
-    ...(Platform.OS === 'web' ? { 'aria-current': active ? currentAs : undefined } : { 'aria-selected': active }),
+    ...openAria(Boolean(item.active), role),
   };
 }
 

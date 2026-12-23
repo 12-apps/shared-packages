@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { View } from 'react-native';
+import { View, type ViewStyle } from 'react-native';
 
 import { dividerStyle, type RowLook } from './NavigationMenu.look.native';
 import type { NavigationMenuItem as Item } from './NavigationMenu.types.native';
 import { NavigationMenuRow } from './NavigationMenuRow.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { Popover } from '../../data-display/Popover/Popover.native';
 
 const NO_ITEMS: readonly Item[] = [];
@@ -58,6 +59,28 @@ function Flyout({ item, look, anchor, onClose }: { item: Item; look: RowLook; an
   );
 }
 
+interface SubmenuProps extends NestedProps {
+  item: Item;
+  anchor: View | null;
+  onClose: () => void;
+}
+
+/** An open submenu: a flyout from a bar, in place from a column, not drawn beside a collapsed rail. */
+function Submenu({ item, look, level, anchor, onClose, onLeafPress }: SubmenuProps): React.JSX.Element | null {
+  if (look.variant === 'horizontal') return <Flyout item={item} look={look} anchor={anchor} onClose={onClose} />;
+  if (look.collapsed) return null;
+  return <ItemList items={item.children ?? NO_ITEMS} look={look} level={level + 1} onLeafPress={onLeafPress} />;
+}
+
+/** The item's box and the box of its row. */
+function itemStyles(theme: UiTheme, bar: boolean, level: number, maxWidth?: number): Record<'item' | 'row', ViewStyle> {
+  if (!bar) return { item: {}, row: { paddingStart: theme.spacing(2 * level) } };
+  return {
+    item: { flexDirection: 'row', alignItems: 'center', flexShrink: 0, maxWidth },
+    row: { flexShrink: 1, minWidth: 0 },
+  };
+}
+
 export interface NavigationMenuItemProps extends NestedProps {
   item: Item;
   /** Draws the rule that parts it from the item before it. */
@@ -78,17 +101,16 @@ export function NavigationMenuItem({
   const theme = useUiTheme();
   const [open, setOpen] = React.useState(false);
   const [anchor, setAnchor] = React.useState<View | null>(null);
-  const children = item.children ?? NO_ITEMS;
-  const parent = children.length > 0;
+  const parent = Boolean(item.children?.length);
   const bar = look.variant === 'horizontal';
   // A submenu that lost its items and gets new ones later starts closed.
   if (open && !parent) setOpen(false);
-  const close = (): void => setOpen(false);
+  const styles = itemStyles(theme, bar, level, maxWidth);
 
   return (
-    <View role="listitem" style={bar ? { flexDirection: 'row', alignItems: 'center', flexShrink: 0, maxWidth } : null}>
+    <View role="listitem" style={styles.item}>
       {divided ? <View aria-hidden style={dividerStyle(theme, look.variant)} /> : null}
-      <View style={bar ? { flexShrink: 1, minWidth: 0 } : { paddingStart: theme.spacing(2 * level) }}>
+      <View style={styles.row}>
         <NavigationMenuRow
           item={item}
           look={look}
@@ -97,9 +119,15 @@ export function NavigationMenuItem({
           onPress={parent ? () => setOpen(!open) : onLeafPress}
         />
       </View>
-      {open && bar ? <Flyout item={item} look={look} anchor={anchor} onClose={close} /> : null}
-      {open && !bar && !look.collapsed ? (
-        <ItemList items={children} look={look} level={level + 1} onLeafPress={onLeafPress} />
+      {open ? (
+        <Submenu
+          item={item}
+          look={look}
+          level={level}
+          anchor={anchor}
+          onClose={() => setOpen(false)}
+          onLeafPress={onLeafPress}
+        />
       ) : null}
     </View>
   );
