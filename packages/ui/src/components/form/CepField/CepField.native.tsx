@@ -10,6 +10,7 @@ import { Input, Spinner, fieldValueRead } from '../Input/Input.native';
 import type { CepFieldCopy } from '../../../copy';
 import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria, webRole } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -151,5 +152,6 @@ export function CepField({
 }
 
 (CepField as NoPressRuled<CepFieldProps>).readsWhenOffAs = ({ value, placeholder = PLACEHOLDER }) => fieldValueRead({ value, placeholder });
+(CepField as KeepsTouch).keepsItsTouch = true;
 (CepField as InlineLevel).inlineLevel = false;
 CepField.displayName = 'CepField';
