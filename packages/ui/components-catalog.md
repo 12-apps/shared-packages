@@ -1183,6 +1183,7 @@ General-purpose utility components.
 **Purpose**: Load more content on scroll
 **Use Cases**: Feeds, long lists, pagination alternative
 **Features**: Loading states, threshold control, reverse scroll
+**Native**: yes. It is its own `ScrollView` and needs a bounded height; no `scrollableTarget`; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/InfiniteScroll`
 **Docs**: `src/components/utility/InfiniteScroll/InfiniteScroll.md`
 
