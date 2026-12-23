@@ -114,9 +114,9 @@ describe.each(['light', 'dark'] as const)('words on a ground of another colour, 
 
 it('the words of a paper inside the bar, of a filled Button and of a disabled Link keep their own ink', () => {
   const mine = [<Card key="a">{WORDS}</Card>, <Button key="b"><Text color="danger" dataTestId="red">a</Text></Button>, <Link key="c" to="/a" disabled dataTestId="link">a</Link>];
-  show(themeOf('light', 7), <Menubar ariaLabel="bar" items={[]} color="primary" endContent={mine[0]} />);
+  const first = show(themeOf('light', 7), <Menubar ariaLabel="bar" items={[]} color="primary" endContent={mine[0]} />);
   for (const id of ['plain', 'muted', 'red', 'link', 'chip', 'grey']) expect(fromGround(screen.getByTestId(id), '.MuiToolbar-root')).toEqual({});
-  document.body.innerHTML = '';
+  first.unmount();
   show(themeOf('light', 7), <Menubar ariaLabel="bar" items={[]} color="primary" endContent={mine.slice(1)} />);
   for (const id of ['red', 'link']) expect(fromGround(screen.getByTestId(id), '.MuiToolbar-root')).toEqual({});
 });

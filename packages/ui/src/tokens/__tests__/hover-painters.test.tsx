@@ -230,14 +230,14 @@ describe('the overrides', () => {
   });
 
   it('leave a role-less colour and an outlined look alone', () => {
-    const fills = [
+    const outside = [
       <MuiFab key="f">a</MuiFab>,
       <MuiButton key="b" variant="outlined">a</MuiButton>,
       <MuiChip key="c" label="a" variant="outlined" color="primary" onClick={noop} />,
       <MuiPagination key="p" count={2} page={1} color="primary" variant="outlined" />,
       // The avatar inside an outlined chip is a fill of its own: its rule is not the chip's.
     ].flatMap((node) => fillsIn(cssOf(held(STATED), node).replace(/[^{}]*avatarColor[^{}]*\{[^}]*\}/g, '')));
-    expect(fills.filter((fill) => fill.includes(STATED) && !fill.startsWith('var'))).toEqual([]);
+    expect(outside.filter((value) => value.includes(STATED) && !value.startsWith('var'))).toEqual([]);
   });
 });
 
@@ -270,8 +270,8 @@ describe('a component that fills an MUI `Fab` itself', () => {
   it('writes ScrollArea\'s arrow in the ink of the fill, not in the one MUI solved for its grey', () => {
     // White, so it is not the ink the `Fab` has by itself.
     const white = createTheme({ palette: { primary: { main: '#5f61e7', contrastText: '#fff' } } });
-    const css = cssOf(white, <ScrollArea regionLabel="List" scrollToTopButton scrollToTopLabel="Top">a</ScrollArea>);
-    const rest = [...css.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => /MuiFab-root$/.test(rule[1]?.trim() ?? ''));
+    const sheet = cssOf(white, <ScrollArea regionLabel="List" scrollToTopButton scrollToTopLabel="Top">a</ScrollArea>);
+    const rest = [...sheet.matchAll(/([^{}]*)\{([^{}]*)\}/g)].filter((rule) => /MuiFab-root$/.test(rule[1]?.trim() ?? ''));
     const inks = rest.flatMap((rule) => [...(rule[2] ?? '').matchAll(/(?:^|;)color:([^;]*)/g)].map((ink) => ink[1]));
     expect(inks.at(-1)).toBe('#fff');
   });

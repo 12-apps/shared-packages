@@ -26,10 +26,10 @@ const ROUNDED = ['#008769', '#1e875a', '#3c78c3', '#966987', '#e13c2d', '#87871e
 const SEEDS = [...CUBE, ...ROUNDED];
 
 describe.each(RATIOS)('a seeded role at contrast.text %s', (text) => {
-  const roles = SEEDS.map((seed) => ({ seed, role: paletteRole(seed, text) }));
+  const seeded = () => SEEDS.map((seed) => ({ seed, role: paletteRole(seed, text) }));
 
   it('is never under it, unrounded, at rest or hovered', () => {
-    const under = roles.filter(
+    const under = seeded().filter(
       ({ role }) =>
         exactSeen(role.contrastText, role.main) < text || exactSeen(role.contrastText, String(role.hover)) < text,
     );
@@ -38,16 +38,16 @@ describe.each(RATIOS)('a seeded role at contrast.text %s', (text) => {
 
   it('shows a hover other than its rest', () => {
     // A seed next to black has nowhere darker to go and white already holds: MUI's own `dark`, as before.
-    const still = roles.filter(({ seed, role }) => seed !== 'rgb(0, 0, 0)' && channelShift(role.main, String(role.hover)) < 8);
+    const still = seeded().filter(({ seed, role }) => seed !== 'rgb(0, 0, 0)' && channelShift(role.main, String(role.hover)) < 8);
     expect(still).toEqual([]);
   });
 
   it('keeps `dark` as the text and border shade, whatever the fill does', () => {
-    for (const { seed, role } of roles) expect(role.dark).toBe(augmentColor(seed).dark);
+    for (const { seed, role } of seeded()) expect(role.dark).toBe(augmentColor(seed).dark);
   });
 
   it('hovers on `dark` where that already holds under an ink that did not move', () => {
-    const kept = roles.filter(({ role, seed }) => {
+    const kept = seeded().filter(({ role, seed }) => {
       const raw = augmentColor(seed);
       return role.main === raw.main && role.contrastText === raw.contrastText && exactSeen(raw.contrastText, raw.dark) >= text + 0.05;
     });

@@ -30,6 +30,7 @@ describe('the "+N" ink on its white ball', () => {
     const theme = createTheme({ palette: { mode: 'dark', warning: { ...palette.warning } } });
     expect(theme.palette.warning.main).not.toBe(amber);
     expect(inkOnWhite(theme, 'late')).toBe(`color-mix(in srgb, ${amber} 65%, black)`);
-    expect(inkOnWhite(theme, 'spent')).toBe(`color-mix(in srgb, color-mix(in srgb, ${amber} 78%, black) 65%, black)`);
+    const deeper = `color-mix(in srgb, ${amber} 78%, black)`;
+    expect(inkOnWhite(theme, 'spent')).toBe(`color-mix(in srgb, ${deeper} 65%, black)`);
   });
 });
