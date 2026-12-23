@@ -2,6 +2,7 @@ import { alpha } from '@mui/material/styles/index.js';
 import type { CSSObject, SxProps, Theme } from '@mui/material/styles/index.js';
 
 import { VISUALLY_HIDDEN_SX } from '../../../platform/visually-hidden';
+import { LABEL_ALPHA, LABEL_GAP_UNITS, LABEL_GLOW_BLUR, LABEL_PULSE, LABEL_SIZES, LABEL_WEIGHTS } from './Label.metrics';
 import type { LabelProps } from './Label.types';
 import { tintOf } from '../../../tokens/declared-role';
 import { accentFor, rem } from '../../../tokens/scales';
@@ -10,25 +11,12 @@ type Size = NonNullable<LabelProps['size']>;
 type Variant = NonNullable<LabelProps['variant']>;
 type Weight = NonNullable<LabelProps['weight']>;
 
-const SIZES: Record<Size, (theme: Theme) => CSSObject> = {
-  xs: (theme) => ({ fontSize: rem(theme, 12), lineHeight: 1.2, padding: theme.spacing(0.25, 0.5) }),
-  sm: (theme) => ({ fontSize: rem(theme, 14), lineHeight: 1.3, padding: theme.spacing(0.5, 0.75) }),
-  md: (theme) => ({ fontSize: rem(theme, 16), lineHeight: 1.5, padding: theme.spacing(0.75, 1) }),
-  lg: (theme) => ({ fontSize: rem(theme, 18), lineHeight: 1.6, padding: theme.spacing(1, 1.25) }),
-  xl: (theme) => ({ fontSize: rem(theme, 20), lineHeight: 1.7, padding: theme.spacing(1.25, 1.5) }),
+export const sizeStyles = (theme: Theme, size: Size): CSSObject => {
+  const { fontSize, lineHeight, paddingUnits } = LABEL_SIZES[size] ?? LABEL_SIZES.md;
+  return { fontSize: rem(theme, fontSize), lineHeight, padding: theme.spacing(...paddingUnits) };
 };
 
-export const sizeStyles = (theme: Theme, size: Size): CSSObject => (SIZES[size] ?? SIZES.md)(theme);
-
-const WEIGHTS: Record<Weight, number> = {
-  light: 300,
-  regular: 400,
-  medium: 500,
-  semibold: 600,
-  bold: 700,
-};
-
-const fontWeight = (weight: Weight) => WEIGHTS[weight] ?? WEIGHTS.regular;
+const fontWeight = (weight: Weight) => LABEL_WEIGHTS[weight] ?? LABEL_WEIGHTS.regular;
 
 export interface LabelStyleFlags {
   variant: Variant;
@@ -97,24 +85,24 @@ interface SurfaceInput {
  */
 const SURFACES: Record<Variant, (input: SurfaceInput) => CSSObject> = {
   filled: ({ theme, flags, wash }) => ({
-    backgroundColor: alpha(wash, 0.1),
-    borderRadius: theme.spacing(0.5),
+    backgroundColor: alpha(wash, LABEL_ALPHA.filled),
+    borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable ? { backgroundColor: alpha(wash, 0.15) } : {},
   }),
 
   outlined: ({ theme, flags, accent, wash }) => ({
-    border: `1px solid ${alpha(accent, 0.5)}`,
-    borderRadius: theme.spacing(0.5),
+    border: `1px solid ${alpha(accent, LABEL_ALPHA.outline)}`,
+    borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? { borderColor: accent, backgroundColor: alpha(wash, 0.05) }
       : {},
   }),
 
   glass: ({ theme, flags }) => ({
-    backgroundColor: alpha(theme.palette.background.paper, 0.1),
+    backgroundColor: alpha(theme.palette.background.paper, LABEL_ALPHA.glass),
     backdropFilter: `blur(${rem(theme, 10)})`,
-    border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-    borderRadius: theme.spacing(0.5),
+    border: `1px solid ${alpha(theme.palette.divider, LABEL_ALPHA.glassBorder)}`,
+    borderRadius: theme.spacing(LABEL_GAP_UNITS),
     '&:hover': flags.clickable
       ? {
           backgroundColor: alpha(theme.palette.background.paper, 0.15),
@@ -161,7 +149,7 @@ const textLayout = (theme: Theme, flags: LabelStyleFlags): CSSObject => {
   return {
     display: srOnly ? 'none' : 'inline-flex',
     alignItems: 'center',
-    gap: theme.spacing(0.5),
+    gap: theme.spacing(LABEL_GAP_UNITS),
     transition: theme.transitions.create(['all'], {
       duration: theme.transitions.duration.standard,
     }),
@@ -192,12 +180,12 @@ export const labelStyles = (theme: Theme, flags: LabelStyleFlags): CSSObject => 
     ...textLayout(theme, flags),
     ...sizeStyles(theme, size),
     color,
-    ...(flags.glow && { textShadow: `0 0 ${rem(theme, 10)} ${alpha(accent, 0.5)}` }),
+    ...(flags.glow && { textShadow: `0 0 ${rem(theme, LABEL_GLOW_BLUR)} ${alpha(accent, LABEL_ALPHA.glow)}` }),
     ...(flags.pulse && {
-      animation: 'pulse 2s infinite',
+      animation: `pulse ${LABEL_PULSE.durationMs / 1000}s infinite`,
       '@keyframes pulse': {
         '0%': { opacity: 1 },
-        '50%': { opacity: 0.6 },
+        '50%': { opacity: LABEL_PULSE.lowOpacity },
         '100%': { opacity: 1 },
       },
     }),

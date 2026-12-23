@@ -84,7 +84,7 @@ function Label({
   children: React.ReactNode;
 }): React.ReactNode {
   const nested = onFill ? textOnFill(label.color as string) : undefined;
-  const text = renderTextChildren(children, wrap ? { ...label, ...styles.wrapping } : label, wrap ? undefined : 1, nested);
+  const text = renderTextChildren(children, wrap ? { ...label, ...styles.wrapping } : label, wrap ? undefined : 1, undefined, nested);
   return loading ? (
     <View style={wrap ? [styles.hidden, styles.wrapping] : styles.hidden} testID={testID}>
       {text}
@@ -153,7 +153,7 @@ const styles = StyleSheet.create({
   },
   wrapping: BUTTON_LABEL_WRAP,
   spinner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
     alignItems: 'center',
     justifyContent: 'center',

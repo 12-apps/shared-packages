@@ -37,7 +37,7 @@ export function TrackLabels({
 
 const styles = StyleSheet.create({
   trackLabels: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',

@@ -144,7 +144,7 @@ const disabledTrackOpacity = (state: SwitchState): number => {
   return state.checked ? DISABLED.checkedTrackOpacity : DISABLED.trackOpacity;
 };
 
-/** React Native has no `StyleSheet.absoluteFillObject` constant worth importing for four keys. */
+/** `StyleSheet.absoluteFill`, written out: this file only imports types from React Native. */
 const StyleSheetAbsoluteFill = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 } as const;
 
 /** Disabled greys out; checked takes the track's ink; resting stays white. */

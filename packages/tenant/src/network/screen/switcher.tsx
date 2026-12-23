@@ -201,11 +201,14 @@ export function createSwitcher(
       : undefined;
 
     if (!config.isEnabled() || rendersNothing(read, tree, outside, open)) return null;
+    const whole = props.label ?? `${current.name}${props.nameSuffix ?? ''}`;
     return (
       <>
         <SwitcherTrigger
           name={current.name}
-          label={words.open(current.name)}
+          nameSuffix={props.nameSuffix}
+          tooltip={whole}
+          label={words.open(whole)}
           shape={props.trigger ?? 'auto'}
           icon={props.icon}
           open={open}

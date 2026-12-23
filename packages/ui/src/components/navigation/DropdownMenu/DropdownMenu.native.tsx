@@ -33,7 +33,7 @@ const FROM_TOP: AnchorOrigin = { vertical: 'top', horizontal: 'left' };
 const FLIP = { vertical: true };
 
 const styles = StyleSheet.create({
-  fill: { ...StyleSheet.absoluteFillObject },
+  fill: { ...StyleSheet.absoluteFill },
 });
 
 function lengthOf(value: number | string | undefined, fallback: number, whole: number): number {

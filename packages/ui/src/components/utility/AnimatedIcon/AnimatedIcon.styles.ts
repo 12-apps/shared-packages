@@ -21,18 +21,9 @@ import {
   translateAnimation,
   wobbleAnimation,
 } from './AnimatedIcon.animations';
-import type { AnimationSize, AnimationVariant } from './AnimatedIcon.types';
+import type { AnimationVariant } from './AnimatedIcon.types';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
-
-/** Per size: the ring's edge and the glyph's edge (its font size, width and height), in design px. */
-export const sizeConfigs: Record<AnimationSize, { ring: number; glyph: number }> = {
-  xs: { ring: 12, glyph: 10 },
-  sm: { ring: 24, glyph: 20 },
-  md: { ring: 32, glyph: 28 },
-  lg: { ring: 48, glyph: 44 },
-  xl: { ring: 64, glyph: 60 },
-};
 
 /**
  * Every variant produces the same shorthand — keyframes, duration, easing,

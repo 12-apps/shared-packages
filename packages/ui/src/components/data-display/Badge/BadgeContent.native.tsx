@@ -68,7 +68,7 @@ export function BadgeContent({
       ) : null}
       {hasContent ? (
         <View testID={idFor('content')} style={styles.centre}>
-          {renderTextChildren(content, text, 1, textOn(variant, text.color as string))}
+          {renderTextChildren(content, text, 1, undefined, textOn(variant, text.color as string))}
         </View>
       ) : null}
       {closable ? (

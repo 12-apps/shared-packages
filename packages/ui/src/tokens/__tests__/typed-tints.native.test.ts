@@ -11,6 +11,7 @@ import { alertPalette, semanticSurface } from '../../components/data-display/Ale
 import { bannerSurface } from '../../components/data-display/Banner/Banner.native';
 import { paintFor } from '../../components/form/Button/Button.native';
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
+import { labelBoxStyle, type LabelLook } from '../../components/form/Label/Label.styles.native';
 import { rowStyle } from '../../components/form/PickerSheet/PickerSheet.look.native';
 import { rowStyle as searchRow } from '../../components/form/SearchPalette/SearchPalette.look.native';
 import { optionStyle } from '../../components/form/Select/Select.look.native';
@@ -20,6 +21,7 @@ import { rowStyle as navRow } from '../../components/navigation/NavigationMenu/N
 import { itemStyle } from '../../components/navigation/Pagination/Pagination.look.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
 import { blockquoteStyle } from '../../components/typography/Blockquote/Blockquote.native';
+import { gradientFace } from '../../components/utility/AnimatedIcon/AnimatedIcon.base';
 import { alpha, darken, lighten } from '../color';
 import { inkOn, rgbaValues } from '../hold-contrast';
 import { roleAsText } from '../palette-role';
@@ -56,6 +58,22 @@ it.each(['light', 'dark'] as const)('a selected PickerSheet row is washed in the
   const theme = at(mode, 7, GREEN);
   const ground = String(rowStyle(theme, { selected: true, active: false, pressed: false, depth: 0 }).backgroundColor);
   expect(rgbaValues(ground).slice(0, 3)).toEqual(rgbaValues(GREEN).slice(0, 3));
+});
+
+it.each(['light', 'dark'] as const)('a filled Label is washed in the brand as typed, %s', (mode) => {
+  const look = { variant: 'filled', size: 'md', color: 'primary' } as LabelLook;
+  const ground = String(labelBoxStyle(at(mode, 7, GREEN), look).backgroundColor);
+  expect(rgbaValues(ground).slice(0, 3)).toEqual(rgbaValues(GREEN).slice(0, 3));
+});
+
+it.each([
+  ['light', '#A7F3D0', 4.5],
+  ['light', '#1E3A8A', 7],
+  ['dark', '#1E3A8A', 4.5],
+  ['dark', '#A7F3D0', 7],
+] as const)('one ink reads on both ends of a gradient AnimatedIcon, %s %s at %s', (mode, primary, text) => {
+  const { ink, fills } = gradientFace(at(mode, text, primary));
+  for (const fill of fills) expect(exactSeen(ink, fill)).toBeGreaterThanOrEqual(text);
 });
 
 it.each(['light', 'dark'] as const)('a see-through filled Chip is painted solid, so its label reads on any ground, %s', (mode) => {
