@@ -23,7 +23,7 @@
  * writes nothing), checked by `access` or the deprecated `can`.
  *
  * What is the host's: the flag (`isEnabled`, off answers 404, as if the route
- * did not exist), the caller's grants, the store, the transaction and the
+ * did not exist), the caller's grants, the places port, the transaction and the
  * logger a failure is filed under. The package imports no RBAC, flag or plan
  * package: all of them reach it through this config.
  */
