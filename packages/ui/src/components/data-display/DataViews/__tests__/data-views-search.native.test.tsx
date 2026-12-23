@@ -49,13 +49,13 @@ describe("InlineKeyword (native)", () => {
   it("shows the X only with a draft, and the X clears it without committing twice", () => {
     const onChange = vi.fn();
     render(withUi(<InlineKeyword value="" onChange={onChange} testId="busca" />));
-    expect(screen.queryByTestId("busca-clear")).toBeNull();
+    expect(screen.queryAllByTestId("busca-clear")).toHaveLength(0);
     fireEvent.change(screen.getByTestId("busca"), { target: { value: "ana" } });
     const clear = screen.getByTestId("busca-clear");
     expect(clear).toHaveAttribute("aria-label", copy.clear);
     fireEvent.click(clear);
     expect(screen.getByTestId("busca")).toHaveValue("");
-    expect(screen.queryByTestId("busca-clear")).toBeNull();
+    expect(screen.queryAllByTestId("busca-clear")).toHaveLength(0);
     act(() => vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS));
     expect(onChange).not.toHaveBeenCalled();
   });
@@ -106,7 +106,7 @@ describe("CollapsedSearch (native)", () => {
 
   it("carries the dot only while a search is applied, and draws the field edge at rest", () => {
     const { rerender, container } = render(withUi(<CollapsedSearch active={false} onOpen={vi.fn()} testId="busca" />));
-    expect(screen.queryByTestId("busca-dot")).toBeNull();
+    expect(screen.queryAllByTestId("busca-dot")).toHaveLength(0);
     const square = screen.getByTestId("busca-collapsed").firstElementChild as HTMLElement;
     expect(square.style.borderTopColor || square.style.borderColor).toBe(
       toRgb(resolveFieldEdge(theme.palette.divider, theme.palette.background.paper), container),

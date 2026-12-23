@@ -54,7 +54,7 @@ describe("QuickChip (native)", () => {
 
   it("draws no count when the filter has none", () => {
     render(withUi(<QuickChip quick={{ ...late, count: undefined }} active={false} onToggle={vi.fn()} testIdPrefix="p" />));
-    expect(screen.queryByText("12")).toBeNull();
+    expect(screen.queryAllByText("12")).toHaveLength(0);
     expect((QuickChip as InlineLevel).inlineLevel).toBe(true);
   });
 });
