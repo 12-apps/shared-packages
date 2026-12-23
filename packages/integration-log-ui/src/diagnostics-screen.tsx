@@ -8,12 +8,11 @@
  * and every word through the required messages pack. It assumes no scope:
  * the store filter appears only when the client lists stores.
  */
-import Box from '@mui/material/Box';
-import useMediaQuery from '@mui/material/useMediaQuery';
-import { useTheme } from '@mui/material/styles';
+import { Box } from '@12-apps/ui/layout/Box';
+import { useCompact } from '@12-apps/ui/layout/useCompact';
 import type { CorrelationRef, IntegrationAttempt } from '@12-apps/integration-log';
 import type { FailureGroup } from '@12-apps/integration-log/query';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type JSX, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type JSX, type RefObject } from 'react';
 
 import { AttemptDetail, type DetailTab } from './attempt-detail';
 import type { IntegrationDiagnosticsClient, TenantOption } from './client';
@@ -21,6 +20,7 @@ import { useEscapeBack } from './escape-back';
 import { FailureList } from './failure-list';
 import { groupKey, supportText, type WindowHours } from './format';
 import type { IntegrationDiagnosticsMessages } from './messages';
+import { PINS_DETAIL, clipboardWrite, useHeight } from './platform';
 import { readScroll, scrollParentOf, writeScroll, type ScrollTarget } from './scroll-parent';
 import { FilterBar, HeaderBar, type CopyState } from './toolbar';
 import { useFailureGroups, useGroupAttempts, useTenants, type GroupAttemptsState } from './use-diagnostics-data';
@@ -62,11 +62,6 @@ const identity = (value: string): string => value;
 const defaultCorrelationLabel = (ref: CorrelationRef): string => `${ref.kind} ${ref.value}`;
 const defaultErrorCode = (attempt: IntegrationAttempt): string | null => attempt.error?.code ?? null;
 
-function clipboardWrite(text: string): Promise<void> {
-  if (typeof navigator === 'undefined' || !navigator.clipboard) return Promise.reject(new Error('no clipboard'));
-  return navigator.clipboard.writeText(text);
-}
-
 /** Integrations seen so far, so the filter keeps offering the others once one is picked. */
 function useSeenIntegrations(groups: readonly FailureGroup[], fixed: readonly string[] | undefined): readonly string[] {
   const [seen, setSeen] = useState<readonly string[]>([]);
@@ -81,8 +76,7 @@ function useSeenIntegrations(groups: readonly FailureGroup[], fixed: readonly st
 }
 
 function useStackedLayout(layout: IntegrationDiagnosticsScreenProps['layout']): boolean {
-  const theme = useTheme();
-  const narrow = useMediaQuery(theme.breakpoints.down('md'), { noSsr: true });
+  const narrow = useCompact(900);
   return layout === 'stacked' || (layout !== 'split' && narrow);
 }
 
@@ -113,7 +107,7 @@ function withDefaults(props: IntegrationDiagnosticsScreenProps) {
  * Only a READY list selects: while a new window loads, or after it failed,
  * no detail of the old window stays on screen.
  */
-function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef: RefObject<HTMLElement | null>) {
+function useSelection(groups: readonly FailureGroup[], stacked: boolean, rootRef: RefObject<ComponentRef<typeof Box> | null>) {
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [returnKey, setReturnKey] = useState<string | null>(null);
@@ -222,29 +216,19 @@ function useQuestion(initialHours: WindowHours, onChange: () => void) {
   };
 }
 
-/** The header's drawn height, so the detail pinned beside the list sits just under it. */
-function useHeight(): [number, (node: HTMLDivElement | null) => void] {
-  const [height, setHeight] = useState(0);
-  const [node, setNode] = useState<HTMLDivElement | null>(null);
-  useLayoutEffect(() => {
-    if (!node) return undefined;
-    const measure = (): void => setHeight(node.offsetHeight);
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(measure);
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [node]);
-  return [height, setNode];
-}
+/** One column that may shrink below its content; the list's px beside it when the detail is. */
+const FILLS = { min: 0, max: '1fr' } as const;
 
 /** List beside detail: 320px for the list up to 1200px wide, so the pair sits side by side at 1024. */
-const SPLIT_COLUMNS = { md: '320px minmax(0, 1fr)', lg: '380px minmax(0, 1fr)' } as const;
+function useColumns(twoColumns: boolean) {
+  const narrowList = useCompact(1200);
+  return twoColumns ? ([narrowList ? 320 : 380, FILLS] as const) : ([FILLS] as const);
+}
 
 /** Everything the screen reads and holds, wired together: the body below only draws it. */
 function useDiagnostics(props: IntegrationDiagnosticsScreenProps, defaults: ReturnType<typeof withDefaults>) {
   const { client } = props;
-  const rootRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<ComponentRef<typeof Box> | null>(null);
   const stacked = useStackedLayout(props.layout);
   const resetRef = useRef<() => void>(() => undefined);
   const question = useQuestion(defaults.initialHours, () => resetRef.current());
@@ -286,10 +270,12 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
   const [headerHeight, headerRef] = useHeight();
   const view = useDiagnostics(props, defaults);
   const { stacked, question, tenants, selection, twoColumns } = view;
+  const columns = useColumns(twoColumns);
+  const phone = useCompact(600);
   const { hours, tenantId } = question;
 
   return (
-    <Box ref={view.rootRef} sx={{ bgcolor: 'background.default', minHeight: '100%' }} data-testid="integration-diagnostics">
+    <Box ref={view.rootRef} bg="default" minHeight="100%" dataTestId="integration-diagnostics">
       <HeaderBar
         ref={headerRef}
         messages={messages}
@@ -310,16 +296,7 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
         onIntegration={question.setIntegration}
         integrationName={integrationName}
       />
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: twoColumns ? SPLIT_COLUMNS : 'minmax(0, 1fr)',
-          alignItems: 'start',
-          gap: 1.5,
-          px: { xs: 1.5, sm: 2 },
-          pb: 2,
-        }}
-      >
+      <Box columns={columns} align="start" gap={1.5} px={phone ? 1.5 : 2} pb={2}>
         {view.overList ? null : (
           <FailureList
             state={view.groupsState}
@@ -349,7 +326,8 @@ export function IntegrationDiagnosticsScreen(props: IntegrationDiagnosticsScreen
             correlationLabel={correlationLabel}
             tenantName={(id) => nameOf(tenants, id)}
             onBack={stacked ? selection.back : undefined}
-            stickyTop={twoColumns ? stickyTop + headerHeight + 8 : undefined}
+            // Under the pinned header, whose height is measured in px.
+            stickyTop={twoColumns && PINS_DETAIL ? stickyTop + headerHeight + 8 : undefined}
           />
         ) : null}
       </Box>
