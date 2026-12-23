@@ -237,13 +237,13 @@ export const LabelledTextarea: Story = {
 export const InlineBoxes: Story = {
   render: () => (
     <Form variant="inline">
-      <BoxButton bordered p={1} dataTestId="first">
-        Mesa 12
+      <BoxButton bordered bg="paper" p={1} dataTestId="first">
+        <Text>Mesa 12</Text>
       </BoxButton>
-      <BoxButton bordered p={1} dataTestId="beside">
-        Balcão
+      <BoxButton bordered bg="paper" p={1} dataTestId="beside">
+        <Text>Balcão</Text>
       </BoxButton>
-      <BoxButton bordered p={1} direction="row" gap={1} dataTestId="laid-out">
+      <BoxButton bordered bg="paper" p={1} direction="row" gap={1} dataTestId="laid-out">
         <Text>Comanda 48</Text>
         <Text>Aberta</Text>
       </BoxButton>
