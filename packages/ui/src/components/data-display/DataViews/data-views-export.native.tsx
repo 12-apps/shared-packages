@@ -24,6 +24,7 @@ import type { InlineLevel } from "../../../platform/inline-level";
 import { useBreakpointDown } from "../../../provider/use-breakpoint.native";
 import { Button } from "../../form/Button/index.native";
 import { Box } from "../../layout/Box/Box.native";
+import { MENU_ITEM_MIN_HEIGHT } from "../../navigation/DropdownMenu/DropdownMenu.metrics";
 import { Text } from "../../typography/Text/Text.native";
 import { Popover } from "../Popover/index.native";
 
@@ -91,7 +92,13 @@ function FormatRow({
   return (
     <Pressable role="button" testID={`${testIdPrefix}-export-${format}`} onPress={onPick}>
       {({ pressed }) => (
-        <Box px={1.5} py={1} bg={pressed ? "hover" : "transparent"}>
+        <Box
+          px={1.5}
+          py={0.5}
+          minHeight={MENU_ITEM_MIN_HEIGHT.md}
+          justify="center"
+          bg={pressed ? "hover" : "transparent"}
+        >
           <Text size={13}>{copy.export.formats[format]?.label ?? format}</Text>
           <Text variant="caption" color="secondary" size={11}>
             {copy.export.formats[format]?.hint ?? ""}
@@ -123,7 +130,7 @@ function ExportPanel({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   return (
-    <Box width={MENU_WIDTH} testID={`${testIdPrefix}-export-panel`}>
+    <Box width={MENU_WIDTH} maxWidth="100%" testID={`${testIdPrefix}-export-panel`}>
       <Box px={1.5} py={1} bordered="bottom" borderColor="divider">
         <Text variant="caption" fade={false} testID={`${testIdPrefix}-export-scope`}>
           {copy.export.scopeLine(selectedCount, totalCount)}
@@ -132,7 +139,7 @@ function ExportPanel({
           {copy.export.visibleColumns(columnCount)}
         </Text>
         {failed ? (
-          <Text variant="caption" color="danger" role="alert" testID={`${testIdPrefix}-export-error`}>
+          <Text variant="caption" color="danger" ink="onTint" role="alert" testID={`${testIdPrefix}-export-error`}>
             {copy.export.failed}
           </Text>
         ) : null}
@@ -166,14 +173,14 @@ export function DataViewsExportMenu({
   };
   const run = async (format: DataViewExportFormat): Promise<void> => {
     dismiss();
-    const ok = await runExport(
-      config.onExport,
-      exportRequest(format, query, totalCount, selectedIds, columns),
-      setBusy,
-    );
-    if (ok) return;
-    setFailed(true);
-    if (anchorRef.current) open(anchorRef.current);
+    try {
+      await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
+    } catch (error) {
+      // The menu reopens on its error line, and the rejection still reaches the host's unhandled-rejection handler.
+      setFailed(true);
+      if (anchorRef.current) open(anchorRef.current);
+      throw error;
+    }
   };
 
   return (

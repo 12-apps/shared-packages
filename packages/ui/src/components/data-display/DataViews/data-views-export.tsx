@@ -169,7 +169,14 @@ function ExportPanel({
           </Box>
         </Text>
         {failed && (
-          <Text variant="caption" as="p" color="danger" role="alert" data-testid={`${testIdPrefix}-export-error`}>
+          <Text
+            variant="caption"
+            as="p"
+            color="danger"
+            ink="onTint"
+            role="alert"
+            data-testid={`${testIdPrefix}-export-error`}
+          >
             {copy.export.failed}
           </Text>
         )}
@@ -207,14 +214,14 @@ export function DataViewsExportMenu({
   };
   const run = async (format: DataViewExportFormat): Promise<void> => {
     close();
-    const ok = await runExport(
-      config.onExport,
-      exportRequest(format, query, totalCount, selectedIds, columns),
-      setBusy,
-    );
-    if (ok) return;
-    setFailed(true);
-    setAnchor(lastAnchor.current);
+    try {
+      await runExport(config.onExport, exportRequest(format, query, totalCount, selectedIds, columns), setBusy);
+    } catch (error) {
+      // The menu reopens on its error line, and the rejection still reaches the host's unhandled-rejection handler.
+      setFailed(true);
+      setAnchor(lastAnchor.current);
+      throw error;
+    }
   };
 
   return (

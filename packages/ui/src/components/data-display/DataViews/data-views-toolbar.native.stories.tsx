@@ -60,6 +60,7 @@ function ToolbarDemo({ compact = false }: { compact?: boolean }): React.JSX.Elem
     activeSortOrder: "asc",
     hideableColumns: [{ id: "cliente", label: "Cliente" }],
     columnOrder: ["cliente"],
+    gridColumns: [{ id: "cliente", header: "Cliente" }],
     state: { visibleColumns: ["cliente"] },
     patch: () => undefined,
     toggleColumn: () => undefined,
@@ -114,6 +115,27 @@ export const ExportMenu: Story = {
     <Box align="end">
       <DataViewsExportMenu
         config={{ onExport: pretendExport }}
+        query={QUERY}
+        totalCount={128}
+        selectedIds={[]}
+        columns={[{ id: "cliente", label: "Cliente" }]}
+        testIdPrefix="lista"
+      />
+    </Box>
+  ),
+};
+
+/**
+ * The host's export fails: pick a format and the menu reopens on its error
+ * line. Left out of the story tests, because the menu passes the host's
+ * rejection on to the page's unhandled-rejection handler on purpose.
+ */
+export const ExportFailed: Story = {
+  tags: ["!test"],
+  render: () => (
+    <Box align="end">
+      <DataViewsExportMenu
+        config={{ onExport: () => Promise.reject(new Error("A planilha não pôde ser gerada")) }}
         query={QUERY}
         totalCount={128}
         selectedIds={[]}

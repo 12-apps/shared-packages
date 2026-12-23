@@ -59,6 +59,10 @@ function controller(overrides: Partial<DataViewsController<Row>> = {}): DataView
       { id: "total", label: "Total" },
     ],
     columnOrder: ["name", "total"],
+    gridColumns: [
+      { id: "name", header: "Nome" },
+      { id: "total", header: "Total" },
+    ],
     state: { visibleColumns: ["name"] },
     patch: vi.fn(),
     toggleColumn: vi.fn(),
@@ -75,6 +79,39 @@ function controller(overrides: Partial<DataViewsController<Row>> = {}): DataView
     currentQuery: QUERY,
     ...overrides,
   } as unknown as DataViewsController<Row>;
+}
+
+/**
+ * Holds the process's unhandled-rejection listeners for one test and records
+ * what reaches them instead: the menu passes the host's rejection on, and this
+ * is where a host's handler would see it.
+ */
+function catchUnhandledRejections(): { reasons: unknown[]; restore: () => void } {
+  const prior = process.listeners("unhandledRejection");
+  const reasons: unknown[] = [];
+  const record = (reason: unknown): void => {
+    reasons.push(reason);
+  };
+  process.removeAllListeners("unhandledRejection");
+  process.on("unhandledRejection", record);
+  return {
+    reasons,
+    restore: () => {
+      process.off("unhandledRejection", record);
+      for (const listener of prior) process.on("unhandledRejection", listener);
+    },
+  };
+}
+
+/** Open Exportar and pick `format`, then hand back what the host was asked for. */
+async function pickExport(
+  onExport: ReturnType<typeof vi.fn<(request: DataViewExportRequest) => Promise<void>>>,
+  format: "csv" | "xlsx" | "json",
+): Promise<DataViewExportRequest | undefined> {
+  fireEvent.click(screen.getByTestId("lista-export-trigger"));
+  fireEvent.click(await screen.findByTestId(`lista-export-${format}`));
+  await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
+  return onExport.mock.calls[0]?.[0];
 }
 
 describe("DataViewsExportMenu (native)", () => {
@@ -97,6 +134,11 @@ describe("DataViewsExportMenu (native)", () => {
     await waitFor(() => expect(screen.getByTestId("lista-export-panel")).toBeTruthy());
     expect(screen.getByTestId("lista-export-scope")).toHaveTextContent(copy.export.scopeLine(0, 40));
     expect(screen.getAllByTestId(/^lista-export-(csv|xlsx|json)$/)).toHaveLength(2);
+    // A phone's touch target: the library's 40 px menu row, inside a panel capped at its popover.
+    expect(getComputedStyle(screen.getByTestId("lista-export-csv").firstElementChild as Element).minHeight).toBe(
+      "40px",
+    );
+    expect(getComputedStyle(screen.getByTestId("lista-export-panel")).maxWidth).toBe("100%");
     fireEvent.click(screen.getByTestId("lista-export-csv"));
     await waitFor(() => expect(onExport).toHaveBeenCalledTimes(1));
     expect(onExport.mock.calls[0]?.[0]).toEqual({
@@ -138,26 +180,33 @@ describe("DataViewsExportMenu (native)", () => {
     );
   });
 
-  it("reopens with its error line when the host's export fails, and leaves no rejection unhandled", async () => {
-    const onExport = vi.fn(() => Promise.reject(new Error("falhou")));
-    render(
-      <Host>
-        <DataViewsExportMenu
-          config={{ onExport }}
-          query={QUERY}
-          totalCount={3}
-          selectedIds={[]}
-          columns={[]}
-          testIdPrefix="lista"
-        />
-      </Host>,
-    );
-    fireEvent.click(screen.getByTestId("lista-export-trigger"));
-    fireEvent.click(await screen.findByTestId("lista-export-csv"));
-    await waitFor(() => expect(screen.getByTestId("lista-export-error")).toHaveTextContent(copy.export.failed));
-    expect(screen.getByTestId("lista-export-error")).toHaveAttribute("role", "alert");
-    expect(screen.getByTestId("lista-export-trigger")).not.toHaveAttribute("aria-disabled", "true");
-    expect(screen.getByTestId("lista-export-csv")).toBeTruthy();
+  it("reopens with its error line when the host's export fails, and passes the host's rejection on", async () => {
+    const failure = new Error("falhou");
+    const onExport = vi.fn(() => Promise.reject(failure));
+    const unhandled = catchUnhandledRejections();
+    try {
+      render(
+        <Host>
+          <DataViewsExportMenu
+            config={{ onExport }}
+            query={QUERY}
+            totalCount={3}
+            selectedIds={[]}
+            columns={[]}
+            testIdPrefix="lista"
+          />
+        </Host>,
+      );
+      fireEvent.click(screen.getByTestId("lista-export-trigger"));
+      fireEvent.click(await screen.findByTestId("lista-export-csv"));
+      await waitFor(() => expect(screen.getByTestId("lista-export-error")).toHaveTextContent(copy.export.failed));
+      expect(screen.getByTestId("lista-export-error")).toHaveAttribute("role", "alert");
+      expect(screen.getByTestId("lista-export-trigger")).not.toHaveAttribute("aria-disabled", "true");
+      expect(screen.getByTestId("lista-export-csv")).toBeTruthy();
+      await waitFor(() => expect(unhandled.reasons).toEqual([failure]));
+    } finally {
+      unhandled.restore();
+    }
   });
 });
 
@@ -187,6 +236,32 @@ describe("GridToolbar and ShellToolbar (native)", () => {
     );
     expect(screen.getByTestId("lista-display-trigger")).toBeTruthy();
     expect(screen.queryAllByTestId(/^lista-(counter|export-trigger|filters-toggle)$/)).toHaveLength(0);
+  });
+
+  it("exports the shown columns in the operator's order, the hidden one left out", async () => {
+    const onExport = vi.fn<(request: DataViewExportRequest) => Promise<void>>(() => Promise.resolve());
+    const c = controller({
+      columnOrder: ["total", "photo", "status", "name"],
+      // The grid columns are the DataView columns spread, `hideable` carried along.
+      gridColumns: [
+        { id: "photo", header: "Foto", hideable: false },
+        { id: "name", header: "Nome" },
+        { id: "total", header: "Total" },
+        { id: "status", header: "Status" },
+      ] as DataViewsController<Row>["gridColumns"],
+      state: { visibleColumns: ["name", "total"] } as DataViewsController<Row>["state"],
+    });
+    render(
+      <Host>
+        <ShellToolbar c={c} rows={[]} testIdPrefix="lista" showInline={false} exportConfig={{ onExport }} />
+      </Host>,
+    );
+    const request = await pickExport(onExport, "csv");
+    expect(request?.columns).toEqual([
+      { id: "total", label: "Total" },
+      { id: "photo", label: "Foto" },
+      { id: "name", label: "Nome" },
+    ]);
   });
 
   it("counts the page's rows when the list is not server-driven", () => {
@@ -234,5 +309,20 @@ describe("ScopeTabsSlot (native)", () => {
     );
     expect(screen.queryAllByTestId(/^lista-scope/)).toHaveLength(0);
     expect((ScopeTabsSlot as InlineLevel).inlineLevel).toBe(false);
+  });
+
+  it("keeps the scope tabs on a board grouped by another field", () => {
+    render(
+      <Host layoutValue="board">
+        <ScopeTabsSlot
+          scopes={scopes}
+          scopeFieldId="status"
+          board={{ groupBy: "owner" }}
+          onChange={vi.fn()}
+          testIdPrefix="lista"
+        />
+      </Host>,
+    );
+    expect(screen.getByTestId("lista-scope-late")).toBeTruthy();
   });
 });

@@ -5,7 +5,6 @@ import Divider from "@mui/material/Divider/index.js";
 import {
   ContentToolbar,
   FilterTrigger,
-  type ColumnVisibilityOption,
   type SortFieldDefinition,
 } from "../../layout/ContentToolbar";
 import { Box } from "../../../mui/Box";
@@ -38,7 +37,8 @@ export interface GridToolbarProps<T extends Record<string, unknown>> {
   matchedCount: number;
   totalCount: number;
   toolbarRightSlot?: React.ReactNode;
-  columnOptions: ColumnVisibilityOption[];
+  /** What Exportar names: the shown columns in the operator's order (`exportColumns`). */
+  exportColumns: { id: string; label: string }[];
   onToggleColumn: (id: string, visible: boolean) => void;
   filterOpen: boolean;
   setFilterOpen: (open: boolean) => void;
@@ -127,7 +127,7 @@ function ToolbarRightControls<T extends Record<string, unknown>>(props: GridTool
           query={props.c.currentQuery}
           totalCount={props.totalCount}
           selectedIds={[...props.c.selectedIds]}
-          columns={props.columnOptions.filter((col) => col.visible).map((col) => ({ id: col.id, label: col.label }))}
+          columns={props.exportColumns}
           testIdPrefix={testIdPrefix}
           compact={props.compactControls}
         />
