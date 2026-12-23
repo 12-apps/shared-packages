@@ -4,7 +4,7 @@ import { LIST_CARD } from "./card-surface.metrics";
 /*
  * The list's rails, as data: the track strings a row's columns are built from,
  * shared by the web grid (list-card-rails.tsx re-exports them) and the native
- * list (FUT-7933). No MUI, no DOM, no React (ADR 0497: moved
+ * list (list-card-group.native.tsx). No MUI, no DOM, no React (ADR 0497: moved
  * here, never copied). The rationale for each rail is in list-card-rails.tsx.
  */
 /** One rail. Fixed where alignment matters, flexible where it does not. */
@@ -120,18 +120,22 @@ export interface ListRailsValue {
  * must all span the same count.
  */
 export function railsTemplate(rails: RailOverrides): string {
-  return [
-    rails.disclose,
-    rails.drag,
-    rails.select,
-    rails.leading,
-    rails.caption,
-    rails.meta,
-    rails.value,
-    rails.actions,
-  ]
-    .filter((rail): rail is string => rail != null)
-    .join(" ");
+  return joinTracks(railsTracks(rails));
+}
+
+/**
+ * The same rails as a list, one entry per slot in render order, `null` where a
+ * rail is dropped: the native row sizes each slot from its own entry
+ * (`list-card-group.native.tsx`), since React Native has no grid to hand the
+ * template to.
+ */
+export function railsTracks(rails: RailOverrides): (string | null)[] {
+  return [rails.disclose, rails.drag, rails.select, rails.leading, rails.caption, rails.meta, rails.value, rails.actions];
+}
+
+/** A track list as one `grid-template-columns` value, the dropped ones left out. */
+function joinTracks(tracks: readonly (string | null)[]): string {
+  return tracks.filter((rail): rail is string => rail != null).join(" ");
 }
 
 /** A rail set, where `null` means "this rail is not in the template at all". */
@@ -207,6 +211,14 @@ export function cellRailsTemplate(
   cells: readonly string[],
   gutters: { disclose: boolean; drag: boolean; select: boolean } = { disclose: true, drag: true, select: true },
 ): string {
+  return joinTracks(cellRailsTracks(cells, gutters));
+}
+
+/** {@link cellRailsTemplate} as a list, one entry per slot, `null` where a gutter is dropped. */
+export function cellRailsTracks(
+  cells: readonly string[],
+  gutters: { disclose: boolean; drag: boolean; select: boolean } = { disclose: true, drag: true, select: true },
+): (string | null)[] {
   return [
     gutters.disclose ? DEFAULT_RAILS.disclose : null,
     gutters.drag ? DEFAULT_RAILS.drag : null,
@@ -214,9 +226,7 @@ export function cellRailsTemplate(
     DEFAULT_RAILS.leading,
     ...cells,
     DEFAULT_RAILS.actions,
-  ]
-    .filter((rail): rail is string => rail != null)
-    .join(" ");
+  ];
 }
 
 /** How many tracks such a row spans — the fixed head/tail plus one per cell. */

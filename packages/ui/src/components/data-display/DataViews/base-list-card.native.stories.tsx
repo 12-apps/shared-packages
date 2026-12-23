@@ -1,0 +1,146 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import * as React from 'react';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
+
+import { BaseListCard } from './base-list-card.native';
+import { DataViewsCopyProvider } from './data-views-copy-context';
+import type { ListCardCellConfig } from './list-card-cells.core';
+import { ListCardGroup } from './list-card-group.native';
+import { Box } from '../../layout/Box/Box.native';
+import { Text } from '../../typography/Text/Text.native';
+import { PT_BR_DATA_VIEWS_COPY } from '../../../pt-BR.data-display';
+
+/** The native "Lista" row and its group: one set of columns for the whole list, and the breaks on the list's own width. */
+const meta: Meta<typeof BaseListCard> = {
+  title: 'Data Display/DataViews/BaseListCard/Native',
+  component: BaseListCard,
+  parameters: { layout: 'padded' },
+  tags: ['test', 'component:DataViews'],
+  decorators: [
+    (Story) => (
+      <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>
+        <Box bg="default" p={1}>
+          <Story />
+        </Box>
+      </DataViewsCopyProvider>
+    ),
+  ],
+};
+
+export default meta;
+type Story = StoryObj;
+
+const pixels = (element: HTMLElement): number => element.getBoundingClientRect().width;
+
+/** Comandas of a bakery: a title, two labelled pairs and a total; one opens to its items. */
+function Comandas(): React.JSX.Element {
+  const [selected, setSelected] = React.useState<Record<string, boolean>>({ c2: true });
+  const toggle = (id: string) => () => setSelected((s) => ({ ...s, [id]: !s[id] }));
+  const row = (id: string, title: string, mesa: string, itens: string, total: string, extra: Partial<React.ComponentProps<typeof BaseListCard>> = {}) => (
+    <BaseListCard
+      key={id}
+      testId={id}
+      title={title}
+      subtitle="Salão"
+      meta={[
+        { label: 'Mesa', value: mesa },
+        { label: 'Itens', value: itens },
+      ]}
+      value={total}
+      selectable
+      selected={selected[id] ?? false}
+      onToggleSelect={toggle(id)}
+      onClick={() => {}}
+      {...extra}
+    />
+  );
+  return (
+    <ListCardGroup metaColumns={2} testID="comandas">
+      {row('c1', 'Comanda 12', '4', '3', 'R$ 18,00')}
+      {row('c2', 'Comanda 7', '1', '12', 'R$ 1.240,50', { emphasis: 'attention', color: 'warning' })}
+      <BaseListCard
+        testId="c3"
+        title="Comanda 31"
+        subtitle="Balcão"
+        meta={[
+          { label: 'Mesa', value: '—' },
+          { label: 'Itens', value: '2' },
+        ]}
+        value="R$ 9,90"
+        selectable
+        selected={selected.c3 ?? false}
+        onToggleSelect={toggle('c3')}
+      >
+        <Text>2 × Pão de queijo</Text>
+      </BaseListCard>
+    </ListCardGroup>
+  );
+}
+
+/** The value column is one edge down the list: the widest total sets it for every row. */
+export const List: Story = {
+  render: () => <Comandas />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(pixels(canvas.getByTestId('c1-value'))).toBeGreaterThan(0));
+    await waitFor(() => expect(pixels(canvas.getByTestId('c1-track-6'))).toBe(pixels(canvas.getByTestId('c2-track-6'))));
+    await expect(canvas.getByTestId('c2-checkbox')).toHaveAttribute('aria-checked', 'true');
+    const chevron = canvas.getByTestId('c3-disclose');
+    await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(chevron);
+    await expect(canvas.getByTestId('c3-disclose')).toHaveAttribute('aria-expanded', 'true');
+    await expect(canvas.getByTestId('c3-body')).toHaveTextContent('Pão de queijo');
+  },
+};
+
+/** The same list in a phone's width: the meta pairs leave and each row goes two-line, the total under the title. */
+export const Phone: Story = {
+  render: () => (
+    <Box width={320}>
+      <Comandas />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await waitFor(() => expect(canvas.getByTestId('c1-stacked')).toBeInTheDocument());
+    await expect(canvas.getByTestId('c1-value')).toHaveTextContent('R$ 18,00');
+    await expect(canvas.queryAllByText('Mesa')).toHaveLength(0);
+  },
+};
+
+type Produto = { nome: string; estoque: string; preco: string };
+const cells: ListCardCellConfig<Produto>[] = [
+  { id: 'nome', primary: (row) => row.nome, secondary: () => 'Padaria' },
+  { id: 'estoque', primary: (row) => row.estoque, secondary: () => 'em estoque', align: 'end', width: '96px' },
+  { id: 'preco', primary: (row) => row.preco, align: 'end', width: '104px', strong: true },
+];
+
+/** A list that declares its cells once: every row reads the same config, and the price is the kept cell when stacked. */
+export const Cells: Story = {
+  render: () => (
+    <ListCardGroup cells={cells as unknown as ListCardCellConfig<never>[]} testID="produtos">
+      <BaseListCard testId="p1" row={{ nome: 'Pão de queijo', estoque: '120', preco: 'R$ 2,50' }} onClick={() => {}} />
+      <BaseListCard testId="p2" row={{ nome: 'Bolo de fubá', estoque: '8', preco: 'R$ 32,00' }} onClick={() => {}} />
+    </ListCardGroup>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getAllByTestId('cell-preco')).toHaveLength(2);
+    await waitFor(() => expect(pixels(canvas.getByTestId('p1-track-6'))).toBe(104));
+  },
+};
+
+/** A row on its own is a group of one: no empty gutters before its title, and scale grows type and padding. */
+export const Standalone: Story = {
+  render: () => (
+    <Box gap={1.5} maxWidth={560}>
+      <BaseListCard testId="s1" title="Comanda 3" subtitle="1×" value="R$ 40,00" menu={<Text>⋮</Text>} />
+      <BaseListCard testId="s2" title="Comanda 3" subtitle="1,5×" value="R$ 40,00" scale={1.5} divider menu={<Text>⋮</Text>} />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId('s2-menu')).toBeInTheDocument();
+    await waitFor(() => expect(pixels(canvas.getByTestId('s1-track-0'))).toBe(0));
+  },
+};
