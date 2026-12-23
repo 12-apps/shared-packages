@@ -20,8 +20,8 @@ Every peer is optional, because only `./react` needs any:
 
 | host of `./react` | installs |
 |---|---|
-| web | `react`, `react-dom` and `@12-apps/ui` 6.194.0 or later, which brings its own renderer |
-| React Native | `react`, `react-native` and `@12-apps/ui` 6.194.0 or later, with the native peers `@12-apps/ui` names |
+| web | `react`, `react-dom` and `@12-apps/ui` 6.199.0 or later, which brings its own renderer |
+| React Native | `react`, `react-native` and `@12-apps/ui` 6.199.0 or later, with the native peers `@12-apps/ui` names |
 
 The screens are one set of files for both. They take their colours, type and
 shape from the host's theme, through `@12-apps/ui`. In a browser Enter confirms a
