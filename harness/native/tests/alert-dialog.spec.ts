@@ -16,6 +16,28 @@ async function openQuestion(page: Page, opener: string, size = { width: 390, hei
   await expect(page.getByRole('alertdialog')).toBeVisible();
 }
 
+/**
+ * Writes down every layout the dialog is drawn in from now on: the paper's size,
+ * and the size and the place in it of each button.
+ */
+const watchShapes = (page: Page, id: string): Promise<void> =>
+  page.evaluate((testId) => {
+    const shapes: string[] = [];
+    Object.assign(window, { shapes });
+    const find = (name: string): HTMLElement | null => document.querySelector(`[data-testid="${testId}${name}"]`);
+    // Each commit that draws or restyles something is a layout. Offsets, not boxes: the dialog fades and grows as it opens.
+    new MutationObserver(() => {
+      const [outer, row, cancel, confirm] = ['', '-actions', '-cancel-button', '-confirm-button'].map(find);
+      if (!outer || !row || !cancel || !confirm) return;
+      const places = [cancel, confirm].map((button) => [button.parentElement?.offsetTop, button.offsetHeight]);
+      const shape = JSON.stringify([outer.offsetWidth, outer.offsetHeight, row.offsetHeight, places]);
+      if (shapes.at(-1) !== shape) shapes.push(shape);
+    }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+  }, id);
+
+const shapesSeen = (page: Page): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { shapes: string[] }).shapes);
+
 test.describe('the native AlertDialog', () => {
   test('is named by its title, and asks over a centred paper', async ({ page }) => {
     await openQuestion(page, 'alert-open');
@@ -118,16 +140,37 @@ test.describe('the native AlertDialog', () => {
         const rows = await Promise.all(['close', 'cancel', 'confirm'].map((id) => place(`alert-send-${id}-button`)));
         return [paper, ...rows.map((box) => [box?.y, box?.height])];
       };
-      await expect(page.getByTestId('alert-send-confirm-button')).toBeFocused();
-      const before = await tops();
-      const [cancel, confirm] = [await place('alert-send-cancel-button'), await place('alert-send-confirm-button')];
+      await expect.poll(() => focused(page)).toBe('alert-send-confirm-button');
+      const side = async (): Promise<string> =>
+        ((await place('alert-send-cancel-button'))?.y ?? 0) > ((await place('alert-send-confirm-button'))?.y ?? 0) ? 'under' : 'beside';
       // No room for the spinner beside "Manter" at 320: stacked from the start, the filled one on top.
-      if (width === 320) expect(cancel?.y).toBeGreaterThan(confirm?.y ?? 0);
-      else expect(cancel?.y).toBe(confirm?.y);
+      await expect.poll(side).toBe(width === 320 ? 'under' : 'beside');
+      for (const label of ['Manter', 'Remover']) await expect(page.getByText(label, { exact: true })).toHaveCount(1);
+      const before = await tops();
       await page.getByTestId('alert-send-confirm-button').click();
       await expect(page.getByTestId('alert-send-loading-spinner')).toBeVisible();
       expect(await tops()).toEqual(before);
     });
+  }
+
+  for (const width of [320, 390, 1280]) {
+    for (const question of ['item', 'sale', 'send', 'long']) {
+      test(`keeps one shape at ${width} px from the first frame to the last: ${question}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto('/?view=overlays');
+        const id = `alert-${question}`;
+        await watchShapes(page, id);
+        await page.getByTestId(`alert-open-${question}`).click();
+        await expect.poll(() => focused(page)).toBe(`${id}-confirm-button`);
+        if (question !== 'long') {
+          await page.getByTestId(`${id}-confirm-button`).click();
+          await expect(page.getByTestId(`${id}-loading-spinner`)).toBeVisible();
+        }
+        await page.getByTestId(`${id}-close-button`).click();
+        await expect(page.getByRole('alertdialog')).toHaveCount(0);
+        expect(await shapesSeen(page)).toHaveLength(1);
+      });
+    }
   }
 
   test('holds the confirm until the PIN is typed, and both buttons while it sends', async ({ page }) => {

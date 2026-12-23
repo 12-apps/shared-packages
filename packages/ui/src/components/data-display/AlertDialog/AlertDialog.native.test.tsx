@@ -325,9 +325,9 @@ describe('AlertDialog (native) for a screen reader', () => {
       await focusOn(screen.getByLabelText('Motivo'));
       rerender(question(calls, { ...props, open: false }));
       await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
-      moveReader.mockClear();
+      const before = moveReader.mock.calls.length;
       rerender(question(calls, props));
-      await waitFor(() => expect(moveReader).toHaveBeenCalledTimes(1));
+      await waitFor(() => expect(moveReader).toHaveBeenCalledTimes(before + 1));
       expect(lastStop()).toBe(screen.getByRole('heading', { name: TITLE }));
     });
   });
