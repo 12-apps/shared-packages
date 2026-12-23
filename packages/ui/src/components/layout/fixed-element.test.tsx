@@ -9,6 +9,7 @@ import { BoxButton } from './BoxButton';
 import { BoxForm } from './BoxForm';
 import { BoxImage } from './BoxImage';
 import { BoxInput } from './BoxInput';
+import { BoxLink } from './BoxLink';
 import { Stack } from './Stack';
 
 /** The tag, the attributes and every computed style of the one element drawn. */
@@ -46,6 +47,7 @@ const INPUTS = [
   { type: 'range', min: 0, max: 10, step: 2, defaultValue: 4 },
   { type: 'radio', name: 'size', checked: true, onChange: noop },
 ] as const;
+const LINK = { href: '/help', target: '_blank', rel: 'noopener', title: 'Help', 'aria-label': 'Help', 'data-testid': 'l', onClick: noop } as const;
 const IMAGE = { src: '/a.png', alt: 'A pizza', loading: 'lazy', draggable: false, onError: noop } as const;
 
 describe('an element Box (web) is the Box it stands for', () => {
@@ -66,11 +68,16 @@ describe('an element Box (web) is the Box it stands for', () => {
     expect(drawn(<BoxImage {...IMAGE} {...look} />)).toEqual(drawn(<Mui component="img" {...IMAGE} {...look} />));
   });
 
+  it.each([['no look', {}], ['sx', LOOK]])('BoxLink draws what the MUI Box draws as an a: %s', (_name, look) => {
+    expect(drawn(<BoxLink {...LINK} {...look}>x</BoxLink>)).toEqual(drawn(<Mui component="a" {...LINK} {...look}>x</Mui>));
+  });
+
   it('lays out by the neutral props exactly as the layout Box and Stack do', () => {
     expect(drawn(<BoxButton {...LAYOUT}>x</BoxButton>)).toEqual(drawn(<Ui component="button" {...LAYOUT}>x</Ui>));
     expect(drawn(<BoxForm {...LAYOUT}>x</BoxForm>)).toEqual(drawn(<Ui component="form" {...LAYOUT}>x</Ui>));
     expect(drawn(<BoxInput {...LAYOUT} />)).toEqual(drawn(<Ui component="input" {...LAYOUT} />));
     expect(drawn(<BoxImage {...LAYOUT} src="/a.png" alt="" />)).toEqual(drawn(<Ui component="img" {...LAYOUT} src="/a.png" alt="" />));
+    expect(drawn(<BoxLink {...LAYOUT} href="/x">x</BoxLink>)).toEqual(drawn(<Ui component="a" {...LAYOUT} href="/x">x</Ui>));
     expect(drawn(<BoxForm gap={2}>x</BoxForm>)).toEqual(drawn(<UiStack component="form" gap={2}>x</UiStack>));
   });
 
@@ -80,6 +87,7 @@ describe('an element Box (web) is the Box it stands for', () => {
     expect(drawn(<BoxForm radius={radius} />)).toEqual(boxed('form'));
     expect(drawn(<BoxInput radius={radius} />)).toEqual(boxed('input'));
     expect(drawn(<BoxImage radius={radius} />)).toEqual(boxed('img'));
+    expect(drawn(<BoxLink href={undefined} radius={radius} />)).toEqual(boxed('a'));
     expect((drawn(<BoxButton radius={radius} />) as { css: Record<string, string> }).css['border-radius']).toBeTruthy();
   });
 
