@@ -139,7 +139,7 @@ export const NEVER_SENT = 0;
  * beside it, if any, is of that ask. Never {@link NEVER_SENT}: a release that marks no send may have stored a
  * baseline of this claim's own beside that one (FUT-5306).
  */
-const KEPT_ASK = -1;
+export const KEPT_ASK = -1;
 
 /** The row keeps the open ask of a series before this one, and nothing was sent through it since. */
 const keepsAnAsk = (row: RefundSeriesRow): boolean => row.lastSentCents === KEPT_ASK;
@@ -164,7 +164,7 @@ const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDE
 
 /** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
 export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
-  stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== NEVER_SENT && !moneyBack(stored);
+  stored !== null && isPart(stored) && baselineOf(stored) === null && (stored.exhausted || keepsAnAsk(stored)) && stored.refusal === 'UNKNOWN' && stored.lastSentCents !== NEVER_SENT && !moneyBack(stored);
 
 /**
  * A row that names an amount whose ask got no answer, whatever the claim: it may have been paid. A refund of the

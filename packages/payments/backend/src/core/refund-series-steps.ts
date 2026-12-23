@@ -1,7 +1,7 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, refusalBefore, refusalLeft, type RefundRetryState } from './refund-retry';
 import type { OpenDueOptions, RefundSeriesView } from './refund-series';
 import { adopt, attempt, attemptOverNamedAsk, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
-import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, namedAskOpen, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, KEPT_ASK, lastAnswer, namedAskOpen, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
@@ -255,7 +255,9 @@ export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promi
 export async function openDueSeries(ctx: SeriesContext, key: RefundSeriesKey, { olderAskUnanswered = false }: OpenDueOptions = {}): Promise<boolean> {
   const now = ctx.clock().toISOString();
   const state: RefundRetryState = { series: 1, attempt: 0, nextAt: now, exhausted: false, refusal: olderAskUnanswered ? 'UNKNOWN' : null, claimedAt: null, reported: false };
-  return (await ctx.store.insert(newRow(key, state))) !== null;
+  // A part's row says that older ask is still open, so a read that proves nothing never sends it again (FUT-8058).
+  const kept = isPartKey(key) && olderAskUnanswered ? { lastSentCents: KEPT_ASK } : {};
+  return (await ctx.store.insert({ ...newRow(key, state), ...kept })) !== null;
 }
 
 /** A "by hand" that did not hold (the host's own write failed): the series reads pending again, nothing sent (S3). */

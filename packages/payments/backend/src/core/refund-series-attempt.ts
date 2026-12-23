@@ -259,7 +259,8 @@ async function unread(ctx: SeriesContext, claimed: RefundSeriesRow, error: unkno
   }
   // A blind part may have been sent before, by a claimant that died or with no answer: never resent unread (B2).
   // This attempt sent nothing, so the row keeps what it said: a part never sent still goes when pressed.
-  const maybeSent = turn.before?.claimedAt != null || sentUnanswered(turn.stored);
+  // One the opener left due over an older ask is read again: only a read can say what became of that ask (FUT-8058).
+  const maybeSent = turn.before?.claimedAt != null || (turn.stored?.exhausted === true && sentUnanswered(turn.stored));
   await refusedAttempt(ctx, claimed, 'UNKNOWN', error, blindPart(claimed) && maybeSent, saidBy(claimed));
 }
 

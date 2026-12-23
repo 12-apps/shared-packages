@@ -447,6 +447,54 @@ describe.each(STORES)('a series opened over an older ask nobody heard back from 
   });
 });
 
+/** A part held before the retry existed whose own ask got no answer: nothing may ask it again unread. */
+describe.each(STORES)('a PART opened over an older ask nobody heard back from (FUT-8058) · %s store', (_name, newStore) => {
+  const opened = async () => {
+    const w = world(newStore(), PART);
+    expect(await w.retrier.openDue(PART, { olderAskUnanswered: true })).toBe(true);
+    return w;
+  };
+
+  it('no refunded total: the sweep sends nothing, and neither does a press', async () => {
+    const w = await opened();
+    await w.retrier.runDue();
+    expect(w.refund).not.toHaveBeenCalled();
+    expect(await w.row()).toMatchObject({ settledAt: null, exhausted: true, nextAt: null, refusal: 'UNKNOWN', amountCents: 300 });
+    await w.retrier.press(PART);
+    expect(w.refund).not.toHaveBeenCalled();
+    expect(await w.row()).toMatchObject({ settledAt: null, exhausted: true, refusal: 'UNKNOWN' });
+  });
+
+  it('no refunded total, undone before the sweep and asked again under a new claim: nothing is sent', async () => {
+    const w = await opened();
+    await w.retrier.end(PART);
+    await w.retrier.press({ ...PART, boundTo: 'sug-2' });
+    expect(w.refund).not.toHaveBeenCalled();
+    expect(await w.row()).toMatchObject({ exhausted: true, refusal: 'UNKNOWN' });
+  });
+
+  it('a read that fails is tried again, and still nothing is sent', async () => {
+    const w = await opened();
+    w.gateway.refreshCharge.mockRejectedValueOnce(new ProviderRequestError('stripe', 'down', { httpStatus: 503 }));
+    await w.retrier.runDue();
+    expect(await w.row()).toMatchObject({ attempt: 1, exhausted: false, refusal: 'UNKNOWN' });
+    await w.due();
+    await w.retrier.runDue();
+    expect(w.refund).not.toHaveBeenCalled();
+    expect(await w.row()).toMatchObject({ attempt: 2, exhausted: true, refusal: 'UNKNOWN' });
+  });
+
+  it.each([
+    ['zero: that ask never landed, so it is sent once', 0, 1],
+    ['its own amount: it may have been paid, so nothing is sent', 300, 0],
+  ])('a refunded total of %s', async (_what, total, sent) => {
+    const w = await opened();
+    reads(w, total);
+    await w.retrier.runDue();
+    expect(w.refund).toHaveBeenCalledTimes(sent);
+  });
+});
+
 /** Review round 2, F8: attempt 1 lost with its process is as unconsulted as one that timed out. */
 describe.each(STORES)('an undo over attempt 1, lost with its process (FUT-8058 F8) · %s store', (_name, newStore) => {
   it.each([['still held', 0], ['dead', REFUND_CLAIM_TTL_MS]])('its claim %s: the pedido keeps its own', async (_what, later) => {
