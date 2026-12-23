@@ -208,7 +208,6 @@ export const fencedOff = (turn: PartTurn, siblings: readonly RefundSeriesRow[]):
 export function deferredPart(claimed: RefundSeriesRow, blockers: readonly RefundSeriesRow[], turn: PartTurn, nothingLanded: boolean, now: Date): RefundSeriesRow {
   const { before } = turn;
   const earlier = askedBefore(turn);
-  if (earlier && !nothingLanded) return heldRow(claimed, earlier);
   const steps = blockers.filter((other) => other.id < claimed.id).length;
   const nextAt = new Date(Date.parse(deferredUntil(blockers, now)) + steps * DEFER_MIN_MS).toISOString();
   const waiting = { ...claimed, attempt: claimed.attempt - 1, claimedAt: null, exhausted: false, nextAt };
