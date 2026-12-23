@@ -19,6 +19,7 @@ import {
 import { parseRolePermissions, serializeRolePermissions } from './permissions-format';
 import { createRoleDisplay, type RoleDisplay, type RoleDisplayWords } from './role-display';
 import { listRolesPage } from './roles-list';
+import { withRoleLevels, type RoleLevelsConfig } from './roles-store-levels';
 import { resetTemplateRole, templateSeedFor, upsertTemplateOverride } from './template-store';
 
 /**
@@ -57,6 +58,8 @@ export interface RoleWriteInput {
   name: string;
   description: string | null;
   permissions: readonly string[] | '*';
+  /** The role's level (FUT-8301); read only when the host binds `levels`. */
+  level?: string;
 }
 
 /** The roles list query the wire accepts. */
@@ -314,7 +317,8 @@ type RolesStoreConfig<P extends string> = Pick<
   'db' | 'audit' | 'messages' | 'catalog'
 > &
   // Optional: a host that builds this store only to read reserves nothing.
-  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>>;
+  Partial<Pick<RbacServerConfig<P>, 'customerRole' | 'reservedRoleNames'>> &
+  RoleLevelsConfig;
 
 function tierNamesOf(
   config: Partial<Pick<RbacServerConfig, 'customerRole' | 'reservedRoleNames'>>,
@@ -358,6 +362,11 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
     locale,
   });
   const ctx = ctxFor();
+  const writes = withRoleLevels(config, {
+    create: (tenantId, input, locale) => createTenantRole(ctxFor(locale), tenantId, input),
+    update: (id, tenantId, input, locale) => updateTenantRole(ctxFor(locale), id, tenantId, input),
+    remove: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+  });
   return {
     listRolesPage: (tenantId, query, locale) => listRolesPage(ctxFor(locale), tenantId, query),
     getTenantRoleById: async (id, tenantId) => getById(await ctx.db(), id, tenantId),
@@ -365,11 +374,9 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
       (await assignableRolesOf(await ctx.db(), tenantId)).map((row) => row.name),
     listAssignableRoles: async (tenantId) =>
       (await assignableRolesOf(await ctx.db(), tenantId)).map(({ name, kind }) => ({ name, kind })),
-    createTenantRole: (tenantId, input, locale) =>
-      createTenantRole(ctxFor(locale), tenantId, input),
-    updateTenantRole: (id, tenantId, input, locale) =>
-      updateTenantRole(ctxFor(locale), id, tenantId, input),
-    deleteTenantRole: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
+    createTenantRole: writes.create,
+    updateTenantRole: writes.update,
+    deleteTenantRole: writes.remove,
     upsertTemplateOverride: (tenantId, name, input, locale) =>
       upsertTemplateOverride(ctxFor(locale), tenantId, name, {
         description: input.description,

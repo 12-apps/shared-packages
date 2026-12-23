@@ -95,6 +95,7 @@ function createRoleRoute<P extends string>(deps: RoleRouteDeps<P>): RbacRoute {
             name: input.name,
             description: input.description ?? null,
             permissions: input.permissions,
+            ...(input.level === undefined ? {} : { level: input.level }),
           },
           locale,
         );
@@ -126,6 +127,7 @@ function updateRoleRoute<P extends string>(deps: RoleRouteDeps<P>): RbacRoute {
             name: input.name,
             description: input.description ?? null,
             permissions: input.permissions,
+            ...(input.level === undefined ? {} : { level: input.level }),
           },
           locale,
         );
