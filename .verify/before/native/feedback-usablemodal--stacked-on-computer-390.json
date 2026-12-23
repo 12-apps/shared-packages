@@ -1,0 +1,33 @@
+{
+ "modals": 1,
+ "elements": 33,
+ "focus": "DIV[|usable-modal-backdrop|]",
+ "boxes": [
+  "DIV[|usable-modal-backdrop|] 0,0,390,844",
+  "DIV[|usable-modal|Novo pedidoCampo 1Campo 2Campo] 0,0,390,844",
+  "DIV[|usable-modal-header|Novo pedido] 0,0,390,64",
+  "BUTTON[button|usable-modal-close-button|Fechar] 16,16.5,30,30",
+  "svg[img|icon-Close|] 21,21.5,20,20",
+  "path[||] 25.17,25.67,11.67,11.67",
+  "H2[heading|usable-modal-title|Novo pedido] 54,15.5,122.97,32",
+  "DIV[|usable-modal-header-actions|] 374,31.5,0,0",
+  "DIV[|usable-modal-content|Campo 1Campo 2Campo 3Campo 4Ca] 0,64,390,707",
+  "DIV[||Campo 1] 24,88,342,52",
+  "DIV[||Campo 2] 24,156,342,52",
+  "DIV[||Campo 3] 24,224,342,52",
+  "DIV[||Campo 4] 24,292,342,52",
+  "DIV[||Campo 5] 24,360,342,52",
+  "DIV[||Campo 6] 24,428,342,52",
+  "DIV[||Campo 7] 24,496,342,52",
+  "DIV[||Campo 8] 24,564,342,52",
+  "DIV[||Campo 9] 24,632,342,52",
+  "DIV[||Campo 10] 24,700,342,52",
+  "DIV[||Campo 11] 24,768,342,52",
+  "DIV[||Campo 12] 24,836,342,52",
+  "DIV[|usable-modal-footer|CancelarEscolher itens] 0,771,390,73",
+  "BUTTON[button|button|Cancelar] 123.97,788,102.39,40",
+  "DIV[||Cancelar] 140.97,794,68.39,28",
+  "BUTTON[button|button|Escolher itens] 234.36,788,139.64,40",
+  "DIV[||Escolher itens] 250.36,794,107.64,28"
+ ]
+}
