@@ -56,6 +56,14 @@ async function boxOf(page: Page, id: string): Promise<{ x: number; y: number; wi
   return (await page.getByTestId(id).boundingBox()) ?? { x: NaN, y: NaN, width: NaN, height: NaN };
 }
 
+const scrollDown = (box: Element, by: number): void => box.scrollBy({ top: by, behavior: 'instant' });
+
+/** Both in one task of the page: the list opens before the scroll has moved anything, however fast either is. */
+function scrollAndOpen(box: Element, by: number): void {
+  box.scrollBy({ top: by, behavior: 'smooth' });
+  box.querySelector<HTMLElement>('[data-testid="scrolled-select"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+}
+
 /** The list hangs from the field's bottom left corner; retried until it is placed. */
 async function expectListOn(page: Page, id: string): Promise<void> {
   await expect(async () => {
@@ -254,16 +262,11 @@ test.describe("a Select's open list is above the page", () => {
 
   test('the list opened while a scroll of the box around the field still runs goes with the field', async ({ page }) => {
     await openPage(page, 390, 844);
-    const scroller = page.getByTestId('list-scroller');
-    await scroller.evaluate((box) => (box.scrollTop = 100));
+    const listBox = page.getByTestId('list-scroller');
+    await listBox.evaluate(scrollDown, 100);
     const before = (await boxOf(page, 'scrolled-select')).y;
-    // Both in one task of the page: the list opens before the scroll has moved anything, however fast either is.
-    await scroller.evaluate((box) => {
-      box.scrollBy({ top: 130, behavior: 'smooth' });
-      box.querySelector<HTMLElement>('[data-testid="scrolled-select"]')?.click();
-    });
-    await expect.poll(() => scroller.evaluate((box) => box.scrollTop)).toBe(230);
-    expect((await boxOf(page, 'scrolled-select')).y).toBeCloseTo(before - 130, 0);
+    await listBox.evaluate(scrollAndOpen, 130);
+    await expect.poll(async () => (await boxOf(page, 'scrolled-select')).y).toBeCloseTo(before - 130, 0);
     await expectListOn(page, 'scrolled');
   });
 

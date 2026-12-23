@@ -10,20 +10,17 @@ export interface Frames {
 
 /** Frames that come when a test says so, and not with the clock. `vi.unstubAllGlobals` gives jsdom its own back. */
 export function holdFrames(): Frames {
-  const waiting = new Map<number, FrameRequestCallback>();
-  let id = 0;
-  vi.stubGlobal('requestAnimationFrame', (look: FrameRequestCallback) => {
-    id += 1;
-    waiting.set(id, look);
-    return id;
-  });
-  vi.stubGlobal('cancelAnimationFrame', (asked: number) => void waiting.delete(asked));
+  /** Every call ever asked for, at its number less one; one that was made or cancelled leaves its place empty. */
+  const calls: (FrameRequestCallback | undefined)[] = [];
+  const waiting = (): FrameRequestCallback[] => calls.filter((look) => look !== undefined);
+  vi.stubGlobal('requestAnimationFrame', (look: FrameRequestCallback) => calls.push(look));
+  vi.stubGlobal('cancelAnimationFrame', (id: number) => void calls.fill(undefined, id - 1, id));
   return {
     draw: () => {
-      const now = [...waiting.values()];
-      waiting.clear();
+      const now = waiting();
+      calls.fill(undefined);
       act(() => now.forEach((look) => look(0)));
     },
-    asked: () => waiting.size,
+    asked: () => waiting().length,
   };
 }
