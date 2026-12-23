@@ -9,6 +9,9 @@ import { EN_US_COMMAND_PALETTE_COPY } from '../../../en-US.navigation';
 
 const RECENT_LIMIT = 5;
 
+/** Fuse's match score, from 0 (exact) to 1 (anything): how loose a search may be. */
+const MATCH_SCORE_LIMIT = 0.3;
+
 /** A category as the end of a test id. */
 export const slug = (value: string): string => value.toLowerCase().replace(/\s+/g, '-');
 
@@ -91,7 +94,7 @@ const useCommandSearch = ({
     () =>
       new Fuse(commands, {
         keys: ['label', 'description', 'keywords', 'category'],
-        threshold: 0.3,
+        threshold: MATCH_SCORE_LIMIT,
         includeScore: true,
       }),
     [commands],

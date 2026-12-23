@@ -135,10 +135,6 @@
     "kind": "exempt",
     "why": "the fixed bar's spacer height comes from getBoundingClientRect and a ResizeObserver: the bar's own rendered height, measured at runtime"
   },
-  "packages/ui/src/components/navigation/CommandPalette/CommandPalette.hooks.ts — raw-number-length ×1": {
-    "kind": "exempt",
-    "why": "threshold is Fuse.js's fuzzy-match score between 0 and 1, not a length; the rule matches the key name only"
-  },
   "packages/ui/src/components/navigation/ContextMenu/ContextMenu.tsx — raw-number-length ×2": {
     "kind": "exempt",
     "why": "mouseX/mouseY are the pointer's clientX/clientY from the contextmenu event, passed to the Popover's anchorPosition: viewport coordinates"
