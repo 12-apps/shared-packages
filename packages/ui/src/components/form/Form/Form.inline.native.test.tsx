@@ -184,6 +184,7 @@ const WEB: Record<string, Row[]> = {
   SidebarFooter: line,
   SidebarHeader: line,
   Skeleton: line,
+  Slider: line,
   SonnerProvider: asItHolds,
   Spacer: line,
   SpecChart: line,
