@@ -303,6 +303,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display tabular data
 **Use Cases**: Simple data tables, lists with columns, comparison tables
 **Features**: Sorting, row selection, responsive, customizable cells
+**Native**: part A in source (`Table.native.tsx`: layout, sort, selection, loading and empty); the `react-native` entry comes with FUT-7904
 **Location**: `src/components/data-display/Table`
 **Docs**: `src/components/data-display/Table/Table.md`
 
@@ -815,7 +816,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
-**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
+**Native**: yes — `ContentToolbar`, `FilterTrigger` and `MultiSelectDropdown` (with `ContentToolbarProps`, `FilterTriggerProps`, `MultiSelectOption`); `ViewSelector`, `SortByDropdown`, `ColumnsMenu` and `SavedViewsMenu` are web-only; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -986,7 +987,7 @@ Device capabilities a screen draws, with one implementation per platform.
 ### HtmlFrame
 **Purpose**: One whole HTML document, shown and nothing more (web AND React Native)
 **Use Cases**: Previewing the e-mail a template will send or a page about to be printed, instead of an `<iframe srcDoc>` in the screen. Not for a page at an address, nor a video (`VideoEmbed`)
-**Features**: `html`, `title` (the accessible name), `width` (default `100%`) and `height` in px or a percentage; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
+**Features**: `html`, `title` (the accessible name), `width` (default `100%`), `maxWidth` (none by default; `100%` keeps a fixed width inside a narrower parent) and `height` in px or a percentage, `px(N)` for a px that does not grow with the text size; scripts never run; no link opens anything outside the frame, and on native no link goes anywhere; white ground (unless the document goes dark itself) and no border in both themes. Native: `react-native-webview` (optional peer)
 **Native**: yes
 **Location**: `src/components/media/HtmlFrame`
 **Docs**: `src/components/media/HtmlFrame/HtmlFrame.md`
@@ -1057,6 +1058,7 @@ Components for site and app navigation.
 - Mega menu layout variant
 - Progressive indentation for deep hierarchies
 **Variants**: `horizontal`, `vertical`, `mega`
+**Native**: yes (a bar's submenus open by press, never by hover)
 **Location**: `src/components/navigation/NavigationMenu`
 **Docs**: `src/components/navigation/NavigationMenu/NavigationMenu.md`
 

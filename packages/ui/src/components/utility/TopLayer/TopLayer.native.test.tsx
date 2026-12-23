@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { BackHandler, Pressable, Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,13 +10,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const noop = (): void => undefined;
+
 interface LayerProps {
   open?: boolean;
   onClose?: () => void;
   closeOnEscape?: boolean;
 }
 
-function Layer({ open = true, onClose = () => undefined, closeOnEscape }: LayerProps): React.JSX.Element {
+function Layer({ open = true, onClose = noop, closeOnEscape }: LayerProps): React.JSX.Element {
   const close = React.useRef<React.ElementRef<typeof Pressable> | null>(null);
   return (
     <TopLayer open={open} onClose={onClose} closeOnEscape={closeOnEscape} label="Câmera" initialFocusRef={close} dataTestId="layer">
@@ -38,6 +40,24 @@ describe('TopLayer (native)', () => {
     render(<Layer />);
     // eslint-disable-next-line test-flakiness/no-focus-check -- the layer focuses its initial control in a mount effect, which render flushes inside act.
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Fechar câmera' }));
+  });
+
+  it('focuses the way out when it opens over another layer, past its own first control', async () => {
+    function Two({ open }: { open: boolean }): React.JSX.Element {
+      const close = React.useRef<React.ElementRef<typeof Pressable> | null>(null);
+      return (
+        <TopLayer open onClose={noop} label="Entrega">
+          <Pressable role="button" aria-label="Sob a camada" />
+          <TopLayer open={open} onClose={noop} label="Câmera" initialFocusRef={close}>
+            <Pressable role="button" aria-label="Primeiro" />
+            <Pressable ref={close} role="button" aria-label="Fechar câmera" />
+          </TopLayer>
+        </TopLayer>
+      );
+    }
+    const { rerender } = render(<Two open={false} />);
+    rerender(<Two open />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fechar câmera' })).toHaveFocus());
   });
 
   it('closes on Escape through the Modal', () => {
