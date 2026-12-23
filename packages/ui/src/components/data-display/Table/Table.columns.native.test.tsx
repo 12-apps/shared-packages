@@ -116,11 +116,16 @@ describe('native Table, column menu', () => {
     await openMenu();
     expect(screen.getByTestId('table-column-name-shown')).toBeTruthy();
     expect(screen.getByTestId('table-column-note-hidden')).toBeTruthy();
-    expect(screen.getByRole('menuitem', { name: 'Observação do pedido para a cozinha' })).toBeTruthy();
+    // Each entry is a checkbox item, announced checked while its column shows.
+    const note = screen.getByRole('menuitemcheckbox', { name: 'Observação do pedido para a cozinha' });
+    expect(note).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Nome' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
     fireEvent.click(screen.getByTestId('table-column-note'));
     expect(headerLabels()).toContain('Observação do pedido para a cozinha');
     expect(screen.getByRole('menu')).toBeTruthy();
     expect(screen.getByTestId('table-column-note-shown')).toBeTruthy();
+    expect(screen.getByRole('menuitemcheckbox', { name: 'Observação do pedido para a cozinha' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('Sem cebola')).toBeTruthy();
   });
 

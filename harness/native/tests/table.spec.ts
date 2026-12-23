@@ -22,10 +22,13 @@ test('a phone hides the low-priority columns, and the column menu brings one bac
   await expect(table.getByText('Observação', { exact: true })).toHaveCount(0);
 
   await table.getByRole('button', { name: 'Show or hide columns' }).click();
-  await page.getByRole('menuitem', { name: 'Observação' }).click();
+  const note = page.getByRole('menuitemcheckbox', { name: 'Observação' });
+  await expect(note).toHaveAttribute('aria-checked', 'false');
+  await note.click();
   await expect(table.getByText('Observação', { exact: true })).toBeVisible();
+  await expect(note).toHaveAttribute('aria-checked', 'true');
   // The menu stays open for the next toggle (`closeOnItemClick={false}`), as on the web; Escape closes it.
-  await expect(page.getByRole('menuitem', { name: 'Observação' })).toBeVisible();
+  await expect(note).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('menuitem', { name: 'Observação' })).toHaveCount(0);
+  await expect(note).toHaveCount(0);
 });

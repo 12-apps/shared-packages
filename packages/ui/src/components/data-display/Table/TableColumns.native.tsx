@@ -58,6 +58,7 @@ export const ColumnMenu: React.FC<{
       id: column.key,
       label: column.label,
       dataTestId: `${testID}-column-${column.key}`,
+      checked: shown,
       icon: (
         <Icon
           name={shown ? 'CheckBox' : 'CheckBoxOutlineBlank'}
