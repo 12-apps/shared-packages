@@ -17,8 +17,8 @@ import Box from '@mui/material/Box/index.js';
 import Typography from '@mui/material/Typography/index.js';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import { NavigationMenu } from '../NavigationMenu';
-import { COLOR_VALUES, SIZE_VALUES } from '../../../../tokens/scales';
+import { NavigationMenu } from './NavigationMenu';
+import { COLOR_VALUES, SIZE_VALUES } from '../../../tokens/scales';
 
 const meta: Meta<typeof NavigationMenu> = {
   title: 'Navigation/NavigationMenu',

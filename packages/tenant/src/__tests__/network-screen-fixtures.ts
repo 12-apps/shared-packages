@@ -10,6 +10,8 @@ import type {
   TenantNetworkClient,
   TenantNetworkCopy,
   TenantNetworkDeleteResult,
+  TenantNetworkUnitCopy,
+  TenantNetworkUnitsConfig,
   TenantNetworkTree,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
@@ -64,6 +66,36 @@ export const PACK: TenantNetworkCopy = {
   done: { created: say('d.created'), moved: say('d.moved'), deleted: say('d.deleted'), saved: say('d.saved') },
 };
 
+export const UNIT_PACK: TenantNetworkUnitCopy = {
+  addUnit: say('addUnit'),
+  unitName: say('unitName'),
+  unitNamePlaceholder: say('unitNamePlaceholder'),
+  address: say('address'),
+  addressPrefix: say('prefix'),
+  addressFree: (address) => `«${address} is free»`,
+  addressTaken: (address) => `«${address} is taken»`,
+  addressRequired: say('addressRequired'),
+  contact: say('contact'),
+  contactPlaceholder: say('contactPlaceholder'),
+  contactInvalid: say('contactInvalid'),
+  unitHint: say('unitHint'),
+  createUnit: say('createUnit'),
+  code: say('code'),
+  codePlaceholder: say('codePlaceholder'),
+  codeHint: say('codeHint'),
+  unitMoveHint: say('unitMoveHint'),
+  moveAddressTaken: say('moveAddressTaken'),
+  unitCreated: say('unitCreated'),
+};
+
+/** The host's unit words and addresses: a unit's address is its name's, lower-cased, with no spaces. */
+export const UNITS: TenantNetworkUnitsConfig = {
+  copy: UNIT_PACK,
+  addressFor: ({ name }) => `shop-${name.toLowerCase().replace(/\s+/g, '-')}`,
+  normalizeAddress: (typed) => typed.toLowerCase().replace(/\s+/g, '-'),
+  finalizeAddress: (typed) => typed.toLowerCase().replace(/\s+/g, '-').replace(/-+$/, ''),
+};
+
 const place = (
   id: string,
   parentId: string | null,
@@ -110,7 +142,11 @@ export interface FakeClient extends TenantNetworkClient {
   readTree: ReturnType<typeof vi.fn<TenantNetworkClient['readTree']>>;
   writePlaces: ReturnType<typeof vi.fn<TenantNetworkClient['writePlaces']>>;
   deletePlace: ReturnType<typeof vi.fn<TenantNetworkClient['deletePlace']>>;
+  checkAddress: ReturnType<typeof vi.fn<NonNullable<TenantNetworkClient['checkAddress']>>>;
 }
+
+/** The addresses `checkAddress` answers as in use. */
+const TAKEN_ADDRESSES = new Set(['addr-u1', 'shop-taken']);
 
 /** A client answering from `tree`; a write creates `new-1` or echoes the id. */
 export function fakeClient(tree: TenantNetworkTree = { places: [...PLACES], truncated: false }): FakeClient {
@@ -127,6 +163,7 @@ export function fakeClient(tree: TenantNetworkTree = { places: [...PLACES], trun
         })),
       }),
     ),
+    checkAddress: vi.fn((query) => ok({ address: query.address, free: !TAKEN_ADDRESSES.has(query.address) })),
     deletePlace: vi.fn((id) => {
       const below = tree.places.filter((each) => each.parentId === id).map((each) => each.id);
       return ok<TenantNetworkDeleteResult>({ deleted: [id, ...below] });

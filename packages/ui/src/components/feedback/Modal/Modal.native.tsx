@@ -5,6 +5,7 @@ import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
 import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
+import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useKeyboardOverlap } from '../../../platform/keyboard-overlap.native';
 import { PulseRing } from '../../../platform/pulse-ring.native';
@@ -64,7 +65,7 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
 
   return (
     <RNModal visible={open} transparent onRequestClose={dismiss} {...modalProps}>
-      <View style={look.overlay} onLayout={keyboard.onLayout}>
+      <View style={look.overlay} onFocus={claimFocus} onLayout={keyboard.onLayout}>
         <View tabIndex={-1} testID={testID} style={[look.panel, styles.panel, style]}>
           {pulse ? (
             <PulseRing
