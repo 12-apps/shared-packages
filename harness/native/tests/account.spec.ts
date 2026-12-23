@@ -31,7 +31,8 @@ test.describe('the native SocialLoginButton and SocialLoginContainer', () => {
     await expect(section.getByRole('heading', { name: 'Entrar' })).toBeVisible();
     await expect(section.getByText('ou', { exact: true })).toBeVisible();
     await expect(page.getByTestId('social-google')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
-    await expect(page.getByTestId('social-facebook')).toHaveCSS('background-color', 'rgb(24, 119, 242)');
+    // `SOCIAL_BRAND.facebook.background`, #166fe5 (FUT-7869): white on Facebook's #1877F2 is under AA.
+    await expect(page.getByTestId('social-facebook')).toHaveCSS('background-color', 'rgb(22, 111, 229)');
     await expect(page.getByTestId('social-apple')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
     await page.getByTestId('social-google').click();
     await expect(page.getByTestId('social-asked')).toHaveText('Pedidos: 1');
