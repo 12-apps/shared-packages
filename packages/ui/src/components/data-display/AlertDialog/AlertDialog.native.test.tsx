@@ -309,6 +309,20 @@ describe('AlertDialog (native) for a screen reader', () => {
       ask({ confirmDisabled: true });
       expect(lastStop()).toBe(screen.getByRole('heading', { name: TITLE }));
     });
+
+    it('puts it on the title again when a field was used the time before', async () => {
+      on('android');
+      const calls: Calls = [];
+      const props = { confirmDisabled: true, children: <TextInput aria-label="Motivo" /> };
+      const { rerender } = render(question(calls, props));
+      await focusOn(screen.getByLabelText('Motivo'));
+      rerender(question(calls, { ...props, open: false }));
+      await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
+      moveReader.mockClear();
+      rerender(question(calls, props));
+      await waitFor(() => expect(moveReader).toHaveBeenCalledTimes(1));
+      expect(lastStop()).toBe(screen.getByRole('heading', { name: TITLE }));
+    });
   });
 });
 
@@ -410,6 +424,17 @@ describe('AlertDialog (native) focus', () => {
   it('leaves a field that focused itself the focus when the button is off', async () => {
     ask({ confirmDisabled: true, children: <TextInput aria-label="PIN" autoFocus /> });
     await waitFor(() => expect(screen.getByLabelText('PIN')).toHaveFocus());
+  });
+
+  it('opens on the dialog again when a field was used the time before', async () => {
+    const calls: Calls = [];
+    const props = { confirmDisabled: true, children: <TextInput aria-label="Motivo" /> };
+    const { rerender } = render(question(calls, props));
+    await focusOn(screen.getByLabelText('Motivo'));
+    rerender(question(calls, { ...props, open: false }));
+    await waitFor(() => expect(screen.queryAllByTestId('alert-dialog')).toHaveLength(0));
+    rerender(question(calls, props));
+    await waitFor(() => expect(paper()).toHaveFocus());
   });
 
   it('keeps the focus where the reader is while the dialog renders again', async () => {

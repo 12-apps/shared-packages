@@ -136,8 +136,11 @@ function usePaperFocus(open: boolean) {
 function useDialogFocus(open: boolean, scroller: ReturnType<typeof useScroller>) {
   const [shown, setShown] = React.useState(false);
   React.useEffect(() => {
-    if (!open) setShown(false);
-  }, [open]);
+    if (open) return;
+    setShown(false);
+    // The field goes with the window: one of the last opening is not a field that focused itself.
+    scroller.at.current.field = null;
+  }, [open, scroller.at]);
   const paper = usePaperFocus(open);
   const titleRef = React.useRef<RNText>(null);
   // A field that focused itself keeps it. A screen reader stops at words, never at the paper.
