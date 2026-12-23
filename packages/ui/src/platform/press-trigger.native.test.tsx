@@ -287,6 +287,15 @@ describe.each(PIECES)('%s (native), round a child with no press of its own', (_p
     expect(isOpen()).toBe(true);
   });
 
+  it('leaves the press to a component whose props show none, and opens nothing by it', () => {
+    const own = vi.fn();
+    const Own = () => <Pressable accessibilityLabel="Enviar" onPress={own} />;
+    render(draw(<Own />));
+    fireEvent.click(screen.getByLabelText('Enviar'));
+    expect(own).toHaveBeenCalledTimes(1);
+    expect(isOpen()).toBe(false);
+  });
+
   it('leaves a button the one stop of the trigger', () => {
     const { container } = render(draw(<Button>Mesa 4</Button>));
     expect(box(container).hasAttribute('tabindex')).toBe(false);
