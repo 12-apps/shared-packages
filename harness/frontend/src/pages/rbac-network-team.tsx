@@ -3,7 +3,9 @@ import { useMemo, useState, type JSX } from 'react';
 import {
   createMemoryNetworkTeamPort,
   NetworkTeamScreen,
+  PT_BR_NETWORK_ROLES_COPY,
   PT_BR_NETWORK_TEAM_COPY,
+  useNetworkRolesTab,
   type MemoryNetworkTeamPort,
   type NetworkInvite,
   type NetworkTeamSnapshot,
@@ -15,13 +17,21 @@ import CssBaseline from '@12-apps/ui/mui/CssBaseline';
 import { ThemeProvider, createTheme } from '@12-apps/ui/mui/styles';
 import { Text } from '@12-apps/ui/typography/Text';
 
+import {
+  createDemoRoles,
+  DEMO_GOVERNANCE,
+  DEMO_LABELS,
+  DEMO_PERMISSIONS,
+} from './rbac-network-team-roles-port';
+
 /**
  * Equipe da rede (FUT-8311), over an in-memory port.
  *
  * No host mounts the screen yet: its endpoints and the admin route come with
  * the later tickets of the series. Until then this page is where the screen is
  * driven end to end, the way a host would drive it: a port, the pt-BR copy, the
- * host's own `notify`, and a roles tab handed in through the `rolesTab` slot.
+ * host's own `notify`, and the Papéis tab (FUT-8313) in the `rolesTab` slot,
+ * over `rbac-network-team-roles-port`.
  * The buttons above the screen make the NEXT write refused, lost before the
  * server, or applied with its answer lost, so the panel's failure paths can be
  * seen without a server. In the hash's query, `viewer=bh` signs in as who
@@ -162,14 +172,32 @@ function demoPort(): MemoryNetworkTeamPort {
 }
 
 function NetworkTeamDemo(): JSX.Element {
-  const port = useMemo(demoPort, []);
+  const memory = useMemo(demoPort, []);
+  const roles = useMemo(() => createDemoRoles(memory, hashQuery().get('viewer') === 'bh'), [memory]);
   const [notice, setNotice] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
 
+  const notify = (message: string): void => {
+    setArmed(null);
+    setNotice(message);
+  };
+  const rolesTab = useNetworkRolesTab({
+    port: roles.port,
+    copy: PT_BR_NETWORK_ROLES_COPY,
+    permissions: DEMO_PERMISSIONS,
+    governance: DEMO_GOVERNANCE,
+    labels: DEMO_LABELS,
+    defaultPermissions: ['orders:read'],
+    notify,
+  });
+
+  // Both ports are armed: the next write is one tab's or the other's.
   const arm = (kind: Fault): void => {
-    if (kind === 'refuse') port.refuseNext('Você não pode dar esse papel nesse lugar.');
-    else if (kind === 'fail') port.failNext();
-    else port.loseNextAnswer();
+    for (const port of [memory, roles]) {
+      if (kind === 'refuse') port.refuseNext('Seu plano não permite criar papéis.');
+      else if (kind === 'fail') port.failNext();
+      else port.loseNextAnswer();
+    }
     setArmed(ARMED[kind]);
   };
 
@@ -195,18 +223,12 @@ function NetworkTeamDemo(): JSX.Element {
         ) : null}
       </Box>
       <NetworkTeamScreen
-        port={port}
+        port={roles.team}
         copy={PT_BR_NETWORK_TEAM_COPY}
-        notify={(message) => {
-          setArmed(null);
-          setNotice(message);
-        }}
+        notify={notify}
         showPeople
         defaultRole="waiter"
-        rolesTab={{
-          content: <Text dataTestId="harness-roles-tab">A aba Papéis chega com o próximo ticket da série.</Text>,
-          action: { label: 'Novo papel', onClick: () => setNotice('Novo papel: chega com a aba Papéis.') },
-        }}
+        rolesTab={rolesTab}
       />
     </Box>
   );

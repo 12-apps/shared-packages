@@ -110,6 +110,13 @@
         "playwright-bdd"
       ]
     },
+    "packages/card-terminal": {
+      "ignoreDependencies": [
+        "// Reached only through resolve.alias in vitest.native.config.ts,",
+        "// which knip does not read as an import (the ui package's position).",
+        "react-native-web"
+      ]
+    },
     "packages/chat": {
       "entry": [
         "src/index.ts",
@@ -246,6 +253,11 @@
         "src/index.ts",
         "// The published React entry, reached only by a host's import.",
         "src/react/index.ts"
+      ]
+    },
+    "packages/device-copy": {
+      "entry": [
+        "src/index.ts"
       ]
     },
     "packages/video-upload": {
