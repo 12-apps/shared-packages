@@ -205,7 +205,6 @@ describe('NavigationMenu (native): a row', () => {
     expect(styleOf(row('home')).backgroundColor).toBe(asCss(alpha(palette.primary.main, 0.13)));
     expect(screen.getByText('Início').style.fontWeight).toBe('600');
     expect(screen.getByText('Ajuda').style.fontWeight).toBe('400');
-    expect(styleOf(screen.getByTestId('home-icon')).color).not.toBe(styleOf(screen.getByText('Ajuda')).color);
   });
 
   it.each([['light', theme], ['dark', night]] as const)('reads at 4.5:1 or more while active, in %s', (_mode, scheme) => {
@@ -562,5 +561,162 @@ describe('NavigationMenu (native): mega', () => {
     expect(styleOf(root()).maxWidth).toBe('900px');
     again([HOME], { maxWidth: 900 });
     expect(styleOf(root()).maxWidth).toBe('100%');
+  });
+});
+
+describe('NavigationMenu (native): what the look says', () => {
+  /** What `draws` gives while the mouse is held down on `element`. */
+  const held = async <T,>(element: HTMLElement, draws: () => T): Promise<T> => {
+    fireEvent.mouseDown(element, { button: 0, buttons: 1 });
+    await waitFor(() => expect(`${styleOf(element).transform}${styleOf(element).opacity}`).toMatch(/0\.98|0\.7/));
+    const drawn = draws();
+    fireEvent.mouseUp(element, { button: 0 });
+    return drawn;
+  };
+
+  it('answers a press with a wash and a dip, and a minimal row by fading alone', async () => {
+    const { again } = draw([HOME, { ...HOME, id: 'open', active: true }]);
+    const look = (id: string) => () => ({ ground: styleOf(row(id)).backgroundColor, dip: styleOf(row(id)).transform, opacity: styleOf(row(id)).opacity });
+    for (const id of ['home', 'open']) {
+      const rest = look(id)();
+      const pressed = await held(row(id), look(id));
+      expect(pressed.dip).toBe('scale(0.98)');
+      expect(pressed.ground).not.toBe(rest.ground);
+    }
+    again([HOME, { ...HOME, id: 'open', active: true }], { minimal: true });
+    for (const id of ['home', 'open']) {
+      const rest = look(id)();
+      expect(await held(row(id), look(id))).toEqual({ ...rest, opacity: '0.7' });
+    }
+  });
+
+  it('answers a press and the keyboard on the collapse control', async () => {
+    draw([HOME], { collapsible: true });
+    const control = screen.getByTestId('navigation-menu-collapse');
+    const outline = () => `${styleOf(control).outlineWidth} ${styleOf(control).outlineStyle}`;
+    const bare = outline();
+    expect(await held(control, () => styleOf(control).transform)).toBe('scale(0.98)');
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => HTMLElement.prototype.focus.call(control));
+    expect(outline()).not.toBe(bare);
+  });
+
+  it('drops the ring of a row that is disabled while it has the focus', () => {
+    const { again } = draw([HOME]);
+    const outline = () => `${styleOf(row('home')).outlineWidth} ${styleOf(row('home')).outlineStyle}`;
+    const bare = outline();
+    fireEvent.keyDown(document.body, { key: 'Tab' });
+    act(() => HTMLElement.prototype.focus.call(row('home')));
+    expect(outline()).not.toBe(bare);
+    again([{ ...HOME, disabled: true }]);
+    expect(outline()).toBe(bare);
+  });
+
+  it('inks an icon by its row: quiet at rest, the open ink while active', () => {
+    const { again } = draw([HOME]);
+    const ink = () => asCss(screen.getByTestId('home-icon').getAttribute('fill')!);
+    expect(ink()).toBe(asCss(palette.action.active));
+    again([{ ...HOME, active: true }]);
+    expect(ink()).toBe(styleOf(screen.getByText('Início')).color);
+  });
+
+  it('keeps what is only drawn from a screen reader', () => {
+    const { again } = draw([{ ...HOME, ...SUBMENU }, HOME], { collapsible: true, showDividers: true });
+    const hidden = (element: Element): boolean => element.closest('[aria-hidden="true"]') !== null;
+    for (const glyph of [screen.getByTestId('icon-ExpandMore'), screen.getByTestId('icon-Menu'), ...screen.getAllByTestId('home-icon')]) {
+      // The glyph hides itself; what counts is the box round it, which may hold any node of the caller's.
+      expect(hidden(glyph.parentElement!)).toBe(true);
+    }
+    expect(hidden(screen.getAllByRole('listitem')[1]!.firstElementChild!)).toBe(true);
+    again(SECTIONS, { variant: 'mega' });
+    const [strip, title, rule] = [...screen.getByTestId('navigation-menu-section-store').children] as [Element, Element, Element];
+    expect([strip, title, rule].map(hidden)).toEqual([true, false, true]);
+  });
+
+  it('lets a column shorter than its items shrink, so that they scroll', () => {
+    draw([HOME]);
+    expect(styleOf(root().firstElementChild!)).toMatchObject({ flexGrow: '1', flexShrink: '1', minHeight: '0px' });
+  });
+
+  it('scrolls a bar sideways and a column down, neither pushing the rest of the menu out', () => {
+    const { again } = draw([HOME]);
+    const scroller = () => styleOf(screen.getByRole('list').parentElement!.parentElement!);
+    expect(scroller()).toMatchObject({ overflowY: 'auto', flexShrink: '1', flexGrow: '0' });
+    again([HOME], { variant: 'horizontal' });
+    expect(scroller()).toMatchObject({ overflowX: 'auto', overflowY: 'hidden' });
+  });
+
+  it('keeps a bar row whole and breaks its words inside its place', () => {
+    draw([{ ...HOME, icon: undefined }], { variant: 'horizontal' });
+    const words = screen.getByText('Início').parentElement!;
+    expect(styleOf(row('home').closest('[role="listitem"]')!).flexShrink).toBe('0');
+    for (const box of [row('home').parentElement!, words.parentElement!, words]) {
+      expect(styleOf(box)).toMatchObject({ flexShrink: '1', minWidth: '0px' });
+      expect(styleOf(box).flexGrow).not.toBe('1');
+    }
+  });
+
+  it('fills a column row with its words, so that badges line up at its end', () => {
+    draw([HOME]);
+    const words = screen.getByText('Início').parentElement!;
+    for (const box of [words.parentElement!, words]) expect(styleOf(box).flexGrow).toBe('1');
+  });
+
+  it('points a bar parent sideways, open or not, and shows labels in the flyout of a collapsed bar', () => {
+    draw([SUBMENU], { variant: 'horizontal', collapsed: true });
+    expect(row('reports')).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(row('reports'));
+    expect(screen.getByText('Vendas')).toBeInTheDocument();
+    expect(within(row('more')).getByTestId('icon-ExpandMore')).toBeInTheDocument();
+  });
+
+  it('keeps the chevron of an open bar parent still', () => {
+    draw([SUBMENU], { variant: 'horizontal' });
+    fireEvent.click(row('reports'));
+    expect(styleOf(within(row('reports')).getByTestId('icon-ChevronRight').parentElement!).transform).toBe('rotate(0deg)');
+  });
+
+  it('lists the items of an open submenu', () => {
+    draw([SUBMENU]);
+    fireEvent.click(row('reports'));
+    expect(row('sales').closest('[role="list"]')).not.toBe(row('reports').closest('[role="list"]'));
+  });
+
+  it('centres the icon of a collapsed row and lines labels up beside the others', () => {
+    const { again } = draw([HOME]);
+    const slot = () => styleOf(row('home').firstElementChild!).minWidth;
+    expect(slot()).toBe('40px');
+    again([HOME], { collapsed: true });
+    expect(slot()).toBe('0px');
+  });
+
+  it('draws the collapse control at one size, whatever the items’', () => {
+    draw([HOME], { collapsible: true, size: 'lg' });
+    expect(screen.getByText('Collapse').style.fontSize).toBe('16px');
+  });
+
+  it('does not pulse a count below zero', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    draw([{ ...HOME, badge: -1 }]);
+    await settle();
+    expect(screen.getByTestId('navigation-menu-badge-home')).toHaveTextContent('-1');
+    expect(screen.queryAllByTestId('navigation-menu-badge-home-pulse')).toHaveLength(0);
+  });
+
+  it('shows no address on a device', () => {
+    onDevice();
+    draw([{ id: 'orders', label: 'Pedidos', href: '/orders' }]);
+    expect(row('orders')).not.toHaveAttribute('href');
+  });
+
+  it('fits three mega sections on one line', async () => {
+    draw([...SECTIONS, { id: 'team', label: 'Equipe', children: [HOME] }], { variant: 'mega' });
+    await drawAt(1400);
+    const widths = ['store', 'money', 'team'].map((id) =>
+      Number.parseFloat(styleOf(screen.getByTestId(`navigation-menu-section-${id}`).parentElement!).width),
+    );
+    expect(Math.min(...widths)).toBeGreaterThan(33);
+    // Rounded down to two decimals: a browser rounds thirds up, and the last would wrap.
+    expect(Math.max(...widths)).toBeLessThanOrEqual(33.33);
   });
 });
