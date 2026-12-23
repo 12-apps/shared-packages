@@ -505,6 +505,7 @@ describe('a style with no attribute beside it', () => {
     ['transform', 'scale(2) !important:x', 'scale(2) !important'],
     ['text-anchor', 'middle !important:x', undefined],
     ['fill', 'junk !important', 'junk !important'],
+    ['stroke-width', '12345678901234567px !important', undefined],
   ])('leaves `!important` on a value it does not take: %s: %s', (property, value, given) => {
     const style = handed('text', `style="${property}:${value}"`).style as Given;
     expect(style[camel(property)]).toBe(given);
@@ -513,6 +514,11 @@ describe('a style with no attribute beside it', () => {
   // The parser kept the last declaration; an earlier one must not come back.
   it('leaves the last declaration where an earlier one was marked', () => {
     const { style } = handed('rect', 'style="stroke-width:5px !important;stroke-width:7px"');
+    expect(style).toHaveProperty('strokeWidth', '7px');
+  });
+
+  it('leaves it where the important one is written in another case', () => {
+    const { style } = handed('rect', 'style="stroke-width:7px;Stroke-Width:9px !important"');
     expect(style).toHaveProperty('strokeWidth', '7px');
   });
 
@@ -850,6 +856,14 @@ describe('what keeps an attribute, each on its own', () => {
       rect('fill:context-fill'),
       `<marker><g>${rect('fill:context-fill')}</g></marker>`,
     ],
+    ['an escape', 'fill', rect('fill:blue;font-family:a\\62'), rect('fill:blue;font-family:a62')],
+    [
+      'an id first held by another kind',
+      'fill',
+      `<clipPath id="x"/><linearGradient id="x"/>${rect('fill:url(#x)')}`,
+      `<linearGradient id="x"/><clipPath id="x"/>${rect('fill:url(#x)')}`,
+    ],
+    ['a direction written in capitals', 'textAnchor', `<g style="Direction:rtl">${anchored}</g>`, `<g>${anchored}</g>`],
     ['a stylesheet', 'fill', `<style>a{}</style>${rect('fill:blue')}`, rect('fill:blue')],
     ['a visibility, for display', 'display', `<g visibility="hidden">${shown}</g>`, `<g>${shown}</g>`],
     ['a visibility in a style', 'display', `<g style="Visibility:hidden">${shown}</g>`, `<g>${shown}</g>`],
@@ -879,6 +893,22 @@ describe('a sibling property in the style', () => {
   ])('keeps %s beside %s', (attribute, style) => {
     const given = handed('text', `${attribute} style="${style}"`);
     expect({ ...given, style: {} }).toStrictEqual({ ...handed('text', attribute), style: {} });
+  });
+});
+
+describe('a neighbour that changes nothing drawn', () => {
+  it.each([
+    '',
+    'line-height:2',
+    'font-stretch:condensed',
+    'paint-order:stroke',
+    'enable-background:new',
+    'shape-rendering:auto',
+    'text-rendering:auto',
+    'color-interpolation:sRGB',
+    '-webkit-filter:none',
+  ])('lets the style win beside `%s`', (neighbour) => {
+    expect(handed('rect', `fill="red" style="fill:blue;${neighbour};"`)).not.toHaveProperty('fill');
   });
 });
 
