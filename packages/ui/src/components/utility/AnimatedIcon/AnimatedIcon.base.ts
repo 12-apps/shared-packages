@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { DARK_TEXT_PRIMARY, inkOver } from '../../../tokens/ink-over';
+import { neutralTones, type GreyTheme } from '../../../tokens/neutral-tones';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
 /**
@@ -121,4 +123,30 @@ export function surfaceMotion(
   if (flags.neon) return 'neonFlicker';
   if (flags.gradient) return 'breathe';
   return flags.metallic ? 'breatheSlow' : null;
+}
+
+/** The metallic surface's greys, in the order its gradient paints them. */
+export function metallicGreys(theme: GreyTheme): readonly string[] {
+  const tones = neutralTones(theme);
+  return [tones.track, tones.muted, tones.subtle, tones.emphasis, tones.subtle];
+}
+
+/** The part of either renderer's theme the glyph's default colour reads. */
+export interface GlyphTheme extends GreyTheme {
+  palette: GreyTheme['palette'] & { primary: { main: string; contrastText: string }; secondary: { main: string } };
+}
+
+/**
+ * THE GLYPH'S COLOUR WHEN THE CALLER GIVES NONE. The primary, except on the
+ * two surfaces that paint themselves in a colour the primary does not read on
+ * (it measured 1.01:1 on the gradient): the gradient (primary to secondary)
+ * takes the ink that reads on both its ends, the metallic greys the ink that
+ * reads on all of them. The gradient is painted over the metallic, so it wins.
+ * Only the glyph: the glow and the ripple keep the primary.
+ */
+export function defaultGlyphColor(flags: Pick<AnimatedIconBaseProps, 'gradient' | 'metallic'>, theme: GlyphTheme): string {
+  const { primary, secondary } = theme.palette;
+  if (flags.gradient) return inkOver([primary.main, secondary.main], primary.contrastText);
+  if (flags.metallic) return inkOver(metallicGreys(theme), DARK_TEXT_PRIMARY);
+  return primary.main;
 }

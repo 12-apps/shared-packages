@@ -21,6 +21,7 @@ import {
   translateAnimation,
   wobbleAnimation,
 } from './AnimatedIcon.animations';
+import { defaultGlyphColor } from './AnimatedIcon.base';
 import type { AnimationVariant } from './AnimatedIcon.types';
 import { neutralTones, shadowInk, sheen } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
@@ -170,10 +171,11 @@ const effectStyles = (
 export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
   const {
     $size, $fontSize, $animationVariant, $duration, $delay, $loop,
-    $glow, $glowColor, $customColor, $shadow, $ripple, $neon,
+    $glow, $glowColor, $customColor, $shadow, $ripple, $neon, $gradient, $metallic,
   } = flags;
 
   const color = $customColor || theme.palette.primary.main;
+  const glyphColor = $customColor || defaultGlyphColor({ gradient: $gradient, metallic: $metallic }, theme);
   const glowColor = $glowColor || color;
   const animation = animationFor(theme, $animationVariant, $duration, $delay, $loop);
 
@@ -191,7 +193,7 @@ export const iconSx = (theme: Theme, flags: IconStyleFlags): CSSObject => {
     justifyContent: 'center',
     width: rem(theme, $size),
     height: rem(theme, $size),
-    color,
+    color: glyphColor,
     animation,
     position: 'relative' as const,
     cursor: 'default',
