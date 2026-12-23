@@ -98,8 +98,17 @@ export interface OpenDueOptions {
   olderAskUnanswered?: boolean;
 }
 
+export interface FirstAttemptOptions {
+  /**
+   * The host read, under its claim and right before this call, that no series is stored under the key's
+   * merchant and reference: a part's first attempt then skips its own two reads of that. A row stored
+   * since is still met, by the insert it makes lose or by the reads before a part's send.
+   */
+  nothingStored?: boolean;
+}
+
 export interface RefundRetrier {
-  firstAttempt(key: RefundSeriesKey, input?: Partial<Pick<RefundInput, 'reason'>>): Promise<FirstAttemptResult>;
+  firstAttempt(key: RefundSeriesKey, input?: Partial<Pick<RefundInput, 'reason'>>, options?: FirstAttemptOptions): Promise<FirstAttemptResult>;
   /**
    * Attempt 1 came back as a refund the provider marked FAILED (FUT-612): open
    * the series on the no-answer schedule and write the trail. Optional so a
@@ -126,7 +135,7 @@ export interface RefundRetrier {
 export function createRefundRetrier(deps: RefundRetrierDeps): RefundRetrier {
   const ctx: SeriesContext = { ...deps, clock: deps.now ?? (() => new Date()) };
   return {
-    firstAttempt: (key, input) => firstAttempt(ctx, key, input),
+    firstAttempt: (key, input, options) => firstAttempt(ctx, key, input, options),
     failedAnswer: (key) => firstFailedAnswer(ctx, key),
     runDue: (limit) => runDue(ctx, limit),
     press: (key) => pressSeries(ctx, key),

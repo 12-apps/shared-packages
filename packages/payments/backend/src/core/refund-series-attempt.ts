@@ -15,6 +15,8 @@ import type { RefundSnapshot } from './types';
 
 export interface SeriesContext extends RefundRetrierDeps {
   clock: () => Date;
+  /** What a refused attempt's own save also writes, once the provider answered: a first attempt ends there a series no attempt follows. */
+  closing?: (refused: RefundSeriesRow, refusal: RefundRefusal) => Partial<RefundSeriesRow>;
 }
 
 /** ONE attempt's deadline, created once and handed to every provider call of that attempt (B1). */
@@ -57,9 +59,18 @@ export function report(ctx: SeriesContext, row: Pick<RefundSeriesRow, 'merchant'
   });
 }
 
+/** What a settled series' row says, whatever the save that writes it. */
+export const settled = (ctx: SeriesContext, how: RefundSeriesSettlement, extra: Partial<RefundSeriesRow> = {}): Partial<RefundSeriesRow> => ({
+  settledAt: ctx.clock().toISOString(),
+  ...extra,
+  settledHow: how,
+  claimedAt: null,
+  nextAt: null,
+});
+
 /** Settle a series behind the version it was read at; answers the stored row or null. */
 export function settle(ctx: SeriesContext, row: RefundSeriesRow, how: RefundSeriesSettlement, extra: Partial<RefundSeriesRow> = {}) {
-  return ctx.store.saveIf({ ...row, settledAt: ctx.clock().toISOString(), ...extra, settledHow: how, claimedAt: null, nextAt: null }, row.version);
+  return ctx.store.saveIf({ ...row, ...settled(ctx, how, extra) }, row.version);
 }
 
 /** Settle a series whose money is back: no answer is missing any more, and no sibling's baseline is dated after it. */
@@ -118,7 +129,8 @@ async function refusedAttempt(ctx: SeriesContext, claimed: RefundSeriesRow, refu
   const after = afterRefusal(claimed, refusal, ctx.clock());
   const next = pending ? { ...after, nextAt: null, exhausted: true } : after;
   const reportNow = next.exhausted && !next.reported;
-  const saved = await ctx.store.saveIf({ ...withState(claimed, reportNow ? { ...next, reported: true } : next), ...left }, claimed.version);
+  const refused = { ...withState(claimed, reportNow ? { ...next, reported: true } : next), ...left };
+  const saved = await ctx.store.saveIf({ ...refused, ...ctx.closing?.(refused, refusal) }, claimed.version);
   if (!saved) return false;
   await ctx.host.attempted(saved, refusal, error);
   if (reportNow) report(ctx, saved, refusal, error);

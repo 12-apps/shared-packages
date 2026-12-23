@@ -1,8 +1,8 @@
 import { PaymentsError } from './errors';
 import { isRequestTimeout } from './failover';
 import { afterRefusal, firstClaim, isNothingToRefund, refundRefusalOf, type RefundRefusal } from './refund-retry';
-import type { FirstAttemptResult, RefundRetrierGateway } from './refund-series';
-import { consult, deadline, endpointFailure, refundInput, report, settle, type SeriesContext } from './refund-series-attempt';
+import type { FirstAttemptOptions, FirstAttemptResult, RefundRetrierGateway } from './refund-series';
+import { consult, deadline, endpointFailure, refundInput, report, settle, settled, type SeriesContext } from './refund-series-attempt';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 import { baselineMs, lastAnswer } from './refund-series-part';
 import { findLive, lookAt, open, startOf, startSeries, waitForSiblings } from './refund-series-steps';
@@ -54,8 +54,8 @@ const isPartKey = (key: RefundSeriesKey): boolean => (key.amountCents ?? null) !
 type FirstInput = Partial<Pick<RefundInput, 'reason'>>;
 
 /** Attempt 1, from the host's request: the ONE place it is sent. */
-export async function firstAttempt(ctx: SeriesContext, key: RefundSeriesKey, input: FirstInput = {}): Promise<FirstAttemptResult> {
-  if (isPartKey(key)) return firstPart(ctx, key, input);
+export async function firstAttempt(ctx: SeriesContext, key: RefundSeriesKey, input: FirstInput = {}, options: FirstAttemptOptions = {}): Promise<FirstAttemptResult> {
+  if (isPartKey(key)) return firstPart(ctx, key, input, options);
   try {
     const target = { providerChargeId: key.providerChargeId, amountCents: null };
     const snapshot = await ctx.gateway.refund(key.merchant, key.provider, refundInput(target, deadline(ctx), input.reason));
@@ -105,6 +105,9 @@ function recording(ctx: SeriesContext, out: FirstOutcome, input: FirstInput): Se
   return {
     ...ctx,
     gateway,
+    // No attempt follows: the save that keeps the answer ends the series, and the row still tells a press what that
+    // answer was. An attempt decided before the send is ended by `refusedPart`, which knows its error.
+    closing: (row, refusal) => (row.exhausted && !out.undispatched ? settled(ctx, 'ENDED', refusal === 'REFUSED' ? NEVER_ASKED : {}) : {}),
     onProviderFailure: (failure) => (out.undispatched || out.snapshot ? undefined : ctx.onProviderFailure?.(failure)),
     host: {
       stillOwed: async () => true,
@@ -150,21 +153,34 @@ function alreadyKnown(key: RefundSeriesKey, seen: Awaited<ReturnType<typeof look
 }
 
 /** A part's attempt 1: the series' own attempt, claimed behind a stored row and held back by its siblings. */
-async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstInput): Promise<FirstAttemptResult> {
+async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstInput, { nothingStored }: FirstAttemptOptions): Promise<FirstAttemptResult> {
   // Before any read: this attempt may be overtaken while the store answers it.
   const began = ctx.clock();
+  // The host has just read that no row is stored: the insert is the look. A row stored since makes it lose, and the
+  // part is looked at as ever; a sibling stored since is met by the reads around a part's send, which know none.
+  if (nothingStored) {
+    const first = await askPart(ctx, key, input, NOTHING_STORED, null);
+    if (first) return first;
+  }
   const seen = await lookAt(ctx, key);
   const known = alreadyKnown(key, seen, began);
   if (known) return known;
   const start = await startOf(ctx, key, seen);
   const refusal = lastAnswer(seen.stored, null);
   if (start.blockers.length > 0) return waited(ctx, await waitForSiblings(ctx, key, start, refusal));
+  const asked = await askPart(ctx, key, input, start, refusal);
+  return asked ?? { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: await findLive(ctx, key) };
+}
+
+const NOTHING_STORED = { stored: null, current: null, siblings: [], blockers: [] };
+
+/** Claim the part from `start` and run its attempt 1; null when another writer won the claim, with nothing sent. */
+async function askPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstInput, start: Parameters<typeof startSeries>[2], refusal: RefundRefusal | null): Promise<FirstAttemptResult | null> {
   const out: FirstOutcome = { snapshot: null, undispatched: null, refunded: null, refused: null };
-  const ran = await startSeries(recording(ctx, out, input), key, start, refusal);
+  if (!(await startSeries(recording(ctx, out, input), key, start, refusal))) return null;
   if (out.refunded) return refundedPart(out.refunded);
   if (out.refused) return refusedPart(ctx, out, out.refused);
-  const row = await findLive(ctx, key);
-  return ran ? waited(ctx, row) : { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row };
+  return waited(ctx, await findLive(ctx, key));
 }
 
 const refundedPart = ({ snapshot, refundedCents }: NonNullable<FirstOutcome['refunded']>): FirstAttemptResult =>
@@ -186,12 +202,11 @@ async function refusedPart(ctx: SeriesContext, out: FirstOutcome, refused: NonNu
     await settle(ctx, row, 'ENDED', out.undispatched.error instanceof PaymentsError ? { ...NEVER_ASKED, refusal: null } : {});
     throw out.undispatched.error;
   }
-  // No attempt follows: the host sees no series, and the row still tells a press what the part's last answer was.
-  if (row.exhausted) await settle(ctx, row, 'ENDED', refusal === 'REFUSED' ? NEVER_ASKED : {});
   // FAILED is the host's to read (`failedAnswer` writes its trail).
   if (out.snapshot) return { kind: 'REFUNDED', snapshot: out.snapshot };
   if (refusal === 'REFUSED') return { kind: 'REFUSED', error };
-  if (row.exhausted) return { kind: 'UNKNOWN', error, row: null };
+  // No attempt follows, and the save of the answer ended the series: the host sees none.
+  if (row.settledAt !== null) return { kind: 'UNKNOWN', error, row: null };
   await ctx.host.attempted(row, refusal, error);
   return { kind: refusal, error, row };
 }
