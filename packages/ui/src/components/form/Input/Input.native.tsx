@@ -170,6 +170,12 @@ export function useFocusState(
   };
 }
 
+/** What a field says of its own name, hint and handle; an `Input`'s and a `Textarea`'s props both fit. */
+type LabelledFieldProps = Pick<
+  InputProps,
+  'id' | 'aria-label' | 'aria-describedby' | 'label' | 'accessibilityLabel' | 'accessibilityHint' | 'inputRef'
+>;
+
 /**
  * The field's own ref, handed on to the caller's, and the label's press: the web
  * label is an `htmlFor`, so pressing it focuses the field, unless the field is inert.
@@ -180,7 +186,7 @@ export function useFocusState(
 export function useLabelledField(
   ref: React.ForwardedRef<RNTextInput>,
   inactive: boolean,
-  props: InputProps = {},
+  props: LabelledFieldProps = {},
 ): {
   field: React.RefObject<RNTextInput | null>;
   pressLabel: (() => void) | undefined;

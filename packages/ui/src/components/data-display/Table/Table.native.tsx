@@ -1,18 +1,21 @@
-import React, { useCallback, useState } from 'react';
-import { ScrollView, View, type DimensionValue, type LayoutChangeEvent } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ScrollView, useWindowDimensions, View, type DimensionValue, type LayoutChangeEvent } from 'react-native';
 
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
+import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 
 import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { layoutColumns } from './Table.layout';
 import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_VIRTUAL_HEIGHT } from './Table.metrics';
 import { allRowKeys, rowKeyOf, toggleSelection } from './Table.model';
+import { hasHideableColumns } from './Table.responsive';
 import type { ColumnConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
 import { BodyRow, callerContent, HeaderRow } from './TableParts.native';
 import { ColumnMenu, useResponsiveColumns } from './TableColumns.native';
+import { fitColumns } from './TableFit.native';
 import { EmptyState, LoadingRows } from './TableStates.native';
 import { TableSurface } from './TableSurface.native';
 import { VirtualRows } from './TableVirtual.native';
@@ -127,9 +130,27 @@ const TableGrid: React.FC<{
 const boxHeight = (props: TableProps): number | string | undefined =>
   props.containerHeight || (props.virtualScrolling ? TABLE_VIRTUAL_HEIGHT : undefined);
 
-/** Whether the column menu shows: responsive, on a phone, not turned off, and with columns hidden. */
+/**
+ * Whether the column menu shows: responsive, on a phone, not turned off, and
+ * with columns the phone hides, even once the caller has shown them all again,
+ * so the menu can hide one again (FUT-8634).
+ */
 const showsToggle = (props: TableProps, responsive: ReturnType<typeof useResponsiveColumns>): boolean =>
-  props.responsive === true && responsive.mobile && props.showColumnToggle !== false && responsive.hidden.length > 0;
+  props.responsive === true &&
+  responsive.mobile &&
+  props.showColumnToggle !== false &&
+  hasHideableColumns(props.columnPriorities, (props.columns ?? []).length, 'mobile');
+
+/** A height less the column bar's: a number loses it, a percent is left as given. */
+const lessBar = (height: DimensionValue | undefined, bar: number): DimensionValue | undefined =>
+  typeof height === 'number' ? Math.max(0, height - bar) : height;
+
+/** The column bar's measured height, 0 until it lays out or while it is not drawn. */
+const useBarHeight = (shown: boolean) => {
+  const [measured, setMeasured] = useState(0);
+  const onLayout = useCallback((event: LayoutChangeEvent) => setMeasured(event.nativeEvent.layout.height), []);
+  return { height: shown ? measured : 0, onLayout };
+};
 
 /** The variant's stripe ink for the even rows, or none. */
 const stripeFor = (props: TableProps): Drawn['stripeFill'] =>
@@ -138,20 +159,36 @@ const stripeFor = (props: TableProps): Drawn['stripeFill'] =>
 /** The test id the table and its parts are named from. */
 const tableTestID = (props: TableProps): string => props.testID ?? props['data-testid'] ?? 'table';
 
+/**
+ * The caller's copy over the English pack, except the sort-state words: each one the caller leaves
+ * out is in the language its `sortBy` speaks, so a Portuguese host never hears English words (FUT-8559).
+ */
+const tableLabels = (own?: Partial<TableLabels>): TableLabels => {
+  const merged = resolveLabels(EN_US_UI_LABELS.table, own);
+  return { ...merged, ...sortWordsOf({ ...own, sortBy: merged.sortBy }) };
+};
+
 /** The theme, copy, responsive columns and layout one table draws with. */
 const useDrawn = (props: TableProps) => {
   const columns = props.columns ?? [];
   const theme = useUiTheme();
   const factor = theme.density.factor;
-  const labels = resolveLabels(EN_US_UI_LABELS.table, props.labels);
+  const labels = tableLabels(props.labels);
+  const density = props.density ?? 'normal';
   const responsive = useResponsiveColumns(columns, props.responsive === true, props.columnPriorities);
-  const layout = useColumnLayout(responsive.visibleColumns, props.selectable === true, factor);
+  const { fontScale } = useWindowDimensions();
+  // Each column at least as wide as its widest amount or number (FUT-8543).
+  const fitted = useMemo(
+    () => fitColumns(responsive.visibleColumns, props.data ?? [], density, fontScale),
+    [responsive.visibleColumns, props.data, density, fontScale],
+  );
+  const layout = useColumnLayout(fitted, props.selectable === true, factor);
   const windowHeight = virtualHeight(props);
   const pitch = tableRowHeight(props.rowHeight) * factor;
   const drawn: Drawn = {
     theme,
     labels,
-    density: props.density ?? 'normal',
+    density,
     columns: responsive.visibleColumns,
     widths: layout.widths,
     leading: layout.leading,
@@ -194,11 +231,13 @@ const TableBody: React.FC<{
   windowHeight: number | undefined;
   pitch: number;
   factor: number;
-}> = ({ props, drawn, header, total, windowHeight, pitch, factor }) =>
+  /** The column bar's height, which the rows give up so the table stays `containerHeight` tall. */
+  bar: number;
+}> = ({ props, drawn, header, total, windowHeight, pitch, factor, bar }) =>
   windowHeight !== undefined && rowsState(props, drawn) === undefined ? (
     <VirtualRows
       props={props}
-      height={windowHeight * factor}
+      height={Math.max(0, windowHeight * factor - bar)}
       pitch={pitch}
       width={total}
       testID={drawn.testID}
@@ -208,7 +247,7 @@ const TableBody: React.FC<{
   ) : (
     <TableGrid
       total={total}
-      height={scrollerHeight(boxHeight(props), factor)}
+      height={lessBar(scrollerHeight(boxHeight(props), factor), bar)}
       sticky={props.stickyHeader === true}
       testID={drawn.testID}
       header={header}
@@ -234,9 +273,16 @@ export const Table: React.FC<TableProps> = props => {
   const { testID, labels } = drawn;
   const ink = TABLE_VARIANT_INK[props.variant ?? 'default'];
   const toggle = showsToggle(props, responsive);
+  const bar = useBarHeight(toggle);
   const header = useHeader(props, drawn, ink);
   return (
-    <View testID={testID} style={props.style} onLayout={layout.onLayout}>
+    <View
+      testID={testID}
+      role="table"
+      aria-label={props['aria-label']}
+      style={props.style}
+      onLayout={layout.onLayout}
+    >
       <TableSurface ink={ink} glow={props.glow === true} pulse={props.pulse === true} testID={testID}>
         {toggle && (
           <ColumnMenu
@@ -244,6 +290,7 @@ export const Table: React.FC<TableProps> = props => {
             hidden={responsive.hidden}
             onChange={responsive.setHidden}
             labels={labels}
+            onLayout={bar.onLayout}
             testID={testID}
           />
         )}
@@ -261,6 +308,7 @@ export const Table: React.FC<TableProps> = props => {
             windowHeight={windowHeight}
             pitch={pitch}
             factor={factor}
+            bar={bar.height}
           />
         </ScrollView>
       </TableSurface>

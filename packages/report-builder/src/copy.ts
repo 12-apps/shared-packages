@@ -123,6 +123,14 @@ export interface RenderLabelCopy {
    */
   othersBucket: string;
   /**
+   * The last slice of a pie with more values than its palette has colours, and
+   * how many it holds: `3` → `Demais (3)`. A different word from `othersBucket`
+   * on purpose, because a host's own value may be called "Outros" and sit in
+   * the same pie. Optional so a pack written before it still type-checks;
+   * absent, the slice reads `othersBucket` with the count.
+   */
+  foldedSlices?(count: number): string;
+  /**
    * A split value that is null or empty. It still needs a name in the legend,
    * and "no value" is a sentence rather than an absence.
    */

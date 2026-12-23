@@ -5,7 +5,7 @@
  * The refusals and the toasts they share with the group panels stay in
  * {@link TenantNetworkCopy}; only the unit's own words are here.
  */
-import { TenantConfigError } from '../../validate';
+import { assertCopyWords } from '../copy-words';
 
 export interface TenantNetworkUnitCopy {
   /** The toolbar's "add a unit" action, and that panel's title. */
@@ -52,16 +52,5 @@ const FUNCTIONS = ['addressFree', 'addressTaken'] as const satisfies readonly (k
 
 /** Refuses a unit copy with a missing or empty word, naming the key. */
 export function assertUnitCopy(value: unknown, prefix: string): asserts value is TenantNetworkUnitCopy {
-  if (value === undefined || value === null) throw new TenantConfigError(prefix, 'is required and missing');
-  if (typeof value !== 'object' || Array.isArray(value)) throw new TenantConfigError(prefix, 'must be an object');
-  const copy = value as Record<string, unknown>;
-  for (const key of STRINGS) {
-    const word = copy[key];
-    if (typeof word !== 'string' || word.trim() === '') {
-      throw new TenantConfigError(`${prefix}.${key}`, 'must be a non-empty string');
-    }
-  }
-  for (const key of FUNCTIONS) {
-    if (typeof copy[key] !== 'function') throw new TenantConfigError(`${prefix}.${key}`, 'must be a function');
-  }
+  assertCopyWords(value, prefix, STRINGS, FUNCTIONS);
 }

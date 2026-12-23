@@ -34,11 +34,14 @@ import { COPY } from './tenant-network';
  * (no network and three stores of their own), `failed`, `lost`, `slow`.
  * `?trigger=named|icon` picks the button's shape (default `auto`: the icon
  * below 640 px); `?name=long` starts on a 50-character name with no space.
+ * `?suffix=1` gives the trigger a suffix that stays whole while the name is
+ * cut, and a label (the whole place) for its tooltip and accessible name.
  */
 const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 const state = params.get('state') ?? '';
 const shape = params.get('trigger');
 const TRIGGER: TenantSwitcherTriggerShape = shape === 'named' || shape === 'icon' ? shape : 'auto';
+const SUFFIXED = params.get('suffix') === '1';
 const LONG_NAME: TenantSwitcherPlace = { id: 'centro', name: 'LojaDoCentroComUmNomeMuitoGrandeQueNaoCabeNaBarraX' };
 
 const WORDS: TenantNetworkSwitcherCopy = {
@@ -177,6 +180,7 @@ function Host(): JSX.Element {
           onOpenChange={setOpen}
           trigger={TRIGGER}
           icon="Home"
+          {...(SUFFIXED ? { nameSuffix: ' · cópia', label: `Loja ${current.name} · cópia` } : {})}
         />
       </Box>
       <Box p={2}>
