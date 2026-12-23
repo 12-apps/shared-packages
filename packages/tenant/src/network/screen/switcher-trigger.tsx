@@ -10,7 +10,7 @@ import { Icon, type IconName } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
-import type { JSX, RefObject } from 'react';
+import { useState, type JSX, type RefObject } from 'react';
 
 /** How the trigger shows the place: `auto` is the name, or the icon below 640 px. */
 export type TenantSwitcherTriggerShape = 'auto' | 'named' | 'icon';
@@ -36,8 +36,10 @@ interface SwitcherTriggerProps {
 export function SwitcherTrigger({ name, label, shape, icon, open, anchor, onToggle }: SwitcherTriggerProps): JSX.Element {
   const phone = useCompact(PHONE_PX);
   const iconOnly = shape === 'icon' || (shape === 'auto' && phone);
+  // Held here so it closes as the switcher opens: the hover or focus that opened it would leave it over the panel.
+  const [hint, setHint] = useState(false);
   return (
-    <Tooltip title={name} disableHoverListener={open} disableFocusListener={open}>
+    <Tooltip title={name} open={hint && !open} onOpen={() => setHint(true)} onClose={() => setHint(false)}>
       <Button
         ref={anchor}
         variant="ghost"
@@ -47,7 +49,10 @@ export function SwitcherTrigger({ name, label, shape, icon, open, anchor, onTogg
         aria-label={label}
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={onToggle}
+        onClick={() => {
+          setHint(false);
+          onToggle();
+        }}
         dataTestId="switcher-trigger"
       >
         {iconOnly ? (

@@ -121,6 +121,16 @@ describe('the trigger shape', () => {
     expect((await screen.findAllByRole('tooltip')).map((tip) => tip.textContent)).toContain(LONG);
   });
 
+  it('closes its tooltip as the switcher opens, so it never covers the panel', async () => {
+    mount(wide());
+    const button = await trigger();
+    fireEvent.mouseOver(button);
+    expect((await screen.findAllByRole('tooltip')).map((tip) => tip.textContent)).toContain('Extra');
+    fireEvent.click(button);
+    await screen.findByRole('dialog');
+    await waitFor(() => expect(screen.queryAllByRole('tooltip', { hidden: true })).toHaveLength(0));
+  });
+
   it('on a phone shows only the icon and the chevron, the name its name and tooltip; named keeps the name', async () => {
     narrowScreen();
     mount(wide(), { icon: 'Settings' });
