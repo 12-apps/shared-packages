@@ -9,7 +9,7 @@ import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 
 import type { MemberDetailWire, RbacApiClient } from './api';
 import type { RbacWebCopy } from './copy';
-import { additionalRoleLabel, additionalRoles, heldRoles } from './held-roles';
+import { heldRoleLabels, heldRoles } from './held-roles';
 import type { RbacLabels } from './labels';
 import { MemberProfile, resolveProfileTab, type MemberProfileView } from './member-profile';
 
@@ -121,7 +121,7 @@ function toView(
   formatters: MemberScreenProps['formatters'],
   emptyValue: string,
 ): MemberProfileView {
-  const roles = heldRoles(member.role, member.customRoles);
+  const { role, customRoles, customRoleNames: ownRoles } = member;
   return {
     userId: member.userId,
     name: member.name,
@@ -129,12 +129,7 @@ function toView(
     image: member.image,
     // One list: the wire still splits `role` from `customRoles`, but a member
     // holds all of them equally.
-    roleLabels: [
-      ...(member.role === '' ? [] : [labels.roleLabel(member.role)]),
-      ...additionalRoles({ role: member.role, roles }).map((name) =>
-        additionalRoleLabel(name, member.role, labels),
-      ),
-    ],
+    roleLabels: heldRoleLabels({ role, roles: heldRoles(role, customRoles), ownRoles }, labels),
     memberSinceLabel: formatters.date(member.memberSince),
     lastLoginLabel: member.lastLoginAt ? formatters.dateTime(member.lastLoginAt) : emptyValue,
   };

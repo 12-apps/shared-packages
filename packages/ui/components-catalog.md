@@ -433,6 +433,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: Any image upload (a product photo, a logo, a variation thumbnail); pair with `@12-apps/storage/react`'s `useUpload().progress`
 **Features**: Three stages in order — `preparing` (step "1 of 3", its time or the total until the bytes are up), `sending` (percentage, time left once measured), `saving` (spinner and the word, no number), and the spinner for any stage with no estimate; a determinate bar (composes `data-display/Progress`); the live region stays mounted, empty, while idle; seconds rounded up and never jumping up by more than one between renders (`useUploadTimeLeft` for a caller's own slot); `compact` size (bar alone, for a 44 px thumbnail); the stage word is the only text in a polite `role="status"`, so stage changes are announced and percents are not; structural `progress` type (no import from storage); required `copy` (no shipped words)
 **Types**: `UploadProgressProps`, `UploadProgressValue`, `UploadProgressCopy`, `UploadProgressStage`
+**Native**: yes. iOS speaks each stage outright, having no live region; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/UploadProgress`
 **Docs**: `src/components/feedback/UploadProgress/UploadProgress.md`
 
@@ -535,6 +536,14 @@ Components for user input and form interactions.
 **Features**: Declared as a list rather than composed as JSX (so the count is knowable), priority order (index 0 keeps its button), falsy/`visible: false` entries dropped at the call site, test ids that survive an action moving into the overflow menu, required `moreLabel` (no shipped copy)
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
+
+### HeaderButton
+**Purpose**: A page-header action that adapts to width (web AND React Native)
+**Use Cases**: Back, print and similar actions in a page header
+**Features**: Icon alone below the `md` breakpoint, icon and label from it up, `text` as the accessible name in both
+**Location**: `src/components/form/HeaderButton`
+**Docs**: `src/components/form/HeaderButton/HeaderButton.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Input
 **Purpose**: Text input field
@@ -672,6 +681,7 @@ Components for user input and form interactions.
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
 **Features**: Multiple files, drag & drop, progress, file type filtering
+**Native**: yes. The host must pass `pickFiles`, as a device has no file dialog, and the callbacks get a `PickedFile`; no drag; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/UploadButton`
 **Docs**: `src/components/form/UploadButton/UploadButton.md`
 
@@ -748,6 +758,14 @@ Components for structuring and organizing page layouts.
 **Native**: yes
 **Location**: `src/components/layout/BoxInput`
 **Docs**: `src/components/layout/BoxInput/BoxInput.md`
+
+### BoxLink
+**Purpose**: The layout `Box` as an `<a>`, with nothing reset and no look added, on the host's router or to a plain address (web AND React Native)
+**Use Cases**: A card, a row or a chip that is a link, in place of `<Box component={Link}>` or `<Box component="a">`, and the `component` of a `Button` that moves. A link that looks like one is `Link`
+**Features**: Every `Box` prop; `to` (a string or `pathname`/`search`/`hash`) through the bound router with `replace` and `state`, or `href`, never both; `underline` (`none`, `hover`, `always`; left out, the platform's own); an anchor's own typed attributes, events and ref; `sx`, `className` and `style` for existing code only, never a colour; native is a `Pressable` with the link role
+**Native**: yes
+**Location**: `src/components/layout/BoxLink`
+**Docs**: `src/components/layout/BoxLink/BoxLink.md`
 
 ### BoxImage
 **Purpose**: The layout `Box` as an `<img>`, with nothing reset and no look added (web AND React Native)
