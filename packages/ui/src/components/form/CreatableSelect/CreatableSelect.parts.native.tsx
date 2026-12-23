@@ -32,7 +32,8 @@ interface FieldProps
   listed: boolean;
   inputId: string;
   listId: string;
-  activeId: string | undefined;
+  /** The id of the row under the cursor, when one is. */
+  activeId: string;
   messageId: string;
   disabled: boolean;
   loading: boolean;
@@ -144,7 +145,7 @@ export function CreatableSelectField({ rules, listed, disabled, loading, testId,
       {...webAria({
         'aria-autocomplete': 'list',
         'aria-controls': listed ? props.listId : undefined,
-        'aria-activedescendant': listed ? props.activeId : undefined,
+        'aria-activedescendant': listed && rules.activeIndex !== -1 ? props.activeId : undefined,
         'aria-describedby': props.error ? props.messageId : undefined,
       })}
     />

@@ -33,6 +33,8 @@ function useCreate(onCreate: CreatableSelectProps['onCreate']): {
   creating: boolean;
   kept: string | null;
   create: (name: string, typed: string) => Promise<void>;
+  /** The text was changed, so there is nothing left to try again. */
+  forget: () => void;
 } {
   const busy = React.useRef(false);
   const [creating, setCreating] = React.useState(false);
@@ -52,27 +54,27 @@ function useCreate(onCreate: CreatableSelectProps['onCreate']): {
       setCreating(false);
     }
   };
-  return { creating, kept, create };
+  return { creating, kept, create, forget: () => setKept(null) };
+}
+
+interface FieldState {
+  draft: string | null;
+  open: boolean;
+  focused: boolean;
+  setDraft: (draft: string | null) => void;
+  setOpen: (open: boolean) => void;
+  setFocused: (focused: boolean) => void;
 }
 
 /**
- * WHAT THE FIELD SHOWS AND WHAT ITS LIST OFFERS: MUI `Autocomplete`'s rules for
- * a value that must be an option.
- *
- * `draft` is the text while it is not simply the selected option's label. It
- * lasts as long as the focus does, except the text of a create that is on its
- * way or was refused, which waits to be tried again.
+ * The text being typed, the list and the focus. `draft` is the text while it is
+ * not simply the selected option's label: it lasts as long as the focus does,
+ * except `kept`, the text of a create, which waits to be tried again.
  */
-export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
-  const { options, value, onChange, disabled } = props;
-  const selected = options.find((option) => option.value === value) ?? null;
+function useFieldState(selectedValue: string | null, disabled: boolean, kept: string | null): FieldState {
   const [draft, setDraft] = React.useState<string | null>(null);
   const [open, setOpen] = React.useState(false);
   const [focused, setFocused] = React.useState(false);
-  const [activeKey, setActiveKey] = React.useState<string | null>(null);
-  const { creating, kept, create } = useCreate(props.onCreate);
-
-  const selectedValue = selected?.value ?? null;
   const [seenValue, setSeenValue] = React.useState(selectedValue);
   if (seenValue !== selectedValue) {
     setSeenValue(selectedValue);
@@ -82,59 +84,82 @@ export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
   if (disabled && focused) setFocused(false);
   if (!focused && open) setOpen(false);
   if (!focused && draft !== null && draft !== kept) setDraft(null);
+  return { draft, open, focused, setDraft, setOpen, setFocused };
+}
 
-  const label = selected?.label ?? '';
-  const text = draft ?? label;
-  // The selected option's own name is not a search: the whole list is offered.
-  const typed = text === label ? '' : text;
-  const rows = open ? offeredRows(options, typed, props.onCreate && props.createOptionLabel) : [];
+/** The rows of an open list. The selected option's own name is not a search: the whole list is offered. */
+function rowsFor({ options, onCreate, createOptionLabel }: RulesProps, text: string, label: string): OfferedRow[] {
+  return offeredRows(options, text === label ? '' : text, onCreate && createOptionLabel);
+}
+
+/** The row under the cursor: the one a key or the mouse went to, else the value's. */
+function cursorOf(rows: OfferedRow[], activeKey: string | null, selected: CreatableSelectOption | null): number {
   const cursor = rows.findIndex((row) => row.key === activeKey);
-  const activeIndex = cursor === -1 ? rows.findIndex((row) => row.option !== undefined && row.key === selectedValue) : cursor;
+  return cursor === -1 ? rows.findIndex((row) => row.option !== undefined && row.option === selected) : cursor;
+}
 
+/** WHAT THE FIELD SHOWS AND WHAT ITS LIST OFFERS: MUI `Autocomplete`'s rules for a value that must be an option. */
+export function useCreatableSelect(props: RulesProps): CreatableSelectRules {
+  const selected = props.options.find((option) => option.value === props.value) ?? null;
+  const selectedValue = selected === null ? null : selected.value;
+  const label = selected === null ? '' : selected.label;
+  const { creating, kept, create, forget } = useCreate(props.onCreate);
+  const { draft, open, focused, setDraft, setOpen, setFocused } = useFieldState(selectedValue, props.disabled, kept);
+  const [activeKey, setActiveKey] = React.useState<string | null>(null);
+
+  const text = draft ?? label;
+  const rows = open ? rowsFor(props, text, label) : [];
+  const activeIndex = cursorOf(rows, activeKey, selected);
+
+  const goTo = (index: number): void => setActiveKey(rows[index]?.key ?? null);
+  const edit = (next: string): void => {
+    setDraft(next);
+    forget();
+  };
   const show = (next: boolean): void => {
     setOpen(next);
     if (!next) setActiveKey(null);
   };
   const change = (next: string | null): void => {
-    if (next !== selectedValue) onChange(next);
+    if (next !== selectedValue) props.onChange(next);
   };
   return {
     text,
     selected,
     rows,
     activeIndex,
-    open: open && !disabled,
+    open,
     focused,
     creating,
     setOpen: show,
     type: (next) => {
-      setDraft(next);
+      edit(next);
       setActiveKey(null);
       if (next === '') change(null);
       else setOpen(true);
     },
     clear: () => {
-      setDraft('');
+      edit('');
       change(null);
     },
     pick: (row) => {
       if (row === undefined || (row.creates !== undefined && creating)) return;
       if (row.option !== undefined) {
-        setDraft(row.option.label);
+        edit(row.option.label);
         change(row.option.value);
       } else if (row.creates !== undefined) {
         void create(row.creates, text);
       }
       show(false);
     },
-    highlight: (index) => setActiveKey(rows[index]?.key ?? null),
+    highlight: goTo,
     move: (key) => {
       if (!open) {
         if (opensList(key)) setOpen(true);
         return opensList(key);
       }
       const next = rowAfter(key, activeIndex, rows.length);
-      if (next !== null) setActiveKey(rows[next]?.key ?? null);
+      if (next !== null) goTo(next);
       return next !== null;
     },
     focus: () => {

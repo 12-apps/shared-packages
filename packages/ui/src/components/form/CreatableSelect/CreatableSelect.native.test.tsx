@@ -3,9 +3,9 @@
  * its list. How the list is placed is `field-list`'s own test; creating an
  * option is `CreatableSelect.create.native.test.tsx`.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, BackHandler, Platform, type PressableProps, type TextInputProps } from 'react-native';
+import { AccessibilityInfo, BackHandler, Platform, StyleSheet, type PressableProps, type TextInputProps, type TextStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { CreatableSelect, type CreatableSelectProps } from './index.native';
@@ -15,6 +15,7 @@ import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import { Tooltip } from '../../data-display/Tooltip/Tooltip.native';
 import { PortalHost } from '../../utility/Portal/PortalHost.native';
+import { inputPadding } from '../Input/Input.metrics';
 
 /** The props the platform's own views got: jsdom has no keyboard, no hint and no touch area to act on. */
 const drawn = vi.hoisted(() => ({ TextInput: {}, ScrollView: {}, Pressable: {}, View: {}, ActivityIndicator: {} }) as Record<string, Record<string, object>>);
@@ -85,11 +86,12 @@ const active = () => document.getElementById(field().getAttribute('aria-activede
 /** Through the prototype: the flakiness lint flags `.focus()` (as `Autocomplete`'s tests do). */
 const focus = () => act(() => HTMLElement.prototype.focus.call(field()));
 const leave = () => act(() => HTMLElement.prototype.blur.call(field()));
+const hasFocus = () => waitFor(() => expect(field()).toHaveFocus());
 const press = () => {
   focus();
   fireEvent.click(field());
 };
-const type = (value: string) => {
+const write = (value: string) => {
   focus();
   fireEvent.change(field(), { target: { value } });
 };
@@ -133,12 +135,12 @@ describe('opening and leaving the list', () => {
     expect(isOpen()).toBe(false);
   });
 
-  it('the arrow opens and closes, keeps the focus in the field and turns', () => {
+  it('the arrow opens and closes, keeps the focus in the field and turns', async () => {
     render(<Host />);
     const arrow = () => screen.getByTestId(`${ID}-arrow`);
     expect(arrow().style.transform).toBe('rotate(0deg)');
     tap('arrow');
-    expect(document.activeElement === field()).toBe(true);
+    await hasFocus();
     expect(isOpen()).toBe(true);
     expect(arrow().style.transform).toBe('rotate(180deg)');
     expect(fireEvent.mouseDown(arrow())).toBe(false);
@@ -167,7 +169,7 @@ describe('opening and leaving the list', () => {
 
   it('Escape closes the list and keeps the text', () => {
     render(<Host />);
-    type('beb');
+    write('beb');
     key('Escape');
     expect(isOpen()).toBe(false);
     expect(field().value).toBe('beb');
@@ -175,9 +177,9 @@ describe('opening and leaving the list', () => {
 });
 
 describe('picking', () => {
-  it('the first tap picks with the keyboard up, names the option and keeps the focus', () => {
+  it('the first tap picks with the keyboard up, names the option and keeps the focus', async () => {
     render(<Host />);
-    type('beb');
+    write('beb');
     expect(rows()).toEqual(['Bebidas']);
     // What makes a device give the first tap to the row rather than to the keyboard.
     expect(drawn.ScrollView!['']).toMatchObject({ keyboardShouldPersistTaps: 'handled' });
@@ -185,7 +187,7 @@ describe('picking', () => {
     expect(onChange.mock.calls).toEqual([['drinks']]);
     expect(field().value).toBe('Bebidas');
     expect(isOpen()).toBe(false);
-    expect(document.activeElement === field()).toBe(true);
+    await hasFocus();
   });
 
   it('shows the pick while its caller has not answered, and the value once the field is left', () => {
@@ -194,7 +196,7 @@ describe('picking', () => {
         <CreatableSelect options={OPTIONS} value="sweets" onChange={onChange} createOptionLabel={String} />
       </UiProvider>,
     );
-    type('beb');
+    write('beb');
     tap('option-drinks');
     expect(field().value).toBe('Bebidas');
     leave();
@@ -261,7 +263,7 @@ describe('picking', () => {
 describe('the text', () => {
   it('goes back to the value when the field is left', () => {
     render(<Host value="drinks" />);
-    type('do');
+    write('do');
     leave();
     expect(field().value).toBe('Bebidas');
     expect(onChange).not.toHaveBeenCalled();
@@ -269,10 +271,10 @@ describe('the text', () => {
 
   it('emptied, clears the value once', () => {
     render(<Host value="drinks" />);
-    type('');
+    write('');
     expect(onChange.mock.calls).toEqual([[null]]);
-    type('d');
-    type('');
+    write('d');
+    write('');
     expect(onChange).toHaveBeenCalledOnce();
   });
 
@@ -281,7 +283,7 @@ describe('the text', () => {
       <UiProvider><CreatableSelect options={OPTIONS} value={value} onChange={onChange} createOptionLabel={String} /></UiProvider>
     );
     const { rerender } = render(at('drinks'));
-    type('ca');
+    write('ca');
     rerender(at('sweets'));
     expect(field().value).toBe('Doces');
   });
@@ -291,7 +293,7 @@ describe('the text', () => {
     expect(input()).toMatchObject({ selectTextOnFocus: true, autoCorrect: false, autoComplete: 'off' });
   });
 
-  it('is emptied by its button, there only with a value and the focus', () => {
+  it('is emptied by its button, there only with a value and the focus', async () => {
     render(<Host value="drinks" clearLabel="Limpar" />);
     const clear = () => screen.queryByRole('button', { name: 'Limpar' });
     expect(clear()).toBeNull();
@@ -300,7 +302,7 @@ describe('the text', () => {
     expect(onChange.mock.calls).toEqual([[null]]);
     expect(field().value).toBe('');
     expect(clear()).toBeNull();
-    expect(document.activeElement === field()).toBe(true);
+    await hasFocus();
   });
 
   it('has buttons a finger can hit, side by side and never one over the other', () => {
@@ -313,10 +315,10 @@ describe('the text', () => {
 });
 
 describe('what it says', () => {
-  it('its label names the field and the list, and focuses the field', () => {
+  it('its label names the field and the list, and focuses the field', async () => {
     render(<Host />);
     fireEvent.click(screen.getByText('Categoria'));
-    expect(document.activeElement === field()).toBe(true);
+    await hasFocus();
     expect(field()).toHaveAttribute('aria-label', 'Categoria');
     press();
     expect(screen.getByRole('listbox', { name: 'Categoria' })).toHaveAttribute('id', field().getAttribute('aria-controls'));
@@ -349,6 +351,14 @@ describe('what it says', () => {
     expect(screen.getByText('3 opções, Bebidas')).toBeInTheDocument();
   });
 
+  it('with no label draws none, and its test id is the caller own', () => {
+    render(<Host label={undefined} dataTestId="category" />);
+    expect(screen.getByTestId('category-input')).not.toHaveAttribute('aria-label');
+    fireEvent.click(screen.getByTestId('category-arrow'));
+    expect(screen.getByTestId('category-list')).toBeInTheDocument();
+    expect(screen.getByTestId('category-option-drinks')).toHaveTextContent('Bebidas');
+  });
+
   it('disabled, takes no press and shows its value', () => {
     render(<Host value="drinks" disabled />);
     expect(field()).toBeDisabled();
@@ -375,7 +385,7 @@ describe('what it says', () => {
 
   it('turned off under the caret, closes, and does not open by itself when it is on again', () => {
     const { rerender } = render(<Host />);
-    type('beb');
+    write('beb');
     rerender(<Host disabled />);
     expect(isOpen()).toBe(false);
     rerender(<Host />);
@@ -384,12 +394,12 @@ describe('what it says', () => {
 });
 
 describe('with nothing to offer', () => {
-  it('says so in the caller words, and draws no list without them', () => {
+  it('says so in the caller words, and draws no list without them', async () => {
     const { rerender } = render(<Host options={[]} />);
     press();
     expect(screen.getByTestId(`${ID}-list`)).toHaveTextContent('Nada encontrado');
     rerender(<Host options={[]} noOptionsText={undefined} />);
-    expect(screen.queryByTestId(`${ID}-list`)).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId(`${ID}-list`)).toBeNull());
     expect(isOpen()).toBe(false);
   });
 
@@ -414,4 +424,15 @@ it('insets a row by its depth and lets a long label wrap in what is left', () =>
   press();
   expect(screen.getByText('Cafés').style).toMatchObject({ marginLeft: '32px', flexShrink: '1' });
   expect(screen.getByText('Doces').style.marginLeft).toBe('0px');
+});
+
+it('takes a size, and a width: its own and its field\'s, or neither', () => {
+  const wide = (box: HTMLElement | null = field()): number =>
+    box === null ? 0 : wide(box.parentElement) + (getComputedStyle(box).width === '100%' ? 1 : 0);
+  // Its border is one of the pixels.
+  const padding = () => Number(StyleSheet.flatten(input().style as TextStyle).paddingTop) + 1;
+  const { rerender } = render(<Host />);
+  expect([wide(), padding()]).toEqual([2, inputPadding('outlined', 'md').top]);
+  rerender(<Host size="sm" fullWidth={false} />);
+  expect([wide(), padding()]).toEqual([0, inputPadding('outlined', 'sm').top]);
 });

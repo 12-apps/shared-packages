@@ -43,12 +43,21 @@ function messageOf(
   return rowCount > 0 || !text ? undefined : { text, busy: loading };
 }
 
-/** How many there are, then the one under the cursor. */
-function spokenOf({ rows, activeIndex }: CreatableSelectRules, countLabel: CreatableSelectProps['countLabel']): string {
+/** The list's own line, or how many rows there are, then the one under the cursor. */
+function spokenOf(
+  { rows, activeIndex }: CreatableSelectRules,
+  message: FieldListMessage | undefined,
+  countLabel: CreatableSelectProps['countLabel'],
+): string {
+  if (message !== undefined) return message.text;
   const count = countLabel?.(rows.length) ?? String(rows.length);
   const active = rows[activeIndex];
   return active === undefined ? count : `${count}, ${active.label}`;
 }
+
+/** With no option and nothing to say there is no list to draw, nor to name. */
+const isListed = ({ open, rows }: CreatableSelectRules, message: FieldListMessage | undefined): boolean =>
+  open && (rows.length > 0 || message !== undefined);
 
 /**
  * The native `CreatableSelect`: the web's search-or-create rules on a device's
@@ -80,8 +89,7 @@ export function CreatableSelect({
   const rowId = (index: number): string => `${inputId}-row-${index}`;
   const rules = useCreatableSelect({ options, value, onChange, onCreate, createOptionLabel, disabled });
   const message = messageOf({ loading, loadingLabel, noOptionsText }, rules.rows.length);
-  // With no option and nothing to say there is no list to draw, nor to name.
-  const listed = rules.open && (rules.rows.length > 0 || message !== undefined);
+  const listed = isListed(rules, message);
   return (
     <FormControl fullWidth={fullWidth}>
       {label ? (
@@ -99,7 +107,7 @@ export function CreatableSelect({
           activeIndex={rules.activeIndex}
           onHover={rules.highlight}
           message={message}
-          spoken={message?.text ?? spokenOf(rules, countLabel)}
+          spoken={spokenOf(rules, message, countLabel)}
           paperTestID={`${dataTestId}-list`}
         >
           <CreatableSelectField
@@ -107,7 +115,7 @@ export function CreatableSelect({
             listed={listed}
             inputId={inputId}
             listId={listId}
-            activeId={rules.activeIndex === -1 ? undefined : rowId(rules.activeIndex)}
+            activeId={rowId(rules.activeIndex)}
             messageId={messageId}
             placeholder={placeholder}
             error={error}
