@@ -293,6 +293,23 @@ describe('ContextMenu (native), a browser', () => {
     document.removeEventListener('keyup', behind);
   });
 
+  it('draws the rows it is given while it is open, down to none, and still closes', async () => {
+    const onClick = vi.fn();
+    const onClose = vi.fn();
+    const { rerender } = render(draw({ onClose }));
+    rightClick(row());
+    await screen.findByRole('menuitem', { name: /Edit/ });
+    rerender(draw({ onClose, items: [] }));
+    expect(menus()).toHaveLength(1);
+    expect(screen.queryAllByRole('menuitem')).toHaveLength(0);
+    rerender(draw({ onClose, items: [{ id: 'copy', label: 'Copy', onClick }] }));
+    expect(screen.getAllByRole('menuitem')).toHaveLength(1);
+    pressWithMouse(screen.getByRole('menuitem', { name: 'Copy' }));
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(menus()).toHaveLength(0));
+  });
+
   it('gives the focus back to its trigger', async () => {
     render(draw());
     rightClick(row());
