@@ -11,12 +11,11 @@ import {
 import { themeContrast } from '../../../tokens/contrast';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { asFieldSize, fieldBorder, fieldHeight } from '../../../tokens/field-height';
-import { softOnGrounds, pageGrounds, washAway } from '../../../tokens/hold-contrast';
+import { softOnGrounds, washAway } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { pageAround } from '../../../tokens/page-around';
 import { absoluteInk, controlNeutral, sheen } from '../../../tokens/ink';
-import { heldStops } from '../../../tokens/pair';
-import { roleInk, solidRole } from '../../../tokens/palette-role';
+import { roleInk, solidRole, stopsOf } from '../../../tokens/palette-role';
 import { rem, rems } from '../../../tokens/relative';
 
 const glowAnimation = (theme: Theme) => keyframes`
@@ -231,7 +230,7 @@ interface ToggleEffects {
 /** The gradient's three stops, and the one ink that reads on all of them. */
 const selectedStops = (theme: Theme, palette: TogglePalette): CSSObject => {
   const { main, contrastText, hover } = solidRole(theme, palette);
-  const { ink, fills } = heldStops([palette.light, main, hover], contrastText, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
+  const { ink, fills } = stopsOf(theme, [palette.light, main, hover], contrastText, absoluteInk(theme));
   return { background: `linear-gradient(135deg, ${fills.join(', ')})`, color: ink };
 };
 

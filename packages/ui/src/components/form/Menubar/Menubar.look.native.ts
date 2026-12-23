@@ -5,7 +5,7 @@ import type { MenubarProps } from './Menubar.types.native';
 import { alpha, blend } from '../../../tokens/color';
 import { holdContrast, pageGrounds } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { solidRole } from '../../../tokens/palette-role';
+import { onGrounds, solidRole } from '../../../tokens/palette-role';
 import { halo } from '../../../tokens/shadow';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import { gradientPaint } from '../Button/Button.native.paint';
@@ -92,8 +92,13 @@ function surfaceLook(theme: UiTheme, props: MenubarProps): BarLook {
   return filledLook(theme, palette[color]);
 }
 
-export function barLook(theme: UiTheme, props: MenubarProps): BarLook {
+const isPaperBar = ({ variant, color = 'neutral', transparent = false }: MenubarProps): boolean =>
+  color === 'neutral' && !transparent && variant !== 'glass' && variant !== 'gradient';
+
+export function barLook(around: UiTheme, props: MenubarProps): BarLook {
   const { variant, color = 'neutral', glow = false, gradient = false } = props;
+  // A bar of paper is a page of its own; any other stands on what is behind it.
+  const theme = isPaperBar(props) ? around : onGrounds(around);
   const accent = accentOf(theme, color);
   const glowing: ViewStyle = glow ? { boxShadow: halo(GLOW.radius, alpha(accent.main, GLOW.alpha)) } : {};
   const { bar, ...inks } = variant === 'gradient' ? filledLook(theme, accent, gradient) : surfaceLook(theme, props);

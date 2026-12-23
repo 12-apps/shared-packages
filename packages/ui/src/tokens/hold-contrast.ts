@@ -6,6 +6,7 @@
  * it are calculated together, in `./pair`. `form/Button/Button.hover` re-exports it all.
  */
 import { blend, darken, decomposeColor, getContrastRatio, hslToRgb, lighten, recomposeColor } from './color';
+import { resolveContrast, type UiContrastOptions } from './contrast.core';
 import { exactRatio } from './exact-luminance';
 
 const STEP = 0.04;
@@ -54,6 +55,8 @@ export const isTranslucent = (color: string): boolean => {
 
 /** What {@link pageGrounds} reads of a theme, on either renderer. */
 export interface GroundedTheme {
+  /** The theme's own numbers, for a wash that has to weigh its label too. */
+  contrast?: UiContrastOptions;
   palette: { background: { default: string; paper: string } };
   /** The grounds this theme is calculated on, where they are not the page and the paper (`palette-role`'s `onGrounds`). */
   heldOn?: readonly string[];
@@ -140,15 +143,23 @@ export interface Wash {
 /**
  * The wash of a quiet control on grounds that are not the page. A tint of `typed` can take the label under its number
  * with no ink left to answer, so the wash is of the absolute away from `ink`, laid until it shows as well as the typed one did on those grounds as typed.
+ * On a ground too near that absolute to show it, the other end is laid instead, where `ink` still reads on it.
  */
 export const washAway = (ink: string, typed: Wash, theme: GroundedTheme, absolutes: Absolutes): Wash => {
-  const color = absoluteAway(ink, absolutes);
+  const away = absoluteAway(ink, absolutes);
   const grounds = pageGrounds(theme);
   const shows = (wash: Wash, on: readonly string[] = grounds): number[] => on.map((ground) => worstRatio(blend(ground, wash.color, wash.share), [ground], 1));
   const wanted = shows(typed, theme.typedOn);
-  let share = typed.share;
-  while (share < 1 && shows({ color, share }).some((ratio, i) => ratio < (wanted[i] ?? 1))) share = Math.min(1, share + 0.01);
-  return { color, share: Number(share.toFixed(2)) };
+  const isFaint = (wash: Wash): boolean => shows(wash).some((ratio, i) => ratio < (wanted[i] ?? 1));
+  const laid = (color: string): Wash => {
+    let share = typed.share;
+    while (share < 1 && isFaint({ color, share })) share = Math.min(1, share + 0.01);
+    return { color, share: Number(share.toFixed(2)) };
+  };
+  const wash = laid(away);
+  if (!isFaint(wash)) return wash;
+  const [other, { text }] = [laid(absoluteAway(away, absolutes)), resolveContrast(theme.contrast)];
+  return worstRatio(ink, grounds.map((ground) => blend(ground, other.color, other.share)), text) >= text ? other : wash;
 };
 
 /** A soft control on the grounds of `theme`: its ink held on them bare, and the {@link washAway} of its `tint` at each of `shares`. */

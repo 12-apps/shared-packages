@@ -38,10 +38,9 @@ import {
 } from './Switch.metrics';
 import type { SwitchVariant } from './Switch.base';
 
-import { themeContrast } from '../../../tokens/contrast';
-import { pageGrounds } from '../../../tokens/hold-contrast';
+import { onGrounds, stopsOf } from '../../../tokens/palette-role';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
-import { type HeldStops, heldStops } from '../../../tokens/pair';
+import type { HeldStops } from '../../../tokens/pair';
 import { rem } from '../../../tokens/relative';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
@@ -149,7 +148,7 @@ export const checkedPaint = (theme: Theme, flags: SwitchFlags, palette: ColorPal
     ? [palette.light || palette.main, palette.main, palette.dark || palette.main]
     : [palette.main];
 
-  return heldStops(fills, palette.contrastText || absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
+  return stopsOf(onGrounds(theme), fills, palette.contrastText || absoluteInk(theme).white, absoluteInk(theme));
 };
 
 const checkedInk = (theme: Theme, flags: SwitchFlags, palette: ColorPalette): string => checkedPaint(theme, flags, palette).ink;

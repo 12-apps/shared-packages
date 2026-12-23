@@ -3,9 +3,8 @@ import type { CSSObject, Theme } from '@mui/material/styles/index.js';
 
 import { glowAnimation, gradientShiftAnimation, pulseAnimation } from './Slider.animations';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
-import { themeContrast } from '../../../tokens/contrast';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { type HeldStops, heldStops } from '../../../tokens/pair';
+import type { HeldStops } from '../../../tokens/pair';
+import { stopsOf } from '../../../tokens/palette-role';
 import { rem } from '../../../tokens/relative';
 
 import { absoluteInk, controlNeutral, onMedia, sheen } from '../../../tokens/ink';
@@ -192,7 +191,7 @@ const bubbleTransformFor = (gradient: boolean) => {
  * look is a plain rounded box and needs neither rotation.
  */
 const bubbleGradient = (theme: Theme, palette: ColorPalette): HeldStops =>
-  heldStops([palette.light ?? palette.main, palette.main], palette.contrastText ?? absoluteInk(theme).white, pageGrounds(theme), themeContrast(theme), absoluteInk(theme));
+  stopsOf(theme, [palette.light ?? palette.main, palette.main], palette.contrastText ?? absoluteInk(theme).white, absoluteInk(theme));
 
 const valueLabelPart = ({ theme, flags, palette }: PartInput): CSSObject => {
   const { gradient, glass, customSize } = flags;

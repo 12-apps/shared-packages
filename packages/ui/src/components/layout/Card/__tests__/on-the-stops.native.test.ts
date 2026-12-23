@@ -4,11 +4,14 @@ import { themeOnGrounds } from '../../../../provider/PageTheme.native';
 import { onGrounds } from '../../../../tokens/palette-role';
 import { alpha } from '../../../../tokens/color';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
-import { inkOn } from '../../../../tokens/hold-contrast';
+import { inkOn, pageGrounds } from '../../../../tokens/hold-contrast';
 import { heldStops } from '../../../../tokens/pair';
 import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
 import { badgeBoxStyle } from '../../../data-display/Badge/Badge.look.native';
 import { chipPaint } from '../../../data-display/Chip/Chip.look.native';
+import { errorTextInk } from '../../../form/Form/Form.ink.native';
+import { barLook } from '../../../form/Menubar/Menubar.look.native';
+import { checkedPaint } from '../../../form/Switch/Switch.look.native';
 import { togglePaint } from '../../../form/Toggle/Toggle.look.native';
 import { countLook, tabsPaint, type TabsPaintArgs } from '../../../navigation/Tabs/Tabs.paint.native';
 import { cardGradient } from '../Card.gradient';
@@ -21,6 +24,7 @@ const THEMES: Record<string, UiThemeOptions> = {
   'dark at 7': { mode: 'dark', contrast: { text: 7 } },
   'text 3, nonText 1': { contrast: { text: 3, nonText: 1 } },
   'a see-through brand': { palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
+  'a see-through brand, dark': { mode: 'dark', palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
   'a pale brand': { palette: { primary: '#A7F3D0' } },
   'a green brand': { palette: { primary: '#00A859' } },
 };
@@ -89,6 +93,20 @@ describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options)
     reads(String(chip.container.borderColor), 'transparent', nonText);
   });
 
+  it('a bar, a checked switch and a form\'s error, handed the Card\'s theme as it is, stand on every stop', () => {
+    const handed = themeOnGrounds(page, grounds, typed);
+    const bare = { ariaLabel: 'm', items: [] };
+    reads(barLook(handed, { ...bare, transparent: true }).ink, 'transparent');
+    reads(errorTextInk(handed), 'transparent');
+    const { bar, ink } = barLook(handed, { ...bare, color: 'primary' });
+    const track = checkedPaint(handed, {} as Parameters<typeof checkedPaint>[1], page.palette.primary);
+    for (const [on, fill] of [[ink, String(bar.backgroundColor)], [track.ink, track.fills[0] ?? '']] as const) {
+      reads(on, fill);
+      reads(fill, 'transparent', nonText);
+    }
+    expect(barLook(handed, bare)).toMatchObject({ bar: { backgroundColor: page.palette.background.paper }, ink: page.palette.text.primary });
+  });
+
   it('and the open enclosed tab and the count pill are read on the page\'s paper', () => {
     const { paper } = page.palette.background;
     const tab = tabs('enclosed');
@@ -100,4 +118,11 @@ describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options)
 it('a stop that already holds is painted as typed, under the ink that leaves it alone', () => {
   const { ink, fills } = heldStops(['#4caf50', '#a5d6a7'], '#fff', [], { text: 4.5, nonText: 3 });
   expect([ink, fills]).toEqual(['rgba(0, 0, 0, 0.87)', ['#4caf50', '#a5d6a7']]);
+});
+
+it.each(['light', 'dark'] as const)('a see-through brand\'s checked switch stands on the page too, %s', (mode) => {
+  const page = createUiTheme({ mode, palette: { primary: 'rgba(21, 101, 192, 0.4)' } });
+  for (const fill of checkedPaint(page, {} as Parameters<typeof checkedPaint>[1], page.palette.primary).fills) {
+    for (const ground of pageGrounds(page)) expect(exactSeen(fill, ground), `${fill} on ${ground}`).toBeGreaterThanOrEqual(3);
+  }
 });

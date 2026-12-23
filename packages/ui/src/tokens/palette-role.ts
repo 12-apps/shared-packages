@@ -5,7 +5,7 @@ import { absoluteAway, type Absolutes, type GroundedTheme, holdContrast, holdsAt
 import { ABSOLUTE_INK } from './ink.core';
 import { contrastText, DARK_TEXT_PRIMARY, LIGHT_TEXT_PRIMARY } from './ink-over';
 import { pageAround } from './page-around';
-import { type Ends, type HeldSolid, heldSolid } from './pair';
+import { type Ends, type HeldSolid, heldSolid, type HeldStops, heldStops } from './pair';
 import type { UiPaletteColor, UiPaletteSeed, UiTheme } from './theme';
 
 /**
@@ -81,6 +81,13 @@ export function solidRole<T extends SolidShades>(theme: SolidTheme, role: T): T 
   const shades = { main: shown(typed.main), dark: shown(role.dark ?? typed.main), contrastText: typed.contrastText, hover: shown(hover) };
   return { ...role, dark: shades.dark, light: shown(role.light), ...heldSolid(shades, grounds, { text, nonText }, themeEnds(theme)) };
 }
+
+/**
+ * {@link heldStops} on this theme's grounds, each stop as it shows on the `paper`, as {@link solidRole} paints a solid:
+ * left see-through, a brand at 0.4 had no shade that held an ink over anything, and a checked track came out white on white.
+ */
+export const stopsOf = (theme: SolidTheme, stops: readonly string[], ink: string, ends = themeEnds(theme)): HeldStops =>
+  heldStops(stops.map((stop) => inkOn(stop, theme.palette.background.paper)), ink, pageGrounds(theme), resolveContrast(theme.contrast), ends);
 
 const isRole = (value: unknown): value is SolidShades =>
   typeof value === 'object' && value !== null && 'main' in value && 'contrastText' in value;

@@ -24,8 +24,8 @@ import {
   type SwitchLook,
 } from './Switch.metrics';
 import { alpha } from '../../../tokens/color';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { type HeldStops, heldStops } from '../../../tokens/pair';
+import { onGrounds, stopsOf } from '../../../tokens/palette-role';
+import type { HeldStops } from '../../../tokens/pair';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
@@ -136,7 +136,7 @@ export function trackStyle(
 export function checkedPaint(theme: UiTheme, paint: SwitchPaint, palette: SwitchPalette): HeldStops {
   const fills = [paint.gradient ? palette.light || palette.main : palette.main];
 
-  return heldStops(fills, palette.contrastText || NEUTRAL_CONTRAST, pageGrounds(theme), theme.contrast);
+  return stopsOf(onGrounds(theme), fills, palette.contrastText || NEUTRAL_CONTRAST);
 }
 
 const disabledTrackOpacity = (state: SwitchState): number => {

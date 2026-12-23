@@ -4,8 +4,8 @@ import type { SliderBaseProps } from './Slider.base';
 import { geometryFor, labelScaleFor, type SliderGeometry } from './Slider.metrics';
 import { alpha, darken, lighten } from '../../../tokens/color';
 import { ABSOLUTE_INK, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
-import { pageGrounds } from '../../../tokens/hold-contrast';
-import { type HeldStops, heldStops } from '../../../tokens/pair';
+import type { HeldStops } from '../../../tokens/pair';
+import { stopsOf } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /**
@@ -212,7 +212,7 @@ export function markLabelStyle(look: SliderLook, active: boolean): TextStyle {
 
 /** The bubble's fill (the accent, or the gradient's first stop) and the ink on it. */
 function bubblePaint({ theme, flags, main, light, contrastText }: SliderLook): HeldStops {
-  return heldStops([flags.gradient ? light : main], contrastText, pageGrounds(theme), theme.contrast);
+  return stopsOf(theme, [flags.gradient ? light : main], contrastText);
 }
 
 /** The room a bubble may be drawn in, and where in it the thumb's middle is. */

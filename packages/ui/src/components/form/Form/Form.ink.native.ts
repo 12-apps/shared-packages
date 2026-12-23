@@ -1,5 +1,6 @@
 import { blend, lighten } from '../../../tokens/color';
 import { worstRatio } from '../../../tokens/hold-contrast';
+import { onGrounds, roleInk } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 
 /** MUI's white overlay at a dialog's elevation (24), the lightest paper a dark form sits on. */
@@ -9,9 +10,12 @@ const TRIES = 50;
 /**
  * The danger hue as a form's label and message write it: `Form.ink.ts` for a
  * `UiTheme`. The palette's own on light; on dark, lifted towards white by the
- * least that reads at the theme's `contrast.text` on a dialog. `Form.ink.renderers.test.ts` holds the two equal.
+ * least that reads at the theme's `contrast.text` on a dialog, and held on the grounds a theme states. `Form.ink.renderers.test.ts` holds the two equal.
  */
-export function errorTextInk({ mode, palette, contrast }: UiTheme): string {
+export function errorTextInk(theme: UiTheme): string {
+  const { mode, palette, contrast } = theme;
+  const held = onGrounds(theme);
+  if (held.heldOn) return roleInk(held, held.palette.danger);
   const { main } = palette.danger;
   if (mode === 'light') return main;
   try {

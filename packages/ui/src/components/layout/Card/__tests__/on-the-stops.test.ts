@@ -1,0 +1,69 @@
+/** The web parts that ask for the grounds themselves, handed the theme a gradient Card hands down (FUT-8028). */
+import { describe, expect, it } from 'vitest';
+
+import { createTheme } from '../../../../mui/styles';
+import { muiThemeOptionsFrom } from '../../../../provider/mui-bridge';
+import { themeOnGrounds } from '../../../../provider/PageTheme';
+import { exactSeen } from '../../../../tokens/__tests__/measure';
+import { inkOn, pageGrounds } from '../../../../tokens/hold-contrast';
+import { createUiTheme, type UiThemeOptions } from '../../../../tokens/theme';
+import { inkOnPrimaryWash } from '../../../../tokens/wash-ink';
+import { errorTextInk } from '../../../form/Form/Form.ink';
+import { barStyles } from '../../../form/Menubar/Menubar.styles';
+import { checkedPaint } from '../../../form/Switch/Switch.styles';
+import { cardGradient } from '../Card.gradient';
+
+const THEMES: Record<string, UiThemeOptions> = {
+  light: {},
+  dark: { mode: 'dark' },
+  'light at 7': { contrast: { text: 7 } },
+  'dark at 7': { mode: 'dark', contrast: { text: 7 } },
+  'a see-through brand': { palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
+  'a see-through brand, dark': { mode: 'dark', palette: { primary: 'rgba(21, 101, 192, 0.4)' } },
+  'a pale brand': { palette: { primary: '#A7F3D0' } },
+  'a green brand': { palette: { primary: '#00A859' } },
+};
+const BAR: Parameters<typeof barStyles>[1] = {
+  variant: 'default', size: 'md', color: 'neutral', glow: false, pulse: false, glass: false, gradient: false, blur: false, transparent: false, elevation: 0,
+};
+
+describe.each(Object.entries(THEMES))('on a web gradient Card, %s', (_name, options) => {
+  const ui = createUiTheme(options);
+  const page = createTheme(muiThemeOptionsFrom(ui));
+  const { grounds, typed } = cardGradient(ui, [ui.palette.primary, ui.palette.secondary], true);
+  const theme = themeOnGrounds(page, grounds, typed);
+  const { text, nonText } = ui.contrast;
+  const holds = (ink: unknown, fill: string | undefined, least = text): void => {
+    for (const ground of grounds) {
+      const under = fill === undefined ? ground : inkOn(fill, ground);
+      expect(exactSeen(String(ink), under), `${String(ink)} on ${under}`).toBeGreaterThanOrEqual(least - 0.001);
+    }
+  };
+
+  it('a transparent bar, a form\'s error and an ink on a wash read on every stop', () => {
+    holds(barStyles(theme, { ...BAR, transparent: true }).color, undefined);
+    holds(errorTextInk(theme), undefined);
+    holds(inkOnPrimaryWash(theme, page.palette.primary.main, [[0]]), undefined);
+  });
+
+  it('a filled bar and a checked switch stand on every stop, under an ink that holds', () => {
+    const bar = barStyles(theme, { ...BAR, color: 'primary' });
+    const { ink, fills } = checkedPaint(theme, {}, page.palette.primary);
+    for (const [on, fill] of [[bar.color, String(bar.backgroundColor)], [ink, fills[0] ?? '']] as const) {
+      holds(on, fill);
+      holds(fill, undefined, nonText);
+    }
+  });
+
+  it('a bar of paper stays the page\'s', () => {
+    const { backgroundColor, color } = barStyles(theme, BAR);
+    expect([backgroundColor, color]).toEqual([page.palette.background.paper, page.palette.text.primary]);
+  });
+});
+
+it.each(['light', 'dark'] as const)('a see-through brand\'s checked switch stands on the page too, %s', (mode) => {
+  const page = createTheme(muiThemeOptionsFrom(createUiTheme({ mode, palette: { primary: 'rgba(21, 101, 192, 0.4)' } })));
+  for (const flags of [{}, { gradient: true }]) for (const fill of checkedPaint(page, flags, page.palette.primary).fills) {
+    for (const ground of pageGrounds(page)) expect(exactSeen(fill, ground), `${fill} on ${ground}`).toBeGreaterThanOrEqual(3);
+  }
+});
