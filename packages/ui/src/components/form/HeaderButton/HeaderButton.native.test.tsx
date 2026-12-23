@@ -40,6 +40,13 @@ describe('HeaderButton (native)', () => {
     expect(button()).toBeInTheDocument();
   });
 
+  // Also the type test: `tsconfig.native.test.json` compiles this call.
+  it("ignores the web's data-panel-dismiss", () => {
+    atWidth(390);
+    render(<HeaderButton text="Voltar" icon={icon} data-panel-dismiss />);
+    expect(button()).not.toHaveAttribute('data-panel-dismiss');
+  });
+
   it('draws the label from the md breakpoint up', () => {
     atWidth(theme.breakpoints.md);
     render(<HeaderButton text="Voltar" icon={icon} />);
