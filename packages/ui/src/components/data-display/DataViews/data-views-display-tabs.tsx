@@ -279,13 +279,13 @@ const LAYOUT_TILE_LABELS: Record<DataViewsLayout, string> = {
  */
 /**
  * The three density tiles — or, on a phone, a line saying why there are none:
- * the card grid is `1fr` there, so all three would draw one card per row. Says
+ * the card grid is one column there, so all three would draw one card per row. Says
  * so rather than vanishing, for the same reason as the board note below it.
  */
 function DensityTiles({ testIdPrefix }: { testIdPrefix: string }): React.JSX.Element {
   const copy = useDataViewsCopy();
   const { layout, density, setDensity } = useDataViewsLayout();
-  // Matches the card grid's own `xs: "1fr"` track, so the control and the thing
+  // Matches the card grid's own one-column `xs` track, so the control and the thing
   // it controls agree on where density stops meaning anything.
   const isOneColumn = useMediaQuery((t: Theme) => t.breakpoints.down("sm"));
   if (layout === "cards" && isOneColumn) {
