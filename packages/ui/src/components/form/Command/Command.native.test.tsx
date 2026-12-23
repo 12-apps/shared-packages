@@ -21,6 +21,8 @@ import {
   type CommandProps,
 } from './index.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import * as ring from '../../../platform/pulse-ring.native';
+import { TAP_FLOOR_PX } from '../../../platform/tap-reach';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha, getContrastRatio } from '../../../tokens/color';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
@@ -209,7 +211,11 @@ describe('Command on React Native: the field', () => {
     expect(onBlur).toHaveBeenCalledExactlyOnceWith();
     rerender(element({ disabled: true }));
     expect(field()).toBeDisabled();
-    expect(lastWith('testID', 'cmd-input')).toMatchObject({ editable: false, 'aria-disabled': true });
+    expect(lastWith('testID', 'cmd-input')).toMatchObject({
+      editable: false,
+      disabled: true,
+      'aria-disabled': true,
+    });
     expect(StyleSheet.flatten(lastWith('testID', 'cmd-input')?.['style'] as StyleProp<TextStyle>)).toMatchObject({ opacity: 0.38 });
   });
 });
@@ -275,6 +281,7 @@ describe('Command on React Native: the list', () => {
   it('refuses a disabled command', () => {
     const onSelect = vi.fn();
     show({ onSelect });
+    expect(row('home')).toHaveAttribute('role', 'button');
     expect(row('export')).toHaveAttribute('aria-disabled', 'true');
     expect(row('export')).toHaveStyle({ opacity: '0.38' });
     fireEvent.click(row('export'));
@@ -394,8 +401,12 @@ describe('Command on React Native: the look', () => {
       return styleOf('look');
     };
     const paper = theme.palette.background.paper;
-    expect(look({})).toMatchObject({ backgroundColor: paper, boxShadow: DIALOG_PAPER_SHADOW });
-    expect(look({ variant: 'glass' })).toMatchObject({ backgroundColor: paper, borderColor: alpha(accent.main, 0.2) });
+    expect(look({})).toMatchObject({ borderRadius: theme.radius.md, backgroundColor: paper, boxShadow: DIALOG_PAPER_SHADOW });
+    expect(look({ variant: 'glass' })).toMatchObject({
+      backgroundColor: paper,
+      borderWidth: 1,
+      borderColor: alpha(accent.main, 0.2),
+    });
     expect(look({ variant: 'gradient' })).toMatchObject({ backgroundColor: accent.main });
     expect(look({ variant: 'elevated', glow: true })).toMatchObject({ boxShadow: ELEVATION_SHADOWS[8] });
     expect(look({ variant: 'minimal', glow: true })).toMatchObject({ boxShadow: [] });
@@ -433,6 +444,20 @@ describe('Command on React Native: the look', () => {
     await isGone(() => screen.queryByTestId('cmd-pulse'));
   });
 
+  it('pulses as the web does: ten px out, faded at seven tenths of two seconds', async () => {
+    vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const drawn = vi.spyOn(ring, 'PulseRing');
+    show({ pulse: true });
+    await screen.findByTestId('cmd-pulse');
+    expect(drawn.mock.lastCall?.[0]).toMatchObject({
+      radius: light.radius.md,
+      spread: 10,
+      durationMs: 2000,
+      fadeAt: 0.7,
+      opacity: 0.4,
+    });
+  });
+
   it('stands centred over a scrim, clear of the edges of the screen', () => {
     show();
     expect(stylesDrawn()).toContainEqual(expect.objectContaining({ alignItems: 'center', justifyContent: 'center', padding: 16 }));
@@ -446,7 +471,7 @@ describe('Command on React Native: the look', () => {
         .filter((style) => style?.overflow === 'hidden')
         .at(-1);
     };
-    expect(cut('default')).toMatchObject({ borderRadius: light.radius.md });
+    expect(cut('default')).toEqual({ flexShrink: 1, overflow: 'hidden', borderRadius: light.radius.md });
     expect(cut('glass')).toMatchObject({ borderRadius: light.radius.md - 1 });
   });
 
@@ -457,7 +482,7 @@ describe('Command on React Native: the look', () => {
     show({ variant, color: 'success', value: 'ped', loading: true });
     expect(screen.getByTestId('icon-Search')).toHaveAttribute('fill', icon);
     expect(screen.getByTestId('icon-Close')).toHaveAttribute('fill', icon);
-    expect(stylesDrawn()).toContainEqual({ height: 1, flexShrink: 0, backgroundColor: hairline });
+    expect(stylesDrawn()).toContainEqual({ height: 1, backgroundColor: hairline });
     expect(lastWith('accessibilityLabel', EN_US_UI_LABELS.command.loading)).toMatchObject({ color: accent });
   });
 
@@ -475,6 +500,97 @@ describe('Command on React Native: the look', () => {
     show({ dataTestId: undefined });
     await isGone(() => screen.queryByTestId(/^undefined/));
     await isGone(() => screen.queryByTestId(/-(input|list|backdrop)$/));
+  });
+});
+
+/** The drawn box around a node. */
+const boxOf = (node: HTMLElement): HTMLElement => node.parentElement as HTMLElement;
+
+describe('Command on React Native: the boxes', () => {
+  it('gives the field a whole row to tap, with no ring of its own', () => {
+    show();
+    expect(boxOf(field())).toHaveStyle({
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: '8px',
+      paddingLeft: '16px',
+      paddingRight: '16px',
+    });
+    expect(styleOf('cmd-input')).toStrictEqual({
+      fontFamily: light.typography.fontFamily,
+      fontSize: 16,
+      letterSpacing: expect.any(Number),
+      color: light.palette.text.primary,
+      opacity: 1,
+      flex: 1,
+      minWidth: 0,
+      minHeight: 64,
+      paddingVertical: 8,
+      paddingHorizontal: 0,
+      borderWidth: 0,
+      outlineStyle: 'solid',
+      outlineWidth: 0,
+      includeFontPadding: false,
+      textAlignVertical: 'center',
+    });
+  });
+
+  it('gives a row the touch floor and room around its words', () => {
+    show();
+    expect(typeOf('Navegação')).toMatchObject({ paddingHorizontal: 16, paddingVertical: 8 });
+    expect(row('home')).toHaveStyle({
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: `${TAP_FLOOR_PX}px`,
+      paddingLeft: '16px',
+      paddingRight: '16px',
+      paddingTop: '12px',
+      paddingBottom: '12px',
+      outlineStyle: 'solid',
+      outlineColor: light.palette.primary.main,
+    });
+  });
+
+  it.each([
+    [light, light.palette.grey[400]],
+    [dark, dark.palette.grey[700]],
+  ])('lets a long shortcut take a line of its own, never the room of the words ($mode)', (theme, hairline) => {
+    show({}, theme);
+    const text = boxOf(screen.getByText('Início'));
+    const chip = boxOf(screen.getByText('Ctrl+H'));
+    expect(boxOf(text)).toBe(boxOf(chip));
+    expect(boxOf(text)).toHaveStyle({ flexGrow: '1', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' });
+    expect(text).toHaveStyle({ flexGrow: '1', flexShrink: '1', maxWidth: '100%', marginTop: '4px', marginBottom: '4px' });
+    expect(chip).toHaveStyle({
+      maxWidth: '100%',
+      minHeight: '20px',
+      justifyContent: 'center',
+      marginLeft: '8px',
+      paddingLeft: '7px',
+      paddingRight: '7px',
+      borderTopWidth: '1px',
+      borderTopColor: hairline,
+      borderTopLeftRadius: `${theme.radius.full}px`,
+    });
+    expect(typeOf('Ctrl+H')).toMatchObject({ fontFamily: theme.typography.fontFamily, fontSize: 11.2 });
+    expect(typeOf('Ir para a página inicial')).toMatchObject({ fontSize: 12 });
+  });
+
+  it('keeps a column for the icon, which a long label cannot take', () => {
+    show({ items: [{ id: 'a', label: 'Com ícone', icon: '★' }] });
+    expect(boxOf(screen.getByText('★'))).toHaveStyle({ minWidth: '40px', alignItems: 'flex-start' });
+  });
+
+  it('centres its messages in the quiet ink', () => {
+    part(<CommandEmpty testID="empty" message="Nada" />);
+    expect(styleOf('empty')).toEqual({ alignItems: 'center', gap: 16, padding: 32 });
+    part(<CommandLoading message="Carregando" />);
+    expect(lastWith('accessibilityLabel', 'Carregando')).toMatchObject({ size: 24 });
+    // iOS has two sizes only: a number there is Android's.
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue('ios');
+    part(<CommandLoading message="Buscando" />);
+    expect(lastWith('accessibilityLabel', 'Buscando')).toMatchObject({ size: 'small' });
+    expect(typeOf('Nada')).toMatchObject({ fontSize: 14, textAlign: 'center', color: light.palette.text.secondary });
   });
 });
 

@@ -154,7 +154,6 @@ function CommandRow(props: CommandItemProps): React.JSX.Element {
     <Pressable
       role="button"
       aria-selected={selected ? true : undefined}
-      aria-disabled={disabled ? true : undefined}
       disabled={disabled}
       onPress={props.onSelect}
       testID={resolveTestId(props)}
@@ -223,10 +222,10 @@ export function CommandList({ items = [], emptyMessage, showCategories, loading,
 }
 
 const styles = StyleSheet.create({
-  icon: { minWidth: 40, flexShrink: 0, alignItems: 'flex-start' },
-  words: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
-  text: { flexBasis: 'auto', flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },
-  shortcut: { flexShrink: 0, maxWidth: '100%' },
+  icon: { minWidth: 40, alignItems: 'flex-start' },
+  words: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  text: { flexGrow: 1, flexShrink: 1, maxWidth: '100%', marginVertical: 4 },
+  shortcut: { maxWidth: '100%' },
 });
 
 CommandInput.displayName = 'CommandInput';

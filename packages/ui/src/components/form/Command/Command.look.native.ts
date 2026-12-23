@@ -56,7 +56,7 @@ const surfaceStyle = (theme: UiTheme, { variant, color }: Surface): ViewStyle =>
   const accent = accentOf(theme, color);
   switch (variant) {
     case 'glass':
-      return { borderWidth: 1, borderStyle: 'solid', borderColor: alpha(accent.main, COMMAND_GLASS.borderAlpha) };
+      return { borderWidth: 1, borderColor: alpha(accent.main, COMMAND_GLASS.borderAlpha) };
     case 'gradient':
       return { backgroundColor: accent.main };
     case 'elevated':
@@ -99,7 +99,6 @@ export const childrenStyle = (theme: UiTheme, inks: CommandInks, size: CommandBa
 export const inputRowStyle = (theme: UiTheme): ViewStyle => ({
   flexDirection: 'row',
   alignItems: 'center',
-  flexShrink: 0,
   gap: theme.spacing(1),
   paddingHorizontal: theme.spacing(2),
 });
@@ -134,7 +133,6 @@ export const DISABLED_OPACITY = 0.38;
 
 export const hairlineStyle = (inks: CommandInks): ViewStyle => ({
   height: 1,
-  flexShrink: 0,
   backgroundColor: inks.hairline,
 });
 
