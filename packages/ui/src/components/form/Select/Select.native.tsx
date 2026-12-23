@@ -32,6 +32,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
 import type { HintRuled } from '../../../platform/own-hint';
+import { useRaisesHolder } from '../../../platform/raised-layer.native';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
@@ -289,6 +290,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
 
   const theme = useUiTheme();
   const { open, setOpenState, triggerRef, closeToTrigger } = useOpenList({ disabled, inputRef, onOpen, onClose });
+  useRaisesHolder(open);
   const [current, setCurrent] = useSelectValue(value, defaultValue);
   const labelId = React.useId();
   const helperId = React.useId();
