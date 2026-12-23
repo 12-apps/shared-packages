@@ -1165,6 +1165,10 @@
       "default": "./dist/typography/Text.js"
     },
     "./utility/AnimatedIcon": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/AnimatedIcon/index.native.d.ts",
+        "default": "./dist/native/utility/AnimatedIcon.js"
+      },
       "types": "./dist/types/components/utility/AnimatedIcon/index.d.ts",
       "default": "./dist/utility/AnimatedIcon.js"
     },
@@ -1213,6 +1217,10 @@
       "default": "./dist/utility/PullRefresh.js"
     },
     "./utility/Transition": {
+      "react-native": {
+        "types": "./dist/types-native/components/utility/Transition/index.native.d.ts",
+        "default": "./dist/native/utility/Transition.js"
+      },
       "types": "./dist/types/components/utility/Transition/index.d.ts",
       "default": "./dist/utility/Transition.js"
     },
