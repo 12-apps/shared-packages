@@ -4,6 +4,7 @@ import { BackHandler, Modal, StyleSheet, View } from 'react-native';
 import type { EscapeKeyOptions, TopLayerBaseProps } from './TopLayer.base';
 import { claimFocus } from '../../../platform/focused-field.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { PortalRoot, useModalPortals } from '../Portal/PortalHost.native';
 
 export type { EscapeKeyOptions, Focusable, TopLayerBaseProps } from './TopLayer.base';
@@ -68,17 +69,19 @@ export function TopLayer({
       onRequestClose={portals.onRequestClose}
       aria-label={label}
     >
-      <PortalRoot store={portals.store} onFocus={claimFocus}>
-        <View
-          testID={dataTestId}
-          style={styles.layer}
-          // A device draws no view of its own for one that only lays out, and the scrub would have nothing to reach.
-          collapsable={false}
-          onAccessibilityEscape={closeOnEscape ? portals.onRequestClose : undefined}
-        >
-          {children}
-        </View>
-      </PortalRoot>
+      <NoRefreshScope>
+        <PortalRoot store={portals.store} onFocus={claimFocus}>
+          <View
+            testID={dataTestId}
+            style={styles.layer}
+            // A device draws no view of its own for one that only lays out, and the scrub would have nothing to reach.
+            collapsable={false}
+            onAccessibilityEscape={closeOnEscape ? portals.onRequestClose : undefined}
+          >
+            {children}
+          </View>
+        </PortalRoot>
+      </NoRefreshScope>
     </Modal>
   );
 }

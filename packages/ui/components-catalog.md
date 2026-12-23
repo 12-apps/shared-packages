@@ -578,6 +578,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/Menubar`
 **Docs**: `src/components/form/Menubar/Menubar.md`
 
+### NativeSelect
+**Purpose**: The browser's own select, for a filter or a short choice (web AND React Native)
+**Use Cases**: A filter bar on a phone, where the system's own picker is the better list, instead of a raw `<select>` in the screen. Not a field of a form with a label, an error or a search box (`Select`)
+**Features**: A real `<select>` on the web; required `aria-label`, `options`, a string `value` and `onChange(value)`; two sizes, never under 40px high; a long value ends in an ellipsis; `fullWidth`. On native it is the native `Select`
+**Native**: yes
+**Location**: `src/components/form/NativeSelect`
+**Docs**: `src/components/form/NativeSelect/NativeSelect.md`
+
 ### NumberField
 **Purpose**: Digits-only numeric input whose value is `number | null` (`null` = empty, never 0 or NaN)
 **Use Cases**: Counts, durations and limits in settings forms — "prepare in 15 min", "keep for 30 days"
@@ -1144,6 +1152,14 @@ Components for text formatting and display.
 **Docs**: `src/components/typography/Paragraph/Paragraph.md`
 **Native**: yes — `@12-apps/ui/typography/Paragraph` resolves to `Paragraph.native.tsx` under Metro, on the same metrics.
 
+### BreakAfter
+**Purpose**: A text that may break after a mark (web AND React Native)
+**Use Cases**: An id, a path or an operation name in a narrow column (`webhook.charge.refunded`), inside a `Text`
+**Features**: `text` and `after` (`.`, `/`, `::`); draws no element of its own and adds no character, so what is copied is the text itself. Native wraps the text its own way
+**Native**: yes
+**Location**: `src/components/typography/BreakAfter`
+**Docs**: `src/components/typography/BreakAfter/BreakAfter.md`
+
 ### Text
 **Purpose**: Inline text with formatting
 **Use Cases**: Labels, captions, body text, emphasis
@@ -1244,10 +1260,18 @@ General-purpose utility components.
 ### FixedLayer
 **Purpose**: A layer held to an edge of the screen (bottom, or top) while the page scrolls under it, above the content and under every Dialog and toast, taking no room (web AND React Native)
 **Use Cases**: A floating undo receipt or action bar, a notice held to the top, instead of `position: fixed` with a hand-picked z-index plus a spacer
-**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
+**Features**: `surface` (the colour it paints edge to edge, safe-area strip included), `edge` (`bottom`/`top`, with that edge's safe-area inset; a bottom layer in `AppFrame.Column` stands on the docked bar through `--app-bottom-inset`), `width` (`column`: the content box it is written in, followed as it resizes; `screen`), `layer` (`appBar`; `modal`: level with a Dialog), `disablePortal` (web: drawn in place), `onHeightChange`, `label` (a named region); `fixedLayerRoom(edge)` is the CSS length the page pads its end with so the last row is never hidden; web: portalled to `document.body` through `Portal`, `position: fixed` at `zIndex.appBar`, `data-ui-overlay`; native: absolute in the screen's root view, height from `onLayout`
 **Native**: yes
 **Location**: `src/components/utility/FixedLayer`
 **Docs**: `src/components/utility/FixedLayer/FixedLayer.md`
+
+### PullRefresh
+**Purpose**: Pull the page down to refresh it (web AND React Native)
+**Use Cases**: An installed web app, which has no reload button; a list on a device
+**Features**: `refreshing` (controlled) and `onRefresh`, `enabled`, `labels`; web: a chip under the finger, `tracker`, `thresholdPx` and `canStart` from the host, `offsetTop`, `zIndex`; native: the platform's own refresh control, taken by the outermost `ScrollArea`, `Screen`, `AppFrame.Main` or `InfiniteScroll` inside; `PullRefreshIndicator` is the chip alone
+**Native**: yes
+**Location**: `src/components/utility/PullRefresh`
+**Docs**: `src/components/utility/PullRefresh/PullRefresh.md`
 
 ### TopLayer
 **Purpose**: A full-screen layer above every stacked panel, held sheet and their menus, on the web and on a device
@@ -1331,6 +1355,7 @@ const CustomCard = ({ children, ...props }) => (
 | Display notifications | Alert, Toast, Sonner | Banner (page-wide) |
 | User input text | Input | Textarea (multi-line) |
 | Select from list | Select, Autocomplete | RadioGroup (few options) |
+| A filter with the phone's own picker | NativeSelect | Select |
 | Display data table | Table | DataGrid (advanced features) |
 | Show progress | Progress | Stepper (multi-step) |
 | Navigation | NavigationMenu, Tabs, SectionNav | Breadcrumbs (hierarchy) |

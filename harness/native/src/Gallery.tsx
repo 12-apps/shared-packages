@@ -2,6 +2,7 @@ import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
+import { BreakAfter } from '@12-apps/ui/typography/BreakAfter';
 import { Text } from '@12-apps/ui/typography/Text';
 import * as React from 'react';
 
@@ -14,6 +15,7 @@ import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { CommandSection } from './CommandSection';
+import { DataGridSection } from './DataGridSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
@@ -27,6 +29,7 @@ import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { PullRefreshSection } from './PullRefreshSection';
 import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
@@ -79,6 +82,9 @@ function TextSection(): React.JSX.Element {
   return (
     <Section title="Text" testID="section-text">
       <Text testID="text-body">Corpo do texto, tamanho md.</Text>
+      <Text testID="text-break-after">
+        <BreakAfter text="webhook.charge.refunded" after="." />
+      </Text>
       {SIZES.map((size) => (
         <Text key={size} size={size} testID={`text-size-${size}`}>
           Tamanho {size}
@@ -201,6 +207,11 @@ function IconSection(): React.JSX.Element {
         ))}
       </Stack>
       <Icon name="Warning" label="Atenção" testID="icon-labelled" />
+      {(['xs', 'md', 'xl'] as const).map((size) => (
+        <Text key={size} size={size}>
+          Toque em <Icon name="Home" size="text" testID={`icon-text-${size}`} /> para voltar
+        </Text>
+      ))}
     </Section>
   );
 }
@@ -213,6 +224,18 @@ function TypedFieldSections(): React.JSX.Element {
       <FormSection />
       <CepFieldSection />
       <TextareaSection />
+    </>
+  );
+}
+
+/** The data grid, the native menus and the table, kept in their gallery order. */
+function GridAndMenuSections(): React.JSX.Element {
+  return (
+    <>
+      <DataGridSection />
+      <MenubarSection />
+      <ContextMenuSection />
+      <TableSection />
     </>
   );
 }
@@ -277,9 +300,8 @@ export function Gallery(): React.JSX.Element {
       <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
-      <MenubarSection />
-      <ContextMenuSection />
-      <TableSection />
+      <PullRefreshSection />
+      <GridAndMenuSections />
       <CardKitSection />
       <MapPreviewSection />
       <TimingDiagramSection />

@@ -150,6 +150,8 @@ function labelStyle(theme: UiTheme, error: boolean): TextStyle {
     fontFamily: theme.typography.fontFamily,
     fontSize: CHECKBOX_LABEL.fontSize,
     marginLeft: CHECKBOX_LABEL.marginLeft,
+    // React Native's text does not shrink on its own: a long label would run over what stands beside it.
+    flexShrink: 1,
   };
 }
 
