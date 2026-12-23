@@ -153,10 +153,14 @@ function LegList({ flow, current, copy, tenderName, money }: { flow: ChargeFlow;
       {others.map(({ leg, index }) => (
         <List.Item key={index}>
           <Box direction="row" justify="between" gap={1} px={1.5} py={1} bordered borderColor="divider" radius="lg">
-            <Text data-manual={leg.status === 'manual' ? 'true' : undefined}>{lineOf(leg, copy, tenderName(leg.tender))}</Text>
-            <Text weight="semibold" noWrap tabularNums>
-              {money(leg.amountCents)}
-            </Text>
+            <Box shrink={1} minWidth={0}>
+              <Text data-manual={leg.status === 'manual' ? 'true' : undefined}>{lineOf(leg, copy, tenderName(leg.tender))}</Text>
+            </Box>
+            <Box shrink={0}>
+              <Text weight="semibold" noWrap tabularNums>
+                {money(leg.amountCents)}
+              </Text>
+            </Box>
           </Box>
         </List.Item>
       ))}
