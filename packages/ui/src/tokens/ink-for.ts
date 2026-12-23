@@ -63,9 +63,18 @@ const roleOf = (theme: InkTheme, key: UiPaletteKey): UiPaletteColor => {
 
 const reported = new Set<string>();
 
+/** Written out as `process.env.NODE_ENV`, which a bundler replaces: a browser has no `process` to ask. */
+const isDevelopment = (): boolean => {
+  try {
+    return process.env.NODE_ENV !== 'production';
+  } catch {
+    return false;
+  }
+};
+
 /** Says once, in development, that no ratio can be read from `color`. */
 function report(color: string): void {
-  if (typeof process === 'undefined' || process.env?.NODE_ENV === 'production' || reported.has(color)) return;
+  if (reported.has(color) || !isDevelopment()) return;
   reported.add(color);
   // eslint-disable-next-line no-console -- a dev warning about the colour given has no other channel.
   console.warn(`@12-apps/ui: no contrast can be read from the colour "${color}". Use #nnn, #nnnnnn, rgb(), rgba(), hsl() or hsla().`);
