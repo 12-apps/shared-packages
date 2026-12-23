@@ -32,6 +32,7 @@ import {
   ModalSection,
   PopoverSection,
   StackedModalSection,
+  TooltipSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
@@ -266,6 +267,7 @@ export function OverlaySections(): React.JSX.Element {
       <UsableModalSection />
       <DrawerSection />
       <TopLayerSection />
+      <TooltipSection />
       <MultiSelectSection />
       <ContentToolbarSection />
       <ContentToolbarLeadingSection />
