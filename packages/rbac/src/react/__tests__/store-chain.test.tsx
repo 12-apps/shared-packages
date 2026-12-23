@@ -18,6 +18,7 @@ import { PT_BR_STORE_CHAIN_COPY } from '../store-chain/pt-BR';
 import { StoreRolesScreen } from '../store-chain/store-roles-screen';
 import type { StoreChainPort, StoreChainSnapshot } from '../store-chain/types';
 import { TeamScreen } from '../team-screen';
+import { matchingInvites } from '../use-team-data';
 import type { RbacTransport } from '../transport';
 
 /** A store in a network: what its Equipe and Papéis add beside today's screens. */
@@ -107,7 +108,9 @@ const member = (userId: string, name: string, email: string) => ({
   status: 'ENABLED' as const,
 });
 
-function fakeApi(): RbacApiClient {
+type Invites = { id: string; email: string; role: string }[];
+
+function fakeApi(pendingInvites: Invites = []): RbacApiClient {
   return {
     listTeam: vi.fn(async (query: string) => {
       const data = query.includes('zzz')
@@ -118,7 +121,7 @@ function fakeApi(): RbacApiClient {
     teamContext: vi.fn(async () => ({
       customRolesByMember: [],
       assignableRoles: ['CLERK'],
-      pendingInvites: [],
+      pendingInvites,
       invitesEnabled: true,
     })),
     getMember: vi.fn(async (userId: string) => ({
@@ -135,8 +138,8 @@ function Query(): JSX.Element {
   return <output data-testid="query">{useLocation().search}</output>;
 }
 
-function mountTeam(port?: StoreChainPort) {
-  const api = fakeApi();
+function mountTeam(port?: StoreChainPort, invites?: Invites) {
+  const api = fakeApi(invites);
   render(
     <MemoryRouter>
       <RbacProvider permissions={['team:manage']}>
@@ -240,6 +243,17 @@ describe('store Equipe in a network', () => {
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
   });
 
+  it('lists a pending invite only when its e-mail matches the one search (C-Q8)', async () => {
+    mountTeam(fakePort(), [{ id: 'i-1', email: 'nova@example.com', role: 'CLERK' }]);
+    await screen.findAllByText('nova@example.com');
+    searchFor('zzz');
+    const empty = await screen.findByTestId('team-empty-filtered');
+    expect(empty.textContent).toContain(CHAIN.nobodyFound);
+    expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
+    searchFor('NOVA');
+    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+  });
+
   it('says the invite holds only in this store (C-Q7)', async () => {
     mountTeam(fakePort());
     await screen.findByTestId('store-chain-accesses');
@@ -295,10 +309,32 @@ describe('store Equipe in a network', () => {
     const failed = await screen.findByTestId('store-chain-failed');
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
     // The one search stays where it was: a failed read moves nothing.
+    expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
+    expect(screen.getByText(CHAIN.chainSection)).toBeTruthy();
     expect(screen.getByTestId('store-chain-search')).toBeTruthy();
     expect(gridSearches()).toHaveLength(0);
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+  });
+});
+
+describe('pending invites under a search, in any store', () => {
+  const context = {
+    customRolesByMember: [],
+    assignableRoles: [],
+    pendingInvites: [
+      { id: 'i-1', email: 'jose@example.com', role: 'CLERK' },
+      { id: 'i-2', email: 'nova@example.com', role: 'CLERK' },
+    ],
+    invitesEnabled: true,
+  };
+  const found = (query: string) =>
+    matchingInvites(context, new URLSearchParams(query)).map((invite) => invite.id);
+
+  it('matches the e-mail the way a person is matched: case and accents apart', () => {
+    expect(found('')).toEqual(['i-1', 'i-2']);
+    expect(found('q=%20JOS%C3%89%20')).toEqual(['i-1']);
+    expect(found('q=zzz')).toEqual([]);
   });
 });
 
