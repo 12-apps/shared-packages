@@ -95,4 +95,4 @@ export const contentPadding: ViewStyle = { paddingVertical: CODE_EDITOR_BODY_PAD
 /** The code column's inset from the gutter (or from the edge, without line numbers). */
 export const codeInset: ViewStyle = { paddingLeft: CODE_EDITOR_GUTTER_PADDING, paddingRight: CODE_EDITOR_GUTTER_PADDING };
 
-export const placeholderStyle = (theme: UiTheme): TextStyle => ({ color: theme.palette.text.disabled });
+export const placeholderStyle = (theme: UiTheme): TextStyle => ({ color: theme.palette.text.secondary });
