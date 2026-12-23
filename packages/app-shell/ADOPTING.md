@@ -365,7 +365,7 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
   It is `dark` wherever `dark` holds both numbers, and a computed shade where it
   does not. `dark` itself is unchanged, for text and
   borders. State your own (`{ main, contrastText, hover }` in `semantics`) and it is
-  kept. MUI's own contained Button, Fab, Chip and PaginationItem hover on it too:
+  kept wherever it holds both numbers. MUI's own contained Button, Fab, Chip and PaginationItem hover on it too:
   this factory adds the overrides. A theme you build with a plain `createTheme()`
   adds them itself: `components: hoverFillOverrides()`, from `@12-apps/ui/tokens`.
   A hover you wrote yourself in `styleOverrides` for Fab, Chip or PaginationItem
@@ -380,10 +380,12 @@ sync, no migration to replay, and no `prisma:sync-*:check` for this package.
 - **A see-through seed is painted opaque under an ink.** A seed with an alpha
   (`rgba(21, 101, 192, 0.6)`) stays as typed in the palette, for text, borders
   and tints. A Button, a Badge or a Menubar filled with it paints the colour it
-  shows on your paper, so `contrast.text` holds whatever is behind it. Where you
-  state its `contrastText`, the ratio is yours.
+  shows on your paper, so `contrast.text` holds whatever is behind it. A
+  `contrastText` you state is the first ink tried, not an exemption.
 - **What you put on a `gradient` Card is calculated on that Card.** Its stops take
-  the place of the page, so a role inside it can be another shade than outside.
+  the place of the page for Button, Chip, Badge, Toggle, Tabs and Text, so a role
+  inside it can be another shade than outside. Any other component there reads the
+  role as you typed it.
 - **`density` alone applies nothing — pass `densityTheme` too.** `createAppTheme`
   refers to the density IMPLEMENTATION only by TYPE, so a host that never sets a
   density never has `density.ts` or the `density-overrides*` modules in its
