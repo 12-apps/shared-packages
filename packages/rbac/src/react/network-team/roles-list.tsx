@@ -19,6 +19,7 @@ import type { PlaceTree } from './tree';
 
 /** Below this width of the row, the counts go under the name (L-P1). */
 const ROW_STACKS_BELOW = 520;
+const ACTION_WIDTH = 56;
 
 interface RolesListProps {
   roles: readonly NetworkRoleRecord[];
@@ -62,7 +63,7 @@ function RoleRow(props: RolesListProps & { role: NetworkRoleRecord }): JSX.Eleme
         data-testid={`network-role-${role.id}-open`}
       >
         <Stack grow={1} minWidth={0}>
-          <Box columns={2} gap={0.5} below={{ width: ROW_STACKS_BELOW, columns: 1 }}>
+          <Box columns={2} gap={0.5} align="center" below={{ width: ROW_STACKS_BELOW, columns: 1 }}>
             <Stack minWidth={0}>
               <Text weight="semibold" truncate>
                 {role.label}
@@ -76,9 +77,12 @@ function RoleRow(props: RolesListProps & { role: NetworkRoleRecord }): JSX.Eleme
             </Text>
           </Box>
         </Stack>
-        <Text weight="semibold" color="primary">
-          {action}
-        </Text>
+        {/* One width for "Ver" and "Editar", so the counts line up down the block. */}
+        <Box width={ACTION_WIDTH}>
+          <Text weight="semibold" color="primary" align="end">
+            {action}
+          </Text>
+        </Box>
       </RowButton>
     </Box>
   );

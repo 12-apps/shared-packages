@@ -82,8 +82,10 @@ export function PermissionGroup(props: PermissionGroupProps): JSX.Element {
     props.governance,
     template,
   ).filter((permission) => mayToggle(props.grantable, selected, permission));
-  const chosen = target.filter((permission) => selected.has(permission));
-  const allChosen = target.length > 0 && chosen.length === target.length;
+  // With nothing to toggle here, the box still says what the role holds.
+  const shown = target.length > 0 ? target : domainPermissions;
+  const chosen = shown.filter((permission) => selected.has(permission));
+  const allChosen = shown.length > 0 && chosen.length === shown.length;
   const someChosen = chosen.length > 0 && !allChosen;
   return (
     <Box sx={{ mb: 1.5 }}>
