@@ -503,6 +503,7 @@ Components for user input and form interactions.
 **Purpose**: Command menu component for keyboard-driven interfaces
 **Use Cases**: Command palettes, search interfaces, action menus
 **Features**: Keyboard navigation, search, grouping, custom commands
+**Native**: yes
 **Location**: `src/components/form/Command`
 **Docs**: `src/components/form/Command/Command.md`
 

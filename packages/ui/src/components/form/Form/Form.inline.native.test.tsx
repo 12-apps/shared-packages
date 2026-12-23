@@ -79,6 +79,13 @@ const WEB: Record<string, Row[]> = {
   Chip: shares,
   ChoiceRow: [[{}, 'shares'], [{ children: <Button /> }, 'line']],
   Columns: line,
+  Command: nothingInPlace,
+  CommandEmpty: line,
+  CommandGroup: line,
+  CommandInput: line,
+  CommandList: line,
+  CommandLoading: line,
+  CommandSeparator: line,
   ConfirmAction: [
     [{ children: () => <Button /> }, 'shares'],
     [{ children: () => <Button fullWidth /> }, 'line'],
