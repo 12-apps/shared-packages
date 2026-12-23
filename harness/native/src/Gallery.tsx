@@ -19,6 +19,7 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
+import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
@@ -28,12 +29,12 @@ import {
   DashboardSection,
   DrawerSection,
   ModalSection,
-  MultiSelectSection,
   PopoverSection,
   StackedModalSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
+import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { ScheduleGridSection } from './ScheduleSections';
@@ -200,6 +201,7 @@ export function Gallery(): React.JSX.Element {
       <HtmlFrameSection />
       <ListPaneSection />
       <PortableEntriesSection />
+      <RecordSections />
       <TableFilterSection />
       <HeadingSection />
       <ParagraphSection />
@@ -265,6 +267,8 @@ export function OverlaySections(): React.JSX.Element {
       <DrawerSection />
       <TopLayerSection />
       <MultiSelectSection />
+      <ContentToolbarSection />
+      <ContentToolbarLeadingSection />
     </>
   );
 }
