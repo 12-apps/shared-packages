@@ -1,5 +1,5 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, refusalBefore, refusalLeft, type RefundRetryState } from './refund-retry';
-import type { RefundSeriesView } from './refund-series';
+import type { OpenDueOptions, RefundSeriesView } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
 import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, NEVER_SENT, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
@@ -238,11 +238,11 @@ export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promi
 /**
  * Open a series whose attempt 1 is due NOW, for the sweep to send (FUT-4740
  * Q2: a refund held before the retry existed). Nothing is sent here, and a
- * charge that already has a row is left as it is: false.
+ * charge that already has a row is left as it is: false. `olderAskUnanswered`: see `RefundRetrier.openDue`.
  */
-export async function openDueSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<boolean> {
+export async function openDueSeries(ctx: SeriesContext, key: RefundSeriesKey, { olderAskUnanswered = false }: OpenDueOptions = {}): Promise<boolean> {
   const now = ctx.clock().toISOString();
-  const state: RefundRetryState = { series: 1, attempt: 0, nextAt: now, exhausted: false, refusal: null, claimedAt: null, reported: false };
+  const state: RefundRetryState = { series: 1, attempt: 0, nextAt: now, exhausted: false, refusal: olderAskUnanswered ? 'UNKNOWN' : null, claimedAt: null, reported: false };
   return (await ctx.store.insert(newRow(key, state))) !== null;
 }
 

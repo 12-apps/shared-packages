@@ -216,8 +216,7 @@ async function defer(ctx: SeriesContext, claimed: RefundSeriesRow, blockers: rea
  */
 async function sendBlind(ctx: SeriesContext, claimed: RefundSeriesRow, signal: AbortSignal, { stored, siblings }: PartTurn): Promise<void> {
   if (!blindPart(claimed)) return leaveForAPerson(ctx, claimed, 'the provider did not read the refunded total back');
-  // Its own row says it, or a press that found no row at all: a release that kept none may have asked it (FUT-8058).
-  if (sentUnanswered(stored) || claimed.refusal === 'UNKNOWN') return leaveForAPerson(ctx, claimed, 'the part may have been sent, and the provider reports no refunded total');
+  if (sentUnanswered(stored)) return leaveForAPerson(ctx, claimed, 'the part may have been sent, and the provider reports no refunded total');
   const marked = await ctx.store.saveIf({ ...claimed, exhausted: true, refusal: 'UNKNOWN', lastSentCents: claimed.amountCents }, claimed.version);
   if (marked) await sendOne(ctx, marked, signal, { cents: claimed.amountCents, said: saidBy(claimed), siblings, olderLost: false });
 }

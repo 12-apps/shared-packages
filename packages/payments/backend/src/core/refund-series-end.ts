@@ -10,8 +10,9 @@ import type { MerchantRef } from './types';
  *
  * Answers what the host may do with its own first-ask claim: `clearClaim` only
  * when a series was ended, no attempt of it is in flight, and every ask of it
- * was answered or consulted — a no-answer attempt 1 nothing has consulted yet
- * may have moved money (review S2), so its claim is kept.
+ * was answered or consulted. An attempt 1 that got no answer, or was lost with
+ * its process, may have moved money nothing has consulted yet (review S2), and
+ * so may an older ask the series opened over (FUT-8058): the claim is kept.
  */
 export async function endRefundSeriesFor(
   store: RefundRetryStore,
@@ -25,7 +26,7 @@ export async function endRefundSeriesFor(
   let clearClaim = rows.length > 0;
   for (const row of rows) {
     const inFlight = claimHeld(row, now);
-    const unconsulted = row.attempt <= 1 && row.refusal === 'UNKNOWN';
+    const unconsulted = row.attempt <= 1 && refusalLeft(row) === 'UNKNOWN';
     if (inFlight || unconsulted) clearClaim = false;
     const saved = await store.saveIf(
       { ...row, refusal: refusalLeft(row), settledAt: now.toISOString(), settledHow: 'ENDED', nextAt: null, claimedAt: null },

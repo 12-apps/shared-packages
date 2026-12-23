@@ -90,6 +90,14 @@ export interface RefundSeriesView {
   inFlight: boolean;
 }
 
+export interface OpenDueOptions {
+  /**
+   * The host asked for this refund before the series existed and cannot say what became of it (it holds
+   * the claim that ask was sent under). The series starts UNKNOWN, so nothing reads it as "never sent".
+   */
+  olderAskUnanswered?: boolean;
+}
+
 export interface RefundRetrier {
   firstAttempt(key: RefundSeriesKey, input?: Partial<Pick<RefundInput, 'reason'>>): Promise<FirstAttemptResult>;
   /**
@@ -103,7 +111,7 @@ export interface RefundRetrier {
   /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs. */
   press(key: RefundSeriesKey): Promise<RefundSeriesView | null>;
   /** A series whose attempt 1 is due now, for the sweep (a refund held before the retry existed); false when the charge has one. */
-  openDue(key: RefundSeriesKey): Promise<boolean>;
+  openDue(key: RefundSeriesKey, options?: OpenDueOptions): Promise<boolean>;
   /** A person settled it: false while an attempt is in flight (the act must wait). */
   settleByHand(key: RefundSeriesKey): Promise<boolean>;
   /** The host's own write after `settleByHand` failed: the series reads pending again, nothing sent. */
@@ -122,7 +130,7 @@ export function createRefundRetrier(deps: RefundRetrierDeps): RefundRetrier {
     failedAnswer: (key) => firstFailedAnswer(ctx, key),
     runDue: (limit) => runDue(ctx, limit),
     press: (key) => pressSeries(ctx, key),
-    openDue: (key) => openDueSeries(ctx, key),
+    openDue: (key, options) => openDueSeries(ctx, key, options),
     reopenByHand: (key) => reopenByHand(ctx, key),
     settleByHand: (key) => settleSeriesByHand(ctx, key),
     end: (key) => endSeries(ctx, key),
