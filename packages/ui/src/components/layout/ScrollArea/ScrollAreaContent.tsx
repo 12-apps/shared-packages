@@ -5,6 +5,8 @@ import React from 'react';
 
 import { rem } from '../../../tokens/relative';
 
+import { SCROLL_AREA } from './ScrollArea.metrics';
+
 const EmptyState: FC<{ children: ReactNode }> = ({ children }) => {
   const theme = useTheme();
 
@@ -15,7 +17,7 @@ const EmptyState: FC<{ children: ReactNode }> = ({ children }) => {
         alignItems: 'center',
         justifyContent: 'center',
         height: '100%',
-        minHeight: rem(theme, 200),
+        minHeight: rem(theme, SCROLL_AREA.emptyMinHeight),
         color: theme.palette.text.secondary,
       }}
     >
