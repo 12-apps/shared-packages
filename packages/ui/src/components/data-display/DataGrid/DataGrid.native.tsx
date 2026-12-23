@@ -5,13 +5,15 @@ import { webAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { webData } from '../../../platform/web-data';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { UiTheme } from '../../../tokens/theme';
 import { Box } from '../../layout/Box/Box.native';
 import { windowFor } from '../../utility/VirtualList/VirtualList.native';
 
 import { layoutGridColumns } from './DataGrid.layout';
 import { GRID_CONTROL_COLUMN_WIDTH, GRID_HEADER_HEIGHT, GRID_NATIVE_OVERSCAN, GRID_VIRTUAL_ROWS_IN_VIEW } from './DataGrid.metrics';
-import { GRID_TYPE_DENSITY, GridBodyRow, GridHeaderRow, rowIdOf, type GridDrawn } from './DataGrid.parts.native';
-import { useGridState } from './DataGrid.state';
+import { GRID_TYPE_DENSITY, GridHeaderRow, rowIdOf, type GridDrawn } from './DataGrid.parts.native';
+import { GridBodyRow } from './DataGrid.row.native';
+import { useGridState, type GridState } from './DataGrid.state';
 import { GridEmpty, GridError, GridLoading, type PlaceholderChrome } from './DataGrid.states.native';
 import type { DataGridProps } from './DataGrid.types.native';
 
@@ -70,6 +72,53 @@ const VirtualBody = <T extends Record<string, unknown>>({ drawn, viewport }: { d
 const viewportOf = (bounded: boolean, measured: number, header: number, rowHeight: number): number =>
   bounded && measured > header ? measured - header : GRID_VIRTUAL_ROWS_IN_VIEW * rowHeight;
 
+/** The loading, error or empty placeholder the grid shows instead of rows, in that order; null when it has rows. */
+const placeholderOf = <T extends Record<string, unknown>>(
+  props: DataGridProps<T>,
+  state: GridState<T>,
+  chrome: PlaceholderChrome,
+): React.JSX.Element | null => {
+  if (props.loading) return <GridLoading {...chrome} />;
+  if (props.error) return <GridError {...chrome} error={props.error} />;
+  if (state.processedRows.length === 0) {
+    return <GridEmpty {...chrome} emptyState={props.emptyState} emptyText={props.emptyText} />;
+  }
+  return null;
+};
+
+/** How many control columns lead each row: the checkbox when rows select, the chevron when they expand. */
+const controlCount = <T extends Record<string, unknown>>(props: DataGridProps<T>): number =>
+  ((props.selection?.mode ?? 'none') !== 'none' ? 1 : 0) + (props.expansion ? 1 : 0);
+
+/** Everything one grid draws with, from its theme, state and measured width. */
+const drawGrid = <T extends Record<string, unknown>>(
+  theme: UiTheme,
+  props: DataGridProps<T>,
+  state: GridState<T>,
+  testID: string,
+  width: number,
+) => {
+  const factor = theme.density.factor;
+  const control = GRID_CONTROL_COLUMN_WIDTH * factor;
+  const controls = controlCount(props);
+  const { widths, total, scrolls } = layoutGridColumns(state.visibleColumns, width, factor, control * controls);
+  const rowHeight = state.designRowHeight * factor;
+  const drawn: GridDrawn<T> = {
+    theme,
+    props,
+    state,
+    widths,
+    control,
+    type: GRID_TYPE_DENSITY[state.density],
+    testID,
+    rowHeight,
+    fixed: state.virtualized,
+  };
+  const header = (props.headerHeight ?? GRID_HEADER_HEIGHT) * factor;
+  const bounded = StyleSheet.flatten(props.style)?.height !== undefined;
+  return { drawn, controls, total, scrolls, header, bounded };
+};
+
 /**
  * The native `DataGrid` (FUT-7813): the web grid's rows, sorting, filtering,
  * paging, selection, expansion and pinned row, on react-native views and the
@@ -85,37 +134,20 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
   props: DataGridProps<T>,
 ): React.JSX.Element => {
   const theme = useUiTheme();
-  const factor = theme.density.factor;
   const state = useGridState(props);
   const { size, onLayout } = useMeasured();
   const testID = props.testID ?? props['data-testid'] ?? 'datagrid';
   const ariaLabel = props.ariaLabel ?? props.copy.gridLabel;
-  const chrome: PlaceholderChrome = { theme, testID, ariaLabel, style: props.style };
+  const placeholder = placeholderOf(props, state, { theme, testID, ariaLabel, style: props.style });
+  if (placeholder) return placeholder;
 
-  if (props.loading) return <GridLoading {...chrome} />;
-  if (props.error) return <GridError {...chrome} error={props.error} />;
-  if (state.processedRows.length === 0) {
-    return <GridEmpty {...chrome} emptyState={props.emptyState} emptyText={props.emptyText} />;
-  }
-
-  const control = GRID_CONTROL_COLUMN_WIDTH * factor;
-  const controls = ((props.selection?.mode ?? 'none') !== 'none' ? 1 : 0) + (props.expansion ? 1 : 0);
-  const { widths, total, scrolls } = layoutGridColumns(state.visibleColumns, size.width, factor, control * controls);
-  const rowHeight = state.designRowHeight * factor;
-  const drawn: GridDrawn<T> = {
-    theme,
-    props,
-    state,
-    widths,
-    control,
-    type: GRID_TYPE_DENSITY[state.density],
-    testID,
-    rowHeight,
-    fixed: state.virtualized,
-  };
+  const { drawn, controls, total, scrolls, header, bounded } = drawGrid(theme, props, state, testID, size.width);
   const stickyHeader = props.stickyHeader ?? true;
-  const header = (props.headerHeight ?? GRID_HEADER_HEIGHT) * factor;
-  const bounded = StyleSheet.flatten(props.style)?.height !== undefined;
+  const body = state.virtualized ? (
+    <VirtualBody drawn={drawn} viewport={viewportOf(bounded, size.height, header, drawn.rowHeight)} />
+  ) : (
+    <PlainBody drawn={drawn} sticky={stickyHeader} />
+  );
 
   return (
     <Box
@@ -134,13 +166,7 @@ export const DataGrid = <T extends Record<string, unknown> = Record<string, unkn
       onLayout={onLayout}
     >
       <ScrollView testID={`${testID}-scroll`} horizontal scrollEnabled={scrolls} showsHorizontalScrollIndicator={scrolls}>
-        <View style={{ width: total }}>
-          {state.virtualized ? (
-            <VirtualBody drawn={drawn} viewport={viewportOf(bounded, size.height, header, rowHeight)} />
-          ) : (
-            <PlainBody drawn={drawn} sticky={stickyHeader} />
-          )}
-        </View>
+        <View style={{ width: total }}>{body}</View>
       </ScrollView>
     </Box>
   );

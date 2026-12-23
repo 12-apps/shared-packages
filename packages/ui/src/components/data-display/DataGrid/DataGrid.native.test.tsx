@@ -133,9 +133,9 @@ describe('native DataGrid', () => {
 
   it('offers no sort button without a sorting mode, or on a column that opts out', () => {
     const { rerender } = draw();
-    expect(screen.queryByTestId('datagrid-header-name-sort')).toBeNull();
+    expect(screen.queryAllByTestId('datagrid-header-name-sort')).toHaveLength(0);
     rerender({ sorting: { mode: 'client' }, columns: [{ ...nameColumn, enableSort: false }, qtyColumn] });
-    expect(screen.queryByTestId('datagrid-header-name-sort')).toBeNull();
+    expect(screen.queryAllByTestId('datagrid-header-name-sort')).toHaveLength(0);
     expect(screen.getByTestId('datagrid-header-qty-sort')).toBeTruthy();
   });
 
@@ -158,7 +158,7 @@ describe('native DataGrid', () => {
     });
     const toggle = screen.getByTestId('datagrid-row-0-expand');
     expect(toggle.getAttribute('aria-label')).toBe(EN_US_DATA_GRID_COPY.expandRow);
-    expect(screen.queryByTestId('datagrid-row-1-expand')).toBeNull();
+    expect(screen.queryAllByTestId('datagrid-row-1-expand')).toHaveLength(0);
     fireEvent.click(toggle);
     expect(textOf('datagrid-row-0-detail')).toBe('Detail of Pastel');
     expect(screen.getByTestId('datagrid-row-0-expand').getAttribute('aria-expanded')).toBe('true');
@@ -171,7 +171,7 @@ describe('native DataGrid', () => {
     expect(screen.getByTestId('datagrid-row-0').getAttribute('data-pinned')).toBe('true');
     expect(textOf('datagrid-row-0-pinned-label')).toBe('Saved just now');
     expect(widthOf(screen.getByTestId('datagrid-row-0-pinned-accent'))).toBeCloseTo(GRID_PINNED_ACCENT_WIDTH * factor);
-    expect(screen.queryByTestId('datagrid-row-1-pinned-accent')).toBeNull();
+    expect(screen.queryAllByTestId('datagrid-row-1-pinned-accent')).toHaveLength(0);
   });
 
   it('reports a cell press with its row', () => {

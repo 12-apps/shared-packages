@@ -27,7 +27,6 @@ import {
   GRID_HEADER_HEIGHT,
   GRID_UNSORTED_ICON_OPACITY,
 } from './DataGrid.metrics';
-import { PinnedAccent, PinnedLabel, pinnedRowWash } from './DataGrid.pinned.native';
 import { cellValue } from './DataGrid.rows';
 import { rowIdOf, type GridState } from './DataGrid.state';
 import type { DataGridProps, GridColumn, GridDensity, GridSort } from './DataGrid.types.native';
@@ -247,7 +246,7 @@ const cellContent = <T extends Record<string, unknown>>(
   );
 };
 
-const DataCell = <T extends Record<string, unknown>>({
+export const DataCell = <T extends Record<string, unknown>>({
   drawn,
   column,
   width,
@@ -292,7 +291,7 @@ const DataCell = <T extends Record<string, unknown>>({
 };
 
 /** The leading checkbox and chevron cells, which exist only for the features turned on. */
-const RowControls = <T extends Record<string, unknown>>({
+export const RowControls = <T extends Record<string, unknown>>({
   drawn,
   row,
   index,
@@ -341,67 +340,6 @@ const RowControls = <T extends Record<string, unknown>>({
             </Pressable>
           )}
         </ControlCell>
-      )}
-    </>
-  );
-};
-
-/** A body row, and its detail below it when it is expanded. */
-export const GridBodyRow = <T extends Record<string, unknown>>({
-  drawn,
-  row,
-  index,
-}: {
-  drawn: GridDrawn<T>;
-  row: T;
-  index: number;
-}): React.JSX.Element => {
-  const { theme, props, state, widths } = drawn;
-  const rowId = rowIdOf(row, index, props.getRowId);
-  const selected = state.selectedRowIdsSet.has(rowId);
-  const expanded = state.expandedRowIdsSet.has(rowId);
-  const pinned = state.isPinnedRow(row);
-  const testID = `${drawn.testID}-row-${index}`;
-  // Selection still wins: it is the feedback for what the user is doing now.
-  const wash = pinned && !selected ? pinnedRowWash(theme) : undefined;
-  const expansion = props.expansion;
-  return (
-    <>
-      <Box
-        testID={testID}
-        role="row"
-        aria-selected={selected}
-        {...webData({
-          slot: 'row',
-          selected: String(selected),
-          expanded: String(expanded),
-          ...(pinned ? { pinned: 'true' } : {}),
-        })}
-        direction="row"
-        bg={selected ? TABLE_INK.selectedRowBg : TABLE_INK.rowBg}
-        tint={wash}
-        bordered="bottom"
-        borderColor={TABLE_INK.rule}
-        style={drawn.fixed ? { height: drawn.rowHeight, overflow: 'hidden' } : { minHeight: drawn.rowHeight }}
-      >
-        <RowControls drawn={drawn} row={row} index={index} rowId={rowId} selected={selected} expanded={expanded} />
-        {state.visibleColumns.map((column, at) => (
-          <DataCell
-            key={column.id}
-            drawn={drawn}
-            column={column}
-            width={widths[at] ?? 0}
-            row={row}
-            index={index}
-            lead={at === 0 && pinned ? <PinnedLabel label={props.pinnedRowLabel} testID={`${testID}-pinned-label`} /> : undefined}
-          />
-        ))}
-        {pinned && <PinnedAccent theme={theme} testID={`${testID}-pinned-accent`} />}
-      </Box>
-      {expansion && expanded && expansion.isRowExpandable?.(row) !== false && (
-        <Box testID={`${testID}-detail`} {...webData({ slot: 'row-detail' })} bordered="bottom" borderColor={TABLE_INK.rule} p={2}>
-          {callerContent(expansion.render(row, index), theme, drawn.type)}
-        </Box>
       )}
     </>
   );
