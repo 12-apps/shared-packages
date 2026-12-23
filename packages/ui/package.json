@@ -501,6 +501,10 @@
       "default": "./dist/feedback/Sonner.js"
     },
     "./feedback/SequenceResolver": {
+      "react-native": {
+        "types": "./dist/types-native/components/feedback/SequenceResolver/index.native.d.ts",
+        "default": "./dist/native/feedback/SequenceResolver.js"
+      },
       "types": "./dist/types/components/feedback/SequenceResolver/index.d.ts",
       "default": "./dist/feedback/SequenceResolver.js"
     },
