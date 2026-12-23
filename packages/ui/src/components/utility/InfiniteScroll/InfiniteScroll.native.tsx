@@ -35,6 +35,30 @@ export const horizontalWidth = (
   return px ? Number(px[1]) : (width as DimensionValue);
 };
 
+type ReachLoadArgs = Omit<Parameters<typeof useLoadMore>[0], 'isIntersecting'>;
+
+/**
+ * The web's load hook, asked by a reach instead of an observer: `isIntersecting`
+ * stays false, and a scroll report that finds the end calls the answer, once
+ * per reach (useEndReach). It answers whether a page was asked for: a report
+ * dropped while one is in flight, while `loading`, with an error or at the end
+ * does not spend the reach.
+ */
+const useReachLoad = (args: ReachLoadArgs): (() => boolean) => {
+  const { handleLoadMore, ready } = useLoadMore({ ...args, isIntersecting: false });
+  const { loading } = args;
+  const latest = useRef({ handleLoadMore, ready, loading });
+  useLayoutEffect(() => {
+    latest.current = { handleLoadMore, ready, loading };
+  });
+  return useCallback(() => {
+    const now = latest.current;
+    if (now.loading || !now.ready()) return false;
+    void now.handleLoadMore();
+    return true;
+  }, []);
+};
+
 /**
  * THE NATIVE INFINITE SCROLL OWNS ITS SCROLL VIEW.
  *
@@ -68,30 +92,15 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
   const theme = useUiTheme();
   const horizontal = variant === 'horizontal';
   const reach = dp(theme, threshold ?? INFINITE_SCROLL.threshold);
-  // `isIntersecting` stays false: a scroll report that finds the end asks
-  // instead, once per reach (useEndReach).
-  const { handleLoadMore, ready } = useLoadMore({
+  const onReach = useReachLoad({
     hasMore,
     loading,
     error,
     loadMore,
     onError,
-    isIntersecting: false,
     testMode,
     testTriggerRef,
   });
-  const latest = useRef({ handleLoadMore, ready, loading });
-  useLayoutEffect(() => {
-    latest.current = { handleLoadMore, ready, loading };
-  });
-  // Answers whether a page was asked for: a report dropped while one is in
-  // flight, while `loading`, with an error or at the end does not spend the reach.
-  const onReach = useCallback(() => {
-    const now = latest.current;
-    if (now.loading || !now.ready()) return false;
-    void now.handleLoadMore();
-    return true;
-  }, []);
   const { onLayout, onContentSizeChange, onScroll } = useEndReach({
     horizontal,
     prepends: variant === 'reverse',

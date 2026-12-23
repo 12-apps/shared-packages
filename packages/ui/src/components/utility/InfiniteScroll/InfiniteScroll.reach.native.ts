@@ -18,6 +18,25 @@ export interface ScrollExtent {
 export const isNearEnd = ({ offset, viewport, content }: ScrollExtent, reach: number): boolean =>
   viewport > 0 && content > 0 && content - (offset + viewport) <= reach;
 
+/** Both the view and its content have been measured. */
+const measured = ({ viewport, content }: ScrollExtent): boolean => viewport > 0 && content > 0;
+
+interface Rearm {
+  near: boolean;
+  scrolled: boolean;
+  prepends: boolean;
+  content: number;
+  spentAt: number;
+}
+
+/**
+ * Whether a report re-arms a spent reach (ONE REACH, ONE PAGE, below): out of
+ * reach, a scroll report always does, a size report only when pages land after
+ * the rows; within reach, only a new end after such a page does.
+ */
+const rearms = ({ near, scrolled, prepends, content, spentAt }: Rearm): boolean =>
+  near ? !prepends && content !== spentAt : scrolled || !prepends;
+
 interface ReachArgs {
   horizontal: boolean;
   /** `reverse`: each page lands before the rows on screen, not after them. */
@@ -64,14 +83,13 @@ export const useEndReach = ({ horizontal, prepends, reach, off, onReach }: Reach
     (next: Partial<ScrollExtent>, scrolled = false) => {
       extent.current = { ...extent.current, ...next };
       const now = extent.current;
-      if (off || now.viewport <= 0 || now.content <= 0) return;
-      if (!isNearEnd(now, reach)) {
-        if (scrolled || !prepends) armed.current = true;
-        return;
+      if (off || !measured(now)) return;
+      const near = isNearEnd(now, reach);
+      if (rearms({ near, scrolled, prepends, content: now.content, spentAt: spentAt.current })) {
+        armed.current = true;
       }
-      if (!prepends && now.content !== spentAt.current) armed.current = true;
-      const short = now.content <= now.viewport;
-      if ((armed.current || short) && onReach()) {
+      if (!near) return;
+      if ((armed.current || now.content <= now.viewport) && onReach()) {
         armed.current = false;
         spentAt.current = now.content;
       }

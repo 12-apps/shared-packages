@@ -227,6 +227,18 @@ describe('InfiniteScroll (native)', () => {
     expect(loadMore).toHaveBeenCalledTimes(2);
   });
 
+  it('asks again in reverse when a page lands above and the content is still short', async () => {
+    const { loadMore, finish } = pending();
+    const { rerender } = draw({ loadMore, variant: 'reverse' });
+    sizeAndScroll(200);
+    expect(loadMore).toHaveBeenCalledTimes(1);
+    await act(async () => finish());
+    rerender({ loading: false });
+    // No scroll can reach a list that does not fill the view: its size report asks.
+    act(() => recorded.view!.onContentSizeChange(320, 300));
+    expect(loadMore).toHaveBeenCalledTimes(2);
+  });
+
   it('asks for one page when a reverse page lands above a view held at the end', async () => {
     const { loadMore, finish } = pending();
     const { rerender } = draw({ loadMore, variant: 'reverse' });
