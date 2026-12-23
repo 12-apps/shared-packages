@@ -1,8 +1,18 @@
 import * as React from 'react';
-import { Text as RNText } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, View } from 'react-native';
+import Svg from 'react-native-svg';
 
 import { UiThemeContext } from './ui-theme-context';
 import { useUiTheme } from './use-ui-theme.native';
+
+const inkedSvg = (node: React.ReactNode, ink: string): React.ReactNode => {
+  if (Array.isArray(node)) return node.map((child: React.ReactNode) => inkedSvg(child, ink));
+  if (!React.isValidElement<{ color?: unknown }>(node) || node.type !== Svg || node.props.color !== undefined) return node;
+  return React.cloneElement(node, { color: ink });
+};
+
+const Inherited = ({ ink, children }: { ink: string; children: React.ReactNode }): React.ReactNode =>
+  Platform.OS === 'web' ? <View style={[styles.through, { color: ink } as object]}>{children}</View> : children;
 
 /**
  * WHAT A HOST PUTS ON A FILL WRITES IN THE FILL'S INK (FUT-8028).
@@ -12,6 +22,11 @@ import { useUiTheme } from './use-ui-theme.native';
  * ink on the brand (black on indigo). Here the page's ink, for the subtree, is
  * the fill's own; a node that states its colour keeps it. A bare string (a
  * chip's "AB" avatar) reads no theme, so it is given a text of that ink.
+ *
+ * An svg that paints in `currentColor` reads no theme either, and drew black.
+ * An `Svg` is handed the ink as its `color`, which is what a device reads. In a
+ * browser the ink is also the inherited `color`, so an svg inside a host's own
+ * component takes it too; on a device that component states its colour.
  */
 export function OnFill({ ink, children }: { ink: string; children: React.ReactNode }): React.JSX.Element {
   const theme = useUiTheme();
@@ -21,6 +36,10 @@ export function OnFill({ ink, children }: { ink: string; children: React.ReactNo
   );
   const isBare = typeof children === 'string' || typeof children === 'number';
   return (
-    <UiThemeContext.Provider value={value}>{isBare ? <RNText style={{ color: ink }}>{children}</RNText> : children}</UiThemeContext.Provider>
+    <UiThemeContext.Provider value={value}>
+      {isBare ? <RNText style={{ color: ink }}>{children}</RNText> : <Inherited ink={ink}>{inkedSvg(children, ink)}</Inherited>}
+    </UiThemeContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({ through: { display: 'contents' } });
