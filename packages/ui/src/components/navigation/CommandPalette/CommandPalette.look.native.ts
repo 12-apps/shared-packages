@@ -153,7 +153,6 @@ export const descriptionStyle = (theme: UiTheme): TextStyle => ({
 export const shortcutBoxStyle = (theme: UiTheme): ViewStyle => ({
   minHeight: 20,
   justifyContent: 'center',
-  marginLeft: theme.spacing(1),
   borderRadius: theme.radius.full,
   paddingHorizontal: 8,
   backgroundColor: theme.palette.action.selected,

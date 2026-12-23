@@ -508,6 +508,7 @@ describe('CommandPalette on React Native: the boxes', () => {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
+      columnGap: '8px',
     });
     expect(text).toHaveStyle({
       flexBasis: 'auto',
@@ -522,7 +523,7 @@ describe('CommandPalette on React Native: the boxes', () => {
       maxWidth: '100%',
       minHeight: '20px',
       justifyContent: 'center',
-      marginLeft: '8px',
+      marginLeft: 'auto',
       paddingLeft: '8px',
       paddingRight: '8px',
       borderTopLeftRadius: `${light.radius.full}px`,

@@ -559,13 +559,13 @@ describe('Command on React Native: the boxes', () => {
     const text = boxOf(screen.getByText('Início'));
     const chip = boxOf(screen.getByText('Ctrl+H'));
     expect(boxOf(text)).toBe(boxOf(chip));
-    expect(boxOf(text)).toHaveStyle({ flexGrow: '1', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' });
+    expect(boxOf(text)).toHaveStyle({ flexGrow: '1', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: '8px' });
     expect(text).toHaveStyle({ flexGrow: '1', flexShrink: '1', maxWidth: '100%', marginTop: '4px', marginBottom: '4px' });
     expect(chip).toHaveStyle({
       maxWidth: '100%',
       minHeight: '20px',
       justifyContent: 'center',
-      marginLeft: '8px',
+      marginLeft: 'auto',
       paddingLeft: '7px',
       paddingRight: '7px',
       borderTopWidth: '1px',
