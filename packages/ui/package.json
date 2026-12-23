@@ -165,6 +165,10 @@
       "default": "./dist/data-display/Alert.js"
     },
     "./data-display/AlertDialog": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/AlertDialog/index.native.d.ts",
+        "default": "./dist/native/data-display/AlertDialog.js"
+      },
       "types": "./dist/types/components/data-display/AlertDialog/index.d.ts",
       "default": "./dist/data-display/AlertDialog.js"
     },
@@ -233,6 +237,10 @@
       "default": "./dist/data-display/DataViews/wire.js"
     },
     "./data-display/DayRuler": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DayRuler/index.native.d.ts",
+        "default": "./dist/native/data-display/DayRuler.js"
+      },
       "types": "./dist/types/components/data-display/DayRuler/index.d.ts",
       "default": "./dist/data-display/DayRuler.js"
     },
@@ -333,10 +341,18 @@
       "default": "./dist/data-display/StepCardList.js"
     },
     "./data-display/HoverCard": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/HoverCard/index.native.d.ts",
+        "default": "./dist/native/data-display/HoverCard.js"
+      },
       "types": "./dist/types/components/data-display/HoverCard/index.d.ts",
       "default": "./dist/data-display/HoverCard.js"
     },
     "./data-display/InteractiveTooltip": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/InteractiveTooltip/index.native.d.ts",
+        "default": "./dist/native/data-display/InteractiveTooltip.js"
+      },
       "types": "./dist/types/components/data-display/InteractiveTooltip/index.d.ts",
       "default": "./dist/data-display/InteractiveTooltip.js"
     },
@@ -593,6 +609,10 @@
       "default": "./dist/form/Checkbox.js"
     },
     "./form/CodeEditor": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CodeEditor/index.native.d.ts",
+        "default": "./dist/native/form/CodeEditor.js"
+      },
       "types": "./dist/types/components/form/CodeEditor/index.d.ts",
       "default": "./dist/form/CodeEditor.js"
     },

@@ -10,16 +10,19 @@ import { EN_US_DATA_GRID_COPY } from '../../../en-US.data-display';
 import type { SortStateWords } from '../../../platform/sort-a11y';
 import { PT_BR_DATA_GRID_COPY } from '../../../pt-BR.data-display';
 
+/** What the words are read from: a `DataGridCopy`, or any copy with its sort button and words (`TableLabels`). */
+type SortWordsCopy = Pick<DataGridCopy, 'sortBy' | 'sortedAscending' | 'sortedDescending' | 'notSorted'>;
+
 const PACKS: readonly Required<DataGridCopy>[] = [PT_BR_DATA_GRID_COPY, EN_US_DATA_GRID_COPY];
 
 /** The shipped pack whose sort-button name the host's copy shares; English when none does. */
-const packFor = (copy: DataGridCopy): Required<DataGridCopy> => {
+const packFor = (copy: SortWordsCopy): Required<DataGridCopy> => {
   const probe = copy.sortBy('');
   return PACKS.find(pack => pack.sortBy('') === probe) ?? EN_US_DATA_GRID_COPY;
 };
 
 /** The copy's own sort-state words, each one it leaves out taken from the pack in its language. */
-export function sortWordsOf(copy: DataGridCopy): SortStateWords {
+export function sortWordsOf(copy: SortWordsCopy): SortStateWords {
   const { sortedAscending, sortedDescending, notSorted } = copy;
   if (sortedAscending !== undefined && sortedDescending !== undefined && notSorted !== undefined) {
     return { sortedAscending, sortedDescending, notSorted };

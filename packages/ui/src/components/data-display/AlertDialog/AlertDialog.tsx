@@ -15,6 +15,15 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { neutralTones } from '../../../tokens/ink';
 import { useStyleAboveHeldSheets } from '../Sheet/use-style-above-held-sheets';
 
+import {
+  ALERT_DIALOG_CLOSE,
+  ALERT_DIALOG_CONTENT,
+  ALERT_DIALOG_GLASS,
+  ALERT_DIALOG_GLOW,
+  ALERT_DIALOG_PAPER,
+  ALERT_DIALOG_PULSE,
+  ALERT_DIALOG_TITLE,
+} from './AlertDialog.metrics';
 import { ALERT_DIALOG_CONTAINER, AlertDialogFooter, narrowDialog } from './AlertDialog.parts';
 import type { AlertDialogProps } from './AlertDialog.types';
 import { rem, rems } from '../../../tokens/relative';
@@ -25,8 +34,8 @@ const pulseAnimation = (theme: Theme) => keyframes`
     box-shadow: 0 0 0 0 currentColor;
     opacity: 1;
   }
-  70% {
-    box-shadow: 0 0 0 ${rem(theme, 15)} currentColor;
+  ${ALERT_DIALOG_PULSE.fadeAt * 100}% {
+    box-shadow: 0 0 0 ${rem(theme, ALERT_DIALOG_PULSE.spreadPx)} currentColor;
     opacity: 0;
   }
   100% {
@@ -34,6 +43,16 @@ const pulseAnimation = (theme: Theme) => keyframes`
     opacity: 0;
   }
 `;
+
+/** The paper's 1px edge, in a faint `color`. */
+const hairline = (color: string): string =>
+  `1px solid ${alpha(color, ALERT_DIALOG_PAPER.borderAlpha)}`;
+
+const glowShadow = (theme: Theme): string =>
+  `0 0 ${rems(theme, ALERT_DIALOG_GLOW.blurPx, ALERT_DIALOG_GLOW.spreadPx)} ${alpha(
+    theme.palette.primary.main,
+    ALERT_DIALOG_GLOW.alpha,
+  )} !important`;
 
 /**
  * The container the narrow layout answers to: the space the dialog is given
@@ -53,7 +72,7 @@ const StyledDialog = styled(Dialog, {
   pulse?: boolean; 
 }>(QUERY_CONTAINER, ({ theme, customVariant, glow, pulse }) => ({
   '& .MuiDialog-paper': {
-    borderRadius: theme.spacing(2),
+    borderRadius: theme.spacing(ALERT_DIALOG_PAPER.radiusUnits),
     transition: 'all 0.3s ease',
     position: 'relative',
     overflow: 'hidden',
@@ -61,7 +80,7 @@ const StyledDialog = styled(Dialog, {
     // Variant styles
     ...(customVariant === 'default' && {
       backgroundColor: theme.palette.background.paper,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      border: hairline(theme.palette.divider),
     }),
 
     // The error tint is LAYERED over the paper, not used as the background
@@ -71,22 +90,22 @@ const StyledDialog = styled(Dialog, {
     // read. Same tint, opaque base.
     ...(customVariant === 'destructive' && {
       backgroundColor: theme.palette.background.paper,
-      backgroundImage: `linear-gradient(${alpha(theme.palette.error.main, 0.05)}, ${alpha(
+      backgroundImage: `linear-gradient(${alpha(theme.palette.error.main, ALERT_DIALOG_PAPER.destructiveTintAlpha)}, ${alpha(
         theme.palette.error.main,
-        0.05,
+        ALERT_DIALOG_PAPER.destructiveTintAlpha,
       )})`,
-      border: `1px solid ${alpha(theme.palette.error.main, 0.2)}`,
+      border: hairline(theme.palette.error.main),
     }),
 
     ...(customVariant === 'glass' && {
-      backgroundColor: alpha(theme.palette.background.paper, 0.1),
-      backdropFilter: `blur(${rem(theme, 20)})`,
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
+      backgroundColor: alpha(theme.palette.background.paper, ALERT_DIALOG_GLASS.backgroundAlpha),
+      backdropFilter: `blur(${rem(theme, ALERT_DIALOG_GLASS.blurPx)})`,
+      border: hairline(theme.palette.divider),
     }),
 
     // Glow effect
     ...(glow && !pulse && {
-      boxShadow: `0 0 ${rems(theme, 30, 10)} ${alpha(theme.palette.primary.main, 0.3)} !important`,
+      boxShadow: glowShadow(theme),
       filter: 'brightness(1.05)',
     }),
 
@@ -103,7 +122,7 @@ const StyledDialog = styled(Dialog, {
         borderRadius: 'inherit',
         backgroundColor: theme.palette.primary.main,
         opacity: 0.1,
-        animation: `${pulseAnimation(theme)} 2s infinite`,
+        animation: `${pulseAnimation(theme)} ${ALERT_DIALOG_PULSE.durationMs}ms infinite`,
         pointerEvents: 'none',
         zIndex: -1,
       },
@@ -112,7 +131,7 @@ const StyledDialog = styled(Dialog, {
     // Both glow and pulse
     ...(glow && pulse && {
       position: 'relative',
-      boxShadow: `0 0 ${rems(theme, 30, 10)} ${alpha(theme.palette.primary.main, 0.3)} !important`,
+      boxShadow: glowShadow(theme),
       filter: 'brightness(1.05)',
       '&::after': {
         content: '""',
@@ -124,7 +143,7 @@ const StyledDialog = styled(Dialog, {
         borderRadius: 'inherit',
         backgroundColor: theme.palette.primary.main,
         opacity: 0.1,
-        animation: `${pulseAnimation(theme)} 2s infinite`,
+        animation: `${pulseAnimation(theme)} ${ALERT_DIALOG_PULSE.durationMs}ms infinite`,
         pointerEvents: 'none',
         zIndex: -1,
       },
@@ -138,41 +157,42 @@ const StyledDialog = styled(Dialog, {
  * icon ABOVE the title, beside the close button, so the question takes the
  * paper's whole width — at 320 the icon column and the close button had left
  * it about two words a line (FUT-3831). Without an icon the title keeps the
- * close button's clearance at every width.
+ * close button's clearance at every width, and with no close button it has
+ * nothing to keep clear of.
  */
 const StyledDialogTitle = styled(DialogTitle, {
-  shouldForwardProp: (prop) => prop !== 'withIcon',
-})<{ withIcon: boolean }>(({ theme, withIcon }) => ({
+  shouldForwardProp: (prop) => prop !== 'withIcon' && prop !== 'withClose',
+})<{ withIcon: boolean; withClose: boolean }>(({ theme, withIcon, withClose }) => ({
   display: 'flex',
   alignItems: 'center',
-  gap: theme.spacing(1.5),
-  paddingRight: theme.spacing(6), // Space for close button
+  gap: theme.spacing(ALERT_DIALOG_TITLE.gapUnits),
+  paddingRight: theme.spacing(withClose ? ALERT_DIALOG_TITLE.closeClearanceUnits : ALERT_DIALOG_TITLE.endUnits),
   '& .MuiTypography-root': {
-    fontWeight: 600,
-    fontSize: rem(theme, 20),
+    fontWeight: ALERT_DIALOG_TITLE.fontWeight,
+    fontSize: rem(theme, ALERT_DIALOG_TITLE.fontSizePx),
   },
   ...(withIcon && {
     [narrowDialog(theme)]: {
       flexDirection: 'column',
       alignItems: 'flex-start',
-      paddingRight: theme.spacing(3),
-      '& > [data-alert-icon]': { display: 'flex', minHeight: rem(theme, 24) },
+      paddingRight: theme.spacing(ALERT_DIALOG_TITLE.endUnits),
+      '& > [data-alert-icon]': { display: 'flex', minHeight: rem(theme, ALERT_DIALOG_TITLE.iconRowPx) },
     },
   }),
 }));
 
 const StyledDialogContent = styled(DialogContent)(({ theme }) => ({
-  paddingTop: theme.spacing(1),
-  paddingBottom: theme.spacing(2),
+  paddingTop: theme.spacing(ALERT_DIALOG_CONTENT.topUnits),
+  paddingBottom: theme.spacing(ALERT_DIALOG_CONTENT.bottomUnits),
 }));
 
 const CloseButton = styled(IconButton)(({ theme }) => ({
   position: 'absolute',
-  right: theme.spacing(1),
-  top: theme.spacing(1),
+  right: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits),
+  top: theme.spacing(ALERT_DIALOG_CLOSE.insetUnits),
   // 40px, not the small IconButton's 34: the floor a phone's tap needs (FUT-3269).
-  width: rem(theme, 40),
-  height: rem(theme, 40),
+  width: rem(theme, ALERT_DIALOG_CLOSE.sizePx),
+  height: rem(theme, ALERT_DIALOG_CLOSE.sizePx),
   color: neutralTones(theme).muted,
 }));
 
@@ -237,16 +257,18 @@ function AlertDialogHeader({
   title,
   icon,
   variant,
+  withClose,
   dataTestId,
 }: {
   title: AlertDialogProps['title'];
   icon: AlertDialogProps['icon'];
   variant: AlertDialogProps['variant'];
+  withClose: boolean;
   dataTestId: string;
 }): React.ReactElement | null {
   if (!title) return null;
   return (
-    <StyledDialogTitle id={titleId(dataTestId)} data-testid={`${dataTestId}-title`} withIcon={icon !== null}>
+    <StyledDialogTitle id={titleId(dataTestId)} data-testid={`${dataTestId}-title`} withIcon={icon !== null} withClose={withClose}>
       {icon !== null && (
         <span data-testid={`${dataTestId}-icon`} data-alert-icon="">
           {variantIcon(variant, icon)}
@@ -256,6 +278,23 @@ function AlertDialogHeader({
         {title}
       </Typography>
     </StyledDialogTitle>
+  );
+}
+
+function AlertDialogQuestion({
+  description,
+  children,
+  dataTestId,
+}: Pick<AlertDialogProps, 'description' | 'children'> & { dataTestId: string }): React.ReactElement {
+  return (
+    <StyledDialogContent data-testid={`${dataTestId}-content`}>
+      {description && (
+        <DialogContentText id={descriptionId(dataTestId)} data-testid={`${dataTestId}-description`}>
+          {description}
+        </DialogContentText>
+      )}
+      {children}
+    </StyledDialogContent>
   );
 }
 
@@ -270,6 +309,7 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
     cancelText,
     confirmText,
     closeLabel = EN_US_UI_LABELS.common.close,
+    showCloseButton = true,
     onCancel,
     onConfirm,
     showCancel,
@@ -301,28 +341,22 @@ export const AlertDialog = React.forwardRef<HTMLDivElement, AlertDialogProps>(
         {...props}
         style={rootStyle}
       >
-        <CloseButton
-          aria-label={closeLabel}
-          onClick={handleCancel}
-          size="small"
-          data-testid={`${dataTestId}-close-button`}
-        >
-          <Close />
-        </CloseButton>
+        {showCloseButton && (
+          <CloseButton
+            aria-label={closeLabel}
+            onClick={handleCancel}
+            size="small"
+            data-testid={`${dataTestId}-close-button`}
+          >
+            <Close />
+          </CloseButton>
+        )}
 
-        <AlertDialogHeader title={title} icon={icon} variant={variant} dataTestId={dataTestId} />
+        <AlertDialogHeader title={title} icon={icon} variant={variant} withClose={showCloseButton} dataTestId={dataTestId} />
 
-        <StyledDialogContent data-testid={`${dataTestId}-content`}>
-          {description && (
-            <DialogContentText
-              id={descriptionId(dataTestId)}
-              data-testid={`${dataTestId}-description`}
-            >
-              {description}
-            </DialogContentText>
-          )}
+        <AlertDialogQuestion description={description} dataTestId={dataTestId}>
           {children}
-        </StyledDialogContent>
+        </AlertDialogQuestion>
 
         <AlertDialogFooter
           variant={variant}

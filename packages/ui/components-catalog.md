@@ -36,7 +36,7 @@ Components for displaying data, visualizations, and information to users.
 ### AlertDialog
 **Purpose**: Display critical alerts requiring user acknowledgment
 **Use Cases**: Confirmation dialogs, critical warnings, blocking notifications
-**Features**: Modal dialog, customizable actions, accessibility support; a container query (never a media query) lays it out for a dialog given under 480px: the icon above the title, and a pair of buttons growing so stacked it spans the row (a lone button keeps its width), primary on top and Cancel at the bottom (Cancel first in the tab order). `ConfirmAction`'s popup is this dialog
+**Features**: Modal dialog, customizable actions, accessibility support; a container query (never a media query) lays it out for a dialog given under 480px: the icon above the title, and a pair of buttons growing so stacked it spans the row (a lone button keeps its width), primary on top and Cancel at the bottom (Cancel first in the tab order). `ConfirmAction`'s popup is this dialog; ported to React Native
 **Location**: `src/components/data-display/AlertDialog`
 **Docs**: `src/components/data-display/AlertDialog/AlertDialog.md`
 
@@ -186,6 +186,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display content on hover
 **Use Cases**: User previews, additional information, contextual help
 **Features**: Positioning options, delay configuration, animations
+**Native**: yes
 **Location**: `src/components/data-display/HoverCard`
 **Docs**: `src/components/data-display/HoverCard/HoverCard.md`
 
@@ -193,6 +194,7 @@ Components for displaying data, visualizations, and information to users.
 **Purpose**: Display contextual information with click-to-pin functionality
 **Use Cases**: Data visualizations (heatmaps, charts), complex information display, interactive tables, status indicators
 **Features**: Click-to-pin, dual content modes (hover/pinned), outside click detection, multiple variants (default, dark, light, glass), size options, glow/pulse effects, callbacks
+**Native**: yes
 **Location**: `src/components/data-display/InteractiveTooltip`
 **Docs**: `src/components/data-display/InteractiveTooltip/InteractiveTooltip.md`
 
@@ -502,6 +504,7 @@ Components for user input and form interactions.
 **Use Cases**: Code input, configuration editing, JSON editing
 **Features**: Monaco Editor integration, syntax highlighting, themes, auto-completion
 **Location**: `src/components/form/CodeEditor`
+**Native**: yes — a monospace field over a numbered gutter, with the language badge, wrap, copy and fullscreen; no Monaco (no highlighting, minimap, autoFormat or onSave); gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/form/CodeEditor/CodeEditor.md`
 
 ### Command

@@ -37,4 +37,35 @@ export {
   type DragItemProps,
 } from "./data-views-drag.native";
 export { DataViewsCopyProvider, useDataViewsCopy } from "./data-views-copy-context";
+export {
+  CollapsedSearch,
+  InlineKeyword,
+  type CollapsedSearchProps,
+  type InlineKeywordProps,
+} from "./data-views-search.native";
+export { SEARCH_DEBOUNCE_MS, useKeywordDraft } from "./data-views-search-draft";
+export {
+  QuickChip,
+  QuickRail,
+  QuickRow,
+  chipGround,
+  quickToneColor,
+  type QuickFilterProps,
+  type QuickRailProps,
+} from "./data-views-quick-chip.native";
+export type { QuickFilterConfig } from "./data-views-quick-types";
+export { NumberBoundInput } from "./data-views-number-input.native";
+export {
+  boundAsNumber,
+  formatPtBrNumber,
+  parsePtBrNumber,
+  useNumberBoundText,
+  type NumberBoundInputProps,
+} from "./data-views-number-text";
 export type { SaveViewPayload } from "./save-view-payload";
+export { DeleteViewDialog, type DeleteViewDialogProps } from "./DeleteViewDialog.native";
+export { ManageViewsDialog, type ManageViewsDialogProps } from "./ManageViewsDialog.native";
+export { SaveViewModal, type SaveViewModalProps } from "./SaveViewModal.native";
+export { PreviewBox, type PreviewBoxProps } from "./save-view-preview.native";
+export { useSaveViewForm, seedForm, type SaveViewFormState } from "./save-view-form";
+export { viewTags } from "./manage-views-tags";

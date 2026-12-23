@@ -20,6 +20,7 @@ import type { TextareaProps } from './Textarea.types.native';
 import { fadedInk } from '../Input/Input.metrics';
 import { Line, fieldValueRead, useFocusState, useLabelledField } from '../Input/Input.native';
 import { webAria, webDisabled } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -70,14 +71,15 @@ function useAtCap(maxHeight: number | undefined): {
 export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, ref) => {
   const {
     variant, color, size, error, disabled, required, readOnly, minRows, maxRows,
-    label, helperText, 'aria-label': ariaLabel, 'aria-describedby': describedBy,
+    label, helperText, 'aria-describedby': describedBy,
     onChange, onFocus, onBlur, ...others
   } = withDefaults(rawProps, DEFAULTS) as TextareaProps & typeof DEFAULTS;
 
   const theme = useUiTheme();
   const { fontScale } = useWindowDimensions();
   const { focused, handleFocus, handleBlur } = useFocusState(onFocus, onBlur);
-  const { field, pressLabel } = useLabelledField(ref, disabled);
+  // An empty label draws nothing, so it is no name of its own either.
+  const { field, pressLabel, name, hint } = useLabelledField(ref, disabled, { ...rawProps, label: label || undefined });
   const state: TextareaState = { focused: focused && !disabled, error, disabled };
   const heights = boxHeights(
     size,
@@ -99,7 +101,8 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
         style={[boxStyle(theme, color, size, state), heights]}
         placeholderTextColor={fadedInk(theme.palette.text.secondary, TEXTAREA_PLACEHOLDER_OPACITY)}
         editable={!disabled && !readOnly}
-        aria-label={ariaLabel ?? label}
+        aria-label={name}
+        accessibilityHint={hint}
         aria-disabled={disabled}
         onChange={textChangeHandler(onChange)}
         onFocus={handleFocus}
@@ -113,6 +116,7 @@ export const Textarea = React.forwardRef<RNTextInput, TextareaProps>((rawProps, 
   );
 });
 
+(Textarea as KeepsTouch).keepsItsTouch = true;
 Textarea.displayName = 'Textarea';
 (Textarea as NoPressRuled<TextareaProps>).readsWhenOffAs = fieldValueRead;
 (Textarea as HintRuled<TextareaProps>).describingTextWith = ({ helperText }) => helperText || undefined;
