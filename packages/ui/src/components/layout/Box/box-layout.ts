@@ -15,6 +15,7 @@ import {
   type BoxTransformOrigin,
 } from './Box.base';
 import { alpha, blend } from '../../../tokens/color';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { STACKED_OVERLAY_HEADROOM } from '../../../tokens/layers.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -228,6 +229,7 @@ const BORDER_SIDE_WIDTH = {
 /** A border or ring colour: the divider, the body ink, none (`transparent`), or a palette slot's step (`main` unless named). */
 function borderColorOf(theme: UiTheme, color: BoxBorderColor, step: BoxBorderStep = 'main'): string {
   if (color === 'divider') return theme.palette.divider;
+  if (color === 'field') return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper);
   if (color === 'transparent') return 'transparent';
   return color === 'text' ? theme.palette.text.primary : theme.palette[color][step];
 }

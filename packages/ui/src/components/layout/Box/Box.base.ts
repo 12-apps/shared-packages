@@ -65,9 +65,11 @@ export type BoxBorderSide = 'top' | 'right' | 'bottom' | 'left';
  * The border's colour: the theme's divider, the body ink (`text`), a palette
  * slot (its `main`, or the step `borderStep` names), or `transparent` — a
  * border that keeps its room and draws nothing, so a frame drawn later (a
- * selected row's) does not move what is inside.
+ * selected row's) does not move what is inside. `field` is the edge a resting
+ * field draws (`tokens/field-edge.core`): the divider walked until it clears
+ * 3:1 on paper, for a box that sits beside inputs as one (a chip, a magnifier).
  */
-export type BoxBorderColor = 'divider' | 'text' | 'transparent' | UiPaletteKey;
+export type BoxBorderColor = 'divider' | 'field' | 'text' | 'transparent' | UiPaletteKey;
 /** Which step of a palette slot a border draws: `main`, or the slot's `light` or `dark` step. */
 export type BoxBorderStep = 'main' | 'light' | 'dark';
 /** How thick `bordered` draws, in px: the hairline, a frame that reads from across a room, or a stripe down one edge. */
