@@ -5,6 +5,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { resolveLabels } from '../../../utils/resolve-labels';
+import { sortWordsOf } from '../DataGrid/DataGrid.sort-words';
 
 import { stripeInk, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { layoutColumns } from './Table.layout';
@@ -158,12 +159,21 @@ const stripeFor = (props: TableProps): Drawn['stripeFill'] =>
 /** The test id the table and its parts are named from. */
 const tableTestID = (props: TableProps): string => props.testID ?? props['data-testid'] ?? 'table';
 
+/**
+ * The caller's copy over the English pack, except the sort-state words: each one the caller leaves
+ * out is in the language its `sortBy` speaks, so a Portuguese host never hears English words (FUT-8559).
+ */
+const tableLabels = (own?: Partial<TableLabels>): TableLabels => {
+  const merged = resolveLabels(EN_US_UI_LABELS.table, own);
+  return { ...merged, ...sortWordsOf({ ...own, sortBy: merged.sortBy }) };
+};
+
 /** The theme, copy, responsive columns and layout one table draws with. */
 const useDrawn = (props: TableProps) => {
   const columns = props.columns ?? [];
   const theme = useUiTheme();
   const factor = theme.density.factor;
-  const labels = resolveLabels(EN_US_UI_LABELS.table, props.labels);
+  const labels = tableLabels(props.labels);
   const density = props.density ?? 'normal';
   const responsive = useResponsiveColumns(columns, props.responsive === true, props.columnPriorities);
   const { fontScale } = useWindowDimensions();
