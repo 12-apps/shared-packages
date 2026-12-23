@@ -84,6 +84,17 @@ function pointerShadow(
 /** What a block says about the icon's slot. */
 const slotOf = (block: CSSObject): CSSObject => (block['.MuiAlert-icon'] ?? {}) as CSSObject;
 
+/**
+ * The variant's look, to be spread after the layout. Both name the icon's slot:
+ * the layout places it, the look colours it. A spread alone would keep only the
+ * colour, so the two are added together here.
+ */
+function lookOverLayout(theme: Theme, variant: string | undefined, palette: AlertPalette): CSSObject {
+  const look = alertVariantStyles(theme, variant, palette);
+  const layout = alertLayoutStyles(theme, palette);
+  return { ...look, '.MuiAlert-icon': { ...slotOf(layout), ...slotOf(look) } };
+}
+
 const StyledAlert = styled(MuiAlert, {
   shouldForwardProp: (prop) =>
     !['customVariant', 'customColor', 'glow', 'pulse', 'animate'].includes(prop as string),
@@ -98,8 +109,6 @@ const StyledAlert = styled(MuiAlert, {
 
   const withTint = pointerShadow(theme, colorPalette, Boolean(glow), customVariant);
   const ink = pointerInkStyles(theme, customVariant);
-  const layout = alertLayoutStyles(theme, colorPalette);
-  const look = alertVariantStyles(theme, customVariant, colorPalette);
 
   return {
     borderRadius: theme.spacing(ALERT_RADIUS_UNITS),
@@ -109,7 +118,7 @@ const StyledAlert = styled(MuiAlert, {
     animation: animate ? `${fadeInScale(theme)} ${seconds(FADE_IN.ms)} ease-out` : 'none',
     willChange: 'transform, opacity',
 
-    ...layout,
+    ...alertLayoutStyles(theme, colorPalette),
     ...ink.rest,
 
     // Hover: one tint step, and nothing that moves. An alert is a surface
@@ -171,10 +180,7 @@ const StyledAlert = styled(MuiAlert, {
       outlineOffset: rem(theme, FOCUS.offset),
     },
 
-    ...look,
-    // Both name the icon's slot: the layout places it, the look colours it. A
-    // spread alone would keep only the colour, so the two are added together.
-    '.MuiAlert-icon': { ...slotOf(layout), ...slotOf(look) },
+    ...lookOverLayout(theme, customVariant, colorPalette),
     ...alertEmphasisStyles(theme, colorPalette, Boolean(glow), Boolean(pulse)),
   };
 });
