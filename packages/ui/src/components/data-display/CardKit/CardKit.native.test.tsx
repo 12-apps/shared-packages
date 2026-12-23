@@ -95,6 +95,11 @@ describe('the expanded body parts', () => {
 
   /** react-native-web draws every `Text` with `dir="auto"`, and a `View` without it. */
   const IN_A_TEXT = '[dir="auto"]';
+  const status = (id: string): JSX.Element => (
+    <View testID={id}>
+      <RNText>Ativo</RNText>
+    </View>
+  );
 
   it('N5b: a bare string or number in a detail slot is drawn inside a Text, never loose in a View', () => {
     render(<DetailColumns left="Só o código" right={42} />);
@@ -103,11 +108,6 @@ describe('the expanded body parts', () => {
   });
 
   it('N5c: an element value of a fact or a ledger is drawn as given, never nested inside a Text', () => {
-    const status = (id: string): JSX.Element => (
-      <View testID={id}>
-        <RNText>Ativo</RNText>
-      </View>
-    );
     render(
       <>
         <Fact label="Situação" value={status('fact-value')} />
@@ -118,6 +118,32 @@ describe('the expanded body parts', () => {
       expect(screen.getByTestId(id).closest(IN_A_TEXT)).toBeNull();
     }
     expect(screen.getByText('Situação', { selector: IN_A_TEXT })).toBeInTheDocument();
+  });
+
+  it('N5e: a fragment or an array of text reads as one Text; a run of elements flows in a row', () => {
+    render(
+      <>
+        <Fact label="Itens" value={<>{3} itens</>} />
+        <Ledger
+          lines={[{ label: 'Subtotal', value: ['R$ ', '10'] }]}
+          total={{
+            label: 'Total',
+            value: (
+              <>
+                {status('chip-a')}
+                {status('chip-b')}
+              </>
+            ),
+          }}
+        />
+      </>,
+    );
+    expect(screen.getByText('3 itens', { selector: IN_A_TEXT })).toBeInTheDocument();
+    expect(screen.getByText('R$ 10', { selector: IN_A_TEXT })).toBeInTheDocument();
+    const row = screen.getByTestId('chip-a').parentElement;
+    expect(row).toBe(screen.getByTestId('chip-b').parentElement);
+    expect(row?.closest(IN_A_TEXT)).toBeNull();
+    expect(row).toHaveStyle({ flexDirection: 'row', flexWrap: 'wrap' });
   });
 
   it('N5d: a string value of a fact or a ledger is still set in its Text', () => {

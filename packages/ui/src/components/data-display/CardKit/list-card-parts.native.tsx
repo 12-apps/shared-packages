@@ -1,7 +1,8 @@
 import type { JSX, ReactNode } from 'react';
+import type { TextStyle } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
-import { renderTextChildren } from '../../../platform/text-children';
+import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { Box } from '../../layout/Box/Box.native';
@@ -21,12 +22,28 @@ import type { CardFactProps, CardLedgerLine } from './CardKit.types';
 const DETAIL_COLUMNS_FOLD = 900;
 
 /**
- * A value drawn as the web draws it: a string or a number in the given `Text`,
- * an element as given, never nested inside a `Text` (where it would take the
- * text's size and alignment). The `FactList` precedent (`FactList.native.tsx`).
+ * A fact or ledger value drawn as the web draws it. Text and nothing else (a string, a
+ * number, `<>{3} itens</>`, `['R$ ', '10']`) reads as one sentence in the part's own `Text`
+ * (`plainText`). Anything holding an element flows in a wrapping row at the end edge, its
+ * text runs grouped into a `Text` (`renderTextChildren`), so two chips sit side by side as
+ * inline elements do on the web, and no element is ever nested inside a `Text`.
  */
-function textOrAsGiven(value: ReactNode, asText: (text: string | number) => JSX.Element): ReactNode {
-  return typeof value === 'string' || typeof value === 'number' ? asText(value) : value;
+function ValueCell({
+  value,
+  asText,
+  runStyle,
+}: {
+  value: ReactNode;
+  asText: (text: string) => JSX.Element;
+  runStyle: TextStyle;
+}): JSX.Element {
+  const text = plainText(value);
+  if (text !== null) return asText(text);
+  return (
+    <Box direction="row" wrap justify="end" align="center" gap={0.5} shrink={1} minWidth={0}>
+      {renderTextChildren(value, runStyle)}
+    </Box>
+  );
 }
 
 /**
@@ -50,6 +67,7 @@ export function DetailColumns({ left, right }: { left: ReactNode; right: ReactNo
 
 /** One labelled fact inside an expanded body: the label left, its value right. */
 export function Fact({ label, value }: CardFactProps): JSX.Element {
+  const theme = useUiTheme();
   return (
     <Box direction="row" justify="between" gap={2} py={0.25}>
       <Box shrink={0}>
@@ -58,11 +76,15 @@ export function Fact({ label, value }: CardFactProps): JSX.Element {
         </Text>
       </Box>
       <Box shrink={1} minWidth={0} align="end">
-        {textOrAsGiven(value, (text) => (
-          <Text size={13} align="end" wrapAnywhere>
-            {text}
-          </Text>
-        ))}
+        <ValueCell
+          value={value}
+          runStyle={{ ...muiTypeStyle(theme, 'body2'), color: theme.palette.text.primary }}
+          asText={(text) => (
+            <Text size={13} align="end" wrapAnywhere>
+              {text}
+            </Text>
+          )}
+        />
       </Box>
     </Box>
   );
@@ -77,6 +99,7 @@ export function Ledger({
   lines: CardLedgerLine[];
   total: { label: string; value: ReactNode };
 }): JSX.Element {
+  const theme = useUiTheme();
   return (
     <Box gap={0.25}>
       {lines.map((line) => {
@@ -86,21 +109,32 @@ export function Ledger({
             <Text size={13} color={color}>
               {line.label}
             </Text>
-            {textOrAsGiven(line.value, (text) => (
-              <Text size={13} color={color} tabularNums>
-                {text}
-              </Text>
-            ))}
+            <ValueCell
+              value={line.value}
+              runStyle={{
+                ...muiTypeStyle(theme, 'body2'),
+                color: color === 'info' ? theme.palette.info.main : theme.palette.text.secondary,
+              }}
+              asText={(text) => (
+                <Text size={13} color={color} tabularNums>
+                  {text}
+                </Text>
+              )}
+            />
           </Box>
         );
       })}
       <Box direction="row" justify="between" gap={2} bordered="top" borderColor="divider" pt={0.5} mt={0.5}>
         <Text weight="bold">{total.label}</Text>
-        {textOrAsGiven(total.value, (text) => (
-          <Text weight="bold" tabularNums>
-            {text}
-          </Text>
-        ))}
+        <ValueCell
+          value={total.value}
+          runStyle={{ ...muiTypeStyle(theme, 'body1'), fontWeight: 'bold', color: theme.palette.text.primary }}
+          asText={(text) => (
+            <Text weight="bold" tabularNums>
+              {text}
+            </Text>
+          )}
+        />
       </Box>
     </Box>
   );
