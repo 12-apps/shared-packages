@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import * as React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { expect, fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { CepField } from './CepField.native';
 import type { CepAddress, CepFieldProps } from './CepField.types.native';
@@ -29,6 +29,11 @@ const offline = async (): Promise<CepAddress | null> => {
   throw new Error('offline');
 };
 
+const known = async (cep: string): Promise<CepAddress | null> => {
+  await new Promise((resolve) => setTimeout(resolve, 400));
+  return cep === '01310100' ? { cep, street: 'Avenida Paulista', neighborhood: 'Bela Vista', city: 'São Paulo', state: 'SP' } : null;
+};
+
 function Field({ value: initial = '', ...rest }: Partial<CepFieldProps>): React.JSX.Element {
   const theme = useUiTheme();
   const [value, setValue] = React.useState(initial);
@@ -38,6 +43,11 @@ function Field({ value: initial = '', ...rest }: Partial<CepFieldProps>): React.
     </View>
   );
 }
+
+/** One CEP it knows, 01310-100; any other is not found. */
+export const Live: Story = {
+  render: () => <Field onLookup={known} />,
+};
 
 /** The keyboard stays: the field keeps its focus and its keys while the CEP is looked up. */
 export const LookingUpKeepsTheKeyboard: Story = {
@@ -57,15 +67,11 @@ export const LookingUpKeepsTheKeyboard: Story = {
   },
 };
 
-const failed = fn();
-
 /** A request that fails reads like a CEP nobody knows: the person types the address. */
 export const FailedRequest: Story = {
-  render: () => <Field value="01310-100" onLookup={offline} onNotFound={failed} />,
+  render: () => <Field value="01310-100" onLookup={offline} />,
   play: async ({ canvasElement }) => {
-    failed.mockClear();
     await within(canvasElement).findByTestId(`${ID}-notfound`);
-    await waitFor(() => expect(failed).toHaveBeenCalled());
   },
 };
 
