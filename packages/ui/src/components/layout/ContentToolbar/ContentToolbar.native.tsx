@@ -8,6 +8,7 @@ import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { Text } from '../../typography/Text/Text.native';
 import { Box } from '../Box/Box.native';
+import { OptionSlotContext, type OptionSlot } from '../ChoiceRow/option-slot.native';
 import { useCompact } from '../useCompact/useCompact.native';
 
 /** The web's `edgeAlign` pull: a text button's inner padding, in spacing units. */
@@ -18,6 +19,14 @@ const RIGHT_GAP_PX = { selecting: 14, browsing: 5 } as const;
 const DIVIDER_PX = 16;
 
 type Compact = { compact: boolean };
+
+/**
+ * What lets Clear All's label take a second line, as the web's does when the
+ * cluster is squeezed (beside `leadingControls` on a phone): a native button
+ * label is one line except in an option slot that wraps. Nothing is measured
+ * and no row is filled; the box around the button is what may shrink.
+ */
+const WRAPPING_LABEL: OptionSlot = { wrap: true, measure: false, register: () => () => undefined, report: () => undefined };
 
 /**
  * Below `md`, a compact box that selects all, or clears once something is
@@ -63,13 +72,20 @@ function SelectionState({
   >): React.JSX.Element {
   return (
     <>
-      <Button variant="text" size="sm" color="neutral" onPress={clearSelection} data-testid={clearAllTestId}>
-        {clearAllText}
-      </Button>
+      <Box shrink={1} minWidth={0} testID="content-toolbar-clear-all">
+        <OptionSlotContext.Provider value={WRAPPING_LABEL}>
+          <Button variant="text" size="sm" color="neutral" onPress={clearSelection} data-testid={clearAllTestId}>
+            {clearAllText}
+          </Button>
+        </OptionSlotContext.Provider>
+      </Box>
       <Box bordered="left" height={DIVIDER_PX} alignSelf="center" />
-      <Text color="secondary" size="sm" noWrap testID="selected-count-indicator">
-        {selectedCountLabel(selectedCount)}
-      </Text>
+      {/* The whole count is read: it wraps rather than ending in an ellipsis. */}
+      <Box shrink={1} minWidth={0} testID="content-toolbar-count">
+        <Text color="secondary" size="sm" testID="selected-count-indicator">
+          {selectedCountLabel(selectedCount)}
+        </Text>
+      </Box>
       {selectionExtra === undefined ? null : (
         <>
           {/* On a phone the widening starts its own line, a deliberate break as on the web. */}

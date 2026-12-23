@@ -238,6 +238,36 @@ describe('native ContentToolbar', () => {
     renderAt(DESKTOP, <Toolbar />);
     expect(flex()).toEqual(['1', '1']);
   });
+
+  /** Whether a text run is cut to one line: react-native-web's `numberOfLines={1}`. */
+  const oneLine = (el: HTMLElement): boolean => {
+    const style = getComputedStyle(el);
+    return style.whiteSpace === 'nowrap' || style.textOverflow === 'ellipsis';
+  };
+  const canShrink = (testId: string): string[] => {
+    const style = getComputedStyle(screen.getByTestId(testId));
+    return [style.flexShrink, style.minWidth];
+  };
+
+  it('wraps a long count on a 320 phone instead of cutting it with an ellipsis', () => {
+    const long = '1234 produtos selecionados em todas as páginas do catálogo';
+    renderAt(PHONE, <Toolbar hasSelection selectedCount={1234} selectedCountLabel={() => long} />);
+    const count = screen.getByTestId('selected-count-indicator');
+    expect(count).toHaveTextContent(long);
+    expect(oneLine(count)).toBe(false);
+    expect(canShrink('content-toolbar-count')).toEqual(['1', '0px']);
+  });
+
+  it('lets Clear All shrink and wrap its label beside leadingControls on a 320 phone', () => {
+    renderAt(
+      PHONE,
+      <Toolbar hasSelection selectedCount={1} leadingControls={<span data-testid="categoria">Categoria</span>} />,
+    );
+    const label = within(screen.getByTestId('t-clear-all')).getByText('Limpar seleção');
+    expect(oneLine(label)).toBe(false);
+    expect(canShrink('content-toolbar-clear-all')).toEqual(['1', '0px']);
+    expect(screen.getByTestId('t-clear-all')).toHaveAttribute('role', 'button');
+  });
 });
 
 describe('native FilterTrigger', () => {
