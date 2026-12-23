@@ -17,6 +17,7 @@ import { CommandSection } from './CommandSection';
 import { DataGridSection } from './DataGridSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
+import { CodeEditorSection } from './CodeEditorSections';
 import { FormSection, InputSection, SelectSection, SliderSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
@@ -294,9 +295,20 @@ export function Gallery(): React.JSX.Element {
       <MapPreviewSection />
       <TimingDiagramSection />
       <TimelineSection />
+      <FormFieldSections onCount={onCount} />
+      <OverlaySections />
+    </Stack>
+  );
+}
+
+/** The form fields, from the plain input to the date range picker. */
+function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Element {
+  return (
+    <>
       <InputSection />
       <FormSection />
       <TextareaSection />
+      <CodeEditorSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
@@ -304,8 +316,7 @@ export function Gallery(): React.JSX.Element {
       <UploadSection />
       <CalendarSection />
       <DateRangePickerSection />
-      <OverlaySections />
-    </Stack>
+    </>
   );
 }
 

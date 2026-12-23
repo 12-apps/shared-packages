@@ -48,6 +48,7 @@
   "ChevronRightRounded",
   "CloseOutlined",
   "CloudUploadOutlined",
+  "Code",
   "ComputerOutlined",
   "ConfirmationNumberOutlined",
   "ContactPhoneOutlined",
@@ -246,6 +247,7 @@
   "WifiOff",
   "WifiOffOutlined",
   "Window",
+  "WrapText",
   "ZoomIn",
   "ZoomOut"
 ]

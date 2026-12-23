@@ -593,6 +593,10 @@
       "default": "./dist/form/Checkbox.js"
     },
     "./form/CodeEditor": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/CodeEditor/index.native.d.ts",
+        "default": "./dist/native/form/CodeEditor.js"
+      },
       "types": "./dist/types/components/form/CodeEditor/index.d.ts",
       "default": "./dist/form/CodeEditor.js"
     },

@@ -94,6 +94,7 @@ const WEB: Record<string, Row[]> = {
   Chip: shares,
   ChoiceRow: [[{}, 'shares'], [{ children: <Button /> }, 'line']],
   Code: [[{}, 'shares'], [{ variant: 'inline' }, 'shares'], [{ variant: 'block' }, 'line'], [{ variant: 'highlight' }, 'line']],
+  CodeEditor: line,
   Collapsible: line,
   CollapsibleContent: line,
   Columns: line,

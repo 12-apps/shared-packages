@@ -48,7 +48,7 @@ export const CODE_EDITOR_CHROME = {
     background: '#FFFFFF',
     foreground: '#24292E',
     lineHighlight: '#F6F8FA',
-    lineNumber: '#959DA5',
+    lineNumber: '#6A737D',
     lineNumberActive: '#24292E',
     gutterBorder: '#D1D5DA',
     selection: '#C8E1FF',
