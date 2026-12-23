@@ -10,8 +10,8 @@ import type {
   TenantNetworkClient,
   TenantNetworkCopy,
   TenantNetworkDeleteResult,
-  TenantNetworkStoreCopy,
-  TenantNetworkStoresConfig,
+  TenantNetworkUnitCopy,
+  TenantNetworkUnitsConfig,
   TenantNetworkTree,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
@@ -66,10 +66,10 @@ export const PACK: TenantNetworkCopy = {
   done: { created: say('d.created'), moved: say('d.moved'), deleted: say('d.deleted'), saved: say('d.saved') },
 };
 
-export const STORE_PACK: TenantNetworkStoreCopy = {
-  addStore: say('addStore'),
-  storeName: say('storeName'),
-  storeNamePlaceholder: say('storeNamePlaceholder'),
+export const UNIT_PACK: TenantNetworkUnitCopy = {
+  addUnit: say('addUnit'),
+  unitName: say('unitName'),
+  unitNamePlaceholder: say('unitNamePlaceholder'),
   address: say('address'),
   addressPrefix: say('prefix'),
   addressFree: (address) => `«${address} is free»`,
@@ -78,21 +78,22 @@ export const STORE_PACK: TenantNetworkStoreCopy = {
   contact: say('contact'),
   contactPlaceholder: say('contactPlaceholder'),
   contactInvalid: say('contactInvalid'),
-  storeHint: say('storeHint'),
-  createStore: say('createStore'),
+  unitHint: say('unitHint'),
+  createUnit: say('createUnit'),
   code: say('code'),
   codePlaceholder: say('codePlaceholder'),
   codeHint: say('codeHint'),
-  storeMoveHint: say('storeMoveHint'),
+  unitMoveHint: say('unitMoveHint'),
   moveAddressTaken: say('moveAddressTaken'),
-  storeCreated: say('storeCreated'),
+  unitCreated: say('unitCreated'),
 };
 
-/** The host's store words and addresses: a store's address is its name's, lower-cased, with no spaces. */
-export const STORES: TenantNetworkStoresConfig = {
-  copy: STORE_PACK,
+/** The host's unit words and addresses: a unit's address is its name's, lower-cased, with no spaces. */
+export const UNITS: TenantNetworkUnitsConfig = {
+  copy: UNIT_PACK,
   addressFor: ({ name }) => `shop-${name.toLowerCase().replace(/\s+/g, '-')}`,
   normalizeAddress: (typed) => typed.toLowerCase().replace(/\s+/g, '-'),
+  finalizeAddress: (typed) => typed.toLowerCase().replace(/\s+/g, '-').replace(/-+$/, ''),
 };
 
 const place = (

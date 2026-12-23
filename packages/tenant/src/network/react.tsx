@@ -15,7 +15,7 @@
  * only where the caller may act: a permission AT the place (`canManage`),
  * never a role (ADR 0117).
  *
- * With `stores`, the screen also adds a store ("Adicionar loja": its name, the
+ * With `units`, the screen also adds a unit (its name, the
  * address proposed from it and checked live, where it sits, and the optional
  * e-mail of who looks after it, handed to the host's after-create hook in the
  * create row; the package sends nothing) and edits one (its code, and "where
@@ -29,21 +29,27 @@ import { useRef, type JSX } from 'react';
 import { TenantConfigError } from '../validate';
 import type { TenantNetworkClient, TenantNetworkTreePlace } from './client-types';
 import { assertNetworkCopy, type TenantNetworkCopy } from './screen/copy';
-import { assertStoreCopy, type TenantNetworkStoreCopy } from './screen/store-copy';
+import { assertUnitCopy, type TenantNetworkUnitCopy } from './screen/unit-copy';
 import { NetworkTree } from './screen/tree';
 
 export type * from './client-types';
 export type { TenantNetworkCopy, TenantNetworkDoneCopy, TenantNetworkRefusalCopy } from './screen/copy';
-export type { TenantNetworkStoreCopy } from './screen/store-copy';
+export type { TenantNetworkUnitCopy } from './screen/unit-copy';
 
-/** The store panels' half of the config: their words and the host's address scheme. */
-export interface TenantNetworkStoresConfig {
-  /** Every word the store panels show. */
-  copy: TenantNetworkStoreCopy;
-  /** The address a new store is proposed, from its name and where it sits, until the person types one. */
+/** The unit panels' half of the config: their words and the host's address scheme. */
+export interface TenantNetworkUnitsConfig {
+  /** Every word the unit panels show. */
+  copy: TenantNetworkUnitCopy;
+  /** The address a new unit is proposed, from its name and where it sits, until the person types one. */
   addressFor(input: { readonly name: string; readonly parent: TenantNetworkTreePlace }): string;
   /** What the person typed in the address, made a valid address as they type (accents, spaces, capitals). */
   normalizeAddress(typed: string): string;
+  /**
+   * The typed address in its final form, the one checked and written: what
+   * `normalizeAddress` keeps for the next word while typing (a separator at
+   * the end) is taken off here. A proposed address is already final.
+   */
+  finalizeAddress(typed: string): string;
 }
 
 export interface TenantNetworkWebConfig {
@@ -64,10 +70,10 @@ export interface TenantNetworkWebConfig {
    */
   onError(error: unknown, context: string): void;
   /**
-   * The store panels. Given, the toolbar adds a store and each store the
+   * The unit panels. Given, the toolbar adds a unit and each unit the
    * caller manages has its edit; the client must then answer `checkAddress`.
    */
-  stores?: TenantNetworkStoresConfig;
+  units?: TenantNetworkUnitsConfig;
 }
 
 export interface TenantNetworkSurface {
@@ -91,17 +97,17 @@ function assertWebConfig(config: TenantNetworkWebConfig): void {
       throw new TenantConfigError(`network.client.${method}`, 'must be a function');
     }
   }
-  if (config.stores !== undefined) assertStoresConfig(config.stores, client as Record<string, unknown>);
+  if (config.units !== undefined) assertUnitsConfig(config.units, client as Record<string, unknown>);
 }
 
-function assertStoresConfig(stores: TenantNetworkStoresConfig, client: Record<string, unknown>): void {
-  if (stores === null || typeof stores !== 'object') throw new TenantConfigError('network.stores', 'must be an object');
-  for (const key of ['addressFor', 'normalizeAddress'] as const) {
-    if (typeof stores[key] !== 'function') throw new TenantConfigError(`network.stores.${key}`, 'must be a function');
+function assertUnitsConfig(units: TenantNetworkUnitsConfig, client: Record<string, unknown>): void {
+  if (units === null || typeof units !== 'object') throw new TenantConfigError('network.units', 'must be an object');
+  for (const key of ['addressFor', 'normalizeAddress', 'finalizeAddress'] as const) {
+    if (typeof units[key] !== 'function') throw new TenantConfigError(`network.units.${key}`, 'must be a function');
   }
-  assertStoreCopy(stores.copy, 'network.stores.copy');
+  assertUnitCopy(units.copy, 'network.units.copy');
   if (typeof client.checkAddress !== 'function') {
-    throw new TenantConfigError('network.client.checkAddress', 'must be a function when stores is given');
+    throw new TenantConfigError('network.client.checkAddress', 'must be a function when units is given');
   }
 }
 

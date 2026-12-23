@@ -11,7 +11,7 @@ import type {
   TenantNetworkCreateRow,
   TenantNetworkPatchRow,
   TenantNetworkProblem,
-  TenantNetworkStoreCopy,
+  TenantNetworkUnitCopy,
   TenantNetworkTreePlace,
   TenantNetworkWebConfig,
   TenantNetworkBulkResult,
@@ -23,14 +23,14 @@ import { createTheme, ThemeProvider } from '@12-apps/ui/mui/styles';
 import { webLoggerFor, webWiringHost } from '../wiring-web';
 
 /**
- * `@12-apps/tenant` — the network screen (FUT-8348, its stores FUT-8349),
+ * `@12-apps/tenant` — the network screen (FUT-8348, its units FUT-8349),
  * adopted through the wiring consumer's WEB half.
  *
  * The host supplies the flag, every word (pt-BR here, the prototype
- * contract's), its toast, the address a new group or store gets, and the
+ * contract's), its toast, the address a new group or unit gets, and the
  * client. The client here answers from memory over a demo network, with the
  * server's refusals (a taken address, a code in use, a move into itself, a
- * group still holding a store), so every state can be driven with no backend.
+ * group still holding a unit), so every state can be driven with no backend.
  *
  * `?mode=dark` draws the dark palette. `?state=` picks a read:
  * `empty`, `failed`, `forbidden`, `lost`, `readonly`, `truncated`, `slow`, and
@@ -91,11 +91,11 @@ const COPY: TenantNetworkCopy = {
   done: { created: 'Grupo criado', moved: 'Lugar mudado', deleted: 'Grupo apagado', saved: 'Salvo' },
 };
 
-/** The store words: C-J3's "Loja nova" and C-J8's "Editar loja". */
-const STORE_COPY: TenantNetworkStoreCopy = {
-  addStore: 'Adicionar loja',
-  storeName: 'Nome da loja',
-  storeNamePlaceholder: 'Ex.: Lourdes',
+/** The unit words: C-J3's "Loja nova" and C-J8's "Editar loja". */
+const UNIT_COPY: TenantNetworkUnitCopy = {
+  addUnit: 'Adicionar loja',
+  unitName: 'Nome da loja',
+  unitNamePlaceholder: 'Ex.: Lourdes',
   address: 'Endereço da loja',
   addressPrefix: 'paladira.com/',
   addressFree: (address) => `✓ paladira.com/${address} está livre`,
@@ -104,15 +104,15 @@ const STORE_COPY: TenantNetworkStoreCopy = {
   contact: 'Quem cuida da loja (opcional)',
   contactPlaceholder: 'nome@exemplo.com',
   contactInvalid: 'Confira o e-mail.',
-  storeHint: 'A loja nasce no plano da rede. Sem ninguém aqui, quem cuida dela é a rede.',
-  createStore: 'Criar loja',
+  unitHint: 'A loja nasce no plano da rede. Sem ninguém aqui, quem cuida dela é a rede.',
+  createUnit: 'Criar loja',
   code: 'Código da loja (opcional)',
   codePlaceholder: 'Ex.: 014',
   codeHint: 'O número que a rede usa para esta loja.',
-  storeMoveHint:
+  unitMoveHint:
     'Ao mudar de lugar, quem tem acesso ao grupo novo passa a ver esta loja, e quem só tinha pelo grupo antigo deixa de ver.',
   moveAddressTaken: 'Onde ela ficaria já existe uma loja com esse endereço.',
-  storeCreated: 'Loja criada',
+  unitCreated: 'Loja criada',
 };
 
 const slug = (text: string): string =>
@@ -279,10 +279,11 @@ const config: TenantNetworkWebConfig = {
     toast.success(message, { testId: 'host-toast' });
   },
   addressFor: ({ name, parent }) => `${parent.address}-${slug(name)}`,
-  stores: {
-    copy: STORE_COPY,
+  units: {
+    copy: UNIT_COPY,
     addressFor: ({ name }) => `sabordavila-${slug(name)}`,
     normalizeAddress: typedAddress,
+    finalizeAddress: (typed: string) => typedAddress(typed).replace(/-+$/, ''),
   },
   onError: (error: unknown, context: string) => log.error(context, error),
 };

@@ -32,7 +32,7 @@ describe('the tree', () => {
     expect(row('u2').textContent).toContain('addr-u2 · 014');
     expect(row('u1').textContent).toContain('addr-u1');
     expect(row('u1').textContent).not.toContain('·');
-    // A unit has no toggle, and no edit while the host has not turned the stores on.
+    // A unit has no toggle, and no edit while the host has not turned the units on.
     expect(within(row('u1')).queryAllByRole('button')).toHaveLength(0);
   });
 

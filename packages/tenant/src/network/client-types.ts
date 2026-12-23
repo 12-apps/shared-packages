@@ -97,8 +97,8 @@ export interface TenantNetworkClient {
   writePlaces(body: TenantNetworkWriteBody): Promise<TenantNetworkAnswer<TenantNetworkBulkResult>>;
   deletePlace(id: string, options: { readonly confirm: boolean }): Promise<TenantNetworkAnswer<TenantNetworkDeleteResult>>;
   /**
-   * `GET /network/address`: the live check under a new store's address.
-   * Required when the host passes `stores` (the store panels), unused without.
+   * `GET /network/address`: the live check under a new unit's address.
+   * Required when the host passes `units` (the unit panels), unused without.
    */
   checkAddress?(query: TenantNetworkAddressQuery): Promise<TenantNetworkAnswer<TenantNetworkAddressCheck>>;
 }

@@ -9,7 +9,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import { createWebTenantNetwork } from '../network/react';
 import { TenantConfigError } from '../validate';
-import { PACK, STORES, STORE_PACK, config, fakeClient } from './network-screen-fixtures';
+import { PACK, UNITS, UNIT_PACK, config, fakeClient } from './network-screen-fixtures';
 
 afterEach(cleanup);
 
@@ -60,21 +60,22 @@ describe('createWebTenantNetwork', () => {
     expect(without('onError')).toThrow(/network\.onError/);
   });
 
-  it('names each missing piece of the stores: a word, a sentence, the address functions, the address check', () => {
+  it('names each missing piece of the units: a word, a sentence, the address functions, the address check', () => {
     const client = fakeClient();
-    const build = (stores: unknown, withClient: unknown = client): (() => unknown) => () =>
-      createWebTenantNetwork({ ...config(withClient as never), stores } as never);
-    expect(build(STORES)).not.toThrow();
+    const build = (units: unknown, withClient: unknown = client): (() => unknown) => () =>
+      createWebTenantNetwork({ ...config(withClient as never), units } as never);
+    expect(build(UNITS)).not.toThrow();
     expect(build(undefined)).not.toThrow();
-    expect(build('stores')).toThrow(/network\.stores/);
-    expect(build({ ...STORES, copy: { ...STORE_PACK, addStore: ' ' } })).toThrow(/network\.stores\.copy\.addStore/);
-    expect(build({ ...STORES, copy: { ...STORE_PACK, addressFree: 'free' } })).toThrow(
-      /network\.stores\.copy\.addressFree/,
+    expect(build('units')).toThrow(/network\.units/);
+    expect(build({ ...UNITS, copy: { ...UNIT_PACK, addUnit: ' ' } })).toThrow(/network\.units\.copy\.addUnit/);
+    expect(build({ ...UNITS, copy: { ...UNIT_PACK, addressFree: 'free' } })).toThrow(
+      /network\.units\.copy\.addressFree/,
     );
-    expect(build({ ...STORES, copy: undefined })).toThrow(/network\.stores\.copy/);
-    expect(build({ ...STORES, addressFor: undefined })).toThrow(/network\.stores\.addressFor/);
-    expect(build({ ...STORES, normalizeAddress: 'x' })).toThrow(/network\.stores\.normalizeAddress/);
-    expect(build(STORES, { ...client, checkAddress: undefined })).toThrow(/network\.client\.checkAddress/);
-    expect(build(STORES, { ...client, checkAddress: undefined })).toThrow(TenantConfigError);
+    expect(build({ ...UNITS, copy: undefined })).toThrow(/network\.units\.copy/);
+    expect(build({ ...UNITS, addressFor: undefined })).toThrow(/network\.units\.addressFor/);
+    expect(build({ ...UNITS, normalizeAddress: 'x' })).toThrow(/network\.units\.normalizeAddress/);
+    expect(build({ ...UNITS, finalizeAddress: undefined })).toThrow(/network\.units\.finalizeAddress/);
+    expect(build(UNITS, { ...client, checkAddress: undefined })).toThrow(/network\.client\.checkAddress/);
+    expect(build(UNITS, { ...client, checkAddress: undefined })).toThrow(TenantConfigError);
   });
 });

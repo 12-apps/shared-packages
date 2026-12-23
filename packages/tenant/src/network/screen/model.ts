@@ -152,10 +152,10 @@ export function problemSpot(problem: TenantNetworkProblem, moved: boolean): Tena
   return moved && BAD_PARENT_CODES.has(problem.code) ? 'parent' : 'panel';
 }
 
-/** Where a refusal is drawn in a store panel. */
-type TenantNetworkStoreSpot = 'name' | 'address' | 'contact' | 'code' | 'parent' | 'panel';
+/** Where a refusal is drawn in a unit panel. */
+type TenantNetworkUnitSpot = 'name' | 'address' | 'contact' | 'code' | 'parent' | 'panel';
 
-const STORE_FIELDS: ReadonlyMap<string, TenantNetworkStoreSpot> = new Map([
+const UNIT_FIELDS: ReadonlyMap<string, TenantNetworkUnitSpot> = new Map([
   ['name', 'name'],
   ['address', 'address'],
   ['contactEmail', 'contact'],
@@ -164,22 +164,22 @@ const STORE_FIELDS: ReadonlyMap<string, TenantNetworkStoreSpot> = new Map([
 ]);
 
 /**
- * A store problem's spot: each field's own. A move is what failed when the new
- * place already has the store's address, or its code and the code was not
+ * A unit problem's spot: each field's own. A move is what failed when the new
+ * place already has the unit's address, or its code and the code was not
  * changed in the same save (E-J3): those are drawn at "where it sits", as is
  * a refused parent.
  */
-export function storeProblemSpot(
+export function unitProblemSpot(
   problem: TenantNetworkProblem,
   change: { readonly moved: boolean; readonly codeChanged: boolean },
-): TenantNetworkStoreSpot {
+): TenantNetworkUnitSpot {
   const field = problem.path.replace(/^rows\[\d+\]\./, '');
   if (change.moved) {
     if (problem.code === 'address-taken') return 'parent';
     if (problem.code === 'code-taken' && !change.codeChanged) return 'parent';
     if (BAD_PARENT_CODES.has(problem.code)) return 'parent';
   }
-  return STORE_FIELDS.get(field) ?? 'panel';
+  return UNIT_FIELDS.get(field) ?? 'panel';
 }
 
 /** The places once a write was applied, with no re-read. */

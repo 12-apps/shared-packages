@@ -1,5 +1,5 @@
 /**
- * What the two store panels share: where each refusal of a store write is
+ * What the two unit panels share: where each refusal of a unit write is
  * drawn, and their fields beyond the group panels' name and "where it sits".
  */
 import { Input } from '@12-apps/ui/form/Input';
@@ -10,12 +10,12 @@ import { useRef, useState, type JSX } from 'react';
 import type { TenantNetworkAnswer } from '../client-types';
 import type { TenantNetworkAddressState } from './address-check';
 import type { TenantNetworkCopy } from './copy';
-import { storeProblemSpot } from './model';
+import { unitProblemSpot } from './model';
 import { refusalText } from './panel-parts';
-import type { TenantNetworkStoreCopy } from './store-copy';
+import type { TenantNetworkUnitCopy } from './unit-copy';
 
-/** The refusals of one store write, by the spot each is drawn at. */
-export interface StoreRefusals {
+/** The refusals of one unit write, by the spot each is drawn at. */
+export interface UnitRefusals {
   readonly name?: string;
   readonly address?: string;
   readonly contact?: string;
@@ -24,69 +24,71 @@ export interface StoreRefusals {
   readonly panel?: string;
 }
 
-interface StoreWrite {
-  /** The address the write carried (a new store's), named in its "in use". */
+interface UnitWrite {
+  /** The address the write carried (a new unit's), named in its "in use". */
   readonly address?: string;
   readonly moved: boolean;
   readonly codeChanged: boolean;
 }
 
 /**
- * Sorts a refused store write: an address in use is named at the address
+ * Sorts a refused unit write: an address in use is named at the address
  * field with the address itself; at "where it sits" (a move) with the move's
  * own sentence (E-J3); every other refusal with the shared refusal words.
  */
-export function storeRefusals(
+export function unitRefusals(
   copy: TenantNetworkCopy,
-  storeCopy: TenantNetworkStoreCopy,
+  unitCopy: TenantNetworkUnitCopy,
   answer: Extract<TenantNetworkAnswer<unknown>, { ok: false }>,
-  write: StoreWrite,
-): StoreRefusals {
+  write: UnitWrite,
+): UnitRefusals {
   if (answer.problems.length === 0) return { panel: refusalText(copy, answer) };
-  const out: { -readonly [K in keyof StoreRefusals]: StoreRefusals[K] } = {};
+  const out: { -readonly [K in keyof UnitRefusals]: UnitRefusals[K] } = {};
   for (const problem of answer.problems) {
-    const spot = storeProblemSpot(problem, write);
+    const spot = unitProblemSpot(problem, write);
     let text = refusalText(copy, answer, problem);
-    if (problem.code === 'address-taken' && spot === 'address') text = storeCopy.addressTaken(write.address ?? '');
-    if (problem.code === 'address-taken' && spot === 'parent') text = storeCopy.moveAddressTaken;
+    if (problem.code === 'address-taken' && spot === 'address') text = unitCopy.addressTaken(write.address ?? '');
+    if (problem.code === 'address-taken' && spot === 'parent') text = unitCopy.moveAddressTaken;
     out[spot] ??= text;
   }
   return out;
 }
 
-type StoreField = 'name' | 'address' | 'contact' | 'code';
+type UnitField = 'name' | 'address' | 'contact' | 'code';
 
 /** The first field a refusal names, in the order the panel draws them. */
-function firstRefused(refusals: StoreRefusals): StoreField | undefined {
+function firstRefused(refusals: UnitRefusals): UnitField | undefined {
   return (['name', 'address', 'contact', 'code'] as const).find((field) => refusals[field] !== undefined);
 }
 
 /**
- * A store panel's refusals and its fields' focus: `refuse` draws them and puts
+ * A unit panel's refusals and its fields' focus: `refuse` draws them and puts
  * focus on the first refused field; `clear` takes one away as it is edited.
  */
-export function useStoreRefusals() {
-  const [refusals, setRefusals] = useState<StoreRefusals>({});
-  const refs: Record<StoreField, React.RefObject<HTMLInputElement | null>> = {
+export function useUnitRefusals() {
+  const [refusals, setRefusals] = useState<UnitRefusals>({});
+  const refs: Record<UnitField, React.RefObject<HTMLInputElement | null>> = {
     name: useRef<HTMLInputElement | null>(null),
     address: useRef<HTMLInputElement | null>(null),
     contact: useRef<HTMLInputElement | null>(null),
     code: useRef<HTMLInputElement | null>(null),
   };
-  const refuse = (next: StoreRefusals): void => {
+  const refuse = (next: UnitRefusals): void => {
     setRefusals(next);
     const field = firstRefused(next);
     if (field) refs[field].current?.focus();
   };
-  const clear = (field: keyof StoreRefusals): void => {
+  const clear = (field: keyof UnitRefusals): void => {
     if (refusals[field] !== undefined) setRefusals({ ...refusals, [field]: undefined, panel: undefined });
   };
   return { refusals, refs, refuse, clear };
 }
 
 interface AddressFieldProps {
-  readonly storeCopy: TenantNetworkStoreCopy;
+  readonly unitCopy: TenantNetworkUnitCopy;
   readonly value: string;
+  /** The address in its final form, the one checked and written (what the answer is about). */
+  readonly final: string;
   readonly check: TenantNetworkAddressState;
   readonly error?: string;
   readonly onChange: (typed: string) => void;
@@ -98,16 +100,16 @@ interface AddressFieldProps {
  * said of it (E-J2): free, or in use in the danger colour. Empty, or while
  * the question is out, nothing.
  */
-export function AddressField({ storeCopy, value, check, error, onChange, inputRef }: AddressFieldProps): JSX.Element {
-  const current = check.kind !== 'idle' && check.address === value ? check.kind : 'idle';
-  const message = error ?? (current === 'taken' ? storeCopy.addressTaken(value) : undefined);
+export function AddressField({ unitCopy, value, final, check, error, onChange, inputRef }: AddressFieldProps): JSX.Element {
+  const current = check.kind !== 'idle' && check.address === final ? check.kind : 'idle';
+  const message = error ?? (current === 'taken' ? unitCopy.addressTaken(final) : undefined);
   return (
     <Stack gap={0.5}>
       <Input
-        label={storeCopy.address}
+        label={unitCopy.address}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        startAdornment={storeCopy.addressPrefix}
+        startAdornment={unitCopy.addressPrefix}
         error={message !== undefined}
         helperText={message}
         fullWidth
@@ -117,7 +119,7 @@ export function AddressField({ storeCopy, value, check, error, onChange, inputRe
       />
       {message === undefined && current === 'free' ? (
         <Text color="success" size="sm" role="status" dataTestId="tenant-network-address-free">
-          {storeCopy.addressFree(value)}
+          {unitCopy.addressFree(final)}
         </Text>
       ) : null}
     </Stack>
@@ -136,8 +138,8 @@ interface TextFieldProps {
   readonly testId: string;
 }
 
-/** An optional text field of a store: its example, its hint, its refusal in the hint's place. */
-export function StoreTextField({ label, placeholder, value, hint, error, type = 'text', onChange, inputRef, testId }: TextFieldProps): JSX.Element {
+/** An optional text field of a unit: its example, its hint, its refusal in the hint's place. */
+export function UnitTextField({ label, placeholder, value, hint, error, type = 'text', onChange, inputRef, testId }: TextFieldProps): JSX.Element {
   return (
     <Input
       label={label}

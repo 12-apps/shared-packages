@@ -1,6 +1,6 @@
 /**
- * The live check under a new store's address (E-J2): once the person stops
- * typing, the server is asked whether the address is free where the store
+ * The live check under a new unit's address (E-J2): once the person stops
+ * typing, the server is asked whether the address is free where the unit
  * will sit. Only the latest question's answer is kept. It is advisory (ADR
  * 0119: the create checks again in its own transaction), so a check that
  * failed or was refused says nothing and never blocks the save.
