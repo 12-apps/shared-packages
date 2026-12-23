@@ -5,7 +5,13 @@
  * the tabs exist; a count the server did not send draws no badge at all.
  */
 import * as React from 'react';
-import { Pressable, ScrollView, type LayoutChangeEvent } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -57,27 +63,62 @@ function ScopeCount({ count, active, testID }: { count: number; active: boolean;
   );
 }
 
+/** Where a tab sits in the strip's content, in px. */
+interface TabBox {
+  x: number;
+  width: number;
+}
+
 /**
- * The strip keeps the chosen tab in view: each tab reports where it sits, and
- * a change of `value` scrolls to the chosen one's start, so a deep link to a
- * late scope lands visible.
+ * The offset that brings `tab` into a window of `viewport` px that starts at
+ * `offset`, by its NEAREST edge, as the web's `scrollIntoView({ inline:
+ * 'nearest' })`; `undefined` when the tab is already whole in view, so a tap
+ * on a visible tab never moves the strip under the finger.
+ */
+export function nearestScrollOffset(tab: TabBox, offset: number, viewport: number): number | undefined {
+  if (tab.x < offset) return tab.x;
+  if (tab.x + tab.width > offset + viewport) return Math.max(0, tab.x + tab.width - viewport);
+  return undefined;
+}
+
+/**
+ * The strip keeps the chosen tab in view: each tab reports where it sits, the
+ * strip its width and offset, and a change of `value` scrolls only when the
+ * chosen tab is out of view, to its nearest edge, so a deep link to a late
+ * scope lands visible and a tap on a visible tab moves nothing.
  */
 function useActiveInView(value: string | undefined): {
   stripRef: React.RefObject<ScrollView | null>;
   place: (id: string) => (event: LayoutChangeEvent) => void;
+  measureStrip: (event: LayoutChangeEvent) => void;
+  trackOffset: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
 } {
   const stripRef = React.useRef<ScrollView | null>(null);
-  const places = React.useRef(new Map<string, number>());
-  const scrollTo = React.useCallback((id: string | undefined) => {
-    const x = id === undefined ? undefined : places.current.get(id);
-    if (x !== undefined) stripRef.current?.scrollTo?.({ x, animated: false });
+  const places = React.useRef(new Map<string, TabBox>());
+  const viewport = React.useRef(0);
+  const offset = React.useRef(0);
+  const reveal = React.useCallback((id: string | undefined) => {
+    const tab = id === undefined ? undefined : places.current.get(id);
+    if (tab === undefined || viewport.current === 0) return;
+    const x = nearestScrollOffset(tab, offset.current, viewport.current);
+    if (x === undefined) return;
+    offset.current = x;
+    stripRef.current?.scrollTo?.({ x, animated: false });
   }, []);
-  React.useEffect(() => scrollTo(value), [value, scrollTo]);
+  React.useEffect(() => reveal(value), [value, reveal]);
   const place = (id: string) => (event: LayoutChangeEvent) => {
-    places.current.set(id, event.nativeEvent.layout.x);
-    if (id === value) scrollTo(id);
+    const { x, width } = event.nativeEvent.layout;
+    places.current.set(id, { x, width });
+    if (id === value) reveal(id);
   };
-  return { stripRef, place };
+  const measureStrip = (event: LayoutChangeEvent): void => {
+    viewport.current = event.nativeEvent.layout.width;
+    reveal(value);
+  };
+  const trackOffset = (event: NativeSyntheticEvent<NativeScrollEvent>): void => {
+    offset.current = event.nativeEvent.contentOffset.x;
+  };
+  return { stripRef, place, measureStrip, trackOffset };
 }
 
 /**
@@ -94,7 +135,7 @@ export function DataViewsScopeTabs({
 }: DataViewsScopeTabsProps): React.JSX.Element | null {
   const copy = useDataViewsCopy();
   const theme = useUiTheme();
-  const { stripRef, place } = useActiveInView(value);
+  const { stripRef, place, measureStrip, trackOffset } = useActiveInView(value);
   if (scopes.length === 0) return null;
   const activeIndex = Math.max(
     0,
@@ -106,6 +147,9 @@ export function DataViewsScopeTabs({
         ref={stripRef}
         horizontal
         showsHorizontalScrollIndicator={false}
+        onLayout={measureStrip}
+        onScroll={trackOffset}
+        scrollEventThrottle={16}
         role="tablist"
         aria-label={copy.filters.scopesLabel}
         testID={`${testIdPrefix}-scopes`}
