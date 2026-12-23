@@ -40,10 +40,10 @@ describe('Textarea (native) with a FormLabel and a FormMessage around it', () =>
     expect(handed.props.accessibilityHint).toBe('Vai na comanda');
   });
 
-  it('is focused by a press on the label', () => {
+  it('is focused by a press on the label', async () => {
     render(around(<Textarea id="obs" />));
     pressLabel();
-    expect(box()).toHaveFocus();
+    await waitFor(() => expect(box()).toHaveFocus());
   });
 
   it('hands the caller its ref still, and keeps its text when the message changes', () => {
@@ -70,18 +70,18 @@ describe('Textarea (native) with a FormLabel and a FormMessage around it', () =>
     expect(box()).toHaveAttribute('aria-label', 'Observações');
   });
 
-  it('is named and described but not focused by the label while disabled', () => {
+  it('is named and described but not focused by the label while disabled', async () => {
     render(around(<Textarea id="obs" aria-describedby="obs-status" disabled />));
     pressLabel();
-    expect(box()).not.toHaveFocus();
+    await waitFor(() => expect(box()).not.toHaveFocus());
     expect(box()).toHaveAttribute('aria-label', 'Observações');
     expect(handed.props.accessibilityHint).toBe('Vai na comanda');
   });
 
-  it('is neither named, described nor focused when no id joins them', () => {
+  it('is neither named, described nor focused when no id joins them', async () => {
     render(around(<Textarea id="outro" aria-describedby="outro-status" />));
     pressLabel();
-    expect(box()).not.toHaveFocus();
+    await waitFor(() => expect(box()).not.toHaveFocus());
     expect(box()).not.toHaveAttribute('aria-label');
     expect(handed.props.accessibilityHint).toBeUndefined();
   });
