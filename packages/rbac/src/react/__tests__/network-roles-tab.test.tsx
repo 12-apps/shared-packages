@@ -235,7 +235,7 @@ describe('network Papéis panel: who has the role', () => {
     fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.people }));
     await give(people);
     await vi.waitFor(() => expect(screen.queryByTestId('network-team-panel')).toBeNull());
-    fireEvent.click(screen.getByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
+    fireEvent.click(await screen.findByRole('tab', { name: PT_BR_NETWORK_TEAM_COPY.tabs.roles }));
     expect(await within(trainee()).findByText(`1 permissão · ${count}`)).toBeTruthy();
     await openRole('trainee');
     // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
