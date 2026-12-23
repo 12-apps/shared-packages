@@ -38,6 +38,7 @@ import type {
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { webDisabled, webKeepsFocus, webRole } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { CloseButton } from '../../../platform/close-button.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -229,6 +230,7 @@ const styles = StyleSheet.create({
   shortcut: { maxWidth: '100%', marginLeft: 'auto' },
 });
 
+(CommandInput as KeepsTouch).keepsItsTouch = true;
 CommandInput.displayName = 'CommandInput';
 (CommandInput as InlineLevel).inlineLevel = false;
 CommandEmpty.displayName = 'CommandEmpty';

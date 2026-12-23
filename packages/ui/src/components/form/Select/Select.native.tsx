@@ -27,6 +27,7 @@ import { splitNaming, triggerNaming } from './Select.naming.native';
 import type { SelectProps, SelectValue } from './Select.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import type { KeepsTouch } from '../../../platform/control-press';
 import { focusOn } from '../../../platform/focus.native';
 import type { HintRuled } from '../../../platform/own-hint';
 import { useRaisesHolder } from '../../../platform/raised-layer.native';
@@ -305,6 +306,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
   );
 });
 
+(Select as KeepsTouch).keepsItsTouch = true;
 Select.displayName = 'Select';
 // On a device the helper text is its hint, which a hint handed to it would replace.
 (Select as HintRuled<SelectProps>).describingTextWith = ({ helperText }) => helperText;

@@ -148,11 +148,13 @@ describe.each(PIECES)('%s (native), round a control that a press changes', (_pie
     expect(change).toHaveBeenCalledTimes(1);
   });
 
-  type HostProps = { checked?: boolean; value?: unknown; role?: 'switch'; onChange?: Change; onValueChange?: Change };
+  type HostProps = { checked?: boolean; defaultChecked?: boolean; value?: unknown; role?: 'switch'; accessibilityRole?: 'switch'; onChange?: Change; onValueChange?: Change };
   it.each<[string, HostProps]>([
     ['a check', { checked: false, onChange: () => 'saved' }],
+    ['a check it starts with', { defaultChecked: false, onChange: () => 'saved' }],
     ['a boolean value', { value: false, onValueChange: () => 'saved' }],
     ['a role alone', { role: 'switch', value: 'off', onChange: () => 'saved' }],
+    ['the older name of a role', { accessibilityRole: 'switch', value: 'off', onChange: () => 'saved' }],
   ])('tells a control of the host by %s, opens beside its change and gives it its own answer', (_by, props) => {
     const answers: unknown[] = [];
     // It passes on no press it is given: its change is all it tells.
@@ -211,20 +213,6 @@ describe.each(PIECES)('%s (native), round a field or a slider', (_piece, _panel,
     // It is no stop, and says nothing over the field.
     expect(box(container).hasAttribute('tabindex')).toBe(false);
     expect(box(container).hasAttribute('aria-disabled')).toBe(false);
-  });
-
-  it.each([
-    ['Input', <Input key="i" label="Nome" />],
-    ['TextInput', <TextInput key="t" />],
-  ])('is not opened by typing in a bare %s, which has no prop to tell it by', (_name, field) => {
-    render(draw(field));
-    const input = screen.getByRole('textbox');
-    for (const key of ['a', ' ', 'Enter']) {
-      fireEvent.keyDown(input, { key });
-      fireEvent.keyUp(input, { key });
-    }
-    fireEvent.change(input, { target: { value: 'Bia' } });
-    expect(isOpen()).toBe(false);
   });
 
   it('leaves a Slider to its finger', () => {

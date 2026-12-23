@@ -61,11 +61,11 @@ export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props,
   const press = pressHandler(props);
   // A trigger writes these two on the toggle it is given.
   const { controlPress, 'aria-expanded': expanded } = props as TakesControlPress & Pick<ViewProps, 'aria-expanded'>;
-  const boxRef = useControlPress(controlPress, press, ref);
+  useControlPress(controlPress, press);
 
   return (
     <Pressable
-      ref={boxRef}
+      ref={ref}
       testID={ids.button}
       role="button"
       // `aria-pressed` is what a browser announces; React Native ignores it and reads `selected`.

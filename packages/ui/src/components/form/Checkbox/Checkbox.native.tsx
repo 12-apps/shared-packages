@@ -86,7 +86,7 @@ function variantStyle(variant: keyof typeof CHECKBOX_VARIANT, size: number): Vie
 }
 
 interface BoxProps {
-  boxRef: React.RefCallback<View>;
+  boxRef: React.ForwardedRef<View>;
   testID: string;
   checked: boolean;
   indeterminate: boolean;
@@ -199,11 +199,11 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
     onPress?.(event);
   };
 
-  const boxRef = useControlPress(controlPress, toggle, ref);
+  useControlPress(controlPress, toggle);
 
   const box = (
     <CheckboxBox
-      boxRef={boxRef}
+      boxRef={ref}
       testID={resolveTestId(others, 'checkbox') ?? 'checkbox'}
       checked={current}
       indeterminate={Boolean(indeterminate)}

@@ -42,7 +42,7 @@ import {
 import type { SwitchProps } from './Switch.types.native';
 import { webKeyDown } from '../../../platform/aria';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
-import { useControlPress, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
+import { useControlPress, useKeptNode, type PressOperated, type TakesControlPress } from '../../../platform/control-press';
 import type { HintRuled } from '../../../platform/own-hint';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
@@ -188,7 +188,9 @@ interface ControlProps extends TakesControlPress {
 function SwitchControl({ props, theme, checked, inactive, onToggle, controlPress, rest, testID }: ControlProps): React.JSX.Element {
   const { variant, color, size, animated, loading, onIcon, offIcon, onText, offText } = props;
   const { restingTrack, controlStyle, controlRef } = React.useContext(SwitchInternalsContext);
-  const pressedRef = useControlPress(controlPress, onToggle, controlRef);
+  const pressed = React.useRef<View | null>(null);
+  const pressedRef = useKeptNode(pressed, controlRef);
+  useControlPress(controlPress, onToggle, pressed);
   const geometry: SwitchGeometry = geometryOf(size, props.trackWidth, props.trackHeight);
   const look = lookOf(variant);
   const palette = switchPalette(theme, color);

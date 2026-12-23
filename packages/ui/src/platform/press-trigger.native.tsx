@@ -1,8 +1,8 @@
 import * as React from 'react';
-import { Platform, Pressable, StyleSheet, type GestureResponderEvent, type PressableProps, type View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, type GestureResponderEvent, type PressableProps, type View, type ViewStyle } from 'react-native';
 
 import type { AnchorRect } from './anchor-placement';
-import { giveTo, type ControlPress, type PressOperated, type TakesControlPress } from './control-press';
+import { useKeptNode, type ControlPress, type KeepsTouch, type PressOperated, type TakesControlPress } from './control-press';
 import { focusOn, moveKeyboardFocus } from './focus.native';
 import { oncePerPress } from './once-per-press';
 import {
@@ -82,9 +82,14 @@ function changesByPress(child: TriggerChild): boolean {
   return (child.type as PressOperated).changesByPress === true || held || CHANGED_ROLES.includes(role ?? accessibilityRole);
 }
 
+/** A field, or a control with a touch of its own: it says so, whatever props it has. React Native's own field is known by name. */
+function keepsItsTouch(child: TriggerChild): boolean {
+  return (child.type as KeepsTouch).keepsItsTouch === true || child.type === (TextInput as unknown);
+}
+
 /** What is typed in, dragged or opens a list of its own is `inert`: the layer would take the page from under it. */
 function kindOf(child: TriggerChild, active: boolean): Kind {
-  if (!active || takesNoPress(child)) return 'inert';
+  if (!active || takesNoPress(child) || keepsItsTouch(child)) return 'inert';
   if (changesByPress(child)) return 'changed';
   if (operatesItself(child)) return 'inert';
   return takesItsPress(child) ? 'control' : 'plain';
@@ -171,14 +176,7 @@ export function usePressTrigger(options: PressTriggerOptions): PressTrigger {
   const boxed = boxProps(kind, wholeBox, open, toggle);
   useUnmarkedOnWeb(box, boxed.disabled === true);
 
-  const own = child.props.ref;
-  const ref = React.useCallback(
-    (node: unknown) => {
-      inner.current = node as (MeasurableNode & View) | null;
-      giveTo(own, node);
-    },
-    [own],
-  );
+  const ref = useKeptNode(inner, child.props.ref as React.Ref<MeasurableNode & View> | undefined);
   const node = (): View | null => control.current?.node() ?? (inner.current?.measureInWindow ? inner.current : box);
   // Of a child with no press of its own the box is the button, and the child no stop.
   useFocusBack(open, () => (kind === 'plain' ? box : node()));

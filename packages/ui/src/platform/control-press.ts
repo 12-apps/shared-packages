@@ -13,9 +13,17 @@ export interface PressOperated {
   changesByPress?: boolean;
 }
 
+/**
+ * What a control that is typed in, dragged or opens a list of its own says: a
+ * bare one has no prop that tells it from a picture. The trigger keeps off it.
+ */
+export interface KeepsTouch {
+  keepsItsTouch?: boolean;
+}
+
 /** One control's press, for a layer that lies over it. A group of options has none: which one is not known. */
 export interface ControlPress {
-  /** The part that is pressed, where the control's own ref is a wider box. */
+  /** The part that is pressed, where the control's own ref is a wider box; else `null`. */
   node: () => View | null;
   /** Changes the control, as a finger on it does. */
   press: (event: GestureResponderEvent) => void;
@@ -26,24 +34,30 @@ export interface TakesControlPress {
   controlPress?: React.Ref<ControlPress>;
 }
 
-export function giveTo<T>(ref: React.Ref<T> | undefined, node: T | null): void {
-  if (typeof ref === 'function') ref(node);
-  else if (ref) ref.current = node;
+/** Hands the node to a ref. What it answers is the cleanup a ref may return, for the caller to return in its turn. */
+export function giveTo<T>(ref: React.Ref<T> | undefined, node: T | null): void | (() => void) {
+  if (typeof ref === 'function') return ref(node);
+  if (ref) ref.current = node;
+  return undefined;
 }
 
-/** Tells the trigger, if any, of the control's press. The ref goes on the part that is pressed, and on to `also`. */
-export function useControlPress(
-  handed: React.Ref<ControlPress> | undefined,
-  press: ControlPress['press'],
-  also: React.Ref<View> | undefined,
-): React.RefCallback<View> {
-  const node = React.useRef<View | null>(null);
-  React.useImperativeHandle(handed, () => ({ node: () => node.current, press }));
+/** One ref that keeps the node in `kept` and gives it to `also`, whose own cleanup runs, or which is given `null`, as if it stood alone. */
+export function useKeptNode<T>(kept: React.RefObject<T | null>, also: React.Ref<T> | undefined): React.RefCallback<T> {
   return React.useCallback(
-    (next: View | null) => {
-      node.current = next;
-      giveTo(also, next);
+    (next: T | null) => {
+      kept.current = next;
+      const cleanup = giveTo(also, next);
+      if (typeof cleanup !== 'function') return undefined;
+      return () => {
+        kept.current = null;
+        cleanup();
+      };
     },
-    [also],
+    [kept, also],
   );
+}
+
+/** Tells the trigger, if any, of the control's press; of the part that is pressed too, where the control's own ref is not on it. */
+export function useControlPress(handed: React.Ref<ControlPress> | undefined, press: ControlPress['press'], part?: React.RefObject<View | null>): void {
+  React.useImperativeHandle(handed, () => ({ node: () => part?.current ?? null, press }));
 }
