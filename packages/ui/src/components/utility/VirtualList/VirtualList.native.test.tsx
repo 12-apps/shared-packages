@@ -1,10 +1,60 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import { InteractionManager, Text, View, type ViewStyle } from 'react-native';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { InteractionManager, Text, View, type FlatListProps, type ViewStyle } from 'react-native';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import type { VirtualListItem } from './VirtualList.base';
 import { nativeWidth, VirtualGrid, VirtualList, windowFor } from './VirtualList.native';
+
+/** The props each `FlatList` was last rendered with, newest last. */
+const flatLists = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+/** The reader's text size, which a browser does not have. */
+const fontScaleOf = vi.hoisted(() => vi.fn(() => 1));
+
+vi.mock('react-native', async (importOriginal) => {
+  const native = await importOriginal<typeof import('react-native')>();
+  const { createElement, forwardRef } = await import('react');
+  const FlatList = forwardRef<unknown, Record<string, unknown>>(function FlatList(props, ref) {
+    flatLists.push(props);
+    return createElement(native.FlatList as React.ElementType, { ...props, ref });
+  });
+  return { ...native, FlatList, useWindowDimensions: () => ({ width: 390, height: 844, scale: 1, fontScale: fontScaleOf() }) };
+});
+
+const readAt = (fontScale: number): void => void fontScaleOf.mockReturnValue(fontScale);
+
+/** What the last `FlatList` was handed. */
+const lastFlatList = () => flatLists[flatLists.length - 1] as unknown as FlatListProps<VirtualListItem>;
+
+/** Where `FlatList` is told row `index` sits, without measuring it. */
+const layoutOf = (index: number) => lastFlatList().getItemLayout?.(null, index);
+
+/**
+ * `onLayout` under react-native-web is read from one shared ResizeObserver and
+ * the element's offset box, measured a tick later; jsdom lays nothing out, so
+ * both are supplied (as in `FixedLayer.native.test.tsx`).
+ */
+const layout: { notify?: ResizeObserverCallback } = {};
+
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+
+function layOut(element: HTMLElement, width: number): void {
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 300 });
+  act(() => {
+    layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver);
+  });
+}
+
+beforeAll(() => vi.stubGlobal('ResizeObserver', LayoutObserver));
+afterEach(() => readAt(1));
 
 const itemsOf = (count: number, height?: (index: number) => number | undefined): VirtualListItem[] =>
   Array.from({ length: count }, (_, index) => ({ id: `item-${index}`, height: height?.(index) }));
@@ -26,6 +76,7 @@ function Row({ index, style }: { index: number; style: ViewStyle }) {
  * window is not defined").
  */
 afterAll(async () => {
+  vi.unstubAllGlobals();
   // Each round outlasts one batching period, and a busy machine can stretch any of them.
   for (let round = 0; round < 5; round += 1) {
     await new Promise<void>((resolve) => setTimeout(resolve, 60));
@@ -187,6 +238,40 @@ describe('VirtualList (native)', () => {
     expect(screen.getByTestId('long-row')).toHaveTextContent(longText);
     expect(screen.getByTestId('long-row').style.width).toBe('100%');
   });
+
+  it('tells FlatList where each fixed row sits, so it never measures one, and throttles scroll to a frame', () => {
+    render(<VirtualList items={itemsOf(100)} height={200} itemHeight={40} renderItem={({ item, index, style }) => <Row key={item.id} index={index} style={style} />} />);
+
+    expect(layoutOf(0)).toEqual({ length: 40, offset: 0, index: 0 });
+    expect(layoutOf(3)).toEqual({ length: 40, offset: 120, index: 3 });
+    expect(lastFlatList().scrollEventThrottle).toBe(16);
+  });
+
+  it('places each variable row at the running sum of the rows above it', () => {
+    const heights = [100, 50, undefined, 70];
+    render(
+      <VirtualList
+        variant="variable"
+        items={itemsOf(20, (index) => heights[index])}
+        height={160}
+        estimatedItemHeight={30}
+        renderItem={({ item, index, style }) => <Row key={item.id} index={index} style={style} />}
+      />,
+    );
+
+    expect(layoutOf(1)).toEqual({ length: 50, offset: 100, index: 1 });
+    expect(layoutOf(2)).toEqual({ length: 30, offset: 150, index: 2 });
+    expect(layoutOf(3)).toEqual({ length: 70, offset: 180, index: 3 });
+  });
+
+  it('grows the list, its rows and their layout with the reader font scale', () => {
+    readAt(1.5);
+    render(<VirtualList data-testid="list" items={itemsOf(100)} height={200} itemHeight={40} renderItem={({ item, index, style }) => <Row key={item.id} index={index} style={style} />} />);
+
+    expect(screen.getByTestId('list').style.height).toBe('300px');
+    expect(screen.getByTestId('row-0').style.height).toBe('60px');
+    expect(layoutOf(2)).toEqual({ length: 60, offset: 120, index: 2 });
+  });
 });
 
 describe('VirtualGrid (native)', () => {
@@ -299,6 +384,73 @@ describe('VirtualGrid (native)', () => {
     render(<VirtualGrid data-testid="grid" items={[]} height={200} columnCount={3} rowHeight={50} renderItem={renderItem} />);
     expect(screen.getByTestId('grid')).toHaveAttribute('role', 'grid');
     expect(renderItem).not.toHaveBeenCalled();
+  });
+
+  it('tells FlatList each grid row pitch, the gap below every row but the last, and throttles scroll', () => {
+    render(<VirtualGrid items={itemsOf(7)} height={300} columnCount={3} rowHeight={50} columnWidth={80} gap={8} renderItem={cell} />);
+
+    expect(layoutOf(0)).toEqual({ length: 58, offset: 0, index: 0 });
+    expect(layoutOf(1)).toEqual({ length: 58, offset: 58, index: 1 });
+    expect(layoutOf(2)).toEqual({ length: 50, offset: 116, index: 2 });
+    expect(lastFlatList().scrollEventThrottle).toBe(16);
+  });
+
+  it('grows the grid, its cells, its gap and their layout with the reader font scale', () => {
+    readAt(1.5);
+    render(
+      <VirtualGrid
+        data-testid="grid"
+        items={itemsOf(7)}
+        height={200}
+        columnCount={3}
+        rowHeight={50}
+        columnWidth={80}
+        gap={8}
+        renderItem={cell}
+      />,
+    );
+
+    expect(screen.getByTestId('grid').style.height).toBe('300px');
+    expect(screen.getByTestId('row-0').style.width).toBe('120px');
+    expect(screen.getByTestId('row-0').style.height).toBe('75px');
+    expect(layoutOf(1)).toEqual({ length: 87, offset: 87, index: 1 });
+  });
+
+  it('shares any design-px width, not a fixed one, among the columns', () => {
+    render(<VirtualGrid items={itemsOf(2)} height={300} width={230} columnCount={2} rowHeight={50} gap={5} renderItem={cell} />);
+    expect(screen.getByTestId('row-0').style.width).toBe('112.5px');
+  });
+
+  it('shares the measured width among the columns once the grid is laid out', async () => {
+    render(<VirtualGrid data-testid="grid" items={itemsOf(3)} height={300} columnCount={3} rowHeight={50} gap={10} renderItem={cell} />);
+
+    // Before the first layout the columns share the 300 design-px fallback.
+    expect(screen.getByTestId('row-0').style.width).toBe(`${280 / 3}px`);
+    layOut(screen.getByTestId('grid'), 320);
+    await waitFor(() => expect(screen.getByTestId('row-0').style.width).toBe('100px'));
+    layOut(screen.getByTestId('grid'), 650);
+    await waitFor(() => expect(screen.getByTestId('row-0').style.width).toBe('210px'));
+  });
+
+  it('draws one column with no column wrapper, which FlatList refuses for a single column', () => {
+    render(<VirtualGrid items={itemsOf(3)} height={300} width={320} columnCount={1} rowHeight={50} gap={8} renderItem={cell} />);
+
+    expect(lastFlatList().columnWrapperStyle).toBeUndefined();
+    expect(screen.getByTestId('row-0').style.width).toBe('320px');
+    expect(screen.getByTestId('row-0').parentElement).not.toBe(screen.getByTestId('row-1').parentElement);
+  });
+
+  it('takes a new column count on a mounted grid', () => {
+    const grid = (columnCount: number) => (
+      <VirtualGrid items={itemsOf(6)} height={300} columnCount={columnCount} rowHeight={50} columnWidth={80} renderItem={cell} />
+    );
+    const { rerender } = render(grid(3));
+    rerender(grid(2));
+
+    expect(lastFlatList().numColumns).toBe(2);
+    expect(screen.getByTestId('row-0').parentElement).toBe(screen.getByTestId('row-1').parentElement);
+    expect(screen.getByTestId('row-0').parentElement).not.toBe(screen.getByTestId('row-2').parentElement);
+    expect(screen.getByTestId('row-3')).toHaveTextContent('1:1');
   });
 });
 
