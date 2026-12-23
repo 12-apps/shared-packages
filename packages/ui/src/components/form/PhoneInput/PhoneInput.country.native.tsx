@@ -1,0 +1,128 @@
+import * as React from 'react';
+import { Keyboard, Pressable, Text as RNText } from 'react-native';
+
+import { countriesByDisplayName, countryDisplayName } from './countries';
+import { PHONE_INPUT_MENU, PHONE_INPUT_OPTION, PHONE_INPUT_SELECTOR as SELECTOR } from './PhoneInput.metrics';
+import type { CountryData, PhoneInputProps } from './PhoneInput.types.native';
+import { Icon } from '../../../icons/Icon.native';
+import { webAria } from '../../../platform/aria';
+import { tapReach } from '../../../platform/tap-reach';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { alpha } from '../../../tokens/color';
+import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
+import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
+import { selectedWashAlpha } from '../Select/Select.metrics';
+
+/**
+ * The list over the page: the keyboard is put away before it is drawn, which it
+ * would cover, and the field that moves as the keyboard goes is measured again.
+ */
+function useCountryList(): { open: boolean; onOpen: () => void; onClose: () => void } {
+  const [open, setOpen] = React.useState(false);
+  const [, again] = React.useReducer((count: number) => count + 1, 0);
+  React.useEffect(() => {
+    if (!open) return undefined;
+    const hidden = Keyboard.addListener('keyboardDidHide', again);
+    return () => hidden.remove();
+  }, [open]);
+  return {
+    open,
+    onOpen: () => {
+      Keyboard.dismiss();
+      setOpen(true);
+    },
+    onClose: () => setOpen(false),
+  };
+}
+
+/** The countries as menu items: the flag, the name, and the dial code at the end of the row. */
+function useCountryItems(
+  countryName: PhoneInputProps['copy']['countryName'],
+  chosen: CountryData | undefined,
+  onSelect: (country: CountryData) => void,
+): DropdownMenuItem[] {
+  const listed = React.useMemo(() => countriesByDisplayName(countryName), [countryName]);
+  return listed.map(({ displayName, ...country }) => ({
+    id: country.code,
+    label: displayName,
+    accessibilityLabel: `${displayName} ${country.dial}`,
+    icon: <RNText style={{ fontSize: PHONE_INPUT_OPTION.flagSize }}>{country.flag}</RNText>,
+    shortcut: country.dial,
+    selected: country.code === chosen?.code,
+    dataTestId: `country-option-${country.code}`,
+    onClick: () => onSelect(country),
+  }));
+}
+
+/** The flag and the dial code before the number, and the list they open. */
+export function CountrySelector({
+  copy,
+  country,
+  disabled,
+  onSelect,
+}: {
+  copy: PhoneInputProps['copy'];
+  country: CountryData | undefined;
+  disabled: boolean;
+  onSelect: (country: CountryData) => void;
+}): React.JSX.Element {
+  const theme = useUiTheme();
+  const { open, onOpen, onClose } = useCountryList();
+  const items = useCountryItems(copy.countryName, country, onSelect);
+  const { palette, typography } = theme;
+  const gap = theme.spacing(SELECTOR.gap);
+  const reach = tapReach(SELECTOR.flagSize + 2 * theme.spacing(SELECTOR.paddingY));
+
+  return (
+    <DropdownMenu
+      testID="country-menu"
+      items={items}
+      maxHeight={PHONE_INPUT_MENU.maxHeight}
+      onOpen={onOpen}
+      onClose={onClose}
+      trigger={
+        <Pressable
+          testID="country-selector"
+          role="button"
+          disabled={disabled}
+          aria-disabled={disabled}
+          aria-expanded={open}
+          {...webAria({ 'aria-haspopup': 'menu' })}
+          aria-label={copy.selectCountry}
+          // The name says what the button does; the country it stands on is its value.
+          accessibilityValue={country && { text: `${countryDisplayName(country, copy.countryName)} ${country.dial}` }}
+          hitSlop={{ top: reach, bottom: reach }}
+          style={({ pressed }) => ({
+            flexDirection: 'row',
+            alignItems: 'center',
+            paddingHorizontal: theme.spacing(SELECTOR.paddingX),
+            paddingVertical: theme.spacing(SELECTOR.paddingY),
+            borderRadius: theme.radius.field,
+            backgroundColor: pressed ? alpha(palette.primary.main, selectedWashAlpha(theme)) : undefined,
+          })}
+        >
+          <RNText testID="country-flag" style={{ fontSize: SELECTOR.flagSize, marginRight: gap, color: palette.text.primary }}>
+            {country?.flag}
+          </RNText>
+          <RNText
+            testID="country-dial-code"
+            style={{
+              fontFamily: typography.fontFamily,
+              fontSize: SELECTOR.dialSize,
+              marginRight: gap,
+              color: disabled ? palette.text.disabled : palette.text.secondary,
+            }}
+          >
+            {country?.dial}
+          </RNText>
+          <Icon
+            name="ArrowDropDown"
+            size={SELECTOR.arrowSize}
+            color={disabled ? palette.action.disabled : palette.action.active}
+            testID="country-dropdown-icon"
+          />
+        </Pressable>
+      }
+    />
+  );
+}
