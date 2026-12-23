@@ -66,7 +66,7 @@ function initials(name: string | null, email: string): string {
  */
 function RolePill({ label }: { label: string }): JSX.Element {
   return (
-    <LayoutBox bordered radius={12} px={1} py={0.25} dataTestId="member-role">
+    <LayoutBox bg="default" bordered radius={12} px={1} py={0.25} dataTestId="member-role">
       <Text size="sm" wrapAnywhere>
         {label}
       </Text>
