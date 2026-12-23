@@ -127,6 +127,8 @@ export function GridPanes({ draw, corner, groups, lines, across, scroll, frame }
         scrollEnabled={scrolls && !draw.context.gestures.touch.held}
         ref={scroll.ref}
         onLayout={scroll.onLayout}
+        onScroll={scroll.onScroll}
+        scrollEventThrottle={16}
         onContentSizeChange={scroll.onContentSizeChange}
         directionalLockEnabled
         keyboardShouldPersistTaps="handled"

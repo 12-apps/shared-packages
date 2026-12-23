@@ -28,7 +28,7 @@ import type { GridFocus } from './useGridFocus.native';
 import type { GridGestures } from './useGridGestures.native';
 import addGlyph from '../../../icons/glyphs/Add';
 import { Icon } from '../../../icons/Icon.native';
-import { useFocusRing } from '../../../platform/focus-ring.native';
+import { showsFocusRing, useFocusRing } from '../../../platform/focus-ring.native';
 import { webData } from '../../../platform/web-data';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
 
@@ -41,6 +41,8 @@ export interface CellContext {
   /** A block's edges can be taken to copy it: not in a phone-sized pane, as on the web. */
   grips: boolean;
   focus: GridFocus;
+  /** Scrolls the days until this one is whole. */
+  bringOut: (day: number) => void;
   /** One day back or on, said aloud: what a key does in a browser. */
   step: (place: GridPlace, gesture: 'copy' | 'move', days: -1 | 1) => void;
   /** Lets go of what a finger holds, and says so. */
@@ -57,6 +59,21 @@ interface CellProps {
   column: ScheduleGridColumn;
   cell: ScheduleGridCell;
   context: CellContext;
+}
+
+/** The ring a cell's button shows, and its day out from past the days' edge while it shows one. */
+function useCellFocus(day: number, { bringOut }: CellContext): ReturnType<typeof useFocusRing> {
+  const { focused, handlers } = useFocusRing();
+  return {
+    focused,
+    handlers: {
+      ...handlers,
+      onFocus: (event) => {
+        handlers.onFocus(event);
+        if (showsFocusRing(event)) bringOut(day);
+      },
+    },
+  };
 }
 
 /** While a finger is on a block: it has no hover to answer with. */
@@ -144,7 +161,7 @@ interface BlockProps extends GridPlace {
 
 function Block({ block, row, day, where, first, last, context }: BlockProps): React.JSX.Element {
   const { look, can, gestures, focus, onBlockClick, testId } = context;
-  const { focused, handlers } = useFocusRing();
+  const { focused, handlers } = useCellFocus(day, context);
   const ref = React.useRef<View | null>(null);
   const arrived = React.useRef(() => focus.arrived(ref.current, { id: block.id, rowId: row.id, day }));
   React.useEffect(() => arrived.current(), []);
@@ -204,7 +221,7 @@ interface FillProps extends CellProps {
 /** The empty cell's button: the whole cell, a quiet "+" in its middle. It stays while a drag shows its hours in it. */
 function PlusButton({ row, day, column, context, ghost }: FillProps): React.JSX.Element {
   const { look, labels, gestures, focus, onCreate } = context;
-  const { focused, handlers } = useFocusRing();
+  const { focused, handlers } = useCellFocus(day, context);
   const { text } = look.theme.palette;
   const middle = ghost === null ? 'center' : 'flex-start';
   const drag = createDrag(row.id, day);

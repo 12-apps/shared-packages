@@ -83,6 +83,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
     measured,
     scrolls: look.layout.scrolls,
     step: look.scale(look.layout.day + M.gap),
+    gap: look.scale(M.gap),
     viewport: across - look.scale(look.layout.name + M.gap),
     contentWidth: look.scale(tracksWidth(look.layout, columns.length, hasTotal)),
   });
@@ -126,6 +127,7 @@ export function ScheduleGrid(props: ScheduleGridProps): React.JSX.Element {
       gestures,
       grips: (IS_WEB || gestures.touchOn) && look.layout.name !== M.nameColumn.narrow,
       focus,
+      bringOut: scroll.bringOut,
       step: (place, gesture, days) => stepBlock(keys, place, gesture, days),
       cancelDrag,
       createPreview: props.createPreview,
