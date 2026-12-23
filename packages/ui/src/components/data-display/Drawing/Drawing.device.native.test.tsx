@@ -194,7 +194,7 @@ describe('what reaches the device', () => {
 
   it.each([
     ['a value the rules drop', '<rect stroke-width="2" style="stroke-width: thick"/>', { strokeWidth: 2, style: {} }],
-    ['an empty value', '<rect fill="red" style="fill: "/>', { fill: 'red', style: {} }],
+    ['an empty value', '<rect fill="red" style="fill: "/>', { fill: 'red', style: { fill: '' } }],
     ['another property', '<rect fill="red" style="stroke: blue"/>', { fill: 'red', style: { stroke: 'blue' } }],
     ['a name CSS does not read', '<text font-size="28" style="fontSize: 40px"/>', { fontSize: 28, style: { fontSize: '40px' } }],
   ])('keeps the attribute under %s', (_case, element, expected) => {
