@@ -7,6 +7,7 @@ import * as React from 'react';
 import { useColorScheme, View } from 'react-native';
 
 import { CameraSection } from './CameraSections';
+import { EmailPreviewsSection } from './EmailPreviewsSection';
 import { FormKinds } from './FormKinds';
 import { Gallery, OverlaySections } from './Gallery';
 import { IntegrationLogView } from './IntegrationLogView';
@@ -25,7 +26,9 @@ function queryParam(name: string): string | null {
  * `?view=camera` the QrCamera section alone, so the gallery never asks for
  * the camera. `?view=form-kinds` renders the children of an inline form one by
  * one, `&open=dialog` with that overlay open. `?view=integration-log` renders
- * the diagnostics screen of `@12-apps/integration-log-ui` alone. The toast container and the Sonner provider are written in the
+ * the diagnostics screen of `@12-apps/integration-log-ui` alone, and
+ * `?view=email-previews` the mail preview page of
+ * `@12-apps/notifications/email/previews/react`. The toast container and the Sonner provider are written in the
  * root view, around or beside the `Screen`, as an app writes them.
  */
 export function App(): React.JSX.Element {
@@ -49,6 +52,8 @@ export function App(): React.JSX.Element {
                 <FormKinds open={queryParam('open')} />
               ) : queryParam('view') === 'integration-log' ? (
                 <IntegrationLogView />
+              ) : queryParam('view') === 'email-previews' ? (
+                <EmailPreviewsSection />
               ) : (
                 <Gallery />
               )}

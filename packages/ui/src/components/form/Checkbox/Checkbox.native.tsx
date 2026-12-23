@@ -29,11 +29,17 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { IconName } from '../../../icons/Icon.types';
 import { webKeyDown } from '../../../platform/aria';
+import type { HintRuled } from '../../../platform/own-hint';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
+
+/** The props that turn the checkbox off. */
+const checkboxTakesNoPress = ({ disabled, loading }: Pick<CheckboxProps, 'disabled' | 'loading'>): boolean =>
+  Boolean(disabled) || Boolean(loading);
 
 /** Which of MUI's three glyphs the box is in right now. */
 function glyphFor(checked: boolean, indeterminate: boolean): IconName {
@@ -182,7 +188,7 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   // is a branch, and there are enough of them here to cost the size gate.
   const [own, setOwn] = React.useState(Boolean(defaultChecked));
   const current = checked ?? own;
-  const inactive = Boolean(disabled) || Boolean(loading);
+  const inactive = checkboxTakesNoPress({ disabled, loading });
   const testId = makeTestId(resolveTestId(others));
 
   const toggle = (event?: GestureResponderEvent): void => {
@@ -230,6 +236,14 @@ export const Checkbox = React.forwardRef<View, CheckboxProps>((rawProps, ref) =>
   );
 });
 
+(Checkbox as NoPressRuled<CheckboxProps>).takesNoPressWith = checkboxTakesNoPress;
+/** No `checked` prop, no state: the box's own may have moved since `defaultChecked`. */
+(Checkbox as NoPressRuled<CheckboxProps>).readsWhenOffAs = ({ indeterminate, checked }) => ({
+  role: 'checkbox',
+  'aria-checked': indeterminate ? 'mixed' : checked,
+});
+/** Drawn only beside a label. */
+(Checkbox as HintRuled<CheckboxProps>).describingTextWith = ({ label, helperText }) => (label === undefined ? undefined : helperText);
 Checkbox.displayName = 'Checkbox';
 (Checkbox as InlineLevel).inlineLevel = ({ label }) => !label;
 
