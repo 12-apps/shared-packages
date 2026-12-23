@@ -27,10 +27,10 @@ const SETTLED_OPERATIONS = new Set(['refunded', 'partial_refunded', 'voided', 'p
  */
 export function refundOperation(charge: StoneCharge | undefined): StoneRefundOperation | null {
   const operation = charge?.last_transaction;
-  const cents = positiveCents(operation?.amount);
-  const canceled = positiveCents(charge?.canceled_amount);
-  if (operation?.operation_type !== 'cancel' || !operation.id || cents === null) return null;
-  if (canceled === null || cents > canceled) return null;
+  if (operation?.operation_type !== 'cancel' || !operation.id) return null;
+  const cents = positiveCents(operation.amount);
+  // No `canceled_amount` is nothing returned: no operation fits under it.
+  if (cents === null || cents > (positiveCents(charge?.canceled_amount) ?? 0)) return null;
   return { id: operation.id, cents, settled: SETTLED_OPERATIONS.has(operation.status ?? '') };
 }
 
@@ -44,6 +44,25 @@ export function partCoverage(
     coverage: 'PART',
     ...(captured === null ? {} : { capturedCents: captured }),
     ...(canceled === null ? {} : { returnedAtLeastCents: canceled }),
+  };
+}
+
+/** What a part's notice says over the charge's own figures: its operation's id and amount, when it has one. */
+export function partNotice(charge: StoneCharge | undefined, currency: string): Partial<RefundSnapshot> {
+  const operation = refundOperation(charge);
+  return {
+    ...(operation ? { providerRefundId: operation.id, amount: { amountCents: operation.cents, currency } } : {}),
+    ...partCoverage(charge),
+  };
+}
+
+/** What Pagar.me answered to our own request for a PART: which refund it is, and whether it is back. */
+export function partAnswer(charge: StoneCharge): Partial<RefundSnapshot> {
+  const operation = refundOperation(charge);
+  return {
+    ...(operation ? { providerRefundId: operation.id } : {}),
+    ...(operation?.settled ? { status: 'REFUNDED' as const } : {}),
+    ...partCoverage(charge),
   };
 }
 

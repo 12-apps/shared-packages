@@ -8,7 +8,7 @@ import { stubFindChargeByReference } from './stub-fault';
 import { NAME, stoneRequest } from './stone-http';
 import { methodOf, orderSnapshot, settledCharge, type StoneCharge, type StoneOrder } from './stone-orders';
 import { orderPayload } from './stone-payload';
-import { partCoverage, refundOperation } from './stone-refund-part';
+import { partAnswer } from './stone-refund-part';
 
 /**
  * The Stone adapter's operations, split out so `stone.ts` stays the ADAPTER
@@ -184,17 +184,15 @@ export const refund: NonNullable<PaymentProviderAdapter['refund']> = async (inpu
       body: input.amount ? { amount: input.amount.amountCents } : undefined,
     },
   );
-  // Only a PART is known by its operation: a whole refund keeps the charge's id.
-  const operation = input.amount ? refundOperation(charge) : null;
-  const settled =
-    charge.status === 'refunded' || charge.status === 'partial_refunded' || operation?.settled === true;
+  const settled = charge.status === 'refunded' || charge.status === 'partial_refunded';
   return {
     provider: NAME,
     providerChargeId: input.providerChargeId,
-    providerRefundId: operation?.id ?? charge.id ?? input.providerChargeId,
+    providerRefundId: charge.id ?? input.providerChargeId,
     status: settled ? 'REFUNDED' : 'PENDING',
-    ...(input.amount ? partCoverage(charge) : {}),
     amount: input.amount ?? { amountCents: charge.amount ?? 0, currency: 'BRL' },
+    // Only a PART is known by its operation: a whole refund keeps the charge's id.
+    ...(input.amount ? partAnswer(charge) : {}),
     raw: charge,
   };
 };

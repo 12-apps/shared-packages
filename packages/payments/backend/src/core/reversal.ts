@@ -126,8 +126,13 @@ export function classifyReversalEvent(event: NormalizedWebhookEvent): ReversalFa
     };
   }
 
+  return event.type === 'REFUND_UPDATED' ? refundObjectFacts(event) : null;
+}
+
+/** The refund OBJECT, once the money is back: the whole, or a part of it. */
+function refundObjectFacts(event: NormalizedWebhookEvent): ReversalFacts | null {
   const refund = event.refund;
-  if (event.type !== 'REFUND_UPDATED' || refund?.status !== 'REFUNDED') return null;
+  if (refund?.status !== 'REFUNDED') return null;
   return refund.coverage === 'PART'
     ? partFacts(refund, event.refundStanding ?? standingAlone(refund))
     : wholeFacts(refund, event.refundStanding?.capturedCents ?? refund.amount.amountCents);

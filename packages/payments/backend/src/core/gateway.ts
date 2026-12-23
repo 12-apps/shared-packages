@@ -352,9 +352,7 @@ export function createPaymentsGateway<P extends string>(
       }
       const stored = await config.charges.findByProviderChargeId(provider, input.providerChargeId);
       if (input.amount) assertPartialRefundAllowed(adapter.name, adapter.capabilities);
-      const refund = await adapter.refund(input, creds, stored?.snapshot.settlementHints);
-      if (input.amount) await recordOwnRefund(config, merchant, refund);
-      return refund;
+      return recordOwnRefund(config, merchant, input, await adapter.refund(input, creds, stored?.snapshot.settlementHints));
     },
 
     async verifyCredentials(merchant, provider) {

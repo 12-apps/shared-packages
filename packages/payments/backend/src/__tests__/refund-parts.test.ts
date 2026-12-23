@@ -148,12 +148,19 @@ describe('a refresh over recorded parts', () => {
 });
 
 describe('our own refund', () => {
+  const ASKED = { amount: brl(1_000) };
   const storeWith = (recordRefundPart?: ChargeStore['recordRefundPart']) => ({ recordRefundPart }) as ChargeStore;
 
   it('is recorded as already told', async () => {
     const record = vi.fn(async () => null);
-    await recordOwnRefund({ charges: storeWith(record) }, TENANT, refundOf('r1', 1_000));
+    await recordOwnRefund({ charges: storeWith(record) }, TENANT, ASKED, refundOf('r1', 1_000));
     expect(record).toHaveBeenCalledWith(TENANT, refundOf('r1', 1_000), { told: true });
+  });
+
+  it('asked for whole is left to its own notice, whatever the adapter says of it', async () => {
+    const record = vi.fn(async () => null);
+    await recordOwnRefund({ charges: storeWith(record) }, TENANT, {}, refundOf('r1', TOTAL));
+    expect(record).not.toHaveBeenCalled();
   });
 
   it('that the store could not keep is reported, and stays accepted', async () => {
@@ -161,7 +168,7 @@ describe('our own refund', () => {
     const charges = storeWith(async () => {
       throw new Error('store down');
     });
-    await recordOwnRefund({ charges, onProviderFailure }, TENANT, refundOf('r1', 1_000));
+    await recordOwnRefund({ charges, onProviderFailure }, TENANT, ASKED, refundOf('r1', 1_000));
     expect(onProviderFailure).toHaveBeenCalledTimes(1);
     expect(onProviderFailure.mock.calls[0]?.[0]).toMatchObject({ path: 'REFUND', provider: 'stone' });
   });
@@ -172,12 +179,12 @@ describe('our own refund', () => {
     ['of nothing', { amount: brl(0) }],
   ] as [string, Partial<RefundSnapshot>][])('%s is not recorded', async (_case, more) => {
     const record = vi.fn(async () => null);
-    await recordOwnRefund({ charges: storeWith(record) }, TENANT, refundOf('r1', 1_000, more));
+    await recordOwnRefund({ charges: storeWith(record) }, TENANT, ASKED, refundOf('r1', 1_000, more));
     expect(record).not.toHaveBeenCalled();
   });
 
   it('on a store without the method does nothing', async () => {
-    await expect(recordOwnRefund({ charges: storeWith() }, TENANT, refundOf('r1', 1_000))).resolves.toBeUndefined();
+    await expect(recordOwnRefund({ charges: storeWith() }, TENANT, ASKED, refundOf('r1', 1_000))).resolves.toEqual(refundOf('r1', 1_000));
   });
 });
 

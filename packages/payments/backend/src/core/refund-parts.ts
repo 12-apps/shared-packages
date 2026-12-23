@@ -3,7 +3,7 @@ import type { ChargeStore } from './ports';
 import { reportProviderFailure, type ProviderFailureReporter } from './provider-failure';
 import type { RefundPart, RefundStanding } from './refund-part';
 import { isForwardTransition } from './status';
-import type { ChargeSnapshot, MerchantRef, RefundSnapshot } from './types';
+import type { ChargeSnapshot, MerchantRef, RefundInput, RefundSnapshot } from './types';
 import type { NormalizedWebhookEvent } from './webhook-event-types';
 
 /**
@@ -44,10 +44,12 @@ function isSamePart(part: RefundPart, id: string | null, cents: number): boolean
   return part.id === null && !part.told && part.cents === cents;
 }
 
+const refundedCents = (stored: ChargeSnapshot): number => stored.refundedAmount?.amountCents ?? 0;
+
 /** Can a part never seen before be read as money that is already counted? */
 function isAmbiguous(stored: ChargeSnapshot, refund: RefundSnapshot, id: string | null): boolean {
   const others = (stored.refundParts ?? []).filter((part) => part.state === 'RETURNED');
-  if (id === null) return others.length > 0 || (stored.refundedAmount?.amountCents ?? 0) > 0;
+  if (id === null) return others.length > 0 || refundedCents(stored) > 0;
   if (!others.some((part) => part.id === null)) return false;
   // A provider figure that covers every part added up leaves nothing to doubt.
   return (refund.returnedAtLeastCents ?? 0) < sumOf(others) + refund.amount.amountCents;
@@ -92,6 +94,11 @@ function noted(stored: ChargeSnapshot, refund: RefundSnapshot, told: boolean): N
   return { part, parts: [...before, part] };
 }
 
+function samePartsIn(stored: ChargeSnapshot, parts: readonly RefundPart[]): boolean {
+  const before = stored.refundParts ?? [];
+  return parts.length === before.length && parts.every((part, at) => part === before[at]);
+}
+
 /** The row with `cents` back on it, or the SAME object when it already says so. */
 function withReturned(
   stored: ChargeSnapshot,
@@ -100,17 +107,15 @@ function withReturned(
   whole: boolean,
 ): ChargeSnapshot {
   const reached = whole ? 'REFUNDED' : 'PARTIALLY_REFUNDED';
-  const status = cents > 0 && isForwardTransition(stored.status, reached) ? reached : stored.status;
-  const before = stored.refundParts ?? [];
-  const sameParts = parts.length === before.length && parts.every((part, at) => part === before[at]);
-  const raises = cents > (stored.refundedAmount?.amountCents ?? 0);
-  if (sameParts && status === stored.status && !raises) return stored;
-  return {
-    ...stored,
-    status,
-    ...(raises ? { refundedAmount: { ...stored.amount, amountCents: cents } } : {}),
-    ...(sameParts ? {} : { refundParts: parts }),
-  };
+  const next = { ...stored };
+  if (cents > 0 && isForwardTransition(stored.status, reached)) next.status = reached;
+  if (cents > refundedCents(stored)) next.refundedAmount = { ...stored.amount, amountCents: cents };
+  if (!samePartsIn(stored, parts)) next.refundParts = parts;
+  const changed =
+    next.status !== stored.status ||
+    next.refundedAmount !== stored.refundedAmount ||
+    next.refundParts !== stored.refundParts;
+  return changed ? next : stored;
 }
 
 export interface AppliedRefund {
@@ -134,6 +139,19 @@ function provenCents(refund: RefundSnapshot, parts: readonly RefundPart[]): numb
   return Math.max(own, refund.returnedSoFarCents ?? 0, refund.returnedAtLeastCents ?? 0);
 }
 
+/**
+ * Nothing of the payment stands: from what is PROVEN back, never from the
+ * stored figure, which may include a refund still on its way (Itaú's does).
+ */
+function isWhole(stored: ChargeSnapshot, captured: number, proven: number): boolean {
+  return stored.status === 'REFUNDED' || (captured > 0 && proven >= captured);
+}
+
+/** The total to tell the host: the stored figure too, unless the refund names the exact one. */
+function partialTotal(stored: ChargeSnapshot, refund: RefundSnapshot, proven: number): number {
+  return refund.returnedSoFarCents === undefined ? Math.max(proven, refundedCents(stored)) : proven;
+}
+
 /** A refund over the row it belongs to: what to store, and where the charge then stands. */
 export function applyRefund(stored: ChargeSnapshot, refund: RefundSnapshot, told = false): AppliedRefund {
   const captured = refund.capturedCents ?? stored.amount.amountCents;
@@ -141,16 +159,12 @@ export function applyRefund(stored: ChargeSnapshot, refund: RefundSnapshot, told
 
   const { parts, part } = noted(stored, refund, told);
   const proven = provenCents(refund, parts);
-  // From what is PROVEN back, never from the stored figure: an adapter's
-  // `refundedAmount` may include a refund still on its way (Itaú's does).
-  const whole = stored.status === 'REFUNDED' || (captured > 0 && proven >= captured);
-  const partial =
-    refund.returnedSoFarCents === undefined ? Math.max(proven, stored.refundedAmount?.amountCents ?? 0) : proven;
+  const whole = isWhole(stored, captured, proven);
   return {
     snapshot: withReturned(stored, parts, whole ? captured : proven, whole),
     standing: {
       capturedCents: captured,
-      totalCents: whole ? captured : partial,
+      totalCents: whole ? captured : partialTotal(stored, refund, proven),
       whole,
       told: part?.told === true,
       uncertain: !whole && part?.uncertain === true,
@@ -193,14 +207,17 @@ export async function markNoticeTold(
 /**
  * Record a part the HOST asked for. The provider has already accepted it, so a
  * store that fails here is reported and never turns the refund into a failure:
- * the caller would ask for the money again.
+ * the caller would ask for the money again. Answers the refund it was given.
  */
 export async function recordOwnRefund(
   deps: { charges: ChargeStore; onProviderFailure?: ProviderFailureReporter },
   merchant: MerchantRef,
+  asked: Pick<RefundInput, 'amount'>,
   refund: RefundSnapshot,
-): Promise<void> {
-  if (refund.coverage !== 'PART' || refund.status === 'FAILED' || !isRecordable(refund)) return;
+): Promise<RefundSnapshot> {
+  // Asked with no amount, it is the whole: its own notice reverses the payable, as always.
+  const isPart = asked.amount !== undefined && refund.coverage === 'PART';
+  if (!isPart || refund.status === 'FAILED' || !isRecordable(refund)) return refund;
   try {
     await deps.charges.recordRefundPart?.(merchant, refund, { told: true });
   } catch (error) {
@@ -216,4 +233,5 @@ export async function recordOwnRefund(
       ),
     });
   }
+  return refund;
 }

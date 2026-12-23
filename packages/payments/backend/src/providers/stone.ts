@@ -15,7 +15,7 @@ import { basicAuth } from './http';
 import { CHARGE_EVENTS, FULL_REFUND_EVENTS, REFUND_EVENTS } from './stone-events';
 import { secureEquals, sha256Hex } from './shared';
 import { NAME } from './stone-http';
-import { partCoverage, refundOperation, wholeCoverage } from './stone-refund-part';
+import { partNotice, wholeCoverage } from './stone-refund-part';
 import {
   cancelCharge,
   captureCharge,
@@ -144,18 +144,16 @@ function refundOf(type: string, order: StoneOrder, body: StoneWebhookBody): Refu
   const providerChargeId = charge?.id ?? order.id;
   const returned = returnedCents(type, charge);
   if (!providerChargeId || returned === null) return undefined;
-  const whole = FULL_REFUND_EVENTS.has(type);
-  const operation = whole ? null : refundOperation(charge);
+  const currency = (charge?.currency ?? 'BRL').toUpperCase();
   return {
     provider: NAME,
     providerChargeId,
-    // A part is known by its operation's id (FUT-8477). A whole refund, and a
-    // part whose delivery carries no such operation, has only the charge's own.
-    providerRefundId: operation?.id ?? providerChargeId,
+    providerRefundId: providerChargeId,
     ...(order.code ? { reference: order.code } : {}),
     status: 'REFUNDED',
-    amount: { amountCents: operation?.cents ?? returned, currency: (charge?.currency ?? 'BRL').toUpperCase() },
-    ...(whole ? wholeCoverage(charge) : partCoverage(charge)),
+    amount: { amountCents: returned, currency },
+    // A part is known by its operation, when the delivery carries one (FUT-8477).
+    ...(FULL_REFUND_EVENTS.has(type) ? wholeCoverage(charge) : partNotice(charge, currency)),
     raw: body,
   };
 }
