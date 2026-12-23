@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, fn } from 'storybook/test';
+import { expect, fn, waitFor } from 'storybook/test';
 
 import { Command } from './Command';
 
@@ -16,6 +16,13 @@ const meta: Meta<typeof Command> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Waits: react-native-web's `Modal` gets its `dialog` role in an update after the first paint. */
+const seesTheDialog = () =>
+  waitFor(async () => {
+    const dialog = document.querySelector('[role="dialog"]');
+    await expect(dialog).toBeInTheDocument();
+  });
+
 export const BasicInteraction: Story = {
   name: '🧪 Basic Interaction Test',
   args: {
@@ -29,8 +36,7 @@ export const BasicInteraction: Story = {
   },
   play: async ({ step }) => {
     await step('Verify command palette is visible', async () => {
-      const dialog = document.querySelector('[role="dialog"]');
-      await expect(dialog).toBeInTheDocument();
+      await seesTheDialog();
     });
   },
 };
@@ -48,8 +54,7 @@ export const KeyboardNavigation: Story = {
   },
   play: async ({ step }) => {
     await step('Check dialog exists', async () => {
-      const dialog = document.querySelector('[role="dialog"]');
-      await expect(dialog).toBeInTheDocument();
+      await seesTheDialog();
     });
   },
 };
@@ -63,8 +68,7 @@ export const ResponsiveDesign: Story = {
   globals: { viewport: { value: 'xs', isRotated: false } },
   play: async ({ step }) => {
     await step('Check responsive layout', async () => {
-      const dialog = document.querySelector('[role="dialog"]');
-      await expect(dialog).toBeInTheDocument();
+      await seesTheDialog();
     });
   },
 };
@@ -82,8 +86,7 @@ export const VisualStates: Story = {
   },
   play: async ({ step }) => {
     await step('Check visual elements', async () => {
-      const dialog = document.querySelector('[role="dialog"]');
-      await expect(dialog).toBeInTheDocument();
+      await seesTheDialog();
     });
   },
 };
@@ -97,8 +100,7 @@ export const EdgeCases: Story = {
   },
   play: async ({ step }) => {
     await step('Check dialog with empty state', async () => {
-      const dialog = document.querySelector('[role="dialog"]');
-      await expect(dialog).toBeInTheDocument();
+      await seesTheDialog();
     });
   },
 };
