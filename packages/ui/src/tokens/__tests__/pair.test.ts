@@ -5,6 +5,7 @@ import { type UiContrastOptions } from '../contrast.core';
 import { pageGrounds } from '../hold-contrast';
 import { DARK_TEXT_PRIMARY } from '../ink-over';
 import { heldSolid, heldStops } from '../pair';
+import { solidRole } from '../palette-role';
 import { createUiTheme, type UiThemeMode } from '../theme';
 import { exactSeen } from './measure';
 
@@ -63,6 +64,15 @@ describe('a solid holds the two numbers the theme declares (FUT-8028)', () => {
     const grounds = ['#000', '#fff', '#777'];
     const { main, contrastText, hover } = heldSolid(typed('#6366F1'), grounds, { text: 7, nonText: 4.5 });
     for (const fill of [main, hover]) expect(exactSeen(contrastText, fill)).toBeGreaterThanOrEqual(7 - near);
+  });
+
+  it('steps a derived hover from the rest fill, so it keeps the hue', () => {
+    const navy = createUiTheme({ mode: 'dark', palette: { primary: '#1E3A8A' } });
+    const { main, hover } = solidRole(navy, navy.palette.primary);
+    const spread = (color: string) => { const { values } = decomposeColor(color); return (values[2] ?? 0) - (values[0] ?? 0); };
+    expect(hover).not.toBe(main);
+    expect(spread(main)).toBeGreaterThan(50);
+    expect(spread(hover)).toBeGreaterThan(spread(main) * 0.85);
   });
 
   it('returns a colour it cannot read as typed', () => {

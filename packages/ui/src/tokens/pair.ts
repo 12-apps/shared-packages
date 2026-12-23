@@ -180,11 +180,16 @@ export interface HeldSolid {
 
 const shows = (rest: Shade, other: Shade): boolean => distance(rest.lab, other.lab) >= VISIBLE_SHIFT;
 
-/** The hovered fill: the one stated, else `dark`, else the nearest shade to it, else the nearest to `rest`; each holds both numbers and shows. */
+/**
+ * The hovered fill: the one stated, else `dark`, else the nearest shade to it, else the nearest to `rest`;
+ * each holds both numbers and shows. Under a rest that moved, `dark` is taken as typed or not at all: a
+ * navy `dark` lightened until it stands is a grey beside its button, and a step of the rest keeps the hue.
+ */
 const hoverOf = (role: TypedRole, ink: string, rest: Shade, fills: readonly Shade[], room: Room): string => {
   const near = (typed: string | undefined): Shade[] => (typed && isReadable(typed) ? holding(ink, shadesOf(typed, WALKS[0], room.grounds), room.ratios) : []);
   const stated = near(role.hover).filter(({ color }) => color === role.hover);
-  const shown = [...stated, ...near(role.dark)].find((shade) => shows(rest, shade));
+  const darker = near(role.dark).filter(({ color }) => rest.color === role.main || color === role.dark);
+  const shown = [...stated, ...darker].find((shade) => shows(rest, shade));
   if (shown) return shown.color;
   const apart = [...fills].sort((a, b) => distance(a.lab, rest.lab) - distance(b.lab, rest.lab));
   return (apart.find((shade) => shows(rest, shade)) ?? apart[apart.length - 1] ?? rest).color;
@@ -211,12 +216,12 @@ const solid = (role: TypedRole, room: Room, ends?: Ends): HeldSolid => {
   const typed = holding(role.contrastText, coarse.slice(0, 1), room.ratios)[0];
   if (typed) return paint(role.contrastText, typed, hoverOf(role, role.contrastText, typed, holding(role.contrastText, ladder, room.ratios), room));
   const asText = Math.min(room.ratios.text, worstRatio(role.main, room.grounds, Infinity));
-  for (const [withHover, stand] of [[true, asText], [true, 0], [false, asText], [false, 0]] as const) {
-    for (const walk of [coarse, ladder]) {
-      const chosen = nearestOf(choicesAt(walk, withHover, stand));
-      const rest = chosen?.shades[0];
-      if (chosen && rest) return paint(chosen.ink, rest, hoverOf(role, chosen.ink, rest, holding(chosen.ink, walk, room.ratios), room));
-    }
+  const tries = ([[true, asText], [true, 0], [false, asText], [false, 0]] as const).flatMap(([withHover, stand]) =>
+    [coarse, ladder].map((walk) => ({ walk, withHover, stand })));
+  for (const { walk, withHover, stand } of tries) {
+    const chosen = nearestOf(choicesAt(walk, withHover, stand));
+    const rest = chosen?.shades[0];
+    if (chosen && rest) return paint(chosen.ink, rest, hoverOf(role, chosen.ink, rest, holding(chosen.ink, walk, room.ratios), room));
   }
   const { ink, shades: [rest = ladder[0] as Shade] } = bestOf(inks, [ladder], room.ratios);
   return paint(ink, rest, hoverAtBest(ink, rest, ladder, room.ratios));
