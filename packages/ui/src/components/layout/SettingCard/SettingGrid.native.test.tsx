@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { deferred } from './__tests__/deferred';
 import { bodyTextLook } from './SettingCard.look.native';
 import { SettingCard } from './SettingCard.native';
 import type { SettingGridProps } from './SettingCard.types.native';
@@ -40,6 +41,27 @@ const wide = (width: number): void => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** react-native-web reports a size a moment after its observer does. */
+const resize = async (width: number) => {
+  wide(width);
+  await act(async () => {
+    observers.forEach((run) => run());
+    // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+};
+
+type Beside = React.ReactElement | null;
+type Put = (beside: Beside) => void;
+/** What a component draws from a state of its own, set through `hand`. */
+const useBeside = (hand: React.Ref<Put>, first: Beside): Beside => {
+  const [beside, setBeside] = React.useState(first);
+  React.useImperativeHandle(hand, () => (next: Beside) => setBeside(next), []);
+  return beside;
+};
+/** A piece that comes and goes by itself, with nothing round it drawn again. */
+const Alone = ({ hand, first = null }: { hand: React.Ref<Put>; first?: Beside }) => useBeside(hand, first);
 
 const card = (testID: string, children: React.ReactNode = null) => (
   <SettingCard key={testID} title={testID} copy={COPY} onSave={vi.fn()} testID={testID}>{children}</SettingCard>
@@ -96,16 +118,6 @@ describe('the columns (native)', () => {
 });
 
 describe('a grid that changes width (native)', () => {
-  /** react-native-web reports a size a moment after its observer does. */
-  const resize = async (width: number) => {
-    wide(width);
-    await act(async () => {
-      observers.forEach((run) => run());
-      // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-  };
-
   it('follows it, keeps an open card`s draft, and keeps its columns while it is hidden', async () => {
     vi.stubGlobal('ResizeObserver', Observer);
     wide(656);
@@ -201,16 +213,18 @@ describe('a component that draws several cards (native)', () => {
       <SettingGrid testID="i">{card('b')}</SettingGrid>
     </>
   );
-  /** As many cards as the component itself says, from its own state. */
-  const Growing = () => {
-    const [more, setMore] = React.useState(false);
-    return (
-      <>
-        {card('a', <TextInput testID="draft" />)}
-        {more ? card('b') : null}
-        <Text testID="more" onPress={() => setMore(!more)}>mais</Text>
-      </>
-    );
+  /** Two cards and whatever the component itself puts beside them, from its own state. */
+  const hand = React.createRef<Put>();
+  const put = (beside: Beside): void => act(() => hand.current?.(beside));
+  const Mixed = () => <>{card('a', <TextInput testID="draft" />)}{useBeside(hand, null)}</>;
+  const boxed = <View testID="box">{card('x', <TextInput testID="boxed-draft" />)}</View>;
+  const Mix = ({ beside }: { beside?: React.ReactNode }) => <><Mixed />{card('b')}{beside}</>;
+  const COLUMN = expect.stringMatching(/^322\.6/);
+  /** Stacked in one box this wide, every piece a gap from the next, and no card with a width of its own. */
+  const expectStacked = (width: unknown, ...ids: string[]) => {
+    expect(cells()[0]).toHaveStyle({ gap: '16px' });
+    expect(cells()[0]).not.toHaveStyle({ display: 'contents' });
+    expect([widths()[0], ...ids.map(own)]).toEqual([width, ...ids.map(() => '')]);
   };
 
   it('gives each a column of the grid`s own, in a cell that is no box', () => {
@@ -244,17 +258,100 @@ describe('a component that draws several cards (native)', () => {
 
   it('keeps a typed draft as one card becomes two and one again', async () => {
     wide(1000);
-    render(grid({ children: <Growing /> }));
+    render(grid({ children: <Mixed /> }));
     await press('a-edit');
     fireEvent.change(id('draft'), { target: { value: '45' } });
     const field = id('draft');
     expect([widths()[0], own('a')]).toEqual(['100%', '']);
-    await press('more');
-    expect([own('a'), own('b')]).toEqual(['100%', expect.stringMatching(/^322\.6/)]);
-    await press('more');
+    put(card('b'));
+    expect([own('a'), own('b')]).toEqual(['100%', COLUMN]);
+    put(null);
     expect([widths()[0], own('a')]).toEqual(['100%', '']);
     expect(id('draft')).toBe(field);
     expect(field).toHaveValue('45');
+  });
+
+  it.each([
+    ['a card in the host`s box', boxed],
+    ['a text', <Text key="n">Nota</Text>],
+  ])('stacks two cards and %s in one column, none narrower', (_name, beside) => {
+    wide(1000);
+    render(grid({ children: [<Mix key="m" beside={beside} />, card('z')] }));
+    expectStacked(COLUMN, 'a', 'b');
+  });
+
+  it('gives the row to a card opened in the host`s box beside two others, and takes it back', async () => {
+    wide(1000);
+    render(grid({ children: <Mix beside={boxed} /> }));
+    await press('x-edit');
+    expectStacked('100%', 'a', 'b', 'x');
+    await press('x-cancel');
+    expectStacked(COLUMN, 'a', 'b', 'x');
+  });
+
+  it('keeps a typed draft as a box with a card comes and goes beside two cards', async () => {
+    wide(1000);
+    render(grid({ children: <Mix /> }));
+    await press('a-edit');
+    fireEvent.change(id('draft'), { target: { value: '45' } });
+    const field = id('draft');
+    expect([own('a'), own('b')]).toEqual(['100%', COLUMN]);
+    put(boxed);
+    expectStacked('100%', 'a', 'b', 'x');
+    put(null);
+    expect([own('a'), own('b')]).toEqual(['100%', COLUMN]);
+    expect(id('draft')).toBe(field);
+    expect(field).toHaveValue('45');
+  });
+
+  it('sees a text come and go beside two cards', () => {
+    wide(1000);
+    render(grid({ children: <Mix /> }));
+    put(<Text>Nota</Text>);
+    expectStacked(COLUMN, 'a', 'b');
+    put(null);
+    expect([own('a'), own('b')]).toEqual([COLUMN, COLUMN]);
+  });
+
+  it('keeps the columns when a grid among the cards gains a name', () => {
+    wide(1000);
+    render(grid({ children: <Mix /> }));
+    put(<SettingGrid testID="i">{card('y')}</SettingGrid>);
+    expect(own('i')).toEqual(COLUMN);
+    put(<SettingGrid aria-label="nome" testID="i">{card('y')}</SettingGrid>);
+    expect(['a', 'b', 'i'].map(own)).toEqual([COLUMN, COLUMN, COLUMN]);
+  });
+
+  it('sees a text that comes by itself, once the grid is another height', async () => {
+    wide(1000);
+    vi.stubGlobal('ResizeObserver', Observer);
+    const late = React.createRef<Put>();
+    render(grid({ children: <Mix beside={<Alone hand={late} />} /> }));
+    act(() => late.current?.(<Text>Nota</Text>));
+    expect(own('a')).toEqual(COLUMN);
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(300);
+    await resize(1000);
+    expectStacked(COLUMN, 'a', 'b');
+  });
+
+  it('counts no open dialog of a device as a piece', () => {
+    wide(1000);
+    render(grid({ children: <Mix /> }));
+    const dialog = document.createElement('div');
+    vi.spyOn(dialog, 'nodeName', 'get').mockReturnValue('RN:ModalHostView');
+    cells()[0]?.append(dialog);
+    put(card('y'));
+    expect(['a', 'b', 'y'].map(own)).toEqual([COLUMN, COLUMN, COLUMN]);
+    dialog.remove();
+  });
+
+  it('sees a box with a card go by itself, with no card of the cell drawn again', () => {
+    wide(1000);
+    const box = React.createRef<Put>();
+    render(grid({ children: <Mix beside={<Alone hand={box} first={boxed} />} /> }));
+    expectStacked(COLUMN, 'a', 'b', 'x');
+    act(() => box.current?.(null));
+    expect([own('a'), own('b')]).toEqual([COLUMN, COLUMN]);
   });
 
   it('leaves the cards of a host`s own box in its one column, and pieces that are no card a gap apart', () => {
@@ -281,5 +378,63 @@ describe('what a grid is given (native)', () => {
     expect(ref.current).toBe(id('g'));
     rerender(<SettingGrid testID="g">{card('a')}</SettingGrid>);
     expect(id('g')).not.toHaveAttribute('role');
+  });
+});
+
+describe('the host`s ref on each piece (native)', () => {
+  const toggle = { title: 't', checked: true, onChange: vi.fn(), copy: SWITCH_COPY, testID: 'p' };
+  type Draw = (ref: React.Ref<View>, disabled?: boolean) => React.ReactElement;
+  const PIECES: [string, Draw][] = [
+    ['SettingCard', (ref, disabled) => <SettingCard ref={ref} title="t" copy={COPY} onSave={vi.fn()} disabled={disabled} testID="p">{null}</SettingCard>],
+    ['SettingGrid', (ref, disabled) => <SettingGrid ref={ref} style={{ marginTop: disabled ? 7 : 0 }} testID="p">{card('a')}</SettingGrid>],
+    ['SettingToggle', (ref, disabled) => <SettingToggle ref={ref} {...toggle} disabled={disabled} />],
+    ['SettingGroup', (ref, disabled) => <SettingGroup ref={ref} {...toggle} inactiveHint="off" disabled={disabled}>{null}</SettingGroup>],
+  ];
+
+  it.each(PIECES)('%s gives a callback its node once, and null once as it goes', (_name, draw) => {
+    const ref = vi.fn();
+    const { rerender, unmount } = render(draw(ref));
+    const node = id('p');
+    rerender(draw(ref, true));
+    rerender(draw(ref));
+    expect(id('p')).toBe(node);
+    expect(ref.mock.calls).toEqual([[node]]);
+    unmount();
+    expect(ref.mock.calls).toEqual([[node], [null]]);
+  });
+
+  it.each(PIECES)('%s settles with a host that keeps the node in state', (_name, draw) => {
+    const kept: (View | null)[] = [];
+    function Host() {
+      const [box, setBox] = React.useState<{ node: View | null }>({ node: null });
+      const keep = React.useCallback((node: View | null) => setBox({ node }), []);
+      kept.push(box.node);
+      return draw(keep);
+    }
+    render(<Host />);
+    expect(kept).toEqual([null, id('p')]);
+  });
+
+  it('SettingGrid hands on the new node when a name makes its view another element', () => {
+    const ref = vi.fn();
+    const { rerender } = render(<SettingGrid ref={ref} testID="p">{card('a')}</SettingGrid>);
+    const before = id('p');
+    rerender(<SettingGrid ref={ref} aria-label="g" testID="p">{card('a')}</SettingGrid>);
+    expect(id('p')).not.toBe(before);
+    expect(ref).toHaveBeenLastCalledWith(id('p'));
+  });
+
+  it('keeps the same node through open, saving and closed', async () => {
+    const ref = vi.fn();
+    const save = deferred();
+    render(<SettingCard ref={ref} title="t" copy={COPY} onSave={() => save.promise} testID="p">{null}</SettingCard>);
+    const node = id('p');
+    await press('p-edit');
+    await press('p-save');
+    expect(id('p')).toHaveAttribute('aria-busy', 'true');
+    await act(async () => save.resolve());
+    expect(id('p-edit')).toBeInTheDocument();
+    expect(id('p')).toBe(node);
+    expect(ref.mock.calls).toEqual([[node]]);
   });
 });

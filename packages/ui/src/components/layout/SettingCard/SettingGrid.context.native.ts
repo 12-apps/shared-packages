@@ -1,6 +1,8 @@
 import * as React from 'react';
 import type { View, ViewStyle } from 'react-native';
 
+import { useKeptNode } from '../../../platform/control-press';
+
 type HoldRow = () => () => void;
 
 /**
@@ -17,8 +19,10 @@ export interface SettingCell {
   width?: ViewStyle['width'];
   /** Gives the row to whatever holds the caller, until the returned call: an open card asks, however deep it is. */
   holdRow: HoldRow;
-  /** Tells the cell of a card in it, until the returned call. */
-  join?: (id: string, node: View) => () => void;
+  /** Tells the cell of a card in it, until the returned call. By ref: a browser's view becomes another element with another role. */
+  join?: (id: string, card: React.RefObject<View | null>) => () => void;
+  /** Has the cell look again at what is in it: what draws a card may have drawn something beside it. */
+  settle?: () => void;
 }
 
 export const SettingCellContext = React.createContext<SettingCell | null>(null);
@@ -42,8 +46,8 @@ export function useHeldRow(around: HoldRow | undefined): { held: boolean; holdRo
 }
 
 interface GridPlace {
-  /** For the card's outer view. */
-  ref: React.RefObject<View | null>;
+  /** For the card's outer view: it hands the node to the host's ref too, as if that ref stood alone. */
+  ref: React.RefCallback<View>;
   /** One column or the row, as tall as the row's tallest card, in a grid. Nothing anywhere else. */
   look: ViewStyle | null;
   /** The context for what the card holds: a card in there is not the cell's own, though an open one still takes the row. */
@@ -59,12 +63,13 @@ function placeLook(cell: SettingCell | null, id: string, { held, fill }: { held:
 export function useGridPlace(host: React.ForwardedRef<View>, { open = false, fill = true } = {}): GridPlace {
   const cell = React.useContext(SettingCellContext);
   const id = React.useId();
-  const ref = React.useRef<View>(null);
-  React.useImperativeHandle(host, () => ref.current as View);
+  const own = React.useRef<View>(null);
+  const ref = useKeptNode(own, host);
   const { held, holdRow } = useHeldRow(cell?.holdRow);
   const inGrid = cell !== null;
   const join = cell?.join;
-  React.useLayoutEffect(() => (ref.current ? join?.(id, ref.current) : undefined), [id, join]);
+  React.useLayoutEffect(() => join?.(id, own), [id, join]);
+  React.useLayoutEffect(() => cell?.settle?.());
   React.useLayoutEffect(() => (open && inGrid ? holdRow() : undefined), [open, inGrid, holdRow]);
   const inside = React.useMemo(() => (inGrid ? { fills: false, columns: NO_COLUMNS, holdRow } : null), [inGrid, holdRow]);
   return { ref, look: placeLook(cell, id, { held, fill }), inside };

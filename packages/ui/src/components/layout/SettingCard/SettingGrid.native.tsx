@@ -38,13 +38,18 @@ function columnWidth(available: number | null, { min, max, gap }: Columns): View
 function useOwnWidth() {
   const ref = React.useRef<View>(null);
   const [width, setWidth] = React.useState<number | null>(null);
+  // Only to draw the cells again: something new in one, drawn by itself, shows as another height.
+  const [, setHeight] = React.useState(0);
   const take = React.useCallback((reported: number): void => {
     // A box that is hidden has no width, and keeps the columns it had.
     const next = laidOutSize(ref.current)?.width || reported;
     if (next) setWidth(next);
   }, []);
   React.useLayoutEffect(() => take(0), [take]);
-  const onLayout = React.useCallback((event: LayoutChangeEvent) => take(event.nativeEvent.layout.width), [take]);
+  const onLayout = React.useCallback((event: LayoutChangeEvent) => {
+    take(event.nativeEvent.layout.width);
+    setHeight(event.nativeEvent.layout.height);
+  }, [take]);
   return { width, measured: { ref, onLayout } };
 }
 
