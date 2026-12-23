@@ -4,7 +4,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
 - It stands on the layer the native `Dialog` stands on (backdrop, hardware back button, room for the soft keyboard), not on `Dialog` itself, whose body pads what it holds and whose glow and pulse are always the primary colour.
 - It opens and closes with no transition, as the native `Dialog` does; the web fades or grows.
-- Arrow keys, Enter and Escape are absent from the field, and with them the highlighted row: a device reports none of them to a text field. `CommandInput` has no `onKeyDown`. Rows are chosen by a tap, or by Tab and Enter with a hardware keyboard. `selectedId` and `selected` still paint a row.
+- The field has no arrow, Enter or Escape handling, and there is no highlighted row to move. React Native reports no arrow key to a text field. It does report Enter, as `onSubmitEditing`, but with no highlighted row Enter has nothing to choose, so on a device it only puts the keyboard away. `CommandInput` has no `onKeyDown`. Rows are chosen by a tap, or by Tab and Enter with a hardware keyboard. `selectedId` and `selected` still paint a row.
 - The soft keyboard's search key puts the keyboard away, to show more of the list. It chooses nothing.
 - There is no hover wash; a pressed row shows it.
 - On Android the field takes the focus 100ms after the modal is shown, because a field focused with its window not yet focusable gets no keyboard. This follows React Native's source and has not been seen on a device.

@@ -30,7 +30,11 @@ export interface CommandProps extends CommandBaseProps, NativeStyleProps, ClearL
   maxHeight?: number | `${number}%`;
 }
 
-/** The web's `onKeyDown` is absent: a device reports no arrow, Enter or Escape to a text field. */
+/**
+ * The web's `onKeyDown` is absent. React Native reports no arrow key to a text
+ * field, so no row is highlighted; it does report Enter, as `onSubmitEditing`,
+ * which here only puts the keyboard away.
+ */
 export interface CommandInputProps extends CommandInputBaseProps, NativeStyleProps, ClearLabelProps {}
 
 export interface CommandListProps extends CommandListBaseProps, NativeStyleProps {}

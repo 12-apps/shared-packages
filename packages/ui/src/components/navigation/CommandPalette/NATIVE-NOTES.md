@@ -2,7 +2,7 @@
 
 Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 
-- Arrow keys, Enter and Escape are absent from the field, and with them the highlighted row: a device reports none of them to a text field. Rows are chosen by a tap, or by Tab and Enter with a hardware keyboard. Escape still closes in a browser, and the back button on Android.
+- The field has no arrow, Enter or Escape handling, and there is no highlighted row to move. React Native reports no arrow key to a text field. It does report Enter, as `onSubmitEditing`, but with no highlighted row Enter has nothing to choose, so on a device it only puts the keyboard away. Rows are chosen by a tap, or by Tab and Enter with a hardware keyboard. Escape still closes in a browser, and the back button on Android.
 - The footer keeps the count alone. Its three keyboard hints (`copy.execute`, `copy.navigate`, `copy.close`) describe keys that do nothing here.
 - There is no hover wash, and no row follows the pointer; a pressed row shows the wash.
 - The soft keyboard's search key puts the keyboard away, to show more of the list. It chooses nothing.
