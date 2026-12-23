@@ -25,6 +25,7 @@ import {
   LAYOUT_TILE_LABELS,
   type DensityTile,
 } from "./data-views-display.core";
+import { DENSITY_PREVIEW_GAP } from "./data-views-display.metrics";
 import { useDataViewsLayout, type DataViewsLayout } from "./data-views-layout-context";
 import { sxRem } from "../../../tokens/relative";
 
@@ -223,7 +224,7 @@ function densityGlyph(
   // A wider column means FEWER of them across the same board, so the
   // comfortable end draws two fat columns and the compact end four thin ones.
   if (layout === "board") return <ColumnsGlyph n={tile.columns} active={active} />;
-  return <RowsGlyph gap={sxRem(tile.gap)} active={active} />;
+  return <RowsGlyph gap={sxRem(DENSITY_PREVIEW_GAP[tile.value])} active={active} />;
 }
 
 /** The glyph for a layout tile. */

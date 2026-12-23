@@ -8,20 +8,12 @@ import { Pressable, View } from "react-native";
 
 import { ColumnsTab } from "./data-views-columns-tab.native";
 import { useDataViewsCopy } from "./data-views-copy-context";
-import type {
-  DisplayPanelView,
-  ViewNavHandlers,
-} from "./data-views-display-panel.types";
+import type { DisplayPanelView, ViewNavHandlers } from "./data-views-display-panel.types";
 import { displayTabs, type DisplayTabKey } from "./data-views-display.core";
 import { DisplayTab, Dot, SortTab } from "./data-views-display-tabs.native";
 import { useStillAnchor } from "./data-views-still-anchor.native";
 import type { SavedViewSummary } from "./data-views-types";
-import {
-  ViewActions,
-  ViewFooter,
-  ViewHeader,
-  ViewsList,
-} from "./data-views-view-nav.native";
+import { ViewActions, ViewFooter, ViewHeader, ViewsList } from "./data-views-view-nav.native";
 import type { DataViewsController } from "./use-data-views-state.core";
 import { Icon } from "../../../icons/Icon.native";
 import DisplaySettingsRounded from "../../../icons/glyphs/DisplaySettingsRounded";
@@ -63,14 +55,7 @@ function PanelTabs({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   return (
-    <Box
-      direction="row"
-      gap={0.5}
-      p={0.75}
-      bg="hover"
-      bordered="bottom"
-      borderColor="divider"
-    >
+    <Box direction="row" gap={0.5} p={0.75} bg="hover" bordered="bottom" borderColor="divider">
       {displayTabs(copy).map((entry) => {
         const active = tab === entry.key && !muted;
         return (
@@ -82,19 +67,8 @@ function PanelTabs({
               testID={`${testIdPrefix}-display-tab-${entry.key}`}
               onPress={() => onChange(entry.key)}
             >
-              <Box
-                px={1}
-                py={0.75}
-                radius="md"
-                align="center"
-                bg={active ? "paper" : "transparent"}
-              >
-                <Text
-                  size={13}
-                  weight={active ? "semibold" : "normal"}
-                  color={active ? "neutral" : "secondary"}
-                  noWrap
-                >
+              <Box px={1} py={0.75} radius="md" align="center" bg={active ? "paper" : "transparent"}>
+                <Text size={13} weight={active ? "semibold" : "normal"} color={active ? "neutral" : "secondary"} noWrap>
                   {entry.label}
                 </Text>
               </Box>
@@ -124,9 +98,7 @@ function PanelBody<T extends Record<string, unknown>>({
         fields={c.resolvedSortFields}
         activeField={c.activeSortField}
         activeOrder={c.activeSortOrder}
-        onChange={(field, order) =>
-          c.patch({ sortBy: [{ id: field, dir: order }] })
-        }
+        onChange={(field, order) => c.patch({ sortBy: [{ id: field, dir: order }] })}
         sortKinds={sortKinds}
         testIdPrefix={testIdPrefix}
       />
@@ -142,9 +114,7 @@ function PanelBody<T extends Record<string, unknown>>({
         onReorder={(order) => c.patch({ order })}
         onShowAll={() => c.patch({ visibleColumns: c.columnOrder })}
         // "Padrão" restores BOTH: the declared order and every column visible.
-        onReset={() =>
-          c.patch({ visibleColumns: c.columnOrder, order: undefined })
-        }
+        onReset={() => c.patch({ visibleColumns: c.columnOrder, order: undefined })}
         testIdPrefix={testIdPrefix}
       />
     );
@@ -168,25 +138,9 @@ function ViewsBody({
 }): React.JSX.Element {
   // Resolve against the LIVE list: toggling "Fixar" replaces the view in
   // `views`, and a held snapshot would show the state from before the tap.
-  const live = actionsFor
-    ? nav.views.find((view) => view.id === actionsFor.id)
-    : undefined;
-  if (live)
-    return (
-      <ViewActions
-        view={live}
-        handlers={nav}
-        onBack={onBack}
-        testIdPrefix={testIdPrefix}
-      />
-    );
-  return (
-    <ViewsList
-      handlers={nav}
-      onOpenActions={onOpenActions}
-      testIdPrefix={testIdPrefix}
-    />
-  );
+  const live = actionsFor ? nav.views.find((view) => view.id === actionsFor.id) : undefined;
+  if (live) return <ViewActions view={live} handlers={nav} onBack={onBack} testIdPrefix={testIdPrefix} />;
+  return <ViewsList handlers={nav} onOpenActions={onOpenActions} testIdPrefix={testIdPrefix} />;
 }
 
 /** The "Exibir" button, with the dot that says the view has unsaved changes. */
@@ -217,9 +171,7 @@ function DisplayTrigger({
       {compact || narrow ? null : copy.display.trigger}
       {dirty ? <Dot on /> : null}
       {/* The chevron goes with the label: a bare icon is already a button. */}
-      {compact ? null : (
-        <Icon glyph={KeyboardArrowDownRounded} size="sm" color="inherit" />
-      )}
+      {compact ? null : <Icon glyph={KeyboardArrowDownRounded} size="sm" color="inherit" />}
     </Button>
   );
 }
@@ -237,9 +189,7 @@ function usePanelState(view: DisplayPanelView | undefined): {
   const [tab, setTab] = React.useState<DisplayTabKey>("columns");
   // The views REPLACE the tab body rather than opening over it.
   const [viewsOpen, setViewsOpen] = React.useState(false);
-  const [actionsFor, setActionsFor] = React.useState<SavedViewSummary | null>(
-    null,
-  );
+  const [actionsFor, setActionsFor] = React.useState<SavedViewSummary | null>(null);
   return {
     tab,
     onTab: (next) => {
@@ -296,19 +246,9 @@ export function DataViewsDisplayPanel<T extends Record<string, unknown>>({
       >
         <Box width={PANEL_WIDTH} testID={`${testIdPrefix}-display-panel`}>
           {view ? (
-            <ViewHeader
-              view={view}
-              open={state.viewsOpen}
-              onToggle={state.onToggleViews}
-              testIdPrefix={testIdPrefix}
-            />
+            <ViewHeader view={view} open={state.viewsOpen} onToggle={state.onToggleViews} testIdPrefix={testIdPrefix} />
           ) : null}
-          <PanelTabs
-            tab={state.tab}
-            onChange={state.onTab}
-            muted={Boolean(state.nav)}
-            testIdPrefix={testIdPrefix}
-          />
+          <PanelTabs tab={state.tab} onChange={state.onTab} muted={Boolean(state.nav)} testIdPrefix={testIdPrefix} />
           {/* Bounded and scrolled: the columns list is unbounded, and a taller
               panel would put its own save button off screen. */}
           <Box maxHeight={320} minHeight={220} scroll>
@@ -321,21 +261,10 @@ export function DataViewsDisplayPanel<T extends Record<string, unknown>>({
                 testIdPrefix={testIdPrefix}
               />
             ) : (
-              <PanelBody
-                tab={state.tab}
-                c={c}
-                sortKinds={sortKinds}
-                testIdPrefix={testIdPrefix}
-              />
+              <PanelBody tab={state.tab} c={c} sortKinds={sortKinds} testIdPrefix={testIdPrefix} />
             )}
           </Box>
-          {view ? (
-            <ViewFooter
-              view={view}
-              onDone={close}
-              testIdPrefix={testIdPrefix}
-            />
-          ) : null}
+          {view ? <ViewFooter view={view} onDone={close} testIdPrefix={testIdPrefix} /> : null}
         </Box>
       </Popover>
     </>

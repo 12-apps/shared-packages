@@ -16,10 +16,7 @@ import { Icon } from "../../../icons/Icon.native";
 import ArrowDownwardRounded from "../../../icons/glyphs/ArrowDownwardRounded";
 import ArrowUpwardRounded from "../../../icons/glyphs/ArrowUpwardRounded";
 import type { InlineLevel } from "../../../platform/inline-level";
-import {
-  CHECKBOX_GLYPH,
-  glyphSize,
-} from "../../form/Checkbox/Checkbox.metrics";
+import { CHECKBOX_GLYPH, glyphSize } from "../../form/Checkbox/Checkbox.metrics";
 import { Box } from "../../layout/Box/Box.native";
 import { Text } from "../../typography/Text/Text.native";
 
@@ -50,11 +47,7 @@ function LinkButton({
   return (
     <Pressable role="button" testID={testID} onPress={onPress} hitSlop={8}>
       {({ pressed }) => (
-        <Text
-          size={12}
-          color={muted ? "secondary" : "primary"}
-          underline={pressed}
-        >
+        <Text size={12} color={muted ? "secondary" : "primary"} underline={pressed}>
           {label}
         </Text>
       )}
@@ -63,24 +56,12 @@ function LinkButton({
 }
 
 /** One of the two reorder arrows. */
-function MoveButton({
-  label,
-  onPress,
-  up,
-}: {
-  label: string;
-  onPress: () => void;
-  up?: boolean;
-}): React.JSX.Element {
+function MoveButton({ label, onPress, up }: { label: string; onPress: () => void; up?: boolean }): React.JSX.Element {
   return (
     <Pressable role="button" aria-label={label} onPress={onPress} hitSlop={6}>
       {({ pressed }) => (
         <Box p={0.75} radius="sm" bg={pressed ? "selected" : "transparent"}>
-          <Icon
-            glyph={up ? ArrowUpwardRounded : ArrowDownwardRounded}
-            size={16}
-            color="secondary"
-          />
+          <Icon glyph={up ? ArrowUpwardRounded : ArrowDownwardRounded} size={16} color="secondary" />
         </Box>
       )}
     </Pressable>
@@ -103,13 +84,7 @@ function ColumnRow({
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
   return (
-    <Box
-      direction="row"
-      align="center"
-      gap={0.5}
-      px={0.75}
-      testID={`${testIdPrefix}-column-row-${column.id}`}
-    >
+    <Box direction="row" align="center" gap={0.5} px={0.75} testID={`${testIdPrefix}-column-row-${column.id}`}>
       <Box flex={1} minWidth={0}>
         <Pressable
           role="checkbox"
@@ -119,28 +94,16 @@ function ColumnRow({
           onPress={() => onToggle(column.id, !visible)}
         >
           {({ pressed }) => (
-            <Box
-              direction="row"
-              align="center"
-              gap={0.5}
-              radius="md"
-              bg={pressed ? "hover" : "transparent"}
-            >
+            <Box direction="row" align="center" gap={0.5} radius="md" bg={pressed ? "hover" : "transparent"}>
               <Box p={1.125}>
                 <Icon
-                  name={
-                    visible ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked
-                  }
+                  name={visible ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
                   size={glyphSize("small")}
                   color={visible ? "primary" : "neutral"}
                 />
               </Box>
               <Box flex={1} minWidth={0}>
-                <Text
-                  variant="caption"
-                  color={visible ? "neutral" : "secondary"}
-                  fade={!visible}
-                >
+                <Text variant="caption" color={visible ? "neutral" : "secondary"} fade={!visible}>
                   {column.label}
                 </Text>
               </Box>
@@ -149,15 +112,8 @@ function ColumnRow({
         </Pressable>
       </Box>
       <Box direction="row">
-        <MoveButton
-          label={copy.columns.moveUp(column.label)}
-          onPress={() => onMove(-1)}
-          up
-        />
-        <MoveButton
-          label={copy.columns.moveDown(column.label)}
-          onPress={() => onMove(1)}
-        />
+        <MoveButton label={copy.columns.moveUp(column.label)} onPress={() => onMove(-1)} up />
+        <MoveButton label={copy.columns.moveDown(column.label)} onPress={() => onMove(1)} />
       </Box>
     </Box>
   );
@@ -176,44 +132,19 @@ export function ColumnsTab({
 }: ColumnsTabProps): React.JSX.Element {
   const copy = useDataViewsCopy();
   const byId = new Map(columns.map((column) => [column.id, column]));
-  const ordered = order
-    .map((id) => byId.get(id))
-    .filter((column): column is HideableColumn => Boolean(column));
-  const visibleHideableCount = visibleColumns.filter((id) =>
-    byId.has(id),
-  ).length;
+  const ordered = order.map((id) => byId.get(id)).filter((column): column is HideableColumn => Boolean(column));
+  const visibleHideableCount = visibleColumns.filter((id) => byId.has(id)).length;
   return (
     <Box>
-      <Box
-        direction="row"
-        align="center"
-        justify="between"
-        gap={1}
-        px={1.5}
-        py={1}
-      >
+      <Box direction="row" align="center" justify="between" gap={1} px={1.5} py={1}>
         <Box flex={1} minWidth={0}>
-          <Text
-            variant="caption"
-            color="secondary"
-            fade={false}
-            testID={`${testIdPrefix}-columns-count`}
-          >
+          <Text variant="caption" color="secondary" fade={false} testID={`${testIdPrefix}-columns-count`}>
             {copy.columns.visibleCount(visibleHideableCount, columns.length)}
           </Text>
         </Box>
         <Box direction="row" gap={1.5}>
-          <LinkButton
-            label={copy.columns.showAll}
-            onPress={onShowAll}
-            testID={`${testIdPrefix}-columns-show-all`}
-          />
-          <LinkButton
-            label={copy.columns.reset}
-            onPress={onReset}
-            testID={`${testIdPrefix}-columns-reset`}
-            muted
-          />
+          <LinkButton label={copy.columns.showAll} onPress={onShowAll} testID={`${testIdPrefix}-columns-show-all`} />
+          <LinkButton label={copy.columns.reset} onPress={onReset} testID={`${testIdPrefix}-columns-reset`} muted />
         </Box>
       </Box>
       <Box px={0.75} pb={0.75}>
