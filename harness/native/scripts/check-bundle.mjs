@@ -47,6 +47,9 @@ const MUST_CONTAIN = [
   // the two native-safe entries of payments-frontend were bundled (FUT-7155).
   ['@12-apps/payments-frontend/locales', 'Keep the saved document'],
   ['@12-apps/payments-frontend/hosted-return', 'payments.checkout.hostedOrder'],
+  // What the PII scrub answers for a URL it cannot read: the native root of
+  // observability-frontend was bundled with its scrubber (FUT-7231).
+  ['the @12-apps/observability-frontend root', '[unparseable-url]'],
   // The mail preview page was bundled. It is one page for both platforms, so
   // the MUI and emotion lines below are what say it drew the native pieces.
   ['the @12-apps/notifications/email/previews/react page', 'email-preview-filter'],
@@ -71,6 +74,10 @@ const MUST_NOT_CONTAIN = [
   // native root reaches holds it. Metro does not tree-shake, so the key shows
   // up if Metro ever falls back to the web root.
   ['the web app-shell root (chunk recovery)', 'spa:chunk-reload-at'],
+  // The browser SDK names itself this way on every event. The web root of
+  // observability-frontend loads it with a dynamic import, which Metro bundles
+  // too, so the name shows up if Metro ever falls back to that root (FUT-7231).
+  ['the web observability-frontend root (@sentry/react)', 'sentry.javascript'],
 ];
 
 let failed = false;

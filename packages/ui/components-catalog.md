@@ -393,6 +393,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: A screen's "N problems to solve" (stock limits, purchases, restock, unexplained write-offs), a product's subproducts to restock — any data-sized list of decisions taken in order, where Back must undo the previous answer (not `StackedModal`: no layers; not `Stepper`: the queue is data-sized and shrinks)
 **Features**: Centred `Dialog` from 600px, flush `bottom-sheet` variant below (95% max height, scrolls inside, decorative handle, 44px+ targets); header with Back (awaits the host's `onBack` inverse over a resolved step), the host's step label and close; `Progress` bar; optional intro listing kinds with counts + "all in sequence"; host-rendered step with `primary` / `secondary` (skip by default) / one `tertiary`; end screen from the run's summary, or none (`done: null`: the queue's end calls `onClose(summary)`, for a host that closes straight to its toast); `resolve(promise)` keeps the step busy until the write returns, a rejection shows its message; a live queue that shrinks mid-run never runs past the end; focus to the title on every advance, Esc closes; "Ver todos (N)" inside the run (`overview`: the kinds with counts, a pick that jumps to the kind's first unanswered problem, continue back to the step left), `initialKey`, `api.jumpTo`, per-step `canGoBack`; all copy from the caller
 **Types**: `SequenceResolverProps`, `SequenceItem`, `SequenceStep`, `SequenceStepApi`, `SequenceIntro`, `SequenceOverview`, `SequenceOverviewCategory`, `SequenceDone`, `SequenceSummary`, `SequenceResolverLabels`
+**Native**: yes
 **Location**: `src/components/feedback/SequenceResolver`
 **Docs**: `src/components/feedback/SequenceResolver/SequenceResolver.md`
 
@@ -613,6 +614,7 @@ Components for user input and form interactions.
 **Features**: Country selection, validation, formatting
 **Location**: `src/components/form/PhoneInput`
 **Docs**: `src/components/form/PhoneInput/PhoneInput.md`
+**Native**: yes — `@12-apps/ui/form/PhoneInput` resolves to `PhoneInput.native.tsx` under Metro: the same props, the phone keypad, and the countries in the native `DropdownMenu`, which opens at the chosen one; gaps in `NATIVE-NOTES.md`.
 
 ### PickerSheet
 **Purpose**: Searchable pick-or-create sheet — one picker pattern for an editor's "choose one, or add it" fields

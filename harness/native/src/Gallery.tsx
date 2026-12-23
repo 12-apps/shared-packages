@@ -33,6 +33,7 @@ import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
+import { PhoneInputSection } from './PhoneInputSection';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { PullRefreshSection } from './PullRefreshSection';
@@ -40,6 +41,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SequenceResolverSection } from './SequenceResolverSection';
 import { ShareBarSection } from './ShareBarSection';
 import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
@@ -335,6 +337,7 @@ function FormFieldSections({ onCount }: { onCount: () => void }): React.JSX.Elem
     <>
       <InputSection />
       <FormSection />
+      <PhoneInputSection />
       <CepFieldSection />
       <TextareaSection />
       <CodeEditorSection />
@@ -360,6 +363,7 @@ export function OverlaySections(): React.JSX.Element {
       <OverlayFocusSection />
       <StackedModalSection />
       <UsableModalSection />
+      <SequenceResolverSection />
       <DrawerSection />
       <TopLayerSection />
       <AlertDialogSection />
