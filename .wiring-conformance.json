@@ -115,10 +115,6 @@
     "kind": "exempt",
     "why": "who may put a card on file is a role decision — an owner, not merely an administrator, because a subscription card is a standing financial commitment — and not an id this package could name for every host; the host guards the mount"
   },
-  "@12-apps/billing :: surface": {
-    "kind": "exempt",
-    "why": "no packaged screens: the card-on-file UI is host code and the payment flows are @12-apps/payments-frontend's — this package is deliberately the API half only"
-  },
   "@12-apps/card-terminal": {
     "kind": "exempt",
     "why": "moved out of payments as it stood (FUT-4996), and payments' terminal subpaths declared no wiring either: the capture table is the host's own model behind a duck-typed store, the refund sweep is a dep-free job blueprint the host installs, and every act answers what the host writes instead of mounting anything. A manifest is a follow-up once a host adopts the package, not something to invent so a gate can tick."
@@ -926,6 +922,10 @@
   "@12-apps/media-player": {
     "kind": "exempt",
     "why": "a leaf presentational library: a source in, a muted looping picture and one failure signal out. It mounts nothing, owns no models, reads no env, calls no route and schedules no work (the host owns the slide timer), so there is no seam for a host to wire and a manifest here would be noise."
+  },
+  "@12-apps/device-copy": {
+    "kind": "exempt",
+    "why": "a leaf client library: a device keeps its own copy of a document the host reads. It mounts nothing, owns no models, reads no env and calls no route: the read, the blob download, the hint subscription and the timer are all handed in, so there is no seam for a host to wire and a manifest here would be noise."
   },
   "@12-apps/pdf": {
     "kind": "exempt",

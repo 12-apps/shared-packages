@@ -258,7 +258,7 @@ Components for displaying data, visualizations, and information to users.
 ### Progress
 **Purpose**: Display progress indicators
 **Use Cases**: Loading states, task completion, upload progress
-**Features**: Linear/circular variants, determinate/indeterminate, labels, custom circular center content (web/native)
+**Features**: Linear/circular variants, determinate/indeterminate, labels, custom circular center content (web/native), optional circular track and round line cap (web/native)
 **Location**: `src/components/data-display/Progress`
 **Docs**: `src/components/data-display/Progress/Progress.md`
 
@@ -458,7 +458,7 @@ Components for user input and form interactions.
 ### Button
 **Purpose**: Clickable button component
 **Use Cases**: Actions, form submissions, navigation, active state indicators
-**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
+**Features**: Multiple variants (solid, outline, ghost, text, glass, gradient), sizes (xs-xl), colors (primary, secondary, success, warning, info, danger, neutral), icons, loading states, disabled states, `progress` (the button fills left to right behind a label while it waits, stays focusable and `aria-disabled`, a press does nothing; `SubmitButton` forwards it), glow/pulse effects, active state support, `fullWidth` (fills a column, or what siblings leave in a row; web and native; on native a row is filled only for a direct child of a row `Box`/`Stack` whose siblings are all `Box`/`Stack`/`Text`/`Button` or React Native views, with no `flex`/`grow`; not an `inline` one), `keepFocus` (a press leaves the keyboard focus in the field it was in; web only, a no-op on native), `underline` (the label underlined in the button's own type, greyed when disabled; web and native), `weight="bold"` (the theme's bold label), `minTapHeight` (a height floor in px, e.g. 40, never below the size's own; web and native), `labelAlign` (`start` puts the icon and label at the start of a wide button; web and native), `wrapLabel` (a long label breaks onto more lines inside a capped width; what the web already does, and on native instead of one line and an ellipsis) and `inline` (a text action inside a sentence: the sentence's type on its baseline, no padding; its own 40px line under `md` or on a coarse pointer, always on native), renders as another element or component via `component` (a router link painted as a button keeps that link's own typed props)
 **Location**: `src/components/form/Button`
 **Docs**: `src/components/form/Button/Button.md`
 
@@ -823,7 +823,7 @@ Components for structuring and organizing page layouts.
 **Use Cases**: List/content pages (Favorites, Personal Space, Recents, Collections), any page needing selection chrome + sort/filter controls
 **Features**: Selection cluster (Select All/Clear All/count/actions slot), rightControls slot, ViewSelector (grid/list + zoom), SortByDropdown (Order/Sort sections), MultiSelectDropdown (checkbox + counts + Clear), FilterTrigger (funnel + active dot)
 **Location**: `src/components/layout/ContentToolbar`
-**Native**: yes — only `MultiSelectDropdown` (and `MultiSelectOption`): under Metro `@12-apps/ui/layout/ContentToolbar` holds nothing else; gaps in `NATIVE-NOTES.md`.
+**Native**: yes — `ContentToolbar`, `FilterTrigger` and `MultiSelectDropdown` (with `ContentToolbarProps`, `FilterTriggerProps`, `MultiSelectOption`); `ViewSelector`, `SortByDropdown`, `ColumnsMenu` and `SavedViewsMenu` are web-only; gaps in `NATIVE-NOTES.md`.
 **Docs**: `src/components/layout/ContentToolbar/ContentToolbar.md`
 
 ### Dashboard
@@ -877,6 +877,7 @@ Components for structuring and organizing page layouts.
 **Features**: Drag handles, min/max sizes, save state
 **Location**: `src/components/layout/Resizable`
 **Docs**: `src/components/layout/Resizable/Resizable.md`
+**Native**: yes — `@12-apps/ui/layout/Resizable` resolves to `Resizable.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### ScrollArea
 **Purpose**: Custom scrollbar for content areas
@@ -884,6 +885,7 @@ Components for structuring and organizing page layouts.
 **Features**: Horizontal/vertical scroll, custom scrollbar styling
 **Location**: `src/components/layout/ScrollArea`
 **Docs**: `src/components/layout/ScrollArea/ScrollArea.md`
+**Native**: yes — `@12-apps/ui/layout/ScrollArea` resolves to `ScrollArea.native.tsx` under Metro; the gaps are in `NATIVE-NOTES.md`.
 
 ### Separator
 **Purpose**: Visual separator between content
@@ -1142,7 +1144,7 @@ General-purpose utility components.
 ### Icon
 **Purpose**: One glyph on both renderers (web AND React Native)
 **Use Cases**: Any glyph a ported component or a cross-platform screen draws
-**Features**: `name` from `src/icons/glyphs.json` (84 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name (323 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
+**Features**: `name` from `src/icons/glyphs.json` (84 built in), or `glyph` imported from `@12-apps/ui/icons/glyphs/<Name>`, `<Name>` being the `@mui/icons-material` name, except `ForkKnife`, which is MUI's `Restaurant` (328 of them, listed in `src/icons/glyphs.json` and `src/icons/importable-glyphs.json`; only the imported ones reach the bundle), `size` on the house scale or px, `color` from the palette, `label` for accessibility; path data generated from `@mui/icons-material`; outlined device app glyphs (`PointOfSaleOutlined`, `PrintOutlined`, `ScaleOutlined`, `SoupKitchenOutlined`, `TvOutlined`, `DeliveryDiningOutlined`, `CreditCardOutlined`)
 **Location**: `src/icons` (import path `@12-apps/ui/icons`; one glyph: `@12-apps/ui/icons/glyphs/<Name>`)
 **Docs**: `src/icons/Icon.md`
 **Glyphs for devices**: `TvOutlined`, `ScaleOutlined`, `PrintOutlined`, `CreditScoreOutlined`, `LocalAtmOutlined`, `DeliveryDiningOutlined`, `LocalDiningOutlined`, `LockOutlined`
@@ -1188,6 +1190,7 @@ General-purpose utility components.
 **Purpose**: Load more content on scroll
 **Use Cases**: Feeds, long lists, pagination alternative
 **Features**: Loading states, threshold control, reverse scroll
+**Native**: yes. It is its own `ScrollView` and needs a bounded height; no `scrollableTarget`; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/utility/InfiniteScroll`
 **Docs**: `src/components/utility/InfiniteScroll/InfiniteScroll.md`
 

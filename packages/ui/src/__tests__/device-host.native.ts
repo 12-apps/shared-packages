@@ -61,3 +61,10 @@ export function measureInWindowLate(): void {
     setTimeout(() => device.measureInWindow(node, answer), 0);
   });
 }
+
+/** `measureLayout` answers in a later task, as react-native-web does in a browser. `vi.restoreAllMocks` takes it back. */
+export function measureLayoutLate(): void {
+  vi.spyOn(UIManager as unknown as typeof device, 'measureLayout').mockImplementation((...asked) => {
+    setTimeout(() => device.measureLayout(...asked), 0);
+  });
+}
