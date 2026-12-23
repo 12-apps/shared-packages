@@ -21,6 +21,8 @@ const UNREACHABLE = {
   importantForAccessibility: 'no-hide-descendants',
 } as const;
 
+const reach = (shown: boolean) => (shown ? null : UNREACHABLE);
+
 /** Whether the height is on its way to `shown`; `instant` changes never are. */
 function useMotion(shown: boolean, duration: number): { moving: boolean; progress: Animated.Value } {
   const instant = duration <= 0;
@@ -57,6 +59,33 @@ function ceiling(maxHeight: number | undefined): ViewStyle | null {
   return { maxHeight: maxHeight <= 1 ? `${maxHeight * 100}%` : maxHeight, overflow: 'hidden' };
 }
 
+/** The box the content sits in: its ceiling, and the open, moving, closed or disabled look. */
+function boxStyle(
+  { shown, moving, progress }: { shown: boolean; moving: boolean; progress: Animated.Value },
+  measured: number,
+  disabled: boolean,
+  maxHeight: number | undefined,
+) {
+  const sliding = {
+    height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, measured] }),
+    overflow: 'hidden' as const,
+  };
+  return [
+    ceiling(maxHeight),
+    disabled ? DISABLED : null,
+    moving ? sliding : null,
+    moving && !shown ? UNTOUCHABLE : null,
+    shown || moving ? null : HIDDEN,
+  ];
+}
+
+/** Reports `open` as it changes, unless the panel is disabled. */
+function useToggleReport(open: boolean, disabled: boolean, onToggle: CollapsibleProps['onToggle']): void {
+  React.useEffect(() => {
+    if (onToggle && !disabled) onToggle(open);
+  }, [open, onToggle, disabled]);
+}
+
 /**
  * The native `Collapsible`: controlled by `open`. It animates its height over
  * `duration`, or changes at once for a person who asked for less motion.
@@ -81,17 +110,12 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
   const { moving, progress } = useMotion(shown, reduced || disabled ? 0 : duration);
   const [measured, setMeasured] = React.useState(0);
 
-  React.useEffect(() => {
-    if (onToggle && !disabled) onToggle(open);
-  }, [open, onToggle, disabled]);
+  useToggleReport(open, disabled, onToggle);
 
   const measure = React.useCallback((event: LayoutChangeEvent) => {
     const { height } = event.nativeEvent.layout;
     if (height > 0) setMeasured(height);
   }, []);
-
-  const closing = moving && !shown;
-  const box: ViewStyle | null = shown || moving ? null : HIDDEN;
 
   return (
     <Animated.View
@@ -100,20 +124,8 @@ export const Collapsible = React.forwardRef<View, CollapsibleProps>((props, ref)
       id={id}
       role="region"
       aria-expanded={shown}
-      {...(shown ? null : UNREACHABLE)}
-      style={[
-        ceiling(maxHeight),
-        disabled ? DISABLED : null,
-        moving
-          ? {
-              height: progress.interpolate({ inputRange: [0, 1], outputRange: [0, measured] }),
-              overflow: 'hidden',
-            }
-          : null,
-        closing ? UNTOUCHABLE : null,
-        box,
-        style,
-      ]}
+      {...reach(shown)}
+      style={[...boxStyle({ shown, moving, progress }, measured, disabled, maxHeight), style]}
     >
       <View onLayout={measure}>{keepMounted || shown || moving ? children : null}</View>
     </Animated.View>
