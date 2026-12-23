@@ -112,7 +112,8 @@ describe('Modal (native)', () => {
       </Modal>,
     );
     await waitFor(() => expect(onShow).toHaveBeenCalledTimes(1));
-    expect(onShow).toHaveBeenCalledWith(undefined);
+    // react-native-web calls it with no argument; the Modal hands it straight on.
+    expect(onShow).toHaveBeenCalledWith();
   });
 
   it('puts the focus on the panel when it opens, so Enter does not close it', async () => {
