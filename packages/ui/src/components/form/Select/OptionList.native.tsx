@@ -67,6 +67,8 @@ function useFieldFollowed(triggerRef: React.RefObject<View | null>): void {
     return () => hidden.remove();
   }, []);
   React.useEffect(() => {
+    // A device's view may have no `getBoundingClientRect`: React Native before 0.82 has none.
+    if (Platform.OS !== 'web') return undefined;
     let last = drawnBox(triggerRef.current);
     return onEachFrame(() => {
       const box = drawnBox(triggerRef.current);

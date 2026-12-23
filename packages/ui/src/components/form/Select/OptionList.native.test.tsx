@@ -205,6 +205,23 @@ describe('the open list (native): the field moves under it, in a browser', () =>
     expect(frames.asked()).toBe(0);
   });
 
+  it.each(['ios', 'android'] as const)('never asks the field for its box on %s, whose view may have no such method', async (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    render(<Select dataTestId="s" options={OPTIONS} />);
+    const callers: string[] = [];
+    const field = trigger();
+    const box = field.getBoundingClientRect();
+    // The renderer standing in for the device measures with the same method, so what counts is who calls it.
+    vi.spyOn(field, 'getBoundingClientRect').mockImplementation(() => {
+      callers.push(new Error('asked').stack ?? '');
+      return box;
+    });
+    fireEvent.click(field);
+    await layout.settle();
+    expect(screen.getByRole('listbox')).toBeTruthy();
+    expect(callers.filter((stack) => stack.includes('OptionList.native.tsx'))).toEqual([]);
+  });
+
   it('is watched by no frame before it opens, nor once it is closed or gone', async () => {
     const { unmount, frames } = await openAt();
     expect(frames.asked()).toBeGreaterThan(0);
