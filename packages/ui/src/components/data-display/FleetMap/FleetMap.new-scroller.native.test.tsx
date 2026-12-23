@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
-import type { LayoutRectangle } from 'react-native';
+import { UIManager, type LayoutRectangle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { FleetMap } from './FleetMap.native';
 import type { FleetMapCopy, FleetUnit } from './FleetMap.types.native';
+import { measureLayoutLate } from '../../../__tests__/device-host.native';
 
 const COPY: FleetMapCopy = {
   title: 'Frota',
@@ -56,8 +57,8 @@ afterEach(() => {
 function draw(units: FleetUnit[]): void {
   units.forEach(({ id }, index) => {
     const row = screen.getByTestId(`fleet-${id}`);
-    Object.defineProperty(row, 'offsetTop', { configurable: true, value: index * 100 });
-    Object.defineProperty(row, 'offsetHeight', { configurable: true, value: 100 });
+    const box = new DOMRect(0, index * 100, 300, 100);
+    Object.defineProperty(row, 'getBoundingClientRect', { configurable: true, value: () => box });
   });
 }
 
@@ -172,10 +173,12 @@ describe('FleetMap (native): the roster re-sorted by a poll', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    measureLayoutLate();
   });
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   /** `e` is cut by the top edge at 450, then a poll moves it to `ids`' order. */
@@ -238,5 +241,34 @@ describe('FleetMap (native): the roster re-sorted by a poll', () => {
     rerender(board({ units: aged('aebcdf') }));
     settled();
     expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('counts from the content, not from the window, in a list that is scrolled', () => {
+    const poll = swiped(450);
+    settled();
+    const content = roster().firstElementChild as HTMLElement;
+    Object.defineProperty(content, 'getBoundingClientRect', { value: () => new DOMRect(0, -350, 300, 600) });
+    rerenderTo(poll, 'aebcdf');
+    // 100 from the window's top edge to the list's, and 450 scrolled away.
+    Object.defineProperty(screen.getByTestId('fleet-e'), 'getBoundingClientRect', { value: () => new DOMRect(0, -250, 300, 100) });
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 100, behavior: 'auto' });
+  });
+
+  it('shows a row that cannot be measured where it last said it was', () => {
+    const poll = swiped(350);
+    settled();
+    screen.getByTestId('fleet-b').style.display = 'none';
+    rerenderTo(poll, 'abcdef', 'b');
+    settled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 100, behavior: 'auto' });
+  });
+
+  it('asks with `measureLayout` alone: `measure` says 0, 0 on the old architecture of Android', () => {
+    const measure = vi.spyOn(UIManager, 'measure').mockImplementation((_node, answer) => answer(0, 0, 300, 100, 0, 0));
+    resorted('aebcdf');
+    settled();
+    expect(measure).not.toHaveBeenCalled();
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({ left: 0, top: 100, behavior: 'auto' });
   });
 });

@@ -1,6 +1,8 @@
 import * as React from 'react';
 import type { ScrollView, View } from 'react-native';
 
+import { askPlace, type PlaceInContent } from '../../../platform/place-in-content.native';
+
 /** Where each row sits inside the scrolling content, and what is on screen. */
 export interface RosterGeometry {
   rows: Map<string, { y: number; height: number }>;
@@ -44,7 +46,8 @@ export const newGeometry = (): RosterGeometry => ({ rows: new Map(), offset: 0, 
  * poll: a rider who stays selected while their staleness moves them down the
  * list would otherwise slide out of view with the effect never re-running.
  * It then ASKS the row where it is. The last layout is the place it left, and a
- * browser reports no new one for a row that moved and kept its size.
+ * browser reports no new one for a row that moved and kept its size. A row that
+ * cannot say is where its last layout put it.
  *
  * A first load (`waiting`) takes the scroller away, and the one after it starts
  * at 0. `onMeasured` and `onLaidOut` are for its layouts: they show the selected row
@@ -82,18 +85,15 @@ export function useKeptInView(
   }, [scroll, geometry, activeId]);
 
   React.useEffect(() => {
-    if (activeId === null) return;
-    let asked = true;
-    selectedRow.current?.measure((_x, y, _width, height) => {
+    if (activeId === null || selectedRow.current === null) return;
+    const keep = ({ y, height }: PlaceInContent): void => {
       // No height is a row that is not drawn, so it has no place to show.
-      if (!asked || height === 0) return;
+      if (height === 0) return;
       geometry.current.rows.set(activeId, { y, height });
       reveal();
-    });
-    return () => {
-      asked = false;
     };
-  }, [geometry, activeId, reveal, position]);
+    return askPlace(selectedRow.current, scroll.current, keep, reveal);
+  }, [scroll, geometry, activeId, reveal, position]);
 
   const onLaidOut = (): void => {
     if (!geometry.current.revealed) reveal();

@@ -1,6 +1,8 @@
 import * as React from 'react';
 import type { LayoutChangeEvent, NativeScrollEvent, NativeSyntheticEvent, ScrollView, View } from 'react-native';
 
+import { askPlace, type PlaceInContent } from '../../../platform/place-in-content.native';
+
 interface Span {
   start: number;
   length: number;
@@ -45,7 +47,8 @@ export interface RevealSelected {
  *
  * A selection or a new strip size ASKS the tab where it is. Its last layout can
  * be the place it left: a browser reports none for a tab that moved and kept its
- * size. So there a tab that only moved is not followed; on a device it is.
+ * size. So there a tab that only moved is not followed; on a device it is. One that
+ * cannot say is where its last layout put it.
  *
  * A new scroller starts at 0 and lays its tabs out again, so nothing known of
  * the one before it counts. Compared with the last one seen, because React runs
@@ -90,17 +93,14 @@ export function useRevealSelected({ enabled, value, vertical, tabs }: RevealArgs
       reveal();
       return;
     }
-    let asked = true;
-    tab.measure((x, y, width, height) => {
+    const keep = ({ x, y, width, height }: PlaceInContent): void => {
       const span: Span = vertical ? { start: y, length: height } : { start: x, length: width };
       // No length is a tab that is not drawn, so it has no place to show.
-      if (!asked || span.length === 0) return;
+      if (span.length === 0) return;
       spans.current.set(value, span);
       reveal();
-    });
-    return () => {
-      asked = false;
     };
+    return askPlace(tab, scrollRef.current, keep, reveal);
   }, [enabled, value, vertical, tabs, length, reveal]);
 
   const onViewportLayout = (event: LayoutChangeEvent): void => {

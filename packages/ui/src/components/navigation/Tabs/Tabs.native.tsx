@@ -7,6 +7,7 @@ import { DISABLED_STRIP_OPACITY, drawsPanels, PANELS_GAP } from './Tabs.metrics'
 import { tabsPaint, type TabsPaint, type TabsPaintArgs } from './Tabs.paint.native';
 import type { TabsProps } from './Tabs.types.native';
 import { TabsPanel } from './TabsPanel.native';
+import { useKeptFocus } from './use-kept-focus.native';
 import { useRevealSelected, type RevealSelected } from './use-reveal-selected.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
@@ -46,25 +47,12 @@ function tabStop(items: TabItem[], value: string | false): string | undefined {
  * hardware keyboard there, so the roving `tabIndex` is the browser's alone.
  */
 function useTabKeys(nodes: React.RefObject<Map<string, View>>, items: TabItem[], value: string | false, vertical: boolean, select: (event: GestureResponderEvent, item: TabItem) => void) {
-  const focused = React.useRef<string | null>(null);
-  const focusedNode = React.useRef<View | undefined>(undefined);
-  const axis = React.useRef(vertical);
+  const focus = useKeptFocus(nodes, vertical);
   const stop = tabStop(items, value);
 
-  // A strip that turns has new tabs, and the one that had the focus took it along.
-  React.useLayoutEffect(() => {
-    const turned = axis.current !== vertical;
-    axis.current = vertical;
-    if (focused.current === null) return;
-    const node = nodes.current.get(focused.current);
-    if (node === focusedNode.current) return;
-    focused.current = null;
-    // A browser scrolls the page to what it focuses. A device takes no options.
-    if (turned) (node as { focus: (options: { preventScroll: boolean }) => void } | undefined)?.focus({ preventScroll: true });
-  });
-
   const onKeyDown = (event: WebKeyEvent): void => {
-    const from = items.findIndex((item) => item.id === focused.current);
+    const focused = focus.focusedTab();
+    const from = items.findIndex((item) => item.id === focused);
     const current = items[from];
     if (current === undefined) return;
     if (event.key === ' ') {
@@ -84,17 +72,11 @@ function useTabKeys(nodes: React.RefObject<Map<string, View>>, items: TabItem[],
       if (node) nodes.current.set(item.id, node);
       else nodes.current.delete(item.id);
     },
-    onFocus: () => {
-      focused.current = item.id;
-      focusedNode.current = nodes.current.get(item.id);
-    },
-    onBlur: () => {
-      focused.current = null;
-    },
+    onFocus: () => focus.onTabFocus(item.id),
     ...(Platform.OS === 'web' ? { tabIndex: item.id === stop ? (0 as const) : (-1 as const) } : {}),
   });
 
-  return { onKeyDown, tabProps };
+  return { onKeyDown, tabProps, onFocusWithin: focus.onFocusWithin, onBlur: focus.onBlur };
 }
 
 interface TabProps {
@@ -203,8 +185,14 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
       testID={`${testID}-list`}
       role="tablist"
       aria-orientation={vertical ? 'vertical' : undefined}
-      onFocus={props.onFocus}
-      onBlur={props.onBlur}
+      onFocus={(event) => {
+        keys.onFocusWithin(event.target);
+        props.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        keys.onBlur(event.target);
+        props.onBlur?.(event);
+      }}
       style={[props.fullWidth ? styles.fullWidth : null, disabled ? styles.disabled : null]}
       {...webKeyDown(keys.onKeyDown)}
     >
