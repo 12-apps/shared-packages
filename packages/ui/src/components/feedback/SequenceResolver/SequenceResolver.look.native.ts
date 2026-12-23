@@ -59,9 +59,13 @@ export function stepLabelStyle(theme: UiTheme): TextStyle {
   return { fontSize: M.stepLabel, lineHeight: M.stepLabel * 1.43, fontWeight: medium(theme), color: theme.palette.text.secondary };
 }
 
-/** The intro's and the end screen's title, and the overview's. */
+/**
+ * The intro's and the end screen's title, and the overview's. Focus is moved
+ * onto it for a screen reader, not by a key press, so it draws no ring: the
+ * web's `outline: none`.
+ */
 export function titleStyle(theme: UiTheme, size: number, lineHeight: number): TextStyle {
-  return { fontSize: size, lineHeight: size * lineHeight, fontWeight: medium(theme), color: theme.palette.text.primary };
+  return { fontSize: size, lineHeight: size * lineHeight, fontWeight: medium(theme), color: theme.palette.text.primary, outlineWidth: 0 };
 }
 
 export function secondaryTextStyle(theme: UiTheme): TextStyle {

@@ -82,6 +82,8 @@ describe('Ver todos (native)', () => {
     expect(new Set(ids).size).toBe(ids.length);
     const title = document.getElementById(screen.getByRole('dialog').getAttribute('aria-labelledby') ?? '');
     await waitFor(() => expect(document.activeElement).toBe(title));
+    // Focus moved for the screen reader draws no ring, as the web's `outline: none`.
+    expect(title && getComputedStyle(title).outlineWidth).toBe('0px');
     expect(screen.getByTestId('sr-overview-pick-0').getAttribute('aria-label')).toBe('Resolver: Atrasado · 2');
   });
 
