@@ -12,11 +12,9 @@ import type { CategorySelectProps } from './CategorySelect.types';
 import { CategoryTrigger, shownText } from './CategoryTrigger.native';
 import { useCategoryCommit, type CategoryActions } from './useCategoryCommit';
 import { useCategorySelect, type CategorySelectState } from './useCategorySelect';
-import type { KeepsTouch } from '../../../platform/control-press';
 import { useFocusOnShow } from '../../../platform/focus-on-show.native';
 import { focusOn } from '../../../platform/focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
-import type { HintRuled } from '../../../platform/own-hint';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import { FormControl, FormLabel, FormMessage } from '../Form/Form.native';
@@ -188,8 +186,5 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
 }
 
 (CategorySelect as InlineLevel).inlineLevel = false;
-(CategorySelect as KeepsTouch).keepsItsTouch = true;
 (CategorySelect as NoPressRuled<CategorySelectProps>).readsWhenOffAs = (props) =>
   readsValue(shownText({ ...selectionOf(props), placeholder: resolveConfig(props).placeholder, copy: props.copy }));
-(CategorySelect as HintRuled<CategorySelectProps>).describingTextWith = ({ error }) => error;
-(CategorySelect as HintRuled<CategorySelectProps>).describingTextIsHint = true;

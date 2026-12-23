@@ -151,8 +151,8 @@ export const countTextStyle = (theme: UiTheme): TextStyle => ({
 });
 
 /** The caret's box is the design's; its glyph fills less of a box than the web's, so it is drawn larger. */
-export const caretSize = (theme: UiTheme): number => px(theme, TRIGGER_CHEVRON.size);
-export const caretGlyphSize = (theme: UiTheme): number => caretSize(theme) * 1.45;
+const caretSize = (theme: UiTheme): number => px(theme, TRIGGER_CHEVRON.size);
+export const caretGlyphSize = (theme: UiTheme): number => caretSize(theme) * 1.25;
 
 export const caretStyle = (theme: UiTheme, open: boolean): ViewStyle => ({
   width: caretSize(theme),

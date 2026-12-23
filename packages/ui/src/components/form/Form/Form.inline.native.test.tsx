@@ -89,6 +89,7 @@ const WEB: Record<string, Row[]> = {
   CarouselArrows: line,
   CarouselIndicators: [[{}, 'shares'], [{ position: 'left' }, 'shares'], [{ position: 'below' }, 'line']],
   CarouselThumbnails: shares,
+  CategorySelect: line,
   Chart: line,
   Checkbox: [[{}, 'shares'], [{ label: '' }, 'shares'], [{ label: null }, 'shares'], [{ label: 'Pago' }, 'line']],
   Chip: shares,
