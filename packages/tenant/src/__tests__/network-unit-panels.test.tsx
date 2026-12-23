@@ -254,16 +254,16 @@ describe('new unit', () => {
     openNew();
     // The debounce's clock is the test's, so a slow machine neither adds a check nor waits for one.
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-    const pause = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
+    const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
     for (const value of ['L', 'Lo', 'Lou', 'Lour']) {
       type('«unitName»', value);
-      await pause(300);
+      await advance(300);
     }
     expect(client.checkAddress).not.toHaveBeenCalled();
-    await pause(50);
+    await advance(50);
     expect(client.checkAddress).toHaveBeenCalledTimes(1);
     type('«unitName»', 'Lourdes');
-    await pause(350);
+    await advance(350);
     expect(client.checkAddress).toHaveBeenLastCalledWith({ parentId: 'net', address: 'shop-lourdes' });
     expect(client.checkAddress.mock.calls.map(([query]) => query.address)).toEqual(['shop-lour', 'shop-lourdes']);
   });
