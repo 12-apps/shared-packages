@@ -2,6 +2,7 @@ import type { Components, CSSObject, PaletteColor, Theme } from '@mui/material/s
 
 import { themeContrast, themeHoverFill } from './contrast';
 import { alpha } from './color';
+import { tintOf } from './hover-fill';
 import { opaqueRole } from './palette-role';
 
 /** What MUI hands a theme variant's `props` matcher: the component's own props, read loosely. */
@@ -61,7 +62,38 @@ const variants = (...entries: Array<ReturnType<typeof variant>>) => entries as n
 
 const capital = (color: string | undefined): string => (color ? color.charAt(0).toUpperCase() + color.slice(1) : '');
 
+/** MUI's wash of a selected row, laid from the brand as typed; nothing where the theme did not move it. */
+const selectedWash = (theme: Theme, css: (wash: (extra?: number) => CSSObject) => CSSObject): CSSObject => {
+  const { primary, action } = theme.palette;
+  const tint = tintOf(primary);
+  return tint === primary.main ? {} : css((extra = 0) => filled(alpha(tint, action.selectedOpacity + extra)));
+};
+/** `onTouch`: a menu row and a list row drop the hover's wash on a touch screen; a table row does not. */
+const selectedRow = (onTouch: boolean) => ({
+  variants: [{ props: () => true, style: ({ theme }: { theme: Theme }) => selectedWash(theme, (wash) => ({
+    '&.Mui-selected': {
+      ...wash(),
+      '&.Mui-focusVisible': wash(theme.palette.action.focusOpacity),
+      '&:hover': { ...wash(theme.palette.action.hoverOpacity), ...(onTouch && { '@media (hover: none)': wash() }) },
+    },
+  })) }] as never,
+});
+
 const OVERRIDES: Components<Theme> = {
+  MuiMenuItem: selectedRow(true),
+  MuiListItemButton: selectedRow(true),
+  MuiTableRow: selectedRow(false),
+  MuiAutocomplete: {
+    styleOverrides: {
+      listbox: ({ theme }) => selectedWash(theme, (wash) => ({
+        '& .MuiAutocomplete-option[aria-selected="true"]': {
+          ...wash(),
+          '&.Mui-focused': { ...wash(theme.palette.action.hoverOpacity), '@media (hover: none)': filled(theme.palette.action.selected) },
+          '&.Mui-focusVisible': wash(theme.palette.action.focusOpacity),
+        },
+      })),
+    },
+  },
   MuiButton: {
     variants: variants(
       atRest(({ variant: look }) => look === 'contained', (fill, ink) => ({ '--variant-containedBg': fill, '--variant-containedColor': ink })),
@@ -109,6 +141,7 @@ const OVERRIDES: Components<Theme> = {
  * `variants`, so they sit beside a host's `styleOverrides` instead of replacing
  * them, and they emit nothing for a role whose `dark` holds. A see-through role rests on the
  * solid colour it shows on paper, under the ink chosen with it: on a glass dialog the ground
- * showed through and the label read 4.80, then 4.37.
+ * showed through and the label read 4.80, then 4.37. MUI also washes a selected row in `main`: that
+ * wash is laid from the brand as typed, or muted text on it would read lower than before `main` moved.
  */
 export const hoverFillOverrides = (): Components<Theme> => OVERRIDES;

@@ -7,11 +7,20 @@
 import { describe, expect, it } from 'vitest';
 
 import { exactSeen } from './measure';
+import { alertPalette, semanticSurface } from '../../components/data-display/Alert/Alert.metrics';
+import { bannerSurface } from '../../components/data-display/Banner/Banner.native';
 import { paintFor } from '../../components/form/Button/Button.native';
 import { chipPaint } from '../../components/data-display/Chip/Chip.look.native';
 import { rowStyle } from '../../components/form/PickerSheet/PickerSheet.look.native';
+import { rowStyle as searchRow } from '../../components/form/SearchPalette/SearchPalette.look.native';
+import { optionStyle } from '../../components/form/Select/Select.look.native';
+import { togglePaint } from '../../components/form/Toggle/Toggle.look.native';
 import { crumbInk, pressStateStyle } from '../../components/navigation/Breadcrumbs/Breadcrumbs.look.native';
+import { rowStyle as navRow } from '../../components/navigation/NavigationMenu/NavigationMenu.look.native';
+import { itemStyle } from '../../components/navigation/Pagination/Pagination.look.native';
 import { tabsPaint } from '../../components/navigation/Tabs/Tabs.paint.native';
+import { blockquoteStyle } from '../../components/typography/Blockquote/Blockquote.native';
+import { alpha, darken, lighten } from '../color';
 import { inkOn, rgbaValues } from '../hold-contrast';
 import { roleAsText } from '../palette-role';
 import { createUiTheme, type UiTheme } from '../theme';
@@ -77,5 +86,47 @@ describe('a role that moved, written as text on a gradient Card', () => {
     const theme = at('light', 4.5, GREEN);
     const held = { ...theme.palette.primary, main: '#abcdef', declared: undefined };
     expect(roleAsText(theme, held)).toBe('#abcdef');
+  });
+});
+
+const page = { selected: false, disabled: false, pressed: true };
+const row = { active: true, pressed: false, focused: false, disabled: false };
+const WASHES: [string, (theme: UiTheme) => { backgroundColor?: unknown }][] = [
+  ['Blockquote default', (theme) => blockquoteStyle(theme, 'default', 'primary')],
+  ['Blockquote bordered', (theme) => blockquoteStyle(theme, 'bordered', 'primary')],
+  ['Pagination pressed', (theme) => itemStyle(theme, { variant: 'default', size: 'md', color: 'primary' }, page)],
+  ['Pagination minimal pressed', (theme) => itemStyle(theme, { variant: 'minimal', size: 'md', color: 'primary' }, page)],
+  ['NavigationMenu row', (theme) => navRow(theme, { variant: 'vertical', size: 'md' } as Parameters<typeof navRow>[1], row)],
+  ['Select option', (theme) => optionStyle(theme, true, false)],
+  ['SearchPalette row', (theme) => searchRow(theme, true)],
+  ['Toggle soft', (theme) => togglePaint(theme, { variant: 'soft', color: 'primary', selected: true, pressed: false } as unknown as Parameters<typeof togglePaint>[1]).frame],
+];
+
+/** The floor is the ratio on the wash of the typed colour: what the wash was before the theme moved a brand. */
+describe.each(['light', 'dark'] as const)('muted text on every wash at a declared 7, %s', (mode) => {
+  it.each(WASHES)('%s reads no lower than on the wash of the colour as typed', (_name, washOf) => {
+    for (const primary of ['#6366F1', '#0E9F6E', '#A112A1', '#D42B1F', '#D97706', '#64A1AE']) {
+      const theme = at(mode, 7, primary);
+      const { background, text } = theme.palette;
+      const wash = String(washOf(theme).backgroundColor);
+      const typed = alpha(primary, rgbaValues(wash)[3] ?? 1);
+      for (const ground of [background.default, background.paper]) {
+        expect(seen(text.secondary, wash, ground), primary).toBeGreaterThanOrEqual(Math.min(7, seen(text.secondary, typed, ground) - 0.02));
+      }
+      expect(rgbaValues(wash)).toEqual(rgbaValues(typed));
+    }
+  });
+});
+
+describe.each([
+  ['a stock danger at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } })],
+  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } })],
+] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, theme) => {
+  it('danger', () => {
+    const { main, declared } = theme.palette.danger;
+    const typed = String(declared?.main);
+    expect(rgbaValues(main)).not.toEqual(rgbaValues(typed));
+    expect(semanticSurface(theme, alertPalette(theme, 'danger')).backgroundColor).toBe(theme.mode === 'dark' ? darken(typed, 0.8) : lighten(typed, 0.9));
+    expect(bannerSurface(theme, 'critical', false).backgroundColor).toBe(alpha(typed, 0.1));
   });
 });
