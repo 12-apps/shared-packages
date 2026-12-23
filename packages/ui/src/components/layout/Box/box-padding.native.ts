@@ -133,7 +133,7 @@ export function scrollInsets<B extends object, C extends NativeBoxLayout>(split:
   const { around, padding } = splitStylePadding(style);
   const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
   const set = Object.entries(flat).filter(isPadding).filter(([, value]) => value !== undefined && value !== null);
-  const insets: Record<string, unknown> = { ...split.box, ...around, ...yieldToStylePadding(split.content, padding), ...padding };
+  const insets = { ...split.box, ...around, ...yieldToStylePadding(split.content, padding), ...padding } as Record<string, unknown>;
   const edge = set.some(([key]) => EDGE_PADDING.includes(key)) && ACROSS.some((side) => insets[side] !== undefined);
   return edge || set.some(([key, value]) => typeof value === 'string' || INLINE_PADDING.includes(key)) ? null : insets;
 }
