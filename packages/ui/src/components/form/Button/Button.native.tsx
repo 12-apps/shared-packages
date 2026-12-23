@@ -288,7 +288,7 @@ function buttonLook(theme: UiTheme, props: ResolvedProps, activity: ButtonActivi
       glowing,
       fullWidth ? styles.fullWidth : null,
       labelAlign === 'start' ? styles.start : null,
-      style,
+      typeof style === 'function' ? style(state) : style,
     ],
   };
 }
