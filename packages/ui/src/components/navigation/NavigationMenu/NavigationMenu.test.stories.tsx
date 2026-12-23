@@ -29,9 +29,9 @@ const meta: Meta<typeof NavigationMenu> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// The same part under either renderer: a row is MUI's `div` or a link on the web, a `button` or a link
-// on native, and each icon set has its own test id.
-const ROW = 'a, button, div[role="button"]';
+// The same part under either renderer: a row is an anchor or MUI's `div` on the web, and an anchor, a
+// `button` or, disabled, an element with the link's role on native. Each icon set has its own test id.
+const ROW = 'a, button, [role="button"], [role="link"]';
 const MENU_ICON = /^(MenuIcon|icon-Menu)$/;
 
 // Test data
@@ -866,7 +866,7 @@ export const AccessibilityCompliance: Story = {
     expect(totalInteractiveElements).toBeGreaterThan(0);
 
     // Test disabled item has proper attributes
-    const disabledButton = canvas.getByText('Customers').closest('[role="button"], button, a');
+    const disabledButton = canvas.getByText('Customers').closest(ROW);
     expect(disabledButton).toBeTruthy();
     if (disabledButton) {
       expect(disabledButton).toHaveAttribute('aria-disabled', 'true');
