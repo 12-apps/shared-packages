@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -44,6 +44,32 @@ function windowIs(width: number): void {
   fireEvent(window, new Event('resize'));
 }
 
+/** React-native-web's layout pass, driven by hand: jsdom has no ResizeObserver and no boxes. */
+const observed: { notify?: ResizeObserverCallback } = {};
+class LayoutObserver {
+  constructor(notify: ResizeObserverCallback) {
+    observed.notify = notify;
+  }
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
+vi.stubGlobal('ResizeObserver', LayoutObserver);
+
+/** Gives each element a left and a width inside its parent and reports them; react-native-web reads them a tick later. */
+async function layOut(boxes: Array<[Element, number, number]>): Promise<void> {
+  for (const [element, left, width] of boxes) {
+    Object.defineProperty(element, 'offsetLeft', { configurable: true, value: left });
+    Object.defineProperty(element, 'offsetWidth', { configurable: true, value: width });
+    Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 44 });
+  }
+  await act(async () => {
+    observed.notify?.(boxes.map(([target]) => ({ target })) as unknown as ResizeObserverEntry[], {} as ResizeObserver);
+    // eslint-disable-next-line test-flakiness/no-unconditional-wait -- react-native-web measures in a timer, with no signal to wait on
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  });
+}
+
 afterEach(() => {
   cleanup();
   Reflect.deleteProperty(document.documentElement, 'clientWidth');
@@ -83,6 +109,16 @@ describe('DataViewsLayoutProvider (native)', () => {
     expect(screen.getByTestId('probe')).toHaveTextContent('cards');
   });
 
+  it('writes a choice to the store it is bound to now, after a re-bind', () => {
+    const before = memoryStorage();
+    const after = memoryStorage();
+    const { rerender } = render(tree(before));
+    rerender(tree(after));
+    fireEvent.click(screen.getByTestId('probe'));
+    expect(after.getItem(LAYOUT_STORAGE_KEY)).toBe('cards');
+    expect(before.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
+  });
+
   it('pins a remembered layout this table cannot draw to one it can', () => {
     const store = memoryStorage();
     store.setItem(LAYOUT_STORAGE_KEY, 'board');
@@ -98,22 +134,22 @@ describe('DataViewsLayoutProvider (native)', () => {
     expect(store.getItem(LAYOUT_STORAGE_KEY)).toBe('table');
   });
 
-  it('shows the card-size slider only in a card-based layout, named as the web’s', () => {
+  it('shows the card-size slider only in a card-based layout, named as the web’s', async () => {
     windowIs(1024);
     render(tree(memoryStorage()));
-    expect(screen.queryByTestId('dv-card-zoom')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('dv-card-zoom')).toBeNull());
     fireEvent.click(screen.getByTestId('probe'));
     expect(screen.getByTestId('dv-card-zoom')).toBeInTheDocument();
     expect(screen.getByLabelText(PT_BR_DATA_VIEWS_COPY.display.cardZoom)).toBeInTheDocument();
   });
 
-  it('hides the slider below sm, where the cards are one column at any size', () => {
+  it('hides the slider below sm, where the cards are one column at any size', async () => {
     windowIs(390);
     const store = memoryStorage();
     store.setItem(LAYOUT_STORAGE_KEY, 'cards');
     render(tree(store));
     expect(screen.getByTestId('probe')).toHaveTextContent('cards');
-    expect(screen.queryByTestId('dv-card-zoom')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('dv-card-zoom')).toBeNull());
   });
 });
 
@@ -192,13 +228,26 @@ describe('the grid helpers (native)', () => {
     expect(seen[0]).toBe(seen[1]);
   });
 
-  it('shows the bulk control only with a selection, counting it', () => {
+  it('shows the bulk control only with a selection, counting it', async () => {
     const actions: RowAction<Row>[] = [{ id: 'del', label: 'Excluir', onSelect: vi.fn() }];
     const props = { rowActions: actions, bulkActions: undefined, clearSelection: vi.fn(), testIdPrefix: 'dv' };
     const { rerender } = render(<Host><BulkActions {...props} selectedRows={[]} /></Host>);
-    expect(screen.queryByTestId('dv-bulk-actions')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('dv-bulk-actions')).toBeNull());
     rerender(<Host><BulkActions {...props} selectedRows={[{ id: 1, name: 'A' }, { id: 2, name: 'B' }]} /></Host>);
     expect(screen.getByTestId('dv-bulk-actions')).toHaveTextContent(PT_BR_DATA_VIEWS_COPY.grid.bulkActions(2));
+  });
+
+  it('draws the host’s bulk control only while rows are selected', async () => {
+    const props = {
+      rowActions: undefined,
+      bulkActions: (rows: Row[]) => <button type="button" data-testid="host-bulk">{rows.length}</button>,
+      clearSelection: vi.fn(),
+      testIdPrefix: 'dv',
+    };
+    const { rerender } = render(<Host><BulkActions {...props} selectedRows={[{ id: 1, name: 'A' }]} /></Host>);
+    expect(screen.getByTestId('host-bulk')).toHaveTextContent('1');
+    rerender(<Host><BulkActions {...props} selectedRows={[]} /></Host>);
+    await waitFor(() => expect(screen.queryByTestId('host-bulk')).toBeNull());
   });
 
   it('counts the card columns as auto-fill does, one below sm', () => {
@@ -215,7 +264,7 @@ describe('DataViewsScopeTabs (native)', () => {
     { id: 'open', label: 'Abertas' },
   ];
 
-  it('draws a named tab list whose tabs say their count once, and selects on a tap', () => {
+  it('draws a named tab list whose tabs say their count once, and selects on a tap', async () => {
     const onChange = vi.fn();
     render(
       <Host>
@@ -226,29 +275,64 @@ describe('DataViewsScopeTabs (native)', () => {
     expect(screen.getByTestId('dv-scope-open')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByTestId('dv-scope-all')).toHaveAttribute('aria-selected', 'false');
     expect(screen.getByTestId('dv-scope-count-open')).toHaveTextContent('3');
-    expect(screen.queryByTestId('dv-scope-count-all')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('dv-scope-count-all')).toBeNull());
     fireEvent.click(screen.getByTestId('dv-scope-all'));
     expect(onChange).toHaveBeenCalledWith('all');
   });
 
-  it('draws nothing without scopes', () => {
+  /** Four 100 px tabs in a 250 px strip: Todas and Abertas in view, Fechadas past the right edge. */
+  const four = [...scopes, { id: 'closing', label: 'Fechando' }, { id: 'closed', label: 'Fechadas' }];
+  const strip = (value: string) => (
+    <Host>
+      <DataViewsScopeTabs scopes={four} value={value} onChange={vi.fn()} testIdPrefix="dv" />
+    </Host>
+  );
+  async function layOutStrip(): Promise<ReturnType<typeof vi.fn>> {
+    const scroller = screen.getByTestId('dv-scopes');
+    const scroll = vi.fn();
+    Object.defineProperty(scroller, 'scroll', { configurable: true, value: scroll });
+    const boxes: Array<[Element, number, number]> = four.map((scope, index) => [screen.getByTestId(`dv-scope-${scope.id}`), index * 100, 100]);
+    boxes.push([scroller, 0, 250]);
+    await layOut(boxes);
+    return scroll;
+  }
+
+  it('leaves the strip where it is when the chosen tab is already in view', async () => {
+    const { rerender } = render(strip('all'));
+    const scroll = await layOutStrip();
+    rerender(strip('open'));
+    expect(screen.getByTestId('dv-scope-open')).toHaveAttribute('aria-selected', 'true');
+    expect(scroll).not.toHaveBeenCalled();
+  });
+
+  it('brings a chosen tab out of view in by its nearest edge, either side', async () => {
+    const { rerender } = render(strip('all'));
+    const scroll = await layOutStrip();
+    rerender(strip('closed'));
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ left: 150 }));
+    rerender(strip('all'));
+    expect(scroll).toHaveBeenLastCalledWith(expect.objectContaining({ left: 0 }));
+    expect(scroll).toHaveBeenCalledTimes(2);
+  });
+
+  it('draws nothing without scopes', async () => {
     const { container } = render(
       <Host>
         <DataViewsScopeTabs scopes={[]} value={undefined} onChange={vi.fn()} testIdPrefix="dv" />
       </Host>,
     );
-    expect(container.querySelector('[role="tablist"]')).toBeNull();
+    await waitFor(() => expect(container.querySelector('[role="tablist"]')).toBeNull());
   });
 });
 
 describe('DataViewsPagination (native)', () => {
   const controller = { serverMode: true, serverPage: 1, serverPageCount: 3, changePage: vi.fn() };
 
-  it('shows only for a server table with more than one page, and turns the page', () => {
+  it('shows only for a server table with more than one page, and turns the page', async () => {
     const { rerender } = render(<Host><DataViewsPagination c={{ ...controller, serverMode: false }} testIdPrefix="dv" /></Host>);
-    expect(screen.queryByTestId('dv-pagination')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('dv-pagination')).toBeNull());
     rerender(<Host><DataViewsPagination c={{ ...controller, serverPageCount: 1 }} testIdPrefix="dv" /></Host>);
-    expect(screen.queryByTestId('dv-pagination')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('dv-pagination')).toBeNull());
     rerender(<Host><DataViewsPagination c={controller} testIdPrefix="dv" /></Host>);
     expect(screen.getByTestId('dv-pagination')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /2/ }));
@@ -270,7 +354,7 @@ describe('PinnedSlot (native)', () => {
     expect(screen.getByTestId('slot-pinned-veil')).toHaveStyle({ pointerEvents: 'none' });
   });
 
-  it('is a plain wrapper when not pinned', () => {
+  it('is a plain wrapper when not pinned', async () => {
     render(
       <Host>
         <PinnedSlot pinned={false} testID="slot">
@@ -278,7 +362,7 @@ describe('PinnedSlot (native)', () => {
         </PinnedSlot>
       </Host>,
     );
-    expect(screen.queryByTestId('slot-pinned-veil')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('slot-pinned-veil')).toBeNull());
     expect(pinnedMarkOf(undefined, 'x')).toBeUndefined();
     expect(pinnedMarkOf({ id: 1 }, 'x')).toEqual({ row: { id: 1 }, label: 'x' });
   });
@@ -289,6 +373,24 @@ describe('the sticky head and the still anchor (native)', () => {
     expect(stickyToolbarProps(true)).toEqual({ stickyHeaderIndices: [0] });
     expect(stickyToolbarProps(false)).toEqual({});
     expect(stickyGridHeader(false)).toEqual({ stickyHeader: false });
+  });
+
+  it('measures the trigger again when the window changes size while open', () => {
+    windowIs(1024);
+    let box = { x: 10, y: 20, width: 30, height: 40 };
+    const trigger = { measureInWindow: (done: (x: number, y: number, w: number, h: number) => void) => done(box.x, box.y, box.width, box.height) };
+    const seen: Array<ReturnType<typeof useStillAnchor>> = [];
+    function Probe(): null {
+      seen.push(useStillAnchor());
+      return null;
+    }
+    render(<Probe />);
+    act(() => seen.at(-1)?.open(trigger));
+    box = { x: 200, y: 20, width: 30, height: 40 };
+    act(() => windowIs(700));
+    const read = vi.fn();
+    seen.at(-1)?.popoverProps.anchorEl?.measureInWindow?.(read);
+    expect(read).toHaveBeenCalledWith(200, 20, 30, 40);
   });
 
   it('hangs the popover from the box the trigger had when it opened, not where it moves', () => {
