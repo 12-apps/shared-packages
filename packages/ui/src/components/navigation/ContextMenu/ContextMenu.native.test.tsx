@@ -39,7 +39,7 @@ const draw = (props: Partial<ContextMenuProps> = {}) => (
 );
 const row = (): HTMLElement => screen.getByRole('button', { name: 'Row', hidden: true });
 const menus = (): HTMLElement[] => screen.queryAllByRole('menu');
-const wait = (ms: number): void => {
+const advance = (ms: number): void => {
   act(() => {
     vi.advanceTimersByTime(ms);
   });
@@ -47,7 +47,7 @@ const wait = (ms: number): void => {
 /** A finger that rests at this point until the menu opens, and is still down. */
 const hold = (target: Element, x = 40, y = 100): void => {
   touch(target, 'touchstart', [x, y], 1000);
-  wait(HOLD);
+  advance(HOLD);
 };
 /** The finger lifts, and the browser's click follows unless it was refused. */
 const lift = (target: Element, x = 40, y = 100): void => {
@@ -65,9 +65,9 @@ describe('ContextMenu (native), a finger', () => {
     const onOpen = vi.fn();
     render(draw({ onOpen }));
     touch(row(), 'touchstart', [40, 100], 1000);
-    wait(HOLD - 1);
+    advance(HOLD - 1);
     expect(menus()).toHaveLength(0);
-    wait(1);
+    advance(1);
     expect(drawnAt(screen.getByRole('menu'))).toMatchObject({ left: 42, top: 94 });
     expect(onOpen.mock.calls).toEqual([[{ x: 40, y: 100 }]]);
   });
@@ -78,7 +78,7 @@ describe('ContextMenu (native), a finger', () => {
   ])('stays inside the window at its %s edges', (_name, x, y, at) => {
     render(draw());
     hold(row(), x, y);
-    wait(1);
+    advance(1);
     expect(drawnAt(screen.getByRole('menu'))).toMatchObject(at);
   });
 
@@ -86,10 +86,10 @@ describe('ContextMenu (native), a finger', () => {
     const onPress = vi.fn();
     render(draw({ children: <Button onPress={onPress}>Row</Button> }));
     touch(row(), 'touchstart', [40, 100], 1000);
-    wait(100);
+    advance(100);
     lift(row());
     fireEvent.click(row());
-    wait(HOLD);
+    advance(HOLD);
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(menus()).toHaveLength(0);
   });
@@ -102,7 +102,7 @@ describe('ContextMenu (native), a finger', () => {
     fireEvent.click(pressed);
     expect(onPress).not.toHaveBeenCalled();
     lift(pressed);
-    wait(1);
+    advance(1);
     rerender(draw({ children: <Button onPress={onPress}>Row</Button> }));
     fireEvent.click(pressed);
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -125,11 +125,11 @@ describe('ContextMenu (native), a finger', () => {
     render(draw());
     touch(row(), 'touchstart', [40, 100], 1000);
     touch(row(), 'touchmove', [40, 111], 1100);
-    wait(HOLD);
+    advance(HOLD);
     expect(menus()).toHaveLength(0);
     touch(row(), 'touchstart', [40, 100], 2000);
     touch(row(), 'touchmove', [40, 109], 2100);
-    wait(HOLD);
+    advance(HOLD);
     expect(menus()).toHaveLength(1);
   });
 
@@ -140,7 +140,7 @@ describe('ContextMenu (native), a finger', () => {
     render(draw());
     touch(row(), 'touchstart', [40, 100], 1000);
     interrupt();
-    wait(HOLD);
+    advance(HOLD);
     expect(menus()).toHaveLength(0);
   });
 
@@ -154,7 +154,7 @@ describe('ContextMenu (native), a finger', () => {
     rerender(draw({ onOpen }));
     touch(row(), 'touchstart', [40, 100], 3000);
     unmount();
-    wait(HOLD);
+    advance(HOLD);
     expect(onOpen).not.toHaveBeenCalled();
   });
 
@@ -220,10 +220,10 @@ describe('ContextMenu (native), a browser', () => {
   it('gives the focus back to the field inside its trigger that had it', async () => {
     render(draw({ children: <View><TextInput aria-label="Note" /></View> }));
     const field = screen.getByRole('textbox', { name: 'Note' });
-    field.focus();
+    act(() => HTMLElement.prototype.focus.call(field));
     rightClick(field);
     await screen.findByRole('menuitem', { name: /Edit/ });
-    expect(document.activeElement).not.toBe(field);
+    await waitFor(() => expect(field).not.toHaveFocus());
     fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape' });
     await waitFor(() => expect(document.activeElement).toBe(field));
   });
@@ -337,11 +337,11 @@ describe('ContextMenu (native), its trigger', () => {
 
     it('takes the press from a button inside once the menu is open', () => {
       vi.useFakeTimers();
-      const spoken = givenOn('ios', {}) as Spoken & { onTouchStart: (event: object) => void };
-      expect(spoken.onMoveShouldSetResponderCapture?.()).toBe(false);
-      spoken.onTouchStart({ nativeEvent: { pageX: 5, pageY: 6, touches: [{ pageX: 5, pageY: 6 }] } });
-      wait(HOLD);
-      expect(spoken.onMoveShouldSetResponderCapture?.()).toBe(true);
+      const pressed = givenOn('ios', {}) as Spoken & { onTouchStart: (event: object) => void };
+      expect(pressed.onMoveShouldSetResponderCapture?.()).toBe(false);
+      pressed.onTouchStart({ nativeEvent: { pageX: 5, pageY: 6, touches: [{ pageX: 5, pageY: 6 }] } });
+      advance(HOLD);
+      expect(pressed.onMoveShouldSetResponderCapture?.()).toBe(true);
     });
   });
 });
