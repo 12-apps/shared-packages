@@ -37,12 +37,15 @@ export interface TenantOverviewFigure {
   format(total: number, units: number): string;
 }
 
-/** A figure's cell width in the table, in spacing-free design px. */
-const FIGURE_CELL = 112;
+/**
+ * A figure's cell width in the table, in px: wide, then on a phone, where two
+ * 112 cells beside a nested unit left its name about 20 px (390 wide).
+ */
+const FIGURE_CELL = { wide: 112, compact: 80 } as const;
 /** The toggle's place in a row, kept by a unit beside groups so names line up. */
 const TOGGLE_CELL = 40;
-/** Each level of a group's rows steps in by this much (spacing units). */
-const DEPTH_STEP = 3;
+/** Each level of a group's rows steps in by this much (spacing units), wide and on a phone. */
+const DEPTH_STEP = { wide: 3, compact: 2 } as const;
 
 interface PathProps {
   readonly copy: TenantOverviewCopy;
@@ -176,18 +179,22 @@ function RowName({ copy, node, open, hasGroups, compact, onToggle, onOpen }: Omi
 }
 
 function Row(props: RowProps): JSX.Element {
-  const { copy, node, depth, columns, values } = props;
+  const { copy, node, depth, compact, columns, values } = props;
+  const size = compact ? 'compact' : 'wide';
   return (
     <List.Item bordered="bottom" py={1} dataTestId={`tenant-overview-row-${node.place.id}`}>
-      <Box direction="row" align="center" gap={1} pl={depth * DEPTH_STEP}>
+      {/* On a phone a name too long to sit beside the figures takes the row, and the figures go under it, at their columns. */}
+      <Box direction="row" align="center" gap={1} wrap={compact} pl={depth * DEPTH_STEP[size]}>
         <RowName {...props} />
-        {columns.map((figure) => (
-          <Box key={figure.key} width={FIGURE_CELL} shrink={0}>
-            <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
-              {cellText(node, values, figure, copy.noFigure)}
-            </Text>
-          </Box>
-        ))}
+        <Box direction="row" gap={1} grow={compact ? 1 : 0} justify="end" shrink={0}>
+          {columns.map((figure) => (
+            <Box key={figure.key} width={FIGURE_CELL[size]} shrink={0}>
+              <Text align="end" tabularNums dataTestId={`tenant-overview-cell-${node.place.id}-${figure.key}`}>
+                {cellText(node, values, figure, copy.noFigure)}
+              </Text>
+            </Box>
+          ))}
+        </Box>
       </Box>
     </List.Item>
   );
@@ -243,7 +250,7 @@ export function OverviewTable(props: TableProps): JSX.Element {
             </Text>
           </Box>
           {columns.map((figure) => (
-            <Box key={figure.key} width={FIGURE_CELL} shrink={0}>
+            <Box key={figure.key} width={FIGURE_CELL[compact ? 'compact' : 'wide']} shrink={0}>
               <Text color="secondary" size="sm" weight="medium" align="end">
                 {figure.column}
               </Text>
