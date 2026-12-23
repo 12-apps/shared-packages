@@ -8,6 +8,7 @@ import { Avatar } from '../Avatar/Avatar.native';
 import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { Input } from '../../form/Input/Input.native';
+import { NativeSelect } from '../../form/NativeSelect/NativeSelect.native';
 import { Switch } from '../../form/Switch/Switch.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
@@ -109,6 +110,44 @@ export const Controls: Story = {
     await userEvent.click(within(canvasElement).getByRole('textbox'));
     await userEvent.keyboard('Ana Lima');
     await expect(body().queryByTestId('campo-layer')).toBeNull();
+  },
+};
+
+const FORMS = [{ value: 'pix', label: 'Pix' }, { value: 'card', label: 'Cartão' }];
+
+function BareRows(): React.JSX.Element {
+  const [form, setForm] = React.useState('pix');
+  return (
+    <Stack gap={2}>
+      <InteractiveTooltip testID="nome" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+        <Input label="Nome" />
+      </InteractiveTooltip>
+      <InteractiveTooltip testID="forma" hoverContent="95,2%" pinnedContent="60 erros em 1.247">
+        <NativeSelect aria-label="Forma" options={FORMS} value={form} onChange={setForm} />
+      </InteractiveTooltip>
+    </Stack>
+  );
+}
+
+/** A field with no handler keeps its typing and its focus, and a select opens its own list: neither opens the bubble. */
+export const BareFields: Story = {
+  render: () => (
+    <Box p={2}>
+      <BareRows />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole('textbox');
+    await userEvent.click(field);
+    await userEvent.keyboard('Ana');
+    await expect(field).toHaveFocus();
+    await expect(field).toHaveValue('Ana');
+    await expect(body().queryByTestId('nome-layer')).toBeNull();
+    const select = within(canvasElement).getByRole('combobox');
+    await userEvent.click(select);
+    await userEvent.click(await body().findByText('Cartão'));
+    await waitFor(() => expect(select).toHaveTextContent('Cartão'));
+    await expect(body().queryByTestId('forma-layer')).toBeNull();
   },
 };
 

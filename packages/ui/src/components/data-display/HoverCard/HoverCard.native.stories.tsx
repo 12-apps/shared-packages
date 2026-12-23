@@ -8,6 +8,7 @@ import { Avatar } from '../Avatar/Avatar.native';
 import { Button } from '../../form/Button/Button.native';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
 import { Input } from '../../form/Input/Input.native';
+import { NativeSelect } from '../../form/NativeSelect/NativeSelect.native';
 import { Switch } from '../../form/Switch/Switch.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
@@ -130,6 +131,44 @@ export const Controls: Story = {
 
 const PORTRAIT =
   'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><rect width="48" height="48" fill="teal"/></svg>';
+
+const FORMS = [{ value: 'pix', label: 'Pix' }, { value: 'card', label: 'Cartão' }];
+
+function BareRows(): React.JSX.Element {
+  const [form, setForm] = React.useState('pix');
+  return (
+    <Stack gap={2}>
+      <HoverCard testID="nome" loadingText={LOADING} title="Mesa 4" trigger={<Input label="Nome" />}>
+        Dois pedidos
+      </HoverCard>
+      <HoverCard testID="forma" loadingText={LOADING} title="Mesa 4" trigger={<NativeSelect aria-label="Forma" options={FORMS} value={form} onChange={setForm} />}>
+        Dois pedidos
+      </HoverCard>
+    </Stack>
+  );
+}
+
+/** A field with no handler keeps its typing and its focus, and a select opens its own list: neither opens the card. */
+export const BareFields: Story = {
+  render: () => (
+    <Box p={2}>
+      <BareRows />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const field = within(canvasElement).getByRole('textbox');
+    await userEvent.click(field);
+    await userEvent.keyboard('Ana');
+    await expect(field).toHaveFocus();
+    await expect(field).toHaveValue('Ana');
+    await expect(body().queryByTestId('nome-layer')).toBeNull();
+    const select = within(canvasElement).getByRole('combobox');
+    await userEvent.click(select);
+    await userEvent.click(await body().findByText('Cartão'));
+    await waitFor(() => expect(select).toHaveTextContent('Cartão'));
+    await expect(body().queryByTestId('forma-layer')).toBeNull();
+  },
+};
 
 const LOOKS: [string, Partial<HoverCardProps>][] = [
   ['Padrão', { showArrow: true }],
