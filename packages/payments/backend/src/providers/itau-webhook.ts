@@ -1,5 +1,11 @@
 import { stubDeliveryTrusted } from '../core/stub-mode';
-import type { ChargeSnapshot, NormalizedWebhookEvent, ResolvedCredentials, WebhookDelivery } from '../core/types';
+import type {
+  ChargeSnapshot,
+  NormalizedWebhookEvent,
+  RefundSnapshot,
+  ResolvedCredentials,
+  WebhookDelivery,
+} from '../core/types';
 import { itauSession, NAME, readCob } from './itau-http';
 import { centsFrom, refundSnapshotOf, settledRefundCents, snapshotFromCob, type ItauCob, type ItauPix } from './itau-pix';
 import { sha256Hex } from './shared';
@@ -141,19 +147,25 @@ function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): Normali
       raw: devolucao,
     };
   });
+  const state = chargeState(charge.status, refunds.map(({ refund }) => refund));
   return [
-    { provider: NAME, eventId: `${entry.endToEndId}:${chargeState(charge)}`, type: 'CHARGE_UPDATED', charge, raw: entry },
+    { provider: NAME, eventId: `${entry.endToEndId}:${state}`, type: 'CHARGE_UPDATED', charge, raw: entry },
     ...refunds,
   ];
 }
 
 /**
- * The state a charge event reports, for its inbox id. A second part leaves the
- * status where the first put it, so the cents are in the id too (FUT-8477);
- * only there, because every other status keeps the id it has always had.
+ * The state a charge event reports, for its inbox id: the status, and the id
+ * and state of every devolução (FUT-8477). Never their total, which returns to
+ * an earlier value when a pending one fails, so the inbox would drop the event
+ * that corrects the row. Sorted, because the bank's order is not news; hashed,
+ * because the list has no bound and the id is indexed. `REFUNDED` stays bare:
+ * it is final, and a new id for it would park a payable already dealt with.
  */
-function chargeState({ status, refundedAmount }: ChargeSnapshot): string {
-  return status === 'PARTIALLY_REFUNDED' ? `${status}:${refundedAmount?.amountCents ?? 0}` : status;
+function chargeState(status: ChargeSnapshot['status'], refunds: RefundSnapshot[]): string {
+  if (refunds.length === 0 || status === 'REFUNDED') return status;
+  const states = refunds.map((refund) => JSON.stringify([refund.providerRefundId, refund.status])).sort();
+  return `${status}:${sha256Hex(states.join())}`;
 }
 
 /** Parse an already-VERIFIED delivery into normalized events. */
