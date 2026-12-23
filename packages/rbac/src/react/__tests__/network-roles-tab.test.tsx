@@ -182,6 +182,7 @@ describe('network Papéis panel: who has the role', () => {
   it('asks which store for a one-store role and sends it (C-P2)', async () => {
     const { port } = await mount();
     await openNew();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('network-role-store')).toBeNull();
     chooseLevel('Só uma loja');
     expect(screen.getByTestId('network-role-store')).toBeTruthy();
@@ -194,6 +195,7 @@ describe('network Papéis panel: who has the role', () => {
   it('gives a group manager no level choice and only what they hold (C-P2, R-P6)', async () => {
     const { port } = await mount(BH);
     await openNew();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('network-role-level')).toBeNull();
     expect(screen.getByTestId('network-role-store')).toBeTruthy();
     expect(control('perm-orders:create').disabled).toBe(true);
@@ -208,6 +210,7 @@ describe('network Papéis panel: the role in use', () => {
   it('names the person the new level would strand and blocks the save (E-P1)', async () => {
     await mount();
     await openRole('sommelier');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('role-form-error')).toBeNull();
     expect(submit().disabled).toBe(false);
     chooseLevel('Só a gerência');
@@ -216,6 +219,7 @@ describe('network Papéis panel: the role in use', () => {
     );
     expect(submit().disabled).toBe(true);
     chooseLevel('Todas as lojas');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- cleared by the click itself: the render is synchronous.
     expect(screen.queryByTestId('role-form-error')).toBeNull();
     expect(submit().disabled).toBe(false);
   });
@@ -238,6 +242,7 @@ describe('network Papéis panel: what is disabled', () => {
     expect(nameField().disabled).toBe(true);
     const boxes = [...screen.getByTestId('role-permission-list').querySelectorAll('input')];
     expect(boxes.every((box) => box.checked && box.disabled)).toBe(true);
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('role-submit')).toBeNull();
     expect(screen.getByTestId('role-cancel').textContent).toBe('Fechar');
   });
@@ -247,7 +252,9 @@ describe('network Papéis panel: what is disabled', () => {
     const panel = await openRole('waiter');
     expect(nameField().disabled).toBe(true);
     expect(within(panel).getByText('Papel do sistema. Todas as lojas têm.')).toBeTruthy();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('network-role-level')).toBeNull();
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('network-role-delete')).toBeNull();
   });
 
@@ -256,6 +263,7 @@ describe('network Papéis panel: what is disabled', () => {
     await openNew();
     fireEvent.click(submit());
     expect(screen.getByText('Dê um nome ao papel.')).toBeTruthy();
+    // eslint-disable-next-line test-flakiness/no-focus-check -- the focus moves inside the submit handler, synchronously.
     expect(document.activeElement).toBe(nameField());
     fireEvent.click(control('perm-orders:read'));
     expect(submit().disabled).toBe(true);
@@ -265,6 +273,7 @@ describe('network Papéis panel: what is disabled', () => {
   it('deletes only an own role nobody has, after a confirmation (C-P5)', async () => {
     const { port, notify } = await mount();
     await openRole('sommelier');
+    // eslint-disable-next-line test-flakiness/no-element-removal-check -- never rendered: absence is the assertion, and render is synchronous.
     expect(screen.queryByTestId('network-role-delete')).toBeNull();
     fireEvent.click(within(screen.getByTestId('network-role-panel')).getByRole('button', { name: /fechar|close/i }));
     await vi.waitFor(() => expect(screen.queryByTestId('network-role-panel')).toBeNull());

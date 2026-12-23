@@ -9,7 +9,7 @@ import { buildPlaceTree, type PlaceTree } from './tree';
  * The Papéis tab's one read, read again after a write: the port's answer is
  * the truth. A read that fails after the first one keeps what is on screen.
  */
-export type NetworkRolesData =
+type NetworkRolesData =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'ready'; snapshot: NetworkRolesSnapshot; tree: PlaceTree };

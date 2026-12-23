@@ -123,6 +123,46 @@ export interface DemoRoles {
   loseNextAnswer: () => void;
 }
 
+/** Who holds the role, read from the team port: people and pending invites. */
+function holdersOf(memory: MemoryNetworkTeamPort, name: string): NetworkRoleHolder[] {
+  const { people, invites } = memory.current();
+  const has = (roles: readonly string[]): boolean => roles.includes(name);
+  return [
+    ...people.flatMap((person) =>
+      person.accesses
+        .filter((access) => has(access.roles))
+        .map((access) => ({ key: person.userId, label: person.name, placeId: access.placeId, invite: false })),
+    ),
+    ...invites.flatMap((invited) =>
+      invited.accesses
+        .filter((access) => has(access.roles))
+        .map((access) => ({ key: invited.id, label: invited.email, placeId: access.placeId, invite: true })),
+    ),
+  ];
+}
+
+/** The team port, offering the roles as they are now. */
+function teamOver(memory: MemoryNetworkTeamPort, definitions: () => Definition[]): NetworkTeamPort {
+  return {
+    ...memory,
+    load: async () => {
+      const snapshot = await memory.load();
+      const roles: NetworkRole[] = definitions().map(({ name, label, level, storeId, onlyAtStore }) => ({
+        name,
+        label,
+        level,
+        storeId,
+        onlyAtStore,
+      }));
+      const grantableRoles = [
+        ...snapshot.viewer.grantableRoles,
+        ...roles.filter((role) => !snapshot.roles.some((known) => known.name === role.name)).map((role) => role.name),
+      ];
+      return { ...snapshot, roles, viewer: { ...snapshot.viewer, grantableRoles } };
+    },
+  };
+}
+
 const BH_PERMISSIONS = PERMISSIONS.filter((id) => id !== 'reports:read' && id !== 'billing:manage');
 
 export function createDemoRoles(memory: MemoryNetworkTeamPort, managesOnlyBh: boolean): DemoRoles {
@@ -132,23 +172,6 @@ export function createDemoRoles(memory: MemoryNetworkTeamPort, managesOnlyBh: bo
   const viewer: NetworkRolesViewer = managesOnlyBh
     ? { managePlaceIds: ['bh'], permissions: BH_PERMISSIONS }
     : { managePlaceIds: ['net'], permissions: '*' };
-
-  const holdersOf = (name: string): NetworkRoleHolder[] => {
-    const { people, invites } = memory.current();
-    const has = (roles: readonly string[]): boolean => roles.includes(name);
-    return [
-      ...people.flatMap((person) =>
-        person.accesses
-          .filter((access) => has(access.roles))
-          .map((access) => ({ key: person.userId, label: person.name, placeId: access.placeId, invite: false })),
-      ),
-      ...invites.flatMap((invited) =>
-        invited.accesses
-          .filter((access) => has(access.roles))
-          .map((access) => ({ key: invited.id, label: invited.email, placeId: access.placeId, invite: true })),
-      ),
-    ];
-  };
 
   const write = async (apply: () => NetworkRoleWriteResult): Promise<NetworkRoleWriteResult> => {
     const next = pending;
@@ -170,7 +193,7 @@ export function createDemoRoles(memory: MemoryNetworkTeamPort, managesOnlyBh: bo
     load: () =>
       Promise.resolve({
         places: memory.current().places,
-        roles: definitions.map((role) => ({ ...role, holders: holdersOf(role.name) })),
+        roles: definitions.map((role) => ({ ...role, holders: holdersOf(memory, role.name) })),
         viewer,
       }),
     createRole: (input) =>
@@ -205,28 +228,9 @@ export function createDemoRoles(memory: MemoryNetworkTeamPort, managesOnlyBh: bo
       }),
   };
 
-  const team: NetworkTeamPort = {
-    ...memory,
-    load: async () => {
-      const snapshot = await memory.load();
-      const roles: NetworkRole[] = definitions.map(({ name, label, level, storeId, onlyAtStore }) => ({
-        name,
-        label,
-        level,
-        storeId,
-        onlyAtStore,
-      }));
-      const grantableRoles = [
-        ...snapshot.viewer.grantableRoles,
-        ...roles.filter((role) => !snapshot.roles.some((known) => known.name === role.name)).map((role) => role.name),
-      ];
-      return { ...snapshot, roles, viewer: { ...snapshot.viewer, grantableRoles } };
-    },
-  };
-
   return {
     port,
-    team,
+    team: teamOver(memory, () => definitions),
     refuseNext: (message) => {
       pending = { kind: 'refuse', message };
     },

@@ -25,7 +25,7 @@ import { useRoleDraft, type RoleDraft, type RoleDraftOptions } from './use-role-
  * above the permissions.
  */
 
-export interface RolePanelProps extends RoleDraftOptions {
+interface RolePanelProps extends RoleDraftOptions {
   viewer: NetworkRolesViewer;
   permissions: Pick<PermissionRegistry<string>, 'list' | 'kind'>;
   governance: Pick<GovernanceCatalog, 'ownerPermissions' | 'sodPairs'>;

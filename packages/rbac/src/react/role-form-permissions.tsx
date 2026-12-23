@@ -56,7 +56,7 @@ function selectableTargets(
   return target;
 }
 
-export interface PermissionGroupProps {
+interface PermissionGroupProps {
   domain: string;
   domainPermissions: string[];
   permissions: FormPermissions;
