@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Animated, Pressable, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
 
 import { ANIMATED_ICON_DEFAULTS, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
 import { Glow, Ripple, Surface } from './AnimatedIcon.layers.native';
@@ -163,12 +163,15 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
       <Animated.View style={[ringStyle(theme, flags, ring), motionStyle(motions, ring)]}>
         {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
         {surfaces(theme, flags)}
-        {glyph(children, edge, color)}
+        {/* Its own view, so it is drawn over the surfaces before it. */}
+        <View style={styles.glyph}>{glyph(children, edge, color)}</View>
         {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
       </Animated.View>
     </Pressable>
   );
 }
+
+const styles = StyleSheet.create({ glyph: { alignItems: 'center', justifyContent: 'center' } });
 
 /** Props left `undefined` keep their defaults, as `withDefaults` keeps them on the web. */
 function stripUndefined<T extends object>(props: T): Partial<T> {

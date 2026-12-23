@@ -30,11 +30,14 @@ export interface SurfaceProps {
   testID: string;
 }
 
+/** A layer drawn over the icon that a touch passes through. */
+const NO_TOUCH = { pointerEvents: 'none' } as const;
+
 /** A gradient painted on the round surface, as the web's `background: linear-gradient(…)`. */
 export function Surface({ colors, offsets, angle, span, outset = 0, opacity = 1, testID }: SurfaceProps): React.JSX.Element {
   const id = useSvgId('surface');
   return (
-    <View pointerEvents="none" testID={testID} style={[StyleSheet.absoluteFill, { margin: -outset, opacity }]}>
+    <View testID={testID} style={[StyleSheet.absoluteFill, NO_TOUCH, { margin: -outset, opacity }]}>
       <Svg width="100%" height="100%" viewBox="0 0 2 2">
         <Defs>
           <LinearGradient id={id} {...line(angle, span)}>
@@ -61,12 +64,11 @@ export function Glow({ color, ring, durationMs, moving }: { color: string; ring:
   const box = { margin: -GLOW.outset, borderRadius: ring / 2 + GLOW.outset };
   return (
     <>
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, box, { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: GLOW.blur, color }] }]} />
+      <View style={[StyleSheet.absoluteFill, box, NO_TOUCH, { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: GLOW.blur, color }] }]} />
       <Animated.View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, box, { opacity: wide, boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: GLOW.peakBlur, color }] }]}
+        style={[StyleSheet.absoluteFill, box, NO_TOUCH, { opacity: wide, boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: GLOW.peakBlur, color }] }]}
       />
-      <View pointerEvents="none" testID="animated-icon-glow" style={[StyleSheet.absoluteFill, { margin: -GLOW.outset }]}>
+      <View testID="animated-icon-glow" style={[StyleSheet.absoluteFill, NO_TOUCH, { margin: -GLOW.outset }]}>
         <Svg width="100%" height="100%" viewBox="0 0 2 2">
           <Defs>
             <RadialGradient id={id} cx={1} cy={1} r={1} gradientUnits="userSpaceOnUse">
@@ -93,9 +95,8 @@ export function Ripple({ color, ring, durationMs, moving }: { color: string; rin
     : { opacity: 0 };
   return (
     <Animated.View
-      pointerEvents="none"
       testID="animated-icon-ripple"
-      style={[StyleSheet.absoluteFill, { borderRadius: ring / 2, borderWidth: RIPPLE.width, borderColor: color }, look]}
+      style={[StyleSheet.absoluteFill, NO_TOUCH, { borderRadius: ring / 2, borderWidth: RIPPLE.width, borderColor: color }, look]}
     />
   );
 }
