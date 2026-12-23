@@ -158,6 +158,21 @@ export function describeSharedScreen(platform: 'web' | 'native'): void {
       expect(screen.getByTestId('email-preview-row-order.paid')).toBeDefined();
     });
 
+    it('asks again for a mail that failed, on retry', async () => {
+      const mail = { ...ROWS[1], locale: 'en-US', html: HTML, text: TEXT };
+      const detail = vi
+        .fn<() => Promise<Response>>()
+        .mockReturnValueOnce(json({ error: 'No such mail.' }, 404))
+        .mockReturnValueOnce(json({ data: mail }));
+      const asked = open({ detail });
+      await press('email-preview-row-order.paid');
+      await screen.findByTestId('email-preview-error');
+      fireEvent.click(screen.getByText(COPY.retry));
+      expect((await screen.findByTestId('email-preview-subject')).textContent).toBe('Payment confirmed');
+      await waitFor(() => expect(screen.queryByTestId('email-preview-error')).toBeNull());
+      expect(asked().filter((url) => url === `${API}/order.paid?locale=en-US`)).toHaveLength(2);
+    });
+
     it('frames the mail as it was sent, at the width that is pressed', async () => {
       open();
       await press('email-preview-row-order.paid');
