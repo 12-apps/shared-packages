@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   wrapping: BUTTON_LABEL_WRAP,
   spinner: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     pointerEvents: 'none',
     alignItems: 'center',
     justifyContent: 'center',
