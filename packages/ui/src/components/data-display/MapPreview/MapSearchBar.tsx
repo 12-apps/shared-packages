@@ -56,7 +56,7 @@ export const MapSearchBar: FC<MapSearchBarProps> = ({
   onChange,
   onSubmit,
 }) => (
-  <SearchBar>
+  <SearchBar data-testid="map-search">
     <SearchField
       fullWidth
       size="small"

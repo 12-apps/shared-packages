@@ -213,6 +213,33 @@ export const FocusKeptWhenUnavailable: Story = {
   },
 };
 
+// A browser gives no press of a really disabled control to the map under it, and
+// one that is only said to be unavailable must not either.
+export const PressOnUnavailableControl: Story = {
+  args: { onMapClick: fn(), onMarkerDrag: fn() },
+  render: (args) => (
+    <MapPreview {...args} center={defaultCenter} interactive showControls showSearch zoom={20} animated={false} />
+  ),
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const zoomIn = await canvas.findByTestId('zoom-in-button');
+    await userEvent.click(zoomIn);
+    HTMLElement.prototype.focus.call(zoomIn);
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    await expect(args.onMapClick).not.toHaveBeenCalled();
+    await expect(args.onMarkerDrag).not.toHaveBeenCalled();
+
+    const field = canvas.getByRole('textbox');
+    HTMLElement.prototype.focus.call(field);
+    await userEvent.keyboard('Tokyo{Enter}');
+    await waitFor(() => expect(field).toHaveAttribute('aria-busy', 'true'));
+    await userEvent.click(field);
+    await expect(args.onMapClick).not.toHaveBeenCalled();
+    await expect(args.onMarkerDrag).not.toHaveBeenCalled();
+  },
+};
+
 // 6. Responsive Design Tests
 export const ResponsiveDesign: Story = {
   render: () => <MapPreview copy={PT_BR_MAP_PREVIEW_COPY} center={defaultCenter} height="300px" showControls={true} />,

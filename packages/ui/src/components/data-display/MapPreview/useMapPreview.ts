@@ -53,6 +53,7 @@ export const useMapPreview = (props: ResolvedMapPreviewProps) => {
     coordinates,
     interactive,
     isPanning: pointer.isPanning,
+    pressedElsewhere: pointer.pressedElsewhere,
     onMapClick,
     onMarkerDrag,
     setMarkerPosition: view.setMarkerPosition,

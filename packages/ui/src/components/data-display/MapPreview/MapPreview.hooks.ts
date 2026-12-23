@@ -53,6 +53,16 @@ const isOnMapSurface = (target: HTMLElement): boolean =>
   target.dataset.testid === 'static-map-view' ||
   Boolean(target.closest('[data-testid="static-map-view"]'));
 
+/**
+ * Whether an event is the map's own, and not one of the controls or the search
+ * field that stand over it, nor of a tooltip React hands up from outside it. The
+ * map lets these go by instead of the bars stopping them: a listener of the page,
+ * like the one that closes an InteractiveTooltip, still has to hear them.
+ */
+const isOfTheMap = ({ target, currentTarget }: React.MouseEvent<HTMLElement>): boolean =>
+  currentTarget.contains(target as Node) &&
+  !(target as Element).closest('[data-testid="map-controls"], [data-testid="map-search"]');
+
 const panTo = (event: React.MouseEvent, start: PanStart) => ({
   x: start.offsetX + (event.clientX - start.x),
   y: start.offsetY + (event.clientY - start.y),
@@ -81,10 +91,13 @@ export const useMapPointer = ({
   const [isPanning, setIsPanning] = useState(false);
   const dragStartRef = useRef<DragStart | null>(null);
   const panStartRef = useRef<PanStart | null>(null);
+  // Let go over the map, a press on a control ends in a click on what holds both.
+  const pressedElsewhere = useRef(false);
 
   const handleMouseDown = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      if (!interactive) return;
+      pressedElsewhere.current = !isOfTheMap(event);
+      if (!interactive || pressedElsewhere.current) return;
       const { clientX: x, clientY: y } = event;
 
       if (isOnMapSurface(event.target as HTMLElement) && event.shiftKey) {
@@ -124,7 +137,7 @@ export const useMapPointer = ({
     panStartRef.current = null;
   }, []);
 
-  return { isDragging, isPanning, handleMouseDown, handleMouseMove, handleMouseUp };
+  return { isDragging, isPanning, pressedElsewhere, handleMouseDown, handleMouseMove, handleMouseUp };
 };
 
 export const useMapSearch = ({
@@ -150,6 +163,7 @@ export const useMapClick = ({
   coordinates,
   interactive,
   isPanning,
+  pressedElsewhere,
   onMapClick,
   onMarkerDrag,
   setMarkerPosition,
@@ -157,13 +171,16 @@ export const useMapClick = ({
   coordinates: LatLng;
   interactive: boolean;
   isPanning: boolean;
+  pressedElsewhere: React.RefObject<boolean>;
   onMapClick?: (lat: number, lng: number) => void;
   onMarkerDrag?: (coords: LatLng) => void;
   setMarkerPosition: (position: LatLng) => void;
 }) =>
-  useCallback(() => {
+  useCallback((event: React.MouseEvent<HTMLElement>) => {
+    const elsewhere = pressedElsewhere.current || !isOfTheMap(event);
+    pressedElsewhere.current = false;
     // A pan ends with a click event; that should not also drop a marker.
-    if (isPanning) return;
+    if (isPanning || elsewhere) return;
 
     const coords = clickedNear(coordinates);
 
@@ -173,4 +190,4 @@ export const useMapClick = ({
       setMarkerPosition(coords);
       onMarkerDrag(coords);
     }
-  }, [coordinates, interactive, isPanning, onMapClick, onMarkerDrag, setMarkerPosition]);
+  }, [coordinates, interactive, isPanning, pressedElsewhere, onMapClick, onMarkerDrag, setMarkerPosition]);
