@@ -12,6 +12,7 @@ import { CardTerminalSection } from './CardTerminalSection';
 import { ChartRoundSection } from './ChartRoundSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { CommandSection } from './CommandSection';
 import { DayRulerSection } from './DayRulerSection';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
@@ -23,6 +24,7 @@ import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { ContextMenuSection, MenubarSection } from './MenuSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
+import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
 import { PickerSheetSection } from './PickerSheetSection';
 import { PortableEntriesSection } from './PortableEntriesSection';
 import { RecordSections } from './RecordSections';
@@ -236,6 +238,8 @@ export function Gallery(): React.JSX.Element {
       <ErrorSection onCount={onCount} />
       <EmptySection onCount={onCount} />
       <AsyncStateSection onCount={onCount} />
+      <SectionOnboardingSection onCount={onCount} />
+      <StepCardListSection />
       <ToastSection />
       <SonnerSection />
       <IconSection />
@@ -261,6 +265,7 @@ export function Gallery(): React.JSX.Element {
       <ShareBarSection />
       <RegionMapSection />
       <SidebarSection />
+      <CommandSection />
       <NavigationMenuSection />
       <VirtualListSection />
       <MenubarSection />

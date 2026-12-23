@@ -123,3 +123,7 @@ packages/media-player
 # `@12-apps/device-copy` has no runtime dependency and nothing here depends on
 # it. It sits last because it is the newest.
 packages/device-copy
+# `@12-apps/br-lookup` depends on forms-core (the CNPJ shape and its check
+# digits) and on shared-helpers (the memory cache), so it is released after
+# both. It sits last because it is the newest.
+packages/br-lookup
