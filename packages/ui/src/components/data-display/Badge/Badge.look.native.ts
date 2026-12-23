@@ -38,12 +38,15 @@ function variantPaint(
   variant: BadgeVariant,
   accent: UiPaletteColor,
 ): BadgePaint {
-  const filled = (role: UiPaletteColor): BadgePaint => ({
-    box: { backgroundColor: opaqueRole(theme, role).main },
-    ink: filledPair({ ...role, contrastText: role.contrastText || '#fff' }, theme.contrast.text, pageGrounds(theme)).ink,
-    fontWeight: BADGE_FONT_WEIGHT,
-    uppercase: false,
-  });
+  const filled = (typed: UiPaletteColor): BadgePaint => {
+    const role = opaqueRole(theme, typed);
+    return {
+      box: { backgroundColor: role.main },
+      ink: filledPair({ ...role, contrastText: role.contrastText || '#fff' }, theme.contrast.text, pageGrounds(theme)).ink,
+      fontWeight: BADGE_FONT_WEIGHT,
+      uppercase: false,
+    };
+  };
   switch (variant) {
     case 'gradient':
       // React Native core has no gradient fill: the 135° run takes its first stop.

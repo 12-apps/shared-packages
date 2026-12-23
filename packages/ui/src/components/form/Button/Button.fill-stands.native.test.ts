@@ -17,9 +17,9 @@ describe('a solid button, at rest and pressed', () => {
     ['dark', 3, 'primary', '#c65d00'],
   ] as const)('%s at %s, %s %s: the label holds and the fill reads 3:1', (mode, text, name, seed) => {
     const theme = createUiTheme({ mode, contrast: { text }, ...(seed ? { palette: { primary: seed } } : {}) });
-    const { rest, pressed, label } = paintFor(theme, 'solid', name, buttonPalette(theme, name), false) as unknown as Record<string, Record<string, string>> & { label: string };
-    for (const fill of [rest!.backgroundColor!, pressed!.backgroundColor!]) {
-      expect(exactSeen(label, fill)).toBeGreaterThanOrEqual(text);
+    const { container, pressed, label } = paintFor(theme, 'solid', name, buttonPalette(theme, name), false);
+    for (const fill of [String(container.backgroundColor), String(pressed.backgroundColor)]) {
+      expect(exactSeen(String(label.color), fill)).toBeGreaterThanOrEqual(text);
       for (const ground of [theme.palette.background.default, theme.palette.background.paper]) expect(exactSeen(fill, ground)).toBeGreaterThanOrEqual(3);
     }
   });

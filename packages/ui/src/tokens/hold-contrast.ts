@@ -168,7 +168,8 @@ export function solidAtRest(
  * first ink on whose step every fill holds `min` and still stands on the `grounds`
  * ({@link readsOnGrounds}): {@link inkOver}'s own, full black, then the other. A step under the dark
  * ink sinks into a light page, and one under white into a dark page: a warning at a declared 7 fell
- * from 3.11 to 2.52. Where none does both, `inkOver`'s own at its best step.
+ * from 3.11 to 2.52. A see-through brand (`typed`; `fills` are what it shows) owes what it reads with
+ * no opacity, or, where no pair reaches that, what it shows. Where none does both, `inkOver`'s own at its best step.
  */
 export function heldPair(
   fills: readonly string[],
@@ -184,9 +185,17 @@ export function heldPair(
   const wide = Math.max(min, DEFAULT_CONTRAST.text);
   if (typed.every((fill) => holdsAt(fill, own, wide))) return under(own);
   const pairs = [own, ...(own === inks.light ? [inks.dark, absolutes.black] : [absolutes.black, inks.light])].flatMap((ink) => [under(ink), under(ink, wide)]);
-  const first = (reads: (held: string, shown: string) => boolean) =>
-    pairs.find((pair) => pair.fills.every((held, i) => holdsAt(held, pair.ink, min) && reads(held, fills[i] ?? held)));
-  return first((held) => worstRatio(held, grounds, DEFAULT_CONTRAST.nonText) >= DEFAULT_CONTRAST.nonText) ?? first((held, shown) => readsOnGrounds(held, shown, grounds)) ?? under(own);
+  const solid = (fill: string): string => `rgb(${rgbaValues(fill).slice(0, 3).join(', ')})`;
+  const first = (owed: (i: number, held: string) => string) =>
+    pairs.find((pair) => pair.fills.every((held, i) => holdsAt(held, pair.ink, min) && readsOnGrounds(held, owed(i, held), grounds)));
+  return first((i, held) => (isTranslucent(typed[i] ?? held) ? solid(typed[i] ?? held) : (fills[i] ?? held))) ?? first((i, held) => fills[i] ?? held) ?? under(own);
+}
+
+/** The ink over a see-through fill as `painted`: the incumbent, else the other where it reads better, in full black where the softer dark one misses `min`. */
+function seeThroughInk(painted: readonly string[], [incumbent, other]: readonly [string, string], absolutes: Absolutes, min: number): string {
+  const worst = (ink: string): number => worstRatio(ink, painted, min);
+  const ink = worst(incumbent) >= Math.min(min, worst(other)) ? incumbent : other;
+  return ink === DARK_TEXT_PRIMARY && worst(ink) < min ? absolutes.black : ink;
 }
 
 /**
@@ -207,9 +216,9 @@ export function heldPair(
  * dark and the fill stays. `page` is the theme's own ground; on one this cannot
  * parse, every step reads.
  *
- * A TRANSLUCENT fill never moves, so only its ink is chosen: {@link heldPair}'s, for the fill as it
- * shows on the `paper`, which `opaqueRole` paints and steps under that ink. A brand that reads
- * on its grounds with no opacity must read there with it too.
+ * A TRANSLUCENT fill never moves, so only its ink is chosen: the one that reads better where the
+ * fill is painted over the page and the `paper`, in full black where the softer dark ink misses
+ * `min`. A painter that makes the fill opaque takes `opaqueRole`'s own pair.
  */
 export function roleAtRest(
   fill: string,
@@ -218,15 +227,13 @@ export function roleAtRest(
   min: number,
   { page, paper }: { page: string; paper: string },
 ): { ink: string; fill: string } {
+  const other = incumbent === LIGHT_TEXT_PRIMARY ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY;
+  if (isTranslucent(fill)) return { ink: seeThroughInk(paintedOver([fill], [page, paper]), [incumbent, other], absolutes, min), fill };
   // Above AA, on a page the fill does not stand on, the 87% ink leaves a hover no room to step away from the page; full black does.
-  const sinks = worstRatio(inkOn(fill, paper), [page, paper], DEFAULT_CONTRAST.nonText) < DEFAULT_CONTRAST.nonText;
+  const sinks = worstRatio(fill, [page, paper], DEFAULT_CONTRAST.nonText) < DEFAULT_CONTRAST.nonText;
   if (min > DEFAULT_CONTRAST.text && incumbent === DARK_TEXT_PRIMARY && sinks) return roleAtRest(fill, absolutes.black, absolutes, min, { page, paper });
-  if (isTranslucent(fill)) {
-    const shown = inkOn(fill, paper);
-    return { ink: heldPair([shown], incumbent, absolutes, undefined, min, [page, paper], [fill]).ink, fill };
-  }
   if (holdsAt(fill, incumbent, min)) return { ink: incumbent, fill };
-  for (const ink of [incumbent, incumbent === LIGHT_TEXT_PRIMARY ? DARK_TEXT_PRIMARY : LIGHT_TEXT_PRIMARY]) {
+  for (const ink of [incumbent, other]) {
     const held = fillUnderInk(fill, ink, absolutes, min);
     if (holdsAt(held, ink, min) && readsOnGrounds(held, fill, [page], min)) return { ink, fill: held };
   }

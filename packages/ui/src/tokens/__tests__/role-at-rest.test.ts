@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { roleAtRest, solidAtRest } from '../hold-contrast';
+import { blend } from '../color';
 import { opaqueRole } from '../palette-role';
 import { augmentColor, createUiTheme, paletteRole, type UiThemeMode } from '../theme';
 import { exactSeen } from './measure';
@@ -38,16 +39,25 @@ describe('the order: today\'s ink on a moved fill, then the other ink, then the 
   });
 });
 
-describe('the ink of a translucent fill is the one whose painted fill still stands on the page', () => {
+describe('the ink of a translucent fill is chosen on what is painted', () => {
   const fill = 'rgba(21, 101, 192, 0.6)';
+
+  it.each([
+    ['light', '#FAFAFA', '#fff', DARK_INK],
+    ['dark', '#121212', '#1E1E1E', WHITE],
+  ])('%s: the ink that reads over the page and the paper', (_mode, page, paper, ink) => {
+    expect(roleAtRest(fill, WHITE, ABSOLUTES, 4.5, { page, paper })).toEqual({ ink, fill });
+    const worst = (own: string) => Math.min(...[page, paper].map((under) => exactSeen(own, blend(under, 'rgb(21, 101, 192)', 0.6))));
+    expect(worst(ink)).toBeGreaterThanOrEqual(4.5);
+  });
 
   it.each([
     ['light', '#FAFAFA', '#fff', WHITE],
     ['dark', '#121212', '#1E1E1E', DARK_INK],
-  ])('%s: the label holds, and the fill as `opaqueRole` paints it reads at 3:1', (_mode, page, paper, ink) => {
+  ])('%s: made opaque, it takes the pair whose fill stands on the page', (_mode, page, paper, ink) => {
     const role = paletteRole(fill, 4.5, page, paper);
-    expect([role.main, role.contrastText]).toEqual([fill, ink]);
-    const painted = opaqueRole({ palette: { background: { paper } }, contrast: { text: 4.5 } }, role);
+    const painted = opaqueRole({ palette: { background: { default: page, paper } }, contrast: { text: 4.5 } }, role);
+    expect(painted.contrastText).toBe(ink);
     for (const shade of [painted.main, painted.hover!]) {
       expect(exactSeen(ink, shade)).toBeGreaterThanOrEqual(4.5);
       for (const ground of [page, paper]) expect(exactSeen(shade, ground)).toBeGreaterThanOrEqual(3);

@@ -1,6 +1,7 @@
 import type { Components, CSSObject, PaletteColor, Theme } from '@mui/material/styles/index.js';
 
 import { themeContrast, themeHoverFill } from './contrast';
+import { alpha } from './color';
 import { opaqueRole } from './palette-role';
 
 /** What MUI hands a theme variant's `props` matcher: the component's own props, read loosely. */
@@ -15,26 +16,33 @@ const roleOf = (theme: Theme, color: string | undefined): PaletteColor | undefin
   return typeof role === 'object' && role !== null && 'contrastText' in role ? (role as PaletteColor) : undefined;
 };
 
+/** The role as {@link opaqueRole} paints it: a see-through one brings its own ink, a solid one is itself. */
+const painted = (theme: Theme, role: PaletteColor): PaletteColor =>
+  opaqueRole({ palette: theme.palette, contrast: { text: themeContrast(theme).text } }, role);
+
+type Paint = (fill: string, ink: string) => CSSObject;
+
 /** `paint(fill)` for the role's hover; nothing where it is the `dark` MUI already paints. */
-const onHoverFill = (theme: Theme, color: string | undefined, paint: (fill: string) => CSSObject): CSSObject => {
+const onHoverFill = (theme: Theme, color: string | undefined, paint: Paint): CSSObject => {
   const role = roleOf(theme, color);
   if (!role) return {};
-  const fill = themeHoverFill(theme, role);
-  return fill === role.dark ? {} : paint(fill);
+  const own = painted(theme, role);
+  const fill = themeHoverFill(theme, own);
+  return fill === role.dark ? {} : paint(fill, own.contrastText);
 };
 
 /** `paint(fill)` for a see-through role at rest, as {@link opaqueRole} shows it; nothing for a solid one. */
-const onRestFill = (theme: Theme, color: string | undefined, paint: (fill: string) => CSSObject): CSSObject => {
+const onRestFill = (theme: Theme, color: string | undefined, paint: Paint): CSSObject => {
   const role = roleOf(theme, color);
   if (!role) return {};
-  const { main } = opaqueRole({ palette: theme.palette, contrast: { text: themeContrast(theme).text } }, role);
-  return main === role.main ? {} : paint(main);
+  const { main, contrastText } = painted(theme, role);
+  return main === role.main ? {} : paint(main, contrastText);
 };
 
 type VariantStyle = (args: { theme: Theme; ownerState?: PaintProps } & PaintProps) => CSSObject;
 
 /** MUI types `props` per component; the matcher reads only {@link PaintProps}, which all four share. */
-const variant = (matches: (props: PaintProps) => boolean, paint: (color: string | undefined) => (fill: string) => CSSObject, on = onHoverFill) => {
+const variant = (matches: (props: PaintProps) => boolean, paint: (color: string | undefined) => Paint, on = onHoverFill) => {
   const style: VariantStyle = ({ theme, ownerState, ...props }) => {
     const color = ownerState?.color ?? props.color;
     return on(theme, color, paint(color));
@@ -42,10 +50,11 @@ const variant = (matches: (props: PaintProps) => boolean, paint: (color: string 
   return { props: matches, style };
 };
 
-const atRest = (matches: (props: PaintProps) => boolean, css: (fill: string) => CSSObject) => variant(matches, () => css, onRestFill);
+const atRest = (matches: (props: PaintProps) => boolean, css: Paint) => variant(matches, () => css, onRestFill);
 const filled = (fill: string): CSSObject => ({ backgroundColor: fill });
+const inked: Paint = (fill, ink) => ({ ...filled(fill), color: ink });
 /** On a touch screen MUI writes the rest fill again, under `:hover`. */
-const filledOnTouch = (fill: string): CSSObject => ({ ...filled(fill), '@media (hover: none)': { '&:hover': filled(fill) } });
+const filledOnTouch: Paint = (fill, ink) => ({ ...inked(fill, ink), '@media (hover: none)': { '&:hover': filled(fill) } });
 
 /** MUI types a component's variants per component; the entries of this file share one shape. */
 const variants = (...entries: Array<ReturnType<typeof variant>>) => entries as never;
@@ -55,7 +64,7 @@ const capital = (color: string | undefined): string => (color ? color.charAt(0).
 const OVERRIDES: Components<Theme> = {
   MuiButton: {
     variants: variants(
-      atRest(({ variant: look }) => look === 'contained', (fill) => ({ '--variant-containedBg': fill })),
+      atRest(({ variant: look }) => look === 'contained', (fill, ink) => ({ '--variant-containedBg': fill, '--variant-containedColor': ink })),
       variant(({ variant: look }) => look === 'contained', () => (fill) => ({ '@media (hover: hover)': { '&:hover': { '--variant-containedBg': fill } } })),
     ),
   },
@@ -67,20 +76,23 @@ const OVERRIDES: Components<Theme> = {
   },
   MuiChip: {
     variants: variants(
-      atRest(({ variant: look }) => look !== 'outlined', filled),
+      atRest(({ variant: look }) => look !== 'outlined', (fill, ink) => ({
+        ...inked(fill, ink),
+        '& .MuiChip-deleteIcon': { color: alpha(ink, 0.7), '&:hover, &:active': { color: ink } },
+      })),
       variant(({ variant: look }) => look !== 'outlined', () => (fill) => ({
         '&.MuiChip-clickable:hover, &.MuiChip-clickable.Mui-focusVisible, &.MuiChip-deletable.Mui-focusVisible': { backgroundColor: fill },
       })),
       // An avatar rests on `dark` under `contrastText` in every look of the chip, but MUI states
       // that pair for these two roles only: any other avatar keeps MUI's grey ink, so it gets no fill.
-      variant(({ color }) => color === 'primary' || color === 'secondary', (color) => (fill) => ({
-        [`& .MuiChip-avatarColor${capital(color)}`]: { backgroundColor: fill },
+      variant(({ color }) => color === 'primary' || color === 'secondary', (color) => (fill, ink) => ({
+        [`& .MuiChip-avatarColor${capital(color)}`]: inked(fill, ink),
       })),
     ),
   },
   MuiPaginationItem: {
     variants: variants(
-      atRest(({ variant: look }) => look !== 'outlined', (fill) => ({ '&.Mui-selected': filledOnTouch(fill) })),
+      atRest(({ variant: look }) => look !== 'outlined', (fill, ink) => ({ '&.Mui-selected': filledOnTouch(fill, ink) })),
       variant(({ variant: look }) => look !== 'outlined', () => (fill) => ({
         '@media (hover: hover)': { '&.Mui-selected:hover': { backgroundColor: fill } },
         '&.Mui-selected.Mui-focusVisible': { backgroundColor: fill },
@@ -96,7 +108,7 @@ const OVERRIDES: Components<Theme> = {
  * would lose the ratio the theme declares the moment it is hovered. Theme
  * `variants`, so they sit beside a host's `styleOverrides` instead of replacing
  * them, and they emit nothing for a role whose `dark` holds. A see-through role rests on the
- * solid colour it shows on paper, the one its ink was chosen on: on a glass dialog the ground
+ * solid colour it shows on paper, under the ink chosen with it: on a glass dialog the ground
  * showed through and the label read 4.80, then 4.37.
  */
 export const hoverFillOverrides = (): Components<Theme> => OVERRIDES;
