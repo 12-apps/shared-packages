@@ -34,7 +34,8 @@ const MapWrapper = styled(Box)<{ height: string }>(({ height }) => ({
 }));
 
 // The coordinates and the scale. Where both do not fit side by side, the scale
-// goes above. A press between them, or on the scale, is the map's.
+// goes above. A press between them, or on the scale, is the map's. It comes after
+// the route and the heatmap, at their level, so they pass behind its words.
 const BottomRow = styled(Box, {
   shouldForwardProp: (prop) => prop !== 'besideControls',
 })<{ besideControls: boolean }>(({ theme, besideControls }) => ({
@@ -48,6 +49,7 @@ const BottomRow = styled(Box, {
   alignItems: 'flex-start',
   gap: theme.spacing(1),
   pointerEvents: 'none',
+  zIndex: 1,
   [`@container map-preview (width < ${rem(theme, TIGHT_MAP.width)}) and (height < ${rem(theme, TIGHT_MAP.height)})`]:
     besideControls ? { right: clearOfControls(theme) } : {},
 }));
@@ -103,11 +105,6 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           panOffset={view.panOffset}
         />
 
-        <BottomRow besideControls={props.showControls}>
-          <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
-          <MapScaleBar zoom={view.zoom} />
-        </BottomRow>
-
         <MapMarkers markers={props.markers} centre={view.markerPosition} animated={props.animated} />
 
         <MapLayers
@@ -117,6 +114,11 @@ export const MapPreview: FC<MapPreviewProps> = (componentProps) => {
           search={search}
           controls={controls}
         />
+
+        <BottomRow besideControls={props.showControls}>
+          <MapCoordinates position={view.markerPosition} zoom={view.zoom} copy={props.copy} />
+          <MapScaleBar zoom={view.zoom} />
+        </BottomRow>
       </MapWrapper>
     </MapContainer>
   );

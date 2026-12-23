@@ -316,6 +316,63 @@ export const NothingCoveredOnAPhone: Story = {
   },
 };
 
+// The heat covers the whole map, and the route crosses it: both pass behind the
+// words at the bottom, and every control still answers.
+const DRAWN_ON = [
+  { width: 390, height: '300px' },
+  { width: 390, height: '400px' },
+  { width: 900, height: '400px' },
+] as const;
+const CONTROLS = PIECES.filter((id) => id.endsWith('-button'));
+
+const topAt = (map: HTMLElement, id: string, x: number, y: number): boolean => {
+  const piece = within(map).getByTestId(id);
+  const box = piece.getBoundingClientRect();
+  return piece.contains(document.elementFromPoint(box.left + box.width * x, box.top + box.height * y));
+};
+
+export const DrawingsBehindTheWords: Story = {
+  render: (args) => (
+    <>
+      <style>
+        {'.drawings-heard :is(svg, svg *, [data-testid="coordinates-display"], [data-testid="map-scale"]) { pointer-events: auto !important; }'}
+      </style>
+      {DRAWN_ON.map(({ width, height }) => (
+        <div key={`${width}-${height}`} data-testid={`map-${width}-${height}`} style={{ width }}>
+          <MapPreview
+            {...args}
+            center={defaultCenter}
+            height={height}
+            showControls
+            showRoute
+            showHeatmap
+            heatmapData={[{ lat: 0, lng: 0, weight: 40 }]}
+            animated={false}
+          />
+        </div>
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    for (const { width, height } of DRAWN_ON) {
+      const map = await canvas.findByTestId(`map-${width}-${height}`);
+      map.scrollIntoView();
+      const covered = (ids: string[], places: number[]) =>
+        ids.filter((id) => !places.every((place) => topAt(map, id, place, 0.5)));
+      await waitFor(() => expect({ width, height, unheard: covered(CONTROLS, [0.5]) }).toEqual({ width, height, unheard: [] }));
+      // Only what hears the pointer is found at a point, and a drawing never does.
+      map.classList.add('drawings-heard');
+      expect({ width, height, covered: covered(['coordinates-display', 'map-scale'], [0.1, 0.5, 0.9]) }).toEqual({
+        width,
+        height,
+        covered: [],
+      });
+      map.classList.remove('drawings-heard');
+    }
+  },
+};
+
 // 7. Theme Variation Tests
 export const ThemeVariations: Story = {
   render: () => <MapPreview copy={PT_BR_MAP_PREVIEW_COPY} center={defaultCenter} variant="glass" showControls={true} />,
