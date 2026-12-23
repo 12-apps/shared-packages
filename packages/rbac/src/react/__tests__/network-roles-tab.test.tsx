@@ -179,6 +179,17 @@ describe('network Papéis panel: who has the role', () => {
     });
   });
 
+  it('reads the team again after a role write, so it offers the new role', async () => {
+    const load = vi.spyOn(team, 'load');
+    await mount();
+    await openNew();
+    typeName('Supervisor');
+    const before = load.mock.calls.length;
+    fireEvent.click(submit());
+    await vi.waitFor(() => expect(load.mock.calls.length).toBeGreaterThan(before));
+    load.mockRestore();
+  });
+
   it('asks which store for a one-store role and sends it (C-P2)', async () => {
     const { port } = await mount();
     await openNew();
@@ -311,6 +322,8 @@ describe('network Papéis panel: a write that does not land', () => {
     expect(await screen.findByText('Seu plano não permite criar papéis.')).toBeTruthy();
     fireEvent.click(submit());
     expect(await screen.findByText(copy.panel.lostAnswer)).toBeTruthy();
+    // The lost write may have applied: the roles are read again.
+    await vi.waitFor(() => expect(port.load.mock.calls.length).toBeGreaterThan(1));
     expect(notify).not.toHaveBeenCalled();
   });
 
