@@ -12,6 +12,9 @@
  * Every read of the caller's value is guarded. A report is made from a `catch`
  * or an error boundary, where a getter that throws, or a revoked proxy, would
  * otherwise hide the failure being reported.
+ *
+ * The same error reported again is handed over as the same object, because a
+ * reporter tells what it already sent by the mark it left on it.
  */
 import { scrub, scrubUrl } from "./scrub";
 
@@ -19,6 +22,8 @@ import { scrub, scrubUrl } from "./scrub";
 const UNREADABLE = "[unreadable]";
 /** Stands in for an object past the depth `scrub` redacts to: it would hand that over as it is. */
 const TRUNCATED = "[truncated]";
+/** Stands in for a message, stack or name that is an object, whose content is not text to send. */
+const NOT_TEXT = "[not text]";
 /** The depth `scrub` walks to. */
 const MAX_DEPTH = 6;
 /** The Sentry SDK's limit: an error and at most five it links, however it links them. */
@@ -26,6 +31,19 @@ const MAX_ERRORS = 6;
 
 /** What every error owns: its text. An error with nothing else has nothing to take off. */
 const ERROR_TEXT = new Set<PropertyKey>(["message", "stack", "name"]);
+
+/**
+ * Sentry's mark on a value it sent. The host's Sentry also meets errors on its
+ * own (its global handler gets the ORIGINAL a caller rethrew), so the mark is
+ * kept equal on the original and on what stands in for it.
+ */
+const SENTRY_MARK = "__sentry_captured__";
+
+/** What was handed over in place of each original, to hand over again. */
+const handed = new WeakMap<object, object>();
+
+/** What the reporter wrote, while it had it, on an error handed over as itself. */
+const marks = new WeakMap<object, Map<PropertyKey, unknown>>();
 
 /** What `read` returns, or `fallback` when it throws. */
 export function readOr<T>(read: () => T, fallback: T): T {
@@ -48,14 +66,58 @@ export function textOf(value: unknown): string {
   return `${textField(value, "message")} ${textField(value, "stack")}`;
 }
 
+/** A field of an error as text, by the web SDK's rules; an object's content never is. */
 function textField(error: Error, key: "message" | "stack" | "name"): string {
-  const text = readOr<unknown>(() => error[key], UNREADABLE);
-  return typeof text === "string" ? text : "";
+  return readOr(() => {
+    const text: unknown = error[key];
+    const held = key === "message" ? heldMessage(text) : undefined;
+    if (held !== undefined) return held;
+    if (text === undefined || text === null) return "";
+    return typeof text === "object" || typeof text === "function" ? NOT_TEXT : String(text);
+  }, UNREADABLE);
 }
 
-/** The reported value, scrubbed: an error as an error, anything else as data. */
-export function scrubReported(value: unknown): unknown {
-  return isError(value) ? scrubError(value, new Map()) : scrubData(value);
+/** The message of an error event put where the message goes: `message.error.message`. */
+function heldMessage(message: unknown): string | undefined {
+  const text = (message as { error?: { message?: unknown } | null } | null | undefined)?.error?.message;
+  return typeof text === "string" ? text : undefined;
+}
+
+/**
+ * Hand `value` to `send`, scrubbed: an error as an error, anything else as data.
+ *
+ * An error reported before goes out as the same object, filled again from what
+ * the original holds NOW. That is what the web does, where the original itself
+ * is reported each time, and nothing goes out that was not just scrubbed.
+ */
+export function handOver(value: unknown, send: (scrubbed: unknown) => void): void {
+  if (!isError(value)) {
+    send(scrubData(value));
+    return;
+  }
+  const scrubbed = scrubError(value, new Map(), handed.get(value));
+  copyMark(value, scrubbed);
+  try {
+    send(scrubbed);
+  } finally {
+    if (scrubbed === value) keepMarks(value);
+    else copyMark(scrubbed, value);
+  }
+}
+
+function copyMark(from: Error, to: Error): void {
+  if (from === to) return;
+  readOr(() => {
+    if ((from as unknown as Record<string, unknown>)[SENTRY_MARK] === true) define(to, SENTRY_MARK, true);
+  }, undefined);
+}
+
+/** `value` had nothing but its text when it was handed over, so what else it has now is the reporter's. */
+function keepMarks(value: Error): void {
+  readOr(() => {
+    const keys = Reflect.ownKeys(value).filter((key) => !ERROR_TEXT.has(key));
+    marks.set(value, new Map(keys.map((key) => [key, (value as unknown as Record<PropertyKey, unknown>)[key]])));
+  }, undefined);
 }
 
 /**
@@ -86,12 +148,12 @@ function plain(value: unknown, depth: number, seen: WeakSet<object>): unknown {
 
 /**
  * An error that carries nothing but readable text comes back as the SAME
- * object, so a reporter that recognises an error it already sent still can. Any
- * other comes back as a copy of its class. The original is never changed.
+ * object. Any other comes back as a copy of its class, in `before` when the
+ * error was handed over already.
  *
  * `sent` maps each error met to what stands in for it, so a loop of causes ends.
  */
-function scrubError(error: Error, sent: Map<Error, Error>): Error {
+function scrubError(error: Error, sent: Map<Error, Error>, before?: object): Error {
   const known = sent.get(error);
   if (known) return known;
   if (isTextAlone(error)) {
@@ -99,17 +161,20 @@ function scrubError(error: Error, sent: Map<Error, Error>): Error {
     return error;
   }
 
-  const copy = new Error(textField(error, "message"));
+  const copy = (before as Error | undefined) ?? new Error();
+  // Only what is reported: a copy made for a link never replaces the one that was marked.
+  // Nor an error that takes no mark: the web reports a frozen one every time.
+  if (sent.size === 0 && readOr(() => Object.isExtensible(error), false)) handed.set(error, copy);
   // Before the links below, so an error that is its own cause ends.
   sent.set(error, copy);
-  Object.setPrototypeOf(copy, readOr(() => Object.getPrototypeOf(error) as object, Error.prototype));
+  Reflect.setPrototypeOf(copy, readOr(() => Object.getPrototypeOf(error) as object, Error.prototype));
+  define(copy, "message", textField(error, "message"));
   define(copy, "stack", textField(error, "stack"));
   define(copy, "name", textField(error, "name"));
 
   const cause = readOr<unknown>(() => error.cause, undefined);
-  if (isError(cause) && hasRoom(cause, sent)) define(copy, "cause", scrubError(cause, sent));
-  const errors = linkedErrors(error, sent);
-  if (errors) define(copy, "errors", errors);
+  defineOrDrop(copy, "cause", isError(cause) && hasRoom(cause, sent) ? scrubError(cause, sent) : undefined);
+  defineOrDrop(copy, "errors", linkedErrors(error, sent));
   return copy;
 }
 
@@ -134,7 +199,7 @@ function hasRoom(error: Error, sent: Map<Error, Error>): boolean {
 function isTextAlone(error: Error): boolean {
   return readOr(
     () =>
-      Reflect.ownKeys(error).every((key) => ERROR_TEXT.has(key)) &&
+      Reflect.ownKeys(error).every((key) => ERROR_TEXT.has(key) || isMark(error, key)) &&
       typeof error.message === "string" &&
       typeof error.name === "string" &&
       (error.stack === undefined || typeof error.stack === "string"),
@@ -142,6 +207,20 @@ function isTextAlone(error: Error): boolean {
   );
 }
 
-function define(target: Error, key: string, value: unknown): void {
-  Object.defineProperty(target, key, { value, enumerable: false, configurable: true, writable: true });
+/** A key the reporter wrote, still holding what it wrote; a caller's own value there is data. */
+function isMark(error: Error, key: PropertyKey): boolean {
+  const value = (error as unknown as Record<PropertyKey, unknown>)[key];
+  if (key === SENTRY_MARK && value === true) return true;
+  const kept = marks.get(error);
+  return kept !== undefined && kept.has(key) && Object.is(kept.get(key), value);
+}
+
+/** Never throws, not even on a target the reporter froze. */
+function define(target: object, key: string, value: unknown): void {
+  Reflect.defineProperty(target, key, { value, enumerable: false, configurable: true, writable: true });
+}
+
+function defineOrDrop(target: object, key: string, value: unknown): void {
+  if (value === undefined) Reflect.deleteProperty(target, key);
+  else define(target, key, value);
 }

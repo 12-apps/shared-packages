@@ -329,6 +329,19 @@ describe("no more than the web's event carries", () => {
     expect(messages).toEqual([20_000, 19_999, 19_998, 19_997, 19_996, 19_995].map((index) => `cause ${String(index)}`));
   });
 
+  it("a link back to an error already met, past the limit too", () => {
+    const reporter = bind();
+    const items = Array.from({ length: 7 }, (_, index) => new Error(`item ${String(index)}`));
+    const several = new AggregateError(items, "all failed");
+    several.errors.push(items[0], several);
+    native.reportError(several);
+
+    const sent = reporter.mock.calls[0]?.[0] as AggregateError;
+    expect(sent.errors).toHaveLength(7);
+    expect(sent.errors.slice(0, 6)).toEqual([...items.slice(0, 5), items[0]]);
+    expect(sent.errors[6]).toBe(sent);
+  });
+
   it("a marker for what lies past the depth the scrub redacts to", () => {
     const reporter = bind();
     const nest = (levels: number): unknown => (levels === 0 ? { email: "ana@example.com" } : { in: nest(levels - 1) });
@@ -384,6 +397,230 @@ function revoked(target: object): object {
   revoke();
   return proxy;
 }
+
+/** The mark the Sentry SDK leaves, hidden, on a value it sent; it then ignores that value. */
+const SENTRY_MARK = "__sentry_captured__";
+
+/** A reporter that marks what it sends, as an SDK does. A mark that is refused is ignored, as by the SDK. */
+function bindMarking(mark: PropertyKey): ReturnType<typeof vi.fn> {
+  const reporter = vi.fn((error: unknown) => {
+    Reflect.defineProperty(error as object, mark, { value: true, writable: true, configurable: true });
+  });
+  bindErrorReporter(reporter);
+  return reporter;
+}
+
+describe("an error reported again", () => {
+  it.each<[string, PropertyKey, () => Error]>([
+    ["that has only its text, marked by Sentry", SENTRY_MARK, () => new Error("boom")],
+    ["that has only its text, marked by another SDK", Symbol("sent"), () => new Error("boom")],
+    ["of an HTTP client, marked by Sentry", SENTRY_MARK, () => new ResponseError(502, { email: "ana@example.com" })],
+    ["of an HTTP client, marked by another SDK", Symbol("sent"), () => new ResponseError(502, { email: "ana@example.com" })],
+    ["that is its own cause", SENTRY_MARK, () => {
+      const loop = new Error("loop");
+      loop.cause = loop;
+      return loop;
+    }],
+  ])("%s: the same object, with its mark, after another error and as a crash", (_kind, mark, make) => {
+    const reporter = bindMarking(mark);
+    const error = make();
+    native.reportError(error);
+    native.reportError(new Error("another"));
+    native.reportError(error);
+    native.reportRouteCrash(error);
+
+    const [first, another, second, crash] = reporter.mock.calls.map(([sent]) => sent as Error);
+    expect(another).not.toBe(first);
+    expect(second).toBe(first);
+    expect(crash).toBe(first);
+    expect(Reflect.get(second as object, mark)).toBe(true);
+    expect(reachable(second)).not.toContain("ana@example.com");
+  });
+
+  it("that changed in between: the same object, with what the original holds now", () => {
+    const reporter = bindMarking(SENTRY_MARK);
+    const error = Object.assign(new ResponseError(502, null), { cause: new Error("first cause") });
+    native.reportError(error);
+    const sent = reporter.mock.calls[0]?.[0] as Error;
+    expect(sent.cause).toMatchObject({ message: "first cause" });
+
+    Object.assign(error, { message: "changed", cause: new ResponseError(400, { email: "ana@example.com" }) });
+    native.reportError(error);
+    expect(reporter.mock.calls[1]?.[0]).toBe(sent);
+    expect(sent).toMatchObject({ message: "changed", cause: { message: "status 400" } });
+    expect(reachable(sent)).not.toContain("ana@example.com");
+
+    Object.assign(error, { cause: undefined });
+    native.reportError(error);
+    expect(Reflect.ownKeys(sent)).not.toContain("cause");
+  });
+
+  it.each<[string, PropertyKey, boolean]>([
+    ["listed", "body", true],
+    ["hidden", "body", false],
+    ["under a symbol", Symbol("request"), false],
+    ["under the mark's own name", SENTRY_MARK, false],
+  ])("with data its caller added after the mark, %s: a copy without the data, still marked", (_kind, key, enumerable) => {
+    const reporter = bindMarking(SENTRY_MARK);
+    const error = new Error("boom");
+    native.reportError(error);
+    Reflect.defineProperty(error, key, { value: { email: "ana@example.com" }, enumerable, configurable: true });
+    native.reportError(error);
+
+    const sent = reporter.mock.calls[1]?.[0] as Error;
+    expect(sent).not.toBe(error);
+    expect(sent).toMatchObject({ message: "boom", stack: error.stack });
+    expect(Reflect.ownKeys(sent).sort()).toEqual([SENTRY_MARK, "message", "name", "stack"]);
+    expect(Reflect.get(sent, SENTRY_MARK)).toBe(true);
+  });
+
+  it("with another value under a key the reporter wrote: a copy", () => {
+    const reporter = bindMarking("sent");
+    const error = new Error("boom");
+    native.reportError(error);
+    Object.assign(error, { sent: { email: "ana@example.com" } });
+    native.reportError(error);
+    expect(reporter.mock.calls[1]?.[0]).not.toBe(error);
+  });
+
+  it("shares Sentry's mark with the original, which Sentry can meet by itself", () => {
+    const reporter = bindMarking(SENTRY_MARK);
+    const reported = new ResponseError(502, null);
+    native.reportError(reported);
+    expect(Reflect.get(reported, SENTRY_MARK)).toBe(true);
+
+    const met = Object.defineProperty(new ResponseError(502, null), SENTRY_MARK, { value: true });
+    const seen = vi.fn((error: unknown) => Reflect.get(error as object, SENTRY_MARK) as unknown);
+    bindErrorReporter(seen);
+    native.reportError(met);
+    expect(seen).toHaveReturnedWith(true);
+    expect(reporter).toHaveBeenCalledOnce();
+  });
+
+  it("that Sentry met first and has only its text: goes out as itself", () => {
+    const reporter = bind();
+    const met = Object.defineProperty(new Error("boom"), SENTRY_MARK, { value: true });
+    native.reportError(met);
+    expect(reporter.mock.calls[0]?.[0]).toBe(met);
+  });
+
+  it("with data under the mark's name: the data is not taken for the mark", () => {
+    const reporter = bind();
+    native.reportError(Object.assign(new Error("boom"), { [SENTRY_MARK]: { email: "ana@example.com" } }));
+    expect(Reflect.ownKeys(reporter.mock.calls[0]?.[0] as Error).sort()).toEqual(["message", "name", "stack"]);
+  });
+
+  it("after another error linked it: still the object of its own report", () => {
+    const reporter = bindMarking(Symbol("sent"));
+    const inner = new ResponseError(502, null);
+    native.reportError(inner);
+    native.reportError(new Error("outer", { cause: inner }));
+    native.reportError(inner);
+    expect(reporter.mock.calls[2]?.[0]).toBe(reporter.mock.calls[0]?.[0]);
+  });
+
+  it("keeps the mark of a reporter that threw after it", () => {
+    const reporter = vi.fn((error: unknown) => {
+      Object.assign(error as object, { sent: true });
+      throw new Error("reporter down");
+    });
+    bindErrorReporter(reporter);
+    const error = new Error("boom");
+    expect(() => native.reportError(error)).toThrow("reporter down");
+    expect(() => native.reportError(error)).toThrow("reporter down");
+    expect(reporter.mock.calls.map(([sent]) => sent as unknown)).toEqual([error, error]);
+    expect(reporter.mock.calls[1]?.[0]).toBe(error);
+  });
+
+  it("frozen: unmarked and sent again every time, as on the web", () => {
+    const reporter = bindMarking(SENTRY_MARK);
+    const frozen = Object.freeze(new ResponseError(502, null));
+    native.reportError(frozen);
+    native.reportError(frozen);
+    const [first, second] = reporter.mock.calls.map(([sent]) => sent as Error);
+    expect(second).not.toBe(first);
+    expect(second).toMatchObject({ message: "status 502" });
+  });
+
+  it("after the reporter froze what it got: goes out without throwing", () => {
+    const reporter = vi.fn((error: unknown) => void Object.freeze(error));
+    bindErrorReporter(reporter);
+    const error = new ResponseError(502, null);
+    native.reportError(error);
+    Object.setPrototypeOf(Object.assign(error, { message: "changed" }), TypeError.prototype);
+    native.reportError(error);
+    expect(reporter).toHaveBeenCalledTimes(2);
+    expect(reporter.mock.calls[1]?.[0]).toBe(reporter.mock.calls[0]?.[0]);
+  });
+
+  it("a thrown object is data: it goes out scrubbed, afresh each time, as on the web", () => {
+    const reporter = bindMarking(SENTRY_MARK);
+    const thrown = { code: 1, email: "ana@example.com" };
+    native.reportError(thrown);
+    native.reportError(thrown);
+    expect(reporter.mock.calls[1]?.[0]).not.toBe(reporter.mock.calls[0]?.[0]);
+    expect(reporter.mock.calls[1]?.[0]).toMatchObject({ code: 1, email: "[redacted]" });
+  });
+});
+
+describe("a message, stack or name that is not text", () => {
+  const FIELDS = ["message", "stack", "name"] as const;
+  const VALUES: [kind: string, value: unknown, text: string][] = [
+    ["a number", 42, "42"],
+    ["zero", 0, "0"],
+    ["a boolean", false, "false"],
+    ["a bigint", 5n, "5"],
+    ["a symbol", Symbol("s"), "Symbol(s)"],
+    ["null", null, ""],
+    ["undefined", undefined, ""],
+    ["an object", { email: "ana@example.com" }, "[not text]"],
+    ["an object that says how it reads", { toString: () => "ana@example.com" }, "[not text]"],
+    ["a function", () => "ana@example.com", "[not text]"],
+    ["an object holding something else as its error", { error: { message: { email: "ana@example.com" } } }, "[not text]"],
+    ["an object holding no error", { error: null }, "[not text]"],
+  ];
+
+  it.each(FIELDS.flatMap((field) => VALUES.map(([kind, value, text]) => [field, kind, value, text] as const)))(
+    "%s: %s",
+    (field, _kind, value, text) => {
+      const reporter = bind();
+      const error = new Error("boom");
+      const { message, stack, name } = error;
+      Object.defineProperty(error, field, { value, configurable: true, writable: true });
+      native.reportError(error);
+      const sent = reporter.mock.calls[0]?.[0] as Error;
+      // A missing stack leaves nothing to take off, so the error goes out as itself.
+      const expected = field === "stack" && value === undefined ? undefined : text;
+      expect({ message: sent.message, stack: sent.stack, name: sent.name }).toEqual({ message, stack, name, [field]: expected });
+    },
+  );
+
+  it.each(["stack", "name"] as const)("a %s holding an error is no message", (field) => {
+    const reporter = bind();
+    native.reportError(Object.defineProperty(new Error("boom"), field, { value: { error: { message: "inner" } } }));
+    expect(reporter.mock.calls[0]?.[0]).toMatchObject({ message: "boom", [field]: "[not text]" });
+  });
+
+  it("a message holding an error's: that text, for the reporter and for the noise rules", () => {
+    const reporter = bind();
+    const holding = (text: string): Error =>
+      Object.defineProperty(new Error("boom"), "message", { value: { error: { message: text } } });
+    native.reportError(holding("inner"));
+    expect(reporter.mock.calls[0]?.[0]).toMatchObject({ message: "inner" });
+
+    native.reportError(holding("Failed to fetch dynamically imported module"));
+    expect(reporter).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["whose error throws when it is read", trap({}, "error")],
+    ["that is a revoked proxy", revoked({})],
+  ])("a message %s: marked", (_kind, value) => {
+    const reporter = bind();
+    native.reportError(Object.defineProperty(new Error("boom"), "message", { value }));
+    expect(reporter.mock.calls[0]?.[0]).toMatchObject({ message: "[unreadable]" });
+  });
+});
 
 describe("a value that throws when it is read", () => {
   it.each<[string, () => Error]>([

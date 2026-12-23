@@ -39,7 +39,7 @@ import type { ObservabilityApp } from "./config";
 import { contextTags, knownContext, type ObservabilityContext } from "./context";
 import { shouldReport, SOURCE_ROUTE_BOUNDARY, SOURCE_TAG } from "./noise";
 import { boundErrorReporter, type ReportDetail } from "./report-port";
-import { readOr, scrubData, scrubReported, textOf } from "./scrub-error";
+import { handOver, readOr, scrubData, textOf } from "./scrub-error";
 
 export type { ObservabilityApp } from "./config";
 export type { ObservabilityContext } from "./context";
@@ -135,11 +135,12 @@ function deliver(error: unknown, { level, source, detail }: Report): void {
   if (!wanted) return;
 
   const tags = { ...contextTags(context), ...(source ? { [SOURCE_TAG]: source } : {}) };
-  reporter(scrubReported(error), {
+  const extra = {
     ...scrubDetail(detail),
     ...(Object.keys(tags).length > 0 ? { tags } : {}),
     level,
-  });
+  };
+  handOver(error, (scrubbed) => reporter(scrubbed, extra));
 }
 
 /** The detail as plain data. `scrubData` gives a string for one that could not be read at all. */
