@@ -63,6 +63,9 @@ const isOfTheMap = ({ target, currentTarget }: React.MouseEvent<HTMLElement>): b
   currentTarget.contains(target as Node) &&
   !(target as Element).closest('[data-testid="map-controls"], [data-testid="map-search"]');
 
+const hasMoved = (event: React.MouseEvent, start: { x: number; y: number }): boolean =>
+  event.clientX !== start.x || event.clientY !== start.y;
+
 const panTo = (event: React.MouseEvent, start: PanStart) => ({
   x: start.offsetX + (event.clientX - start.x),
   y: start.offsetY + (event.clientY - start.y),
@@ -91,13 +94,14 @@ export const useMapPointer = ({
   const [isPanning, setIsPanning] = useState(false);
   const dragStartRef = useRef<DragStart | null>(null);
   const panStartRef = useRef<PanStart | null>(null);
-  // Let go over the map, a press on a control ends in a click on what holds both.
-  const pressedElsewhere = useRef(false);
+  // A browser ends every press with a click: one that dragged or panned, or began
+  // on a control and was let go over the map, is not a click on the map.
+  const notAClick = useRef(false);
 
   const handleMouseDown = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
-      pressedElsewhere.current = !isOfTheMap(event);
-      if (!interactive || pressedElsewhere.current) return;
+      notAClick.current = !isOfTheMap(event);
+      if (!interactive || notAClick.current) return;
       const { clientX: x, clientY: y } = event;
 
       if (isOnMapSurface(event.target as HTMLElement) && event.shiftKey) {
@@ -116,6 +120,7 @@ export const useMapPointer = ({
     (event: React.MouseEvent<HTMLDivElement>) => {
       const panStart = panStartRef.current;
       if (isPanning && panStart) {
+        if (hasMoved(event, panStart)) notAClick.current = true;
         setPanOffset(panTo(event, panStart));
         return;
       }
@@ -123,6 +128,7 @@ export const useMapPointer = ({
       const dragStart = dragStartRef.current;
       if (!isDragging || !dragStart) return;
 
+      if (hasMoved(event, dragStart)) notAClick.current = true;
       const position = dragTo(event, dragStart);
       setMarkerPosition(position);
       onMarkerDrag?.(position);
@@ -130,14 +136,17 @@ export const useMapPointer = ({
     [isDragging, isPanning, onMarkerDrag, setMarkerPosition, setPanOffset],
   );
 
-  const handleMouseUp = useCallback(() => {
+  // Also where the pointer leaves the map.
+  const handleMouseUp = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+    const start = panStartRef.current ?? dragStartRef.current;
+    if (start && hasMoved(event, start)) notAClick.current = true;
     setIsDragging(false);
     setIsPanning(false);
     dragStartRef.current = null;
     panStartRef.current = null;
   }, []);
 
-  return { isDragging, isPanning, pressedElsewhere, handleMouseDown, handleMouseMove, handleMouseUp };
+  return { isDragging, isPanning, notAClick, handleMouseDown, handleMouseMove, handleMouseUp };
 };
 
 export const useMapSearch = ({
@@ -162,25 +171,22 @@ export const useMapSearch = ({
 export const useMapClick = ({
   coordinates,
   interactive,
-  isPanning,
-  pressedElsewhere,
+  notAClick,
   onMapClick,
   onMarkerDrag,
   setMarkerPosition,
 }: {
   coordinates: LatLng;
   interactive: boolean;
-  isPanning: boolean;
-  pressedElsewhere: React.RefObject<boolean>;
+  notAClick: React.RefObject<boolean>;
   onMapClick?: (lat: number, lng: number) => void;
   onMarkerDrag?: (coords: LatLng) => void;
   setMarkerPosition: (position: LatLng) => void;
 }) =>
   useCallback((event: React.MouseEvent<HTMLElement>) => {
-    const elsewhere = pressedElsewhere.current || !isOfTheMap(event);
-    pressedElsewhere.current = false;
-    // A pan ends with a click event; that should not also drop a marker.
-    if (isPanning || elsewhere) return;
+    const ignored = notAClick.current || !isOfTheMap(event);
+    notAClick.current = false;
+    if (ignored) return;
 
     const coords = clickedNear(coordinates);
 
@@ -190,4 +196,4 @@ export const useMapClick = ({
       setMarkerPosition(coords);
       onMarkerDrag(coords);
     }
-  }, [coordinates, interactive, isPanning, pressedElsewhere, onMapClick, onMarkerDrag, setMarkerPosition]);
+  }, [coordinates, interactive, notAClick, onMapClick, onMarkerDrag, setMarkerPosition]);

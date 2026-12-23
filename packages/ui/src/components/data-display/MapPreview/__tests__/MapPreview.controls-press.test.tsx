@@ -8,14 +8,14 @@ import { MapPreview } from '../MapPreview';
 const onMapClick = vi.fn();
 const onMarkerDrag = vi.fn();
 
-const draw = (zoom: number) =>
+const draw = (zoom: number, interactive = true) =>
   render(
     <ThemeProvider theme={createTheme()}>
       <MapPreview
         copy={EN_US_MAP_PREVIEW_COPY}
         center={{ lat: 10, lng: 20 }}
         zoom={zoom}
-        interactive
+        interactive={interactive}
         showSearch
         onMapClick={onMapClick}
         onMarkerDrag={onMarkerDrag}
@@ -149,5 +149,90 @@ describe('a press on the bare MapPreview', () => {
     ]);
     fireEvent.mouseMove(ground(), at(200, 200));
     expect(onMarkerDrag).toHaveBeenCalledTimes(1);
+  });
+
+  describe('the click a browser sends when a drag is let go', () => {
+    const press = (x: number, y: number, shiftKey = false) => fireEvent.mouseDown(ground(), { ...at(x, y), shiftKey });
+    const slide = (x: number, y: number) => fireEvent.mouseMove(ground(), at(x, y));
+    const letGo = (x: number, y: number) => {
+      fireEvent.mouseUp(ground(), at(x, y));
+      fireEvent.click(ground(), at(x, y));
+    };
+    const dropped = { lat: expect.closeTo(9.995, 6), lng: expect.closeTo(20.003, 6) };
+    const clickCounts = () => {
+      onMapClick.mockClear();
+      press(5, 5);
+      letGo(5, 5);
+      expect(onMapClick).toHaveBeenCalledTimes(1);
+    };
+
+    it('leaves the marker where it was dropped, and the next click counts', () => {
+      draw(15);
+      press(0, 0);
+      slide(10, 10);
+      slide(30, 50);
+      letGo(30, 50);
+      expect(onMapClick).not.toHaveBeenCalled();
+      expect(onMarkerDrag).toHaveBeenLastCalledWith(dropped);
+      expect(place()).toContain('9.9950, 20.0030');
+      clickCounts();
+    });
+
+    it('leaves the marker alone after a pan', () => {
+      draw(15);
+      const before = place();
+      press(0, 0, true);
+      slide(30, 50);
+      letGo(30, 50);
+      expectUnheard();
+      expect(place()).toBe(before);
+      clickCounts();
+    });
+
+    it('is still the drag\'s when the marker comes back to where it began', () => {
+      draw(15);
+      press(0, 0);
+      slide(30, 50);
+      slide(0, 0);
+      letGo(0, 0);
+      expect(onMapClick).not.toHaveBeenCalled();
+      expect(place()).toContain('10.0000, 20.0000');
+    });
+
+    it('is still the drag\'s when the pointer left the map and came back', () => {
+      draw(15);
+      press(0, 0);
+      slide(30, 50);
+      fireEvent.mouseLeave(wrapper());
+      letGo(30, 50);
+      expect(onMapClick).not.toHaveBeenCalled();
+      expect(onMarkerDrag).toHaveBeenLastCalledWith(dropped);
+    });
+
+    it('is not a click after a flick off the map, too fast for a move to be heard on it', () => {
+      draw(15);
+      press(0, 0);
+      fireEvent.mouseLeave(wrapper(), at(0, 900));
+      slide(30, 50);
+      letGo(30, 50);
+      expectUnheard();
+    });
+
+    it.each([false, true])('is a click on the map when the press never moved, with Shift %s', (shift) => {
+      draw(15);
+      press(7, 7, shift);
+      slide(7, 7);
+      letGo(7, 7);
+      expect(onMapClick).toHaveBeenCalledTimes(1);
+    });
+
+    it('is a click on a map that is not interactive, where a slide moves nothing', () => {
+      draw(15, false);
+      press(0, 0);
+      slide(30, 50);
+      letGo(30, 50);
+      expect(onMapClick).toHaveBeenCalledTimes(1);
+      expect(onMarkerDrag).not.toHaveBeenCalled();
+    });
   });
 });
