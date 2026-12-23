@@ -1,8 +1,8 @@
 /**
  * The native resolver's "Ver todos" overview, and `done: null` closing at the
  * end of the run: the overview replaces the step inside the same dialog and
- * keeps it alive under it; the close-at-end run calls `onClose` once and plays
- * its exit over the last step, which takes no press meanwhile.
+ * keeps it alive under it; the close-at-end run calls `onClose` once and the
+ * native dialog is gone at once (it has no exit animation).
  */
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
@@ -58,6 +58,17 @@ describe('Ver todos (native)', () => {
     cleanup();
     renderResolver({ queue: [LATE_A], overview: overview() });
     expect(screen.queryByTestId('sr-see-all')).toBeNull();
+  });
+
+  it("draws Back and \"Ver todos\" as the web's header does: 14px type, 8px each side, the 44px target on a phone", () => {
+    renderResolver({ queue: QUEUE, overview: overview() });
+    click('sr-see-all');
+    click('sr-overview-pick-1');
+    for (const id of ['sr-back', 'sr-see-all']) {
+      const css = getComputedStyle(screen.getByTestId(id));
+      expect([id, css.paddingLeft, css.paddingRight, css.minHeight]).toEqual([id, '8px', '8px', '44px']);
+    }
+    expect(getComputedStyle(screen.getByText('Ver todos (3)')).fontSize).toBe('14px');
   });
 
   it('replaces the step in the same dialog, named by its title, and gives the title focus', async () => {

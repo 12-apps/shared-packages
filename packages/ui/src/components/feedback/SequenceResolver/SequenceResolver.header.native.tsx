@@ -13,6 +13,18 @@ import type { SequenceHeaderScreen } from './SequenceResolver.run';
 /** The glyph in the close button; its target is `closeSize` around it. */
 const CLOSE_GLYPH = 24;
 
+/**
+ * Back and "Ver todos (N)" as the web draws them: its header styles them by
+ * `sx`, which takes the place of the Button's size rules, so the web shows
+ * MUI's own text button — 14px type, 8px each side, 36.5px tall, a 20px
+ * chevron — not the `md` size. Measured on both renderers at a 310px header:
+ * native `md` (16px type, 16px each side) left the step label 3px.
+ */
+const HEADER_TEXT = { size: 'sm', paddingX: 8, minHeight: 36.5, glyph: 20 } as const;
+
+/** Its height: the web's 36.5px on a pointer, the 44px target on a phone (this style sits over `minTapHeight`). */
+const textHeight = (touch: boolean): number => (touch ? M.touchTarget : HEADER_TEXT.minHeight);
+
 export interface HeaderProps extends SequenceHeaderScreen<RNText> {
   touch: boolean;
   closeLabel: string;
@@ -56,13 +68,15 @@ function CloseButton({ touch, closeLabel, onClose, testId }: Part & Pick<HeaderP
 
 /** "‹ Back"; `iconOnly` on a narrow see-all chrome: the chevron alone, a 44px target. */
 function BackButton({ back, touch, testId, iconOnly = false }: Part & { back: NonNullable<HeaderProps['back']>; iconOnly?: boolean }) {
-  const square = iconOnly ? { width: M.touchTarget, height: M.touchTarget, paddingHorizontal: 0 } : undefined;
+  const square = iconOnly
+    ? { width: M.touchTarget, height: M.touchTarget, paddingHorizontal: 0 }
+    : { paddingHorizontal: HEADER_TEXT.paddingX, minHeight: textHeight(touch) };
   return (
     <Button
       variant="text"
       color="primary"
-      size="md"
-      icon={<Icon name="ChevronLeft" />}
+      size={HEADER_TEXT.size}
+      icon={<Icon name="ChevronLeft" size={HEADER_TEXT.glyph} />}
       aria-label={back.accessible ?? back.label}
       onClick={back.onClick}
       disabled={back.disabled}
@@ -149,12 +163,12 @@ function SeeAllHeader(props: HeaderProps & { seeAll: NonNullable<HeaderProps['se
         <Button
           variant="text"
           color="primary"
-          size="md"
+          size={HEADER_TEXT.size}
           onClick={seeAll.onClick}
           disabled={seeAll.disabled}
           minTapHeight={touch ? M.touchTarget : undefined}
           dataTestId={`${testId}-see-all`}
-          style={{ marginLeft: gap, flexShrink: 0 }}
+          style={{ marginLeft: gap, flexShrink: 0, paddingHorizontal: HEADER_TEXT.paddingX, minHeight: textHeight(touch) }}
         >
           {seeAll.label}
         </Button>
