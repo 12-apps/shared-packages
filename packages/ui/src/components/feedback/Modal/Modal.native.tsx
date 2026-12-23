@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Modal as RNModal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { MODAL_DEFAULTS, isGlassModal } from './Modal.base';
+import { useEscapeUntilShown } from './Modal.escape.native';
 import { modalBackdrop, modalContentPadding, modalLook, modalTextStyle } from './Modal.look.native';
 import { MODAL_CONTENT_PADDING_UNITS, MODAL_PULSE } from './Modal.metrics';
 import type { ModalContentProps, ModalProps } from './Modal.types.native';
@@ -82,6 +83,9 @@ export function Modal(rawProps: ModalProps): React.JSX.Element {
   // backdrop and Escape / Android's Back (which `Modal` routes through
   // `onRequestClose`).
   const dismiss = persistent ? undefined : onClose;
+  // The panel is the dialog before react-native-web listens for Escape: this
+  // takes the key until then (FUT-8469).
+  useEscapeUntilShown(open, shown, dismiss);
 
   // Edge-to-edge leaves the window its full height under the keyboard, so the
   // overlay measures how much of it is covered and the panel gives that up.
