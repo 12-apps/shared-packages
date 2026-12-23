@@ -1,9 +1,9 @@
-import { Box } from "@12-apps/ui/layout/Box";
-import { Text } from "@12-apps/ui/typography/Text";
-import { VirtualGrid, VirtualList } from "@12-apps/ui/utility/VirtualList";
-import * as React from "react";
+import { Box } from '@12-apps/ui/layout/Box';
+import { Text } from '@12-apps/ui/typography/Text';
+import { VirtualGrid, VirtualList } from '@12-apps/ui/utility/VirtualList';
+import * as React from 'react';
 
-import { Section } from "./Section";
+import { Section } from './Section';
 
 const ITEMS = Array.from({ length: 1000 }, (_, index) => ({
   id: index,
@@ -17,9 +17,9 @@ const TILES = Array.from({ length: 300 }, (_, index) => ({
 /** A thousand rows in a list 320 px tall, and three hundred tiles in a three-column grid. */
 export function VirtualListSection(): React.JSX.Element {
   return (
-    <Section title="VirtualList" testID="section-virtual-list">
+    <Section title='VirtualList' testID='section-virtual-list'>
       <VirtualList
-        dataTestId="virtual-list"
+        dataTestId='virtual-list'
         items={ITEMS}
         height={320}
         itemHeight={40}
@@ -30,7 +30,7 @@ export function VirtualListSection(): React.JSX.Element {
         )}
       />
       <VirtualGrid
-        dataTestId="virtual-grid"
+        dataTestId='virtual-grid'
         items={TILES}
         height={320}
         columnCount={3}
