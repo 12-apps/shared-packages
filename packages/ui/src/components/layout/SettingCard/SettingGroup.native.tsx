@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { Text as RNText, View } from 'react-native';
 
-import { dependentsLook, hintGlyphLook, hintLook, hintTextLook, surfaceLook } from './SettingCard.look.native';
+import { bodyTextLook, dependentsLook, hintGlyphLook, hintLook, hintTextLook, surfaceLook } from './SettingCard.look.native';
 import { partTestId } from './SettingCard.part-id';
 import { useAsyncSwitch } from './SettingCard.save';
 import { useTapTarget } from './SettingCard.tap.native';
@@ -13,6 +13,7 @@ import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
@@ -53,7 +54,7 @@ export const SettingGroup = React.forwardRef<View, SettingGroupProps>(function S
         style={dependentsLook(theme, active)}
       >
         <SettingGroupContext.Provider value={context}>
-          <InsideCard>{children}</InsideCard>
+          <InsideCard>{renderTextChildren(children, bodyTextLook(theme))}</InsideCard>
         </SettingGroupContext.Provider>
       </Box>
     </View>

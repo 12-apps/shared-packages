@@ -1,8 +1,10 @@
 import * as React from 'react';
 import { ActivityIndicator, Pressable, Text as RNText, View, type ViewStyle } from 'react-native';
 
+import { SettingIcon } from './SettingCard.icon.native';
 import {
   SWITCH_SLOP,
+  bodyTextLook,
   controlLook,
   errorLook,
   headerLook,
@@ -18,10 +20,9 @@ import type { useAsyncSwitch } from './SettingCard.save';
 import { SummaryText, useSummaryInfo } from './SettingCard.summary.native';
 import { OWN_TOUCH, type TapTarget } from './SettingCard.tap.native';
 import type { SettingToggleProps } from './SettingCard.types.native';
-import { inkedIcon } from '../../../icons/inked-icon.native';
 import { webAria, webRole } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
-import { plainText } from '../../../platform/text-children';
+import { plainText, renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { VisuallyHidden } from '../../utility/VisuallyHidden/VisuallyHidden.native';
@@ -127,10 +128,10 @@ export function SettingSwitchBlock(props: SettingSwitchBlockProps): React.JSX.El
   return (
     <>
       <View style={headerLook}>
-        {icon ? <View aria-hidden>{inkedIcon(icon, theme.palette.text.secondary)}</View> : null}
+        <SettingIcon icon={icon} />
         <View style={titleRowLook(theme)}>
           <SettingTitle {...props} theme={theme} />
-          {titleAction ? <View {...OWN_TOUCH}>{titleAction}</View> : null}
+          {titleAction ? <View {...OWN_TOUCH}>{renderTextChildren(titleAction, bodyTextLook(theme))}</View> : null}
           {info}
         </View>
         <SettingControl {...props} theme={theme} describedBy={describedBy} />
@@ -141,7 +142,8 @@ export function SettingSwitchBlock(props: SettingSwitchBlockProps): React.JSX.El
           {state.error}
         </RNText>
       ) : null}
-      <View {...webRole('status')} aria-live="polite" style={LIVE_REGION}>
+      {/* Not collapsable: Android draws no view of its own for one that only lays out, and there would be no live region. */}
+      <View {...webRole('status')} aria-live="polite" collapsable={false} style={LIVE_REGION}>
         <VisuallyHidden>{state.saving ? copy.saving : ''}</VisuallyHidden>
       </View>
     </>

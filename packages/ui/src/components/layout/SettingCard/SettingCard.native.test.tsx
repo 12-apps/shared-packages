@@ -86,6 +86,12 @@ describe('a closed card (native)', () => {
     expect(id('icon').parentElement).toHaveAttribute('aria-hidden', 'true');
   });
 
+  it('draws a character given as its icon inside a Text, in the quiet ink', () => {
+    render(card({ icon: '★' }));
+    expect(screen.getByText('★')).toHaveStyle({ ...BODY, color: light.palette.text.secondary });
+    expect(screen.getByText('★').parentElement).toHaveAttribute('aria-hidden', 'true');
+  });
+
   it('shows the preview only while closed', async () => {
     render(card({ closedPreview: <View testID="preview" /> }));
     expect(id('c-summary')).not.toContainElement(id('preview'));
@@ -116,6 +122,12 @@ describe('a closed card (native)', () => {
 });
 
 describe('an open card (native)', () => {
+  it('asks a browser for no Back, which react-native-web logs as an error', () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    render(card({ defaultOpen: true }));
+    expect(logged).not.toHaveBeenCalled();
+  });
+
   it('holds the form in place, as a group named by the title, on the open surface', async () => {
     render(card());
     const closed = root().style.boxShadow;
@@ -273,6 +285,23 @@ describe('saving (native)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Outra pessoa mudou isto.');
   });
 
+  it('says it waits however `saveDisabled` moves meanwhile, and what `saveDisabled` says after', async () => {
+    const save = deferred();
+    const saving = (saveDisabled: boolean) => card({ onSave: () => save.promise, defaultOpen: true, saveDisabled });
+    const { rerender } = render(saving(false));
+    await press('c-save');
+    rerender(saving(true));
+    expect(id('c-save')).toHaveAttribute('aria-disabled', 'true');
+    rerender(saving(false));
+    expect(id('c-save')).toHaveAttribute('aria-disabled', 'true');
+    expect(id('c-save')).toBeEnabled();
+    rerender(saving(true));
+    await act(async () => save.reject(new Error('x')));
+    expect(id('c-save')).toHaveAttribute('aria-disabled', 'true');
+    rerender(saving(false));
+    expect(id('c-save')).not.toHaveAttribute('aria-disabled');
+  });
+
   it('takes no press while `saveDisabled`', async () => {
     const onSave = vi.fn();
     render(card({ onSave, saveDisabled: true, defaultOpen: true }));
@@ -309,6 +338,14 @@ describe('a card held by its form (native)', () => {
     await press('c-edit');
     await press('c-cancel');
     expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays marked as held when `saveDisabled` comes and goes', () => {
+    const held = (saveDisabled: boolean) => card({ defaultOpen: true, saveDisabled, children: <Upload on /> });
+    const { rerender } = render(held(true));
+    rerender(held(false));
+    expect(id('c-save')).toHaveAttribute('aria-disabled', 'true');
+    expect(id('c-save')).toBeEnabled();
   });
 
   it('is held alone: neither the page nor another card is', () => {

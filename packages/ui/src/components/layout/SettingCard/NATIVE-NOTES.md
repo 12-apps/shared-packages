@@ -15,7 +15,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - Type is MUI's own (`subtitle1` at 16 over 28, `body2` at 14 over 20); a host that re-themes MUI's typography moves the web only.
 - A group's title and switch take a touch across 40px of height (`hitSlop`), the touch floor, and are drawn at the web's 28 and 26; the web's take a click at the height they are drawn.
 - An open card's border and shadow, and the arrow of "learn more", change with no transition.
-- On a device an opened card moves the screen reader to its title, not to the first control: there is no way to ask for that control. A field that took the keyboard keeps it. In a browser the focus goes where the web puts it.
+- On a device an opened card moves the screen reader to its title, not to the first control: there is no way to ask for that control. A field the form focuses itself as it mounts keeps it. A field with `autoFocus` takes the keyboard on its own, later than the card can see, so the reader is still sent to the title. In a browser the focus goes where the web puts it.
 - On a device Back cancels the open card, the last one opened first, wherever the focus is. While it saves, Back does nothing and leaves the screen where it is.
 - In a browser Escape cancels as the key comes up; the web answers as it goes down.
 - While Save waits, a device says "busy" and not "dimmed"; a browser gets `aria-disabled` as on the web.

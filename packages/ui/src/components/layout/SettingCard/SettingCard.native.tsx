@@ -3,6 +3,7 @@ import { Text as RNText, View } from 'react-native';
 
 import { OpenBody } from './SettingCard.body.native';
 import { useFocusHandoff } from './SettingCard.focus.native';
+import { SettingIcon } from './SettingCard.icon.native';
 import { MID_ROW, bodyTextLook, headerLook, openLook, surfaceLook, titleBoxLook, titleLook, titleRowLook } from './SettingCard.look.native';
 import { partTestId } from './SettingCard.part-id';
 import { useSettingCardState } from './SettingCard.state';
@@ -11,7 +12,6 @@ import type { SettingCardProps, SettingHeadingLevel } from './SettingCard.types.
 import { InsideCard } from './SettingGrid.cell.native';
 import { useCellFill, useWholeRow } from './SettingGrid.context.native';
 import { Icon } from '../../../icons/Icon.native';
-import { inkedIcon } from '../../../icons/inked-icon.native';
 import { webAria, type WebAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
@@ -39,7 +39,7 @@ function CardHeader({ props, titleId, titleRef, testId, info, edit }: HeaderProp
   const theme = useUiTheme();
   return (
     <View style={headerLook}>
-      {icon ? <View aria-hidden>{inkedIcon(icon, theme.palette.text.secondary)}</View> : null}
+      <SettingIcon icon={icon} />
       <View style={titleRowLook(theme)}>
         <RNText
           ref={titleRef}

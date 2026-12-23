@@ -55,7 +55,7 @@ const press = async (testId: string): Promise<void> => {
 /** As Android asks: the last to listen first, until one takes it. */
 const pressBack = () => act(() => [...back].reverse().some((listener) => listener()));
 const card = (testID: string, props: Partial<SettingCardProps> = {}) => (
-  <SettingCard title="Fuso" copy={COPY} onSave={vi.fn()} testID={testID} {...props}>{null}</SettingCard>
+  <SettingCard title="Fuso" copy={COPY} onSave={vi.fn()} testID={testID} {...props}>{props.children ?? null}</SettingCard>
 );
 const never = () => new Promise(() => undefined);
 const stateOf = (testId: string) => screen.getByTestId(testId).getAttribute('data-state');
@@ -88,6 +88,13 @@ describe('an editable card on a device', () => {
     expect(stateOf('a')).toBe('closed');
   });
 
+  it('keeps the view the scrub reaches, with no test id to keep it', () => {
+    render(<SettingCard title="Fuso" copy={COPY} onSave={vi.fn()} defaultOpen>{null}</SettingCard>);
+    const reached = drawn.filter((props) => props.onAccessibilityEscape);
+    expect(reached.length).toBeGreaterThan(0);
+    expect(reached.at(-1)).toMatchObject({ collapsable: false });
+  });
+
   it('takes the reader to the title as it opens, and to Edit as it closes', async () => {
     render(card('a'));
     const sent = vi.mocked(AccessibilityInfo.sendAccessibilityEvent);
@@ -98,11 +105,23 @@ describe('an editable card on a device', () => {
     expect(sent).toHaveBeenCalledTimes(2);
   });
 
-  it('leaves the reader with a field that took the keyboard', async () => {
-    vi.spyOn(TextInput.State, 'currentlyFocusedField' as 'currentlyFocusedInput').mockReturnValue({} as never);
-    render(card('a'));
+  it('leaves the reader with a field the form gave the keyboard, whatever had it before', async () => {
+    const focused = vi.spyOn(TextInput.State, 'currentlyFocusedField' as 'currentlyFocusedInput');
+    focused.mockReturnValue('outside' as never);
+    const Form = () => {
+      React.useLayoutEffect(() => void focused.mockReturnValue('inside' as never), []);
+      return null;
+    };
+    render(card('a', { children: <Form /> }));
     await press('a-edit');
     expect(AccessibilityInfo.sendAccessibilityEvent).not.toHaveBeenCalled();
+  });
+
+  it('takes the reader to the title though a field outside the card has the keyboard', async () => {
+    vi.spyOn(TextInput.State, 'currentlyFocusedField' as 'currentlyFocusedInput').mockReturnValue('outside' as never);
+    render(card('a'));
+    await press('a-edit');
+    expect(AccessibilityInfo.sendAccessibilityEvent).toHaveBeenLastCalledWith(screen.getByTestId('a-title'), 'focus');
   });
 
   it('says Save is busy, at 16 for the spinner, and speaks a failure outright', async () => {

@@ -85,15 +85,18 @@ interface MarkedElement {
  * say one without the other, so the attribute is written on the element. A
  * device is told "busy": there `Pressable` lets its own `disabled` answer over
  * `aria-disabled`.
+ *
+ * react-native-web writes the same attribute as `disabled` changes, so it is
+ * settled again after each such change.
  */
-function useWaitingMark(waits: boolean) {
+function useWaitingMark(waits: boolean, disabled: boolean) {
   const ref = React.useRef<View>(null);
   React.useLayoutEffect(() => {
-    if (Platform.OS !== 'web' || !waits) return undefined;
+    if (Platform.OS !== 'web') return;
     const button = ref.current as unknown as MarkedElement;
-    button.setAttribute('aria-disabled', 'true');
-    return () => button.removeAttribute('aria-disabled');
-  }, [waits]);
+    if (waits || disabled) button.setAttribute('aria-disabled', 'true');
+    else button.removeAttribute('aria-disabled');
+  }, [waits, disabled]);
   return { ref, ...(waits && Platform.OS !== 'web' ? { 'aria-busy': true } : {}) };
 }
 
@@ -108,7 +111,7 @@ function SaveButton({ card, held, copy, errorId, testId }: {
   const { saving, error, saveDisabled, save } = card;
   const label = saving ? copy.saving : copy.save;
   const look = held ? heldColors(theme) : null;
-  const waiting = useWaitingMark(saving || held);
+  const waiting = useWaitingMark(saving || held, saveDisabled);
   return (
     <Button
       {...waiting}
@@ -178,7 +181,16 @@ export function OpenBody({ bodyRef, titleId, errorId, copy, learnMore, children,
   const hold = useFormHoldRoot({ isolate: true });
   const waysOut = useWaysOut(card.cancel);
   return (
-    <View ref={bodyRef} role="group" aria-labelledby={titleId} {...waysOut} testID={partTestId(testId, 'body')} style={bodyLook(theme)}>
+    <View
+      ref={bodyRef}
+      role="group"
+      aria-labelledby={titleId}
+      {...waysOut}
+      // A device draws no view of its own for one that only lays out, and the scrub would have nothing to reach.
+      collapsable={false}
+      testID={partTestId(testId, 'body')}
+      style={bodyLook(theme)}
+    >
       <FormHoldScope value={hold}>
         <InsideCard>
           <View>{renderTextChildren(children, bodyTextLook(theme))}</View>

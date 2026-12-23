@@ -51,19 +51,26 @@ function focusInto(body: PageElement): void {
  * only then: a card mounted open leaves the focus where the page put it.
  *
  * A device has no first control to ask for, so there the screen reader is taken
- * to the title, which is read before the form, unless a field took the keyboard.
+ * to the title, which is read before the form, unless a field of the form took
+ * the keyboard as it opened. A field focused before that is not in the card.
  */
 export function useFocusHandoff(open: boolean) {
   const bodyRef = React.useRef<View>(null);
   const titleRef = React.useRef<Text>(null);
   const editRef = React.useRef<View>(null);
   const previous = React.useRef(open);
+  const fieldBefore = React.useRef<ReturnType<typeof focusedField>>(null);
+  // Runs before any layout effect, which is where a form focuses its own field.
+  React.useInsertionEffect(() => {
+    fieldBefore.current = focusedField();
+  }, [open]);
   React.useLayoutEffect(() => {
     if (previous.current === open) return;
     previous.current = open;
     if (!open) focusOn(editRef.current);
     else if (Platform.OS !== 'web') {
-      if (!focusedField()) focusOn(titleRef.current);
+      const field = focusedField();
+      if (!field || field === fieldBefore.current) focusOn(titleRef.current);
     } else if (bodyRef.current) focusInto(bodyRef.current as unknown as PageElement);
   }, [open]);
   return { bodyRef, titleRef, editRef };
