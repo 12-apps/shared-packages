@@ -168,7 +168,7 @@ describe('AppHeader (native)', () => {
     ['static', 'in a page that refreshes', true],
     ['sticky', 'in a page that refreshes', true],
     ['static', 'in a plain page', false],
-  ] as const)('keeps its content, typed words and focus through %s to fixed and back, %s', (from, _where, refreshes) => {
+  ] as const)('keeps its content, typed words and focus through %s to fixed and back, %s', async (from, _where, refreshes) => {
     const at = (position: AppHeaderProps['position']) => (
       <RefreshScopeProvider value={refreshes ? { live: true, refreshing: false, offsetTop: 0 } : null}>
         <AppHeader position={position} below={<TextInput testID="search" />} />
@@ -183,7 +183,7 @@ describe('AppHeader (native)', () => {
       rerender(at(position));
       expect(screen.getByTestId('search')).toBe(field);
       expect(field).toHaveValue('pizza');
-      expect(field).toHaveFocus();
+      await waitFor(() => expect(field).toHaveFocus());
     }
   });
 
