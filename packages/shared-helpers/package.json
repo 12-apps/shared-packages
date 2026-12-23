@@ -1,7 +1,10 @@
 {
   "name": "@12-apps/shared-helpers",
   "version": "1.0.0",
-  "sideEffects": ["**/db/lib/factory.*","**/requests/apiFactory.*"],
+  "sideEffects": [
+    "**/db/lib/factory.*",
+    "**/requests/apiFactory.*"
+  ],
   "description": "Shared helper utilities",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -29,7 +32,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@12-apps/observability-backend": "workspace:*",
+    "@12-apps/observability-backend": "^1.9.2",
     "@aws-sdk/client-s3": "^3.693.0",
     "@aws-sdk/s3-request-presigner": "^3.972.0",
     "@maxmind/geoip2-node": "^6.3.4",
@@ -45,8 +48,8 @@
     "zod": "^4.3.5"
   },
   "devDependencies": {
-    "@12-apps/eslint-config": "workspace:*",
-    "@12-apps/typescript-config": "workspace:*",
+    "@12-apps/eslint-config": "^1.22.0",
+    "@12-apps/typescript-config": "^1.21.0",
     "@sentry/node": "^10.69.0",
     "@types/node": "^22.10.6",
     "@types/pg": "^8.16.0",
