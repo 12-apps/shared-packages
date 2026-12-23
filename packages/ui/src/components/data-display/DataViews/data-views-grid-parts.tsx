@@ -119,8 +119,7 @@ function useGridShellFilters<T extends Record<string, unknown>>({
   fields,
   rangeFields,
   testIdPrefix,
-  alwaysShowSearch,
-  hideSearch,
+  alwaysShowSearch, hideSearch,
   hasExport,
   quickFilters,
   showCounter,
@@ -169,8 +168,7 @@ function useGridShellFilters<T extends Record<string, unknown>>({
       (!hideSearch && state.search !== ""));
   const filterProps: FilterSurfaceProps<T> = {
     testIdPrefix,
-    search: state.search,
-    hideSearch,
+    search: state.search, hideSearch,
     fields,
     rangeFields,
     pills: state.pills,

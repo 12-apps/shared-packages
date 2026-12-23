@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type JSX } from 'react';
+import { useEffect, useMemo, useState, type JSX, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useServerDataViews } from '@12-apps/app-shell/react';
@@ -230,6 +230,32 @@ function useTeamGridSync(
   return { syncState, server };
 }
 
+/** The row's "Editar": the member's roles, in the dialog. */
+function MemberRoles(props: {
+  screen: TeamScreenProps;
+  editor: ReturnType<typeof useRosterControls>['editor'];
+  customRoles: ReturnType<typeof useRosterControls>['customRoles'];
+  note: ReactNode;
+}): JSX.Element {
+  const { screen, editor } = props;
+  return (
+    <RoleEditDialog
+      member={editor.editing}
+      systemRoles={screen.systemRoles}
+      availableCustomRoles={props.customRoles}
+      labels={screen.labels}
+      copy={screen.copy.teamRoleDialog}
+      busy={editor.busy}
+      refusal={editor.refusal}
+      refusalTitle={screen.copy.teamScreen.errorTitle}
+      refusalAction={screen.refusalAction}
+      note={props.note}
+      onClose={editor.close}
+      onSave={(roleNames) => void editor.save(roleNames)}
+    />
+  );
+}
+
 export function TeamScreen(props: TeamScreenProps): JSX.Element {
   const { api, labels, copy } = props;
   const canManage = useCan()(props.managePermission);
@@ -297,19 +323,11 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
         </Dashboard.Body>
         {removeConfirm.dialog}
         {cancelInviteConfirm.dialog}
-        <RoleEditDialog
-          member={editor.editing}
-          systemRoles={props.systemRoles}
-          availableCustomRoles={customRoles}
-          labels={labels}
-          copy={copy.teamRoleDialog}
-          busy={editor.busy}
-          refusal={editor.refusal}
-          refusalTitle={copy.teamScreen.errorTitle}
-          refusalAction={props.refusalAction}
+        <MemberRoles
+          screen={props}
+          editor={editor}
+          customRoles={customRoles}
           note={chain.editNote(editor.editing?.userId)}
-          onClose={editor.close}
-          onSave={(roleNames) => void editor.save(roleNames)}
         />
       </Dashboard>
     </DataViewsCopyProvider>

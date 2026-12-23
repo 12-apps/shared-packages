@@ -44,7 +44,10 @@ function SearchSlot({
   onOpen,
   onEscape,
   testIdPrefix,
+  hidden,
 }: {
+  /** The host owns the search (`hideSearch`): draw neither form. */
+  hidden?: boolean;
   search: string;
   onSearchChange: (value: string) => void;
   collapsed: boolean;
@@ -54,7 +57,8 @@ function SearchSlot({
   onOpen: () => void;
   onEscape: () => void;
   testIdPrefix: string;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
+  if (hidden) return null;
   if (collapsed) {
     return (
       <CollapsedSearch active={search !== ""} onOpen={onOpen} testId={`${testIdPrefix}-search-all`} />
@@ -209,8 +213,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   testIdPrefix,
   pills,
   ranges,
-  search,
-  hideSearch,
+  search, hideSearch,
   onSearchChange,
   onTogglePill,
   onChangeRange,
@@ -253,18 +256,16 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         "& > *": { flexShrink: 0 },
       }}
     >
-      {!hideSearch && (
-        <SearchSlot
-          search={search}
-          onSearchChange={onSearchChange}
-          collapsed={!showBox}
-          expanded={expanded}
-          fill={fill}
-          onOpen={open}
-          onEscape={close}
-          testIdPrefix={testIdPrefix}
-        />
-      )}
+      <SearchSlot
+        search={search}
+        onSearchChange={onSearchChange}
+        collapsed={!showBox}
+        expanded={expanded}
+        fill={fill}
+        onOpen={open}
+        onEscape={close}
+        testIdPrefix={testIdPrefix} hidden={hideSearch}
+      />
       {takesOver && <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />}
       {!takesOver && (
       <FilterSlots

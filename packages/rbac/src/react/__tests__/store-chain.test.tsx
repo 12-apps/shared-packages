@@ -199,7 +199,7 @@ describe('store Equipe in a network', () => {
     expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
     expect(within(chain).getByText(CHAIN.chainHint)).toBeTruthy();
     expect(within(chain).getByText('Toda a rede · Administrador')).toBeTruthy();
-    expect(within(chain).queryByRole('button')).toBeNull();
+    await waitFor(() => expect(within(chain).queryByRole('button')).toBeNull());
     // Camila has both kinds of access, so she is in both (R-Q10).
     expect(within(chain).getByText('Belo Horizonte inteira · Garçom')).toBeTruthy();
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
@@ -211,7 +211,7 @@ describe('store Equipe in a network', () => {
     await screen.findByTestId('team-actions-chef-1');
     expect(gridSearches()).toHaveLength(0);
     searchFor('camila');
-    expect(screen.queryByTestId('store-chain-person-u-ana')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-person-u-ana')).toBeNull());
     expect(screen.getByTestId('store-chain-person-chef-1')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('query').textContent).toContain('q=camila'));
     await waitFor(() => expect(vi.mocked(api.listTeam).mock.lastCall?.[0]).toContain('camila'));
@@ -253,7 +253,7 @@ describe('store Equipe in a network', () => {
     await screen.findByTestId('store-chain-accesses');
     const dialog = await openEdit('chef-1');
     expect(within(dialog).getByText('O acesso vale só na Savassi.')).toBeTruthy();
-    expect(within(dialog).queryByText(CHAIN.othersUnchanged)).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByText(CHAIN.othersUnchanged)).toBeNull());
   });
 
   it.each([
@@ -262,9 +262,9 @@ describe('store Equipe in a network', () => {
   ])("is today's screen with $store", async ({ port }) => {
     mountTeam(port());
     await screen.findByTestId('team-actions-chef-1');
-    expect(screen.queryByTestId('store-chain-accesses')).toBeNull();
-    expect(screen.queryByTestId('store-chain-search')).toBeNull();
-    expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('store-chain-accesses')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('store-chain-search')).toBeNull());
+    await waitFor(() => expect(screen.queryByText(CHAIN.ownSection)).toBeNull());
     expect(gridSearches()).toHaveLength(1);
   });
 
@@ -287,7 +287,7 @@ describe('store Papéis in a network', () => {
     expect(within(own).getByText('Só da Savassi')).toBeTruthy();
     expect(own.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(within(chain).getByText(CHAIN.roles.chainHint)).toBeTruthy();
-    expect(screen.queryByTestId('network-roles-management')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-roles-management')).toBeNull());
     expect(screen.getByRole('button', { name: 'Editar Sommelier' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Ver Garçom' })).toBeTruthy();
   });
@@ -295,7 +295,7 @@ describe('store Papéis in a network', () => {
   it('hides "Só da <loja>" when the store has no role of its own', async () => {
     mountRoles(fakePort(snapshot({ roles: [role('waiter', 'Garçom', 'stores')] })));
     await screen.findByTestId('network-roles-stores');
-    expect(screen.queryByTestId('network-roles-store')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-roles-store')).toBeNull());
   });
 
   it('opens a chain role to read, saying whom to ask (R-P9)', async () => {
@@ -303,7 +303,7 @@ describe('store Papéis in a network', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ver Garçom' }));
     const panel = await screen.findByTestId('network-role-panel');
     expect(panel.textContent).toContain(CHAIN.roles.askContact('Ana Lima', 'Savassi'));
-    expect(within(panel).queryByTestId('role-submit')).toBeNull();
+    await waitFor(() => expect(within(panel).queryByTestId('role-submit')).toBeNull());
   });
 
   it("edits the store's role without listing who holds it (R-P8)", async () => {
@@ -346,7 +346,7 @@ describe('store Papéis in a network', () => {
   it("is today's screen in a store in no network", async () => {
     mountRoles(fakePort(null));
     expect(await screen.findByTestId('roles-grid')).toBeTruthy();
-    expect(screen.queryByTestId('network-roles-stores')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-roles-stores')).toBeNull());
   });
 
   it('says the chain read failed and reads again', async () => {

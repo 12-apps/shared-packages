@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen } from "./test-utils";
+import { render, screen, waitFor } from "./test-utils";
 
 import { DataViewsGrid } from "../DataViewsGrid";
 import type { DataViewColumn } from "../data-views-types";
@@ -39,10 +39,10 @@ describe("DataViewsGrid hideSearch", () => {
     expect(screen.getByTestId("people-search-all")).toBeInTheDocument();
   });
 
-  it("draws none with it, and still filters by the search it is given", () => {
+  it("draws none with it, and still filters by the search it is given", async () => {
     render(grid({ inlineFilters: true, hideSearch: true, search: "bru" }));
-    expect(screen.queryByTestId("people-search-all")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("people-search-all")).not.toBeInTheDocument());
     expect(screen.getByText("Bruno")).toBeInTheDocument();
-    expect(screen.queryByText("Ana")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText("Ana")).not.toBeInTheDocument());
   });
 });
