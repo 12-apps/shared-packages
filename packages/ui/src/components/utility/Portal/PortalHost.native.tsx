@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type ViewProps } from 'react-native';
 
 import { createPortalStore, PortalContext, type PortalStore } from './portal-store.native';
 import type { PortalHostProps } from './Portal.types.native';
@@ -24,16 +24,15 @@ function PortalLayer({ store }: { store: PortalStore }): React.JSX.Element | nul
   );
 }
 
-/**
- * Mount it once at the app root, inside `UiProvider`: every `Portal` under it
- * renders over the whole of it. The layer takes no touch of its own, so the app
- * under it stays usable wherever a portal draws nothing.
- */
-export function PortalHost({ children }: PortalHostProps): React.JSX.Element {
-  const [store] = React.useState(createPortalStore);
+interface PortalRootProps extends PortalHostProps, Pick<ViewProps, 'onFocus'> {
+  store: PortalStore;
+}
+
+/** What a host mounts over a store: the app, then the layer its portals are drawn in. */
+export function PortalRoot({ store, onFocus, children }: PortalRootProps): React.JSX.Element {
   return (
     <PortalContext.Provider value={store}>
-      <View style={styles.root}>
+      <View style={styles.root} onTouchStart={store.touched} onFocus={onFocus}>
         {children}
         <PortalLayer store={store} />
       </View>
@@ -41,7 +40,33 @@ export function PortalHost({ children }: PortalHostProps): React.JSX.Element {
   );
 }
 
+/**
+ * Mount it once at the app root, inside `UiProvider`: every `Portal` under it
+ * renders over the whole of it. The layer takes no touch of its own, so the app
+ * under it stays usable wherever a portal draws nothing.
+ */
+export function PortalHost({ children }: PortalHostProps): React.JSX.Element {
+  const [store] = React.useState(createPortalStore);
+  return <PortalRoot store={store}>{children}</PortalRoot>;
+}
+
 (PortalHost as InlineLevel).inlineLevel = byWhatItHolds;
+
+/**
+ * The host inside a library modal (not public): a `Modal` is a window of its
+ * own, over the app's host. Its Back and Escape arrive at `onRequestClose` and
+ * nowhere else, so what a portal has open there is closed first, by itself.
+ */
+export function useModalPortals(dismiss: (() => void) | undefined): {
+  store: PortalStore;
+  onRequestClose: () => void;
+} {
+  const [store] = React.useState(createPortalStore);
+  const onRequestClose = (): void => {
+    if (!store.dismissTop()) dismiss?.();
+  };
+  return { store, onRequestClose };
+}
 
 const styles = StyleSheet.create({
   // Not `flex: 1`: its zero basis gives the host no height in a parent with none of its own.

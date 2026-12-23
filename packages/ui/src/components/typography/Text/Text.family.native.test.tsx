@@ -21,6 +21,11 @@ describe('Text (native): family', () => {
     expect(textStyle(host, { ...base, variant: 'body', family: 'mono' }).fontFamily).toBe('JetBrains Mono');
   });
 
+  it('writes the `code` variant in it without being asked', () => {
+    const host = createUiTheme({ typography: { monospaceFontFamily: 'JetBrains Mono' } });
+    expect(textStyle(host, { ...base, variant: 'code' }).fontFamily).toBe('JetBrains Mono');
+  });
+
   it('keeps the figure and the tracking it is combined with', () => {
     const style = textStyle(theme, { ...base, variant: 'figure', family: 'mono', tracking: 0.12, tabularNums: true });
     expect(style).toMatchObject({ fontFamily: 'monospace', fontSize: 28, fontWeight: '700', fontVariant: ['tabular-nums'] });

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, StyleSheet, Text as RNText, type TextStyle } from 'react-native';
+import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 
 import {
   CAPTION_FONT_SIZE,
@@ -26,6 +26,7 @@ import { inkOf } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, TextWeight } from './Text.types.native';
 import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -73,9 +74,6 @@ interface TextStyleArgs {
   tracking?: number;
 }
 
-const monospace = (theme: UiTheme): string | undefined =>
-  theme.typography.monospaceFontFamily ?? Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' });
-
 /**
  * The style the web `Text` computes, in absolute numbers. `lineHeight` and
  * `letterSpacing` are multiplied out here because React Native has no ratio
@@ -83,7 +81,7 @@ const monospace = (theme: UiTheme): string | undefined =>
  */
 export function textStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
   const style = variantStyle(theme, a);
-  if (a.family === 'mono') style.fontFamily = monospace(theme);
+  if (a.family === 'mono') style.fontFamily = monoFamily(theme);
   if (a.align) style.textAlign = NATIVE_TEXT_ALIGN[a.align];
   if (a.tabularNums) style.fontVariant = ['tabular-nums'];
   // em has no unit here: multiplied out against the size the variant drew.
@@ -150,7 +148,7 @@ function variantStyle(theme: UiTheme, a: TextStyleArgs): TextStyle {
       const fontSize = sizeOverride(a.size, CODE_FONT_SIZE);
       return {
         ...base,
-        fontFamily: monospace(theme),
+        fontFamily: monoFamily(theme),
         fontSize,
         lineHeight: fontSize * step.lineHeight,
         backgroundColor: alpha(theme.palette.primary.main, CODE_BACKGROUND_ALPHA),
