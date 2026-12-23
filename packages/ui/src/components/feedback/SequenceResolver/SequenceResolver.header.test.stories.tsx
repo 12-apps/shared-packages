@@ -79,10 +79,24 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The text laid out wider than its box: cut (an ellipsis or a clip). */
+/**
+ * Whether a word of `el` runs past its edges. Words, not the whole range: a
+ * wrapped line's hanging space reaches past the box by a few px on some fonts
+ * (CI's), and that is no cut.
+ */
 const cut = (el: HTMLElement): boolean => {
-  const range = el.ownerDocument.createRange();
-  range.selectNodeContents(el);
-  return range.getBoundingClientRect().width > el.getBoundingClientRect().width + 0.5;
+  const edge = el.getBoundingClientRect();
+  const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+      const range = el.ownerDocument.createRange();
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      const r = range.getBoundingClientRect();
+      if (r.right > edge.right + 0.5 || r.left < edge.left - 0.5) return true;
+    }
+  }
+  return false;
 };
 const box = (el: Element): DOMRect => el.getBoundingClientRect();
 const mid = (el: Element): number => box(el).top + box(el).height / 2;
@@ -144,8 +158,7 @@ export const NoOverviewLongLabelAt320: Story = {
   play: async ({ canvasElement }) => {
     const { page, row } = await secondStepAt(canvasElement, 240, false);
     await expect(page.getByTestId('sr-back')).toHaveTextContent('Voltar');
-    // The native label wraps on the layout pass after the row is sized: wait for it.
-    await waitFor(() => expect(cut(page.getByTestId('sr-step-label'))).toBe(false));
+    await expect(cut(page.getByTestId('sr-step-label'))).toBe(false);
     await fitsTheRow(page, row);
   },
 };
