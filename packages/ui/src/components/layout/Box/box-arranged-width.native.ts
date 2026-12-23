@@ -1,4 +1,4 @@
-/** The width of one mounted View, for the paddings a scroller's arithmetic cannot count. */
+/** The widths a scroller measures for the paddings its arithmetic cannot count. */
 import * as React from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
@@ -13,4 +13,26 @@ export function useViewWidth(mounted: boolean) {
   if (!mounted && width !== null) setWidth(null);
   const onLayout = React.useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
   return { width, onLayout: mounted ? onLayout : undefined };
+}
+
+/**
+ * The scroller's frame width, which its scroll bar does not narrow. The handler
+ * is there from the mount, as react-native-web never starts observing a View
+ * later; nothing is redrawn for a width until it is `needed`.
+ */
+export function useFrameWidth(scroll: boolean, needed: boolean) {
+  const latest = React.useRef<number | null>(null);
+  const [width, setWidth] = React.useState<number | null>(null);
+  const onLayout = React.useCallback(
+    (event: LayoutChangeEvent) => {
+      latest.current = event.nativeEvent.layout.width;
+      if (needed) setWidth(latest.current);
+    },
+    [needed],
+  );
+  React.useLayoutEffect(() => {
+    if (!scroll) latest.current = null;
+    if (needed) setWidth(latest.current);
+  }, [scroll, needed]);
+  return { width: needed ? width : null, onLayout };
 }

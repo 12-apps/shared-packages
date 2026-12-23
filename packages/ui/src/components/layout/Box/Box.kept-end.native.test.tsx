@@ -101,7 +101,15 @@ describe('Box scroll="end" (native)', () => {
     expect(plain).toBeDefined();
     expect(plain?.keyboardShouldPersistTaps).toBeUndefined();
     expect(plain?.onContentSizeChange).toBeUndefined();
-    expect(plain?.onLayout).toBeUndefined();
+  });
+
+  it('never moves a plain scroller as it is laid out', async () => {
+    render(<Box scroll dataTestId="body" />);
+    const { viewport, scroll, contentIs } = scroller();
+    contentIs(700);
+    layOut(viewport, 150);
+    await act(() => new Promise((done) => setTimeout(done, 20)));
+    expect(scroll).not.toHaveBeenCalled();
   });
 
   it('fires one press for one tap on a button inside it', () => {

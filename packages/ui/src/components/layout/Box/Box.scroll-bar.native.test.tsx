@@ -7,9 +7,24 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Box } from './Box.native';
 
 /** Each node is as wide as the page unless a test says otherwise; reported on observe, then on a change. */
-const page = { width: 505 };
+const page = { width: 505, padded: false };
 const own = new Map<Element, number>();
-const widthOf = (node: Element) => own.get(node) ?? page.width;
+/** With `page.padded`, a node is its own `width`, or its parent's less the parent's side paddings. */
+const widthOf = (node: Element): number => {
+  const given = own.get(node);
+  if (given !== undefined) return given;
+  const parent = node.parentElement;
+  if (!page.padded || parent === null || parent === document.body) return page.width;
+  const set = parseFloat((node as HTMLElement).style.width);
+  if (Number.isFinite(set)) return set;
+  const around = widthOf(parent);
+  const sides = getComputedStyle(parent);
+  const px = (value: string) => (parseFloat(value) || 0) * (value.endsWith('%') ? widthOf(parent.parentElement as Element) / 100 : 1);
+  const inline = sides.getPropertyValue('padding-inline');
+  const start = sides.getPropertyValue('padding-inline-start') || inline;
+  const end = sides.getPropertyValue('padding-inline-end') || inline;
+  return around - px(start || sides.paddingLeft) - px(end || sides.paddingRight);
+};
 const observers = new Set<Observer>();
 class Observer {
   seen = new Map<Element, number>();
@@ -90,6 +105,7 @@ const feedBack = async (node: () => Element, wide: () => boolean) => {
 
 beforeEach(() => {
   page.width = 505;
+  page.padded = false;
   own.clear();
   rendered.mockClear();
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
@@ -200,4 +216,60 @@ it('keeps no width of an arranging View that is gone', async () => {
   rerender(<Grid style={{ paddingInline: 0 }} />);
   await settle();
   expect(used()).toBe(490);
+});
+
+type Pads = Pick<React.ComponentProps<typeof Box>, 'pr' | 'style'>;
+/** `at` stays a column from a query width of `width` up, `over` is a row below one more. */
+const Queried = ({ width, scroll = true, ...pads }: Pads & { width: number; scroll?: boolean }) => (
+  <Box dataTestId="k" container="k" scroll={scroll} {...pads}>
+    <Box dataTestId="at" direction="column" below={{ container: 'k', width, direction: 'row' }} />
+    <Box dataTestId="over" direction="column" below={{ container: 'k', width: width + 1, direction: 'row' }} />
+  </Box>
+);
+const queried = () => ['at', 'over'].map((id) => getComputedStyle(screen.getByTestId(id)).flexDirection);
+const outerNodes = () => [...screen.getByTestId('k').children] as HTMLElement[];
+const paddedPage = () => { page.padded = true; };
+
+it.each<[string, Pads, number]>([
+  ['paddingInline 16', { style: { paddingInline: 16 } }, 473],
+  ['a start beside a p right', { pr: 1, style: { paddingInlineStart: 16 } }, 481],
+  ['a percentage', { style: { padding: '10%' } }, 404],
+])('queries the page less its padding, whatever the arranging View reports: %s', async (_name, pads, width) => {
+  paddedPage();
+  render(<Queried width={width} {...pads} />);
+  await settle();
+  await report(screen.getByTestId('at').parentElement as HTMLElement, width - 15);
+  expect(queried()).toEqual(['column', 'row']);
+});
+
+it('keeps the query probe out of the flow, as wide as the scroller, with no height and no touch', async () => {
+  paddedPage();
+  render(<Queried width={473} style={{ paddingInline: 16, flexDirection: 'row', gap: 8 }} />);
+  await settle();
+  const [probe] = outerNodes();
+  const { position, height, width, overflowX, pointerEvents } = getComputedStyle(probe as HTMLElement);
+  expect([position, height, width, overflowX, pointerEvents]).toEqual(['absolute', '0px', '505px', 'hidden', 'none']);
+});
+
+it('probes only a scrolling container whose padding it cannot count', async () => {
+  const { rerender } = render(<Grid style={{ paddingInline: 16 }} />);
+  await settle();
+  expect(arranging().parentElement?.parentElement?.parentElement?.children.length).toBe(1);
+  rerender(<Queried width={473} style={{ paddingLeft: 16 }} />);
+  await settle();
+  expect(outerNodes().length).toBe(1);
+});
+
+it('redraws nothing for the scroller width until a padding needs it, and has it then', async () => {
+  paddedPage();
+  const { rerender } = render(counted(<Queried width={473} style={{ paddingLeft: 16, paddingRight: 16 }} />));
+  await settle();
+  const settled = commits();
+  const [scroller] = outerNodes();
+  await reportAgain(scroller as HTMLElement);
+  expect(commits()).toBe(settled);
+  rerender(counted(<Queried width={473} style={{ paddingInline: 16 }} />));
+  await settle();
+  await report(screen.getByTestId('at').parentElement as HTMLElement, 458);
+  expect(queried()).toEqual(['column', 'row']);
 });
