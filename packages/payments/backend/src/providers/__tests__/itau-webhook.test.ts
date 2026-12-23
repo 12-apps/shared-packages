@@ -407,7 +407,7 @@ describe('itau webhook: two devoluções, in every order of their notices and a 
   const pending = part('B', '20.00', 'EM_PROCESSAMENTO');
 
   const ordersOf = <T>(items: T[]): T[][] =>
-    items.length === 0 ? [[]] : items.flatMap((item, at) => ordersOf(items.toSpliced(at, 1)).map((rest) => [item, ...rest]));
+    items.length === 0 ? [[]] : items.flatMap((item, at) => ordersOf(items.filter((_, other) => other !== at)).map((rest) => [item, ...rest]));
 
   /** The row after `steps`; with `stalledAt`, the first one stalls there while all the others are stored. */
   async function rowAfter(steps: Step[], stalledAt: string | null, itau = itauProvider(PT_BR_ITAU_COPY)) {
