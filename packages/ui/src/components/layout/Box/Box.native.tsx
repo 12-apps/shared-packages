@@ -4,7 +4,7 @@ import { Platform, ScrollView, StyleSheet, View, type LayoutChangeEvent, type St
 import { parseCorner } from './box-corner';
 import { nativeElement } from './box-element';
 import { BOX_INERT_OPACITY } from './Box.base';
-import { useArrangedWidth, useQueryWidth } from './box-arranged-width.native';
+import { useViewWidth } from './box-arranged-width.native';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
@@ -286,15 +286,15 @@ function useOwnWidth(measures: boolean, onLayout: BoxProps['onLayout']) {
  * padding cannot be counted it is read from an empty View beside the scroller, padded as the content.
  *
  * The only widths kept are those of mounted Views: the latest `onLayout` of the outer one, observed
- * from then on, and what `useArrangedWidth` and `useQueryWidth` keep of theirs, dropped with them. The
+ * from then on, and `useViewWidth`'s of the arranging View and the probe, dropped with each. The
  * rest is worked out on each render from the current props and `style`, so no prop needs a case of its own.
  */
 function useContentWidth(base: NativeBoxLayout, style: BoxProps['style'], scroll: boolean, named: boolean, measures: boolean, onLayout: BoxProps['onLayout']) {
   const { outer, layoutHandler } = useOwnWidth(measures, onLayout);
-  const arranged = useArrangedWidth(scroll && measures);
+  const arranged = useViewWidth(scroll && measures);
   const computed = contentWidth(outer.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
   const insets = scroll && measures ? (scrollInsets(splitScrollLayout(base), style) as HorizontalInsets | null) : undefined;
-  const query = useQueryWidth(named && insets === null);
+  const query = useViewWidth(named && insets === null);
   if (insets === undefined) return { width: computed, queryWidth: computed, layoutHandler };
   const width = scrollerWidth(insets, outer.width, arranged.width, computed);
   return { width, queryWidth: query.width ?? width, layoutHandler, arrangedLayout: arranged.onLayout, queryLayout: query.onLayout };

@@ -81,10 +81,9 @@ const startAt = (width: number) => { page.width = width; };
 /** The same width of a node reported again, as a height that changed reports it. */
 const reportAgain = async (node: Element) => {
   observers.forEach((one) => { if (one.seen.has(node)) one.seen.set(node, -1); });
-  // Two steps: the report is taken in the first, so the new wait starts before the old one ends.
-  await act(async () => { observers.forEach((one) => one.tick()); await vi.advanceTimersByTimeAsync(1); });
+  await settle();
 };
-/** The loop of the ticket: the arranging View loses the bar's width whenever the last arrangement was the wide one. */
+/** The loop of the ticket: the queried View loses the bar's width whenever the last arrangement was the wide one. */
 const feedBack = async (node: () => Element, wide: () => boolean) => {
   for (let i = 0; i < 8; i += 1) await report(node(), wide() ? 490 : 505);
 };
@@ -106,14 +105,15 @@ const PADDINGS: Array<[string, Style]> = [
   ['paddingStart beside paddingRight', { paddingStart: 16, paddingRight: 0 }],
 ];
 
-it.each(PADDINGS)('settles a grid on the narrow width while the scroll bar comes and goes: %s', async (_name, style) => {
+it.each(PADDINGS)('lays a grid out in the width its arranging View reports, then redraws no more: %s', async (_name, style) => {
   render(counted(<Grid style={style} />));
   await settle();
-  await feedBack(arranging, () => used() === 505);
+  expect(await arrange(490)).toBe(490);
+  // React renders once more for the first repeat of a width, never for the next.
+  await reportAgain(arranging());
   const settled = commits();
-  await feedBack(arranging, () => used() === 505);
+  await reportAgain(arranging());
   expect([used(), commits() - settled]).toEqual([490, 0]);
-  expect(settled).toBeLessThan(8);
 });
 
 const Container = ({ style, scroll = true }: { style: Style; scroll?: boolean }) => (
@@ -153,81 +153,41 @@ it('keeps no query width of a box that stopped scrolling', async () => {
   expect(direction()).toBe('row');
 });
 
-it('takes the wider width of a bar that was there first and went, then settles', async () => {
-  startAt(490);
-  render(<Grid style={{ paddingInline: 0 }} />);
-  await settle();
-  expect([await arrange(505), await arrange(490), await arrange(505)]).toEqual([505, 490, 490]);
-});
-
-it('takes a bar that comes back, and one that goes, once a frame has passed', async () => {
-  render(<Grid style={{ paddingInline: 0 }} />);
-  await settle();
-  const seen: number[] = [];
-  for (const width of [505, 490, 505, 490]) {
-    seen.push(await arrange(width));
-    await later();
-  }
-  expect(seen).toEqual([505, 490, 505, 490]);
-});
-
-it('takes a narrower width at once, even right after ignoring the wider one', async () => {
-  render(<Grid style={{ paddingInline: 0 }} />);
-  await settle();
-  expect([await arrange(490), await arrange(505), await arrange(470), await arrange(490), await arrange(520)])
-    .toEqual([490, 490, 470, 470, 520]);
-});
-
-it('goes on waiting while the narrowed View is still being laid out', async () => {
-  render(<Grid style={{ paddingInline: 0 }} />);
-  await settle();
-  await arrange(490);
-  // The same width reported again before the wait is over.
-  const node = arranging();
-  await advance(14);
-  await reportAgain(node);
-  await advance(14);
-  // Past the first wait, within the one that report started.
-  expect(await arrange(505)).toBe(490);
-});
-
-it.each<[number, Style]>([
-  [4, { paddingInline: 16 }],
-  [6, { paddingInline: 16 }],
-  [4, { padding: '0%' }],
-  [4, { padding: '2%' }],
-])('lays %i columns out in the narrow width when the bar comes back: %o', async (columns, style) => {
-  render(<Grid style={style} columns={columns} />);
-  await settle();
-  const widthAt = async (width: number) => {
-    await report(arranging(), width);
-    await later();
-    return cell().getAttribute('style');
-  };
-  const narrow = await widthAt(490);
-  expect(await widthAt(505)).not.toBe(narrow);
-  fireEvent.click(screen.getByTestId('grows'));
-  expect(await widthAt(490)).toBe(narrow);
-});
-
-it('takes a wider width that an earlier step reported, after its columns came late', async () => {
-  const Late = ({ columns }: { columns?: number }) => (
-    <Box scroll columns={columns} gap={4} style={{ paddingInline: 0 }}>
-      <Grows />
-    </Box>
+/** Its own child is a grid, whose first frame can be tall enough to bring the bar for two frames. */
+const Nests = () => {
+  const [open, setOpen] = React.useState(false);
+  return (
+    <>
+      <button type="button" data-testid="add" onClick={() => setOpen(true)}>add</button>
+      {open ? <Box columns={4} gap={1}><i /></Box> : null}
+    </>
   );
-  startAt(490);
-  const { rerender } = render(<Late />);
+};
+
+it('ends on the true width after a grid added inside brings the bar and drops it', async () => {
+  render(
+    <Box scroll columns={4} gap={4} style={{ paddingInline: 0 }}>
+      <Grows />
+      <Nests />
+    </Box>,
+  );
   await settle();
-  rerender(<Late columns={4} />);
+  fireEvent.click(screen.getByTestId('add'));
+  await arrange(490);
+  expect(await arrange(505)).toBe(505);
+  await later();
+  expect(used()).toBe(505);
+});
+
+it('ends on the true width of a page narrowed and widened again two frames apart', async () => {
+  startAt(844);
+  render(<Grid style={{ paddingInline: 0 }} />);
   await settle();
-  const seen: number[] = [];
-  // The bar goes, comes back beside a narrower page, and goes again.
-  for (const width of [505, 475, 490]) {
-    await later();
-    seen.push(await arrange(width));
-  }
-  expect(seen).toEqual([505, 475, 490]);
+  await resizePage(390);
+  await advance(24);
+  await resizePage(844);
+  await later();
+  expect(used()).toBe(844);
 });
 
 it('keeps no width of an arranging View that is gone', async () => {
