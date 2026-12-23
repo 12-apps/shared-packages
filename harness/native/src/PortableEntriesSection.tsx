@@ -2,7 +2,13 @@ import { loadRouteChunk } from '@12-apps/app-shell';
 import { ApiError } from '@12-apps/app-shell/api';
 import { openPlanCompare, subscribeToUpsell } from '@12-apps/entitlements/react/plan-compare';
 import { bindErrorReporter, reportError } from '@12-apps/observability-frontend/report';
-import { basketSignature, HOSTED_ORDER_STORAGE_KEY, hostedCheckoutReturnPending } from '@12-apps/payments-frontend/hosted-return';
+import {
+  basketSignature,
+  HOSTED_ORDER_STORAGE_KEY,
+  hostedCheckoutReturnPending,
+  hostedOrderStorage,
+  setHostedReturnUrl,
+} from '@12-apps/payments-frontend/hosted-return';
 import { EN_US_PAYMENT_LIST_COPY } from '@12-apps/payments-frontend/locales';
 import { createRbacLabels } from '@12-apps/rbac/react/labels';
 import { Button } from '@12-apps/ui/form/Button';
@@ -27,9 +33,10 @@ import { Section } from './Section';
  * stacked overlay above the theme's modal layer. `@12-apps/payments-frontend`
  * (FUT-7155) answers its copy packs from `./locales` and, from
  * `./hosted-return`, whether a buyer is coming back from a provider's page:
- * `false` here, where nothing is parked and no link was opened. The android export bundling them
- * is the proof that none reaches a web-only module; the spec reads what they
- * answered on the react-native-web render.
+ * `false` until the button hands in the deep link a provider sends the buyer
+ * back on, and the host reads the parked order from `hostedOrderStorage`. The
+ * android export bundling them is the proof that none reaches a web-only
+ * module; the spec reads what they answered on the react-native-web render.
  */
 const labels = createRbacLabels({ roles: { OPERATOR: 'Operator' } });
 const basket = { signature: basketSignature([]), ready: true };
@@ -38,6 +45,7 @@ export function PortableEntriesSection(): React.JSX.Element {
   const [reported, setReported] = React.useState('none');
   const [opened, setOpened] = React.useState('none');
   const [chunk, setChunk] = React.useState('none');
+  const [returning, setReturning] = React.useState(() => hostedCheckoutReturnPending('shop', basket));
   const theme = useUiTheme();
   const filled = withDefaults({ gap: undefined as number | undefined }, { gap: REVEAL_GAP });
 
@@ -72,7 +80,17 @@ export function PortableEntriesSection(): React.JSX.Element {
       <Text testID="entries-chunk">{chunk}</Text>
       <Text testID="entries-reveal">{`${String(revealDelta({ top: 550, bottom: 700 }, { top: 0, bottom: 600 }))} ${String(filled.gap)} ${typeof exportRows}`}</Text>
       <Text testID="entries-payments-copy">{EN_US_PAYMENT_LIST_COPY.payer('Ana', 'CNPJ')}</Text>
-      <Text testID="entries-payments-return">{`${HOSTED_ORDER_STORAGE_KEY} ${String(hostedCheckoutReturnPending('shop', basket))}`}</Text>
+      <Text testID="entries-payments-return">{`${HOSTED_ORDER_STORAGE_KEY} ${String(returning)}`}</Text>
+      <Button
+        testID="entries-payments-open-link"
+        onPress={() => {
+          setHostedReturnUrl('harness://checkout?order_nsu=o1');
+          setReturning(hostedCheckoutReturnPending('shop', basket));
+        }}
+      >
+        Open the return link
+      </Button>
+      <Text testID="entries-payments-parked">{hostedOrderStorage.getItem(HOSTED_ORDER_STORAGE_KEY) ?? 'nothing parked'}</Text>
       <Text testID="entries-layer">{String(stackedOverlayZIndex(theme) - theme.zIndex.modal)}</Text>
     </Section>
   );

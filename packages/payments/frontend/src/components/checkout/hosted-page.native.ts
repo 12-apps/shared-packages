@@ -1,8 +1,8 @@
 import type { HostedOrderStorage } from "./hosted-page";
 
 /**
- * `./hosted-page.ts` on a phone (FUT-7155): the same two readers, with no tab
- * and no address bar behind them.
+ * `./hosted-page.ts` on a phone (FUT-7155): the same names, with no tab and no
+ * address bar behind them.
  */
 
 const kept = new Map<string, string>();

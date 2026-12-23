@@ -51,7 +51,7 @@ describe("@12-apps/payments-frontend/hosted-return under react-native", () => {
     expect(Object.keys(native).sort()).toEqual(
       [...Object.keys(web), "hostedOrderStorage", "setHostedReturnUrl"].sort(),
     );
-    expect(Object.keys(PARITY)).toEqual(expect.arrayContaining(["openedWith", "visitStorage"]));
+    expect(Object.keys(PARITY)).toEqual(expect.arrayContaining(Object.keys(webPage)));
   });
 
   it("answers that nothing is pending before anything is parked or opened", () => {

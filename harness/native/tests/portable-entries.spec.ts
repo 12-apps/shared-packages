@@ -36,7 +36,9 @@ test('the portable entries answer on the native build', async ({ page }) => {
 
 /**
  * FUT-7155: the two native-safe entries of `@12-apps/payments-frontend`. The
- * copy pack speaks, and the return question answers "no" with nothing parked.
+ * copy pack speaks, and the return question answers "no" with nothing parked and
+ * "yes" once the host hands in the link. The store the host reads is the one the
+ * rule reads, which in this page is `sessionStorage`.
  */
 test('the payments entries answer on the native build', async ({ page }) => {
   await page.goto('/');
@@ -44,4 +46,12 @@ test('the payments entries answer on the native build', async ({ page }) => {
 
   await expect(page.getByTestId('entries-payments-copy')).toHaveText('Paying as Ana · CNPJ ✓');
   await expect(page.getByTestId('entries-payments-return')).toHaveText('payments.checkout.hostedOrder false');
+  await expect(page.getByTestId('entries-payments-parked')).toHaveText('nothing parked');
+
+  await page.getByTestId('entries-payments-open-link').click();
+  await expect(page.getByTestId('entries-payments-return')).toHaveText('payments.checkout.hostedOrder true');
+
+  await page.evaluate(() => window.sessionStorage.setItem('payments.checkout.hostedOrder', 'kept'));
+  await page.reload();
+  await expect(page.getByTestId('entries-payments-parked')).toHaveText('kept');
 });

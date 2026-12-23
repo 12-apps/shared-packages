@@ -11,17 +11,20 @@
  * the phone's `window.location`: the host passes the deep link that opened the
  * checkout.
  *
- * Both belong to an android or ios bundle. A react-native-web bundle that
- * forces the `react-native` condition still runs in a page, and Metro takes the
- * plain `./hosted-page` there: the rule then reads that page's own
- * `sessionStorage` and address, not these two.
+ * Both come from the `./hosted-page` the rule itself reads, never from the
+ * `.native` file by name. A react-native-web bundle that forces the
+ * `react-native` condition gets the plain file from Metro: there the store is
+ * the page's `sessionStorage`, and the address answers until a link is passed.
  */
 export {
   HOSTED_ORDER_STORAGE_KEY,
   hostedCheckoutReturnPending,
 } from '../components/checkout/hosted-return';
-export { hostedOrderStorage, setHostedReturnUrl } from '../components/checkout/hosted-page.native';
-export type { HostedOrderStorage } from '../components/checkout/hosted-page';
+export {
+  hostedOrderStorage,
+  setHostedReturnUrl,
+  type HostedOrderStorage,
+} from '../components/checkout/hosted-page';
 export {
   basketSignature,
   type CheckoutBasketIdentity,
