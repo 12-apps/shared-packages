@@ -1,7 +1,7 @@
 import { attemptsOf, claimHeld, firstClaim, nextClaim, refundDueNow, type RefundRetryState } from './refund-retry';
 import type { RefundSeriesView } from './refund-series';
 import { adopt, attempt, claimExpiry, consult, deadline, report, settle, withState, type SeriesContext } from './refund-series-attempt';
-import { baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
+import { askedBefore, baselineFor, baselineOf, blockersOf, deferredUntil, isPart, lastAnswer, provenBack, sentUnanswered, siblingsOf } from './refund-series-part';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
@@ -32,13 +32,24 @@ function rowFields(key: RefundSeriesKey) {
   };
 }
 
+/** A row about to be stored for the first time: of a part, no send was made through it yet. */
+const newRow = (key: RefundSeriesKey, state: RefundRetryState) => ({
+  ...rowFields(key),
+  ...state,
+  of: state.of,
+  ...((key.amountCents ?? null) === null ? {} : { lastSentCents: 0 }),
+});
+
+/** The stored row, when it was stored for this claim. */
+const ownRow = (stored: RefundSeriesRow | null, key: RefundSeriesKey): RefundSeriesRow | null => (stored?.boundTo === key.boundTo ? stored : null);
+
 const live = (row: RefundSeriesRow | null, key: RefundSeriesKey): row is RefundSeriesRow =>
   row !== null && row.settledAt === null && row.boundTo === key.boundTo;
 
 /** Open (or re-open, for a new cancel) the series of `key` in `state`. */
 export async function open(ctx: SeriesContext, key: RefundSeriesKey, state: RefundRetryState): Promise<RefundSeriesRow | null> {
   // Insert first: a charge's first series is one write (the host's query budget); only a re-cancel finds a row.
-  const inserted = await ctx.store.insert({ ...rowFields(key), ...state, of: state.of });
+  const inserted = await ctx.store.insert(newRow(key, state));
   if (inserted) return inserted;
   const stored = await ctx.store.find(key.provider, key.providerChargeId, key.subject);
   return stored ? ctx.store.saveIf({ ...stored, ...rowFields(key), ...state, of: state.of, ...baselineFor(stored, key) }, stored.version) : null;
@@ -136,12 +147,18 @@ export async function startOf(ctx: SeriesContext, key: RefundSeriesKey, { stored
 
 /**
  * A new series held back by a sibling: with nothing live stored it is kept as due, so the sweep sends
- * it (attempt 0, nothing asked yet); one that ran out stays pending, for the person to press again.
+ * it (attempt 0, nothing asked yet); one that ran out stays pending, for the person to press again. So
+ * does a part whose last ask, under any claim, is still open: its row keeps what it knew of that ask,
+ * the sweep never sends it unread, and it holds no sibling back (FUT-5306).
  */
 export async function waitForSiblings(ctx: SeriesContext, key: RefundSeriesKey, start: SeriesStart, refusal: RefundRetryState['refusal']): Promise<RefundSeriesRow | null> {
   if (start.current) return start.current;
-  const nextAt = deferredUntil(start.blockers, ctx.clock());
-  return open(ctx, key, { series: 1, attempt: 0, nextAt, exhausted: false, refusal, claimedAt: null, reported: false });
+  const waiting = { series: 1, attempt: 0, claimedAt: null, reported: false };
+  const { stored } = start;
+  if (stored && (sentUnanswered(stored) || askedBefore({ stored, before: ownRow(stored, key) }))) {
+    return open(ctx, key, { ...waiting, nextAt: null, exhausted: true, refusal: stored.refusal });
+  }
+  return open(ctx, key, { ...waiting, nextAt: deferredUntil(start.blockers, ctx.clock()), exhausted: false, refusal });
 }
 
 /**
@@ -152,7 +169,7 @@ export async function waitForSiblings(ctx: SeriesContext, key: RefundSeriesKey, 
 function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, current }: SeriesStart, refusal: RefundRetryState['refusal']) {
   const now = ctx.clock();
   const state: RefundRetryState = { ...firstClaim(now, current), refusal, reported: false, nextAt: claimExpiry(now) };
-  if (!stored) return ctx.store.insert({ ...rowFields(key), ...state });
+  if (!stored) return ctx.store.insert(newRow(key, state));
   const claimed = { ...stored, ...rowFields(key), ...state, of: undefined, ...baselineFor(stored, key) };
   const unread = isPart(claimed) && (baselineOf(claimed) !== null || sentUnanswered(stored)) ? { exhausted: true, nextAt: null } : {};
   return ctx.store.saveIf({ ...claimed, ...unread }, stored.version);
@@ -162,7 +179,7 @@ function claimNewSeries(ctx: SeriesContext, key: RefundSeriesKey, { stored, curr
 export async function startSeries(ctx: SeriesContext, key: RefundSeriesKey, start: SeriesStart, refusal: RefundRetryState['refusal']): Promise<boolean> {
   const claimed = await claimNewSeries(ctx, key, start, refusal);
   if (!claimed) return false;
-  const before = start.stored?.boundTo === key.boundTo ? start.stored : null;
+  const before = ownRow(start.stored, key);
   await attempt(ctx, claimed, { siblings: start.siblings, before, stored: start.stored });
   return true;
 }
@@ -177,7 +194,7 @@ const running = (current: RefundSeriesRow | null, now: Date): boolean => current
  */
 function pressedRefusal(key: RefundSeriesKey, { stored, current }: Pick<SeriesStart, 'stored' | 'current'>): RefundRetryState['refusal'] {
   if (current || (key.amountCents ?? null) === null) return current?.refusal ?? null;
-  return lastAnswer(stored, key, 'UNKNOWN');
+  return lastAnswer(stored, 'UNKNOWN');
 }
 
 /** "Tentar estornar de novo": a new series, attempt 1 now with a consult; a no-op while one runs (C21, C22). */
@@ -218,7 +235,7 @@ export async function endSeries(ctx: SeriesContext, key: RefundSeriesKey): Promi
 export async function openDueSeries(ctx: SeriesContext, key: RefundSeriesKey): Promise<boolean> {
   const now = ctx.clock().toISOString();
   const state: RefundRetryState = { series: 1, attempt: 0, nextAt: now, exhausted: false, refusal: null, claimedAt: null, reported: false };
-  return (await ctx.store.insert({ ...rowFields(key), ...state })) !== null;
+  return (await ctx.store.insert(newRow(key, state))) !== null;
 }
 
 /** A "by hand" that did not hold (the host's own write failed): the series reads pending again, nothing sent (S3). */
