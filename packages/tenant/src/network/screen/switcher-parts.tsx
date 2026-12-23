@@ -88,7 +88,7 @@ function PlaceRow({ at, entry, count, indent = 0, testId }: PlaceRowProps): JSX.
       data-testid={testId}
     >
       <Box direction="row" align="baseline" gap={1} grow={1} minWidth={0} wrap>
-        <Text weight={choice.kind === 'unit' ? 'normal' : 'semibold'} color={current ? 'primary' : undefined} wrapAnywhere>
+        <Text color={current ? 'primary' : undefined} wrapAnywhere>
           {choice.name}
         </Text>
         {path.length > 0 ? (
@@ -111,7 +111,7 @@ function Section({ label, children }: { readonly label: string; readonly childre
   return (
     <Stack gap={0.25}>
       <Box px={1.5} pt={1}>
-        <Text size="sm" color="secondary" weight="semibold">
+        <Text size="sm" color="secondary">
           {label}
         </Text>
       </Box>
@@ -285,7 +285,7 @@ export function SwitcherBody({ copy, words, props, read, retry, tree, entries, c
     choose(first);
   };
   return (
-    <Stack gap={1}>
+    <Box direction="column" gap={1} minHeight={0} grow={1}>
       <Input
         label={words.search}
         value={typed}
@@ -295,18 +295,20 @@ export function SwitcherBody({ copy, words, props, read, retry, tree, entries, c
         fullWidth
         dataTestId="switcher-search"
       />
-      {typed.trim() === '' ? (
-        <SwitcherSections at={at} read={read} retry={retry} tree={tree} entries={entries} recent={props.recent ?? NO_IDS} />
-      ) : (
-        <Hits at={at} hits={hits} />
-      )}
-      {add ? (
-        <Box pt={0.5}>
-          <Button variant="text" icon={<Icon name="Add" />} onClick={add} dataTestId="switcher-add">
-            {words.add}
-          </Button>
-        </Box>
-      ) : null}
-    </Stack>
+      <Box direction="column" gap={1} minHeight={0} grow={1} shrink={1} scroll dataTestId="switcher-list">
+        {typed.trim() === '' ? (
+          <SwitcherSections at={at} read={read} retry={retry} tree={tree} entries={entries} recent={props.recent ?? NO_IDS} />
+        ) : (
+          <Hits at={at} hits={hits} />
+        )}
+        {add ? (
+          <Box pt={0.5}>
+            <Button variant="text" icon={<Icon name="Add" />} onClick={add} dataTestId="switcher-add">
+              {words.add}
+            </Button>
+          </Box>
+        ) : null}
+      </Box>
+    </Box>
   );
 }

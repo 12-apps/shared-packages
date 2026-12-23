@@ -12,7 +12,6 @@ import { Sheet } from '@12-apps/ui/data-display/Sheet';
 import { Button } from '@12-apps/ui/form/Button';
 import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
-import { Stack } from '@12-apps/ui/layout/Stack';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type ReactNode, type RefObject } from 'react';
@@ -31,6 +30,12 @@ export type { TenantNetworkSwitcherProps } from './switcher-parts';
 const COMPACT_PX = 600;
 /** The popover's width, in design px. */
 const POPOVER_WIDTH = 340;
+/**
+ * The popover's height leaves this much of the screen free (about 30% of an
+ * 800px window), so it stays near the prototype's 70%; inside, only the list
+ * scrolls and the title, "close" and the search stay in view.
+ */
+const POPOVER_SPARE_PX = 240;
 
 const NO_PLACES: readonly TenantSwitcherPlace[] = [];
 
@@ -108,19 +113,25 @@ function SwitcherFrame({ copy, words, open, anchor, onClose, children }: FramePr
       anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}
       maxWidth={POPOVER_WIDTH}
-      paperStyle={{ maxHeight: '70vh' }}
       dataTestId="switcher"
     >
-      <Box width={POPOVER_WIDTH} maxWidth="100%" p={1.5} role="dialog" aria-label={words.title}>
-        <Stack gap={1}>
-          <Box direction="row" align="center" justify="between" gap={1}>
-            <Text weight="semibold">{words.title}</Text>
-            <Button variant="text" color="neutral" size="sm" onClick={onClose} dataTestId="switcher-close">
-              {copy.close}
-            </Button>
-          </Box>
-          {children}
-        </Stack>
+      <Box
+        direction="column"
+        gap={1}
+        width={POPOVER_WIDTH}
+        maxWidth="100%"
+        maxHeight={{ viewportMinus: POPOVER_SPARE_PX }}
+        p={1.5}
+        role="dialog"
+        aria-label={words.title}
+      >
+        <Box direction="row" align="center" justify="between" gap={1}>
+          <Text weight="semibold">{words.title}</Text>
+          <Button variant="text" color="neutral" size="sm" onClick={onClose} dataTestId="switcher-close">
+            {copy.close}
+          </Button>
+        </Box>
+        {children}
       </Box>
     </Popover>
   );
