@@ -28,6 +28,9 @@ import type { SelectProps, SelectValue } from './Select.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
+import type { HintRuled } from '../../../platform/own-hint';
+import { useRaisesHolder } from '../../../platform/raised-layer.native';
+import { readsValue, type NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
@@ -232,6 +235,7 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
 
   const theme = useUiTheme();
   const { open, openList, triggerRef, closeList, closeListThen } = useOpenList({ disabled, inputRef, onOpen, onClose });
+  useRaisesHolder(open);
   const [current, setCurrent] = useSelectValue(value, defaultValue);
   const labelId = React.useId();
   const helperId = React.useId();
@@ -302,6 +306,14 @@ export const Select = React.forwardRef<View, SelectProps>((rawProps, ref) => {
 });
 
 Select.displayName = 'Select';
+// On a device the helper text is its hint, which a hint handed to it would replace.
+(Select as HintRuled<SelectProps>).describingTextWith = ({ helperText }) => helperText;
+(Select as HintRuled<SelectProps>).describingTextIsHint = true;
+/** A `Select` that keeps its own choice says none: `defaultValue` says where it started. */
+(Select as NoPressRuled<SelectProps>).readsWhenOffAs = (props) => {
+  const { value, options, placeholder } = resolveSelectProps(props);
+  return value === undefined ? {} : readsValue(displayLabel(selectItems(options, placeholder), value));
+};
 (Select as InlineLevel).inlineLevel = ({ fullWidth }) => fullWidth === false;
 
 const styles = StyleSheet.create({

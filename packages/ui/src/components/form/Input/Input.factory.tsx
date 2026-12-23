@@ -129,22 +129,27 @@ function inputAriaOf(a: {
   };
 }
 
-/**
- * A top-level `inputMode`, for the `<input>` (FUT-1440). Left with the rest it
- * landed on the text field's root `<div>`, where it raised no keypad at all.
- */
-function keyboardOf(inputMode: InputProps['inputMode']): Pick<InputProps, 'inputMode'> {
-  return inputMode === undefined ? {} : { inputMode };
-}
+/** The attributes a caller writes on the field that only the `<input>` can act on. */
+type FieldAttributes = Pick<InputProps, 'inputMode' | 'readOnly' | 'maxLength'>;
 
 /**
- * A top-level `readOnly`, for the `<input>`. Left with the rest it reached the
- * text field's root `<div>` (the slim field sends it there, as MUI's
- * `TextField` does), so the documented prop rendered an input anyone could type
- * into. A caller's `inputProps.readOnly` still wins.
+ * Top-level attributes for the `<input>` (or the `<textarea>` of a multiline
+ * field). Left with the rest they reach the text field's root `<div>`, as in
+ * MUI's `TextField`, where each does nothing:
+ *
+ * - `inputMode` raised no keypad (FUT-1440);
+ * - `readOnly` rendered an input anyone could type into;
+ * - `maxLength` refused nothing, so a caller that cut the text itself lost the
+ *   last letter and the caret (FUT-7302).
+ *
+ * One left out is not named at all. A caller's `inputProps` still win.
  */
-function readOnlyOf(readOnly: InputProps['readOnly']): Pick<InputProps, 'readOnly'> {
-  return readOnly === undefined ? {} : { readOnly };
+function fieldAttributesOf({ inputMode, readOnly, maxLength }: FieldAttributes): FieldAttributes {
+  return {
+    ...(inputMode === undefined ? {} : { inputMode }),
+    ...(readOnly === undefined ? {} : { readOnly }),
+    ...(maxLength === undefined ? {} : { maxLength }),
+  };
 }
 
 /** The warning tone shows only while `error` is not set: error wins. */
@@ -180,7 +185,7 @@ function inputRenderer(
     },
     ref,
   ) => {
-    const { testId: dataTestId, rest: { readOnly, ...props } } = splitTestId(rest);
+    const { testId: dataTestId, rest: { readOnly, maxLength, ...props } } = splitTestId(rest);
     const generatedId = React.useId();
     const id = props.id ?? generatedId;
     return (
@@ -209,13 +214,12 @@ function inputRenderer(
          * disagreed with the DOM. The reports search box and the block-title
          * inputs were both named in source and anonymous to a screen reader.
          * `aria-describedby` and `aria-busy` are the same case: `inputAriaOf`.
-         * So is a top-level `inputMode` (FUT-1440, `keyboardOf`); a caller's
-         * `inputProps.inputMode` still wins. So is `readOnly` (`readOnlyOf`).
+         * So are `inputMode`, `readOnly` and `maxLength`: `fieldAttributesOf`; a
+         * caller's `inputProps` still win over those.
          */
         inputProps={{
           'data-testid': dataTestId,
-          ...keyboardOf(inputMode),
-          ...readOnlyOf(readOnly),
+          ...fieldAttributesOf({ inputMode, readOnly, maxLength }),
           ...inputProps,
           ...inputAriaOf({ id, helperText, label: ariaLabel, describedBy: ariaDescribedBy, busy: ariaBusy }),
         }}
