@@ -1,6 +1,7 @@
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { worstRatio } from '../../../tokens/hold-contrast';
+import { tintOf } from '../../../tokens/hover-fill';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 import { holdContrast, inkOn } from '../../form/Button/Button.hover';
@@ -19,7 +20,7 @@ const label = (theme: UiTheme, ink: string, grounds: readonly string[]): string 
 
 /** `ground` as a pressed neutral ghost button paints it: the inline trigger and the clear action. */
 const ghostPressed = (theme: UiTheme, ground: string): string =>
-  inkOn(alpha(theme.palette.neutral.main, BUTTON_WASH_ALPHA), ground);
+  inkOn(alpha(tintOf(theme.palette.neutral), BUTTON_WASH_ALPHA), ground);
 
 /** What is written beside and inside a trigger, on the page or on a card. */
 export function triggerInks(theme: UiTheme): { text: string; muted: string; fieldMuted: string } {

@@ -213,7 +213,7 @@ export function countLook(theme: UiTheme, tone: NonNullable<TabCount['tone']>): 
   const { action, background, danger, text, warning } = theme.palette;
   if (tone === 'danger') return solidLook(danger, theme.contrast.text);
   const warned = tone === 'warning';
-  const ground = warned ? blend(background.paper, warning.main, COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
+  const ground = warned ? blend(background.paper, tintOf(warning), COUNT_PILL.warningWash) : inkOn(action.selected, background.paper);
   const own = warned ? warning.dark : text.secondary;
   // `text.secondary` is translucent: laid on the ground first, or no step can move it.
   const seen = inkOn(own, ground);
@@ -226,5 +226,5 @@ export function closeLook(theme: UiTheme, onSolid: boolean, pressed: boolean): L
   const { action, danger, primary } = theme.palette;
   const own = pressed ? danger.main : action.active;
   const ink = onSolid ? primary.contrastText : own;
-  return { ground: pressed ? alpha(ink, TAB_CLOSE.hoverWash) : 'transparent', ink };
+  return { ground: pressed ? alpha(onSolid ? ink : tintOf(danger), TAB_CLOSE.hoverWash) : 'transparent', ink };
 }

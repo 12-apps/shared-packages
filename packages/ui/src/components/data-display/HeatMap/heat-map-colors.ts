@@ -7,6 +7,7 @@
  * renderers call it: it reads only what their two themes share.
  */
 import { blend, decomposeColor, getContrastRatio } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { contrastText } from '../../../tokens/ink-over';
 import type { RendererTheme } from '../../../tokens/renderer-theme';
 import type { HeatMapTone } from './HeatMap.base';
@@ -78,6 +79,6 @@ export function heatMapToneColors(tone: HeatMapTone, theme: RendererTheme): { ba
     return { backgroundColor, color: readableInk(theme, backgroundColor, [theme.palette.text.secondary]) };
   }
   const { role, amount } = TINTS[tone];
-  const backgroundColor = tintOver(theme, theme.palette[role].main, amount);
+  const backgroundColor = tintOver(theme, tintOf(theme.palette[role]), amount);
   return { backgroundColor, color: readableInk(theme, backgroundColor, [roleInk(theme, role)]) };
 }

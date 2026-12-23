@@ -10,6 +10,8 @@ import type { ReactElement } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { exactSeen } from './measure';
+import { Alert } from '../../components/data-display/Alert/Alert';
+import { Banner } from '../../components/data-display/Banner/Banner';
 import { Chip } from '../../components/data-display/Chip/Chip';
 import { Dialog } from '../../components/feedback/Dialog';
 import { Modal, ModalContent } from '../../components/feedback/Modal';
@@ -26,7 +28,7 @@ import { Tabs } from '../../components/navigation/Tabs/Tabs';
 import { Code } from '../../components/typography/Code';
 import { PT_BR_COMMAND_PALETTE_COPY } from '../../pt-BR';
 import { muiThemeOptionsFrom } from '../../provider/mui-bridge';
-import { blend } from '../color';
+import { alpha, blend, darken, lighten } from '../color';
 import { rgbaValues } from '../hold-contrast';
 import { softSignal } from '../surfaces';
 import { createUiTheme } from '../theme';
@@ -123,5 +125,28 @@ describe.each([['light', '#000000', 1.067], ['dark', '#ffffff', 1.27]] as const)
     const ground = blend(bubble, wash, rgbaValues(wash)[3] ?? 1);
     expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(before);
     expect(exactSeen(ink, blend(theme.palette.background.paper, wash, rgbaValues(wash)[3] ?? 1))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+/** The stock roles move at a declared 7; a role the host seeds in a hue that takes no label moves at 4.5 too. */
+describe.each([
+  ['stock at 7, light', createUiTheme({ mode: 'light', contrast: { text: 7 } }), ['success', 'warning', 'danger', 'info']],
+  ['stock at 7, dark', createUiTheme({ mode: 'dark', contrast: { text: 7 } }), ['danger']],
+  ['a seeded danger at 4.5', createUiTheme({ mode: 'light', contrast: { text: 4.5 }, palette: { danger: '#E5484D' } }), ['danger']],
+] as const)('the ground of an Alert and a Banner is mixed from the role as declared, %s', (_name, ui, roles) => {
+  afterEach(cleanup);
+  const theme = createTheme(muiThemeOptionsFrom(ui));
+  const groundOf = (part: ReactElement): string => {
+    render(<ThemeProvider theme={theme}>{part}</ThemeProvider>);
+    return getComputedStyle(screen.getByTestId('part')).backgroundColor;
+  };
+  it.each([...roles])('%s', (role) => {
+    const { main, declared } = ui.palette[role];
+    const typed = String(declared?.main);
+    expect(rgb(main)).not.toBe(rgb(typed));
+    const tint = ui.mode === 'dark' ? darken(typed, 0.8) : lighten(typed, 0.9);
+    expect(rgb(groundOf(<Alert variant={role} data-testid="part">Texto</Alert>))).toBe(rgb(tint));
+    cleanup();
+    expect(groundOf(<Banner variant={role === 'danger' ? 'critical' : role} title="Título" dismissLabel="Fechar" data-testid="part" />)).toBe(alpha(typed, 0.1));
   });
 });

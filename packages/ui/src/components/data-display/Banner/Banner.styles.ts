@@ -5,6 +5,7 @@ import type { BannerVariant } from './Banner.types';
 import { pointerInkStyles } from '../Alert/Alert.ink';
 import { ACTIVE, HOVER, SEMANTIC_SURFACE } from '../Alert/Alert.metrics';
 import { darken, lighten } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { modeInk } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -71,7 +72,7 @@ const bannerDismissStyles = (theme: Theme, colorPalette: PaletteColor): CSSObjec
   // close button, which is the sibling surface (FUT-1458).
   '&:hover': {
     opacity: 1,
-    backgroundColor: alpha(colorPalette.main, 0.1),
+    backgroundColor: alpha(tintOf(colorPalette), 0.1),
   },
 
   '&:focus-visible': {
@@ -97,7 +98,7 @@ export const bannerPartStyles = (theme: Theme, colorPalette: PaletteColor): CSSO
       position: 'absolute',
       inset: rem(theme, -4),
       borderRadius: '50%',
-      background: alpha(colorPalette.main, 0.1),
+      background: alpha(tintOf(colorPalette), 0.1),
       animation: `${pulseAnimation(theme)} 3s infinite`,
     },
   },

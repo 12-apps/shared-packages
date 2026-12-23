@@ -12,24 +12,25 @@ import type { StatusMarkProps, StatusMarkTone } from './StatusMark.types.native'
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { blend } from '../../../tokens/color';
-import type { UiTheme } from '../../../tokens/theme';
+import { tintOf } from '../../../tokens/hover-fill';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 /** The palette slot of a signal: the native theme names `error` `danger`. */
-function slot(theme: UiTheme, tone: StatusMarkTone): string | undefined {
+function slot(theme: UiTheme, tone: StatusMarkTone): UiPaletteColor | undefined {
   if (!isSignalTone(tone)) return undefined;
-  return theme.palette[tone === 'error' ? 'danger' : tone].main;
+  return theme.palette[tone === 'error' ? 'danger' : tone];
 }
 
 /** The ink. `inherit` has no surrounding colour to read on native, so it takes the secondary text. */
 function ink(theme: UiTheme, tone: StatusMarkTone): string {
-  return slot(theme, tone) ?? theme.palette.text.secondary;
+  return slot(theme, tone)?.main ?? theme.palette.text.secondary;
 }
 
-/** The ground of a mark with a glyph: the signal's main blended over the paper, as the web's `softSignal`. */
+/** The ground of a mark with a glyph: the signal as declared, blended over the paper, as the web's `softSignal`. */
 function ground(theme: UiTheme, tone: StatusMarkTone): string {
-  const main = slot(theme, tone);
-  if (main !== undefined) return blend(theme.palette.background.paper, main, STATUS_MARK_SOFT_OPACITY);
+  const signal = slot(theme, tone);
+  if (signal !== undefined) return blend(theme.palette.background.paper, tintOf(signal), STATUS_MARK_SOFT_OPACITY);
   return tone === 'neutral' ? theme.palette.action.hover : 'transparent';
 }
 
