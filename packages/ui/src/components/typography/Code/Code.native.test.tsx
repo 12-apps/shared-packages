@@ -27,6 +27,32 @@ async function flush(): Promise<void> {
 }
 
 /**
+ * Runs `press` with the test runner's own unhandled-rejection listeners set
+ * aside, and returns what reached the host's handler (react-native-web's
+ * `unhandledrejection`, Sentry's on a device) once the press has settled.
+ */
+async function unhandledAfter(press: () => void): Promise<unknown[]> {
+  const runners = process.listeners('unhandledRejection');
+  const reached: unknown[] = [];
+  const host = (reason: unknown): void => {
+    reached.push(reason);
+  };
+  process.removeAllListeners('unhandledRejection');
+  process.on('unhandledRejection', host);
+  try {
+    press();
+    await act(async () => {
+      // Node reports an unhandled rejection once the microtasks drain, before the next check phase.
+      await new Promise((resolve) => setImmediate(resolve));
+    });
+  } finally {
+    process.off('unhandledRejection', host);
+    for (const runner of runners) process.on('unhandledRejection', runner);
+  }
+  return reached;
+}
+
+/**
  * Rendered through react-native-web, so `testID` is `data-testid` and the role
  * is the element the browser draws. What is asserted is the NUMBERS the web
  * `Code` derives its rem from, not a snapshot.
@@ -246,6 +272,30 @@ describe('Code (native)', () => {
     } finally {
       setString.mockRestore();
     }
+  });
+
+  it('lets an unexpected clipboard error out of the button, and keeps the refusal silent', async () => {
+    const broken = new TypeError('writeText is broken');
+    stubBrowserClipboard(vi.fn<WriteText>().mockRejectedValue(broken));
+    const { unmount } = render(
+      <Code variant="block" copyable>
+        x
+      </Code>,
+    );
+    const thrown = await unhandledAfter(() => fireEvent.click(screen.getByTestId('code-copy-button')));
+    expect(thrown).toEqual([broken]);
+    expect(screen.getByTestId('code-copy-button')).toHaveAttribute('aria-label', 'Copy code');
+    unmount();
+
+    stubBrowserClipboard(vi.fn<WriteText>().mockRejectedValue(new DOMException('denied', 'NotAllowedError')));
+    render(
+      <Code variant="block" copyable>
+        x
+      </Code>,
+    );
+    const refused = await unhandledAfter(() => fireEvent.click(screen.getByTestId('code-copy-button')));
+    expect(refused).toEqual([]);
+    expect(screen.getByTestId('code-copy-button')).toHaveAttribute('aria-label', 'Copy code');
   });
 
   it('shares the line inline and starts its own as a block', () => {
