@@ -108,11 +108,6 @@ const JUSTIFY: Record<BoxJustify, NonNullable<BoxLayout['justifyContent']>> = {
   evenly: 'space-evenly',
 };
 
-/** The background slot each surface paints; the web Box paints `raised`/`sunken` from the host's surfaces instead. */
-const SURFACE_SLOT = { default: 'default', paper: 'paper', raised: 'paper', sunken: 'default' } as const;
-
-const isSurface = (bg: string): bg is keyof typeof SURFACE_SLOT => bg in SURFACE_SLOT;
-
 /** How much of the body ink `inverse-opaque` mixes into the paper. */
 const INVERSE_OPAQUE_STRENGTH = 0.9;
 

@@ -52,7 +52,7 @@ const tabRole = (theme: Theme, color?: string) => theme.palette[color === 'secon
 const compactVariantStyles = (theme: Theme, customVariant?: string, color?: string): CSSObject => ({
     ...(customVariant === 'default' && {
       // MUI writes the selected label in the role as a fill; on a gradient Card that is not yet text.
-      ...(theme.grounds && { '& .MuiTab-root.Mui-selected:not(.Mui-disabled)': { color: roleInk(theme, tabRole(theme, color)) } }),
+      ...(theme.heldOn && { '& .MuiTab-root.Mui-selected:not(.Mui-disabled)': { color: roleInk(theme, tabRole(theme, color)) } }),
       '& .MuiTabs-indicator': {
         height: rem(theme, TAB_INDICATOR.default.height),
         borderRadius: rems(theme, TAB_INDICATOR.default.radius, TAB_INDICATOR.default.radius, 0, 0),

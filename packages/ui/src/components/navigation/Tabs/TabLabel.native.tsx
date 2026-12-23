@@ -7,7 +7,7 @@ import { closeLook, countLook, solidLook } from './Tabs.paint.native';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OnFill } from '../../../provider/OnFill.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
@@ -41,7 +41,7 @@ const styles = StyleSheet.create({
 });
 
 function Count({ count }: { count: TabCount }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const { ground, ink } = countLook(theme, count.tone ?? 'neutral');
   return (
     <View style={[styles.count, { paddingHorizontal: theme.spacing(COUNT_PILL.px), backgroundColor: ground }]}>
@@ -67,7 +67,7 @@ const badgeText = (badge: string | number): string | null => {
 };
 
 function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element | null {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const text = badgeText(badge);
   if (text === null) return null;
   const { ground, ink } = solidLook(theme, theme.palette.danger);
@@ -88,7 +88,7 @@ function FloatingBadge({ badge }: { badge: string | number }): React.JSX.Element
 }
 
 function CloseButton({ label, disabled, onSolid, onClose }: { label: string; disabled: boolean; onSolid: boolean; onClose: () => void }): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   return (
     <Pressable
       role="button"
@@ -122,7 +122,7 @@ export interface TabLabelProps {
 
 /** A tab's label: icon, text, count, close affordance, and the badge over its corner. */
 export function TabLabel({ item, disabled, closeTabLabel, onSolid, onClose, textStyle }: TabLabelProps): React.JSX.Element {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const icon = renderTextChildren(item.icon, textStyle);
   return (
     <View style={[styles.row, { gap: theme.spacing(TAB_LABEL_GAP) }]}>

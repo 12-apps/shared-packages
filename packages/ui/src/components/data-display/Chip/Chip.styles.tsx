@@ -194,7 +194,7 @@ const dashedOutlineSx = (color: NonNullable<ChipProps['color']>): SxProps<Theme>
 /** An unaccented outline's hairline: MUI's own on the page, held at the theme's `nonText` on grounds that are not. */
 const neutralLine = (theme: Theme): string | undefined => {
   const { grey, mode } = theme.palette;
-  return theme.grounds && edgeOnSurfaces(mode === 'dark' ? grey[700] : grey[400], theme.grounds, absoluteInk(theme), themeContrast(theme).nonText);
+  return theme.heldOn && edgeOnSurfaces(mode === 'dark' ? grey[700] : grey[400], theme.heldOn, absoluteInk(theme), themeContrast(theme).nonText);
 };
 
 /** The label's weight under `weight`; the native label reads the same numbers. */

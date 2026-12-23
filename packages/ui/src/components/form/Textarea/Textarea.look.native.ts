@@ -8,7 +8,7 @@ import {
 } from './Textarea.metrics';
 import { HELPER_TEXT, INPUT_BORDER, INPUT_FONT_SIZE, INPUT_LINE_HEIGHT } from '../Input/Input.metrics';
 import { alpha } from '../../../tokens/color';
-import { controlEdge } from '../../../tokens/field-edge.core';
+import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue, SizeValue } from '../../../tokens/vocabulary';
 
@@ -71,7 +71,7 @@ function edgeOf(theme: UiTheme, color: ColorValue, state: TextareaState): string
   if (state.disabled) return theme.palette.action.disabled;
   if (state.error) return theme.palette.danger.main;
   if (state.focused) return accentOf(theme, color);
-  return controlEdge(theme, theme.contrast.nonText);
+  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
 }
 
 /**

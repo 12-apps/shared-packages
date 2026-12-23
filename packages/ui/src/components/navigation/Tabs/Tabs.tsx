@@ -23,7 +23,7 @@ import { holdContrast, inkOn } from '../../../tokens/hold-contrast';
 import { tintOf } from '../../../tokens/declared-role';
 import { absoluteInk } from '../../../tokens/ink';
 import { rem, sxRem } from '../../../tokens/relative';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme, useHeldRoot } from '../../../provider/PageTheme';
 
 const StyledTabs = styled(MuiTabs, {
   shouldForwardProp: (prop) => !['customVariant', 'size', 'density', 'showDividers'].includes(prop as string) })<{ customVariant?: string; size?: string; density?: string; showDividers?: boolean }>(
@@ -53,11 +53,12 @@ const BadgeWrapper = styled(Badge)(({ theme }) => ({
     fontSize: rem(theme, TAB_BADGE.fontSize),
     minWidth: rem(theme, TAB_BADGE.size),
     height: rem(theme, TAB_BADGE.size),
+    ...(theme.heldOn && { backgroundColor: theme.palette.error.main, color: theme.palette.error.contrastText }),
     padding: 0 } }));
 
 /** A tab's inline count pill, toned by what it asks for. */
 const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'onFill',
+  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'onFill' && prop !== 'theme',
 })<{ tone: NonNullable<TabCount['tone']>; onFill: boolean }>(({ theme, tone, onFill }) => {
   // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
   // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
@@ -190,17 +191,19 @@ const TabLabel: React.FC<{
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
 }> = ({ item, onFill, closeTabLabel, onClose }) => {
+  const held = useHeldRoot();
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill onFill={onFill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill {...held} onFill={onFill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
       {item.closable && (
         <CloseButton
+          {...held}
           className={TAB_CLOSE_CLASS}
           onClick={(e) => onClose(e, item.id)}
           role="button"
@@ -220,7 +223,7 @@ const TabLabel: React.FC<{
   if (item.badge === undefined) return content;
 
   return (
-    <BadgeWrapper badgeContent={item.badge} color="error">
+    <BadgeWrapper {...held} badgeContent={item.badge} color="error">
       {content}
     </BadgeWrapper>
   );
@@ -236,8 +239,11 @@ const TabsBar: React.FC<
     onChange: (event: React.SyntheticEvent, newValue: string) => void;
     onCloseTab: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
   }
-> = ({ rest, items, value, onChange, onCloseTab, dataTestId, ...p }) => (
+> = ({ rest, items, value, onChange, onCloseTab, dataTestId, ...p }) => {
+  const held = useHeldRoot();
+  return (
   <StyledTabs
+    {...held}
     {...rest}
     value={value}
     onChange={onChange}
@@ -265,6 +271,7 @@ const TabsBar: React.FC<
   >
     {items.map((item, index) => (
       <MuiTab
+        {...held}
         key={item.id}
         value={item.id}
         label={
@@ -284,7 +291,8 @@ const TabsBar: React.FC<
       />
     ))}
   </StyledTabs>
-);
+  );
+};
 
 const TabsPanels: React.FC<ResolvedTabs> = ({
   items,

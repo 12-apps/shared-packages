@@ -45,7 +45,7 @@ export function togglePalette(theme: UiTheme, color: ColorValue): UiPaletteColor
 
 /** `ink` where it reads on every ground, else stepped until it does; the primary token is the brand's own. */
 function readable(theme: UiTheme, ink: string, grounds: readonly string[], color: ColorValue): string {
-  return color === 'primary' && !theme.grounds ? ink : holdContrast(ink, grounds, theme.contrast.text, ABSOLUTE_INK);
+  return color === 'primary' && !theme.heldOn ? ink : holdContrast(ink, grounds, theme.contrast.text, ABSOLUTE_INK);
 }
 
 /** What a see-through toggle may stand on, each under the soft wash when there is one. */

@@ -21,7 +21,7 @@ import { webAria } from '../../../platform/aria';
 import { resolveTestId } from '../../../platform/test-id';
 import { useLoopedProgress } from '../../../platform/animation';
 import type { InlineLevel } from '../../../platform/inline-level';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 
 const nativeDriver = Platform.OS !== 'web';
 type AnimatedStyle = Animated.WithAnimatedValue<ViewStyle>;
@@ -168,7 +168,7 @@ export const Badge = React.forwardRef<View, BadgeProps>((rawProps, ref) => {
     shimmer: _shimmer,
     ...rest
   } = resolved;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const badgeId = resolveTestId(resolved);
   const idFor = makeBadgeTestId(badgeId);
   const pulseStyle = usePulseStyle(pulse && !invisible);

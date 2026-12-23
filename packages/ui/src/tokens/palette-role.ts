@@ -86,7 +86,7 @@ const isRole = (value: unknown): value is SolidShades =>
 
 /** `role` for a theme that states `grounds`: what no palette key holds (the grey ramp's neutrals) is calculated like the roles are. */
 export const roleOnGrounds = <R extends SolidShades>(theme: SolidTheme, role: R): R =>
-  theme.grounds ? { ...role, ...solidRole(theme, role) } : role;
+  theme.heldOn ? { ...role, ...solidRole(theme, role) } : role;
 
 type Inks = { primary: string; secondary: string } & Record<string, unknown>;
 
@@ -114,11 +114,27 @@ const inksOnGrounds = (theme: SolidTheme, inks: Inks, action: Record<string, unk
 
 const hasInks = (palette: object): palette is { text: Inks; action: Record<string, unknown> } => 'text' in palette && 'action' in palette;
 
-/** The palette of a theme whose `grounds` are not its page: every role calculated on them, a host's own included, and the text inks held there. */
-export const rolesOnGrounds = <P extends SolidTheme['palette']>(theme: Omit<SolidTheme, 'palette'> & { palette: P }): P => ({
+/** The palette of a theme calculated on grounds that are not its page: every role, a host's own included, and the text inks. */
+const rolesOnGrounds = <P extends SolidTheme['palette']>(theme: Omit<SolidTheme, 'palette'> & { palette: P }): P => ({
   ...(Object.fromEntries(Object.entries(theme.palette).map(([key, value]) => [key, isRole(value) ? solidRole(theme, value) : value])) as P),
   ...(hasInks(theme.palette) ? inksOnGrounds(theme, theme.palette.text, theme.palette.action) : {}),
 });
+
+const heldThemes = new WeakMap<object, object>();
+
+/**
+ * `theme` with its palette calculated on the `grounds` it states, or `theme` itself where it states none.
+ * Only what stands straight on them asks for it: what paints a paper of its own reads the page's palette.
+ */
+export const onGrounds = <T extends SolidTheme & { grounds?: readonly string[] }>(theme: T): T => {
+  if (!theme.grounds || theme.heldOn) return theme;
+  const known = heldThemes.get(theme) as T | undefined;
+  if (known) return known;
+  const heldOn = theme.grounds;
+  const held = { ...theme, heldOn, palette: rolesOnGrounds({ ...theme, heldOn }) };
+  heldThemes.set(theme, held);
+  return held;
+};
 
 /** The fill a hovered or pressed solid of `role` paints under its ink: {@link solidRole}'s. */
 export const themeHoverFill = (theme: SolidTheme, role: SolidShades): string => solidRole(theme, role).hover;
@@ -163,10 +179,10 @@ type TextTheme = GroundedTheme & { palette: Pick<UiTheme['palette'], 'background
  * but on `grounds` a theme states, where standing as a fill is not yet reading as text.
  */
 export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => {
-  if (!theme.grounds && role.main === tintOf(role)) return role.main;
+  if (!theme.heldOn && role.main === tintOf(role)) return role.main;
   const grounds = pageGrounds(theme);
   return holdContrast(role.main, [...grounds, ...grounds.map((ground) => inkOn(theme.palette.action.hover, ground))], resolveContrast(theme.contrast).text, ABSOLUTE_INK);
 };
 
 /** The brand's own token where the page is the ground, and {@link roleAsText} on `grounds` a theme states. */
-export const roleInk = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => (theme.grounds ? roleAsText(theme, role) : role.main);
+export const roleInk = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => (theme.heldOn ? roleAsText(theme, role) : role.main);

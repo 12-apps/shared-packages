@@ -11,6 +11,8 @@ import { Chip } from '../../../data-display/Chip';
 import { Button } from '../../../form/Button';
 import { Toggle } from '../../../form/Toggle';
 import { Modal } from '../../../feedback/Modal';
+import { Text } from '../../../typography/Text';
+import { Box } from '../../Box';
 import { Card } from '../Card';
 import { cardGradient } from '../Card.gradient';
 import { cardInk, cardSurface } from '../Card.look.native';
@@ -96,28 +98,33 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
     }
   });
 
-  it.each(Object.entries(THEMES))("%s: the page's text inks and the soft controls read on the stops of the web Card", (_name, options) => {
+  it.each(Object.entries(THEMES))("%s: the text and the soft controls read on the stops of the web Card, and the palette stays the page's", (_name, options) => {
     const ui = createUiTheme(options);
     const seen: { theme?: Theme } = {};
     const Probe = () => { seen.theme = useTheme(); return null; };
+    const page = createTheme(muiThemeOptionsFrom(ui));
     render(
-      <ThemeProvider theme={createTheme(muiThemeOptionsFrom(ui))}>
+      <ThemeProvider theme={page}>
         <Card variant="gradient">
           <Probe />
           <Toggle value="a" variant="soft" dataTestId="off">a</Toggle>
           <Toggle value="a" variant="soft" selected dataTestId="on">a</Toggle>
           <Chip label="a" variant="soft" color="danger" dataTestId="chip" />
+          <Text dataTestId="text">a</Text>
+          <Text variant="caption" dataTestId="faint">a</Text>
         </Card>
       </ThemeProvider>,
     );
-    const { grounds = [], palette } = seen.theme ?? {};
+    const { grounds = [] } = seen.theme ?? {};
     expect(grounds.length).toBeGreaterThan(1);
     const pairs = ['off', 'on', 'chip'].map((id) => {
       const style = window.getComputedStyle(screen.getByTestId(id));
       return [style.color, style.backgroundColor] as const;
     });
+    // What the ticket does not convert reads the page's own palette, as it did before.
+    expect(seen.theme?.palette).toBe(page.palette);
     for (const ground of grounds) {
-      for (const ink of [palette?.text.primary, palette?.text.secondary]) expect(exactSeen(String(ink), ground)).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      for (const id of ['text', 'faint']) expect(exactSeen(window.getComputedStyle(screen.getByTestId(id)).color, ground), id).toBeGreaterThanOrEqual(ui.contrast.text - near);
       for (const [ink, fill] of pairs) expect(exactSeen(ink, inkOn(fill, ground)), `${ink} on ${fill}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }
   });
@@ -131,12 +138,15 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
         <Card variant="gradient">
           <Probe at="gradient" />
           <Card><Probe at="card" /><Card variant="gradient"><Probe at="again" /></Card></Card>
+          <Box bg="paper"><Probe at="paper" /></Box>
+          <Box><Probe at="clear" /></Box>
           <Modal open onClose={() => undefined}><Probe at="modal" /></Modal>
         </Card>
       </ThemeProvider>,
     );
     expect(seen.gradient?.length).toBeGreaterThan(0);
     expect(seen.again).toEqual(seen.gradient);
-    expect([seen.card, seen.modal]).toEqual([undefined, undefined]);
+    expect(seen.clear).toEqual(seen.gradient);
+    expect([seen.card, seen.modal, seen.paper]).toEqual([undefined, undefined, undefined]);
   });
 });

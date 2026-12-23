@@ -8,12 +8,14 @@ import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
+import { paintsPaper } from './box-paper';
 import { useMaxHeight } from './box-max-height.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { useMeasure } from '../WidthQuery/useMeasure.native';
@@ -344,10 +346,18 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
   );
 });
 
-BoxElementView.displayName = 'Box';
-(BoxElementView as RowReadable).rowReadable = true;
+BoxElementView.displayName = 'BoxView';
+
+const BoxOnPaper = React.forwardRef<View, BoxProps & { component?: unknown }>((props, ref) => (
+  <OnPageTheme paper={paintsPaper(props)}>
+    <BoxElementView ref={ref} {...props} />
+  </OnPageTheme>
+));
+
+BoxOnPaper.displayName = 'Box';
+(BoxOnPaper as RowReadable).rowReadable = true;
 // A `<div>` on the web, unless a screen shared with it asks there for an inline box.
-(BoxElementView as InlineLevel).inlineLevel = ({ display, component }) =>
+(BoxOnPaper as InlineLevel).inlineLevel = ({ display, component }) =>
   display === undefined ? component === 'span' : /^inline/.test(String(display));
 
-export const Box = BoxElementView as BoxComponent;
+export const Box = BoxOnPaper as BoxComponent;

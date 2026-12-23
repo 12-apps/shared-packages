@@ -106,7 +106,7 @@ export function buttonPalette(theme: UiTheme, color: ColorValue): UiPaletteColor
  */
 export const quietInk = (theme: UiTheme, palette: UiPaletteColor): string => {
   const ink = theme.mode === 'dark' ? lighten(tintOf(palette), 0.35) : darken(tintOf(palette), 0.3);
-  return theme.grounds ? holdContrast(inkOn(ink, theme.palette.background.paper), theme.grounds, theme.contrast.text, ABSOLUTE_INK) : ink;
+  return theme.heldOn ? holdContrast(inkOn(ink, theme.palette.background.paper), theme.heldOn, theme.contrast.text, ABSOLUTE_INK) : ink;
 };
 
 /** Gradients run between two related hues; the named colours pick a specific pair. */

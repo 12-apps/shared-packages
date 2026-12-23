@@ -27,7 +27,7 @@ import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, 
 import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
@@ -215,7 +215,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
     ref,
   ) => {
     const rest = withoutTestIdProps(others);
-    const theme = useUiTheme();
+    const theme = useHeldTheme();
     const resolved = React.useMemo(
       () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
       [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],

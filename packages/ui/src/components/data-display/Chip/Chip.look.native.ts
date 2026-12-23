@@ -41,7 +41,7 @@ const isAccented = (color: ChipColor): boolean => color !== 'neutral';
 /** An unaccented chip's hairline, which follows the mode rather than a hue. */
 const neutralBorder = (theme: UiTheme): string => {
   const line = theme.mode === 'light' ? theme.palette.grey[400] : theme.palette.grey[700];
-  return theme.grounds ? edgeOnSurfaces(line, theme.grounds, ABSOLUTE_INK, theme.contrast.nonText) : line;
+  return theme.heldOn ? edgeOnSurfaces(line, theme.heldOn, ABSOLUTE_INK, theme.contrast.nonText) : line;
 };
 
 function filledPaint(theme: UiTheme, color: ChipColor): ChipPaint {

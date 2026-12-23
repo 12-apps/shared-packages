@@ -2,7 +2,8 @@ import { ThemeContext } from '@emotion/react';
 import { ThemeProvider, useTheme, type Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
-import { rolesOnGrounds } from '../tokens/palette-role';
+import type {} from '../tokens/contrast';
+import { onGrounds } from '../tokens/palette-role';
 
 /** Whether a theme is mounted above: emotion's context holds an empty object without one. */
 function useHasOuterTheme(): boolean {
@@ -30,11 +31,21 @@ export const usePageTheme = (): Theme => {
 /**
  * What leaves a filled surface, or lies on a paper of its own inside it, is drawn on the page again:
  * a dialog, a menu, a toast, a plain Card. Outside such a surface it renders its children alone.
+ * `paper={false}` leaves them on the surface, in the same tree, so what turns its paper on keeps its state.
  */
-export function OnPageTheme({ children }: { children: React.ReactNode }): React.JSX.Element {
-  const { pageTheme } = useTheme();
-  return pageTheme ? <ReplaceTheme theme={pageTheme}>{children}</ReplaceTheme> : <>{children}</>;
+export function OnPageTheme({ paper = true, children }: { paper?: boolean; children: React.ReactNode }): React.JSX.Element {
+  const theme = useTheme();
+  return theme.pageTheme ? <ReplaceTheme theme={paper ? theme.pageTheme : theme}>{children}</ReplaceTheme> : <>{children}</>;
 }
+
+/** The theme of what stands straight on a filled surface (a Button, a Chip, a Text): its colours calculated on the surface's grounds. */
+export const useHeldTheme = (): Theme => onGrounds(useTheme());
+
+/** {@link useHeldTheme} for the root of a styled MUI part, and not for its children: nothing where the page is the ground. */
+export const useHeldRoot = (): { theme?: Theme } => {
+  const theme = useTheme();
+  return theme.grounds ? { theme: onGrounds(theme) } : {};
+};
 
 /** The root of every MUI `Paper` inside a filled surface. */
 const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement>>(function PagePaper(props, ref) {
@@ -46,10 +57,9 @@ const PagePaper = React.forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement
   );
 });
 
-/** `page` with `grounds` behind what is drawn. Its roles are calculated on them, so what reads one is right without knowing of the Card. */
+/** `page` with `grounds` behind what is drawn. They are data: the palette stays the page's, and only {@link useHeldTheme} calculates on them. */
 export const themeOnGrounds = (page: Theme, grounds: readonly string[]): Theme => ({
   ...page,
-  palette: rolesOnGrounds({ ...page, grounds }),
   grounds,
   pageTheme: page,
   components: {

@@ -38,7 +38,7 @@ import { tapFloors } from './Button.native.tap';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { OnFill } from '../../../provider/OnFill.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import { OptionPressable } from '../../layout/ChoiceRow/option-slot.native';
 import { controlEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
@@ -56,7 +56,7 @@ const MIN_WIDTH = 64;
 function outlineOf(palette: UiPaletteColor, theme: UiTheme): Paint {
   const { nonText } = theme.contrast;
   const wash = washOf(theme, groundInk(palette, theme), tintOf(palette));
-  const under = theme.grounds ?? [theme.palette.background.paper];
+  const under = theme.heldOn ?? [theme.palette.background.paper];
   return {
     container: { backgroundColor: 'transparent', borderWidth: FIELD_BORDER_WIDTH, borderColor: edgeOnSurfaces(palette.main, pageGrounds(theme), ABSOLUTE_INK, nonText) },
     pressed: {
@@ -74,7 +74,7 @@ function outlineOf(palette: UiPaletteColor, theme: UiTheme): Paint {
  * was dark on a dark ground.
  */
 function neutralOutline(theme: UiTheme): Paint {
-  if (theme.grounds) return neutralOutlineOn(theme, theme.grounds);
+  if (theme.heldOn) return neutralOutlineOn(theme, theme.heldOn);
   const ink = theme.palette.text.primary;
   return {
     container: {
@@ -298,7 +298,7 @@ export const Button = React.forwardRef<View, ButtonProps>((rawProps, ref) => {
     onPress,
     ...others
   } = resolved;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const activity = useButtonActivity(resolved);
   const loading = activity === 'loading';
   const filled = resolved.variant === 'solid' || resolved.variant === 'gradient';

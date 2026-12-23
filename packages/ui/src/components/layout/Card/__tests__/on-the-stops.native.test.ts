@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { themeOnGrounds } from '../../../../provider/PageTheme.native';
+import { onGrounds } from '../../../../tokens/palette-role';
 import { exactSeen } from '../../../../tokens/__tests__/measure';
 import { inkOn } from '../../../../tokens/hold-contrast';
 import { heldStops } from '../../../../tokens/pair';
@@ -29,7 +30,7 @@ const open = { ...idle, selected: true };
 describe.each(Object.entries(THEMES))('on a gradient Card, %s', (_name, options) => {
   const page = createUiTheme(options);
   const { grounds } = cardGradient(page, [page.palette.primary], true);
-  const theme = themeOnGrounds(page, grounds);
+  const theme = onGrounds(themeOnGrounds(page, grounds));
   const { text, nonText } = page.contrast;
   const reads = (ink: string, fill: string, least = text): void => {
     for (const ground of grounds) expect(exactSeen(ink, laid(fill, ground)), `${ink} on ${fill} on ${ground}`).toBeGreaterThanOrEqual(least - near);

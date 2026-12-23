@@ -55,12 +55,12 @@ export const isTranslucent = (color: string): boolean => {
 /** What {@link pageGrounds} reads of a theme, on either renderer. */
 export interface GroundedTheme {
   palette: { background: { default: string; paper: string } };
-  /** The colours really behind what is drawn, where they are not the page and the paper: a gradient Card's stops. */
-  grounds?: readonly string[];
+  /** The grounds this theme is calculated on, where they are not the page and the paper (`palette-role`'s `onGrounds`). */
+  heldOn?: readonly string[];
 }
 
-/** What lies behind a fill of this theme: the grounds it states, else its page and its paper. */
-export const pageGrounds = ({ palette, grounds }: GroundedTheme): string[] => [...(grounds ?? [palette.background.default, palette.background.paper])];
+/** What lies behind a fill of this theme: the grounds it is calculated on, else its page and its paper. */
+export const pageGrounds = ({ palette, heldOn }: GroundedTheme): string[] => [...(heldOn ?? [palette.background.default, palette.background.paper])];
 
 /** Each fill as it is painted over each ground; an opaque fill is itself on all of them. */
 export const paintedOver = (fills: readonly string[], grounds: readonly string[]): string[] =>

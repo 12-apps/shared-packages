@@ -9,7 +9,7 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { OnFill } from '../../../provider/OnFill.native';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /** The variants that paint the palette's fill; the others let the page or the paper through. */
@@ -51,7 +51,7 @@ export function BadgeContent({
   onClose,
   closeLabel = EN_US_UI_LABELS.common.close,
 }: BadgeContentProps): React.JSX.Element | null {
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   if (variant === 'dot') return null;
 
   const metrics = badgeMetrics(size);

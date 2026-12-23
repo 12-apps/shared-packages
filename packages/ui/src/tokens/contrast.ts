@@ -13,8 +13,10 @@ declare module '@mui/material/styles' {
   interface Theme {
     /** The contrast this theme declares. Read it with `@12-apps/ui/tokens`' `themeContrast`. */
     contrast?: UiContrastOptions;
-    /** The colours really behind what is drawn, where they are not the page and the paper (`./hold-contrast`'s `pageGrounds`). */
+    /** The colours really behind what is drawn, where they are not the page and the paper. Data: no palette follows it. */
     grounds?: readonly string[];
+    /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
+    heldOn?: readonly string[];
     /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
     pageTheme?: Theme;
   }

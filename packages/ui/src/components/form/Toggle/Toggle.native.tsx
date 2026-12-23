@@ -7,7 +7,7 @@ import type { ToggleProps } from './Toggle.types.native';
 import { webAria } from '../../../platform/aria';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { useHeldTheme } from '../../../provider/PageTheme.native';
 import { fieldHeightPx } from '../../../tokens/field-height.core';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 
@@ -53,7 +53,7 @@ function pressHandler({ value, onClick, onChange }: ToggleProps): (event: Gestur
  */
 export const Toggle = React.forwardRef<View, ToggleProps>(function Toggle(props, ref) {
   const { variant = 'default', color = 'primary', size = 'md', icon, children, selected, disabled = false, fullWidth = false } = props;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const paint = togglePaint(theme, { variant, color, disabled, selected: Boolean(selected) });
   const touch = useTouchArea(fieldHeightPx(theme.fieldHeight, size));
   const ids = testIds(props);

@@ -7,10 +7,12 @@ import { belowList, belowOverrides, containerIdent } from './box-below';
 import { columnTracks, resolveBoxGrid, tracksCss, type LengthOf } from './box-grid';
 import { parseCorner } from './box-corner';
 import { resolveBoxLayout, ringLayout, splitBoxProps, type BoxLayout } from './box-layout';
+import { paintsPaper } from './box-paper';
 import { useKeptEnd } from './use-kept-end';
 import type { BoxBaseProps, BoxBelow } from './Box.base';
 import type { BoxComponent, BoxProps } from './Box.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { OnPageTheme } from '../../../provider/PageTheme';
 import { useUiTheme } from '../../../provider/use-ui-theme';
 import { phoneOrTouchQuery } from '../../../tokens/phone-or-touch';
 import { rem } from '../../../tokens/relative';
@@ -202,7 +204,15 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
   },
 );
 
-BoxElementView.displayName = 'Box';
+BoxElementView.displayName = 'BoxView';
+
+const BoxOnPaper = React.forwardRef<HTMLDivElement, BoxProps>((props, ref) => (
+  <OnPageTheme paper={paintsPaper(props)}>
+    <BoxElementView ref={ref} {...props} />
+  </OnPageTheme>
+));
+
+BoxOnPaper.displayName = 'Box';
 
 /** Typed by {@link BoxComponent}: `component` with each element's own attributes, and `radius` corners. */
-export const Box = BoxElementView as BoxComponent;
+export const Box = BoxOnPaper as BoxComponent;

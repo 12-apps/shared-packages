@@ -9,9 +9,8 @@ import type { TabsProps } from './Tabs.types.native';
 import { TabsPanel } from './TabsPanel.native';
 import { useRevealSelected, type RevealSelected } from './use-reveal-selected.native';
 import { resolveTestId } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme.native';
+import { OnPageTheme, useHeldTheme } from '../../../provider/PageTheme.native';
 import { webKeyDown, type WebKeyEvent } from '../../../platform/web-keys';
-import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 
 const styles = StyleSheet.create({
@@ -171,7 +170,7 @@ function paintArgs(props: TabsProps, viewportWidth: number | undefined): TabsPai
 
 function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JSX.Element {
   const { items, value, onChange, onTabClose, closeTabLabel, disabled = false, scrollable = false } = props;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const vertical = props.orientation === 'vertical';
   const tabs = React.useRef(new Map<string, View>());
   const reveal = useRevealSelected({ enabled: scrollable, value, vertical, tabs });
@@ -225,7 +224,7 @@ function TabsBar({ testID, ...props }: TabsProps & { testID: string }): React.JS
  */
 export const Tabs = React.forwardRef<View, TabsProps>(function Tabs(props, ref) {
   const { items, value, variant = 'default', density, showDividers = false, tabPanelProps, style } = props;
-  const theme = useUiTheme();
+  const theme = useHeldTheme();
   const testId = resolveTestId(props, 'tabs') ?? 'tabs';
 
   return (

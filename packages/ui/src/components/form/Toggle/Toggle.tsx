@@ -11,6 +11,7 @@ import {
 } from './Toggle.styles';
 import type { ToggleProps } from './Toggle.types';
 
+import { useHeldRoot } from '../../../provider/PageTheme';
 import { rem } from '../../../tokens/relative';
 
 const StyledToggle = styled(ToggleButton, {
@@ -60,6 +61,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
     ref,
   ) => {
     const theme = useTheme();
+    const held = useHeldRoot();
     const testIds = {
       container: dataTestId,
       icon: dataTestId ? `${dataTestId}-icon` : undefined,
@@ -75,6 +77,7 @@ export const Toggle = forwardRef<HTMLButtonElement, ToggleProps>(
         glass={glass}
         gradient={gradient}
         data-testid={testIds.container}
+        {...held}
         {...props}
       >
         {icon && (

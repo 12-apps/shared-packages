@@ -153,8 +153,10 @@ export interface UiTheme {
   density: ResolvedDensity;
   /** The contrast the theme declares, every key resolved (see `./contrast.core`). */
   contrast: UiContrast;
-  /** The colours really behind what is drawn, where they are not the page and the paper: a gradient Card's stops. */
+  /** The colours really behind what is drawn, where they are not the page and the paper: a gradient Card's stops. Data: no palette follows it. */
   grounds?: readonly string[];
+  /** The `grounds` this theme's palette is calculated on (`./palette-role`'s `onGrounds`). */
+  heldOn?: readonly string[];
   /** Under such `grounds`, the theme of the page around them: what a paper inside goes back to. */
   pageTheme?: UiTheme;
   typography: UiTypography;

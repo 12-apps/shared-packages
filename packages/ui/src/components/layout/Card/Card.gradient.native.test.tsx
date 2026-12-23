@@ -3,10 +3,12 @@ import * as React from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { Card } from './Card.native';
+import { Box } from '../Box/Box.native';
 import { UiThemeContext } from '../../../provider/ui-theme-context';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { inkOn } from '../../../tokens/hold-contrast';
+import { onGrounds } from '../../../tokens/palette-role';
 import { createUiTheme, type UiTheme, type UiThemeOptions } from '../../../tokens/theme';
 import { paintFor } from '../../form/Button/Button.native';
 import { Modal } from '../../feedback/Modal/Modal.native';
@@ -32,6 +34,8 @@ function themesInside(theme: UiTheme): Record<string, UiTheme> {
       <Card variant="gradient" interactive>
         <Probe at="gradient" />
         <Card><Probe at="card" /></Card>
+        <Box bg="paper"><Probe at="paper" /></Box>
+        <Box><Probe at="clear" /></Box>
         <Modal open onClose={() => undefined}><Probe at="modal" /></Modal>
       </Card>
     </UiThemeContext.Provider>,
@@ -43,7 +47,7 @@ describe('native gradient Card (FUT-8028)', () => {
   it.each(Object.entries(THEMES))('%s: what it holds is calculated on what it paints', (_name, options) => {
     const page = createUiTheme(options);
     const { text, nonText } = page.contrast;
-    const theme = themesInside(page).gradient ?? page;
+    const theme = onGrounds(themesInside(page).gradient ?? page);
     const grounds = theme.grounds ?? [];
     expect(grounds.length).toBeGreaterThan(0);
     for (const color of ['neutral', 'primary'] as const) {
@@ -65,9 +69,15 @@ describe('native gradient Card (FUT-8028)', () => {
     }
   });
 
+  it.each(Object.entries(THEMES))('%s: a child that reads only the palette gets the page\u2019s', (_name, options) => {
+    const page = createUiTheme(options);
+    expect(themesInside(page).gradient?.palette).toBe(page.palette);
+  });
+
   it('gives a plain Card and a dialog inside it the theme of the page', () => {
     const page = createUiTheme();
     const seen = themesInside(page);
-    expect([seen.card, seen.modal]).toEqual([page, page]);
+    expect([seen.card, seen.modal, seen.paper]).toEqual([page, page, page]);
+    expect(seen.clear?.grounds).toEqual(seen.gradient?.grounds);
   });
 });

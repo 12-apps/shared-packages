@@ -28,6 +28,7 @@ import {
 import { inkOf } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { useHeldRoot } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
@@ -320,11 +321,13 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
     // `testID` and `dataTestId` are the shared contract's spellings; the DOM
     // wants `data-testid`, and must not see the other two as attributes.
     const testId = resolveTestId(others);
+    const held = useHeldRoot();
     const props = withoutTestIdProps(others);
     return (
       <StyledText
         ref={ref}
         data-testid={testId}
+        {...held}
         {...pageMark(color, ink, props)}
         customVariant={variant}
         customColor={color}

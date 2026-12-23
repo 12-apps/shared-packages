@@ -1,6 +1,6 @@
 import MuiButton from '@mui/material/Button/index.js';
 import CircularProgress from '@mui/material/CircularProgress/index.js';
-import { styled, useTheme } from '@mui/material/styles/index.js';
+import { styled } from '@mui/material/styles/index.js';
 import type { Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
 
@@ -11,6 +11,7 @@ import { buttonHeldStyles, heldFocusRing } from './Button.held';
 import { ButtonProgressContent, buttonProgressStyles, useButtonPress } from './Button.progress';
 import { BUTTON_ICON_GLYPH_SIZE } from './Button.metrics';
 import { childTestId, resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { useHeldRoot, useHeldTheme } from '../../../provider/PageTheme';
 import { fieldRadius } from '../../../tokens/field-radius';
 import { rem } from '../../../tokens/relative';
 import {
@@ -320,7 +321,8 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
     const ownTestId = resolveTestId(others, 'button');
     const testId = (suffix: string) => childTestId(others, suffix, 'button');
     const props = keepingFocus(withoutTestIdProps(others));
-    const theme = useTheme();
+    const theme = useHeldTheme();
+    const held = useHeldRoot();
     const press = useButtonPress({ progress, loading, disabled, type: props.type, onClick });
 
     const iconWithTestId = iconSlot({ icon, progress, loading, theme, testId });
@@ -359,6 +361,7 @@ const ButtonRoot = React.forwardRef<HTMLButtonElement, ButtonProps>(
         sx={inline ? [buttonInline, buttonEmphasis(size, weight, minTapHeight)] : [buttonSize(size, iconOnly), buttonEmphasis(size, weight, minTapHeight)]}
         data-testid={ownTestId}
         data-variant={variant}
+        {...held}
         {...pageInk(rawProps)}
         {...props}
         className={buttonClassName(active, press.busy, props.className)}

@@ -88,7 +88,7 @@ const gradientFor = (theme: Theme, color: string, palette: ColorPalette): string
  */
 const quietInk = (theme: Theme, palette: ColorPalette): string => {
   const ink = theme.palette.mode === 'dark' ? lighten(tintOf(palette), 0.35) : darken(tintOf(palette), 0.3);
-  return theme.grounds ? holdContrast(inkOn(ink, theme.palette.background.paper), pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme)) : ink;
+  return theme.heldOn ? holdContrast(inkOn(ink, theme.palette.background.paper), pageGrounds(theme), themeContrast(theme).text, absoluteInk(theme)) : ink;
 };
 
 /** The wash a hovered outline, ghost or text button lays over its surface. */
@@ -97,7 +97,7 @@ const paper = (theme: Theme): string => theme.palette.background.paper;
 
 /** A quiet button's wash: `typed` at `share` on the page, and {@link washAway} on grounds that are not. */
 const washOf = (theme: Theme, ink: string, typed: string, share = WASH): Wash =>
-  theme.grounds ? washAway(ink, { color: typed, share }, theme.grounds, absoluteInk(theme)) : { color: typed, share };
+  theme.heldOn ? washAway(ink, { color: typed, share }, theme.heldOn, absoluteInk(theme)) : { color: typed, share };
 const painted = ({ color, share }: Wash): string => alpha(color, share);
 
 /**
@@ -107,7 +107,7 @@ const painted = ({ color, share }: Wash): string => alpha(color, share);
  * plus about 5% white, and that is where an outline action usually sits.
  */
 const outlineGrounds = (theme: Theme): string[] => {
-  if (theme.grounds) return pageGrounds(theme);
+  if (theme.heldOn) return pageGrounds(theme);
   const { raised } = surfaces(theme);
   const flat = [theme.palette.background.default, raised, paper(theme)];
   if (theme.palette.mode !== 'dark') return flat;
@@ -132,11 +132,11 @@ const outlineInk = (theme: Theme, palette: ColorPalette): string =>
 
 /** The colour a neutral outline's line starts from: a see-through one cannot be held over a gradient, so there it is what it shows on the paper. */
 const neutralLine = (theme: Theme): string =>
-  theme.grounds ? inkOn(theme.palette.text.secondary, paper(theme)) : theme.palette.text.secondary;
+  theme.heldOn ? inkOn(theme.palette.text.secondary, paper(theme)) : theme.palette.text.secondary;
 
 /** A neutral outline's line is the one field border, held at `nonText` on grounds that are not the page. */
 const neutralBorder = (theme: Theme): string =>
-  theme.grounds
+  theme.heldOn
     ? `1px solid ${edgeOnSurfaces(neutralLine(theme), pageGrounds(theme), absoluteInk(theme), themeContrast(theme).nonText)}`
     : fieldBorder(theme);
 
@@ -150,7 +150,7 @@ const darkBubble = (theme: Theme): string[] => (theme.palette.mode === 'dark' ? 
 /** `ink` over a hovered `wash` (FUT-6356), held at `text` on every ground a quiet button sits on. */
 const washedInk = (theme: Theme, ink: string, typed: string, usual = WASH): string => {
   const { color, share } = washOf(theme, ink, typed, usual);
-  return inkOverWash(ink, color, [...outlineGrounds(theme), ...(theme.grounds ? [] : darkBubble(theme))], share, absoluteInk(theme), themeContrast(theme).text);
+  return inkOverWash(ink, color, [...outlineGrounds(theme), ...(theme.heldOn ? [] : darkBubble(theme))], share, absoluteInk(theme), themeContrast(theme).text);
 };
 
 /** The wash under a hovered ghost or text label. */
@@ -195,8 +195,8 @@ const VARIANT_STYLES: Record<
         color: washedInk(theme, ink, ink),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? neutralLine(theme) : palette.dark,
-          theme.grounds
-            ? [...theme.grounds, ...theme.grounds.map((ground) => blend(ground, wash.color, wash.share))]
+          theme.heldOn
+            ? [...theme.heldOn, ...theme.heldOn.map((ground) => blend(ground, wash.color, wash.share))]
             : [paper(theme), ...[paper(theme), ...darkBubble(theme)].map((ground) => blend(ground, ink, WASH))],
           absoluteInk(theme),
           themeContrast(theme).nonText,

@@ -81,8 +81,8 @@ const sizeStyles = (theme: Theme, customSize: string): CSSObject => {
 /** A soft toggle: the role on its own tint, and held where the theme states grounds that are not the page. */
 const softLook = (theme: Theme, palette: TogglePalette, share: number): CSSObject => {
   const tint = tintOf(palette);
-  if (!theme.grounds) return { backgroundColor: alpha(tint, share), color: palette.main };
-  const { ink, washes } = softOnGrounds(palette.main, tint, [share], theme.grounds, themeContrast(theme).text, absoluteInk(theme));
+  if (!theme.heldOn) return { backgroundColor: alpha(tint, share), color: palette.main };
+  const { ink, washes } = softOnGrounds(palette.main, tint, [share], theme.heldOn, themeContrast(theme).text, absoluteInk(theme));
   return { backgroundColor: washes.map((wash) => alpha(wash.color, wash.share))[0], color: ink };
 };
 

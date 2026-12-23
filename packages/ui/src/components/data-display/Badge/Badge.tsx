@@ -16,6 +16,7 @@ import { buildBadgeContent } from './BadgeContent';
 import { CLOSE_DELAY_MS, MOUNT_ANIMATION_MS } from './Badge.metrics';
 import type { BadgeProps, BadgeSize, BadgeVariant } from './Badge.types';
 import { resolveTestId } from '../../../platform/test-id';
+import { useHeldRoot } from '../../../provider/PageTheme';
 export type { BadgeProps } from './Badge.types';
 
 // Define pulse animation
@@ -95,6 +96,7 @@ const BadgeSurface: React.FC<
   }
 > = ({ innerRef, isVisible, isAnimating, shouldBeInvisible, finalBadgeContent, aria, rest, ...p }) => {
   const testId = p['data-testid'];
+  const held = useHeldRoot();
 
   return (
     <Zoom in={isVisible} timeout={CLOSE_DELAY_MS}>
@@ -115,6 +117,7 @@ const BadgeSurface: React.FC<
         anchorOrigin={getAnchorOrigin(p.position)}
         invisible={shouldBeInvisible}
         data-testid={testId || 'badge'}
+        {...held}
         slotProps={{
           badge: {
             ...aria,

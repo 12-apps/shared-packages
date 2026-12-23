@@ -12,6 +12,7 @@ import {
 } from './Chip.styles';
 import type { ChipProps } from './Chip.types';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { useHeldRoot } from '../../../provider/PageTheme';
 
 type MuiChipColor =
   | 'primary'
@@ -107,10 +108,12 @@ export const Chip = forwardRef<HTMLDivElement, ChipProps>(({
   const chipId = testID ?? dataTestId;
   const testId = makeTestId(chipId);
   const clickable = isClickable(disabled, onClick, selectable);
+  const held = useHeldRoot();
 
   return (
     <MuiChip
       ref={ref}
+      {...held}
       label={<span data-testid={testId('label')}>{label}</span>}
       variant={muiVariantFor(variant)}
       size={chipMuiSize(size)}
