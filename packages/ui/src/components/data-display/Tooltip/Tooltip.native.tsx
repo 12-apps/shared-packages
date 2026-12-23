@@ -7,6 +7,7 @@ import {
   useWindowDimensions,
   type GestureResponderEvent,
   type PressableProps,
+  type ViewStyle,
 } from 'react-native';
 
 import { closeDelay, tooltipLook } from './Tooltip.look.native';
@@ -15,6 +16,7 @@ import type { TooltipProps } from './Tooltip.types.native';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { useLabelledBy } from '../../../platform/field-focus.native';
 import { describingText, describingTextIsHint, ownHint } from '../../../platform/own-hint';
+import { HolderLayer, useHolderLayer } from '../../../platform/raised-layer.native';
 import { coversPointer, readsWhenOffAs, takesNoPress } from '../../../platform/takes-no-press';
 import { resolveTestId } from '../../../platform/test-id';
 import type { TakesTooltipPress } from '../../../platform/tooltip-press';
@@ -257,6 +259,7 @@ interface TriggerProps {
  * One `Pressable` around the child in every state, so a title or a `disabled`
  * that changes never remounts it. It is the press target itself only for a child
  * with no press of its own, and a stop only for one that does not operate itself.
+ * It is raised while a list is open inside it.
  */
 function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNode }: TriggerProps): React.JSX.Element {
   const takesPress = active && !isPressable(child);
@@ -273,9 +276,12 @@ function Trigger({ child, active, hint, testID, coverTestID, bubble, node, onNod
       }
     : placeOnly();
   useUnmarkedOnWeb(node, !takesPress);
+  const theme = useUiTheme();
+  const { raised, raise } = useHolderLayer();
+  const style = raised ? [wrapper.style as ViewStyle | undefined, { zIndex: theme.zIndex.modal }] : wrapper.style;
   return (
-    <Pressable ref={onNode} {...wrapper}>
-      {shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}
+    <Pressable ref={onNode} {...wrapper} style={style}>
+      <HolderLayer value={raise}>{shownChild(child, { active, takesPress, noStop }, bubble, hint, testID)}</HolderLayer>
       {takesPress && Platform.OS === 'web' && takesNoPress(child) && <Cover testID={coverTestID} />}
     </Pressable>
   );
