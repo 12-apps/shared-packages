@@ -40,19 +40,19 @@ async function mount(input: {
   items?: Record<string, CatalogueItem>;
   options?: Parameters<typeof createHarness>[0];
 }) {
-  const ifood = fakeIfood({ [MERCHANT]: input.held }, input.answer);
-  const items = input.items ?? { "p-1": { ...BURGER } };
-  const h = createHarness({
-    http: ifood.http,
+  const fake = fakeIfood({ [MERCHANT]: input.held }, input.answer);
+  const sold = input.items ?? { "p-1": { ...BURGER } };
+  const harness = createHarness({
+    http: fake.http,
     categories: { list: async () => input.host },
     catalogue: {
-      items: async (_clientId, ids) => new Map(ids.flatMap((id) => (items[id] ? [[id, items[id]] as const] : []))),
+      items: async (_clientId, ids) => new Map(ids.flatMap((id) => (sold[id] ? [[id, sold[id]] as const] : []))),
       image: async () => null,
     },
     ...input.options,
   });
-  await h.connect("IFOOD");
-  return { h, ifood, items };
+  await harness.connect("IFOOD");
+  return { h: harness, ifood: fake, items: sold };
 }
 
 /** What the engine stored about a category in an earlier publish. */
@@ -220,15 +220,15 @@ describe("a rename iFood does not answer", () => {
 
   /** One category behind; `down` is what iFood does to a PATCH, read live. */
   async function behind(options?: Parameters<typeof mount>[0]["options"]) {
-    const down: { answer: Answer | null } = { answer: null };
+    const outage: { answer: Answer | null } = { answer: null };
     const mounted = await mount({
       host: [{ id: "hc-1", name: "Lanches" }],
       held: [{ id: "cat-1", name: "Burgers" }],
-      answer: (request) => (request.method === "PATCH" && down.answer ? down.answer(request) : null),
+      answer: (request) => (request.method === "PATCH" && outage.answer ? outage.answer(request) : null),
       options,
     });
     stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
-    return { ...mounted, down };
+    return { ...mounted, down: outage };
   }
 
   const timeout: Answer = () => {
@@ -320,21 +320,21 @@ describe("a rename iFood does not answer", () => {
 describe("two runs at once", () => {
   /** Two categories behind; `during` runs once, inside the first PATCH. */
   async function racing() {
-    const race: { during: (() => Promise<void>) | null } = { during: null };
+    const gate: { during: (() => Promise<void>) | null } = { during: null };
     const host = [{ id: "hc-1", name: "Lanches" }, { id: "hc-2", name: "Bebidas" }];
     const mounted = await mount({
       host,
       held: [{ id: "cat-1", name: "Burgers" }, { id: "cat-2", name: "Drinks" }],
       answer: async (request) => {
-        const { during } = race;
-        if (request.method === "PATCH") race.during = null;
+        const { during } = gate;
+        if (request.method === "PATCH") gate.during = null;
         if (request.method === "PATCH" && during) await during();
         return null;
       },
     });
     stored(mounted.h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
     stored(mounted.h, { hostCategoryId: "hc-2", name: "Drinks", externalId: "cat-2" });
-    return { ...mounted, host, race };
+    return { ...mounted, host, race: gate };
   }
 
   it("the second waits for the first, and finds nothing left to do", async () => {
@@ -687,18 +687,18 @@ describe("the ask", () => {
 
 describe("the categories job", () => {
   const payload: CategorySyncJobPayload = { clientId: TENANT, provider: "IFOOD", requestedAt: NOW.toISOString() };
-  const blueprint = MARKETPLACE_JOBS.blueprints.categories;
   const logger = () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() });
 
   it("has three attempts, and hands the engine the ask and the attempt it is on", async () => {
-    expect(blueprint).toMatchObject({ name: "categories", attempts: 3, backoff: { type: "exponential" } });
+    expect(MARKETPLACE_JOBS.blueprints.categories).toMatchObject({ name: "categories", attempts: 3, backoff: { type: "exponential" } });
     const engine = { runCategorySync: vi.fn(async () => ({ kind: "skipped", reason: "already SENT" })) };
     const log = logger();
 
-    await blueprint.handle(payload, { engine } as never, { runId: "r", attempt: 2, maxAttempts: 3, logger: log });
+    await MARKETPLACE_JOBS.blueprints.categories.handle(payload, { engine } as never, { runId: "r", attempt: 2, maxAttempts: 3, logger: log });
 
     expect(engine.runCategorySync.mock.calls).toEqual([[payload, { attempt: 2, maxAttempts: 3 }]]);
-    expect(log.info).toHaveBeenCalledWith(`marketplace.categories: IFOOD ${TENANT} skipped: already SENT`);
+    const line = `marketplace.categories: IFOOD ${TENANT} skipped: already SENT`;
+    expect(log.info).toHaveBeenCalledWith(line);
   });
 
   it("throws what the engine throws, so the queue retries with the wait iFood named", async () => {
@@ -706,7 +706,7 @@ describe("the categories job", () => {
     const log = logger();
 
     await expect(
-      blueprint.handle(payload, { engine: { runCategorySync: () => Promise.reject(owed) } } as never, { runId: "r", attempt: 1, maxAttempts: 3, logger: log }),
+      MARKETPLACE_JOBS.blueprints.categories.handle(payload, { engine: { runCategorySync: () => Promise.reject(owed) } } as never, { runId: "r", attempt: 1, maxAttempts: 3, logger: log }),
     ).rejects.toBe(owed);
     expect(log.warn).toHaveBeenCalledWith("marketplace.categories: Burgers: 429");
   });
