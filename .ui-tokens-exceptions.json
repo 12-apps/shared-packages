@@ -194,5 +194,13 @@
   "packages/ui/src/components/media/HtmlFrame/HtmlFrame.tsx — raw-length ×1": {
     "kind": "exempt",
     "why": "a size spelled px(N) is real px by contract: a mail is tried at a phone's own width, and through rem it would grow with the reader's text size past the mail's breakpoint; a plain number still goes through rem"
+  },
+  "packages/ui/src/components/data-display/DataGrid/DataGrid.layout.ts — raw-number-length ×2": {
+    "kind": "exempt",
+    "why": "re-shapes a caller's column width and minWidth (design px, or a fraction made a percent) into the native Table's layoutColumns, which multiplies them by the theme's density factor itself; converting here would scale them twice (FUT-7813)"
+  },
+  "packages/ui/src/components/data-display/DataGrid/DataGrid.state.ts — raw-number-length ×1": {
+    "kind": "exempt",
+    "why": "designRowHeight is the shared state's design-px row pitch (main's local, now returned to both renderers): the web reads it through rem/remPx and the native through the density factor, so converting it here would scale it twice (FUT-7813)"
   }
 }

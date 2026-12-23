@@ -10,6 +10,7 @@
  * now that it lives beside it.
  */
 import type { RbacChainDb } from '../../chain-db';
+import type { RbacDb } from '../../db';
 import type { FakeRbacState } from '../fake-db';
 
 type Level = 'every_store' | 'management' | 'one_store';
@@ -25,7 +26,7 @@ interface AssignmentWhere {
   userId?: string;
   roleName?: { in: string[] };
   roleClientId?: string;
-  scope?: { startsWith: string };
+  scope?: { startsWith: string } | { in: string[] };
 }
 
 interface Key {
@@ -47,6 +48,13 @@ export interface StateChain {
   ownerOf: (key: Key) => string | null | undefined;
 }
 
+const notBound = (): Promise<never> => Promise.reject(new Error('stateChainDb: pass the five-model fake as `rows`'));
+const NO_ROWS = {
+  role: { findMany: notBound, updateMany: notBound },
+  membership: { findMany: notBound, createMany: notBound },
+  membershipRole: { findMany: notBound, createMany: notBound, deleteMany: notBound },
+};
+
 const keyOf = (k: Key): string => `${k.userId}|${k.roleName}|${k.scope}`;
 
 function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere['name']): boolean {
@@ -57,7 +65,13 @@ function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere
   return value.toLowerCase() === filter.equals.toLowerCase();
 }
 
-export function stateChainDb(state: FakeRbacState): StateChain {
+/**
+ * `rows` is the five-model fake over the same `state`: a chain transaction
+ * writes its memberships and links through it (the network save, FUT-8305),
+ * the way one Prisma transaction client carries every model. Without it a
+ * chain transaction can only move `org:` grants.
+ */
+export function stateChainDb(state: FakeRbacState, rows?: RbacDb): StateChain {
   const owners = new Map<string, string | null>();
   const levelOf = (r: FakeRbacState['roles'][number]): Level => (r.level as Level | undefined) ?? 'every_store';
   const levels: StateChain['levels'] = {
@@ -88,7 +102,8 @@ export function stateChainDb(state: FakeRbacState): StateChain {
     (where.userId === undefined || a.userId === where.userId) &&
     (where.roleName === undefined || where.roleName.in.includes(a.roleName)) &&
     (where.roleClientId === undefined || (owners.get(keyOf(a)) ?? null) === where.roleClientId) &&
-    (where.scope === undefined || a.scope.startsWith(where.scope.startsWith));
+    (where.scope === undefined ||
+      ('in' in where.scope ? where.scope.in.includes(a.scope) : a.scope.startsWith(where.scope.startsWith)));
 
   const db: RbacChainDb = {
     role: {
@@ -136,12 +151,33 @@ export function stateChainDb(state: FakeRbacState): StateChain {
         for (const hit of hits) owners.set(keyOf(hit), data.roleClientId);
         return { count: hits.length };
       },
+      createMany: async ({ data }: { data: (Key & { roleClientId: string | null })[] }) => {
+        const fresh = data.filter((row) => !state.roleAssignments.some((a) => keyOf(a) === keyOf(row)));
+        for (const row of fresh) {
+          state.roleAssignments.push({
+            id: `ra-${state.roleAssignments.length + 1}`,
+            userId: row.userId,
+            roleName: row.roleName,
+            scope: row.scope,
+          });
+          owners.set(keyOf(row), row.roleClientId);
+        }
+        return { count: fresh.length };
+      },
+      deleteMany: async ({ where }: { where: { OR: Key[] } }) => {
+        const doomed = new Set(where.OR.map(keyOf));
+        const before = state.roleAssignments.length;
+        state.roleAssignments = state.roleAssignments.filter((a) => !doomed.has(keyOf(a)));
+        for (const key of doomed) owners.delete(key);
+        return { count: before - state.roleAssignments.length };
+      },
     },
     // Rolls `role_client_id` back when `fn` throws, as Postgres does.
     $transaction: async (fn) => {
       const before = new Map(owners);
       try {
-        return await fn({ roleAssignment: db.roleAssignment });
+        if (!rows) return await fn({ ...NO_ROWS, roleAssignment: db.roleAssignment });
+        return await rows.$transaction((tx) => fn({ ...tx, roleAssignment: db.roleAssignment }));
       } catch (error) {
         owners.clear();
         for (const [key, owner] of before) owners.set(key, owner);

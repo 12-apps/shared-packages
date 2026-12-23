@@ -1,5 +1,6 @@
 import type { RbacMessages } from './context';
 import type { RbacLevelMessages } from './levels';
+import type { RbacNetworkMessages } from './network-team-port';
 import type { TeamInvitedCopy } from './notifications';
 
 /**
@@ -67,4 +68,20 @@ export const EN_US_RBAC_LEVEL_MESSAGES: RbacLevelMessages = {
   rootOnly: 'Only the network can create or change a role like this.',
   levelOwner: "A one-store role belongs to that store; the others, to the network.",
   invalidLevel: 'Choose who has this role.',
+};
+
+/** The network team's refusals in en-US (FUT-8305); see `PT_BR_RBAC_NETWORK_MESSAGES`. */
+export const EN_US_RBAC_NETWORK_MESSAGES: RbacNetworkMessages = {
+  roleMissingAtStores: (role) => `${role} does not exist at the stores. Choose another role.`,
+  roleMissingHere: (role) => `${role} does not exist here. Choose another role.`,
+  placeOutside: 'This place is not in the network.',
+  placeNotReached: 'You do not manage the team of this place.',
+  roleNotHeld: (role) => `${role} has permissions you do not hold here.`,
+  ownerOnly: (role) => `Only an owner takes ${role} off.`,
+  fromAbove: (name) => `${name} has access above this place. Only who manages it there can change it.`,
+  memberDisabled: (name) => `${name} is disabled at this store. Turn them back on in the store's team.`,
+  unknownPerson: 'Person not found.',
+  grantAndRevoke: (role) => `${role} was both given and taken at the same place. Choose one.`,
+  lastNetworkOwner: 'The network needs at least one owner.',
+  saveRefused: 'Nothing was saved. Fix the marked items.',
 };

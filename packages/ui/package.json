@@ -217,6 +217,10 @@
       "default": "./dist/data-display/Chip.js"
     },
     "./data-display/DataGrid": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/DataGrid/index.native.d.ts",
+        "default": "./dist/native/data-display/DataGrid.js"
+      },
       "types": "./dist/types/components/data-display/DataGrid/index.d.ts",
       "default": "./dist/data-display/DataGrid.js"
     },
@@ -549,6 +553,10 @@
       "default": "./dist/form/AddressAutocomplete.js"
     },
     "./form/Autocomplete": {
+      "react-native": {
+        "types": "./dist/types-native/components/form/Autocomplete/index.native.d.ts",
+        "default": "./dist/native/form/Autocomplete.js"
+      },
       "types": "./dist/types/components/form/Autocomplete/index.d.ts",
       "default": "./dist/form/Autocomplete.js"
     },
