@@ -37,6 +37,7 @@ import { RecordSections } from './RecordSections';
 import { RegionMapSection } from './RegionMapSection';
 import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
+import { SettingsSection } from './SettingsSection';
 import { ShareBarSection } from './ShareBarSection';
 import { SheetSection } from './SheetSection';
 import { SidebarSection } from './SidebarSection';
@@ -259,6 +260,7 @@ export function Gallery(): React.JSX.Element {
       <ElementBoxesSection />
       <HtmlFrameSection />
       <ListPaneSection />
+      <SettingsSection />
       <PortableEntriesSection />
       <CardTerminalSection />
       <RecordSections />
