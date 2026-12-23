@@ -432,6 +432,7 @@ Components for providing feedback to users about system state and actions.
 **Use Cases**: Any image upload (a product photo, a logo, a variation thumbnail); pair with `@12-apps/storage/react`'s `useUpload().progress`
 **Features**: Three stages in order — `preparing` (step "1 of 3", its time or the total until the bytes are up), `sending` (percentage, time left once measured), `saving` (spinner and the word, no number), and the spinner for any stage with no estimate; a determinate bar (composes `data-display/Progress`); the live region stays mounted, empty, while idle; seconds rounded up and never jumping up by more than one between renders (`useUploadTimeLeft` for a caller's own slot); `compact` size (bar alone, for a 44 px thumbnail); the stage word is the only text in a polite `role="status"`, so stage changes are announced and percents are not; structural `progress` type (no import from storage); required `copy` (no shipped words)
 **Types**: `UploadProgressProps`, `UploadProgressValue`, `UploadProgressCopy`, `UploadProgressStage`
+**Native**: yes. iOS speaks each stage outright, having no live region; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/feedback/UploadProgress`
 **Docs**: `src/components/feedback/UploadProgress/UploadProgress.md`
 
@@ -671,6 +672,7 @@ Components for user input and form interactions.
 **Purpose**: File upload button
 **Use Cases**: Image uploads, document uploads, file attachments
 **Features**: Multiple files, drag & drop, progress, file type filtering
+**Native**: yes. The host must pass `pickFiles`, as a device has no file dialog, and the callbacks get a `PickedFile`; no drag; more gaps in `NATIVE-NOTES.md`.
 **Location**: `src/components/form/UploadButton`
 **Docs**: `src/components/form/UploadButton/UploadButton.md`
 
