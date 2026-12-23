@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, Text as RNText, type TextStyle } from 'react-native';
+import { Platform, StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 
 import {
   CAPTION_FONT_SIZE,
@@ -27,6 +27,7 @@ import type { TextAlign, TextFamily, TextInk, TextProps, TextSize, TextVariant, 
 import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
@@ -219,6 +220,11 @@ export const Text = React.forwardRef<RNText, TextProps>(
       () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
       [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
+    const drawnSize = useTextDrawnSize(
+      StyleSheet.flatten(style)?.fontSize ?? resolved.fontSize ?? textStepOf(size).fontSize,
+      rest.allowFontScaling,
+      rest.maxFontSizeMultiplier,
+    );
 
     return (
       <RNText
@@ -229,7 +235,7 @@ export const Text = React.forwardRef<RNText, TextProps>(
         {...lineLimit(noWrap, truncate, lines)}
         {...rest}
       >
-        {children}
+        <TextSizeContext.Provider value={drawnSize}>{children}</TextSizeContext.Provider>
       </RNText>
     );
   },
