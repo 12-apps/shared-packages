@@ -88,7 +88,7 @@ export function StackedTrigger({ label, triggerLabel, open, onOpen, anchorRef, t
         iconPosition="right"
         style={{ paddingHorizontal: theme.spacing(1.5), backgroundColor: theme.palette.background.paper }}
       >
-        <Text numberOfLines={1} style={[styles.value, fontOf(family, fontSize, fontWeight), { color: inks.text }]}>
+        <Text numberOfLines={1} style={[styles.value, fontOf(family, fontSize, fontWeight), { color: inks.fieldText }]}>
           {triggerLabel}
         </Text>
       </Button>

@@ -2,6 +2,7 @@ import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { worstRatio } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { onGrounds } from '../../../tokens/palette-role';
 import type { UiTheme } from '../../../tokens/theme';
 import { holdContrast, inkOn } from '../../form/Button/Button.hover';
 import { BUTTON_WASH_ALPHA } from '../../form/Button/Button.metrics';
@@ -21,13 +22,14 @@ const label = (theme: UiTheme, ink: string, grounds: readonly string[]): string 
 const ghostPressed = (theme: UiTheme, ground: string): string =>
   inkOn(alpha(theme.palette.neutral.main, BUTTON_WASH_ALPHA), ground);
 
-/** What is written beside and inside a trigger, on the page or on a card. */
-export function triggerInks(theme: UiTheme): { text: string; muted: string; fieldMuted: string } {
+/** What is written beside and inside a trigger, on the page or on a card: on a gradient Card, on its own stops. */
+export function triggerInks(theme: UiTheme): { text: string; muted: string; fieldText: string; fieldMuted: string } {
   const { text, background } = theme.palette;
-  const grounds = [background.paper, background.default];
+  const grounds = onGrounds(theme).heldOn ?? [background.paper, background.default];
   return {
     text: label(theme, text.primary, [...grounds, ...grounds.map((ground) => ghostPressed(theme, ground))]),
     muted: label(theme, text.secondary, grounds),
+    fieldText: label(theme, text.primary, [background.paper, ghostPressed(theme, background.paper)]),
     fieldMuted: label(theme, text.secondary, [background.paper]),
   };
 }

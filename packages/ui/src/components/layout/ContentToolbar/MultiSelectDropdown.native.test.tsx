@@ -6,11 +6,13 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { MultiSelectDropdown } from './index.native';
 import type { MultiSelectDropdownProps } from './MultiSelectDropdown.base';
 import { drawnAt } from '../../../platform/__tests__/laid-out';
+import { themeOnGrounds } from '../../../provider/PageTheme.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { getContrastRatio } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
 import { createUiTheme } from '../../../tokens/theme';
 import { inkOn } from '../../form/Button/Button.hover';
+import { cardGradient } from '../Card/Card.gradient';
 import { menuInks, pillLook, triggerInks } from './MultiSelectDropdown.look.native';
 
 /** jsdom lays nothing out: the window, every box and the trigger's place are given here. */
@@ -812,6 +814,20 @@ describe('MultiSelectDropdown (native) inks', () => {
     expect(ratio(edgy, washed)).toBeLessThan(4.5);
     expect(ratio(triggerInks(theme).text, washed)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(menuInks(theme, card).clear, washed)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(['light', 'dark'] as const)('reads on every stop of a gradient Card in %s', (mode) => {
+    const page = createUiTheme({ mode, contrast: { text: 7 }, palette: { primary: 'rgba(21, 101, 192, 0.4)' } });
+    const stops = cardGradient(page, [page.palette.primary, page.palette.secondary], false).grounds;
+    const theme = themeOnGrounds(page, stops);
+    const inks = triggerInks(theme);
+    const card = theme.palette.background.paper;
+    for (const stop of stops) {
+      expect(ratio(inks.text, stop)).toBeGreaterThanOrEqual(7);
+      expect(ratio(inks.muted, stop)).toBeGreaterThanOrEqual(7);
+    }
+    expect(ratio(inks.fieldText, card)).toBeGreaterThanOrEqual(7);
+    expect(ratio(inks.fieldMuted, card)).toBeGreaterThanOrEqual(7);
   });
 
   it('paints each inline and menu text in the held ink, not the theme one', () => {
