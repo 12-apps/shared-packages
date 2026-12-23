@@ -1,0 +1,12 @@
+- The bar pads its content once. The web paints its padding, border and glow on two boxes, one inside the other, so its bar is taller: 88 px at `md`, where this one is 72. While `loading` the spinner alone sets its height, 36 px at `md`, where the web's bar is 80.
+- A bar wider than its room scrolls sideways inside itself, where the web's runs past the page's edge. A vertical bar does not scroll: the screen around it does.
+- `fullWidth={false}` makes the bar as wide as its content. On the web it changes nothing.
+- `sticky` is web-only: a screen keeps the bar in place by drawing it outside its scroller. `blur`, `className` and `ripple` are web-only too, and `variant="glass"` draws a translucent paper with no blur.
+- `gradient` fills with the first of its two colours, held under the ink, because React Native has no gradient fill.
+- `elevation` draws the kit's own shadows, 1 to 6, 8 and 16; another number takes the nearest one below it.
+- The menus are `DropdownMenu`'s: they open in a transparent `Modal`, stay inside the window, and draw a shortcut as plain text rather than in a chip.
+- A `logo` or `endContent` given as a string or an icon takes the bar's ink. A `Text` of the caller's own does not inherit it, so it sets its own colour.
+- The bar's test id is on the vertical bar as well, which the web leaves without one.
+- `MenubarGroup` has no `size` or `color`: the web takes both and draws neither.
+- Focus returns to the button that opened a menu only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.
+- `pulse` stands still for a person who asked for less motion.

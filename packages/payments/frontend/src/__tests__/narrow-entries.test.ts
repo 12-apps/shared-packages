@@ -1,8 +1,9 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /* eslint-disable test-flakiness/no-unmocked-fs --
@@ -90,6 +91,7 @@ const ENTRIES = [
       "components/checkout/debit-types.ts",
       "components/checkout/decline.ts",
       "components/checkout/google-pay-params.ts",
+      "components/checkout/hosted-page.ts",
       "components/checkout/hosted-return.ts",
       "components/checkout/hosted-store.ts",
       "components/checkout/types.ts",
@@ -134,6 +136,124 @@ describe.each(ENTRIES)("@12-apps/payments-frontend/$entry", ({ entry, components
   it("is these files and no more", () => {
     expect(graph(entry).files).toEqual([...files]);
   });
+});
+
+/**
+ * What a `react-native` bundle of an entry LOADS (FUT-7155), walked the way
+ * Metro resolves it: the file the export condition names, then `.native.*`
+ * before the plain file for every relative import. `import type` is erased and
+ * not followed here: `locales` types its packs with interfaces that live in
+ * component files, and none of those is loaded.
+ */
+const EXPORTS = JSON.parse(readFileSync(path.join(SRC, "../package.json"), "utf8")).exports as Record<
+  string,
+  string | { "react-native": string; default: string }
+>;
+const DOM_GLOBALS = new Set(["window", "document", "navigator", "location", "history", "localStorage", "sessionStorage"]);
+
+function resolveNative(from: string, spec: string): string {
+  const native = path.resolve(path.dirname(from), `${spec}.native.ts`);
+  return existsSync(native) ? native : resolve(from, spec);
+}
+
+/** The specifier `node` loads at run time, or null. */
+function loaded(node: ts.Node): string | null {
+  const isImport = ts.isImportDeclaration(node) && !node.importClause?.isTypeOnly;
+  const isExport = ts.isExportDeclaration(node) && !node.isTypeOnly;
+  const from = isImport || isExport ? node.moduleSpecifier : undefined;
+  if (from && ts.isStringLiteral(from)) return from.text;
+  const isLazy = ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword;
+  const lazy = isLazy ? node.arguments[0] : undefined;
+  return lazy && ts.isStringLiteral(lazy) ? lazy.text : null;
+}
+
+/** Whether a function around `node` takes a parameter called `name`, which is then what the name means. */
+function isParameter(node: ts.Node, name: string): boolean {
+  if (ts.isFunctionLike(node) && node.parameters.some((parameter) => parameter.name.getText() === name)) return true;
+  return node.parent ? isParameter(node.parent, name) : false;
+}
+
+/** Whether `node` reads a DOM global by name: a key, a member or a parameter called the same does not. */
+function readsDom(node: ts.Node): boolean {
+  if (!ts.isIdentifier(node) || !DOM_GLOBALS.has(node.text)) return false;
+  const { parent } = node;
+  const isName = (ts.isPropertyAccessExpression(parent) || ts.isPropertyAssignment(parent)) && parent.name === node;
+  return !isName && !isParameter(node, node.text);
+}
+
+/** The files a native bundle of `subpath` holds, the packages it loads, and the files among them that name a DOM global. */
+function nativeGraph(subpath: string): { files: string[]; external: string[]; dom: string[] } {
+  const entry = EXPORTS[subpath];
+  const start = path.join(SRC, "..", typeof entry === "object" ? entry["react-native"] : String(entry));
+  const files = new Set([start]);
+  const external = new Set<string>();
+  const dom = new Set<string>();
+  for (const file of files) {
+    const visit = (node: ts.Node): void => {
+      if (readsDom(node)) dom.add(file);
+      const spec = loaded(node);
+      if (spec?.startsWith(".")) files.add(resolveNative(file, spec));
+      else if (spec) external.add(spec);
+      ts.forEachChild(node, visit);
+    };
+    visit(ts.createSourceFile(file, readFileSync(file, "utf8"), ts.ScriptTarget.Latest, true));
+  }
+  const named = (paths: Set<string>): string[] => [...paths].map((file) => path.relative(SRC, file)).sort();
+  return { files: named(files), external: [...external].sort(), dom: named(dom) };
+}
+
+const NATIVE_ENTRIES = [
+  {
+    subpath: "./hosted-return",
+    files: [
+      "components/checkout/basket.ts",
+      "components/checkout/hosted-page.native.ts",
+      "components/checkout/hosted-return.ts",
+      "components/checkout/hosted-store.ts",
+      "hosted-return/index.native.ts",
+    ],
+  },
+  {
+    // Data alone: every pack from the file that holds it, never a barrel that also exports a form.
+    subpath: "./locales",
+    files: [
+      "activation/screens/copy-en-US.ts",
+      "activation/screens/copy-pt-BR.ts",
+      "card/en-US.ts",
+      "card/pt-BR.ts",
+      "components/checkout/en-US.ts",
+      "components/checkout/list/bank-en-US.ts",
+      "components/checkout/list/bank-pt-BR.ts",
+      "components/checkout/list/en-US.ts",
+      "components/checkout/list/pt-BR.ts",
+      "components/checkout/pt-BR.ts",
+      "components/checkout/screens-en-US.ts",
+      "components/checkout/screens-pt-BR.ts",
+      "components/platform/en-US.ts",
+      "components/platform/pt-BR.ts",
+      "components/settings-en-US.ts",
+      "components/settings-pt-BR.ts",
+      "locales.ts",
+      "tender-split/en-US.ts",
+      "tender-split/pt-BR.ts",
+    ],
+  },
+] as const;
+
+describe.each(NATIVE_ENTRIES)("@12-apps/payments-frontend $subpath under react-native", ({ subpath, files }) => {
+  it("loads no package and names no DOM global", () => {
+    expect(nativeGraph(subpath)).toMatchObject({ external: [], dom: [] });
+  });
+
+  it("is these files and no more", () => {
+    expect(nativeGraph(subpath).files).toEqual([...files]);
+  });
+});
+
+it("the native walk refuses an entry that does reach a screen", () => {
+  const root = nativeGraph(".");
+  expect(root.external).toContain("@mui/material");
+  expect(root.dom).toContain("components/checkout/transport.ts");
 });
 
 describe("the walk sees every import form (code review B1)", () => {

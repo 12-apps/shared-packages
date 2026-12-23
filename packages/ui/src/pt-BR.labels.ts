@@ -51,6 +51,7 @@ export const PT_BR_UI_LABELS: UiLabels = {
     sortBy: (header) => `Ordenar por ${header}`,
     selectRow: (rowNumber) => `Selecionar a linha ${rowNumber}`,
     selectAllRows: "Selecionar todas as linhas",
+    columnMenu: "Mostrar ou ocultar colunas",
   },
   code: {
     copy: "Copiar código",

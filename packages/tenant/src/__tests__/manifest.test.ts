@@ -25,6 +25,7 @@ describe('the manifest', () => {
         permissions: { 'tenant:network:read': { kind: 'class' }, 'tenant:network:places:manage': { kind: 'class' } },
       },
       observability: { namespace: 'tenant' },
+      e2e: { entry: '@12-apps/tenant/e2e', world: { factory: 'defineTenantNetworkWorld' } },
       server: ['http'],
       web: ['surface'],
     });
@@ -39,9 +40,9 @@ describe('the manifest', () => {
     expect(() => assertDbMirror(tenantManifest, packageJson)).not.toThrow();
     expect(() => assertEnvMirror(tenantManifest, packageJson)).not.toThrow();
     expect(() => assertExportsMirror(tenantManifest, packageJson)).not.toThrow();
-    expect(packageJson.files).toEqual(expect.arrayContaining(['src', 'prisma', 'scripts']));
+    expect(packageJson.files).toEqual(expect.arrayContaining(['src', 'dist', 'features', 'prisma', 'scripts']));
     expect(Object.keys(packageJson.exports)).toEqual(
-      expect.arrayContaining(['.', './server', './hono', './react', './inherit', './network', './network/react', './manifest', './manifest/server', './manifest/web']),
+      expect.arrayContaining(['.', './server', './hono', './react', './inherit', './network', './network/react', './manifest', './manifest/server', './manifest/web', './e2e']),
     );
   });
 });

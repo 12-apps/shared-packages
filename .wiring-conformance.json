@@ -1123,10 +1123,6 @@
     "kind": "exempt",
     "why": "suggests no nav rows: where the network screen and a close setting sit is the host's layout, so the host places the surface itself"
   },
-  "@12-apps/tenant :: e2e": {
-    "kind": "exempt",
-    "why": "ships no packaged journeys yet: the network screen is a skeleton behind the host's closed flag and the factories are driven by unit suites on real Postgres; the network journeys arrive with the tree screens"
-  },
   "@12-apps/tenant :: email": {
     "kind": "exempt",
     "why": "sends no mail itself: the lifecycle hands each notice to the host's notify hook with the host's whole sentences (noticeWords), and the network's invites, the first mail of its own, come with a later slice (FUT-8070)"
