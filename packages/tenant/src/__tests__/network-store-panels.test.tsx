@@ -58,8 +58,8 @@ describe('the toolbar', () => {
     const { unmount } = render(<NetworkScreen />);
     await screen.findByTestId('tenant-network-tree');
     expect(screen.getByTestId('tenant-network-new-group-open')).toBeTruthy();
-    expect(screen.queryByTestId('tenant-network-new-store-open')).toBeNull();
-    expect(screen.queryByRole('button', { name: '«edit Unit one»' })).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('tenant-network-new-store-open')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('button', { name: '«edit Unit one»' })).toBeNull());
     unmount();
     await mount();
     expect(screen.getByTestId('tenant-network-new-store-open').textContent).toBe('«addStore»');
@@ -75,7 +75,7 @@ describe('new store', () => {
     expect(within(panel).getByText('«prefix»')).toBeTruthy();
     expect(field('«storeName»').placeholder).toBe('«storeNamePlaceholder»');
     type('«storeName»', 'Lourdes');
-    expect(field('«address»').value).toBe('shop-lourdes');
+    await waitFor(() => expect(field('«address»').value).toBe('shop-lourdes'));
     const free = await within(panel).findByTestId('tenant-network-address-free', {}, LIVE);
     expect(free.textContent).toBe('«shop-lourdes is free»');
     expect(free.getAttribute('role')).toBe('status');
@@ -87,17 +87,17 @@ describe('new store', () => {
     openNew();
     type('«storeName»', 'Lourdes');
     type('«address»', 'Minha Loja');
-    expect(field('«address»').value).toBe('minha-loja');
+    await waitFor(() => expect(field('«address»').value).toBe('minha-loja'));
     type('«storeName»', 'Lourdes two');
-    expect(field('«address»').value).toBe('minha-loja');
+    await waitFor(() => expect(field('«address»').value).toBe('minha-loja'));
   });
 
   it('says a taken address in the danger words, and saving it sends nothing and goes back to it', async () => {
     const { client } = await mount();
     const panel = openNew();
     type('«storeName»', 'Taken');
-    expect(await within(panel).findByText('«shop-taken is taken»', {}, LIVE)).toBeTruthy();
-    expect(within(panel).queryByTestId('tenant-network-address-free')).toBeNull();
+    await waitFor(() => expect(within(panel).getByText('«shop-taken is taken»')).toBeTruthy(), LIVE);
+    await waitFor(() => expect(within(panel).queryByTestId('tenant-network-address-free')).toBeNull());
     create(panel);
     await waitFor(() => expect(document.activeElement).toBe(field('«address»')));
     expect(client.writePlaces).not.toHaveBeenCalled();
@@ -108,12 +108,12 @@ describe('new store', () => {
     const panel = openNew();
     create(panel);
     expect(await within(panel).findByText('«nameRequired»')).toBeTruthy();
-    expect(document.activeElement).toBe(field('«storeName»'));
+    await waitFor(() => expect(document.activeElement).toBe(field('«storeName»')));
     type('«storeName»', 'Lourdes');
     type('«address»', '');
     create(panel);
     expect(await within(panel).findByText('«addressRequired»')).toBeTruthy();
-    expect(document.activeElement).toBe(field('«address»'));
+    await waitFor(() => expect(document.activeElement).toBe(field('«address»')));
     expect(client.writePlaces).not.toHaveBeenCalled();
   });
 
@@ -124,7 +124,7 @@ describe('new store', () => {
     type('«contact»', 'ana@');
     create(panel);
     expect(await within(panel).findByText('«contactInvalid»')).toBeTruthy();
-    expect(document.activeElement).toBe(field('«contact»'));
+    await waitFor(() => expect(document.activeElement).toBe(field('«contact»')));
     expect(client.writePlaces).not.toHaveBeenCalled();
   });
 
@@ -167,7 +167,7 @@ describe('new store', () => {
     type('«storeName»', 'Lourdes');
     create(panel);
     expect(await within(panel).findByText('«shop-lourdes is taken»')).toBeTruthy();
-    expect(document.activeElement).toBe(field('«address»'));
+    await waitFor(() => expect(document.activeElement).toBe(field('«address»')));
     expect(notify).not.toHaveBeenCalled();
     client.writePlaces.mockImplementationOnce(() =>
       refuse(422, [{ path: 'rows[0].contactEmail', code: 'invalid', message: 'x' }]),
@@ -175,7 +175,7 @@ describe('new store', () => {
     type('«contact»', 'ana@example.com');
     create(panel);
     expect(await within(panel).findByText('«r.invalid»')).toBeTruthy();
-    expect(document.activeElement).toBe(field('«contact»'));
+    await waitFor(() => expect(document.activeElement).toBe(field('«contact»')));
   });
 
   it('says the answer was lost when none came, reports it, and keeps what was typed', async () => {
@@ -203,7 +203,7 @@ describe('new store', () => {
     client.checkAddress.mockImplementationOnce(() => refuse(403));
     type('«storeName»', 'Lourdes two');
     await waitFor(() => expect(client.checkAddress).toHaveBeenCalledTimes(2), LIVE);
-    expect(within(panel).queryByTestId('tenant-network-address-free')).toBeNull();
+    await waitFor(() => expect(within(panel).queryByTestId('tenant-network-address-free')).toBeNull());
     create(panel);
     await waitFor(() => expect(client.writePlaces).toHaveBeenCalledTimes(1));
   });
@@ -274,8 +274,8 @@ describe('edit store', () => {
     save(panel);
     expect(await within(panel).findByText('«r.codeTaken»')).toBeTruthy();
     expect(field('«code»').getAttribute('aria-invalid')).toBe('true');
-    expect(within(panel).queryByText('«codeHint»')).toBeNull();
-    expect(document.activeElement).toBe(field('«code»'));
+    await waitFor(() => expect(within(panel).queryByText('«codeHint»')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(field('«code»')));
     fireEvent.click(within(panel).getByRole('button', { name: '«close»' }));
     await waitFor(() => expect(screen.queryByTestId('tenant-network-edit-store')).toBeNull());
     panel = openEdit('Unit two');
