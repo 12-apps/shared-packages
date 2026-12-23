@@ -5,7 +5,7 @@
  * the notices by unit with "more", the states, the closed flag, the config
  * checks, and a new read keeping the groups the person opened.
  */
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TenantConfigError } from '../validate';
@@ -200,10 +200,8 @@ describe('the notices', () => {
     const places = [place('top', null, 'network', 'Top'), ...units.map((id) => place(id, 'top', 'unit', id.toUpperCase()))];
     draw({ read: { state: 'ready', places, values: {}, notices: units.map((id) => notice(`n-${id}`, id, 'late')) } });
     const more = screen.getByTestId('tenant-overview-more');
-    act(() => more.focus());
     fireEvent.click(more);
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('tenant-overview-see-n-f')));
-    expect(document.activeElement).not.toBe(document.body);
   });
 
   it('shows six units whole, with no "more"', async () => {
