@@ -1,0 +1,324 @@
+/**
+ * Invites over places, the WRITES (FUT-8307): one bulk upsert (send, edit,
+ * resend, cancel; ADR 0248: every row judged, every problem answered, then ONE
+ * act or none) and the acceptance (every access judged at acceptance time,
+ * then ONE act or none).
+ *
+ * Each access is judged as the access save judges a grant: the role resolves
+ * by the one chain rule ({@link resolveChainRoles}, R2-2) and is judged by the
+ * one judge ({@link judgePlacedGrant}: the place ceiling, the owner rule, the
+ * level, the roles held). Reads are bulk: one role read, one invite read and
+ * one granter read per call, whatever the number of rows.
+ */
+import type { GovernanceCatalog } from '../governance';
+
+import { fencedAudit, type RbacAuditEntry, type RbacAuditSink } from './audit';
+import {
+  inviteAccesses,
+  inviteExpired,
+  type NetworkInviteAcceptedGrant,
+  type NetworkInviteAccess,
+  type NetworkInviteActor,
+  type NetworkInvitePlan,
+  type NetworkInviteRecord,
+  type RbacNetworkInvitesPort,
+} from './network-invites';
+import {
+  chainRoleKey,
+  judgePlacedGrant,
+  resolveChainRoles,
+  type ChainDeps,
+  type ChainGranter,
+  type ChainRoleRequest,
+} from './role-chain';
+
+/** What the invite writes need: the chain seam, the host's invite store, the rules. */
+export interface NetworkInviteDeps extends ChainDeps {
+  invites: RbacNetworkInvitesPort;
+  catalog: GovernanceCatalog;
+  audit?: RbacAuditSink;
+  now?: () => Date;
+}
+
+/**
+ * Who acts, as a granter, at each scope, from the host's guards, in one read.
+ * A scope missing from the answer is a place the actor does not reach.
+ */
+export type NetworkInviteGranters = (scopes: readonly string[]) => Promise<ReadonlyMap<string, ChainGranter>>;
+
+/** One place's role as the wire names it. */
+export interface NetworkInvitePlaceRole {
+  scope: string;
+  role: string;
+}
+
+/** One row of the invite upsert; `op` says its act. */
+export type NetworkInviteRowInput =
+  | { op: 'send'; email: string; accesses: readonly NetworkInvitePlaceRole[] }
+  | { op: 'edit'; inviteId: string; accesses: readonly NetworkInvitePlaceRole[] }
+  | { op: 'resend'; inviteId: string }
+  | { op: 'cancel'; inviteId: string };
+
+/** Why a row, or an acceptance, is refused. The host words each code. */
+export type NetworkInviteCode =
+  | 'INVALID_EMAIL'
+  | 'NO_ACCESS'
+  | 'DUPLICATE_EMAIL'
+  | 'DUPLICATE_INVITE'
+  | 'NOT_FOUND'
+  | 'EXPIRED'
+  | 'UNKNOWN_ROLE'
+  | 'PLACE_CEILING'
+  | 'OWNER_PROTECTED'
+  | 'SCOPE_CEILING'
+  | 'ESCALATION'
+  | 'SEPARATION_OF_DUTIES';
+
+export interface NetworkInviteProblem {
+  index: number;
+  code: NetworkInviteCode;
+  reason: string;
+}
+
+export type NetworkInviteUpsertResult =
+  | {
+      ok: true;
+      validateOnly: boolean;
+      /** One per row; `inviteId` is null for a send not written (validateOnly). */
+      results: { index: number; op: NetworkInviteRowInput['op']; inviteId: string | null }[];
+    }
+  | { ok: false; validateOnly: boolean; problems: NetworkInviteProblem[] };
+
+export interface NetworkInviteUpsertInput {
+  actor: NetworkInviteActor;
+  granterAt: NetworkInviteGranters;
+  rows: readonly NetworkInviteRowInput[];
+  validateOnly?: boolean;
+}
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const KNOWN_CODES = new Set<string>([
+  'UNKNOWN_ROLE',
+  'PLACE_CEILING',
+  'OWNER_PROTECTED',
+  'SCOPE_CEILING',
+  'ESCALATION',
+  'SEPARATION_OF_DUTIES',
+]);
+
+/** The code a governance reason leads with (`CODE: …`). */
+function codeOf(reason: string): NetworkInviteCode {
+  const code = reason.slice(0, reason.indexOf(':'));
+  return (KNOWN_CODES.has(code) ? code : 'ESCALATION') as NetworkInviteCode;
+}
+
+/** The place roles grouped by place, each role once, in the order given. */
+function grouped(accesses: readonly NetworkInvitePlaceRole[]): NetworkInviteAccess[] {
+  const byScope = new Map<string, string[]>();
+  for (const { scope, role } of accesses) {
+    const roles = byScope.get(scope) ?? [];
+    if (!roles.includes(role)) roles.push(role);
+    byScope.set(scope, roles);
+  }
+  return [...byScope].map(([scope, roles]) => ({ scope, roles }));
+}
+
+function requestsOf(accesses: readonly NetworkInviteAccess[]): ChainRoleRequest[] {
+  return accesses.flatMap((access) => access.roles.map((name) => ({ name, scope: access.scope })));
+}
+
+const NO_REACH: ChainGranter = { permissions: [], reaches: false, isOwner: false };
+
+/**
+ * Judge every access: resolve each role (R2-2) and judge it at its place.
+ * Answers the first refusal, or the grants each access would write.
+ */
+async function judgeAccesses(
+  deps: NetworkInviteDeps,
+  items: readonly { index: number; accesses: readonly NetworkInviteAccess[] }[],
+  granters: ReadonlyMap<string, ChainGranter>,
+): Promise<{ problems: NetworkInviteProblem[]; grants: Map<number, NetworkInviteAcceptedGrant[]> }> {
+  const resolved = await resolveChainRoles(deps, items.flatMap((item) => requestsOf(item.accesses)));
+  const problems: NetworkInviteProblem[] = [];
+  const grants = new Map<number, NetworkInviteAcceptedGrant[]>();
+  for (const item of items) {
+    const rowGrants: NetworkInviteAcceptedGrant[] = [];
+    for (const request of requestsOf(item.accesses)) {
+      const role = resolved.get(chainRoleKey(request)) ?? null;
+      if (role === null) {
+        problems.push({
+          index: item.index,
+          code: 'UNKNOWN_ROLE',
+          reason: `UNKNOWN_ROLE: no live role "${request.name}" at ${request.scope} or its root`,
+        });
+        break;
+      }
+      const granter = granters.get(request.scope) ?? NO_REACH;
+      const refusal = judgePlacedGrant({ scope: request.scope, granter, catalog: deps.catalog }, role);
+      if (refusal) {
+        problems.push({ index: item.index, code: codeOf(refusal.reason), reason: refusal.reason });
+        break;
+      }
+      rowGrants.push({ scope: request.scope, roleName: role.name, roleId: role.id, roleClientId: role.clientId });
+    }
+    grants.set(item.index, rowGrants);
+  }
+  return { problems, grants };
+}
+
+/** The rows' own shape: e-mail, accesses, one row per invite and per address. */
+function shapeProblems(rows: readonly NetworkInviteRowInput[]): NetworkInviteProblem[] {
+  const problems: NetworkInviteProblem[] = [];
+  const emails = new Set<string>();
+  const inviteIds = new Set<string>();
+  rows.forEach((row, index) => {
+    if (row.op === 'send') {
+      const email = row.email.trim().toLowerCase();
+      if (!EMAIL.test(email)) problems.push({ index, code: 'INVALID_EMAIL', reason: 'INVALID_EMAIL: not an e-mail address' });
+      else if (emails.has(email)) problems.push({ index, code: 'DUPLICATE_EMAIL', reason: 'DUPLICATE_EMAIL: one invite per address in a call' });
+      emails.add(email);
+    } else if (inviteIds.has(row.inviteId)) {
+      problems.push({ index, code: 'DUPLICATE_INVITE', reason: 'DUPLICATE_INVITE: one row per invite in a call' });
+    } else {
+      inviteIds.add(row.inviteId);
+    }
+    if ((row.op === 'send' || row.op === 'edit') && row.accesses.length === 0) {
+      problems.push({ index, code: 'NO_ACCESS', reason: 'NO_ACCESS: an invite gives at least one place role' });
+    }
+  });
+  return problems;
+}
+
+/** An existing invite is the actor's only when they reach every place it gives. */
+function reachesAll(record: NetworkInviteRecord, granters: ReadonlyMap<string, ChainGranter>): boolean {
+  const accesses = inviteAccesses(record);
+  const scopes = accesses.length > 0 ? accesses.map((access) => access.scope) : [record.clientId];
+  return scopes.every((scope) => granters.get(scope)?.reaches === true);
+}
+
+function auditEntries(plan: NetworkInvitePlan, sent: readonly string[], records: ReadonlyMap<string, NetworkInviteRecord>): RbacAuditEntry[] {
+  const at = (id: string): string => records.get(id)?.clientId ?? plan.actor.tenantId;
+  const entry = (clientId: string, action: RbacAuditEntry['action'], resourceId: string): RbacAuditEntry => ({
+    clientId,
+    action,
+    resourceType: 'membership',
+    resourceId,
+  });
+  return [
+    ...sent.map((id) => entry(plan.actor.tenantId, 'team.invite', id)),
+    ...plan.resend.map(({ inviteId }) => entry(at(inviteId), 'team.invite_resend', inviteId)),
+    ...plan.cancel.map(({ inviteId }) => entry(at(inviteId), 'team.invite_cancel', inviteId)),
+  ];
+}
+
+/**
+ * The invite bulk upsert: send, edit, resend and cancel, judged whole. Any
+ * problem refuses the call and writes nothing; `validateOnly` stops there.
+ * Otherwise the host writes the plan in one act, and each send, resend and
+ * cancel writes one audit event at the invite's place.
+ */
+export async function upsertNetworkInvites(
+  deps: NetworkInviteDeps,
+  input: NetworkInviteUpsertInput,
+): Promise<NetworkInviteUpsertResult> {
+  const validateOnly = input.validateOnly === true;
+  const { rows } = input;
+  const problems = shapeProblems(rows);
+  const ids = rows.flatMap((row) => (row.op === 'send' ? [] : [row.inviteId]));
+  const pending = ids.length > 0 ? await deps.invites.pending(ids) : [];
+  const records = new Map(pending.map((record) => [record.id, record]));
+
+  const items = rows.flatMap((row, index) =>
+    row.op === 'send' || row.op === 'edit' ? [{ index, accesses: grouped(row.accesses) }] : [],
+  );
+  const scopes = new Set([
+    ...items.flatMap((item) => item.accesses.map((access) => access.scope)),
+    ...pending.flatMap((record) => [record.clientId, ...inviteAccesses(record).map((access) => access.scope)]),
+  ]);
+  const granters = scopes.size > 0 ? await input.granterAt([...scopes]) : new Map<string, ChainGranter>();
+
+  const foreign = new Set<number>();
+  rows.forEach((row, index) => {
+    if (row.op === 'send') return;
+    const record = records.get(row.inviteId);
+    if (record === undefined || !reachesAll(record, granters)) {
+      foreign.add(index);
+      problems.push({ index, code: 'NOT_FOUND', reason: 'NOT_FOUND: no pending invite of yours with this id' });
+    }
+  });
+  const judged = await judgeAccesses(
+    deps,
+    items.filter((item) => !foreign.has(item.index)),
+    granters,
+  );
+  problems.push(...judged.problems);
+  if (problems.length > 0) {
+    return { ok: false, validateOnly, problems: problems.sort((a, b) => a.index - b.index) };
+  }
+
+  const byIndex = new Map(items.map((item) => [item.index, item.accesses]));
+  const plan: NetworkInvitePlan = { actor: input.actor, send: [], edit: [], resend: [], cancel: [] };
+  rows.forEach((row, index) => {
+    if (row.op === 'send') plan.send.push({ email: row.email.trim().toLowerCase(), accesses: byIndex.get(index) ?? [] });
+    else if (row.op === 'edit') plan.edit.push({ inviteId: row.inviteId, accesses: byIndex.get(index) ?? [] });
+    else plan[row.op].push({ inviteId: row.inviteId });
+  });
+  const sent = validateOnly ? [] : (await deps.invites.apply(plan)).sent;
+  if (!validateOnly) {
+    const audit = fencedAudit(deps.audit);
+    for (const entry of audit ? auditEntries(plan, sent, records) : []) await audit?.(entry);
+  }
+  let sends = 0;
+  return {
+    ok: true,
+    validateOnly,
+    results: rows.map((row, index) => ({
+      index,
+      op: row.op,
+      inviteId: row.op === 'send' ? (sent[sends++] ?? null) : row.inviteId,
+    })),
+  };
+}
+
+export interface NetworkInviteAcceptInput {
+  inviteId: string;
+  /** The account accepting it (the host matched the link and the address). */
+  userId: string;
+  /** The INVITER as a granter at each place, as of now. */
+  granterAt: NetworkInviteGranters;
+}
+
+export type NetworkInviteAcceptResult =
+  | { ok: true; grants: NetworkInviteAcceptedGrant[] }
+  | { ok: false; code: NetworkInviteCode; reason: string };
+
+/**
+ * Accept an invite: re-read it (a cancelled or accepted invite is gone, so its
+ * link no longer works), judge every access NOW with the inviter as granter,
+ * and write every grant in one act. One refused access refuses the acceptance
+ * and nothing is written. Each role resolves by the one chain rule, so a store
+ * access links to the root's role when the store has none of its own.
+ */
+export async function acceptNetworkInvite(
+  deps: NetworkInviteDeps,
+  input: NetworkInviteAcceptInput,
+): Promise<NetworkInviteAcceptResult> {
+  const [record] = await deps.invites.pending([input.inviteId]);
+  if (record === undefined || record.id !== input.inviteId) {
+    return { ok: false, code: 'NOT_FOUND', reason: 'NOT_FOUND: no pending invite with this id' };
+  }
+  if (inviteExpired(record, deps.now?.() ?? new Date())) {
+    return { ok: false, code: 'EXPIRED', reason: 'EXPIRED: the invite link has expired' };
+  }
+  const accesses = inviteAccesses(record);
+  if (accesses.length === 0) {
+    return { ok: false, code: 'NO_ACCESS', reason: 'NO_ACCESS: the invite gives no place role' };
+  }
+  const granters = await input.granterAt(accesses.map((access) => access.scope));
+  const judged = await judgeAccesses(deps, [{ index: 0, accesses }], granters);
+  const [problem] = judged.problems;
+  if (problem) return { ok: false, code: problem.code, reason: problem.reason };
+  const grants = judged.grants.get(0) ?? [];
+  await deps.invites.accept({ inviteId: record.id, userId: input.userId, grants });
+  return { ok: true, grants };
+}
