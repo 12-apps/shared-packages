@@ -43,3 +43,25 @@ export const CHART_BOX_SX = {
     fillOpacity: 0.82,
   },
 } as const;
+
+/**
+ * A pie keeps its radius whatever the block's height, so in the lowest tier its
+ * legend would be written ON the slices. Below this the legend is not drawn: the
+ * plot needs 200px, and up to three wrapped legend lines need the rest.
+ */
+const PIE_LEGEND_MIN_PX = 260;
+
+const HEIGHTED_PIE_BOX_SX = {
+  ...CHART_BOX_SX,
+  // The box measured is the plot's own, which only a block with a chosen height
+  // gives a definite size to.
+  "& .recharts-responsive-container": { containerType: "size" },
+  [`@container (max-height: ${PIE_LEGEND_MIN_PX - 1}px)`]: {
+    "& .recharts-legend-wrapper": { display: "none" },
+  },
+} as const;
+
+/** The box of one chart: {@link CHART_BOX_SX}, and the legend rule of a pie in a block with a height. */
+export function chartBoxSx(chartType: string, fill: boolean): typeof CHART_BOX_SX | typeof HEIGHTED_PIE_BOX_SX {
+  return fill && (chartType === "pie" || chartType === "donut") ? HEIGHTED_PIE_BOX_SX : CHART_BOX_SX;
+}

@@ -254,6 +254,8 @@ export type ReportRender =
        */
       tableColumns?: ReportTableColumn[];
       rows: ReportRow[];
+      /** What the chart is drawn from when it is not `rows`: labels for codes, a folded pie. */
+      chartRows?: ReportRow[];
     }
   | {
       kind: "kpi";
