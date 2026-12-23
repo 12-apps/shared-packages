@@ -1629,9 +1629,13 @@ below keeps that behaviour.
   name (one read, one write per item), and changes nothing else of them. It waits for a
   publish of one of them that is on its way, 3 minutes at most. It leaves an item alone
   when the name does not say for certain which category it went into: the category row was
-  written more than 3 minutes after its creation, its name is not confirmed, or an older
-  row has the same name. Such an item is listed after the rename, from its old name, until
-  its next publish. Moved into a new category that took the old name, it is not listed.
+  written at or after the store's first ask, its name is not confirmed, or an older row has
+  the same name. Such an item is listed after the rename, from its old name, until its next
+  publish. Moved into a new category that took the old name, it is not listed.
+- **Keep the ask row.** Its `createdAt` is the store's first ask, and what the rule above
+  goes by; the engine never deletes it, and neither unlinking nor switching off does. Delete
+  it only together with the store's publications: a younger one would make a category
+  renamed before it look untouched. With no row, no id is written.
 - **What a refusal costs.** While the marketplace refuses the name, each publish of an
   item in that category sends the item whole and asks for the sync once more.
 - **Rows with no host category.** Where a category row stored by name alone shares its
