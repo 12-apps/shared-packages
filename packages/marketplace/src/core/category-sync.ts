@@ -2,7 +2,7 @@ import { renamesOwed, storedCategories, type Rename, type StoredCategory } from 
 import { categorySyncHost, categoryUpdateOf, renamesInPlace, type CategorySyncHost } from "./category-updates";
 import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
-import { keepCategoryIds } from "./category-kept-ids";
+import { keepCategoryIds, type StoredNames } from "./category-kept-ids";
 import { liveConnections } from "./opening-hours";
 import type { OutboundAttempt } from "./outbound";
 import type { EngineContext } from "./ports";
@@ -124,7 +124,8 @@ async function syncCategories(ctx: EngineContext, input: { clientId: string; pro
     }
     const key = { clientId: input.clientId, provider };
     const asked = { state: "SENDING", requestedAt, ...NO_FAILURE };
-    await host.asks.upsert({ where: { clientId_provider: key }, create: { ...key, ...asked }, update: asked });
+    // `createdAt` is the store's first ask for good (`category-kept-ids`): the engine's own date, and no later ask moves it.
+    await host.asks.upsert({ where: { clientId_provider: key }, create: { ...key, ...asked, createdAt: requestedAt }, update: asked });
     const payload: CategorySyncJobPayload = { ...key, requestedAt: requestedAt.toISOString() };
     const queued = await ctx.ports.enqueue.enqueue(MARKETPLACE_CATEGORIES_JOB, payload, { dedupeKey: categorySyncDedupeKey({ ...key, requestedAt }) });
     // The ask is recorded all the same: the outbound sweep queues it again.
@@ -224,10 +225,9 @@ type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { pro
 type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
 
 /** What a run renames with, and the connection's rows as it read them. */
-interface Reach {
+interface Reach extends StoredNames {
   update: Update;
   connection: Connection;
-  stored: readonly StoredCategory[];
 }
 
 /** What is known of a category's name on the marketplace, written only while the row is still the one that was read. */
@@ -237,7 +237,7 @@ async function writeName({ host }: Run, read: StoredCategory, { name, renameSent
 }
 
 /** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
-async function renameOne(run: Run, { update, connection, stored }: Reach, { row, name, shared }: Rename): Promise<RenameOutcome> {
+async function renameOne(run: Run, { update, connection, ...names }: Reach, { row, name, shared }: Rename): Promise<RenameOutcome> {
   const now = run.ctx.ports.clock.now();
   if (row.externalId === null) {
     // Its next publish creates it under the host's name, unless one is creating it now, under the old one.
@@ -250,7 +250,7 @@ async function renameOne(run: Run, { update, connection, stored }: Reach, { row,
     return { kind: "unsent" };
   }
   // First of all, while the name still says which items are in it; a run that dies here has only written what is true.
-  if (!(await keepCategoryIds(run.ctx, run.payload, row, stored))) throw new CategorySyncRetryError(`a publish is sending an item of "${row.name}"`);
+  if (!(await keepCategoryIds(run.ctx, run.payload, row, names))) throw new CategorySyncRetryError(`a publish is sending an item of "${row.name}"`);
   // Before the call: an answer that never comes must not leave the old name standing as the marketplace's.
   const sent = { ...row, renameSentAt: now };
   if (!(await writeName(run, row, sent))) throw new CategorySyncRetryError(`the category "${row.name}" changed meanwhile`);
@@ -286,9 +286,11 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   let refusal: string | null = null;
   const categories = await run.host.port.list(payload.clientId);
   const stored = await storedCategories(run.host.rows, payload);
+  const ask = (await run.host.asks.findFirst({ where: { clientId: payload.clientId, provider: payload.provider } })) as { createdAt?: Date } | null;
+  const firstAskedAt = ask?.createdAt ?? null;
   for (const rename of renamesOwed(categories, stored)) {
     if (!(await hold(run))) return notHeld(run);
-    const outcome = await renameOne(run, { update, connection, stored }, rename);
+    const outcome = await renameOne(run, { update, connection, stored, firstAskedAt }, rename);
     if (outcome.kind === "renamed") renamed += 1;
     if (outcome.kind === "refused") refusal ??= outcome.message;
   }
