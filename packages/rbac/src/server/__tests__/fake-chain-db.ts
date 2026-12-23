@@ -74,11 +74,6 @@ export function createFakeChainDb(initial: FakeChainRole[] = []): FakeChainDb {
   const db: RbacChainDb = {
     role: {
       findMany: ({ where }) => Promise.resolve(roles.filter((r) => roleMatches(r, where)).map(strip)),
-      updateMany: ({ where, data }) => {
-        const hits = roles.filter((r) => r.id === where.id && r.archivedAt === null);
-        for (const hit of hits) roles[roles.indexOf(hit)] = { ...hit, level: data.level };
-        return Promise.resolve({ count: hits.length });
-      },
     },
     roleAssignment: {
       findMany: ({ where }) =>

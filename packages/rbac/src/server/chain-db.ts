@@ -34,11 +34,8 @@ export interface ChainRoleWhere {
 }
 
 export interface ChainRoleDelegate {
+  /** Read only: a role's level is written by the role write itself (`./db`). */
   findMany(args: { where: ChainRoleWhere; select: typeof CHAIN_ROLE_SELECT }): Promise<ChainRoleRow[]>;
-  updateMany(args: {
-    where: { id: string; archivedAt: null };
-    data: { level: string };
-  }): Promise<{ count: number }>;
 }
 
 export const CHAIN_ASSIGNMENT_SELECT = {

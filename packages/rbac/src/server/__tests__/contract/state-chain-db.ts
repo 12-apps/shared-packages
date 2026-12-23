@@ -37,8 +37,11 @@ interface Key {
 export interface StateChain {
   /** The chain seam over `state`. */
   db: RbacChainDb;
-  /** `roles.level` by role id; a row absent here reads the DB default. */
-  levels: Map<string, Level>;
+  /**
+   * `roles.level` of a row, read and seeded on the five-model row itself (one
+   * column, one write); a row no write gave a level reads the DB default.
+   */
+  levels: { get(id: string): Level | undefined; set(id: string, level: Level): void };
   /** `role_assignments.role_client_id` by `userId|roleName|scope`. */
   owners: Map<string, string | null>;
   ownerOf: (key: Key) => string | null | undefined;
@@ -55,15 +58,24 @@ function matches(value: string | null, filter: RoleWhere['clientId'] | RoleWhere
 }
 
 export function stateChainDb(state: FakeRbacState): StateChain {
-  const levels = new Map<string, Level>();
   const owners = new Map<string, string | null>();
-  const levelOf = (id: string): Level => levels.get(id) ?? 'every_store';
+  const levelOf = (r: FakeRbacState['roles'][number]): Level => (r.level as Level | undefined) ?? 'every_store';
+  const levels: StateChain['levels'] = {
+    get: (id) => {
+      const row = state.roles.find((r) => r.id === id);
+      return row ? levelOf(row) : undefined;
+    },
+    set: (id, level) => {
+      const row = state.roles.find((r) => r.id === id);
+      if (row) row.level = level;
+    },
+  };
   const roleRow = (r: FakeRbacState['roles'][number]) => ({
     id: r.id,
     clientId: r.clientId,
     name: r.name,
     permissions: r.permissions,
-    level: levelOf(r.id),
+    level: levelOf(r),
   });
   const assignmentRow = (a: Key) => ({
     userId: a.userId,
@@ -89,12 +101,6 @@ export function stateChainDb(state: FakeRbacState): StateChain {
               matches(r.name, where.name),
           )
           .map(roleRow),
-      updateMany: async ({ where, data }: { where: { id: string }; data: { level: string } }) => {
-        const hit = state.roles.find((r) => r.id === where.id && r.archivedAt === null);
-        if (!hit) return { count: 0 };
-        levels.set(hit.id, data.level as Level);
-        return { count: 1 };
-      },
     },
     roleAssignment: {
       findMany: async ({ where }: { where: AssignmentWhere }) =>

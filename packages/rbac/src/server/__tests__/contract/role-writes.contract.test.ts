@@ -142,15 +142,42 @@ describe('a held role is not archived (C-P5)', () => {
 });
 
 describe('the level is never left broader than asked', () => {
-  it('FINDING R1-code-2: when the level write fails, no live role is left at the default every_store', async () => {
+  /** Every chain-seam write fails, as on a lost connection. */
+  function failChainWrites(chain: StateChain): void {
+    const lost = () => Promise.reject(new Error('connection lost'));
+    chain.db.roleAssignment.updateMany = lost;
+    chain.db.roleAssignment.upsert = lost;
+  }
+
+  /** The level each five-model statement writing role `name` or `id` carried; none reads the column default. */
+  function levelsWritten(h: TestHost, match: { name?: string; id?: string }): string[] {
+    type Statement = { where?: { id?: string }; data: { name?: string; level?: string } };
+    return h.calls
+      .filter((c) => c.op === 'role.create' || c.op === 'role.updateMany')
+      .map((c) => c.args as Statement)
+      .filter((a) => (match.name !== undefined && a.data.name === match.name) || (match.id !== undefined && a.where?.id === match.id))
+      .map((a) => a.data.level ?? 'every_store (column default)');
+  }
+
+  it('FINDING R1-code-2: a created role is stored only at the level asked, even when the chain seam write fails', async () => {
     const { h, chain } = await world();
-    chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
-    const response = await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') }).catch(
+    h.state.roleAssignments.push({ id: 'ra-held', userId: 'bia', roleName: 'Gerente regional', scope: 'org:G' });
+    failChainWrites(chain);
+    await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'management') }).catch(() => null);
+    expect(levelsWritten(h, { name: 'Gerente regional' })).toEqual(['management']);
+    const rows = h.state.roles.filter((r) => r.name === 'Gerente regional');
+    expect(rows.map((r) => chain.levels.get(r.id))).toEqual(['management']);
+  });
+
+  it('FINDING R1-code-2: an updated role is stored only at the level asked, even when the chain seam write fails', async () => {
+    const { h, chain } = await world();
+    const id = createdId(await call(h, 'POST', '/roles', { actor: at('R'), body: body('Gerente regional', 'every_store') }));
+    h.state.roleAssignments.push({ id: 'ra-held', userId: 'bia', roleName: 'Gerente regional', scope: 'org:G' });
+    failChainWrites(chain);
+    await call(h, 'PATCH', '/roles/:id', { actor: at('R'), params: { id }, body: body('Gerente regional', 'management') }).catch(
       () => null,
     );
-    expect(response?.status ?? 500).not.toBe(200);
-    const live = h.state.roles.filter((r) => r.name === 'Gerente regional' && r.archivedAt === null);
-    // Either no row, or a row whose stored level is the one asked.
-    expect(live.every((r) => chain.levels.get(r.id) === 'management')).toBe(true);
+    expect(levelsWritten(h, { id })).toEqual(['management']);
+    expect(chain.levels.get(id)).toBe('management');
   });
 });

@@ -270,16 +270,10 @@ export async function judgeRoleArchive(ctx: LevelWriteCtx, id: string, scope: st
 }
 
 /**
- * After the write: store the level (when given) and re-resolve the `org:`
- * grants of every name touched, so each lands on the role the rule now picks.
+ * After the write: re-resolve the `org:` grants of every name touched, so each
+ * lands on the role the rule now picks. The level is not written here: the
+ * role write itself carried it (R1-code-2).
  */
-export async function settleRoleWrite(
-  ctx: LevelWriteCtx,
-  write: { id: string; level?: RoleLevel; names: readonly string[] },
-): Promise<void> {
-  if (write.level !== undefined) {
-    const client = await ctx.deps.chainDb();
-    await client.role.updateMany({ where: { id: write.id, archivedAt: null }, data: { level: write.level } });
-  }
-  await reresolveChainGrants(ctx.deps, write.names);
+export async function settleRoleWrite(ctx: LevelWriteCtx, names: readonly string[]): Promise<void> {
+  await reresolveChainGrants(ctx.deps, names);
 }

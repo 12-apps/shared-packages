@@ -55,6 +55,12 @@ export interface RoleCreateData {
   isTemplate: boolean;
   kind?: string;
   locked?: boolean;
+  /**
+   * `roles.level` (FUT-8301), written in the same statement as the row. The
+   * package sends it only when the host binds the `levels` port, so a host
+   * without the column never receives it.
+   */
+  level?: string;
 }
 
 export interface RoleUpdateData {
@@ -62,6 +68,12 @@ export interface RoleUpdateData {
   description?: string | null;
   permissions?: string;
   kind?: string;
+  /**
+   * `roles.level` (FUT-8301), written in the same statement as the row. The
+   * package sends it only when the host binds the `levels` port, so a host
+   * without the column never receives it.
+   */
+  level?: string;
   /** Set by the archive write (the soft delete); never cleared here. */
   archivedAt?: Date;
 }

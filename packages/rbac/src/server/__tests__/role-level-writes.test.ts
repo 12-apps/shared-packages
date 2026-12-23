@@ -10,7 +10,7 @@ import { RbacApiError } from '../context';
 import type { RbacLevelInviteHolder } from '../levels';
 import { PT_BR_RBAC_LEVEL_MESSAGES, PT_BR_RBAC_MESSAGES } from '../pt-BR';
 import type { RoleRecord, RoleWriteInput } from '../roles-store';
-import { withRoleLevels, type RoleWrites } from '../roles-store-levels';
+import { withRoleLevels, type LevelledRoleWrites, type RoleWrites } from '../roles-store-levels';
 
 import { createFakeChainDb, type FakeChainRole } from './fake-chain-db';
 
@@ -24,28 +24,37 @@ function role(over: Partial<FakeChainRole> & Pick<FakeChainRole, 'id' | 'clientI
 
 const NAMES: Record<string, string> = { u1: 'Ana', u2: 'Bruno' };
 
-function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = [], archiveFails = false) {
+function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = []) {
   const chain = createFakeChainDb(roles);
+  /** The level each insert or update statement carried, in order. */
+  const stored: (string | undefined)[] = [];
   const record = (row: FakeChainRole): RoleRecord => ({
     id: row.id,
     name: row.name,
     description: null,
     permissions: [],
   });
-  // The inner writes play the package's role store over the same rows.
-  const inner: RoleWrites = {
-    create: (tenantId: string, input: RoleWriteInput) => {
-      const row = role({ id: `new-${chain.roles.length + 1}`, clientId: tenantId.replace(/^org:/, ''), name: input.name });
+  // The inner writes play the package's role store over the same rows; a
+  // create with no level gets the column default, as Postgres gives it.
+  const inner: LevelledRoleWrites = {
+    create: (tenantId, input, _locale, level) => {
+      stored.push(level);
+      const row = role({
+        id: `new-${chain.roles.length + 1}`,
+        clientId: tenantId.replace(/^org:/, ''),
+        name: input.name,
+        level: level ?? 'every_store',
+      });
       chain.roles.push(row);
       return Promise.resolve(record(row));
     },
-    update: (id: string, _tenantId: string, input: RoleWriteInput) => {
+    update: (id, _tenantId, input, _locale, level) => {
+      stored.push(level);
       const index = chain.roles.findIndex((r) => r.id === id);
-      chain.roles[index] = { ...chain.roles[index]!, name: input.name };
+      chain.roles[index] = { ...chain.roles[index]!, name: input.name, ...(level === undefined ? {} : { level }) };
       return Promise.resolve(record(chain.roles[index]!));
     },
     remove: (id: string) => {
-      if (archiveFails) return Promise.reject(new Error('still lost'));
       const index = chain.roles.findIndex((r) => r.id === id);
       chain.roles[index] = { ...chain.roles[index]!, archivedAt: new Date(0) };
       return Promise.resolve(true);
@@ -68,7 +77,7 @@ function setup(roles: FakeChainRole[], invites: RbacLevelInviteHolder[] = [], ar
     },
     inner,
   );
-  return { chain, writes: levelWrites, inner };
+  return { chain, writes: levelWrites, stored };
 }
 
 const input = (name: string, level?: string): RoleWriteInput => ({
@@ -258,19 +267,26 @@ describe('the port unbound', () => {
   });
 });
 
-describe('a create whose level cannot be stored (R1-code-2)', () => {
-  it('archives the created role again and fails the create', async () => {
-    const { chain, writes } = setup([]);
-    chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
-    await expect(writes.create('org:R', input('Gerente regional', 'management'))).rejects.toThrow('connection lost');
-    expect(chain.roles.filter((r) => r.name === 'Gerente regional' && r.archivedAt === null)).toEqual([]);
+describe('the level is written by the role write itself (R1-code-2)', () => {
+  it('a create carries the level judged in its own insert', async () => {
+    const { writes, stored } = setup([]);
+    await writes.create('org:R', input('Gerente regional', 'management'));
+    await writes.create('S1', input('Caixa da casa'));
+    expect(stored).toEqual(['management', 'one_store']);
   });
 
-  it('reports both errors when the undo fails too', async () => {
-    const { chain, writes } = setup([], [], true);
-    chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
-    const error: unknown = await writes.create('org:R', input('Gerente regional', 'management')).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(AggregateError);
-    expect((error as AggregateError).errors.map((e: Error) => e.message)).toEqual(['connection lost', 'still lost']);
+  it('an update carries the level judged in its own statement', async () => {
+    const { writes, stored } = setup([role({ id: 'r-s1', clientId: 'S1', name: 'Antigo' })]);
+    await writes.update('r-s1', 'S1', input('Antigo'));
+    expect(stored).toEqual(['one_store']);
+  });
+
+  it('a created role whose grants cannot be re-resolved keeps the level asked, live', async () => {
+    const { chain, writes } = setup([]);
+    chain.assignments.push({ userId: 'u1', roleName: 'Gerente regional', scope: 'org:G', roleClientId: null });
+    chain.db.roleAssignment.updateMany = () => Promise.reject(new Error('connection lost'));
+    await expect(writes.create('org:R', input('Gerente regional', 'management'))).rejects.toThrow('connection lost');
+    const live = chain.roles.filter((r) => r.name === 'Gerente regional' && r.archivedAt === null);
+    expect(live.map((r) => r.level)).toEqual(['management']);
   });
 });

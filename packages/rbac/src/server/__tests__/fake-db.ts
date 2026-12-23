@@ -20,6 +20,8 @@ import type {
 
 interface RoleRecord extends RoleRow {
   isTemplate: boolean;
+  /** `roles.level` (FUT-8301), only when a write named it; absent reads the column default. */
+  level?: string;
   archivedAt: Date | null;
   createdAt: Date;
   /**
@@ -277,6 +279,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           isTemplate: data.isTemplate,
           kind: data.kind ?? 'CUSTOM',
           locked: data.locked ?? false,
+          ...(data.level === undefined ? {} : { level: data.level }),
           archivedAt: null,
           createdAt: nextTimestamp(),
           updatedAt: nextTimestamp(),
@@ -337,6 +340,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
           if (data.description !== undefined) row.description = data.description;
           if (data.permissions !== undefined) row.permissions = data.permissions;
           if (data.kind !== undefined) row.kind = data.kind;
+          if (data.level !== undefined) row.level = data.level;
           if (data.archivedAt !== undefined) row.archivedAt = data.archivedAt;
           row.updatedAt = nextTimestamp();
         }

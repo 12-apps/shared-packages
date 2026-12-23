@@ -1,3 +1,4 @@
+import type { RoleLevel } from '../role-levels';
 import type { TenantRoleSeed } from '../tenant-role-seeds';
 
 import {
@@ -148,6 +149,7 @@ async function createTenantRole(
   ctx: RolesStoreCtx,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord> {
   assertNotTemplateName(ctx, input.name);
   assertNotTierName(ctx, input.name);
@@ -160,6 +162,9 @@ async function createTenantRole(
         description: input.description,
         permissions: serializeRolePermissions(input.permissions),
         isTemplate: false,
+        // The judged level rides the INSERT itself (R1-code-2); `input.level`
+        // is the wire's ask and is never written as is.
+        ...(level === undefined ? {} : { level }),
       },
       select: ROLE_SELECT,
     });
@@ -181,6 +186,7 @@ async function updateTenantRole(
   id: string,
   tenantId: string,
   input: RoleWriteInput,
+  level?: RoleLevel,
 ): Promise<RoleRecord | null> {
   assertNotTemplateName(ctx, input.name);
   const db = await ctx.db();
@@ -201,6 +207,7 @@ async function updateTenantRole(
           name: input.name,
           description: input.description,
           permissions: serializeRolePermissions(input.permissions),
+          ...(level === undefined ? {} : { level }),
         },
       });
       return result.count > 0 && before ? { before } : null;
@@ -363,8 +370,8 @@ export function createRolesStore<P extends string>(config: RolesStoreConfig<P>):
   });
   const ctx = ctxFor();
   const writes = withRoleLevels(config, {
-    create: (tenantId, input, locale) => createTenantRole(ctxFor(locale), tenantId, input),
-    update: (id, tenantId, input, locale) => updateTenantRole(ctxFor(locale), id, tenantId, input),
+    create: (tenantId, input, locale, level) => createTenantRole(ctxFor(locale), tenantId, input, level),
+    update: (id, tenantId, input, locale, level) => updateTenantRole(ctxFor(locale), id, tenantId, input, level),
     remove: (id, tenantId, locale) => deleteTenantRole(ctxFor(locale), id, tenantId),
   });
   return {
