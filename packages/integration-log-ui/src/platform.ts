@@ -6,6 +6,15 @@ import { useCallback, useLayoutEffect, useState, useSyncExternalStore, type Keyb
  * never a drawing: no component lives here.
  */
 
+/**
+ * The element behind a ref of the screen. A ref carries ui's own type, which a
+ * React Native app's type check reads as a `View` even in this file, so every
+ * service takes it untyped and names the browser's type here, once.
+ */
+function elementOf(node: unknown): HTMLElement | null {
+  return (node ?? null) as HTMLElement | null;
+}
+
 /** The detail pane stays in view beside the list while the page scrolls. */
 export const PINS_DETAIL = true;
 
@@ -16,7 +25,7 @@ export function clipboardWrite(text: string): Promise<void> {
 }
 
 /** An element's drawn height, followed as it changes, and the ref that says which element. */
-export function useHeight(): [number, (node: HTMLElement | null) => void] {
+export function useHeight(): [number, (node: unknown) => void] {
   const [height, setHeight] = useState(0);
   const [node, setNode] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => {
@@ -28,22 +37,23 @@ export function useHeight(): [number, (node: HTMLElement | null) => void] {
     observer.observe(node);
     return () => observer.disconnect();
   }, [node]);
-  return [height, setNode];
+  const ref = useCallback((next: unknown): void => setNode(elementOf(next)), []);
+  return [height, ref];
 }
 
 /** An element's height right now, 0 when there is none. */
-export function heightOf(node: HTMLElement | null): number {
-  return node ? node.getBoundingClientRect().height : 0;
+export function heightOf(node: unknown): number {
+  return elementOf(node)?.getBoundingClientRect().height ?? 0;
 }
 
 /** Focus that also brings the element into view. */
-export function focusInView(node: HTMLElement | null): void {
-  node?.focus();
+export function focusInView(node: unknown): void {
+  elementOf(node)?.focus();
 }
 
 /** Focus that leaves the scroll where it is. */
-export function focusInPlace(node: HTMLElement | null): void {
-  node?.focus({ preventScroll: true });
+export function focusInPlace(node: unknown): void {
+  elementOf(node)?.focus({ preventScroll: true });
 }
 
 function onResize(changed: () => void): () => void {
