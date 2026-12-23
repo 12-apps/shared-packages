@@ -2137,3 +2137,137 @@ export const CustomCircularCenterTest: Story = {
     await expect(Math.abs(dial.y + dial.height / 2 - center.y - center.height / 2)).toBeLessThan(1);
   },
 };
+
+export const CircularTrackAndRoundCapTest: Story = {
+  // A column stretches its children: the track must follow the dial, not the wrapper.
+  render: () => (
+    <Box sx={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+      <Progress variant="circular" value={40} track roundCap aria-label="Both" testID="both" />
+      <Progress variant="circular" value={0} track roundCap aria-label="Empty" testID="empty" />
+      <Progress variant="circular" value={40} aria-label="Neither" testID="neither" />
+    </Box>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const arcCap = (id: string): string =>
+      getComputedStyle(canvas.getByTestId(`${id}-circular`).querySelector('circle') as Element)
+        .strokeLinecap;
+    await expect(arcCap('both')).toBe('round');
+    await expect(arcCap('empty')).toBe('butt');
+    await expect(arcCap('neither')).toBe('butt');
+    await expect(canvas.queryAllByTestId('neither-track')).toHaveLength(0);
+
+    for (const id of ['both', 'empty']) {
+      const dial = canvas.getByTestId(`${id}-circular`).getBoundingClientRect();
+      const track = canvas.getByTestId(`${id}-track`).getBoundingClientRect();
+      await expect(Math.abs(dial.x + dial.width / 2 - track.x - track.width / 2)).toBeLessThan(1);
+      await expect(Math.abs(dial.y + dial.height / 2 - track.y - track.height / 2)).toBeLessThan(1);
+      await expect(Math.abs(dial.width - track.width)).toBeLessThan(1);
+    }
+  },
+};
+
+/** Every parent that stretches a child whose own size is `auto`. */
+const STRETCHING = {
+  column: { display: 'flex', flexDirection: 'column', width: 240 },
+  rtl: { display: 'flex', flexDirection: 'column', width: 240, direction: 'rtl' },
+  row: { display: 'flex', alignItems: 'stretch', height: 72 },
+  cell: { display: 'grid', gridTemplateColumns: '240px', gridTemplateRows: '72px' },
+} as const;
+
+/** A caller's root styling, by both of the web's routes; native takes `style` alone. */
+const ROOT_STYLING = {
+  margin: { style: { margin: 12 } },
+  'margin-left': { style: { marginLeft: 24 } },
+  'margin-percent': { style: { margin: '10%' } },
+  'margin-sx': { sx: { mt: 3 } },
+  padding: { style: { paddingLeft: 12 } },
+  transform: { value: undefined, style: { transform: 'scale(1.5)' } },
+  offset: { sx: { position: 'relative', top: 5, left: 5 } },
+  absolute: { style: { position: 'absolute', top: 4, right: 4 } },
+  opaque: { sx: { bgcolor: 'background.paper', boxShadow: 2, opacity: 0.8 } },
+  small: { circularSize: 12 },
+  tall: { style: { height: 60 } },
+} as const;
+
+/** The distance between two parts' centres, for every pair more than 1 px apart. */
+const partsApart = (root: HTMLElement, pairs: ReadonlyArray<readonly [string, string]>): string => {
+  const centre = (id: string): [number, number] => {
+    const box = within(root).getByTestId(id).getBoundingClientRect();
+    return [box.x + box.width / 2, box.y + box.height / 2];
+  };
+  return pairs
+    .map(([one, other]) => {
+      const [a, b] = [centre(one), centre(other)];
+      return [`${one} ${other}`, Math.hypot(a[0] - b[0], a[1] - b[1])] as const;
+    })
+    .filter(([, px]) => !(px < 1))
+    .map(([pair, px]) => `${pair} ${Math.round(px)}px`)
+    .join(', ');
+};
+
+export const CircularPlacementTest: Story = {
+  render: () => (
+    <Stack spacing={1} sx={{ width: 240 }}>
+      {Object.entries(STRETCHING).flatMap(([parent, sx]) =>
+        [true, false].map((track) => (
+          <Box key={`${parent}-${track}`} sx={{ ...sx, outline: '1px dashed', outlineColor: 'divider' }}>
+            <Progress variant="circular" value={40} track={track} aria-label={parent}
+              testID={`${parent}-${track}`} centerContent={<Typography variant="caption">3</Typography>} />
+          </Box>
+        )),
+      )}
+      <Box sx={STRETCHING.column}>
+        <Progress variant="circular" value={40} showLabel aria-label="Label" testID="labelled" />
+      </Box>
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const pairs = Object.keys(STRETCHING).flatMap((parent) => [
+      [`${parent}-true-circular`, `${parent}-true-center`] as const,
+      [`${parent}-true-circular`, `${parent}-true-track`] as const,
+      [`${parent}-false-circular`, `${parent}-false-center`] as const,
+    ]);
+    await expect(partsApart(canvasElement, [...pairs, ['labelled-circular', 'labelled-label']])).toBe('');
+  },
+};
+
+export const CircularRootStylingTest: Story = {
+  render: () => (
+    <Stack spacing={1} sx={{ width: 240 }}>
+      {Object.entries(ROOT_STYLING).map(([id, props]) => (
+        <Box key={id} sx={{ position: 'relative', height: 64 }}>
+          <Progress variant="circular" value={40} track aria-label={id} testID={id}
+            centerContent={<Typography variant="caption">3</Typography>} {...props} />
+        </Box>
+      ))}
+      {[true, false].map((track) => (
+        <Box key={`${track}`} data-testid={`placed-${track}-parent`} sx={STRETCHING.cell}>
+          <Progress variant="circular" value={40} track={track} showLabel aria-label="Placed"
+            testID={`placed-${track}`} style={{ marginLeft: 'auto', marginRight: 'auto', alignSelf: 'center' }} />
+        </Box>
+      ))}
+      {[true, false].map((track) => (
+        <Box key={`${track}`} sx={{ ...STRETCHING.column, '& .auto': { marginLeft: 'auto', marginRight: 'auto' } }}>
+          <Progress variant="circular" value={40} track={track} showLabel aria-label="Class"
+            testID={`class-${track}`} classes={{ root: 'auto' }} />
+        </Box>
+      ))}
+    </Stack>
+  ),
+  play: async ({ canvasElement }) => {
+    const pairs = Object.keys(ROOT_STYLING).flatMap((id) => [
+      [`${id}-circular`, `${id}-track`] as const,
+      [`${id}-circular`, `${id}-center`] as const,
+    ]);
+    const placed: (readonly [string, string])[] = [true, false].flatMap((track) => [
+      [`placed-${track}-circular`, `placed-${track}-parent`] as const,
+      [`placed-${track}-circular`, `placed-${track}-label`] as const,
+      [`class-${track}-circular`, `class-${track}-label`] as const,
+    ]);
+    placed.push(['class-true-circular', 'class-true-track']);
+    // The parts stay in the middle of a dial the caller made taller; native has no such box.
+    if (within(canvasElement).queryByTestId('tall-dial')) placed.push(['tall-circular', 'tall-dial']);
+    await expect(partsApart(canvasElement, [...pairs, ...placed])).toBe('');
+  },
+};

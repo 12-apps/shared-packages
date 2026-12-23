@@ -56,6 +56,18 @@ export function Grow({ progress, height, baseline, children }: LayerProps & { he
   return <Animated.View style={[styles.layer, { transform: [{ translateY }, { scaleY: progress }] }]}>{children}</Animated.View>;
 }
 
+/** Grows its children in every direction from (cx, cy). */
+export function Bloom({ progress, width, height, cx, cy, children }: LayerProps & { width: number; height: number; cx: number; cy: number }): React.JSX.Element {
+  const move = (from: number): Animated.AnimatedInterpolation<number> => progress.interpolate({ inputRange: [0, 1], outputRange: [from, 0] });
+  const transform = [{ translateX: move(cx - width / 2) }, { translateY: move(cy - height / 2) }, { scale: progress }];
+  return <Animated.View style={[styles.layer, { transform }]}>{children}</Animated.View>;
+}
+
+/** Shows its children little by little, in their place. */
+export const Fade = ({ progress, children }: LayerProps): React.JSX.Element => (
+  <Animated.View style={[styles.layer, { opacity: progress }]}>{children}</Animated.View>
+);
+
 /** A layer that stands still. */
 export const Still = ({ children }: { children: React.ReactNode }): React.JSX.Element => (
   <View style={styles.layer}>{children}</View>

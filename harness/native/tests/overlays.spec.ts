@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 /**
- * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — StackedModal, UsableModal,
+ * THE OVERLAYS OF THE NATIVE BUILD, DRIVEN — Modal, StackedModal, UsableModal,
  * Drawer, TopLayer, Popover, MultiSelectDropdown and the Dashboard frame, from the PUBLISHED tarball through Metro
  * and react-native-web. Each `Modal` is the dialog react-native-web draws, so
  * a dialog is found by its accessible name.
@@ -20,6 +20,35 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByTestId('dashboard-header').getByRole('heading', { name: 'Aparelhos', level: 1 })).toBeVisible();
     await expect(page.getByTestId('dashboard-action')).toBeVisible();
     await expect(page.getByTestId('dashboard-body')).toHaveText('Três aparelhos ligados à loja.');
+  });
+
+  test('Modal opens from the bottom edge and closes from its backdrop and from Escape', async ({ page }) => {
+    await openOverlays(page, 390);
+    await page.getByTestId('modal-open').click();
+    const dialog = page.getByRole('dialog', { name: 'Aviso' });
+    await expect(dialog).toBeVisible();
+    await expect(page.getByTestId('plain-modal')).toContainText('O pedido foi enviado para a cozinha.');
+    // A bottom modal sits in the lower half of the window.
+    const box = await page.getByTestId('plain-modal').boundingBox();
+    expect(box && box.y > 900 / 2).toBe(true);
+    await page.mouse.click(20, 40);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByTestId('modal-open').click();
+    await expect(page.getByRole('dialog', { name: 'Aviso' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('a persistent Modal ignores its backdrop and Escape and closes from its own button', async ({ page }) => {
+    await openOverlays(page, 320);
+    await page.getByTestId('modal-persistent-open').click();
+    await expect(page.getByRole('dialog', { name: 'Confirmação' })).toBeVisible();
+    await page.mouse.click(10, 20);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Confirmação' })).toBeVisible();
+    await page.getByTestId('modal-persistent-close').click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   });
 
   test('StackedModal opens a child panel with a Back arrow, and Back and ✕ close them in order', async ({ page }) => {
