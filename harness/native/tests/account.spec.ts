@@ -33,7 +33,7 @@ test.describe('the native SocialLoginButton and SocialLoginContainer', () => {
     await expect(page.getByTestId('social-google')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
     await expect(page.getByTestId('social-facebook')).toHaveCSS('background-color', 'rgb(24, 119, 242)');
     await expect(page.getByTestId('social-apple')).toHaveCSS('background-color', 'rgb(0, 0, 0)');
-    await page.getByRole('button', { name: 'Continuar com o Google' }).first().click();
+    await page.getByTestId('social-google').click();
     await expect(page.getByTestId('social-asked')).toHaveText('Pedidos: 1');
     await section.screenshot({ path: 'test-results/social-login.png' });
   });
