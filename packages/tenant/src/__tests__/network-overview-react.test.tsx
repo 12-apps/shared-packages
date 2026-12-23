@@ -41,18 +41,26 @@ function draw(props: Partial<TenantOverviewProps> = {}, overrides: Parameters<ty
 
 const text = (id: string): string | null => screen.getByTestId(id).textContent;
 
-/** A host that keeps the open place, as a real one does, and tells the test what it was asked. */
-function drawHost(places: readonly TenantNetworkTreePlace[], asked: (id: string | null) => void = () => undefined) {
+/**
+ * A host that keeps the open place, as a real one does, and tells the test what it was asked.
+ * `start` is the place it opens on its own first; `write` is how it stores an asked id as its
+ * `placeId` (by default `null` drops it).
+ */
+function drawHost(
+  places: readonly TenantNetworkTreePlace[],
+  asked: (id: string | null) => void = () => undefined,
+  { start, write = (id) => id ?? undefined }: { readonly start?: string; readonly write?: (id: string | null) => string | undefined } = {},
+) {
   const { NetworkOverview } = createWebTenantOverview(config());
   function Host(): JSX.Element {
-    const [placeId, setPlaceId] = useState<string | undefined>(undefined);
+    const [placeId, setPlaceId] = useState<string | undefined>(start);
     return (
       <NetworkOverview
         read={{ state: 'ready', places, values: VALUES, notices: [] }}
         placeId={placeId}
         onOpenPlace={(id) => {
           asked(id);
-          setPlaceId(id ?? undefined);
+          setPlaceId(write(id));
         }}
         onOpenUnit={() => undefined}
         onSeeNotice={() => undefined}
@@ -385,6 +393,26 @@ describe('the focus when a place opens', () => {
     expect(title().textContent).toBe('North');
     await waitFor(() => expect(document.activeElement).toBe(title()));
     fireEvent.click(screen.getByTestId('tenant-overview-path-net'));
+    expect(title().textContent).toBe('«Overview»');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+  });
+
+  it('moves the focus to the title when the host writes the one network top as no place', async () => {
+    drawHost(PLACES, undefined, { start: 'north', write: (id) => (id === 'net' ? undefined : (id ?? undefined)) });
+    const title = (): HTMLElement => screen.getByTestId('tenant-overview-title');
+    expect(title().textContent).toBe('North');
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    fireEvent.click(screen.getByTestId('tenant-overview-path-net'));
+    expect(title().textContent).toBe('«Overview»');
+    await waitFor(() => expect(document.activeElement).toBe(title()));
+  });
+
+  it('moves the focus to the title when the host writes every top as an empty place', async () => {
+    drawHost(TWO_TOPS, undefined, { start: 'south', write: (id) => id ?? '' });
+    const title = (): HTMLElement => screen.getByTestId('tenant-overview-title');
+    expect(title().textContent).toBe('South');
+    await waitFor(() => expect(document.activeElement).toBe(document.body));
+    fireEvent.click(screen.getByTestId('tenant-overview-path-every-top'));
     expect(title().textContent).toBe('«Overview»');
     await waitFor(() => expect(document.activeElement).toBe(title()));
   });

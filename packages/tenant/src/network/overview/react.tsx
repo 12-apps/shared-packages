@@ -174,31 +174,39 @@ function ReadyOverview({ config, read, open, compact, onOpenPlace, onOpenUnit, o
   );
 }
 
+/** The place a view shows, as one id: '' for the view of every top. Two `placeId`s that show the same view give the same id. */
+function shownId(open: TenantOverviewPlace | undefined): string {
+  return open?.node?.place.id ?? '';
+}
+
 /**
  * Opening a place from the frame re-mounts the view, and with it the button
  * the person pressed: once the host's new place shows, the focus goes to the
  * title, never the page. A place the host opens on its own leaves it alone.
- * The call remembers the place it asked for and lives until the host's
- * `placeId` moves: it focuses only when that move lands on the place asked
- * for with a ready read, and it is dropped whatever the move shows, so a
- * failed read or a call the host ignored never steals a later focus.
+ * The call remembers the place it asks to show, resolved as the frame
+ * resolves `placeId`, so a host may write that place under any id that shows
+ * it (the one top as no `placeId`, every top as ''). It lives until the
+ * host's `placeId` moves: it focuses only when that move shows the place
+ * asked for with a ready read, and it is dropped whatever the move shows, so
+ * a failed read or a call the host ignored never steals a later focus.
  */
 function useFocusOnOpen(
   placeId: string | undefined,
-  state: TenantOverviewRead['state'],
+  read: TenantOverviewRead,
+  open: TenantOverviewPlace | undefined,
   onOpenPlace: (id: string | null) => void,
 ): { readonly title: RefObject<HTMLHeadingElement | null>; readonly openFromFrame: (id: string | null) => void } {
   const title = useRef<HTMLHeadingElement | null>(null);
-  const asked = useRef<{ readonly from: string | undefined; readonly to: string | undefined } | null>(null);
+  const asked = useRef<{ readonly from: string | undefined; readonly shown: string } | null>(null);
   useEffect(() => {
     const call = asked.current;
-    if (!call || placeId === call.from || state === 'loading') return;
+    if (!call || placeId === call.from || read.state === 'loading') return;
     asked.current = null;
-    if (placeId === call.to && state === 'ready') title.current?.focus();
+    if (read.state === 'ready' && shownId(open) === call.shown) title.current?.focus();
   });
   const openFromFrame = (id: string | null): void => {
-    const to = id ?? undefined;
-    asked.current = to === placeId ? null : { from: placeId, to };
+    const shown = read.state === 'ready' ? shownId(openPlace(read.places, id ?? undefined)) : undefined;
+    asked.current = shown === undefined || shown === shownId(open) ? null : { from: placeId, shown };
     onOpenPlace(id);
   };
   return { title, openFromFrame };
@@ -227,7 +235,7 @@ export function createWebTenantOverview(config: TenantOverviewWebConfig): Tenant
       );
     }
     if (!open) return <EmptyState title={copy.emptyTitle} description={copy.emptyBody} dataTestId="tenant-overview-empty" />;
-    return <ReadyOverview key={open.node?.place.id ?? ''} config={config} read={read} open={open} {...actions} />;
+    return <ReadyOverview key={shownId(open)} config={config} read={read} open={open} {...actions} />;
   }
 
   function NetworkOverview(props: TenantOverviewProps): JSX.Element | null {
@@ -235,7 +243,7 @@ export function createWebTenantOverview(config: TenantOverviewWebConfig): Tenant
     const compact = useCompact(COMPACT_BELOW);
     const places = read.state === 'ready' ? read.places : undefined;
     const open = useMemo(() => (places ? openPlace(places, placeId) : undefined), [places, placeId]);
-    const { title, openFromFrame } = useFocusOnOpen(placeId, read.state, onOpenPlace);
+    const { title, openFromFrame } = useFocusOnOpen(placeId, read, open, onOpenPlace);
     if (!config.isEnabled()) return null;
     const atGroup = open?.node !== undefined && !open.root ? open.node : undefined;
     return (
