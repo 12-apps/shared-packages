@@ -1029,3 +1029,58 @@ export const LongEntrance: Story = {
     await expect(untilLast()).toBeLessThanOrEqual(1000);
   },
 };
+
+const longText = fn();
+
+const LONG_TEXT_ITEMS: TimelineItem[] = [
+  {
+    id: 'refund',
+    title: 'Reembolso parcial solicitado pelo estabelecimento e aguardando aprovação',
+    timestamp: '23/12/2026 14:01',
+    description: 'A operadora respondeu que o reembolso será processado em até cinco dias úteis após a aprovação do estabelecimento.',
+    metadata: { 'Responsável pelo atendimento': 'Maria Aparecida da Conceição dos Santos Albuquerque', Valor: 'R$ 1.234.567,89' },
+    action: { label: 'Solicitar reanálise do reembolso parcial', onClick: longText },
+  },
+  { id: 'match', title: 'Conciliação', timestamp: '23/12/2026 14:02', metadata: { Responsável: 'Maria Aparecida da Conceição' } },
+  {
+    id: 'dispute',
+    title: 'Contestação recebida da operadora do cartão e enviada para análise do estabelecimento',
+    timestamp: '23/12/2026 14:03',
+    description: 'O estabelecimento tem cinco dias úteis para responder.',
+    metadata: { 'Motivo informado pelo portador do cartão': 'Não reconhece a compra feita no estabelecimento' },
+  },
+];
+
+/** The widths the shoppers' and the merchants' screens are checked at, whatever the window that runs the story. */
+const AT_WIDTHS = [320, 390, 1280, 1920];
+
+const atEachWidth = async (canvasElement: HTMLElement, check: () => Promise<void>) => {
+  try {
+    for (const width of AT_WIDTHS) {
+      canvasElement.style.width = `${width}px`;
+      await check();
+    }
+  } finally {
+    canvasElement.style.width = '';
+  }
+};
+
+/** Side by side, a card keeps to its own column: the first starts where the row does, and no two overlap. */
+export const HorizontalLongText: Story = {
+  parameters: { layout: 'padded' },
+  args: { items: LONG_TEXT_ITEMS, orientation: 'horizontal', animated: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const boxes = (testId: string) => canvas.getAllByTestId(testId).map((element) => element.getBoundingClientRect());
+    await atEachWidth(canvasElement, async () => {
+      const columns = boxes('timeline-item-container');
+      const cards = boxes('timeline-card');
+      await expect(cards).toHaveLength(3);
+      for (const [i, card] of cards.entries()) {
+        await expect(card.left).toBeGreaterThanOrEqual(columns[i]!.left - 1);
+        await expect(card.right).toBeLessThanOrEqual(columns[i]!.right + 1);
+        if (i > 0) await expect(card.left).toBeGreaterThanOrEqual(cards[i - 1]!.right);
+      }
+    });
+  },
+};

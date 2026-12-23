@@ -103,6 +103,8 @@ const TimelineCard = styled(Card, {
 })<{ timelineVariant: TimelineVariant; isClickable: boolean }>(
   ({ theme, timelineVariant, isClickable }) => ({
     flex: 1,
+    // Side by side the card is centred in its column, and one wider than that would cover its neighbours.
+    maxWidth: '100%',
     background: `linear-gradient(135deg, ${alpha(theme.palette.background.paper, M.card.paperAlpha)} 0%, ${alpha(theme.palette.background.paper, 0.8)} 100%)`,
     backdropFilter: `blur(${rem(theme, 10)})`,
     WebkitBackdropFilter: `blur(${rem(theme, 10)})`,
