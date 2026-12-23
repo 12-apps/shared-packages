@@ -73,7 +73,7 @@ export const SortSelectAndPin: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByTestId('datagrid-row-0')).toHaveAttribute('data-pinned', 'true');
-    await userEvent.click(canvas.getByRole('button', { name: 'Ordenar por Cliente' }));
+    await userEvent.click(canvas.getByRole('button', { name: 'Ordenar por Cliente, sem ordenação' }));
     await waitFor(() => expect(canvas.getByTestId('datagrid-header-cliente')).toHaveAttribute('aria-sort', 'ascending'));
     await userEvent.click(canvas.getByRole('checkbox', { name: PT_BR_DATA_GRID_COPY.selectRow(2) }));
     await waitFor(() => expect(canvas.getByTestId('datagrid-row-1')).toHaveAttribute('aria-selected', 'true'));
