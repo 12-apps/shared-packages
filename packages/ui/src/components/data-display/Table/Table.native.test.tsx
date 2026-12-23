@@ -49,6 +49,11 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Makes the table believe it runs on a phone; `afterEach` puts it back on the web. */
+function runOnDevice() {
+  platform.os = 'ios';
+}
+
 const theme = createUiTheme();
 const factor = theme.density.factor;
 
@@ -210,11 +215,11 @@ describe('native Table', () => {
     expect(within(table).getAllByRole('cell')).toHaveLength(6);
     expect(within(screen.getByTestId('table-row-0')).getAllByRole('cell').map((cell) => cell.textContent)).toEqual(['', 'Coxinha', '3']);
     // The sort button sits inside its column header.
-    expect(screen.getAllByRole('columnheader')[1]).toContainElement(screen.getByRole('button', { name: 'Sort by Name, not sorted' }));
+    expect(screen.getByRole('button', { name: 'Sort by Name, not sorted' }).closest('[role="columnheader"]')).toHaveTextContent('Name');
   });
 
   it('reads a cell with its column header on a device, which has no grid role (FUT-8553)', () => {
-    platform.os = 'ios';
+    runOnDevice();
     draw();
     expect(screen.getByLabelText('Name, Coxinha')).toBeTruthy();
     expect(screen.getByLabelText('Qty, 1')).toBeTruthy();

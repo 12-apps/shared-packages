@@ -34,6 +34,11 @@ vi.mock('react-native', async (importOriginal) => {
   };
 });
 
+/** Lays the column bar out at `height`, as the platform would once it is drawn. */
+function layOutColumnBar(height: number) {
+  act(() => drawn.barLayout?.({ nativeEvent: { layout: { width: 390, height } } }));
+}
+
 const columns: TableProps['columns'] = [
   { key: 'name', label: 'Nome' },
   { key: 'qty', label: 'Quantidade' },
@@ -144,14 +149,14 @@ describe('native Table, column menu', () => {
     const factor = createUiTheme().density.factor;
     draw({ containerHeight: 400 });
     expect(screen.getByTestId('table-column-bar')).toBeTruthy();
-    act(() => drawn.barLayout?.({ nativeEvent: { layout: { width: 390, height: 48 } } }));
+    layOutColumnBar(48);
     expect(drawn.rowsStyle).toMatchObject({ height: 400 * factor - 48 });
   });
 
   it('gives the virtual window what the column bar leaves of containerHeight (FUT-8556)', () => {
     const factor = createUiTheme().density.factor;
     draw({ containerHeight: 400, virtualScrolling: true });
-    act(() => drawn.barLayout?.({ nativeEvent: { layout: { width: 390, height: 48 } } }));
+    layOutColumnBar(48);
     const window = screen.getByTestId('table-rows').parentElement as HTMLElement;
     expect(window).toHaveStyle({ height: `${400 * factor - 48}px` });
   });

@@ -58,6 +58,11 @@ const factor = createUiTheme().density.factor;
 const CLIPS = { overflowX: 'hidden', overflowY: 'hidden' };
 /** A name that wraps to several lines in a narrow column. */
 const LONG = 'Maria Aparecida dos Santos Oliveira';
+/** Sets the reader's font scale; `beforeEach` puts it back to 1. */
+function readAtFontScale(scale: number) {
+  reader.fontScale = scale;
+}
+
 /** The props the last drawn Text holding `text` got. */
 const drawnText = (text: string) => texts.filter((props) => props.children === text).pop();
 /** The props the last drawn Text holding `LONG` got. */
@@ -155,7 +160,7 @@ describe('native Table, virtual rows', () => {
     expect(cellLines(theme, 'normal', height, 2)).toBe(Math.max(1, Math.floor(room / (fontSize * TEXT_NUMERIC_LINE_HEIGHT * 2))));
     expect(cellLines(theme, 'normal', height, 2)).toBeLessThan(cellLines(theme, 'normal', height) ?? 0);
     // At a scale where not one line fits the 52 row, the text grows only as far as one line fits.
-    reader.fontScale = 3;
+    readAtFontScale(3);
     const long = rows(3).map((row) => ({ ...row, name: LONG, qty: 'R$ 1004,90' }));
     draw({ data: long });
     const cap = (TABLE_VIRTUAL_ROW_HEIGHT * factor - 2 * cellPadding[0] * factor - 1) / (fontSize * TEXT_NUMERIC_LINE_HEIGHT);
