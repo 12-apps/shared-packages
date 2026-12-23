@@ -8,6 +8,7 @@ import * as React from 'react';
 import { CalendarSection } from './CalendarSections';
 import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
+import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
 import { FormSection, InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
@@ -240,6 +241,7 @@ export function Gallery(): React.JSX.Element {
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
       <CalendarSection />
+      <DateRangePickerSection />
       <OverlaySections />
     </Stack>
   );
