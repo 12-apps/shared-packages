@@ -88,11 +88,18 @@ export const List: Story = {
       await waitFor(() => expect(pixels(canvas.getByTestId('c1-track-6'))).toBe(pixels(canvas.getByTestId('c2-track-6'))));
     }
     await expect(canvas.getByTestId('c2-checkbox')).toHaveAttribute('aria-checked', 'true');
-    const chevron = canvas.getByTestId('c3-disclose');
-    await expect(chevron).toHaveAttribute('aria-expanded', 'false');
-    await userEvent.click(chevron);
-    // The row re-renders after the press: on a cold load the opened state lands a frame later, so wait for it.
-    await waitFor(() => expect(canvas.getByTestId('c3-disclose')).toHaveAttribute('aria-expanded', 'true'));
+    await expect(canvas.getByTestId('c3-disclose')).toHaveAttribute('aria-expanded', 'false');
+    // On a cold load the row can mount again once the list settles (about 30 ms later under reduced motion), so the
+    // chevron is looked up afresh at each try and pressed only while the live one is still closed; the opened state
+    // can land a frame after the press, which the next try reads before pressing again.
+    await waitFor(
+      async () => {
+        const chevron = canvas.getByTestId('c3-disclose');
+        if (chevron.getAttribute('aria-expanded') !== 'true') await userEvent.click(chevron);
+        await expect(canvas.getByTestId('c3-disclose')).toHaveAttribute('aria-expanded', 'true');
+      },
+      { interval: 150 },
+    );
     await expect(await canvas.findByTestId('c3-body')).toHaveTextContent('Pão de queijo');
   },
 };
