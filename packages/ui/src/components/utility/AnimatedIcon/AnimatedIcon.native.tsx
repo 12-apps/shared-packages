@@ -1,7 +1,8 @@
 import * as React from 'react';
-import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, Text, type TextStyle, View, type ViewStyle } from 'react-native';
+import Svg from 'react-native-svg';
 
-import { ANIMATED_ICON_DEFAULTS, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
 import { Glow, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
@@ -22,19 +23,30 @@ import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { Icon } from '../../../icons/Icon.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { tapReach } from '../../../platform/tap-reach';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { alpha } from '../../../tokens/color';
-import { neutralTones } from '../../../tokens/neutral-tones';
 import type { UiTheme } from '../../../tokens/theme';
 
 type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
 
-/** The house `Icon` at the glyph's edge, and in the icon's colour unless it has its own; anything else as given. */
+/** An SVG glyph: react-native-svg's, or an MUI icon (its `muiName`; the web's `& svg` rule sizes both). */
+const isSvgGlyph = (type: unknown): boolean => type === Svg || (type as { muiName?: string } | null)?.muiName === 'SvgIcon';
+
+/**
+ * The glyph at the icon's glyph edge, as the web's `& svg` rule draws it: the
+ * house `Icon` sized and in the icon's colour unless it has its own, another
+ * SVG glyph sized; text and anything else as given, in the colour.
+ */
 function glyph(children: React.ReactNode, edge: number, color: string): React.ReactNode {
   if (React.isValidElement<{ color?: string; size?: unknown }>(children) && children.type === Icon) {
     return React.cloneElement(children, { size: edge, color: children.props.color ?? color });
+  }
+  if (React.isValidElement<{ style?: unknown }>(children) && children.type !== Text && isSvgGlyph(children.type)) {
+    const own = StyleSheet.flatten(children.props.style as ViewStyle) ?? {};
+    return React.cloneElement(children, { style: { ...own, width: edge, height: edge } });
   }
   return renderTextChildren(children, { color } satisfies TextStyle);
 }
@@ -42,13 +54,12 @@ function glyph(children: React.ReactNode, edge: number, color: string): React.Re
 /** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic. */
 function surfaces(theme: UiTheme, flags: Flags): React.ReactNode[] {
   const { palette } = theme;
-  const tones = neutralTones(theme);
   return [
     flags.glass && (
       <Surface key="glass" testID="animated-icon-glass" colors={[alpha(palette.background.paper, GLASS.washFrom), alpha(palette.background.paper, GLASS.washTo)]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
     ),
     flags.metallic && (
-      <Surface key="metallic" testID="animated-icon-metallic" colors={[tones.track, tones.muted, tones.subtle, tones.emphasis, tones.subtle]} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
+      <Surface key="metallic" testID="animated-icon-metallic" colors={metallicGreys(theme)} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
     ),
     flags.gradient && (
       <Surface key="gradient" testID="animated-icon-gradient" colors={[palette.primary.main, palette.secondary.main]} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
@@ -118,6 +129,7 @@ function useMotions(flags: Flags & Pick<AnimatedIconBaseProps, 'variant'>, movin
   const mainFrames = framesOf(flags.variant);
   const own = surfaceRun(flags);
   const main = useKeyframeRun(moving && mainFrames !== null, {
+    restartOn: flags.variant,
     durationMs: flags.duration * (mainFrames?.scale ?? 1) * MS_PER_SECOND,
     delayMs: flags.delay * MS_PER_SECOND,
     loop: flags.loop,
@@ -130,11 +142,17 @@ function useMotions(flags: Flags & Pick<AnimatedIconBaseProps, 'variant'>, movin
   };
 }
 
-/** How it answers a press and focus: a Pressable takes focus unless disabled, so it is on for a press or a tab index. */
-function pressProps({ onPress, onClick, onFocus, onBlur, tabIndex }: AnimatedIconProps) {
+/**
+ * How it answers a press and focus. Only a control is a Pressable: a pressable
+ * icon is a button, reached by focus with a tab index as on the web, and its
+ * press area reaches the 40px floor past a smaller ring. Anything else is an
+ * image, never announced as a disabled control.
+ */
+function pressProps({ onPress, onClick, onFocus, onBlur, tabIndex }: AnimatedIconProps, ring: number) {
   const press = onPress ?? onClick;
   const focusable = tabIndex !== undefined && tabIndex >= 0;
-  return { onPress: press, disabled: !press && !focusable, focusable, onFocus, onBlur };
+  if (!press && !focusable) return null;
+  return { role: press ? ('button' as const) : ('img' as const), onPress: press, focusable, onFocus, onBlur, hitSlop: press ? tapReach(ring) : undefined };
 }
 
 /**
@@ -149,25 +167,33 @@ export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
   const moving = !useReducedMotion();
   const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
   const color = ownColor || theme.palette.primary.main;
+  const glyphColor = ownColor || defaultGlyphColor(flags, theme);
   const motions = useMotions(flags, moving);
   const durationMs = flags.duration * MS_PER_SECOND;
+  const control = pressProps(props, ring);
+  const shared = {
+    'aria-label': props['aria-label'] || EN_US_UI_LABELS.animatedIcon.name(flags.variant),
+    testID: resolveTestId(props),
+    style: [{ width: ring, height: ring }, style],
+  };
+  const face = (
+    <Animated.View style={[ringStyle(theme, flags, ring), motionStyle(motions, ring)]}>
+      {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
+      {surfaces(theme, flags)}
+      {/* Its own view, so it is drawn over the surfaces before it. */}
+      <View style={styles.glyph}>{glyph(children, edge, glyphColor)}</View>
+      {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
+    </Animated.View>
+  );
 
-  return (
-    <Pressable
-      role="img"
-      aria-label={props['aria-label'] || EN_US_UI_LABELS.animatedIcon.name(flags.variant)}
-      testID={resolveTestId(props)}
-      {...pressProps(props)}
-      style={[{ width: ring, height: ring }, style]}
-    >
-      <Animated.View style={[ringStyle(theme, flags, ring), motionStyle(motions, ring)]}>
-        {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
-        {surfaces(theme, flags)}
-        {/* Its own view, so it is drawn over the surfaces before it. */}
-        <View style={styles.glyph}>{glyph(children, edge, color)}</View>
-        {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
-      </Animated.View>
+  return control ? (
+    <Pressable {...shared} {...control}>
+      {face}
     </Pressable>
+  ) : (
+    <View role="img" {...shared}>
+      {face}
+    </View>
   );
 }
 

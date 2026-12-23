@@ -11,6 +11,7 @@ Known rendering gaps, one bullet each; `pnpm native:ledger` reads them.
 - There is no hover state: the web's 1.05 scale on hover has no pointer to follow on a phone.
 - `className` is web-only, and `style` is a React Native view style, not an `sx`-like style.
 - Gradient angles are drawn as an SVG line across the square ring, which matches CSS angles on a square box only.
-- An icon with `onClick` or `onPress` and no `tabIndex` still takes focus, as a React Native `Pressable` does.
+- A pressable icon is announced as a button, where the web keeps `role="img"` on a clickable icon; an icon that answers no press is a plain image, never announced as disabled.
+- A pressable icon smaller than 40px reaches 40px through its press area (`hitSlop`); the ring itself keeps its size.
 - A parent's `text-align: center` does not centre the icon: on React Native it is a box, not inline text, so the parent centres it with `alignItems`.
-- Only the house `Icon` takes the icon's colour: React Native has no `currentColor`, so another glyph child (an MUI icon) keeps its own colour.
+- Only the house `Icon` takes the icon's colour: React Native has no `currentColor`, so another glyph child (an MUI icon) keeps its own colour. It is still sized to the glyph edge, as the web sizes it.

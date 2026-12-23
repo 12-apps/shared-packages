@@ -1,13 +1,17 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
-import { AccessibilityInfo, Animated, Text } from 'react-native';
+import { AccessibilityInfo, Animated, Text, View } from 'react-native';
+import Svg from 'react-native-svg';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { metallicGreys } from './AnimatedIcon.base';
 import { ANIMATED_ICON_SIZES, MS_PER_SECOND, SURFACE_MOTIONS } from './AnimatedIcon.metrics';
 import { AnimatedIcon } from './AnimatedIcon.native';
 import type { AnimatedIconProps } from './AnimatedIcon.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
+import { getContrastRatio } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
 
 const moveLess = (asked: boolean): void => void vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(asked);
 
@@ -15,20 +19,36 @@ type Run = [value: Animated.Value, config: Animated.TimingAnimationConfig];
 const runs = (): Run[] => vi.mocked(Animated.timing).mock.calls as unknown as Run[];
 const durations = (): number[] => runs().map(([, config]) => config.duration as number);
 
-/** Draws it and lets the device answer about motion. */
-async function draw(props: Partial<AnimatedIconProps> = {}) {
-  const view = render(
-    <UiProvider theme={{ mode: 'light' }}>
+type Mode = 'light' | 'dark';
+
+function Drawn({ mode = 'light', ...props }: Partial<AnimatedIconProps> & { mode?: Mode }): React.JSX.Element {
+  return (
+    <UiProvider theme={{ mode }}>
       <AnimatedIcon {...props}>{props.children ?? <Text>★</Text>}</AnimatedIcon>
-    </UiProvider>,
+    </UiProvider>
   );
-  await act(async () => {});
-  return view;
 }
 
-const icon = (): HTMLElement => screen.getByRole('img', { name: /Animated|Pedido/ });
+/** Draws it, lets the device answer about motion, and hands back a way to draw it again with other props. */
+async function draw(props: Partial<AnimatedIconProps> & { mode?: Mode } = {}) {
+  const view = render(<Drawn {...props} />);
+  await act(async () => {});
+  const set = async (next: Partial<AnimatedIconProps>) => {
+    view.rerender(<Drawn {...props} {...next} />);
+    await act(async () => {});
+  };
+  return { ...view, set };
+}
+
+const icon = (): HTMLElement => screen.getByLabelText(/Animated|Pedido/);
 const ring = (): HTMLElement => icon().firstElementChild as HTMLElement;
 const px = (value: number): string => `${value}px`;
+
+/** An icon as MUI ships one: a component flagged `SvgIcon`, sized only by its style. */
+function MuiLike({ style }: { style?: object }): React.JSX.Element {
+  return <View testID="mui-glyph" style={[{ width: 24, height: 24 }, style]} />;
+}
+MuiLike.muiName = 'SvgIcon';
 
 describe('AnimatedIcon (native)', () => {
   beforeEach(() => {
@@ -69,12 +89,27 @@ describe('AnimatedIcon (native)', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
+  it('is a button, keeping its name, when it answers a press', async () => {
+    await draw({ 'aria-label': 'Atualizar pedidos', onPress: vi.fn() });
+    expect(screen.getByRole('button', { name: 'Atualizar pedidos' })).toBeTruthy();
+    expect(screen.queryAllByRole('img')).toHaveLength(0);
+  });
+
+  it('is a plain image, never announced as disabled, when it answers nothing', async () => {
+    await draw();
+    expect(screen.getByRole('img', { name: 'Animated none icon' })).toBe(icon());
+    expect(icon()).not.toHaveAttribute('aria-disabled');
+    expect(icon()).not.toHaveAttribute('disabled');
+    expect(icon()).not.toHaveAttribute('tabindex');
+  });
+
   it('is reached by focus only when given a tab index', async () => {
     await draw({ tabIndex: 0 });
     expect(icon()).toHaveAttribute('tabindex', '0');
+    expect(icon()).not.toHaveAttribute('aria-disabled');
     cleanup();
     await draw();
-    expect(icon()).toHaveAttribute('tabindex', '-1');
+    expect(icon()).not.toHaveAttribute('tabindex', '0');
   });
 
   it('draws the house Icon at the glyph edge, in the icon colour unless it has its own', async () => {
@@ -84,9 +119,72 @@ describe('AnimatedIcon (native)', () => {
     expect(glyph.getAttribute('fill')).toBe('#000000');
   });
 
+  it.each([
+    ['an SVG', <Svg key="svg" testID="svg-glyph" viewBox="0 0 24 24" />],
+    ['an MUI icon', <MuiLike key="mui" />],
+  ])('sizes %s glyph to the glyph edge, as the web does', async (_, glyph) => {
+    await draw({ size: 'lg', children: glyph });
+    const drawn = screen.getByTestId(glyph.key === 'svg' ? 'svg-glyph' : 'mui-glyph');
+    expect(getComputedStyle(drawn).width).toBe(px(ANIMATED_ICON_SIZES.lg.glyph));
+    expect(getComputedStyle(drawn).height).toBe(px(ANIMATED_ICON_SIZES.lg.glyph));
+  });
+
+  it.each(['light', 'dark'] as const)('draws the glyph in the ink of a gradient or metallic face, %s', async (mode) => {
+    const { palette } = createUiTheme({ mode });
+    const fillOf = async (flags: Partial<AnimatedIconProps>): Promise<string> => {
+      cleanup();
+      await draw({ mode, ...flags, children: <Icon name="ArrowUpward" /> });
+      return screen.getByTestId('icon-ArrowUpward').getAttribute('fill') as string;
+    };
+    const faces = [
+      [{ gradient: true }, [palette.primary.main, palette.secondary.main]],
+      [{ metallic: true }, metallicGreys(createUiTheme({ mode }))],
+      [{ gradient: true, metallic: true }, [palette.primary.main, palette.secondary.main]],
+    ] as const;
+    for (const [flags, fills] of faces) {
+      const ink = await fillOf(flags);
+      for (const fill of fills) expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(3);
+    }
+    expect(await fillOf({})).toBe(palette.primary.main);
+    expect(await fillOf({ gradient: true, color: '#123456' })).toBe('#123456');
+  });
+
   it('runs the motion over its duration after its delay', async () => {
+    const delay = vi.spyOn(Animated, 'delay');
     await draw({ variant: 'rotate', duration: 2, delay: 0.5 });
     expect(durations()).toContain(2 * MS_PER_SECOND);
+    expect(delay).toHaveBeenCalledWith(0.5 * MS_PER_SECOND);
+  });
+
+  it('stops its motion when it leaves the screen', async () => {
+    const sequence = Animated.sequence;
+    const stops: Array<() => void> = [];
+    vi.spyOn(Animated, 'sequence').mockImplementation((parts) => {
+      const run = sequence(parts);
+      const stop = vi.fn(run.stop);
+      run.stop = stop;
+      stops.push(stop);
+      return run;
+    });
+    const { unmount } = await draw({ variant: 'rotate' });
+    expect(stops.length).toBeGreaterThan(0);
+    unmount();
+    for (const stop of stops) expect(stop).toHaveBeenCalled();
+  });
+
+  it('keeps its ripple running through a parent re-render', async () => {
+    const { set } = await draw({ variant: 'none', ripple: true });
+    const before = runs().length;
+    expect(before).toBeGreaterThan(0);
+    await set({ 'aria-label': 'Pedido novo' });
+    expect(runs()).toHaveLength(before);
+  });
+
+  it.each([true, false])('starts over when the variant changes, loop %s', async (loop) => {
+    const { set } = await draw({ variant: 'pulse', loop });
+    const before = runs().length;
+    await set({ variant: 'shake' });
+    expect(runs().length).toBeGreaterThan(before);
   });
 
   it('runs a motion whose web keyframes take longer, longer', async () => {

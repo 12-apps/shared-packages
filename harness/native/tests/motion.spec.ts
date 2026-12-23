@@ -55,7 +55,7 @@ test.describe('AnimatedIcon (native build)', () => {
 
   test('a pressable icon takes focus, answers Enter and a click, and reads its label', async ({ page }) => {
     await openSection(page, 'section-animated-icon', true);
-    const icon = page.getByRole('img', { name: 'Atualizar pedidos' });
+    const icon = page.getByRole('button', { name: 'Atualizar pedidos' });
     await expect(icon).toHaveAttribute('tabindex', '0');
     await icon.click();
     await expect(page.getByTestId('motion-icon-presses')).toHaveText('Toques: 1');
