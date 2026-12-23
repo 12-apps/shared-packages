@@ -128,7 +128,7 @@ function LegExits(props: TerminalWaitProps & { leg: FlowLeg; onManual: (via: Els
       {choosing ? (
         <Box role="group" aria-label={copy.otherLabel} columns={2} gap={1}>
           {tenders.map((tender) => (
-            <ActionButton key={tender.id} rank="secondary" onClick={() => run.other(tender.id)} dataTestId={`${dataTestId}-other-${tender.id}`}>
+            <ActionButton key={tender.id} rank="secondary" fullWidth onClick={() => run.other(tender.id)} dataTestId={`${dataTestId}-other-${tender.id}`}>
               {tender.name}
             </ActionButton>
           ))}

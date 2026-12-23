@@ -36,6 +36,8 @@ interface ActionButtonProps {
   /** `submit` for the button Enter presses in a web form. It still acts through `onClick`. */
   readonly type?: 'button' | 'submit';
   readonly disabled?: boolean;
+  /** Fills the column it stands in; a {@link ChoiceRow} does it by itself. */
+  readonly fullWidth?: boolean;
   readonly dataTestId: string;
   /** Hears the button mount and unmount, to give it the focus. */
   readonly buttonRef?: (button: { focus(): void } | null) => void;

@@ -143,7 +143,8 @@ describe('the wait on native', () => {
     expect(screen.getByTestId('terminal-wait-part').textContent).toBe('Part 1 of 2 · $26.00 after');
     expect(screen.getByText('pix')).toBeTruthy();
     fireEvent.click(screen.getByTestId('terminal-wait-other'));
-    expect(screen.getByTestId('terminal-wait-other-CASH')).toBeTruthy();
+    // Each tender fills its column, as on the web.
+    expect(getComputedStyle(screen.getByTestId('terminal-wait-other-CASH')).alignSelf).toBe('stretch');
     expectNoWebRenderer(container);
   });
 
