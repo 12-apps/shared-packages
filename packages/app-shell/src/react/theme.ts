@@ -195,12 +195,10 @@ function readingSurface(
 }
 
 /** What every role is calculated on. A host that states only `surface` has said what its brand is read against, so its paper is not guessed. */
-function groundsOf(mode: ThemeMode, options: AppThemeOptions, background: ModeSurfaces | undefined): Grounds {
-  return {
-    page: readingSurface(mode, options, background),
-    paper: background?.paper ?? options.surface?.[mode] ?? CORE_SURFACES[mode],
-  };
-}
+const groundsOf = (mode: ThemeMode, options: AppThemeOptions, background: ModeSurfaces | undefined): Grounds => ({
+  page: readingSurface(mode, options, background),
+  paper: background?.paper ?? options.surface?.[mode] ?? CORE_SURFACES[mode],
+});
 
 /** One role pair, as {@link brandRole} resolves it. */
 type BrandRoles = { primary: UiPaletteColor; secondary: UiPaletteColor };
@@ -241,11 +239,9 @@ function statedGrounds(
  * paints, its own meanings where it stated any, and the tenant seed corrected
  * against whichever surface applies; every role reads on it.
  *
- * Its own function because the theme has two halves and only one of them is this.
- * It is also assembled from four named pieces rather than written out, and that
- * is the complexity ceiling doing its job rather than a style preference: every
- * `?.` and `??` counts, this resolves eight optional inputs, and spelled inline
- * it lands at 12 against a maximum of 10.
+ * Its own function because the theme has two halves and only one of them is this,
+ * and assembled from named pieces because every `?.` and `??` counts toward the
+ * complexity ceiling.
  */
 function themePalette(
   mode: ThemeMode,

@@ -43,10 +43,14 @@ describe('the ink on the attention button', () => {
   });
 
   it.each(themes.filter(({ text }) => text === undefined))(
-    'keeps the approved step at the default ratio, $mode, $warning',
+    'keeps the approved step where it stands on the page, $mode, $warning',
     ({ mode, warning }) => {
       const theme = hostTheme(mode, warning);
-      expect(severityFill(theme, 'spent')).toBe(`color-mix(in srgb, ${theme.palette.warning.main} 78%, black)`);
+      const { nonText } = themeContrast(theme);
+      const step = `color-mix(in srgb, ${theme.palette.warning.main} 78%, black)`;
+      const stands = (fill: string) => getContrastRatio(painted(fill), theme.palette.background.paper) >= nonText;
+      expect(stands(severityFill(theme, 'spent'))).toBe(true);
+      expect(severityFill(theme, 'spent') === step).toBe(stands(step));
     },
   );
 });

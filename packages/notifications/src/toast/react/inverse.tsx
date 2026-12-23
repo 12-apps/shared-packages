@@ -18,7 +18,7 @@ import { contrastText, neutralTones, themeContrast } from '@12-apps/ui/tokens';
 export function inverseColors(theme: Theme): { ground: string; ink: string } {
   const tones = neutralTones(theme);
   const ground = theme.palette.mode === 'dark' ? tones.surface : tones.inverseSurface;
-  return { ground, ink: contrastText(ground, themeContrast(theme).large) };
+  return { ground, ink: contrastText(ground, themeContrast(theme).text) };
 }
 
 /** The outer theme with its palette turned over for the inverse ground. */

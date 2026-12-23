@@ -20,7 +20,7 @@ import type { JSX, MouseEvent, ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/mui/Box';
 import { alpha, darken, keyframes, type Theme } from '@12-apps/ui/mui/styles';
-import { solidRole, surfaces } from '@12-apps/ui/tokens';
+import { inkOver, solidRole, surfaces, themeContrast } from '@12-apps/ui/tokens';
 
 import { pulseOf, type AttentionEntry, type AttentionPulse, type AttentionSeverity } from '../core';
 
@@ -32,14 +32,16 @@ const spentMix = (amber: string): string => `color-mix(in srgb, ${amber} 78%, bl
 
 /**
  * The spent fill and its ink, calculated by the theme (`solidRole`). The step
- * down is taken after the theme fitted `warning` to its ink, so it can fall
- * between white and black, where neither reads. There it starts again from the
- * amber as declared, and moves on until its ink reads.
+ * keeps its colour with whichever ink reads on it. It is taken after the theme
+ * fitted `warning` to its ink, so it can fall between white and black, where
+ * neither reads, or sink into a dark page. There it starts again from the amber
+ * as declared, and moves on until both hold.
  */
 function spentPair(theme: Theme): { readonly ink: string; readonly fill: string } {
   const { main, contrastText, declared } = theme.palette.warning;
   const heldFrom = (amber: string): { ink: string; fill: string } => {
-    const solid = solidRole(theme, { main: darken(amber, 0.22), contrastText });
+    const step = darken(amber, 0.22);
+    const solid = solidRole(theme, { main: step, contrastText: inkOver([step], contrastText, themeContrast(theme).text) });
     return { ink: solid.contrastText, fill: solid.main };
   };
   const { ink, fill } = heldFrom(main);
