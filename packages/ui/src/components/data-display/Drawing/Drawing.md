@@ -54,21 +54,25 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   device.
 - A property an element's `style` declares, written as CSS does (`font-size`),
   wins over its attribute. On a device that holds where it reads the property
-  from a `style` (fill, stroke, opacities, fill and clip rules, clip, mask,
-  filter, markers, `vector-effect`, `display`, `transform`, a text's font and
-  placement, and a stop's colour), and only for a value that CSS accepts and the
-  device reads. For any other it draws the last value of that property that is
-  both, or else the attribute. In `transform` that is `none`,
-  `matrix(a,b,c,d,e,f)`, `scale(n)` or `scale(n, n)` with commas, and a
-  `translate`, `rotate`, `skewX` or `skewY` of `0`. A `style` with a comment, an
-  escape, or a `;` inside quotes or brackets leaves the attributes too.
-- With no attribute beside it, a declaration the device cannot read paints
-  nothing there (a stop is skipped), also where a browser paints a colour.
-- On a device, size and position (`width`, `height`, `r`, `cx`, `x`, `x1`, `d`,
-  `points`…) and flood colour come from the attribute, also where the `style`
-  declares them.
-- With a property declared twice in one `style`, the last one is taken, whatever
-  its priority: `!important` is only stripped.
+  from a `style` and a browser applies it to that element (fill, stroke,
+  opacities, fill and clip rules, clip, mask, filter, markers, `vector-effect`,
+  `display`, `transform`, a text's font and placement, and a stop's colour), and
+  only for a value that CSS accepts and the device reads. Beside an attribute
+  only the last declaration can win: the attribute is drawn where that one is not
+  read, and where which declaration CSS chooses is in doubt (the property is also
+  set through a shorthand such as `font` or `all`, or in another letter case, or
+  one of several declarations is `!important`). In `transform` the values read
+  are `none`, `matrix(a,b,c,d,e,f)`, `scale(n)` or `scale(n, n)` with commas,
+  and a `translate`, `rotate`, `skewX` or `skewY` of `0`. A `style` with a
+  comment, an escape, a `;` inside quotes or brackets, or a space CSS does not
+  know (a non-breaking one) leaves the attributes too.
+- With no attribute beside it, the last value the device reads is drawn, and
+  `!important` is only stripped, so a later declaration still wins. A colour the
+  device cannot read paints nothing there (a stop is skipped), also where a
+  browser paints one.
+- Where an attribute and the `style` both give a size or a position (`width`,
+  `height`, `r`, `cx`, `x`, `x1`, `d`, `points`…) or a flood colour, a device
+  takes the attribute.
 - Use presentation attributes (`fill="…"`), not a `<style>` block: a device does
   not apply one.
 
