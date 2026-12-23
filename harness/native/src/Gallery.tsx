@@ -30,6 +30,7 @@ import { ResizeAndScrollSection } from './ResizeAndScrollSection';
 import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
+import { CollapsibleSection, HeaderButtonSection, SeparatorSection } from './SmallPieceSections';
 import {
   DashboardSection,
   DrawerSection,
@@ -209,6 +210,9 @@ export function Gallery(): React.JSX.Element {
     <Stack gap={3} testID="gallery">
       <TextSection />
       <LayoutPiecesSection />
+      <SeparatorSection />
+      <CollapsibleSection />
+      <HeaderButtonSection />
       <ElementBoxesSection />
       <HtmlFrameSection />
       <ListPaneSection />
