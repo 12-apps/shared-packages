@@ -7,6 +7,7 @@ import { BOX_INERT_OPACITY } from './Box.base';
 import { applyBelow, withContainer, type ContainerWidths } from './box-below';
 import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
+import { sharesLine } from './box-inline';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
@@ -347,7 +348,6 @@ const BoxElementView = React.forwardRef<View, BoxProps & { component?: unknown }
 BoxElementView.displayName = 'Box';
 (BoxElementView as RowReadable).rowReadable = true;
 // A `<div>` on the web, unless a screen shared with it asks there for an inline box.
-(BoxElementView as InlineLevel).inlineLevel = ({ display, component }) =>
-  display === undefined ? component === 'span' : /^inline/.test(String(display));
+(BoxElementView as InlineLevel).inlineLevel = (props) => sharesLine(props, props.component === 'span');
 
 export const Box = BoxElementView as BoxComponent;
