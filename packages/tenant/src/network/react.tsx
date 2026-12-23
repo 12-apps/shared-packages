@@ -35,7 +35,7 @@ import { TenantConfigError } from '../validate';
 import type { TenantNetworkClient, TenantNetworkTreePlace } from './client-types';
 import { assertNetworkCopy, type TenantNetworkCopy } from './screen/copy';
 import { assertUnitCopy, type TenantNetworkUnitCopy } from './screen/unit-copy';
-import { assertSwitcherCopy, type TenantNetworkSwitcherCopy } from './screen/switcher-copy';
+import { assertSwitcherConfig, type TenantNetworkSwitcherCopy } from './screen/switcher-copy';
 import { createSwitcher, type TenantNetworkSwitcherProps } from './screen/switcher';
 import { NetworkTree } from './screen/tree';
 
@@ -112,7 +112,12 @@ function assertWebConfig(config: TenantNetworkWebConfig): void {
     if (typeof config[key] !== 'function') throw new TenantConfigError(`network.${key}`, 'must be a function');
   }
   assertNetworkCopy(config.copy, 'network.copy');
-  const client: unknown = config.client;
+  const client = assertClient(config.client);
+  if (config.units !== undefined) assertUnitsConfig(config.units, client);
+  if (config.switcher !== undefined) assertSwitcherConfig(config.switcher);
+}
+
+function assertClient(client: unknown): Record<string, unknown> {
   if (client === null || typeof client !== 'object') {
     throw new TenantConfigError('network.client', 'is required and missing');
   }
@@ -121,14 +126,7 @@ function assertWebConfig(config: TenantNetworkWebConfig): void {
       throw new TenantConfigError(`network.client.${method}`, 'must be a function');
     }
   }
-  if (config.units !== undefined) assertUnitsConfig(config.units, client as Record<string, unknown>);
-  if (config.switcher !== undefined) {
-    const switcher: unknown = config.switcher;
-    if (switcher === null || typeof switcher !== 'object') {
-      throw new TenantConfigError('network.switcher', 'must be an object');
-    }
-    assertSwitcherCopy((switcher as Record<string, unknown>).copy, 'network.switcher.copy');
-  }
+  return client as Record<string, unknown>;
 }
 
 function assertUnitsConfig(units: TenantNetworkUnitsConfig, client: Record<string, unknown>): void {

@@ -28,7 +28,7 @@ export interface SwitcherEntry {
 }
 
 /** How many recent places the switcher keeps and shows. */
-export const RECENT_MAX = 3;
+const RECENT_MAX = 3;
 
 /**
  * The recent list after the person opened `id`: it first, the rest after it
@@ -97,7 +97,7 @@ function unitsIn(tree: readonly TenantNetworkNode[]): number {
 }
 
 /** A network this small shows its tree open and no recent section (the search stays). */
-export const FEW_UNITS = 3;
+const FEW_UNITS = 3;
 
 export function isFew(tree: readonly TenantNetworkNode[]): boolean {
   return walk(tree).length > 0 && unitsIn(tree) <= FEW_UNITS;

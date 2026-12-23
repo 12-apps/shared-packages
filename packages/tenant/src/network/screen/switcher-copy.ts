@@ -30,7 +30,7 @@ const STRINGS = ['title', 'search', 'nothingFound', 'recent', 'network', 'outsid
 const FUNCTIONS = ['open', 'choose'] as const satisfies readonly (keyof TenantNetworkSwitcherCopy)[];
 
 /** Refuses a switcher copy with a missing or empty word, naming the key. */
-export function assertSwitcherCopy(value: unknown, prefix: string): asserts value is TenantNetworkSwitcherCopy {
+function assertSwitcherCopy(value: unknown, prefix: string): asserts value is TenantNetworkSwitcherCopy {
   if (value === undefined || value === null) throw new TenantConfigError(prefix, 'is required and missing');
   if (typeof value !== 'object' || Array.isArray(value)) throw new TenantConfigError(prefix, 'must be an object');
   const copy = value as Record<string, unknown>;
@@ -43,4 +43,10 @@ export function assertSwitcherCopy(value: unknown, prefix: string): asserts valu
   for (const key of FUNCTIONS) {
     if (typeof copy[key] !== 'function') throw new TenantConfigError(`${prefix}.${key}`, 'must be a function');
   }
+}
+
+/** The `switcher` half of the network config: an object with its words. */
+export function assertSwitcherConfig(value: unknown): void {
+  if (value === null || typeof value !== 'object') throw new TenantConfigError('network.switcher', 'must be an object');
+  assertSwitcherCopy((value as Record<string, unknown>).copy, 'network.switcher.copy');
 }
