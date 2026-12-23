@@ -31,6 +31,8 @@ import {
   walk,
   type TenantNetworkNode,
 } from './model';
+import { EditUnitPanel } from './edit-unit-panel';
+import { NewUnitPanel } from './new-unit-panel';
 import { EditGroupPanel, EditNetworkPanel, NewGroupPanel } from './panels';
 import { refusalText, type TenantNetworkPanelResult } from './panel-parts';
 
@@ -44,16 +46,22 @@ type Ready = Extract<Read, { state: 'ready' }>;
 type Panel =
   | { readonly kind: 'new-group' }
   | { readonly kind: 'edit-group'; readonly id: string }
-  | { readonly kind: 'edit-network'; readonly id: string };
+  | { readonly kind: 'edit-network'; readonly id: string }
+  | { readonly kind: 'new-unit' }
+  | { readonly kind: 'edit-unit'; readonly id: string };
 
 const NEW_GROUP_OPEN = 'tenant-network-new-group-open';
+const NEW_UNIT_OPEN = 'tenant-network-new-unit-open';
 const editTestId = (id: string): string => `tenant-network-edit-${id}`;
+const EDIT_KIND = { network: 'edit-network', group: 'edit-group', unit: 'edit-unit' } as const;
 
 interface RowProps {
   readonly copy: TenantNetworkCopy;
   readonly node: TenantNetworkNode;
   readonly depth: number;
   readonly open: boolean;
+  /** Whether a unit's row has its edit: only when the host turned the units on. */
+  readonly unitsOn: boolean;
   readonly onToggle: () => void;
   readonly onEdit: () => void;
 }
@@ -64,7 +72,7 @@ function rowDetail(copy: TenantNetworkCopy, node: TenantNetworkNode): string {
   return place.code ? `${place.address} · ${place.code}` : place.address;
 }
 
-function Row({ copy, node, depth, open, onToggle, onEdit }: RowProps): JSX.Element {
+function Row({ copy, node, depth, open, unitsOn, onToggle, onEdit }: RowProps): JSX.Element {
   const { place } = node;
   const unit = place.kind === 'unit';
   return (
@@ -92,7 +100,7 @@ function Row({ copy, node, depth, open, onToggle, onEdit }: RowProps): JSX.Eleme
             {rowDetail(copy, node)}
           </Text>
         </Stack>
-        {!unit && place.canManage ? (
+        {place.canManage && (!unit || unitsOn) ? (
           <Button variant="text" aria-label={copy.editLabel(place.name)} onClick={onEdit} dataTestId={editTestId(place.id)}>
             {copy.edit}
           </Button>
@@ -145,8 +153,11 @@ function applyResult(read: Ready, result: TenantNetworkPanelResult): Ready {
   return { ...read, places: applyDelete(read.places, result.ids) };
 }
 
-function doneText(copy: TenantNetworkCopy, result: TenantNetworkPanelResult): string {
-  if (result.kind === 'created') return copy.done.created;
+function doneText(config: TenantNetworkWebConfig, result: TenantNetworkPanelResult): string {
+  const { copy, units } = config;
+  if (result.kind === 'created') {
+    return result.place.kind === 'unit' && units ? units.copy.unitCreated : copy.done.created;
+  }
   if (result.kind === 'deleted') return copy.done.deleted;
   return result.patch.parentId !== undefined ? copy.done.moved : copy.done.saved;
 }
@@ -160,6 +171,29 @@ interface TreePanelProps {
   readonly onDone: (result: TenantNetworkPanelResult) => void;
 }
 
+type SharedProps = Pick<TreePanelProps, 'onClose' | 'onDone'> & {
+  readonly copy: TenantNetworkCopy;
+  readonly client: TenantNetworkWebConfig['client'];
+  readonly onError: TenantNetworkWebConfig['onError'];
+};
+
+/** The panel of a place in the tree: the network's, a group's or a unit's. */
+function PlacePanel(props: {
+  readonly config: TenantNetworkWebConfig;
+  readonly tree: readonly TenantNetworkNode[];
+  readonly panel: Extract<Panel, { id: string }>;
+  readonly shared: SharedProps;
+}): JSX.Element | null {
+  const { config, tree, panel, shared } = props;
+  const node = findNode(tree, panel.id);
+  const top = node ? networkOf(tree, node.place.id) : undefined;
+  if (!node || !top) return null;
+  const key = node.place.id;
+  if (panel.kind === 'edit-network') return <EditNetworkPanel key={key} {...shared} network={node} />;
+  if (panel.kind === 'edit-group') return <EditGroupPanel key={key} {...shared} network={top} group={node} />;
+  return config.units ? <EditUnitPanel key={key} {...shared} network={top} unit={node} units={config.units} /> : null;
+}
+
 /** The one panel that is open, if any. */
 function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanelProps): JSX.Element | null {
   if (!panel) return null;
@@ -167,11 +201,10 @@ function TreePanel({ config, tree, createIn, panel, onClose, onDone }: TreePanel
   if (panel.kind === 'new-group') {
     return <NewGroupPanel {...shared} networks={createIn} addressFor={config.addressFor} />;
   }
-  const node = findNode(tree, panel.id);
-  const top = node ? networkOf(tree, node.place.id) : undefined;
-  if (!node || !top) return null;
-  if (panel.kind === 'edit-network') return <EditNetworkPanel key={node.place.id} {...shared} network={node} />;
-  return <EditGroupPanel key={node.place.id} {...shared} network={top} group={node} />;
+  if (panel.kind === 'new-unit') {
+    return config.units ? <NewUnitPanel {...shared} networks={createIn} units={config.units} /> : null;
+  }
+  return <PlacePanel config={config} tree={tree} panel={panel} shared={shared} />;
 }
 
 interface ReadyTreeProps {
@@ -202,7 +235,7 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
     if (result.kind === 'deleted') deletedFrom.current = result.parentId;
     setPanel(null);
     setRead(applyResult(read, result));
-    config.notify(doneText(copy, result));
+    config.notify(doneText(config, result));
   };
 
   const rows = (nodes: readonly TenantNetworkNode[], depth: number): JSX.Element[] =>
@@ -215,9 +248,18 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
         else next.delete(id);
         setClosed(next);
       };
-      const edit = (): void => setPanel({ kind: kind === 'network' ? 'edit-network' : 'edit-group', id });
+      const edit = (): void => setPanel({ kind: EDIT_KIND[kind], id });
       return [
-        <Row key={id} copy={copy} node={node} depth={depth} open={open} onToggle={toggle} onEdit={edit} />,
+        <Row
+          key={id}
+          copy={copy}
+          node={node}
+          depth={depth}
+          open={open}
+          unitsOn={config.units !== undefined}
+          onToggle={toggle}
+          onEdit={edit}
+        />,
         ...(open ? rows(node.children, depth + 1) : []),
       ];
     });
@@ -229,9 +271,16 @@ function ReadyTree({ config, read, setRead, heading }: ReadyTreeProps): JSX.Elem
           {copy.unitCount(units)}
         </Text>
         {createIn.length > 0 ? (
-          <Button variant="outline" onClick={() => setPanel({ kind: 'new-group' })} dataTestId={NEW_GROUP_OPEN}>
-            {copy.newGroup}
-          </Button>
+          <Stack direction="row" gap={1} wrap>
+            <Button variant="outline" onClick={() => setPanel({ kind: 'new-group' })} dataTestId={NEW_GROUP_OPEN}>
+              {copy.newGroup}
+            </Button>
+            {config.units ? (
+              <Button variant="solid" onClick={() => setPanel({ kind: 'new-unit' })} dataTestId={NEW_UNIT_OPEN}>
+                {config.units.copy.addUnit}
+              </Button>
+            ) : null}
+          </Stack>
         ) : null}
       </Box>
       {read.truncated ? <Alert variant="info" description={copy.truncated} dataTestId="tenant-network-truncated" /> : null}
