@@ -683,7 +683,7 @@ describe("the ask", () => {
     expect(await run(h, LAST)).toEqual({ kind: "owed", reason: "host is down" });
   });
 
-  it("is not recorded, and has no state, on a host that has not run the migration", async () => {
+  it("is not recorded, and has no state, on a host that has not composed the model", async () => {
     const { h, ifood } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [] });
     delete (h.memory.db as { marketplaceCatalogueCategorySync?: unknown }).marketplaceCatalogueCategorySync;
 

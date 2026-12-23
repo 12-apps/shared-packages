@@ -19,10 +19,17 @@ export async function sweepCategories(ctx: EngineContext, now: Date): Promise<{ 
   if (!host) return { requeued: 0, givenUp: 0 };
   const stale = new Date(now.getTime() - SWEPT_JOBS.categories.sweepAgeMs);
   const giveUp = new Date(now.getTime() - CATEGORIES_GIVE_UP_MS);
-  const { count: givenUp } = await host.asks.updateMany({
-    where: { state: "SENDING", requestedAt: { lt: giveUp } },
-    data: { state: "FAILED", failureCode: "UNANSWERED", failureDetail: null, failedAt: now },
-  });
+  const late = (await host.asks.findMany({ where: { state: "SENDING", requestedAt: { lt: giveUp } } })) as CategorySyncRow[];
+  let givenUp = 0;
+  for (const { id, clientId, requestedAt } of late) {
+    // Only the ask that was read: one answered or asked again meanwhile is not given up on.
+    const { count } = await host.asks.updateMany({
+      where: { id, state: "SENDING", requestedAt },
+      data: { state: "FAILED", failureCode: "UNANSWERED", failureDetail: null, failedAt: now },
+    });
+    givenUp += count;
+    if (count > 0) ctx.ports.publishChanged(clientId);
+  }
   const owed = (await host.asks.findMany({ where: { state: "SENDING", requestedAt: { lt: stale, gte: giveUp } } })) as CategorySyncRow[];
   for (const { clientId, provider, requestedAt } of owed) {
     const payload: CategorySyncJobPayload = { clientId, provider, requestedAt: requestedAt.toISOString() };

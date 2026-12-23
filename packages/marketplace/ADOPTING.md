@@ -1595,9 +1595,15 @@ below keeps that behaviour.
   `marketplaceCatalogueCategory`. Without either, the port does nothing.
 - **The send.** Call `engine.syncCategories({ clientId, provider? })` after EVERY
   rename: once the port is bound, a publish to a marketplace that can rename no longer
-  moves an item to a category of the new name. Each connected marketplace answers `queued`, `not-queued` (recorded, and the
-  sweep queues it again), `not-connected` or `unsupported` (its adapter cannot rename a
-  category, or it pulls the menu): there a renamed category works as before.
+  moves an item to a category of the new name. Each connected marketplace answers
+  `queued`, `not-queued` (recorded, and the sweep queues it again), `not-connected`
+  (credentials or the merchant id are missing) or `unsupported` (its adapter cannot rename
+  a category, or it pulls the menu): there a renamed category works as before. A
+  connection that is off or archived is not in the answer.
+- **What the engine asks for by itself.** A connection that comes on (linked, its
+  merchant chosen, switched on, unarchived) and a publish that meets a category whose
+  name on the marketplace is not the store's each ask for the sync, through the same job
+  and state. This closes what a rename could not send; it does not replace the call.
 - **The job.** `marketplace.categories` (3 attempts, exponential backoff). Register its
   blueprint with the other jobs, and add it to any list of allowed jobs your `enqueue`
   port keeps. An ask with no answer is queued again by `marketplace.outbound-sweep`
@@ -1611,13 +1617,19 @@ below keeps that behaviour.
   the next ask tries again. iFood's body for the rename is not on an official page
   (README, "iFood"), so show a FAILED state to the store.
 - **What a rename no longer does.** The items of a renamed category are not listed by
-  `engine.catalogueChanges` for its name, and a publish does not send them again for it.
+  `engine.catalogueChanges` for its name, and a publish does not send them again for it,
+  while the sync is `SENDING` and once the marketplace took the name. After a refusal, or
+  where nothing was asked (the connection was off, or the port bound later), they are
+  listed, as before.
 - **Two categories sharing one id.** An older version could store one marketplace
   category's id for two of the store's. Neither is renamed on the marketplace; the renamed
   one lets go of the id, and its next publish finds or creates one of its own.
 - **The migration.** `20261222120000_marketplace_catalogue_category_syncs` creates
-  `marketplace_catalogue_category_syncs`, one row per store and marketplace. Additive,
-  replay-safe. Take it in with `prisma:sync-partials` before the bump's code runs.
+  `marketplace_catalogue_category_syncs`, one row per store and marketplace, and adds the
+  nullable `rename_sent_at` to `marketplace_catalogue_categories`. Additive, replay-safe.
+  Take it in with `prisma:sync-partials`. It must have RUN before the port is bound: from
+  then on a publish and `engine.catalogueChanges` read both, and fail without them.
+  Without the port neither is read.
 
 **An adapter of your own.** `catalogue.updateCategory(ctx, externalId, { name })` changes
 one category by its id and answers `accepted`, `retry`, `refused`, or `gone` when the

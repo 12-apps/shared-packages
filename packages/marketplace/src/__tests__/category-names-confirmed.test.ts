@@ -305,3 +305,18 @@ describe("a category stored by name, from before the host stated ids", () => {
     expect(categoryRows(h)[2]).toMatchObject({ hostCategoryId: "hc-2", externalId: "cat-created-2" });
   });
 });
+
+describe("the sweep's give-up", () => {
+  it("tells the screen: the ask is FAILED without a call", async () => {
+    const { h } = await mount({ host: [{ id: "hc-1", name: "Lanches" }], held: [{ id: "cat-1", name: "Burgers" }] });
+    stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
+    await ask(h);
+    const before = h.published.length;
+    h.clock.at = new Date(NOW.getTime() + 25 * 60 * 60_000);
+
+    await h.engine.sweepOutbound();
+
+    expect(await stateOf(h)).toMatchObject({ state: "FAILED", failureCode: "UNANSWERED" });
+    expect(h.published.slice(before)).toEqual([TENANT]);
+  });
+});
