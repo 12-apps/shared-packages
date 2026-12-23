@@ -42,6 +42,8 @@ afterEach(() => {
 });
 
 const factor = createUiTheme().density.factor;
+/** `overflow: 'hidden'` as react-native-web writes it on the element. */
+const CLIPS = { overflowX: 'hidden', overflowY: 'hidden' };
 const lastList = () => flatLists[flatLists.length - 1] as unknown as FlatListProps<Row>;
 
 const columns: TableProps['columns'] = [
@@ -97,6 +99,23 @@ describe('native Table, virtual rows', () => {
     draw({ renderRow: (row: Row) => <span key={String(row.id)}>{`custom ${String(row.name)}`}</span> });
     expect(screen.getByText('custom Linha 1')).toBeTruthy();
     expect(screen.queryByText('custom Linha 1000')).toBeNull();
+    // The list cell, not the caller's node, holds it: a taller row is clipped at the pitch.
+    const cell = screen.getByText('custom Linha 1').parentElement;
+    expect(cell).toHaveStyle({ height: `${TABLE_VIRTUAL_ROW_HEIGHT * factor}px`, ...CLIPS });
+  });
+
+  it('holds its own row to the pitch twice over: the list cell and the row both clip', () => {
+    draw({ rowHeight: 40 });
+    const row = screen.getByTestId('table-row-0');
+    expect(row).toHaveStyle({ height: `${40 * factor}px`, ...CLIPS });
+    expect(row.parentElement).toHaveStyle({ height: `${40 * factor}px`, ...CLIPS });
+  });
+
+  it('lets a row with no virtual window grow from the density’s minimum, unclipped', () => {
+    draw({ data: rows(3), virtualScrolling: false });
+    const row = screen.getByTestId('table-row-0');
+    expect(row.style.height).toBe('');
+    expect(row).not.toHaveStyle({ overflowX: 'hidden' });
   });
 
   it('shows the empty and loading states in place of the list', () => {
