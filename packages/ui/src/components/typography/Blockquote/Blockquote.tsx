@@ -5,7 +5,32 @@ import Typography from '@mui/material/Typography/index.js';
 import { alpha, styled } from '@mui/material/styles/index.js';
 import React from 'react';
 
+import {
+  AUTHOR_FONT_SIZE,
+  AUTHOR_FONT_WEIGHT,
+  BLOCKQUOTE_FONT_SIZE,
+  BLOCKQUOTE_LINE_HEIGHT,
+  BORDERED_BORDER_ALPHA,
+  BORDERED_BORDER_WIDTH,
+  BORDERED_RING_OUTSET,
+  BORDERED_RING_WIDTH,
+  BORDERED_WASH_ALPHA,
+  CARD_RADIUS_MULTIPLE,
+  CITATION_BLUR,
+  CITATION_BORDER_ALPHA,
+  CITATION_CANVAS_ALPHA_LIGHT,
+  CITATION_ELEVATION_DARK,
+  CITATION_OPACITY,
+  CITATION_PAPER_ALPHA_DARK,
+  DEFAULT_RULE_WIDTH,
+  DEFAULT_WASH_ALPHA,
+  QUOTE_MARK_OPACITY,
+  QUOTE_MARK_SIZE,
+  SOURCE_FONT_SIZE,
+  SOURCE_OPACITY,
+} from './Blockquote.metrics';
 import type { BlockquoteProps } from './Blockquote.types';
+import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem } from '../../../tokens/relative';
 
@@ -40,8 +65,8 @@ const StyledBlockquote = styled('blockquote', {
     padding: 0,
     position: 'relative' as const,
     fontFamily: theme.typography.body1.fontFamily,
-    fontSize: rem(theme, 18),
-    lineHeight: 1.6,
+    fontSize: rem(theme, BLOCKQUOTE_FONT_SIZE),
+    lineHeight: BLOCKQUOTE_LINE_HEIGHT,
     fontStyle: 'italic',
     color: theme.palette.text.primary,
   };
@@ -51,19 +76,19 @@ const StyledBlockquote = styled('blockquote', {
     return {
       ...baseStyles,
       padding: theme.spacing(3),
-      border: `${rem(theme, 2)} solid ${alpha(colorPalette.main, 0.2)}`,
-      borderRadius: theme.shape.borderRadius * 2,
-      backgroundColor: alpha(colorPalette.main, 0.03),
+      border: `${rem(theme, BORDERED_BORDER_WIDTH)} solid ${alpha(colorPalette.main, BORDERED_BORDER_ALPHA)}`,
+      borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
+      backgroundColor: alpha(colorPalette.main, BORDERED_WASH_ALPHA),
       '&::before': {
         content: '""',
         position: 'absolute',
-        top: rem(theme, -1),
-        left: rem(theme, -1),
-        right: rem(theme, -1),
-        bottom: rem(theme, -1),
+        top: rem(theme, -BORDERED_RING_OUTSET),
+        left: rem(theme, -BORDERED_RING_OUTSET),
+        right: rem(theme, -BORDERED_RING_OUTSET),
+        bottom: rem(theme, -BORDERED_RING_OUTSET),
         background: `linear-gradient(135deg, ${colorPalette.main}, ${colorPalette.light})`,
-        borderRadius: theme.shape.borderRadius * 2,
-        padding: rem(theme, 2),
+        borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
+        padding: rem(theme, BORDERED_RING_WIDTH),
         WebkitMask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,
         WebkitMaskComposite: 'exclude',
         mask: `linear-gradient(${absoluteInk(theme).white} 0 0) content-box, linear-gradient(${absoluteInk(theme).white} 0 0)`,
@@ -78,12 +103,12 @@ const StyledBlockquote = styled('blockquote', {
       padding: theme.spacing(2, 3),
       backgroundColor:
         theme.palette.mode === 'dark'
-          ? alpha(theme.palette.background.paper, 0.8)
-          : alpha(neutralTones(theme).canvas, 0.95),
-      backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, 10)})` : 'none',
-      border: `1px solid ${alpha(theme.palette.divider, 0.2)}`,
-      borderRadius: theme.shape.borderRadius * 2,
-      boxShadow: theme.palette.mode === 'dark' ? theme.shadows[4] : 'none',
+          ? alpha(theme.palette.background.paper, CITATION_PAPER_ALPHA_DARK)
+          : alpha(neutralTones(theme).canvas, CITATION_CANVAS_ALPHA_LIGHT),
+      backdropFilter: theme.palette.mode === 'dark' ? `blur(${rem(theme, CITATION_BLUR)})` : 'none',
+      border: `1px solid ${alpha(theme.palette.divider, CITATION_BORDER_ALPHA)}`,
+      borderRadius: theme.shape.borderRadius * CARD_RADIUS_MULTIPLE,
+      boxShadow: theme.palette.mode === 'dark' ? theme.shadows[CITATION_ELEVATION_DARK] : 'none',
       textAlign: 'center' as const,
     };
   }
@@ -92,8 +117,8 @@ const StyledBlockquote = styled('blockquote', {
   return {
     ...baseStyles,
     paddingLeft: theme.spacing(3),
-    borderLeft: `${rem(theme, 4)} solid ${colorPalette.main}`,
-    backgroundColor: alpha(colorPalette.main, 0.05),
+    borderLeft: `${rem(theme, DEFAULT_RULE_WIDTH)} solid ${colorPalette.main}`,
+    backgroundColor: alpha(colorPalette.main, DEFAULT_WASH_ALPHA),
     padding: theme.spacing(2, 3),
     borderRadius: theme.shape.borderRadius,
   };
@@ -106,8 +131,8 @@ const QuoteIcon = styled(FormatQuote)<{ customColor: string }>(({ theme, customC
     position: 'absolute',
     top: theme.spacing(1),
     left: theme.spacing(1),
-    fontSize: rem(theme, 32),
-    opacity: 0.3,
+    fontSize: rem(theme, QUOTE_MARK_SIZE),
+    opacity: QUOTE_MARK_OPACITY,
     transform: 'rotate(180deg)',
     color: colorPalette.main,
   };
@@ -117,27 +142,31 @@ const CitationContainer = styled(Box)(({ theme }) => ({
   marginTop: theme.spacing(2),
   textAlign: 'right',
   fontStyle: 'normal',
-  opacity: 0.8,
+  opacity: CITATION_OPACITY,
 }));
 
 const AuthorName = styled(Typography)(({ theme }) => ({
-  fontWeight: 600,
-  fontSize: rem(theme, 14),
+  fontWeight: AUTHOR_FONT_WEIGHT,
+  fontSize: rem(theme, AUTHOR_FONT_SIZE),
   marginBottom: theme.spacing(0.5),
 }));
 
 const SourceName = styled(Typography)(({ theme }) => ({
-  fontSize: rem(theme, 12),
-  opacity: 0.7,
+  fontSize: rem(theme, SOURCE_FONT_SIZE),
+  opacity: SOURCE_OPACITY,
 }));
 
 export const Blockquote = React.forwardRef<globalThis.HTMLQuoteElement, BlockquoteProps>(
-  ({ variant = 'default', author, source, color = 'neutral', children, ...props }, ref) => {
+  ({ variant = 'default', author, source, color = 'neutral', children, ...others }, ref) => {
+    // `testID` and `dataTestId` are the shared contract's spellings; the DOM
+    // wants `data-testid`, and must not see the other two as attributes.
+    const testId = resolveTestId(others);
+    const props = withoutTestIdProps(others);
     const showCitation = author || source;
     const showIcon = variant === 'bordered' || variant === 'citation';
 
     return (
-      <StyledBlockquote ref={ref} customVariant={variant} customColor={color} {...props}>
+      <StyledBlockquote ref={ref} data-testid={testId} customVariant={variant} customColor={color} {...props}>
         {showIcon && <QuoteIcon customColor={color} />}
 
         <Typography
