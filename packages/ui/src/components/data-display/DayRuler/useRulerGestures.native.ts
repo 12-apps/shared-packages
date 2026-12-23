@@ -5,7 +5,7 @@ import type { RulerDrag, RulerGrab, RulerHandlers, TrackBox } from './day-ruler-
 import { percentOf } from './day-ruler-model';
 import type { RulerScale } from './DayRuler.keyboard';
 import type { DayRulerBlock } from './DayRuler.types';
-import { useRulerDrag } from './useRulerDrag';
+import { useRulerDrag, type RulerDragApi } from './useRulerDrag';
 import { useLongPressDrag, type LongPressDrag } from '../../../platform/long-press-drag.native';
 import { mouseDown } from '../ScheduleGrid/useGridGestures.native';
 
@@ -82,12 +82,12 @@ function atLift({ target }: GestureResponderEvent, hear: (lift: { preventDefault
   node.addEventListener('touchend', hear, { once: true });
 }
 
-/**
- * The ruler's one drag, from a mouse (the web's own, at once) or from a finger
- * (after a long press, where the host turned it on).
- */
-export function useRulerGestures({ root, scale, handlers, touchOn, stands, open }: RulerGesturesOptions): RulerGestures {
-  const api = useRulerDrag(scale, handlers, stands);
+interface FingerDragOptions extends Pick<RulerGesturesOptions, 'root' | 'scale' | 'touchOn' | 'open'> {
+  api: RulerDragApi;
+}
+
+/** The ruler's drag as a finger's long press begins, moves and ends it. */
+function useFingerDrag({ root, scale, touchOn, open, api }: FingerDragOptions) {
   const offset = React.useRef(0);
   const hold = React.useRef<Hold | null>(null);
   /** The drag was given up under a finger that is still down: its lift opens nothing. */
@@ -123,15 +123,25 @@ export function useRulerGestures({ root, scale, handlers, touchOn, stands, open 
     },
   });
 
-  const { cancel, held, land } = touch;
+  const { cancel, held } = touch;
   // The drag was abandoned under the finger: there is nothing left to put anywhere.
   const gone = held && api.drag === null;
   React.useEffect(() => {
     if (gone) cancel();
   }, [gone, cancel]);
+  return { touch, hold, abandoned };
+}
+
+/**
+ * The ruler's one drag, from a mouse (the web's own, at once) or from a finger
+ * (after a long press, where the host turned it on).
+ */
+export function useRulerGestures({ root, scale, handlers, touchOn, stands, open }: RulerGesturesOptions): RulerGestures {
+  const api = useRulerDrag(scale, handlers, stands);
+  const { touch, hold, abandoned } = useFingerDrag({ root, scale, touchOn, open, api });
 
   const landOn = (event: GestureResponderEvent, grab: RulerGrab, track: React.RefObject<View | null>): void =>
-    land(event, { grab, track, x: (event.nativeEvent.touches?.[0] ?? event.nativeEvent).pageX });
+    touch.land(event, { grab, track, x: (event.nativeEvent.touches?.[0] ?? event.nativeEvent).pageX });
 
   /**
    * Lifted where it held: the hook has nothing to drop. Empty track is created
