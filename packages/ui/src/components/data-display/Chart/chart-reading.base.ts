@@ -37,9 +37,9 @@ export function sliceWords(row: ChartDataPoint, index: number, { series, xAxisKe
   return value === null ? null : { place: '', values: [{ name: placeOf(row, xAxisKey), value: formatValue(value), index }] };
 }
 
-/** The parts of a pie's centre that have words, as text: a missing or an empty half is left out, and 0 is a value. */
+/** The parts of a pie's centre that have words, as text: a missing or an empty half is left out, and 0 is a value. Untyped data may hold a null, which is no centre. */
 export function centreTexts(centre: ChartProps['centerLabel']): Array<{ part: 'title' | 'label' | 'value'; words: string }> {
-  const parts = typeof centre === 'object' ? ([['label', centre.label], ['value', centre.value]] as const) : ([['title', centre]] as const);
+  const parts = typeof centre === 'object' && centre ? ([['label', centre.label], ['value', centre.value]] as const) : ([['title', centre]] as const);
   return parts.map(([part, words]) => ({ part, words: String(words ?? '') })).filter(({ words }) => words !== '');
 }
 

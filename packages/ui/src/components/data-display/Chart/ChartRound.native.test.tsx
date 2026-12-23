@@ -238,6 +238,18 @@ describe('Chart (native): pie, radar, scatter and the tooltip', () => {
       expect(plot().querySelectorAll('path').length).toBeGreaterThan(0);
     });
 
+    it.each([
+      ['null', 'null', [], ''],
+      ['a null label', '{"label":null,"value":40}', ['40'], '40'],
+      ['a null value', '{"label":"Total","value":null}', ['Total'], 'Total'],
+      ['two null halves', '{"label":null,"value":null}', [], ''],
+    ])('reads a null of untyped data as nothing in its centre: %s', async (_, json, lines, said) => {
+      await draw({ type: 'pie', innerRadius: 60, centerLabel: JSON.parse(json) as ChartProps['centerLabel'] });
+      expect([...(screen.queryByTestId('c-centre')?.children ?? [])].map((line) => line.textContent)).toEqual(lines);
+      expect(plot().getAttribute('aria-label')).toMatch(said ? new RegExp(`^${said}; Pix 1`) : /^Pix 1/);
+      expect(plot().querySelectorAll('path').length).toBeGreaterThan(0);
+    });
+
     it('writes each half alone as it writes it in the pair', async () => {
       const looks = (): string[][] =>
         [...screen.getByTestId('c-centre').children].map((line) => {

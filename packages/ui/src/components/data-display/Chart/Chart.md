@@ -432,6 +432,10 @@ const spec = parseChartSpec(JSON.parse(storedJson)); // validates untrusted JSON
 - **`brl` format expects integer centavos** (repo-wide money convention);
   `percent` expects fractions (`0.15` → `15%`). Formats drive the tooltip and
   y-axis ticks.
+- **An optional field is left out, never `null`**: `parseChartSpec` refuses a
+  `null` in any of them. `centerLabel` and its halves are checked too since
+  FUT-8648, so a stored spec with `"centerLabel": null`, which drew no centre
+  before, now throws `ChartSpecError`: remove the field from it.
 - **Renderer registry**: new chart types plug in via
   `registerChartSpecRenderer(type, renderer)` without touching consumers.
 - **Composables**: `ChartContainer`, `ChartTooltip`/`ChartTooltipContent`,
