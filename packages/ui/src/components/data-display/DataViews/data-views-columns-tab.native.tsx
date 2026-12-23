@@ -18,6 +18,7 @@ import ArrowUpwardRounded from "../../../icons/glyphs/ArrowUpwardRounded";
 import type { InlineLevel } from "../../../platform/inline-level";
 import { CHECKBOX_GLYPH, glyphSize } from "../../form/Checkbox/Checkbox.metrics";
 import { Box } from "../../layout/Box/Box.native";
+import { MENU_ITEM_MIN_HEIGHT } from "../../navigation/DropdownMenu/DropdownMenu.metrics";
 import { Text } from "../../typography/Text/Text.native";
 
 export interface ColumnsTabProps {
@@ -45,11 +46,13 @@ function LinkButton({
   muted?: boolean;
 }): React.JSX.Element {
   return (
-    <Pressable role="button" testID={testID} onPress={onPress} hitSlop={8}>
+    <Pressable role="button" testID={testID} onPress={onPress}>
       {({ pressed }) => (
-        <Text size={12} color={muted ? "secondary" : "primary"} underline={pressed}>
-          {label}
-        </Text>
+        <Box minHeight={MENU_ITEM_MIN_HEIGHT.md} justify="center">
+          <Text size={12} color={muted ? "secondary" : "primary"} underline={pressed}>
+            {label}
+          </Text>
+        </Box>
       )}
     </Pressable>
   );
@@ -94,7 +97,14 @@ function ColumnRow({
           onPress={() => onToggle(column.id, !visible)}
         >
           {({ pressed }) => (
-            <Box direction="row" align="center" gap={0.5} radius="md" bg={pressed ? "hover" : "transparent"}>
+            <Box
+              direction="row"
+              align="center"
+              gap={0.5}
+              minHeight={MENU_ITEM_MIN_HEIGHT.md}
+              radius="md"
+              bg={pressed ? "hover" : "transparent"}
+            >
               <Box p={1.125}>
                 <Icon
                   name={visible ? CHECKBOX_GLYPH.checked : CHECKBOX_GLYPH.unchecked}
@@ -136,7 +146,7 @@ export function ColumnsTab({
   const visibleHideableCount = visibleColumns.filter((id) => byId.has(id)).length;
   return (
     <Box>
-      <Box direction="row" align="center" justify="between" gap={1} px={1.5} py={1}>
+      <Box direction="row" align="center" justify="between" gap={1} px={1.5} py={0.25}>
         <Box flex={1} minWidth={0}>
           <Text variant="caption" color="secondary" fade={false} testID={`${testIdPrefix}-columns-count`}>
             {copy.columns.visibleCount(visibleHideableCount, columns.length)}

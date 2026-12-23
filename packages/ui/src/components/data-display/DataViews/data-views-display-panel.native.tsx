@@ -13,7 +13,8 @@ import { displayTabs, type DisplayTabKey } from "./data-views-display.core";
 import { DisplayTab, Dot, SortTab } from "./data-views-display-tabs.native";
 import { useStillAnchor } from "./data-views-still-anchor.native";
 import type { SavedViewSummary } from "./data-views-types";
-import { ViewActions, ViewFooter, ViewHeader, ViewsList } from "./data-views-view-nav.native";
+import { ViewFooter } from "./data-views-view-footer.native";
+import { ViewActions, ViewHeader, ViewsList } from "./data-views-view-nav.native";
 import type { DataViewsController } from "./use-data-views-state.core";
 import { Icon } from "../../../icons/Icon.native";
 import DisplaySettingsRounded from "../../../icons/glyphs/DisplaySettingsRounded";
@@ -22,12 +23,13 @@ import type { InlineLevel } from "../../../platform/inline-level";
 import { useBreakpointDown } from "../../../provider/use-breakpoint.native";
 import { Button } from "../../form/Button/index.native";
 import { Box } from "../../layout/Box/Box.native";
+import { MENU_ITEM_MIN_HEIGHT } from "../../navigation/DropdownMenu/DropdownMenu.metrics";
 import { Text } from "../../typography/Text/Text.native";
 import { Popover } from "../Popover/index.native";
 
 export type { DisplayPanelView } from "./data-views-display-panel.types";
 
-/** The panel's width, in design px; the popover never passes the window. */
+/** The panel's width, in design px. The popover caps it to the window, and the panel follows that cap (`maxWidth` 100%). */
 const PANEL_WIDTH = 320;
 
 export interface DataViewsDisplayPanelProps<T extends Record<string, unknown>> {
@@ -67,7 +69,14 @@ function PanelTabs({
               testID={`${testIdPrefix}-display-tab-${entry.key}`}
               onPress={() => onChange(entry.key)}
             >
-              <Box px={1} py={0.75} radius="md" align="center" bg={active ? "paper" : "transparent"}>
+              <Box
+                px={1}
+                minHeight={MENU_ITEM_MIN_HEIGHT.md}
+                radius="md"
+                align="center"
+                justify="center"
+                bg={active ? "paper" : "transparent"}
+              >
                 <Text size={13} weight={active ? "semibold" : "normal"} color={active ? "neutral" : "secondary"} noWrap>
                   {entry.label}
                 </Text>
@@ -244,7 +253,7 @@ export function DataViewsDisplayPanel<T extends Record<string, unknown>>({
         maxWidth={PANEL_WIDTH}
         aria-label={copy.display.trigger}
       >
-        <Box width={PANEL_WIDTH} testID={`${testIdPrefix}-display-panel`}>
+        <Box width={PANEL_WIDTH} maxWidth="100%" testID={`${testIdPrefix}-display-panel`}>
           {view ? (
             <ViewHeader view={view} open={state.viewsOpen} onToggle={state.onToggleViews} testIdPrefix={testIdPrefix} />
           ) : null}
