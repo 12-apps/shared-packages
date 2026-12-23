@@ -11,12 +11,13 @@ import type { Theme } from '@mui/material/styles/index.js';
 import { rem, sxRem } from '../../../tokens/relative';
 
 import { getMonthName } from './Calendar.dates';
-import type { CalendarProps, MonthMatrix } from './Calendar.types';
-import type { DayCellContext } from './CalendarDayCell';
+import { captionOf } from './Calendar.look';
+import { MONTH_SIZE, WEEKDAY_FONT_SIZE, WEEKDAY_ROW_HEIGHT } from './Calendar.metrics';
+import type { CalendarProps, DayCellContext, MonthMatrix } from './Calendar.types';
 import { CalendarDayCell } from './CalendarDayCell';
 
 /** The nav spacer's width and the weekday row's height, 32 design px through the type scale. */
-const SPACER_WIDTH = sxRem(32);
+const SPACER_WIDTH = sxRem(WEEKDAY_ROW_HEIGHT);
 
 // `minmax(0, 1fr)`, not `1fr`: a bare `1fr` keeps each column at least its
 // content's width, which is what held the grid at 304px (FUT-3861). No column
@@ -40,9 +41,9 @@ const GRID_SX = {
  * function's source, and Emotion's whole `flex` was dropped (FUT-4486).
  */
 export const MONTH_SX = {
-  flex: (theme: Theme) => `1 1 ${rem(theme, 280)}`,
+  flex: (theme: Theme) => `1 1 ${rem(theme, MONTH_SIZE.basis)}`,
   minWidth: 0,
-  maxWidth: sxRem(304),
+  maxWidth: sxRem(MONTH_SIZE.maxWidth),
 } as const;
 
 /**
@@ -57,21 +58,12 @@ export const monthSx = (fullWidth: boolean) => (fullWidth ? FILL_MONTH_SX : MONT
  * month's cells have no intrinsic width to fall back on, so it must grow.
  */
 const FILL_MONTH_SX = {
-  flex: (theme: Theme) => `1 1 ${rem(theme, 280)}`,
+  flex: (theme: Theme) => `1 1 ${rem(theme, MONTH_SIZE.basis)}`,
   minWidth: 0,
   maxWidth: 'none',
 } as const;
 
-/**
- * The caption as a title: its first letter upper-cased in the calendar's own
- * language ("novembro de 2026" → "Novembro de 2026"), as a heading reads in
- * pt-BR; `Intl` writes month names lower-case there. The caption only — the
- * grid's name and a day's name keep `Intl`'s words, which a sentence quotes.
- */
-export const captionOf = (monthName: string, locale: string): string => {
-  const [first = '', ...rest] = [...monthName];
-  return `${first.toLocaleUpperCase(locale)}${rest.join('')}`;
-};
+export { captionOf };
 
 /** The two arrows' accessible names; an icon alone names nothing. */
 export type MonthArrowLabels = Pick<CalendarLabels, 'previousMonth' | 'nextMonth'>;
@@ -141,7 +133,7 @@ const WeekdayHeader: FC<{ weekdayNames: string[] }> = ({ weekdayNames }) => (
           alignItems: 'center',
           justifyContent: 'center',
           height: SPACER_WIDTH,
-          fontSize: sxRem(14),
+          fontSize: sxRem(WEEKDAY_FONT_SIZE),
           fontWeight: 'bold',
           color: 'text.secondary',
         }}
