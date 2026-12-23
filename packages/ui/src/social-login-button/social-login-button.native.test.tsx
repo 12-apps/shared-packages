@@ -74,17 +74,22 @@ describe('SocialLoginButton (native)', () => {
   });
 
   it("sets the label in the lg Button's own type, centred as the Button's is", () => {
+    // The default native theme leaves the family to the system; name one so it can be compared.
+    const typed = { ...theme, typography: { ...theme.typography, fontFamily: 'Inter' } };
     render(
-      <>
+      <UiProvider theme={typed}>
         <SocialLoginButton provider="facebook" copy={PT} />
         <Button size="lg">Entrar</Button>
-      </>,
+      </UiProvider>,
     );
-    const social = getComputedStyle(screen.getByText(PT.facebook));
-    const own = getComputedStyle(screen.getByText('Entrar'));
+    // The inline style, not getComputedStyle: under jsdom the computed type is
+    // react-native-web's class default for every label, whatever its size.
+    const social = screen.getByText(PT.facebook).style;
+    const own = screen.getByText('Entrar').style;
     expect(social.textAlign).toBe('center');
     for (const key of ['fontFamily', 'fontSize', 'lineHeight', 'fontWeight', 'textAlign'] as const) {
-      expect(social[key]).toBe(own[key]);
+      expect(own[key], key).not.toBe('');
+      expect(social[key], key).toBe(own[key]);
     }
   });
 
