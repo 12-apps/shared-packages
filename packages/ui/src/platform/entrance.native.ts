@@ -4,6 +4,9 @@ import { AccessibilityInfo, Animated, Easing, Platform } from 'react-native';
 /** CSS's `ease`. React Native's own `Easing.ease` is another curve. */
 export const CSS_EASE = Easing.bezier(0.25, 0.1, 0.25, 1);
 
+/** CSS eases each half of a there-and-back keyframe by itself: out, then back. */
+export const easeEachHalf = (lap: number): number => (lap < 0.5 ? CSS_EASE(lap * 2) / 2 : (1 + CSS_EASE(lap * 2 - 1)) / 2);
+
 export interface EntranceOptions {
   durationMs: number;
   delayMs?: number;

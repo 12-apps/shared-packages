@@ -4,9 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import { Label } from './Label.native';
+import type { LabelProps } from './Label.types.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../../layout/Box/Box.native';
 import { Stack } from '../../layout/Stack/Stack.native';
+import { Checkbox } from '../Checkbox/Checkbox.native';
 import { FormControl } from '../Form/index.native';
 import { Input } from '../Input/Input.native';
 import { NumberField } from '../NumberField/NumberField.native';
@@ -23,8 +25,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const LONG = 'Nome completo do responsável pelo recebimento da encomenda no endereço de entrega';
+const EMAIL = 'financeiro.contasapagar@restaurantesaborcaseiro.com.br';
 
-const styles = StyleSheet.create({ page: { padding: 16, gap: 16, minHeight: 844 } });
+const styles = StyleSheet.create({ page: { padding: 16, gap: 16, minHeight: 844 }, phone: { width: 288, gap: 16 }, tight: { height: 60 } });
 
 function Page({ children }: React.PropsWithChildren): React.JSX.Element {
   const theme = useUiTheme();
@@ -93,6 +96,80 @@ export const LongWords: Story = {
 };
 
 const VARIANTS = ['default', 'filled', 'outlined', 'glass', 'gradient', 'minimal'] as const;
+const LONG_SHAPES: Array<[string, LabelProps]> = [
+  ...VARIANTS.map((variant): [string, LabelProps] => [variant, { variant }]),
+  ['press', { onClick: () => undefined }],
+  ['marked', { variant: 'outlined', required: true, loading: true, icon: '#', align: 'center' }],
+  ['cut', { variant: 'outlined', nowrap: true }],
+  ['small', { size: 'xs' }],
+  ['large', { size: 'xl' }],
+];
+
+/** The rectangles a word is drawn in: two when it is broken. */
+function linesOfWords(element: HTMLElement): number[] {
+  const text = element.firstChild!;
+  return [...text.textContent!.matchAll(/\S+/g)].map(({ index, 0: word }) => {
+    const range = document.createRange();
+    range.setStart(text, index);
+    range.setEnd(text, index + word.length);
+    return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
+  });
+}
+
+const SQUEEZED = ['Rua e número', 'Nome do responsável', 'É mês'];
+
+/** Long words give way beside a control in the width of a 320 phone; no word is broken beside a field that never gives way. */
+export const BesideAControl: Story = {
+  render: () => (
+    <Page>
+      <View style={styles.phone} testID="phone">
+        {[LONG, EMAIL].flatMap((words) =>
+          LONG_SHAPES.map(([name, shape]) => (
+            <Stack key={`${name}-${words}`} direction="row" gap={1} align="center" dataTestId="row">
+              <Label {...shape}>{words}</Label>
+              <Checkbox />
+            </Stack>
+          )),
+        )}
+        <Label variant="outlined" required dataTestId="email">{EMAIL}</Label>
+        <Stack align="start"><Label dataTestId="alone">CEP</Label></Stack>
+        <Stack direction="row" gap={1}>
+          <Label dataTestId="beside">CEP</Label>
+          <FormControl><Input fullWidth /></FormControl>
+        </Stack>
+        {(['xs', 'md', 'xl'] as const).flatMap((size) =>
+          SQUEEZED.map((words) => (
+            <Stack key={`${size}-${words}`} direction="row" gap={1}>
+              <Label size={size} required>{words}</Label>
+              <Input fullWidth />
+            </Stack>
+          )),
+        )}
+        <View style={styles.tight}>
+          <Label dataTestId="squeezed">{LONG}</Label>
+          <Label dataTestId="below">{LONG}</Label>
+        </View>
+      </View>
+    </Page>
+  ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const box = (id: string): DOMRect => canvas.getByTestId(id).getBoundingClientRect();
+    for (const inside of [...canvas.getAllByTestId('row'), canvas.getByTestId('email')].flatMap((row) => [...row.querySelectorAll('*')])) {
+      await expect(inside.getBoundingClientRect().right).toBeLessThanOrEqual(box('phone').right);
+    }
+    for (const words of canvas.getAllByText(EMAIL)) {
+      await expect(words.getBoundingClientRect().right).toBeLessThanOrEqual(words.parentElement!.getBoundingClientRect().right);
+    }
+    await expect([box('beside').width, canvas.getAllByText('CEP')[1]!.getBoundingClientRect().height]).toEqual([box('alone').width, 24]);
+    for (const words of SQUEEZED.flatMap((text) => canvas.getAllByText(text))) {
+      await expect(linesOfWords(words).every((lines) => lines === 1)).toBe(true);
+    }
+    // A column too short for them squashes none.
+    await waitFor(() => expect(box('below').top).toBeGreaterThanOrEqual(within(canvas.getByTestId('squeezed')).getByText(LONG).getBoundingClientRect().bottom));
+  },
+};
+
 const COLORS = ['neutral', 'primary', 'success', 'warning', 'danger'] as const;
 
 export const SurfacesAndStates: Story = {

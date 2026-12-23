@@ -28,6 +28,38 @@ const UF_OPTIONS = [
   { value: 'mg', label: 'Minas Gerais', disabled: true },
 ];
 
+const LONG_WORDS = {
+  words: 'Nome completo do responsável pelo recebimento da encomenda no endereço de entrega',
+  email: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br',
+};
+
+/** Long labels beside a control, and a short one beside a field. */
+function LabelRows(): React.JSX.Element {
+  return (
+    <>
+      {Object.entries(LONG_WORDS).map(([id, text]) => (
+        <Stack key={id} direction="row" gap={1} align="center" dataTestId={`label-${id}-row`}>
+          <Label variant="outlined" required dataTestId={`label-${id}`}>
+            {text}
+          </Label>
+          <Box dataTestId={`label-${id}-control`}>
+            <Checkbox />
+          </Box>
+        </Stack>
+      ))}
+      <Stack align="start">
+        <Label dataTestId="label-alone">CEP</Label>
+      </Stack>
+      <Stack direction="row" gap={1} dataTestId="label-short-row">
+        <Label dataTestId="label-short">CEP</Label>
+        <FormControl dataTestId="label-short-field">
+          <Input fullWidth aria-label="CEP" />
+        </FormControl>
+      </Stack>
+    </>
+  );
+}
+
 export function InputSection(): React.JSX.Element {
   const [value, setValue] = React.useState('');
   return (
@@ -263,6 +295,7 @@ export function FormSection(): React.JSX.Element {
         </Box>
         <Select fullWidth label="Tipo" options={UF_OPTIONS} dataTestId="form-inline-select" />
       </Form>
+      <LabelRows />
       <InlineRows />
       <InlineHeld />
       <InlineBasis id="fixed" />

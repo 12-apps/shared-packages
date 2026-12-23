@@ -97,7 +97,7 @@ test.describe('the form components of the native build', () => {
     await expect(field).toHaveValue('12');
   });
 
-  // The next seven measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
+  // The next nine measure Chromium's flexbox, not Yoga: a device's own layout is not proven here.
   test('two Form fields side by side fit a 320 screen, and so do two FormControls', async ({ page }) => {
     await openAt320(page);
     for (const [row, one, two] of [
@@ -111,6 +111,30 @@ test.describe('the form components of the native build', () => {
       expect(last.x + last.width).toBeLessThanOrEqual(line.x + line.width + 1);
     }
   });
+
+  for (const width of [320, 390]) {
+    test(`a long Label gives way to the control beside it at ${width}, and a short one stays whole`, async ({ page }) => {
+      await openAt(page, width);
+      for (const id of ['words', 'email']) {
+        const [row, label, control] = [
+          await boxOf(page, `label-${id}-row`),
+          await boxOf(page, `label-${id}`),
+          await boxOf(page, `label-${id}-control`),
+        ];
+        expect(control.width, id).toBeGreaterThan(20);
+        expect(control.x + control.width, id).toBeLessThanOrEqual(row.x + row.width + 1);
+        expect(label.x + label.width, id).toBeLessThanOrEqual(control.x);
+        for (const part of await page.getByTestId(`label-${id}`).locator('> *').all()) {
+          const drawn = (await part.boundingBox())!;
+          expect(drawn.x + drawn.width, id).toBeLessThanOrEqual(label.x + label.width);
+        }
+      }
+      const [alone, short] = [await boxOf(page, 'label-alone'), await boxOf(page, 'label-short')];
+      expect(short.width).toBeCloseTo(alone.width, 0);
+      const [row, field] = [await boxOf(page, 'label-short-row'), await boxOf(page, 'label-short-field')];
+      expect(field.x + field.width).toBeLessThanOrEqual(row.x + row.width + 1);
+    });
+  }
 
   test('a column too short for its Form fields squashes none of them', async ({ page }) => {
     await openAt320(page);

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Text as RNText, type TextStyle } from 'react-native';
+import { Text as RNText, type LayoutChangeEvent, type TextStyle } from 'react-native';
 
 /**
  * FREE-FORM CHILDREN, FLOWING AS THE WEB FLOWS THEM.
@@ -52,6 +52,8 @@ export function renderTextChildren(
   style: TextStyle,
   /** Passed to each run, for a surface that clips rather than wraps (a button label). */
   numberOfLines?: number,
+  /** Told each run's layout, for a surface that must not be squashed under its words. */
+  onLayout?: (event: LayoutChangeEvent) => void,
 ): React.ReactNode {
   const out: React.ReactNode[] = [];
   let run: Array<string | number> = [];
@@ -59,7 +61,7 @@ export function renderTextChildren(
   const flush = (): void => {
     if (run.length === 0) return;
     out.push(
-      <RNText key={`text-${out.length}`} style={style} numberOfLines={numberOfLines}>
+      <RNText key={`text-${out.length}`} style={style} numberOfLines={numberOfLines} onLayout={onLayout}>
         {run}
       </RNText>,
     );

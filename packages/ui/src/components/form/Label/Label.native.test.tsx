@@ -9,6 +9,7 @@ import { alpha } from '../../../tokens/color';
 import { createUiTheme } from '../../../tokens/theme';
 import { Dialog, DialogContent } from '../../feedback/Dialog/index.native';
 import { Link, NavigationProvider, type NavigationBinding } from '../../navigation/Link/index.native';
+import { Text } from '../../typography/Text/Text.native';
 import { FormControl, FormField } from '../Form/index.native';
 import { Input } from '../Input/Input.native';
 import { NumberField } from '../NumberField/NumberField.native';
@@ -165,11 +166,18 @@ describe('Label (native): the field it names', () => {
     ['an icon of text', { icon: '#', required: true }, '# CEP *'],
     ['an icon of text after them', { icon: '#', iconPosition: 'end', required: true }, 'CEP # *'],
     ['its own aria-label', { 'aria-label': 'Código postal', required: true }, 'Código postal'],
+    ['its own accessibilityLabel', { accessibilityLabel: 'Código postal', required: true }, 'Código postal'],
     ['nothing of its helper or its spinner', { helperText: 'Só números', loading: true }, 'CEP'],
     ['a hidden label, with no mark drawn', { srOnly: true, required: true }, 'CEP'],
   ])('names the field with %s', (_case, props, name) => {
     render(joined(props));
     expect(screen.getByRole('textbox', { name })).toBe(screen.getByTestId('cep'));
+  });
+
+  it('gives no name, and no bare mark, when it cannot read its words', () => {
+    const Words = (): React.JSX.Element => <>CEP</>;
+    render(joined({ required: true, children: <Words /> }));
+    expect(screen.getByTestId('cep')).not.toHaveAttribute('aria-label');
   });
 
   it('reaches a field inside a Dialog', async () => {
@@ -340,6 +348,39 @@ describe('Label (native): how it is drawn', () => {
       rerender(<Label {...cut}>{LONG}</Label>);
       expect(getComputedStyle(words(LONG)).whiteSpace).toBe('nowrap');
     }
+  });
+
+  // jsdom lays nothing out: the widths are the `BesideAControl` story's and the packed harness's.
+  it.each<[string, LabelProps, number]>([
+    ['the longest word, whatever the label\'s length', { children: LONG }, 116],
+    ['a short longest word', { children: 'Rua e número' }, 76],
+    ['the size, xs', { children: 'Rua e número', size: 'xs' }, 53],
+    ['the size, xl', { children: 'Rua e número', size: 'xl' }, 99],
+    ['capitals, which are wider', { children: 'Rua e número', transform: 'uppercase' }, 95],
+    ['the mark, the icon and the spinner', { children: 'Rua e número', required: true, icon: '#', loading: true }, 136],
+    ['words inside an element', { children: <Text>Rua e número</Text> }, 76],
+    ['a word of 19 letters, as one of 18', { children: 'a'.repeat(19) }, 172],
+    ['an e-mail, as 18 letters of it', { children: 'financeiro.contasapagar@restaurantesaborcaseiro.com.br' }, 172],
+  ])('gives way in a row down to %s', (_case, props, floor) => {
+    draw(props);
+    expect(label()).toHaveStyle({ flexShrink: '1', minWidth: `${floor}px` });
+  });
+
+  const Words = (): React.JSX.Element => <>{LONG}</>;
+  it.each<[string, React.ReactNode, LabelProps['size']]>([
+    ['one word', 'CEP', 'md'],
+    ['one word, xs', 'CEP', 'xs'],
+    ['one word, xl', 'CEP', 'xl'],
+    ['a word of 18 letters', 'a'.repeat(18), 'md'],
+    ['a component, whose words it cannot read', <Words key="words" />, 'md'],
+  ])('keeps its own width in a row with %s', (_case, children, size) => {
+    draw({ children, size });
+    expect(label()).toHaveStyle({ flexShrink: '0' });
+  });
+
+  it('may break one long word inside its box', () => {
+    draw({ children: 'financeiro@restaurante.com.br' });
+    expect(words('financeiro@restaurante.com.br')).toHaveStyle({ flexShrink: '1', minWidth: '0px' });
   });
 
   it('gives its box the caller\'s style, props and ref', () => {
