@@ -139,7 +139,7 @@ describe('Code (native)', () => {
     const plain = blockCodePadding(ui, { variant: 'block', size: 'md', copyable: false, labelled: false });
     expect(plain).toEqual({ paddingTop: 16, paddingBottom: 16, paddingLeft: 20, paddingRight: 20 });
     const both = blockCodePadding(ui, { variant: 'block', size: 'md', copyable: true, labelled: true });
-    expect(both.paddingRight).toBe(20);
+    expect(both.paddingRight).toBe(0);
     expect(both.paddingTop).toBe(ui.spacing(2) + 24);
     expect(blockCodePadding(ui, { variant: 'block', size: 'xl', copyable: false, labelled: false }).paddingTop).toBe(0);
   });
@@ -161,6 +161,27 @@ describe('Code (native)', () => {
     const frame = screen.getByTestId('code-copy-button').parentElement;
     const viewport = Array.from(frame?.children ?? []).find((child) => child.contains(screen.getByText(/aVeryLong/)));
     expect(viewport).toHaveStyle({ marginRight: '60px' });
+  });
+
+  it('keeps a copyable block as wide as its code plus the 60px button room, with no step padding on top', () => {
+    const ui = createUiTheme();
+    for (const variant of ['block', 'highlight'] as const) {
+      for (const size of ['xs', 'sm', 'md', 'lg', 'xl'] as const) {
+        const args = { variant, size, copyable: true, labelled: false };
+        const room = Number(blockCodePadding(ui, args).paddingRight) + Number(blockCodeViewport(args).marginRight);
+        expect(room).toBe(60);
+      }
+    }
+    expect(blockCodePadding(ui, { variant: 'highlight', size: 'md', copyable: false, labelled: false }).paddingRight).toBe(20);
+    render(
+      <Code variant="block" copyable>
+        {'const short = 1;'}
+      </Code>,
+    );
+    const frame = screen.getByTestId('code-copy-button').parentElement;
+    const viewport = Array.from(frame?.children ?? []).find((child) => child.contains(screen.getByText(/short/)));
+    expect(viewport).toHaveStyle({ marginRight: '60px' });
+    expect(viewport?.firstElementChild).toHaveStyle({ paddingRight: '0px', paddingLeft: '20px' });
   });
 
   it('gives the copy button a 40px target, the 16px glyph, and a copyable block the room for it', () => {

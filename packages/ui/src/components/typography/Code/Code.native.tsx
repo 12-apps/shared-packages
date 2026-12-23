@@ -129,7 +129,8 @@ export function blockCodePadding(theme: UiTheme, a: BlockCodeArgs): ViewStyle {
     paddingTop: a.labelled ? theme.spacing(2) + LANGUAGE_CLEARANCE : vertical,
     paddingBottom: vertical,
     paddingLeft: horizontal,
-    paddingRight: horizontal,
+    // A copyable block's right room is the viewport's 60px margin alone, so it is no wider than the web's.
+    paddingRight: a.copyable ? 0 : horizontal,
     // Tall enough for the copy button and a spacing unit above and below it.
     ...(a.copyable ? { minHeight: COPY_BUTTON_SIZE + theme.spacing(2) } : null),
   };
