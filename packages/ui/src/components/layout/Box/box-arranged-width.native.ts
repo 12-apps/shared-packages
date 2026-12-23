@@ -1,4 +1,4 @@
-/** The width of the View that arranges a scroller's children, for the paddings the arithmetic cannot count. */
+/** A scroller's widths for the paddings the arithmetic cannot count: its arranging View's, and a container's query width. */
 import * as React from 'react';
 import type { LayoutChangeEvent } from 'react-native';
 
@@ -49,4 +49,12 @@ export function useArrangedWidth(mounted: boolean) {
     setSeen((last) => taken(last, width));
   }, []);
   return { width: seen.kept, onLayout };
+}
+
+/** The width a `below` queries, which no scroll bar changes: taken as reported, none kept once its View is gone. */
+export function useQueryWidth(mounted: boolean) {
+  const [width, setWidth] = React.useState<number | null>(null);
+  if (!mounted && width !== null) setWidth(null);
+  const onLayout = React.useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
+  return { width, onLayout: mounted ? onLayout : undefined };
 }
