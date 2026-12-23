@@ -275,8 +275,8 @@ export function createPrismaChargeStore(
         throw error;
       }
     },
-    upsertByProviderChargeId(merchant, snapshot) {
-      return upsertRow(delegate, this, merchant, snapshot);
+    upsertByProviderChargeId(merchant, snapshot, read) {
+      return upsertRow(delegate, this, merchant, snapshot, read);
     },
     markSuperseded(merchant, provider, providerChargeId, supersession) {
       return markSupersededRow(delegate, this, merchant, { provider, providerChargeId }, supersession);

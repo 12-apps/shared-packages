@@ -340,7 +340,7 @@ export function createPaymentsGateway<P extends string>(
     },
 
     refreshCharge: (merchant, provider, chargeId, hints, options) =>
-      refreshOneCharge(config, resolve, merchant, provider, chargeId, hints, options?.signal),
+      refreshOneCharge(config, resolve, merchant, provider, chargeId, hints, options),
 
     cancelCharge: cancelChargeAt(config.charges, resolve),
     captureCharge: captureChargeAt(config.charges, resolve),

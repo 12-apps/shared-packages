@@ -2,8 +2,17 @@ import type { PaymentsGatewayConfig } from './gateway';
 import { isManualConfirmation, refreshManualCharge } from './manual-charge';
 import type { PaymentProviderAdapter } from './provider';
 import { withoutFloor } from './refund-parts';
+import type { StoredCharge } from './ports';
+import type { RefreshOptions } from './refresh-options';
 import type { SettlementHints } from './settlement-hints';
 import type { ChargeSnapshot, MerchantRef, ResolvedCredentials } from './types';
+
+/** The row the caller read, when it is this charge of this merchant. */
+function givenRow(options: RefreshOptions | undefined, merchant: MerchantRef, provider: string, providerChargeId: string): StoredCharge | undefined {
+  const row = options?.stored;
+  if (row?.provider !== provider || row.providerChargeId !== providerChargeId) return undefined;
+  return row.merchant.kind === merchant.kind && row.merchant.id === merchant.id ? row : undefined;
+}
 
 /**
  * Re-read one charge from the provider and store what it says.
@@ -21,7 +30,7 @@ export async function refreshOneCharge(
   provider: string,
   providerChargeId: string,
   hints?: SettlementHints,
-  signal?: AbortSignal,
+  options?: RefreshOptions,
 ): Promise<ChargeSnapshot> {
   // A store-confirmed charge is read, never re-asked (`manual-charge.ts`) — and
   // read off the REGISTRY, so a store whose Pix manual settings were cleared
@@ -30,9 +39,10 @@ export async function refreshOneCharge(
     return refreshManualCharge(config.charges, merchant, provider, providerChargeId);
   }
   const { adapter, creds } = await resolve(merchant, provider);
-  const stored = await config.charges.findByProviderChargeId(provider, providerChargeId);
+  const given = givenRow(options, merchant, provider, providerChargeId);
+  const stored = given ?? (await config.charges.findByProviderChargeId(provider, providerChargeId));
   const merged = { ...stored?.snapshot.settlementHints, ...hints };
-  const snapshot = await adapter.getCharge(providerChargeId, creds, merged, signal ? { signal } : undefined);
-  await config.charges.upsertByProviderChargeId(merchant, snapshot);
+  const snapshot = await adapter.getCharge(providerChargeId, creds, merged, options?.signal ? { signal: options.signal } : undefined);
+  await config.charges.upsertByProviderChargeId(merchant, snapshot, given);
   return withoutFloor(snapshot);
 }

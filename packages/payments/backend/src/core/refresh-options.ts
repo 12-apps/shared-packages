@@ -1,3 +1,5 @@
+import type { StoredCharge } from './ports';
+
 /**
  * What a caller may say about ONE `gateway.refreshCharge` (FUT-4268). The
  * buyer's status poll passes nothing and behaves as it always has; the
@@ -14,6 +16,12 @@ export interface RefreshOptions {
    * ask about this charge again.
    */
   transport?: 'quiet' | 'final';
+  /**
+   * The charge as the caller has just read it from this store, which spares the refresh its own reads of the row. The
+   * provider is asked all the same. A row that moved since is read again and merged, as any lost race is. One that names
+   * another charge or another merchant is ignored.
+   */
+  stored?: StoredCharge;
 }
 
 /**

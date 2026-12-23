@@ -93,6 +93,8 @@ function ownedBy(row: StoredCharge, merchant: MerchantRef): boolean {
 }
 
 interface CasPlan {
+  /** The row the caller has just read: the first try is made over it, and only a lost race reads. */
+  given?: StoredCharge;
   /** Read the row as it stands now. */
   read(): Promise<StoredCharge | null>;
   /** The columns to write over THIS row, or null to write nothing. */
@@ -101,13 +103,15 @@ interface CasPlan {
   status?: string;
 }
 
+const writtenOver = ({ snapshot, providerChargeId }: RowData) => ({ snapshot: snapshot as ChargeSnapshot, providerChargeId });
+
 /** Read, merge, write-if-unchanged; re-read and re-merge on a lost race. */
 async function casWrite(
   delegate: ChargeDelegate,
   plan: CasPlan,
 ): Promise<{ written: boolean; row: StoredCharge | null }> {
   for (let attempt = 0; attempt < MAX_TRIES; attempt += 1) {
-    const row = await plan.read();
+    const row = (attempt === 0 && plan.given) || (await plan.read());
     if (!row) return { written: false, row: null };
     const data = plan.next(row);
     if (!data) return { written: false, row };
@@ -115,7 +119,7 @@ async function casWrite(
       where: { id: row.id, updatedAt: row.updatedAt, ...(plan.status ? { status: plan.status } : {}) },
       data,
     });
-    if (count === 1) return { written: true, row: null };
+    if (count === 1) return { written: true, row: { ...row, ...writtenOver(data) } };
   }
   throw new PaymentsError('ChargeWriteContention', `charge row kept changing under a write (${MAX_TRIES} tries)`);
 }
@@ -126,8 +130,12 @@ export async function upsertRow(
   store: Pick<ChargeStore, 'findByProviderChargeId'>,
   merchant: MerchantRef,
   snapshot: ChargeSnapshot,
+  read?: StoredCharge,
 ): Promise<StoredCharge | null> {
+  // Only the row the direct lookup would find: a snapshot that names another id may have a row of its own (FUT-681).
+  const given = read?.provider === snapshot.provider && read.providerChargeId === snapshot.providerChargeId ? read : undefined;
   const outcome = await casWrite(delegate, {
+    given,
     read: () => storedRowFor(store, snapshot),
     next: (row) =>
       ownedBy(row, merchant) && isForwardTransition(row.snapshot.status, snapshot.status)
@@ -135,7 +143,7 @@ export async function upsertRow(
         : null,
   });
   if (!outcome.written) return outcome.row && ownedBy(outcome.row, merchant) ? outcome.row : null;
-  return storedRowFor(store, snapshot);
+  return given ? outcome.row : storedRowFor(store, snapshot);
 }
 
 /**

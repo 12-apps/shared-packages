@@ -168,3 +168,46 @@ export function createPrismaRefundRetryStore(delegate: RefundRetryDelegate): Ref
     },
   };
 }
+
+/** The one write {@link closeRefundSeries} makes of a host's delegate. */
+export interface RefundSeriesCloseDelegate {
+  updateMany(args: {
+    where: { OR: { id: string; version: number }[] };
+    data: { nextAt: null; claimedAt: null; settledHow: string; refusal?: string; settledAt?: Date; version: { increment: number } };
+  }): Promise<{ count: number }>;
+}
+
+/** What closing writes over a row besides the end itself: a claim it closes lost its answer, and an end already written keeps its instant. */
+const closingOf = (row: RefundSeriesRow, at: Date): { refusal?: RefundRefusal; settledAt?: Date } => ({
+  ...(row.claimedAt === null ? {} : { refusal: 'UNKNOWN' }),
+  ...(row.settledAt === null ? { settledAt: at } : {}),
+});
+
+/**
+ * Close several series in the caller's transaction, each only at the version it was read (FUT-8058): one statement for
+ * all the rows that close alike, which is every row unless one is claimed. False when any of them moved: the others may
+ * be written by then, so the caller MUST roll back.
+ */
+export async function closeRefundSeries(
+  delegate: RefundSeriesCloseDelegate,
+  rows: readonly RefundSeriesRow[],
+  settledHow: RefundSeriesSettlement,
+  at: Date,
+): Promise<boolean> {
+  const alike = new Map<string, { data: ReturnType<typeof closingOf>; rows: RefundSeriesRow[] }>();
+  for (const row of rows) {
+    const data = closingOf(row, at);
+    const key = Object.keys(data).join();
+    const group = alike.get(key);
+    if (group) group.rows.push(row);
+    else alike.set(key, { data, rows: [row] });
+  }
+  for (const group of alike.values()) {
+    const { count } = await delegate.updateMany({
+      where: { OR: group.rows.map(({ id, version }) => ({ id, version })) },
+      data: { nextAt: null, claimedAt: null, settledHow, ...group.data, version: { increment: 1 } },
+    });
+    if (count !== group.rows.length) return false;
+  }
+  return true;
+}

@@ -97,8 +97,12 @@ export interface ChargeStore {
    * merchant is left untouched and `null` is returned. Implementations
    * ignore stale regressions (e.g. a late PENDING arriving after PAID) —
    * status only moves forward.
+   *
+   * `read` is the row as the caller has just read it: an implementation may
+   * write over it without reading it again, only while it has not moved, and
+   * then answers that row with what it wrote but the `updatedAt` it was given.
    */
-  upsertByProviderChargeId(merchant: MerchantRef, snapshot: ChargeSnapshot): Promise<StoredCharge | null>;
+  upsertByProviderChargeId(merchant: MerchantRef, snapshot: ChargeSnapshot, read?: StoredCharge): Promise<StoredCharge | null>;
   /**
    * Write `snapshot` ONLY while the stored row is still PENDING — one atomic
    * compare-and-set, merchant-scoped like the upsert. What a MANUAL
