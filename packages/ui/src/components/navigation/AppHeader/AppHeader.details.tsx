@@ -13,14 +13,15 @@ import { Sheet } from '../../data-display/Sheet/Sheet';
 import { Button } from '../../form/Button/Button';
 import { Dialog } from '../../feedback/Dialog/Dialog';
 
+import { DETAILS_MAX_WIDTH } from './AppHeader.metrics';
 import type {
   AppHeaderDetailRow,
   AppHeaderDetailsAction,
   AppHeaderDetailsProps,
 } from './AppHeader.types';
 
-/** How wide the dialog presentation grows before it stops (460 design px). */
-const DIALOG_WIDTH = sxRem(460);
+/** How wide the dialog presentation grows before it stops. */
+const DIALOG_WIDTH = sxRem(DETAILS_MAX_WIDTH);
 
 /**
  * Where the smallest phones stop (360 design px). The theme's scale starts at
