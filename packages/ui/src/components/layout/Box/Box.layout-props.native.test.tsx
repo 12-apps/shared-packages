@@ -4,6 +4,7 @@ import { Pressable } from 'react-native';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { Box } from './Box.native';
+import { contentWidth } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout } from './box-layout';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -141,6 +142,118 @@ describe('Box (native): grid and container', () => {
     layOut(screen.getByTestId('list'), 600);
     // One column: the cell takes the whole row.
     await waitFor(() => expect(cellOf('item').style.maxWidth).toMatch(/^100\.\d+%$/u));
+  });
+
+  /** The View that arranges a scroller's children where the box measures it, else `null` (FUT-8210). */
+  const arrangingOf = (id: string): HTMLElement | null => {
+    const content = screen.getByTestId(`${id}-viewport`).firstElementChild as HTMLElement;
+    const parent = cellOf('a').parentElement as HTMLElement;
+    return parent === content ? null : parent;
+  };
+  const pair = <>{['a', 'b'].map((id) => <Box key={id} dataTestId={id} />)}</>;
+  /** The cells are those of a box of `width` with no padding of its own. */
+  const sizedAs = async (width: number) => {
+    render(<Box columns={2} gap={2} dataTestId="still">{['c', 'd'].map((id) => <Box key={id} dataTestId={id} />)}</Box>);
+    layOut(screen.getByTestId('still'), width);
+    await waitFor(() => expect(cellOf('c').style.flexBasis).not.toBe(''));
+    await waitFor(() => expect(cellOf('a').style.flexBasis).toBe(cellOf('c').style.flexBasis));
+  };
+
+  // A scroller's width is not counted: the View that arranges the children is measured.
+  // Each width is what react-native-web draws in a 400 px box, which a count of the keys got wrong.
+  it.each([
+    ['a percentage start beside a padding', { paddingStart: '10%', padding: 41 }, 318],
+    ['a percentage end beside paddingHorizontal', { paddingInlineEnd: '5%', paddingHorizontal: 41 }, 319],
+    ['a start beside paddingHorizontal and a padding written last', { paddingStart: 41, paddingHorizontal: 41, padding: 0 }, 318],
+    ['paddingInline and a start before a padding', { paddingInline: 41, paddingStart: 41, padding: 0 }, 318],
+    ['an end beside pl and pr, at the width Chrome draws right to left', { paddingEnd: 23 }, 329],
+    ['a left, an inline end and a start', { paddingLeft: 41, paddingInlineEnd: 41, paddingStart: 0 }, 318],
+    ['a left and an inline end', { paddingLeft: 4, paddingInlineEnd: 30 }, 366],
+    ['a percentage padding', { padding: '10%' }, 320],
+    ['no style', undefined, 344],
+  ] as Array<[string, React.ComponentProps<typeof Box>['style'], number]>)('sizes a scrolling grid\'s cells from what its content measures: %s', async (_name, style, width) => {
+    render(<Box columns={2} gap={2} scroll pl={1} pr={6} style={style} dataTestId="under">{pair}</Box>);
+    layOut(screen.getByTestId('under'), 400);
+    // Stacked until the content is measured, as before the first measure of any grid.
+    expect(cellOf('a').style.flexBasis).toBe('');
+    layOut(arrangingOf('under') as HTMLElement, width);
+    await sizedAs(width);
+  });
+
+  it('measures the content again when it is resized', async () => {
+    render(<Box columns={2} gap={2} scroll style={{ paddingLeft: 4 }} dataTestId="under">{pair}</Box>);
+    layOut(arrangingOf('under') as HTMLElement, 300);
+    await waitFor(() => expect(cellOf('a').style.flexBasis).not.toBe(''));
+    layOut(arrangingOf('under') as HTMLElement, 123);
+    await sizedAs(123);
+  });
+
+  it('arranges the children in the measured View and pads around it', () => {
+    render(<Box columns={2} gap={2} scroll p={1} align="center" style={{ paddingLeft: 4 }} dataTestId="under">{pair}</Box>);
+    const arranging = arrangingOf('under') as HTMLElement;
+    expect(arranging).toHaveStyle({ flexGrow: '1', flexDirection: 'column', alignItems: 'center', paddingLeft: '0px' });
+    expect(arranging.parentElement).toHaveStyle({ flexGrow: '1', paddingLeft: '4px', paddingRight: '8px' });
+    expect((arranging.parentElement as HTMLElement).style.alignItems).toBe('');
+  });
+
+  it('reports the outer box to the caller\'s onLayout', async () => {
+    const onLayout = vi.fn();
+    render(<Box columns={2} gap={2} scroll style={{ paddingLeft: 4 }} onLayout={onLayout} dataTestId="under">{pair}</Box>);
+    layOut(screen.getByTestId('under'), 400);
+    await waitFor(() => expect(onLayout).toHaveBeenCalled());
+    layOut(arrangingOf('under') as HTMLElement, 366);
+    await waitFor(() => expect(cellOf('a').style.flexBasis).not.toBe(''));
+    expect(onLayout.mock.calls.map(([event]) => event.nativeEvent.layout.width)).toEqual([400]);
+  });
+
+  it('gives a scrolling container\'s entries the width its content measures', async () => {
+    render(
+      <Box scroll container="shell" style={{ paddingHorizontal: 24 }} dataTestId="under">
+        <Box below={{ container: 'shell', width: 300, hidden: true }} dataTestId="a" />
+      </Box>,
+    );
+    layOut(screen.getByTestId('under'), 320);
+    layOut(screen.getByTestId('a').parentElement as HTMLElement, 272);
+    await waitFor(() => expect(screen.getByTestId('a')).toHaveStyle({ display: 'none' }));
+  });
+
+  // RN places an absolute child against its nearest positioned View: the measured one must not be it.
+  it('leaves an absolute child of a scroller placed against the content container', () => {
+    render(<Box columns={2} scroll dataTestId="under">{pair}</Box>);
+    expect(getComputedStyle(arrangingOf('under') as HTMLElement).position).toBe('static');
+  });
+
+  it.each([
+    ['grid', { columns: 2 }],
+    ['container', { container: 'shell' }],
+  ] satisfies Array<[string, Partial<React.ComponentProps<typeof Box>>]>)('keeps a scrolling %s\'s child mounted when its style gains or loses a padding', (_name, props) => {
+    const onMount = vi.fn();
+    const box = (style?: React.ComponentProps<typeof Box>['style']) => (
+      <Box scroll {...props} style={style}><Counter onMount={onMount} /></Box>
+    );
+    const { rerender } = render(box());
+    fireEvent.click(screen.getByTestId('count'));
+    rerender(box({ paddingHorizontal: 24 }));
+    rerender(box());
+    expect(screen.getByTestId('count').textContent).toBe('1');
+    expect(onMount).toHaveBeenCalledTimes(1);
+  });
+
+  it('arranges a scroller with no grid and no container on its content container', () => {
+    render(<Box scroll gap={2} style={{ paddingHorizontal: 24 }} dataTestId="under"><Box dataTestId="a" /></Box>);
+    expect(screen.getByTestId('a').parentElement).toBe(screen.getByTestId('under-viewport').firstElementChild);
+  });
+
+  it('counts the padding of a grid box that does not scroll', async () => {
+    render(<Box columns={2} gap={2} style={{ padding: 40 }} dataTestId="under">{pair}</Box>);
+    const under = screen.getByTestId('under');
+    expect(cellOf('a').parentElement).toBe(under);
+    layOut(under, 200);
+    await sizedAs(120);
+  });
+
+  it.each(['paddingLeft', 'paddingRight', 'paddingStart', 'paddingEnd'])('takes %s off the content width', (key) => {
+    expect(contentWidth(200, { [key]: 10 })).toBe(190);
   });
 
   // Round 1 B1: the cells are sized from the CONTENT width, so padding cannot push the last column onto a new line.
