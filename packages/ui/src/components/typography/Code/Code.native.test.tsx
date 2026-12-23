@@ -3,7 +3,7 @@ import * as React from 'react';
 import { Clipboard } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { Code, blockCodePadding, blockCodeStyle, codeTextStyle, inlineCodeStyle } from './Code.native';
+import { Code, blockCodePadding, blockCodeStyle, codeTextStyle, copyCode, inlineCodeStyle } from './Code.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { ABSOLUTE_INK } from '../../../tokens/ink.core';
@@ -184,7 +184,7 @@ describe('Code (native)', () => {
   });
 
   it('ignores a copy of non-text children and stays silent when the clipboard refuses', async () => {
-    const writeText = vi.fn<WriteText>().mockRejectedValue(new Error('denied'));
+    const writeText = vi.fn<WriteText>().mockRejectedValue(new DOMException('denied', 'NotAllowedError'));
     stubBrowserClipboard(writeText);
     const { rerender } = render(
       <Code variant="block" copyable>
@@ -203,6 +203,26 @@ describe('Code (native)', () => {
     await flush();
     expect(writeText).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('code-copy-button')).toHaveAttribute('aria-label', 'Copy code');
+  });
+
+  it('swallows only the clipboard refusal and lets any other error through to the host', async () => {
+    stubBrowserClipboard(vi.fn<WriteText>().mockRejectedValue(new DOMException('denied', 'NotAllowedError')));
+    await expect(copyCode('x')).resolves.toBe(false);
+    stubBrowserClipboard(vi.fn<WriteText>().mockRejectedValue(new DOMException('insecure', 'SecurityError')));
+    await expect(copyCode('x')).resolves.toBe(false);
+    const broken = new TypeError('writeText is broken');
+    stubBrowserClipboard(vi.fn<WriteText>().mockRejectedValue(broken));
+    await expect(copyCode('x')).rejects.toBe(broken);
+    Reflect.deleteProperty(navigator, 'clipboard');
+    const missing = new Error('native module is null');
+    const setString = vi.spyOn(Clipboard, 'setString').mockImplementation(() => {
+      throw missing;
+    });
+    try {
+      await expect(copyCode('x')).rejects.toBe(missing);
+    } finally {
+      setString.mockRestore();
+    }
   });
 
   it('shares the line inline and starts its own as a block', () => {

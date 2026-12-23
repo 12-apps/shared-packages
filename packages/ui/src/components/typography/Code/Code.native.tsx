@@ -190,6 +190,27 @@ async function writeClipboard(text: string): Promise<void> {
   Clipboard.setString(text);
 }
 
+/** The browser's refusal (no permission, or no user gesture): the only failure a copy expects. */
+const isClipboardRefusal = (error: unknown): boolean =>
+  typeof DOMException !== 'undefined' &&
+  error instanceof DOMException &&
+  (error.name === 'NotAllowedError' || error.name === 'SecurityError');
+
+/**
+ * Copies `text`: `true` once copied, `false` when the clipboard refuses, as
+ * the web stays silent then. Any other error is thrown: the package has no
+ * logger, so it reaches the host's unhandled-rejection handler (NATIVE.md).
+ */
+export async function copyCode(text: string): Promise<boolean> {
+  try {
+    await writeClipboard(text);
+    return true;
+  } catch (error) {
+    if (isClipboardRefusal(error)) return false;
+    throw error;
+  }
+}
+
 /** The copy button, with its own two-second "copied" flash. Non-string `children` are a no-op, as on the web. */
 function CodeCopyButton({
   source,
@@ -215,13 +236,7 @@ function CodeCopyButton({
 
   const handleCopy = async (): Promise<void> => {
     if (typeof source !== 'string') return;
-    try {
-      await writeClipboard(source);
-    } catch {
-      // Silently fail if clipboard access is denied, as the web does.
-      return;
-    }
-    if (!mounted.current) return;
+    if (!(await copyCode(source)) || !mounted.current) return;
     setCopied(true);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(false), COPIED_FLASH_MS);
