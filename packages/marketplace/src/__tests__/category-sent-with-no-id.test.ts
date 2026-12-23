@@ -53,7 +53,18 @@ async function open(port: (typeof PORTS)[number]) {
     await save(later);
   };
   const listed = async () => (await h.engine.catalogueChanges({ clientId: TENANT, productIds: ["p-2"] }))[0]?.changes;
-  return { h, ifood, host, items, isIn, sent, tick, save, nameIt, listed };
+  /** The store makes the category, with one item in it. */
+  const addCategory = (id: string, name: string, productId: string) => {
+    host.push({ id, name });
+    items[productId] = { ...BURGER, categoryName: name, hostCategoryId: id };
+  };
+  /** The store deletes its first category: the host's foreign key takes the row with it. */
+  const deleteFirst = () => {
+    const [gone] = host.splice(0, 1);
+    const rows = categoryRows(h);
+    rows.splice(rows.findIndex(({ hostCategoryId }) => hostCategoryId === gone!.id), 1);
+  };
+  return { h, ifood, host, items, addCategory, deleteFirst, isIn, sent, tick, save, nameIt, listed };
 }
 
 describe.each(PORTS)("an item sent with no category id, on a host %s", (port) => {
@@ -77,17 +88,14 @@ describe.each(PORTS)("an item sent with no category id, on a host %s", (port) =>
   });
 
   it("is listed after a rename when its category was renamed with nobody asking, deleted, and a new one had its name", async () => {
-    const { h, host, items, tick, save, nameIt, listed, sent } = await open(port);
+    const { h, host, items, addCategory, deleteFirst, tick, save, nameIt, listed, sent } = await open(port);
     tick();
     host[0]!.name = "B";
-    host.push({ id: "hc-3", name: "A" });
     for (const productId of ["p-1", "p-2"]) items[productId]!.categoryName = "B";
-    items["p-3"] = { ...BURGER, categoryName: "A", hostCategoryId: "hc-3" };
+    addCategory("hc-3", "A", "p-3");
     await publish(h, "p-3");
     tick();
-    host.shift();
-    const rows = categoryRows(h);
-    rows.splice(rows.findIndex(({ hostCategoryId }) => hostCategoryId === "hc-1"), 1);
+    deleteFirst();
     for (const productId of ["p-1", "p-2"]) Object.assign(items[productId]!, { categoryName: "A", hostCategoryId: "hc-3" });
     await save();
 
@@ -98,14 +106,13 @@ describe.each(PORTS)("an item sent with no category id, on a host %s", (port) =>
   });
 
   it.each([0, 500, 2000])("is listed after a rename when an older release left it behind and the first sync ran on a clock %i ms late", async (behind) => {
-    const { h, ifood, host, items, tick, nameIt, listed, sent } = await open(port);
+    const { h, ifood, host, items, addCategory, tick, nameIt, listed, sent } = await open(port);
     // An older release renamed "A" to "D": a second category on the same row, "p-2" left in cat-1.
     tick();
     ifood.merchants[MERCHANT]!.push({ id: "cat-6", name: "D" }, { id: "cat-5", name: "E" });
     Object.assign(categoryRows(h)[0]!, { name: "D", externalId: "cat-6" });
     host[0]!.name = "D";
-    host.push({ id: "hc-5", name: "E" });
-    items["p-1"] = { ...BURGER, categoryName: "E", hostCategoryId: "hc-5" };
+    addCategory("hc-5", "E", "p-1");
     await publish(h, "p-1");
 
     await nameIt("hc-5", "A", 200 - behind);

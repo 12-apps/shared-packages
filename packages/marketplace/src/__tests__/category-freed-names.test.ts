@@ -35,16 +35,25 @@ async function sentBefore(sent: Partial<CatalogueSentItem> | null = {}, answer?:
   /** The store renames the category and asks; the run is the test's. */
   const renameAndAsk = async (name: string) => {
     tick();
-    host[0] = { id: "hc-1", name };
-    for (const item of Object.values(items).filter(({ hostCategoryId }) => hostCategoryId === "hc-1")) item.categoryName = name;
+    nameIt("hc-1", name);
     await ask(h);
+  };
+  const addCategories = (...more: typeof host) => host.push(...more);
+  const deleteFirst = () => host.shift();
+  /** The store renames any of its categories; nobody asks yet. */
+  const nameIt = (id: string, name: string) => {
+    host.find((entry) => entry.id === id)!.name = name;
+    for (const item of Object.values(items).filter(({ hostCategoryId }) => hostCategoryId === id)) item.categoryName = name;
+  };
+  const addItem = (productId: string, hostCategoryId: string) => {
+    items[productId] = { ...BURGER, hostCategoryId };
   };
   /** A new category takes the name the rename freed, and the item moves into it. */
   const moveToFreedName = () => {
-    host.push({ id: "hc-3", name: "Burgers" });
+    addCategories({ id: "hc-3", name: "Burgers" });
     Object.assign(items["p-1"]!, { categoryName: "Burgers", hostCategoryId: "hc-3" });
   };
-  return { h, ifood, host, items, during, tick, renameAndAsk, moveToFreedName };
+  return { h, ifood, host, items, during, tick, renameAndAsk, nameIt, addItem, addCategories, deleteFirst, moveToFreedName };
 }
 
 const category = (from: string, to: string) => ({ kind: "category", from, to });
@@ -136,43 +145,42 @@ describe("the name a rename frees", () => {
   });
 
   it("is kept for each category renamed in one run", async () => {
-    const { h, host, items, renameAndAsk } = await sentBefore();
-    items["p-2"] = { ...BURGER, categoryName: "Drinks", hostCategoryId: "hc-2" };
+    const { h, items, renameAndAsk, nameIt, addCategories } = await sentBefore();
+    Object.assign(items["p-2"]!, { categoryName: "Drinks", hostCategoryId: "hc-2" });
     await publish(h, "p-2");
     delete publications(h)[1]!.sentItem.categoryId;
-    host[1] = { id: "hc-2", name: "Bebidas" };
-    items["p-2"].categoryName = "Bebidas";
+    nameIt("hc-2", "Bebidas");
     await renameAndAsk("Lanches");
     expect(await run(h)).toEqual({ kind: "done", renamed: 2 });
     expect(freed(h)).toEqual([{ name: "Burgers", externalId: "cat-1" }, { name: "Drinks", externalId: "cat-2" }]);
 
     // Each of two new categories takes one of the names, and an item moves into it.
-    host.push({ id: "hc-3", name: "Burgers" }, { id: "hc-4", name: "Drinks" });
+    addCategories({ id: "hc-3", name: "Burgers" }, { id: "hc-4", name: "Drinks" });
     Object.assign(items["p-1"]!, { categoryName: "Burgers", hostCategoryId: "hc-3" });
-    Object.assign(items["p-2"], { categoryName: "Drinks", hostCategoryId: "hc-4" });
+    Object.assign(items["p-2"]!, { categoryName: "Drinks", hostCategoryId: "hc-4" });
 
     expect(await changes(h)).toEqual([category("Lanches", "Burgers")]);
     expect(await changes(h, "p-2")).toEqual([category("Bebidas", "Drinks")]);
   });
 
   it.each(["Burgers", "Lanches"])("is each one the category had, renamed twice: an item sent as %s is to send once that name is another's", async (sentName) => {
-    const { h, host, items, renameAndAsk } = await sentBefore({ categoryName: sentName });
+    const { h, items, renameAndAsk, addCategories } = await sentBefore({ categoryName: sentName });
     for (const name of ["Lanches", "Snacks"]) {
       await renameAndAsk(name);
       expect(await run(h)).toEqual({ kind: "done", renamed: 1 });
     }
-    host.push({ id: "hc-3", name: sentName });
+    addCategories({ id: "hc-3", name: sentName });
     Object.assign(items["p-1"]!, { categoryName: sentName, hostCategoryId: "hc-3" });
 
     expect(await changes(h)).toEqual([category("Snacks", sentName)]);
   });
 
   it("has the item to send from no known name once the renamed category is deleted in the store, its row with it", async () => {
-    const { h, host, renameAndAsk, moveToFreedName } = await sentBefore();
+    const { h, renameAndAsk, deleteFirst, moveToFreedName } = await sentBefore();
     await renameAndAsk("Lanches");
     await run(h);
     moveToFreedName();
-    host.shift();
+    deleteFirst();
     categoryRows(h).length = 0;
 
     expect(await changes(h)).toEqual([category("", "Burgers")]);
@@ -189,14 +197,13 @@ describe("the name a rename frees", () => {
   });
 
   it("lists one change too many when a second category had the name in between, until the item's next publish", async () => {
-    const { h, host, items, tick, renameAndAsk } = await sentBefore();
+    const { h, tick, renameAndAsk, nameIt, addItem, addCategories } = await sentBefore();
     await renameAndAsk("Lanches");
     await run(h);
-    host.push({ id: "hc-3", name: "Burgers" });
-    items["p-3"] = { ...BURGER, hostCategoryId: "hc-3" };
+    addCategories({ id: "hc-3", name: "Burgers" });
+    addItem("p-3", "hc-3");
     await publish(h, "p-3");
-    host.at(-1)!.name = "Snacks";
-    items["p-3"].categoryName = "Snacks";
+    nameIt("hc-3", "Snacks");
     await renameAndAsk("Lanches");
     await run(h);
     await renameAndAsk("Burgers");
@@ -211,10 +218,10 @@ describe("the name a rename frees", () => {
   });
 
   it("counts under any case and spaces, as iFood finds a category by its name", async () => {
-    const { h, host, items, renameAndAsk } = await sentBefore({ categoryName: "burgers" });
+    const { h, items, renameAndAsk, addCategories } = await sentBefore({ categoryName: "burgers" });
     await renameAndAsk("Lanches");
     await run(h);
-    host.push({ id: "hc-3", name: "burgers" });
+    addCategories({ id: "hc-3", name: "burgers" });
     Object.assign(items["p-1"]!, { categoryName: "burgers", hostCategoryId: "hc-3" });
 
     expect(await changes(h)).toEqual([category("Lanches", "burgers")]);

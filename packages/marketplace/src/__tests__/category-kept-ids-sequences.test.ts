@@ -86,12 +86,12 @@ async function open(start: (typeof STARTS)[number]) {
   /** The ids kept on every item, and the first time a sync changed one. */
   const ids = () => JSON.stringify((h.memory.tables.marketplaceCataloguePublication.rows as { productId: string; sentItem: CatalogueSentItem }[]).map(({ productId, sentItem }) => [productId, sentItem.categoryId]));
   const synced: { wrote: string | null } = { wrote: null };
-  const sync = async () => {
+  const runSync = async () => {
     const before = ids();
     await run(h, LAST);
     if (ids() !== before) synced.wrote ??= `${before} became ${ids()}`;
   };
-  return { h, ifood, host, items, isIn, inside, sent, tick, unbound, sync, synced };
+  return { h, ifood, host, items, isIn, inside, sent, tick, unbound, runSync, synced };
 }
 
 const freeName = (host: HostCategory[], names = NAMES) => names.find((name) => host.every((category) => category.name !== name));
@@ -103,7 +103,7 @@ async function renameTo(store: Store, id: string, name: string | undefined, ends
   category.name = name;
   for (const item of Object.values(store.items)) if (item.hostCategoryId === id) item.categoryName = name;
   await ask(store.h);
-  if (ends) await store.sync();
+  if (ends) await store.runSync();
 }
 
 const putIn = ({ items }: Store, productId: string, { id, name }: HostCategory) => Object.assign(items[productId]!, { hostCategoryId: id, categoryName: name });
@@ -201,7 +201,7 @@ async function afterTheSync(start: (typeof STARTS)[number], steps: readonly stri
   if (!(await saysMoved(unbound))) return null;
   if (!(await saysMoved(h))) found.waited += 1;
   store.tick(1000);
-  await store.sync();
+  await store.runSync();
   return (await saysMoved(h)) ? null : `${steps.join(" > ")}: the sync ran, and the change is not listed`;
 }
 
@@ -226,11 +226,10 @@ describe.each(STARTS)("an item sent with no category id, its category %s", (star
   }, 60_000);
 
   it("is listed after the sync that finds its category deleted on the portal, its id kept by then, after every two steps", async () => {
-    const wrong: string[] = [];
-    const found = { waited: 0 };
-    for (const steps of PAIRS) wrong.push(...[await afterTheSync(start, steps, found)].filter((line) => line !== null));
+    const found: { waited: number; unlisted: (string | null)[] } = { waited: 0, unlisted: [] };
+    for (const steps of PAIRS) found.unlisted.push(await afterTheSync(start, steps, found));
 
-    expect(wrong).toEqual([]);
+    expect(found.unlisted.filter((line) => line !== null)).toEqual([]);
     // Until that sync ran, a change about to be sent is not listed.
     expect(found.waited).toBeGreaterThan(0);
   }, 60_000);
