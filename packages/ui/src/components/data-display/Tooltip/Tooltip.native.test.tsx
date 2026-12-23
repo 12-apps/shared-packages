@@ -269,6 +269,47 @@ describe('Tooltip (native)', () => {
     expect(onFocus).toHaveBeenCalledTimes(1);
   });
 
+  it.each<[string, 'ios' | 'android', number, React.ComponentProps<typeof Label>]>([
+    ['a tap on iOS', 'ios', 50, {}],
+    ['a long press on iOS', 'ios', 700, {}],
+    ['a tap on Android', 'android', 50, {}],
+    ['a long press on Android', 'android', 700, {}],
+    ['a tap on iOS, with a helper text', 'ios', 50, { helperText: 'Só números' }],
+    ['a tap on Android, with a press of its own', 'android', 50, { onClick: () => {} }],
+  ])('opens over the disabled Label of a field, whose press it takes, on %s', (_name, os, ms, props) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    const onFocus = vi.fn();
+    render(
+      wrap(
+        <FormControl>
+          <Tooltip title={HINT} dataTestId="tip"><Label htmlFor="cep" disabled {...props}>CEP</Label></Tooltip>
+          <Input id="cep" onFocus={onFocus} />
+        </FormControl>,
+      ),
+    );
+    byFinger(screen.getByText('CEP'), ms);
+    expect(bubble()?.textContent).toBe(HINT);
+    elapse(100);
+    expect(onFocus).not.toHaveBeenCalled();
+  });
+
+  it.each<['ios' | 'android']>([['ios'], ['android']])('leaves the tap of an enabled Label to its field on %s', (os) => {
+    vi.spyOn(Platform, 'OS', 'get').mockReturnValue(os);
+    const onFocus = vi.fn();
+    render(
+      wrap(
+        <FormControl>
+          <Tooltip title={HINT} dataTestId="tip"><Label htmlFor="cep">CEP</Label></Tooltip>
+          <Input id="cep" onFocus={onFocus} />
+        </FormControl>,
+      ),
+    );
+    byFinger(screen.getByText('CEP'), 50);
+    elapse(100);
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(bubble()).toBeNull();
+  });
+
   it('keeps the pressable child own long press and press-in', () => {
     const onLongPress = vi.fn();
     const onPressIn = vi.fn();
