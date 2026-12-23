@@ -1,4 +1,4 @@
-import { claimHeld, REFUND_CLAIM_TTL_MS } from './refund-retry';
+import { claimHeld, REFUND_CLAIM_TTL_MS, type RefundRefusal } from './refund-retry';
 import type { RefundRetryStore, RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
 
 /**
@@ -114,16 +114,55 @@ function ambiguousSince(row: PartRow, siblings: readonly RefundSeriesRow[]): boo
  */
 function owedCents(row: PartRow, refundedNow: number, siblings: readonly RefundSeriesRow[]): number {
   const asked = row.amountCents ?? 0;
-  const grown = refundedNow - (baselineOf(row) ?? refundedNow) - siblingsSince(row, siblings);
-  return Math.min(asked, asked - grown);
+  return Math.min(asked, asked - grownCents(row, refundedNow, siblings));
+}
+
+/** What the refunded total grew by since a part's baseline, less what its siblings took back meanwhile. */
+const grownCents = (row: PartRow, refundedNow: number, siblings: readonly RefundSeriesRow[]): number =>
+  refundedNow - (baselineOf(row) ?? refundedNow) - siblingsSince(row, siblings);
+
+/**
+ * The instant to stamp on what is read or settled now: this process's clock, or later when a sibling
+ * carries a later one, for each process has a clock of its own (FUT-5306). A sibling settled before a
+ * read is never dated after it, and a baseline a sibling wrote before a send never after its settling.
+ */
+export function instantAfter(now: Date, siblings: readonly RefundSeriesRow[]): string {
+  const known = siblings.flatMap((other) => [Date.parse(other.settledAt ?? ''), baselineMs(other) + 1]);
+  return new Date(Math.max(now.getTime(), ...known.filter((ms) => !Number.isNaN(ms)))).toISOString();
 }
 
 const NO_BASELINE = { refundedBeforeCents: null, refundedBeforeAt: null };
 
-/** What an attempt knew before its claim: the siblings of its first check, and its own row (null: none for this claim). */
+/**
+ * What an attempt knew before its claim: the siblings of its first check, its own row (null: none for
+ * this claim), and the row stored of the part whatever its claim.
+ */
 export interface PartTurn {
   siblings: readonly RefundSeriesRow[];
   before: RefundSeriesRow | null;
+  stored: RefundSeriesRow | null;
+}
+
+/** Settled as money back: the last ask of the row is answered, and its money accounted for. */
+const moneyBack = (row: RefundSeriesRow): boolean => row.settledHow === 'REFUNDED' || row.settledHow === 'ADOPTED';
+
+/** The part was asked with nothing to read it back by, and no answer came: never sent blind again, whatever the claim. */
+export const sentUnanswered = (stored: RefundSeriesRow | null): boolean =>
+  stored !== null && isPart(stored) && baselineOf(stored) === null && stored.exhausted && stored.refusal === 'UNKNOWN' && !moneyBack(stored);
+
+/** The baseline of an ask made under ANOTHER claim, which the new claim drops from the row. */
+const askedBefore = ({ stored, before }: Pick<PartTurn, 'stored' | 'before'>): RefundSeriesRow | null =>
+  stored !== null && before === null && baselineOf(stored) !== null && !moneyBack(stored) ? stored : null;
+
+/**
+ * What a part's stored row, of any claim, says of its last ask; `none` when nothing is stored. A baseline
+ * of another claim reads UNKNOWN until {@link weighPart} compares it: a release that marked nothing
+ * before its send left the answer of the ask before it.
+ */
+export function lastAnswer(stored: RefundSeriesRow | null, key: Pick<RefundSeriesKey, 'boundTo'>, none: RefundRefusal | null): RefundRefusal | null {
+  if (stored === null) return none;
+  if (moneyBack(stored)) return null;
+  return askedBefore({ stored, before: stored.boundTo === key.boundTo ? stored : null }) ? 'UNKNOWN' : stored.refusal;
 }
 
 /** A sibling written since the first check that settled or ran out: what was read may miss its money. */
@@ -164,7 +203,7 @@ export function deferredPart(claimed: RefundSeriesRow, blockers: readonly Refund
 /** What siblings proven back account for in the charge's refunded total; one pending, unknown or settled by hand accounts for nothing. */
 const explainedCents = (siblings: readonly RefundSeriesRow[]): number =>
   siblings
-    .filter((other) => other.settledHow === 'REFUNDED' || other.settledHow === 'ADOPTED')
+    .filter(moneyBack)
     .reduce((sum, other) => sum + (other.amountCents ?? 0), 0);
 
 /**
@@ -177,14 +216,21 @@ function unprovenCents(row: PartRow, refundedNow: number, siblings: readonly Ref
     .reduce((sum, other) => sum + Math.max(0, Math.min(other.amountCents ?? 0, refundedNow - (baselineOf(other) ?? 0))), 0);
 }
 
-/** What the part still owes given the total read now, or why only a person can tell. */
-export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[]): number | string {
-  const asked = row.amountCents ?? 0;
-  if (baselineOf(row) === null) {
-    // It may have been asked with nothing kept of it: only a total its siblings explain exactly proves it did not leave.
-    const unproven = row.refusal === 'UNKNOWN' && refundedNow !== explainedCents(siblings);
-    return unproven ? 'the refunded total of the charge is not the sum of its settled parts' : asked;
+/** Why a part with no baseline may have left already; null when the total proves it did not. */
+function maybeLeft(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[], earlier: RefundSeriesRow | null): string | null {
+  if (row.refusal !== 'UNKNOWN') return null;
+  // Asked under another claim, its baseline kept: the total is what it was then, but for its siblings.
+  if (earlier) {
+    const still = !ambiguousSince(earlier, siblings) && grownCents(earlier, refundedNow, siblings) === 0;
+    return still ? null : 'the refunded total of the charge moved since the part was asked under another claim';
   }
+  // It may have been asked with nothing kept of it: only a total its siblings explain exactly proves it did not leave.
+  return refundedNow === explainedCents(siblings) ? null : 'the refunded total of the charge is not the sum of its settled parts';
+}
+
+/** What the part still owes given the total read now, or why only a person can tell. */
+export function weighPart(row: RefundSeriesRow, refundedNow: number, siblings: readonly RefundSeriesRow[], turn: Pick<PartTurn, 'stored' | 'before'> | null = null): number | string {
+  if (baselineOf(row) === null) return maybeLeft(row, refundedNow, siblings, turn && askedBefore(turn)) ?? row.amountCents ?? 0;
   // A sibling adopted since, whose money may have landed before or after this baseline.
   if (ambiguousSince(row, siblings)) return 'a sibling refund adopted since the baseline';
   const owed = owedCents(row, refundedNow, siblings);

@@ -3,6 +3,7 @@ import { afterRefusal, firstClaim, isNothingToRefund, refundRefusalOf, type Refu
 import type { FirstAttemptResult, RefundRetrierGateway } from './refund-series';
 import { consult, deadline, endpointFailure, refundInput, report, settle, type SeriesContext } from './refund-series-attempt';
 import type { RefundSeriesKey, RefundSeriesRow } from './refund-series-store';
+import { lastAnswer } from './refund-series-part';
 import { findLive, lookAt, open, startOf, startSeries, waitForSiblings } from './refund-series-steps';
 import type { RefundInput } from './refund-input';
 import type { RefundSnapshot } from './types';
@@ -118,7 +119,7 @@ async function firstPart(ctx: SeriesContext, key: RefundSeriesKey, input: FirstI
   if (seen.settled) return { kind: 'ADOPTED', refundedCents: key.amountCents ?? null };
   if (seen.running) return { kind: 'UNKNOWN', error: new Error('a refund of this part is already running'), row: seen.current };
   const start = await startOf(ctx, key, seen);
-  const refusal = seen.stored?.boundTo === key.boundTo ? seen.stored.refusal : null;
+  const refusal = lastAnswer(seen.stored, key, null);
   if (start.blockers.length > 0) return waited(ctx, await waitForSiblings(ctx, key, start, refusal));
   const out: FirstOutcome = { snapshot: null, undispatched: null, refunded: null, refused: null };
   const ran = await startSeries(recording(ctx, out, input), key, start, refusal);

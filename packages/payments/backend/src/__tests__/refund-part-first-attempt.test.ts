@@ -1,112 +1,15 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { PaymentsError, ProviderRequestError } from '../core/errors';
-import { createRefundRetrier } from '../core/refund-series';
+import { PaymentsError } from '../core/errors';
 import { deferredPart, fencedOff } from '../core/refund-series-part';
-import type { RefundSeriesKey, RefundSeriesRow } from '../core/refund-series-store';
-import { createMemoryRefundRetryStore } from '../memory';
+import type { RefundSeriesRow } from '../core/refund-series-store';
+import { A, answered, B, inDoubtRow, MIN, notConnected, part, T0, WHOLE, world } from './refund-part-world';
 
 /**
  * FUT-5306, the engine's own rules around the contract (`refund-sibling-reread.test.ts`): what a
  * part's first attempt stores and answers, what a press does when an answer was lost before a row
  * existed, and what a waiting part costs. Each case names the rule it holds.
  */
-
-const MIN = 60_000;
-const T0 = Date.parse('2026-12-21T15:00:00.000Z');
-const CAPTURE = 11_050;
-
-const part = (subject: string, amountCents: number | null): RefundSeriesKey => ({
-  merchant: { kind: 'TENANT', id: 'tenant-1' },
-  provider: 'pagbank',
-  providerChargeId: 'CHAR_1',
-  reference: 'ref-1',
-  subject,
-  boundTo: subject,
-  cause: 'test',
-  amountCents,
-});
-const A = part('part:a', 1_000);
-const B = part('part:b', 700);
-const WHOLE = part('order', null);
-
-type Answer = 'OK' | 'LOST' | 'DOWN' | 'REFUSED' | 'FAILED' | 'NOT_CONNECTED';
-const answered = (httpStatus: number) => new ProviderRequestError('pagbank', `answered ${httpStatus}`, { httpStatus });
-const notConnected = () => new PaymentsError('NotConnected', 'the store is not connected');
-
-/** What happens just before the `nth` call of a method from now on: another process at work. */
-interface Interruption { name: string; nth: number; run: () => unknown }
-
-/** Every method of `port`, each call's name written to `calls`, an interruption run in its place. */
-const counted = <T extends object>(port: T, calls: string[], interruptions: Interruption[]): T =>
-  new Proxy(port, {
-    get(target, name) {
-      const method = Reflect.get(target, name) as (...args: unknown[]) => unknown;
-      return async (...args: unknown[]) => {
-        calls.push(String(name));
-        for (const one of interruptions.filter((each) => each.name === name)) {
-          one.nth -= 1;
-          if (one.nth === 0) await one.run();
-        }
-        return method.apply(target, args);
-      };
-    },
-  });
-
-function world({ readBack = true } = {}) {
-  const clock = { at: T0 };
-  const calls: string[] = [];
-  const interruptions: Interruption[] = [];
-  const provider = { back: 0, sent: [] as number[], reasons: [] as (string | undefined)[], script: [] as Answer[], reads: [] as Error[], readBack };
-  const gateway = {
-    async refund(_merchant: unknown, _provider: unknown, input: { amount?: { amountCents: number }; reason?: string }) {
-      const next = provider.script.shift() ?? 'OK';
-      if (next === 'NOT_CONNECTED') throw notConnected();
-      const cents = input.amount?.amountCents ?? CAPTURE - provider.back;
-      provider.sent.push(cents);
-      provider.reasons.push(input.reason);
-      if (next === 'DOWN') throw answered(503);
-      if (next === 'REFUSED') throw answered(422);
-      const status = next === 'FAILED' ? ('FAILED' as const) : ('REFUNDED' as const);
-      if (status === 'REFUNDED') provider.back += cents;
-      if (next === 'LOST') throw answered(504);
-      return { provider: 'pagbank', providerChargeId: 'CHAR_1', providerRefundId: `r${provider.sent.length}`, status, amount: { amountCents: cents, currency: 'BRL' } };
-    },
-    async refreshCharge() {
-      const failure = provider.reads.shift();
-      if (failure) throw failure;
-      return {
-        status: provider.back > 0 ? ('PARTIALLY_REFUNDED' as const) : ('PAID' as const),
-        amount: { amountCents: CAPTURE, currency: 'BRL' },
-        ...(provider.readBack ? { refundedAmount: { amountCents: provider.back, currency: 'BRL' } } : {}),
-      };
-    },
-  };
-  const store = createMemoryRefundRetryStore();
-  const host = { stillOwed: vi.fn(async () => true), attempted: vi.fn(async () => undefined), refunded: vi.fn(async () => undefined) };
-  const onProviderFailure = vi.fn();
-  const retrier = createRefundRetrier({ gateway: counted(gateway, calls, interruptions), store: counted(store, calls, interruptions), host, onProviderFailure, now: () => new Date(clock.at) });
-  const row = (key: RefundSeriesKey) => store.find('pagbank', 'CHAR_1', key.subject);
-  /** `run`, just before the `nth` call of `name` counted from now. */
-  const before = (name: string, nth: number, run: () => unknown) => void interruptions.push({ name, nth, run });
-  /** The sweep, once a minute. */
-  const sweepFor = async (minutes: number) => {
-    for (let minute = 0; minute < minutes; minute += 1) {
-      clock.at += MIN;
-      await retrier.runDue();
-    }
-  };
-  /** `key` asked by the sweep until it ran out, its first send answering `answer` and nothing proven after. */
-  const ranOut = async (key: RefundSeriesKey, answer: 'LOST' | 'DOWN') => {
-    provider.script = [answer];
-    await retrier.openDue(key);
-    await retrier.runDue();
-    provider.reads = [answered(503), answered(503), answered(503)];
-    await sweepFor(20);
-    expect(await row(key)).toMatchObject({ exhausted: true, settledAt: null });
-  };
-  return { clock, calls, provider, store, host, onProviderFailure, retrier, row, before, sweepFor, ranOut };
-}
 
 describe('a lost answer, on a provider that reports no refunded total (O1)', () => {
   it.each(['firstAttempt', 'press'] as const)('asked by %s: a later press sends nothing and the part stays pending', async (ask) => {
@@ -221,7 +124,7 @@ describe('two parts that crossed and both gave their attempt back', () => {
     nextAt: new Date(T0 + 2 * MIN).toISOString(), claimedAt: new Date(T0).toISOString(), exhausted: false, refusal: 'UNKNOWN', reported: false,
     settledAt: null, settledHow: null, refundedBeforeCents: 0, refundedBeforeAt: new Date(T0).toISOString(),
   });
-  const turn = { siblings: [], before: null };
+  const turn = { siblings: [], before: null, stored: null };
 
   it('never fall due together: the second waits 30 s more, and neither spent its attempt', () => {
     const [one, two] = [crossing('1', 'part:one'), crossing('2', 'part:two')];
@@ -238,7 +141,7 @@ describe('two parts that crossed and both gave their attempt back', () => {
   ])('%s', (_what, had, nothingLanded, expected) => {
     const claimed = crossing('1', 'part:one');
     const before = { ...claimed, version: 2, claimedAt: null, ...had };
-    const given = deferredPart(claimed, [crossing('2', 'part:two')], { siblings: [], before }, nothingLanded, new Date(T0));
+    const given = deferredPart(claimed, [crossing('2', 'part:two')], { siblings: [], before, stored: before }, nothingLanded, new Date(T0));
     expect(given).toMatchObject({ version: 3, claimedAt: null, ...expected });
     if (!expected.exhausted) expect(given.nextAt).not.toBeNull();
   });
@@ -362,13 +265,6 @@ describe('a sibling that ran out and was never proven', () => {
   });
 });
 
-/** `key`'s row as an attempt of it leaves it when its process dies after the send. */
-const inDoubtRow = (key: RefundSeriesKey, at: number, over: Partial<RefundSeriesRow> = {}) => ({
-  ...key, cause: null, amountCents: key.amountCents ?? null, series: 1, attempt: 1, nextAt: new Date(at + 2 * MIN).toISOString(),
-  claimedAt: null, exhausted: false, refusal: 'UNKNOWN' as const, reported: false, settledAt: null, settledHow: null,
-  refundedBeforeCents: 0, refundedBeforeAt: new Date(at).toISOString(), ...over,
-});
-
 describe('what is stored around the send', () => {
   it('the baseline is dated before the read, so money landing while the provider answers counts as since', async () => {
     const w = world();
@@ -458,14 +354,14 @@ describe('a sibling that crosses an attempt', () => {
 
   it('settled or run out since the first check counts, one that only claimed does not', () => {
     const stored = (over: Partial<RefundSeriesRow>): RefundSeriesRow => ({ ...inDoubtRow(B, T0), id: 'b', version: 2, refundedBeforeCents: null, refundedBeforeAt: null, ...over });
-    const turn = { siblings: [stored({ version: 1 })], before: null };
+    const turn = { siblings: [stored({ version: 1 })], before: null, stored: null };
     const settled = stored({ settledAt: new Date(T0).toISOString(), settledHow: 'REFUNDED' });
     const ranOut = stored({ exhausted: true, nextAt: null });
     const claimed = stored({ claimedAt: new Date(T0).toISOString() });
     expect(fencedOff(turn, [settled])).toEqual([settled]);
     expect(fencedOff(turn, [ranOut])).toEqual([ranOut]);
     expect(fencedOff(turn, [claimed])).toEqual([]);
-    expect(fencedOff({ siblings: [ranOut], before: null }, [ranOut])).toEqual([]);
+    expect(fencedOff({ siblings: [ranOut], before: null, stored: null }, [ranOut])).toEqual([]);
   });
 
   it('settled while a dead claimant\'s last attempt is closed: its money is not taken for the part', async () => {
