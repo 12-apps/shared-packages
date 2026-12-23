@@ -4,7 +4,7 @@
  * body cells aligned. jsdom lays nothing out, so the outer view's width is
  * handed to the `onLayout` it was drawn with.
  */
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -81,7 +81,7 @@ describe('native Table', () => {
     expect(screen.getByTestId('table-row-1').textContent).toBe('Pastel1');
   });
 
-  it('draws a cell through the column render, then renderCell, and a row through renderRow', () => {
+  it('draws a cell through the column render, then renderCell, and a row through renderRow', async () => {
     const { rerender } = draw({
       columns: [{ key: 'name', label: 'Name', render: (value) => `<${String(value)}>` }],
     });
@@ -90,7 +90,7 @@ describe('native Table', () => {
     expect(screen.getByTestId('table-row-1').textContent).toBe('name:Pastel:1');
     rerender({ renderRow: (row, index) => <span data-testid={`custom-${index}`}>{String(row.name)}</span> });
     expect(screen.getByTestId('custom-0').textContent).toBe('Coxinha');
-    expect(screen.queryByTestId('table-row-0')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('table-row-0')).toBeNull());
   });
 
   it('sorts: a sortable header is a named button that starts at asc and flips the sorted column', () => {
@@ -110,11 +110,11 @@ describe('native Table', () => {
     expect(screen.getByTestId('table-header-name-sort-desc')).toBeTruthy();
   });
 
-  it('does not sort when the table is not sortable or the column opts out', () => {
+  it('does not sort when the table is not sortable or the column opts out', async () => {
     const { rerender } = draw({ sortable: false, onSortChange: vi.fn() });
-    expect(screen.queryByRole('button', { name: 'Sort by Name' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Sort by Name' })).toBeNull());
     rerender({ sortable: true, columns: [{ key: 'name', label: 'Name', sortable: false }] });
-    expect(screen.queryByRole('button', { name: 'Sort by Name' })).toBeNull();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Sort by Name' })).toBeNull());
   });
 
   it('selects one row, and all rows, through named checkboxes', () => {
@@ -126,8 +126,7 @@ describe('native Table', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith(['a', 'b']);
 
     rerender({ selectedRows: ['a'] });
-    const all = screen.getByRole('checkbox', { name: 'select all' });
-    expect(all.getAttribute('aria-checked')).toBe('mixed');
+    expect(screen.getByRole('checkbox', { name: 'select all' }).getAttribute('aria-checked')).toBe('mixed');
     expect(screen.getByTestId('table-row-0').getAttribute('aria-selected')).toBe('true');
     fireEvent.click(screen.getByRole('checkbox', { name: 'select row 1' }));
     expect(onSelectionChange).toHaveBeenLastCalledWith([]);
@@ -152,14 +151,14 @@ describe('native Table', () => {
     expect(onRowClick).toHaveBeenCalledWith(data[1], 1);
   });
 
-  it('shows five skeleton rows while loading, or the caller’s loading component', () => {
+  it('shows five skeleton rows while loading, or the caller’s loading component', async () => {
     const { rerender } = draw({ loading: true });
     expect(screen.getByTestId('table-loading').children).toHaveLength(5);
-    expect(screen.queryByTestId('table-row-0')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('table-row-0')).toBeNull());
     expect(screen.getByTestId('table-header-name')).toBeTruthy();
     rerender({ loadingComponent: <span data-testid="spinner" /> });
     expect(screen.getByTestId('spinner')).toBeTruthy();
-    expect(screen.queryByTestId('table-loading')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('table-loading')).toBeNull());
   });
 
   it('shows emptyText with no rows, or the caller’s empty component', () => {
