@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
+import Svg from 'react-native-svg';
 import { describe, expect, it } from 'vitest';
 
 import { Tabs } from './Tabs.native';
 import { closeLook, countLook, solidLook, tabsPaint } from './Tabs.paint.native';
 import type { TabItem, TabsProps } from './Tabs.types.native';
+import { Card } from '../../layout/Card/Card.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -101,5 +103,23 @@ describe.each(['light', 'dark'] as const)('Tabs (native): the drawn colours, %s'
   it('the ink of a disabled tab', () => {
     draw(mode, { disabled: true }, { value: 'b' });
     expect(screen.getByText('Itens')).toHaveStyle({ color: theme.palette.text.disabled });
+  });
+});
+
+describe.each(['light', 'dark'] as const)('a tab\'s icon on a gradient Card, %s (native)', (mode) => {
+  it.each(['default', 'pills', 'underline'] as const)('%s: takes the label\'s ink, open or not', (variant) => {
+    const icon = <Svg testID="icon" stroke="currentColor" />;
+    const item = { content: null, icon };
+    render(
+      <UiProvider theme={createUiTheme({ mode, contrast: { text: 7 } })}>
+        <Card variant="gradient">
+          <Tabs closeTabLabel="Fechar" value="a" onChange={() => {}} variant={variant} items={[{ id: 'a', label: 'Itens', ...item }, { id: 'b', label: 'Notas', ...item }]} />
+        </Card>
+      </UiProvider>,
+    );
+    for (const [i, label] of ['Itens', 'Notas'].entries()) {
+      const inherited = getComputedStyle(screen.getAllByTestId('icon')[i]?.parentElement as Element).color;
+      expect(inherited).toBe(getComputedStyle(screen.getByText(label)).color);
+    }
   });
 });
