@@ -60,7 +60,7 @@ export function ContentToolbarSection(): React.JSX.Element {
   );
 }
 
-/** A phone list with filters at its start and one item ticked: Clear All has to share the line with them. */
+/** A phone list with four filters at its start and one item ticked: Clear All and the count share the line with them. */
 export function ContentToolbarLeadingSection(): React.JSX.Element {
   const [selected, setSelected] = React.useState(1);
   return (
@@ -84,6 +84,12 @@ export function ContentToolbarLeadingSection(): React.JSX.Element {
             </Button>
             <Button size="sm" variant="outline" testID="leading-status">
               Status
+            </Button>
+            <Button size="sm" variant="outline" testID="leading-estoque">
+              Estoque
+            </Button>
+            <Button size="sm" variant="outline" testID="leading-fornecedor">
+              Fornecedor
             </Button>
           </>
         }

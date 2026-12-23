@@ -439,7 +439,7 @@ test.describe('the overlays of the native build', () => {
     await expect(page.getByTestId('toolbar-select-all')).toHaveText('Selecionar todos nesta página');
   });
 
-  test('ContentToolbar on a 320 phone: Clear All and the count stay clear of the leading controls', async ({ page }) => {
+  test('ContentToolbar on a 320 phone: Clear All and the count stay clear of four leading controls, in whole words', async ({ page }) => {
     await openOverlays(page, 320);
     const section = page.getByTestId('section-content-toolbar-leading');
     const clear = await section.getByTestId('leading-clear-all').boundingBox();
@@ -458,5 +458,23 @@ test.describe('the overlays of the native build', () => {
       return style.whiteSpace === 'nowrap' || style.textOverflow === 'ellipsis';
     });
     expect(cut).toBe(false);
+    // Squeezed by four leading controls, each label wraps by whole words, as the web's does: no word spans two lines.
+    for (const id of ['leading-clear-all', 'selected-count-indicator']) {
+      const broken = await section.getByTestId(id).evaluate((el) => {
+        const split: string[] = [];
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const word of (node.textContent ?? '').matchAll(/\S+/g)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            const lines = new Set(Array.from(range.getClientRects(), (rect) => Math.round(rect.top)));
+            if (lines.size > 1) split.push(word[0]);
+          }
+        }
+        return split;
+      });
+      expect(broken).toEqual([]);
+    }
   });
 });

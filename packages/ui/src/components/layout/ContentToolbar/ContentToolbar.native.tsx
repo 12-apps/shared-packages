@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 
 import type { ContentToolbarProps } from './ContentToolbar.types';
 import type { InlineLevel } from '../../../platform/inline-level';
@@ -27,6 +27,49 @@ type Compact = { compact: boolean };
  * and no row is filled; the box around the button is what may shrink.
  */
 const WRAPPING_LABEL: OptionSlot = { wrap: true, measure: false, register: () => () => undefined, report: () => undefined };
+
+/** The narrowest each squeezed label may get: its longest word, in px (0 until measured). */
+interface WordFloors {
+  clear: number;
+  count: number;
+}
+
+const NO_FLOORS: WordFloors = { clear: 0, count: 0 };
+
+/** A label's words, once each. */
+const wordsOf = (text: string): string[] => [...new Set(text.split(/\s+/).filter(Boolean))];
+
+/**
+ * Each word of a label drawn alone, hidden, on a canvas wide enough for any
+ * word: the column is as wide as the longest one. Yoga has no `min-content`,
+ * so this is what keeps a squeezed label from breaking inside a word, as the
+ * web's never does. It takes no room, no press and no focus, and a screen
+ * reader does not see it (the pattern of `ChoiceRow`'s option copy).
+ */
+function WordFloor({
+  text,
+  drawWord,
+  onFloor,
+  testID,
+}: {
+  text: string;
+  drawWord: (word: string) => React.ReactElement;
+  onFloor: (px: number) => void;
+  testID: string;
+}): React.JSX.Element {
+  const onLayout = React.useCallback((event: LayoutChangeEvent) => onFloor(Math.ceil(event.nativeEvent.layout.width)), [onFloor]);
+  return (
+    <View aria-hidden style={styles.clip}>
+      <View style={styles.canvas}>
+        <View onLayout={onLayout} style={styles.words} testID={testID}>
+          {wordsOf(text).map((word) => (
+            <React.Fragment key={word}>{drawWord(word)}</React.Fragment>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+}
 
 /**
  * Below `md`, a compact box that selects all, or clears once something is
@@ -65,14 +108,32 @@ function SelectionState({
   clearAllTestId,
   clearAllText,
   selectionExtra,
-}: Compact &
-  Pick<
+  floors,
+  onFloors,
+}: Compact & {
+  floors: WordFloors;
+  onFloors: React.Dispatch<React.SetStateAction<WordFloors>>;
+} & Pick<
     ContentToolbarProps,
     'selectedCount' | 'selectedCountLabel' | 'clearSelection' | 'clearAllTestId' | 'clearAllText' | 'selectionExtra'
   >): React.JSX.Element {
+  const countText = selectedCountLabel(selectedCount);
+  const onClearFloor = React.useCallback((clear: number) => onFloors((now) => (now.clear === clear ? now : { ...now, clear })), [onFloors]);
+  const onCountFloor = React.useCallback((count: number) => onFloors((now) => (now.count === count ? now : { ...now, count })), [onFloors]);
   return (
     <>
-      <Box shrink={1} minWidth={0} testID="content-toolbar-clear-all">
+      {/* It may shrink and wrap, never below its longest word. */}
+      <Box shrink={1} minWidth={floors.clear} testID="content-toolbar-clear-all">
+        <WordFloor
+          text={clearAllText}
+          onFloor={onClearFloor}
+          testID="content-toolbar-clear-all-floor"
+          drawWord={(word) => (
+            <Button variant="text" size="sm" color="neutral" disabled>
+              {word}
+            </Button>
+          )}
+        />
         <OptionSlotContext.Provider value={WRAPPING_LABEL}>
           <Button variant="text" size="sm" color="neutral" onPress={clearSelection} data-testid={clearAllTestId}>
             {clearAllText}
@@ -80,10 +141,20 @@ function SelectionState({
         </OptionSlotContext.Provider>
       </Box>
       <Box bordered="left" height={DIVIDER_PX} alignSelf="center" />
-      {/* The whole count is read: it wraps rather than ending in an ellipsis. */}
-      <Box shrink={1} minWidth={0} testID="content-toolbar-count">
+      {/* The whole count is read: it wraps by whole words rather than ending in an ellipsis. */}
+      <Box shrink={1} minWidth={floors.count} testID="content-toolbar-count">
+        <WordFloor
+          text={countText}
+          onFloor={onCountFloor}
+          testID="content-toolbar-count-floor"
+          drawWord={(word) => (
+            <Text size="sm" noWrap>
+              {word}
+            </Text>
+          )}
+        />
         <Text color="secondary" size="sm" testID="selected-count-indicator">
-          {selectedCountLabel(selectedCount)}
+          {countText}
         </Text>
       </Box>
       {selectionExtra === undefined ? null : (
@@ -112,6 +183,10 @@ function SelectionCluster({
   // Browsing on a phone it keeps its content's width; selecting it may shrink
   // and wrap, so "Ações" never goes past the toolbar's edge. From `md` it grows.
   const grows = compact ? hasSelection : true;
+  // Squeezed beside the leading group, it keeps its widest label's longest
+  // word, so the leading group (which scrolls) is what gives way.
+  const [floors, setFloors] = React.useState<WordFloors>(NO_FLOORS);
+  const floor = hasSelection ? Math.max(floors.clear, floors.count) : 0;
   return (
     <Box
       direction="row"
@@ -121,7 +196,7 @@ function SelectionCluster({
       rowGap={1}
       grow={grows ? 1 : 0}
       shrink={grows ? 1 : 0}
-      minWidth={0}
+      minWidth={floor}
       ml={edgeAlign ? EDGE_PULL : 0}
       testID="content-toolbar-selection"
     >
@@ -132,7 +207,7 @@ function SelectionCluster({
           {selectAllText}
         </Button>
       )}
-      {hasSelection ? <SelectionState compact={compact} {...rest} /> : null}
+      {hasSelection ? <SelectionState compact={compact} floors={floors} onFloors={setFloors} {...rest} /> : null}
       {actions === undefined ? null : (
         <Box direction="row" align="center" ml={0.5}>
           {actions}
@@ -235,4 +310,7 @@ export function ContentToolbar({
 
 const styles = StyleSheet.create({
   leading: { alignItems: 'center' },
+  clip: { position: 'absolute', top: 0, left: 0, width: 0, height: 0, overflow: 'hidden', opacity: 0, pointerEvents: 'none' },
+  canvas: { position: 'absolute', top: 0, left: 0, width: 10000, flexDirection: 'row', alignItems: 'flex-start' },
+  words: { alignSelf: 'flex-start', alignItems: 'flex-start', flexGrow: 0, flexShrink: 0 },
 });

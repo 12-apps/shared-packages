@@ -18,7 +18,13 @@ const setWindowWidth = (width: number): void => {
   });
 };
 
+/** react-native-web's one layout observer; a test hands it a box's width, as a device's layout pass does. */
+const layout: { notify?: ResizeObserverCallback } = {};
+
 class LaidOut {
+  constructor(notify: ResizeObserverCallback) {
+    layout.notify = notify;
+  }
   observe(): void {}
   unobserve(): void {}
   disconnect(): void {}
@@ -72,6 +78,16 @@ const renderAt = (width: number, ui: React.ReactElement, mode: 'light' | 'dark' 
   setWindowWidth(width);
   return render(<UiProvider theme={createUiTheme({ mode })}>{ui}</UiProvider>);
 };
+
+/** Gives a box a width and tells react-native-web, which reads it a tick later. */
+async function layOut(testId: string, width: number): Promise<void> {
+  const element = screen.getByTestId(testId);
+  const readWidth = vi.fn(() => width);
+  Object.defineProperty(element, 'offsetWidth', { configurable: true, get: readWidth });
+  Object.defineProperty(element, 'offsetHeight', { configurable: true, value: 40 });
+  act(() => layout.notify?.([{ target: element } as unknown as ResizeObserverEntry], {} as ResizeObserver));
+  await waitFor(() => expect(readWidth).toHaveBeenCalled());
+}
 
 /** An absence, awaited: the rule wants the removal waited for, and it costs nothing here. */
 const absent = (testId: string): Promise<void> => waitFor(() => expect(screen.queryByTestId(testId)).toBeNull());
@@ -255,7 +271,7 @@ describe('native ContentToolbar', () => {
     const count = screen.getByTestId('selected-count-indicator');
     expect(count).toHaveTextContent(long);
     expect(oneLine(count)).toBe(false);
-    expect(canShrink('content-toolbar-count')).toEqual(['1', '0px']);
+    expect(canShrink('content-toolbar-count')[0]).toBe('1');
   });
 
   it('lets Clear All shrink and wrap its label beside leadingControls on a 320 phone', () => {
@@ -265,8 +281,32 @@ describe('native ContentToolbar', () => {
     );
     const label = within(screen.getByTestId('t-clear-all')).getByText('Limpar seleção');
     expect(oneLine(label)).toBe(false);
-    expect(canShrink('content-toolbar-clear-all')).toEqual(['1', '0px']);
+    expect(canShrink('content-toolbar-clear-all')[0]).toBe('1');
     expect(screen.getByTestId('t-clear-all')).toHaveAttribute('role', 'button');
+  });
+
+  it('never squeezes Clear All or the count below their longest word beside four leadingControls on a 320 phone', async () => {
+    const four = ['Categoria', 'Status', 'Estoque', 'Fornecedor'].map((name) => <span key={name}>{name}</span>);
+    renderAt(PHONE, <Toolbar hasSelection selectedCount={1} leadingControls={<>{four}</>} />);
+    // Each word is drawn alone, so the hidden column is as wide as the longest one, never the whole label.
+    const clearWords = screen.getByTestId('content-toolbar-clear-all-floor');
+    const countWords = screen.getByTestId('content-toolbar-count-floor');
+    expect([...clearWords.children].map((word) => word.textContent)).toEqual(['Limpar', 'seleção']);
+    expect([...countWords.children].map((word) => word.textContent)).toEqual(['1', 'selecionado']);
+    await layOut('content-toolbar-clear-all-floor', 66);
+    await layOut('content-toolbar-count-floor', 77);
+    await waitFor(() => expect(canShrink('content-toolbar-clear-all')).toEqual(['1', '66px']));
+    expect(canShrink('content-toolbar-count')).toEqual(['1', '77px']);
+    // Their cluster keeps the wider of the two; the scrolling leading group is what gives way.
+    expect(canShrink('content-toolbar-selection')).toEqual(['1', '77px']);
+    expect(canShrink('content-toolbar-leading')).toEqual(['1', '0px']);
+    // The copies take no press, no focus and no reader: one Clear All button is reachable.
+    expect(screen.getAllByRole('button', { name: 'Limpar seleção' })).toHaveLength(1);
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).not.toContain('seleção');
+    for (const copy of [clearWords, countWords]) {
+      expect(copy.closest('[aria-hidden="true"]')).toBeInstanceOf(HTMLElement);
+      expect(copy.querySelectorAll('[tabindex="0"]')).toHaveLength(0);
+    }
   });
 });
 
