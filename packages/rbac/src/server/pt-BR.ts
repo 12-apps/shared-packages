@@ -1,4 +1,6 @@
 import type { RbacMessages } from './context';
+import type { RbacLevelMessages } from './levels';
+import type { RbacNetworkMessages } from './network-team-port';
 import type { TeamInvitedCopy } from './notifications';
 
 /**
@@ -58,4 +60,43 @@ export const PT_BR_TEAM_INVITED_COPY: TeamInvitedCopy = {
       ? 'Sua conta agora tem acesso. Abra o painel para começar.'
       : `Enviamos um convite para ${payload.email}. Conclua o cadastro para ter acesso.`,
   link: () => '/admin',
+};
+
+/**
+ * The role-level refusals in pt-BR (FUT-8301), for a host that binds the
+ * `levels` port. Two of them are the contract's sentences (E-P1, R-P9); the
+ * holders are named so the person knows whose role to change first.
+ */
+export const PT_BR_RBAC_LEVEL_MESSAGES: RbacLevelMessages = {
+  heldOutside: (names) =>
+    names.length === 1
+      ? `${names[0]} usa este papel fora daí. Troque o papel antes.`
+      : `${names.join(', ')} usam este papel fora daí. Troque o papel antes.`,
+  roleInUse: (names) =>
+    names.length === 1
+      ? `${names[0]} usa este papel. Troque o papel antes.`
+      : `${names.join(', ')} usam este papel. Troque o papel antes.`,
+  networkRole: 'Este papel é da rede. Só a rede muda.',
+  rootOnly: 'Só a rede pode criar ou mudar um papel assim.',
+  levelOwner: 'Um papel só de uma loja pertence a essa loja; os outros, à rede.',
+  invalidLevel: 'Escolha quem tem este papel.',
+};
+
+/**
+ * The network team's refusals in pt-BR (FUT-8305), for a host that binds the
+ * `network` port. The two "não existe" lines are the contract's E-Q4.
+ */
+export const PT_BR_RBAC_NETWORK_MESSAGES: RbacNetworkMessages = {
+  roleMissingAtStores: (role) => `${role} não existe nas lojas. Escolha outro papel.`,
+  roleMissingHere: (role) => `${role} não existe aqui. Escolha outro papel.`,
+  placeOutside: 'Este lugar não é da rede.',
+  placeNotReached: 'Você não cuida da equipe deste lugar.',
+  roleNotHeld: (role) => `${role} tem permissões que você não tem aqui.`,
+  ownerOnly: (role) => `Só um proprietário tira ${role}.`,
+  fromAbove: (name) => `${name} tem acesso acima daqui. Só quem cuida de lá muda.`,
+  memberDisabled: (name) => `${name} está desativado nesta loja. Reative na equipe da loja.`,
+  unknownPerson: 'Pessoa não encontrada.',
+  grantAndRevoke: (role) => `${role} foi dado e tirado no mesmo lugar. Escolha um.`,
+  lastNetworkOwner: 'A rede precisa de pelo menos um proprietário.',
+  saveRefused: 'Nada foi salvo. Corrija os pontos marcados.',
 };

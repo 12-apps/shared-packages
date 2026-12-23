@@ -2,6 +2,7 @@ import React, { useCallback, useLayoutEffect, useRef } from 'react';
 import { ScrollView, StyleSheet, type DimensionValue } from 'react-native';
 
 import type { InlineLevel } from '../../../platform/inline-level';
+import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -91,6 +92,8 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
 }) => {
   const theme = useUiTheme();
   const horizontal = variant === 'horizontal';
+  // The top of `reverse` is where the older items load.
+  const { refreshControl, inside } = useScrollerRefresh({ eligible: variant === 'default' });
   const reach = dp(theme, threshold ?? INFINITE_SCROLL.threshold);
   const onReach = useReachLoad({
     hasMore,
@@ -122,6 +125,7 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
   return (
     <ScrollView
       testID={testID}
+      refreshControl={refreshControl}
       horizontal={horizontal}
       style={[horizontal ? { width: horizontalWidth(theme, width), flexGrow: 0 } : null, style]}
       contentContainerStyle={variant === 'reverse' ? styles.reverse : undefined}
@@ -130,9 +134,11 @@ export const InfiniteScroll: React.FC<InfiniteScrollProps> = ({
       onContentSizeChange={onContentSizeChange}
       onScroll={onScroll}
     >
-      {variant === 'reverse' ? tail : null}
-      {children}
-      {variant === 'reverse' ? null : tail}
+      <RefreshScopeProvider value={inside}>
+        {variant === 'reverse' ? tail : null}
+        {children}
+        {variant === 'reverse' ? null : tail}
+      </RefreshScopeProvider>
     </ScrollView>
   );
 };

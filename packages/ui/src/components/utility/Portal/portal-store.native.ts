@@ -13,6 +13,27 @@ export interface PortalStore {
   remove: (key: string) => void;
   subscribe: (listener: () => void) => () => void;
   entries: () => ReadonlyArray<readonly [string, PortalEntry]>;
+  /** Something open that a way out (Back, Escape) closes before what is under it. Returns its removal. */
+  addDismisser: (dismiss: () => void) => () => void;
+  /** Closes the last one opened; false when nothing is open. */
+  dismissTop: () => boolean;
+  /** Hears every touch that starts under the host, after the views it started in. */
+  onTouch: (listener: () => void) => () => void;
+  touched: () => void;
+}
+
+/** A set of callbacks, each with its own removal. */
+function callbacks(): { add: (listener: () => void) => () => void; all: Set<() => void> } {
+  const all = new Set<() => void>();
+  return {
+    all,
+    add: (listener) => {
+      all.add(listener);
+      return () => {
+        all.delete(listener);
+      };
+    },
+  };
 }
 
 /**
@@ -21,11 +42,13 @@ export interface PortalStore {
  */
 export function createPortalStore(): PortalStore {
   const byKey = new Map<string, PortalEntry>();
-  const listeners = new Set<() => void>();
+  const listeners = callbacks();
+  const dismissers = callbacks();
+  const touches = callbacks();
   let snapshot: ReadonlyArray<readonly [string, PortalEntry]> = [];
   const emit = (): void => {
     snapshot = [...byKey];
-    listeners.forEach((listener) => listener());
+    listeners.all.forEach((listener) => listener());
   };
   return {
     set: (key, entry) => {
@@ -37,13 +60,16 @@ export function createPortalStore(): PortalStore {
     remove: (key) => {
       if (byKey.delete(key)) emit();
     },
-    subscribe: (listener) => {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.add,
     entries: () => snapshot,
+    addDismisser: dismissers.add,
+    dismissTop: () => {
+      const top = [...dismissers.all].pop();
+      top?.();
+      return top !== undefined;
+    },
+    onTouch: touches.add,
+    touched: () => touches.all.forEach((listener) => listener()),
   };
 }
 

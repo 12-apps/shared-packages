@@ -124,6 +124,7 @@ export function InviteDialog({
   roles,
   options,
   refusalAction,
+  note,
 }: {
   actions: TeamActions;
   copy: RbacWebCopy;
@@ -131,6 +132,8 @@ export function InviteDialog({
   roles: InviteRoleOptions;
   options?: TeamInviteOptions;
   refusalAction?: RefusalAction;
+  /** Said above the form: where the access counts. */
+  note?: ReactNode;
 }): JSX.Element {
   const sheet = usePhoneSheet(options);
   const byEmail = (
@@ -168,6 +171,7 @@ export function InviteDialog({
               testId="invite-error"
             />
           )}
+          {note}
           {options?.alternative ? (
             <InviteWays alternative={options.alternative}>{byEmail}</InviteWays>
           ) : (

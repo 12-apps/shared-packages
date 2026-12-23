@@ -15,6 +15,7 @@ import { basicAuth } from './http';
 import { CHARGE_EVENTS, FULL_REFUND_EVENTS, REFUND_EVENTS } from './stone-events';
 import { secureEquals, sha256Hex } from './shared';
 import { NAME } from './stone-http';
+import { partNotice, wholeCoverage } from './stone-refund-part';
 import {
   cancelCharge,
   captureCharge,
@@ -146,13 +147,12 @@ function refundOf(type: string, order: StoneOrder, body: StoneWebhookBody): Refu
   return {
     provider: NAME,
     providerChargeId,
-    // Pagar.me mints no separate refund id: a reversal is a state change on the
-    // charge itself (a DELETE on it), so the charge's id is the only stable
-    // handle the delivery carries — the same call the PagBank adapter makes.
     providerRefundId: providerChargeId,
     ...(order.code ? { reference: order.code } : {}),
     status: 'REFUNDED',
     amount: { amountCents: returned, currency: (charge?.currency ?? 'BRL').toUpperCase() },
+    // A part is known by its operation, when the delivery carries one (FUT-8477).
+    ...(FULL_REFUND_EVENTS.has(type) ? wholeCoverage(charge) : partNotice(charge)),
     raw: body,
   };
 }

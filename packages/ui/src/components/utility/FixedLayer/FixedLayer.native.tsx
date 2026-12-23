@@ -2,6 +2,7 @@ import * as React from 'react';
 import { type LayoutChangeEvent, StyleSheet, View, type ViewStyle } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 
+import { NoRefreshScope } from '../../../platform/refresh-scope.native';
 import { useOptionalSafeAreaInsets } from '../../../platform/safe-area.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -9,7 +10,7 @@ import { resolveBoxLayout } from '../../layout/Box/box-layout';
 import type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerWidth } from './FixedLayer.base';
 import type { InlineLevel } from '../../../platform/inline-level';
 
-export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
+export type { FixedLayerBaseProps, FixedLayerEdge, FixedLayerLevel, FixedLayerSurface, FixedLayerWidth } from './FixedLayer.base';
 export { FIXED_LAYER_ROOM_VAR, fixedLayerRoom } from './FixedLayer.base';
 
 /** The native `FixedLayer`: the shared contract, nothing more. */
@@ -48,7 +49,7 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
 
 /**
  * The native layer: no `position: fixed` and no portal. It is drawn `absolute` at the edge of the view it is written
- * in, at `zIndex.appBar`, so written in the screen's ROOT view — beside the
+ * in, at `zIndex.appBar` (`layer="modal"`: `zIndex.modal`), so written in the screen's ROOT view — beside the
  * `ScrollView`, never inside it — it holds the screen's edge while the content
  * scrolls under it. It takes no room: `onHeightChange` reports its height
  * (from `onLayout`) for the scroller to pad its end with. The edge's safe-area
@@ -57,7 +58,8 @@ function useHeightReport(onHeightChange: ((height: number) => void) | undefined)
  * outside any `SafeAreaView`, or the inset is padded twice.
  *
  * There is no page column on a device: `column` and `screen` both span the
- * root view; `screen` also pads the side insets (a landscape notch).
+ * root view; `screen` also pads the side insets (a landscape notch). With no
+ * portal to turn off, `disablePortal` changes nothing here.
  */
 export function FixedLayer({
   children,
@@ -66,12 +68,13 @@ export function FixedLayer({
   onHeightChange,
   label,
   surface,
+  layer = 'appBar',
   ...testIdProps
 }: FixedLayerProps): React.JSX.Element {
   const theme = useUiTheme();
   const insets = useOptionalSafeAreaInsets();
   const onLayout = useHeightReport(onHeightChange);
-  const placement = placementStyle(edge, width, insets, theme.zIndex.appBar);
+  const placement = placementStyle(edge, width, insets, theme.zIndex[layer]);
   const background = surface ? { backgroundColor: resolveBoxLayout({ bg: surface }, theme).backgroundColor } : null;
 
   return (
@@ -82,7 +85,7 @@ export function FixedLayer({
       onLayout={onLayout}
       style={[styles.layer, placement, background]}
     >
-      {children}
+      <NoRefreshScope>{children}</NoRefreshScope>
     </View>
   );
 }

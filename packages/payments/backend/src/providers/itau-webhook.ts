@@ -1,7 +1,7 @@
 import { stubDeliveryTrusted } from '../core/stub-mode';
 import type { NormalizedWebhookEvent, ResolvedCredentials, WebhookDelivery } from '../core/types';
 import { itauSession, NAME, readCob } from './itau-http';
-import { centsFrom, refundSnapshotOf, snapshotFromCob, type ItauCob, type ItauPix } from './itau-pix';
+import { centsFrom, refundSnapshotOf, settledRefundCents, snapshotFromCob, type ItauCob, type ItauPix } from './itau-pix';
 import { sha256Hex } from './shared';
 
 /**
@@ -122,11 +122,21 @@ function stubEvents(entries: ConfirmableEntry[]): NormalizedWebhookEvent[] {
  * devolução on it moves, so each devolução is its own `REFUND_UPDATED`; the
  * event ids carry the state they report, because a later delivery for the
  * same end-to-end id is news, not a duplicate for the inbox to drop.
+ *
+ * A devolução brings its own figures and never the charge (FUT-8477): a notice
+ * is stored whenever it arrives, and an older charge would take a newer total
+ * off the row. What it proves returned can only raise that total.
  */
 function eventsFor(cob: ItauCob, pix: ItauPix, entry: ConfirmableEntry): NormalizedWebhookEvent[] {
   const charge = snapshotFromCob(cob);
+  const capturedCents = centsFrom(pix.valor);
   const refunds = (pix.devolucoes ?? []).map((devolucao) => {
-    const refund = refundSnapshotOf(entry.txid, devolucao, 0);
+    const refund = {
+      ...refundSnapshotOf(entry.txid, devolucao, 0),
+      // The bank lists every devolução, so its own total is exact.
+      returnedSoFarCents: settledRefundCents(pix),
+      ...(capturedCents ? { capturedCents } : {}),
+    };
     return {
       provider: NAME,
       eventId: `${entry.endToEndId}:${refund.providerRefundId}:${refund.status}`,
