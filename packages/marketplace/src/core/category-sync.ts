@@ -2,6 +2,7 @@ import { renamesOwed, storedCategories, type Rename, type StoredCategory } from 
 import { categorySyncHost, categoryUpdateOf, renamesInPlace, type CategorySyncHost } from "./category-updates";
 import { claimIsLive, unclaimed } from "./catalogue-category";
 import { catalogueConnection, truncateReason } from "./catalogue-store";
+import { keepCategoryIds } from "./category-kept-ids";
 import { liveConnections } from "./opening-hours";
 import type { OutboundAttempt } from "./outbound";
 import type { EngineContext } from "./ports";
@@ -222,6 +223,13 @@ type RenameOutcome = { kind: "renamed" | "gone" | "unsent" } | { kind: "refused"
 type Connection = Exclude<Awaited<ReturnType<typeof catalogueConnection>>, { problem: unknown }>;
 type Update = NonNullable<ReturnType<typeof categoryUpdateOf>>;
 
+/** What a run renames with, and the connection's rows as it read them. */
+interface Reach {
+  update: Update;
+  connection: Connection;
+  stored: readonly StoredCategory[];
+}
+
 /** What is known of a category's name on the marketplace, written only while the row is still the one that was read. */
 async function writeName({ host }: Run, read: StoredCategory, { name, renameSentAt }: Pick<StoredCategory, "name" | "renameSentAt">): Promise<boolean> {
   const where = { id: read.id, externalId: read.externalId, name: read.name, renameSentAt: read.renameSentAt };
@@ -229,7 +237,7 @@ async function writeName({ host }: Run, read: StoredCategory, { name, renameSent
 }
 
 /** Rename one category on the marketplace, then on its row: only while the row is still the one that was read. */
-async function renameOne(run: Run, update: Update, connection: Connection, { row, name, shared }: Rename): Promise<RenameOutcome> {
+async function renameOne(run: Run, { update, connection, stored }: Reach, { row, name, shared }: Rename): Promise<RenameOutcome> {
   const now = run.ctx.ports.clock.now();
   if (row.externalId === null) {
     // Its next publish creates it under the host's name, unless one is creating it now, under the old one.
@@ -241,6 +249,8 @@ async function renameOne(run: Run, update: Update, connection: Connection, { row
     await connection.forgetCategory(row.name, row.hostCategoryId, row.externalId);
     return { kind: "unsent" };
   }
+  // First of all, while the name still says which items are in it; a run that dies here has only written what is true.
+  if (!(await keepCategoryIds(run.ctx, run.payload, row, stored))) throw new CategorySyncRetryError(`a publish is sending an item of "${row.name}"`);
   // Before the call: an answer that never comes must not leave the old name standing as the marketplace's.
   const sent = { ...row, renameSentAt: now };
   if (!(await writeName(run, row, sent))) throw new CategorySyncRetryError(`the category "${row.name}" changed meanwhile`);
@@ -274,9 +284,11 @@ async function renameAll(run: Run): Promise<CategorySyncRunOutcome> {
   if ("problem" in connection) return settleFailed(run, connection.problem, null);
   let renamed = 0;
   let refusal: string | null = null;
-  for (const rename of renamesOwed(await run.host.port.list(payload.clientId), await storedCategories(run.host.rows, payload))) {
+  const categories = await run.host.port.list(payload.clientId);
+  const stored = await storedCategories(run.host.rows, payload);
+  for (const rename of renamesOwed(categories, stored)) {
     if (!(await hold(run))) return notHeld(run);
-    const outcome = await renameOne(run, update, connection, rename);
+    const outcome = await renameOne(run, { update, connection, stored }, rename);
     if (outcome.kind === "renamed") renamed += 1;
     if (outcome.kind === "refused") refusal ??= outcome.message;
   }

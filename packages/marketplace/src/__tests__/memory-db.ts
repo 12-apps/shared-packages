@@ -275,7 +275,7 @@ export function createMemoryDb() {
       unique: [["clientId", "provider", "productId"]],
     }),
     marketplaceCatalogueCategory: new MemoryTable("category", {
-      defaults: () => ({ externalId: null, claimedAt: null, hostCategoryId: null, renameSentAt: null, createdAt: EPOCH }),
+      defaults: () => ({ externalId: null, claimedAt: null, hostCategoryId: null, renameSentAt: null, createdAt: EPOCH, updatedAt: EPOCH }),
       // FUT-7680: keyed by the host category's id (NULLs distinct, as Postgres
       // reads them); a row with none is keyed by name (the partial index).
       unique: [

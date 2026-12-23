@@ -50,8 +50,21 @@ export async function mount(input: {
     },
     ...input.options,
   });
+  stampWrites(harness);
   await harness.connect("IFOOD");
   return { h: harness, ifood: fake, items: sold, during };
+}
+
+/** The dates Prisma writes on a category row, which the in-memory table leaves at their defaults. */
+function stampWrites({ memory, clock }: Harness) {
+  const table = memory.tables.marketplaceCatalogueCategory;
+  const create = table.create.bind(table);
+  const updateMany = table.updateMany.bind(table);
+  table.create = (args) => create({ data: { createdAt: clock.at, updatedAt: clock.at, ...(args as { data: object }).data } });
+  table.updateMany = (args) => {
+    const { where, data } = args as { where: object; data: object };
+    return updateMany({ where, data: { ...data, updatedAt: clock.at } });
+  };
 }
 
 /** What the engine stored about a category in an earlier publish. */
@@ -64,6 +77,8 @@ export function stored(h: Harness, row: Record<string, unknown>) {
     externalId: null,
     claimedAt: null,
     renameSentAt: null,
+    createdAt: h.clock.at,
+    updatedAt: h.clock.at,
     ...row,
   });
 }
