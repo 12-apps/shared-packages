@@ -510,6 +510,12 @@ describe('a style with no attribute beside it', () => {
     expect(style[camel(property)]).toBe(given);
   });
 
+  // The parser kept the last declaration; an earlier one must not come back.
+  it('leaves the last declaration where an earlier one was marked', () => {
+    const { style } = handed('rect', 'style="stroke-width:5px !important;stroke-width:7px"');
+    expect(style).toHaveProperty('strokeWidth', '7px');
+  });
+
   it.each([
     ['fill', 'red'],
     ['transform', 'scale(2)'],

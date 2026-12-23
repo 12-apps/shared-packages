@@ -190,11 +190,11 @@ function takes(tag: string, name: string, value: string): boolean {
 export function unmark({ props, styles, tag }: XmlAST): void {
   const style = props.style as Record<string, unknown> | undefined;
   if (style === undefined || styles === undefined || unsplittable(styles)) return;
-  for (const { name, value, cased, important } of declarations(styles)) {
+  // The last declaration of a name, as it is written, is the one the parser kept.
+  const kept = new Map(declarations(styles).flatMap((one) => (one.cased ? [] : [[one.name, one] as const])));
+  for (const { name, value, important } of kept.values()) {
     const key = camel(name);
-    // The last declaration of a name is the one the parser kept.
-    if (cased || typeof style[key] !== 'string') continue;
-    if (important && takes(tag, key, value)) style[key] = value;
+    if (important && typeof style[key] === 'string' && takes(tag, key, value)) style[key] = value;
   }
 }
 
