@@ -53,11 +53,11 @@ describe("the change dialog", () => {
     expect(screen.getByTestId("billing-back")).toBeDefined();
   });
 
-  it("draws no terms and no Confirm until an option is chosen, when the plan is not offered", () => {
+  it("draws no terms and no Confirm until an option is chosen, when the plan is not offered", async () => {
     renderScreen({ view: ready({ plan: { id: "legacy", name: "Legacy", interval: "MONTH" } }) });
     open();
     expect(checked()).toEqual(["false", "false"]);
-    expect(screen.queryByText(words.dialog.alreadyCurrent)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(words.dialog.alreadyCurrent)).toBeNull());
     expect(screen.queryAllByTestId("billing-confirm-change")).toHaveLength(0);
     choose(0);
     expect(screen.getByText("Move to max YEAR?")).toBeDefined();
@@ -154,7 +154,7 @@ describe("to the month from a year paid by Pix", () => {
     expect(disabled("billing-change-plan")).toBe(true);
     attempt.resolve();
     await waitFor(() => expect(disabled("billing-change-plan")).toBe(false));
-    expect(screen.queryByText(words.changeFailed)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(words.changeFailed)).toBeNull());
   });
 
   it("says the change was not marked when the host rejects after the card", async () => {
@@ -164,8 +164,9 @@ describe("to the month from a year paid by Pix", () => {
     attempt.reject(new Error("refused"));
     await waitFor(() => expect(screen.getByRole("alert").textContent).toBe(words.changeFailed));
     expect(disabled("billing-change-plan")).toBe(false);
+    expect(screen.getByText(words.changeFailed)).toBeDefined();
     open();
-    expect(screen.queryByText(words.changeFailed)).toBeNull();
+    await waitFor(() => expect(screen.queryByText(words.changeFailed)).toBeNull());
   });
 
   it("marks nothing when the card form is closed", async () => {
