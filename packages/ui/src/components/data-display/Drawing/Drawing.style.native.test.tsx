@@ -48,7 +48,10 @@ function drawn(tag: string, given: Given): unknown {
     return gradient.default({ id: 'g', children: [stop] }, null)?.gradient;
   }
   const merged = props.propsAndStyles(given) as Given;
-  const all = { extracted: props.extract({}, given), font: text.extractFont(merged) };
+  const all = {
+    extracted: props.extract({}, given),
+    font: text.extractFont(merged),
+  };
   if (tag !== 'tspan') return all;
   const { alignmentBaseline, baselineShift, inlineSize } = text.default(merged, false);
   return { ...all, alignmentBaseline, baselineShift, inlineSize };
@@ -64,52 +67,308 @@ interface Row {
   with?: string;
 }
 
-const PAINTS = ['red', 'none', 'currentColor', 'url(#a)', 'rgb(100%, 0%, 0%)', 'hsl(0, 100%, 50%)'];
-const NO_PAINT = ['junk', '#12', 'color(display-p3 1 0 0)', 'oklch(0.5 0.1 100)', 'var(--x, #f00)', 'inherit', 'url("#a")', 'none ', 'red icc-color(x)'].filter(
-  (value) => value === value.trim(),
-);
+const PAINTS = ['red', 'none', 'currentColor', 'context-fill', 'url(#a)', 'rgb(100%, 0%, 0%)', 'hsl(0, 100%, 50%)'];
+/** Each one a browser refuses, so the attribute stands. */
+const BAD_COLOURS = [
+  'rgb(10,20)',
+  'rgb(10 20)',
+  'rgb(10, 20 30)',
+  'rgb(10 20,30)',
+  'rgba(10,20,30/0.5)',
+  'burntsienna',
+  'rgb(10,20,30) red',
+  'url(#a) blue',
+  'url(#g) red',
+  'red:blue',
+];
+const NO_PAINT = [
+  'junk',
+  '#12',
+  'color(display-p3 1 0 0)',
+  'oklch(0.5 0.1 100)',
+  'var(--x, #f00)',
+  'inherit',
+  'url("#a")',
+  'none ',
+  'red icc-color(x)',
+  ...BAD_COLOURS,
+].filter((value) => value === value.trim());
 
 const ROWS: Row[] = [
   { property: 'fill', attribute: '#2f6f4e', wins: PAINTS, unread: NO_PAINT },
   { property: 'stroke', attribute: '#2f6f4e', wins: PAINTS, unread: NO_PAINT },
-  { property: 'color', attribute: '#2f6f4e', wins: ['red'], unread: ['junk', 'currentColor', 'inherit'] },
-  { property: 'opacity', attribute: '0.5', wins: ['0.25', '20%'], unread: ['junk', 'inherit'] },
-  { property: 'fill-opacity', attribute: '0.5', wins: ['0.25', '20%'], unread: ['junk'] },
-  { property: 'stroke-opacity', attribute: '0.5', wins: ['0.25'], unread: ['junk'] },
-  { property: 'fill-rule', attribute: 'evenodd', wins: ['nonzero'], unread: ['junk', 'inherit'] },
-  { property: 'clip-rule', attribute: 'evenodd', wins: ['nonzero'], unread: ['junk'] },
-  { property: 'stroke-width', attribute: '2', wins: ['6'], unread: ['thick', 'inherit'] },
-  { property: 'stroke-dasharray', attribute: '4 2', wins: ['1 1', 'none'], unread: ['x', '-1 2'] },
-  { property: 'stroke-dashoffset', attribute: '2', wins: ['5'], unread: ['2px', 'junk'], with: 'stroke-dasharray="4 2"' },
-  { property: 'stroke-linecap', attribute: 'round', wins: ['square'], unread: ['junk'] },
-  { property: 'stroke-linejoin', attribute: 'round', wins: ['bevel'], unread: ['arcs'] },
-  { property: 'stroke-miterlimit', attribute: '2', wins: ['8'], unread: ['junk', '0'] },
-  { property: 'vector-effect', attribute: 'non-scaling-stroke', wins: ['none'], unread: ['junk'] },
-  { property: 'clip-path', attribute: 'url(#a)', wins: ['url(#b)'], unread: ['inset(50%)', 'url("#b")'] },
-  { property: 'mask', attribute: 'url(#a)', wins: ['url(#b)'], unread: ['junk'] },
-  { property: 'filter', attribute: 'url(#a)', wins: ['url(#b)'], unread: ['blur(2px)'] },
-  { property: 'marker-start', attribute: 'url(#a)', wins: ['url(#b)'], unread: ['junk'] },
-  { property: 'marker-mid', attribute: 'url(#a)', wins: ['url(#b)'], unread: ['junk'] },
-  { property: 'marker-end', attribute: 'url(#a)', wins: ['url(#b)'], unread: ['junk'] },
-  { property: 'display', attribute: 'none', wins: ['inline'], unread: ['junk'] },
-  { property: 'transform', attribute: 'translate(30 0)', wins: ['translate(0 20)', 'rotate(45) scale(2, 3)', 'none'], unread: ['rotate(45deg)', 'translate(10px, 5px)', 'translate(1,,2)', 'junk'] },
-  { tag: 'g', property: 'font-size', attribute: '12', wins: ['20'], unread: ['huge'] },
-  { tag: 'g', property: 'font-weight', attribute: 'bold', wins: ['100'], unread: ['heavy'] },
-  { tag: 'g', property: 'font-style', attribute: 'italic', wins: ['normal'], unread: ['slanted'] },
-  { tag: 'g', property: 'font-family', attribute: 'serif', wins: ['monospace'], unread: ['var(--f)', 'inherit'] },
-  { tag: 'g', property: 'font-feature-settings', attribute: 'liga', wins: ['kern'], unread: ['inherit'] },
-  { tag: 'g', property: 'font-variation-settings', attribute: 'wght', wins: ['wdth'], unread: ['unset'] },
-  { tag: 'g', property: 'font-variant-ligatures', attribute: 'none', wins: ['normal'], unread: ['some'] },
-  { tag: 'g', property: 'text-anchor', attribute: 'middle', wins: ['end'], unread: ['centre'] },
-  { tag: 'g', property: 'text-decoration', attribute: 'underline', wins: ['line-through'], unread: ['wavy'] },
-  { tag: 'g', property: 'letter-spacing', attribute: '1', wins: ['2'], unread: ['1ex'] },
-  { tag: 'g', property: 'word-spacing', attribute: '1', wins: ['2'], unread: ['wide'] },
-  { tag: 'g', property: 'kerning', attribute: '1', wins: ['2'], unread: ['auto'] },
-  { tag: 'tspan', property: 'alignment-baseline', attribute: 'hanging', wins: ['middle'], unread: ['auto'] },
-  { tag: 'tspan', property: 'baseline-shift', attribute: 'sub', wins: ['super'], unread: ['up'] },
-  { tag: 'tspan', property: 'inline-size', attribute: '10', wins: ['20'], unread: ['1ex'] },
-  { tag: 'stop', property: 'stop-color', attribute: '#2f6f4e', wins: ['red'], unread: ['junk', 'color(display-p3 1 0 0)', 'currentColor', 'inherit'] },
-  { tag: 'stop', property: 'stop-opacity', attribute: '0.5', wins: ['0.25'], unread: ['junk'] },
+  {
+    property: 'color',
+    attribute: '#2f6f4e',
+    wins: ['red'],
+    unread: ['junk', 'currentColor', 'inherit', ...BAD_COLOURS.slice(0, 7)],
+  },
+  {
+    property: 'opacity',
+    attribute: '0.5',
+    wins: ['0.25', '20%'],
+    unread: ['junk', 'inherit', '3.'],
+  },
+  {
+    property: 'fill-opacity',
+    attribute: '0.5',
+    wins: ['0.25', '20%'],
+    unread: ['junk', '3.'],
+  },
+  {
+    property: 'stroke-opacity',
+    attribute: '0.5',
+    wins: ['0.25'],
+    unread: ['junk', '3.'],
+  },
+  {
+    property: 'fill-rule',
+    attribute: 'evenodd',
+    wins: ['nonzero'],
+    unread: ['junk', 'inherit'],
+  },
+  {
+    property: 'clip-rule',
+    attribute: 'evenodd',
+    wins: ['nonzero'],
+    unread: ['junk'],
+  },
+  {
+    property: 'stroke-width',
+    attribute: '2',
+    wins: ['6'],
+    unread: ['thick', 'inherit', '8.', '-3', '-3px', '-5%', 'normal'],
+  },
+  {
+    property: 'stroke-dasharray',
+    attribute: '4 2',
+    wins: ['1 1', 'none'],
+    unread: ['x', '-1 2', '4,,2', '4,2,', ',4', '6.', 'normal'],
+  },
+  {
+    property: 'stroke-dashoffset',
+    attribute: '2',
+    wins: ['5'],
+    unread: ['2px', 'junk', '8.'],
+    with: 'stroke-dasharray="4 2"',
+  },
+  {
+    property: 'stroke-linecap',
+    attribute: 'round',
+    wins: ['square'],
+    unread: ['junk'],
+  },
+  {
+    property: 'stroke-linejoin',
+    attribute: 'round',
+    wins: ['bevel'],
+    unread: ['arcs'],
+  },
+  {
+    property: 'stroke-miterlimit',
+    attribute: '2',
+    wins: ['8'],
+    unread: ['junk', '0', '8.'],
+  },
+  {
+    property: 'vector-effect',
+    attribute: 'non-scaling-stroke',
+    wins: ['none'],
+    unread: ['junk'],
+  },
+  {
+    property: 'clip-path',
+    attribute: 'url(#a)',
+    wins: ['url(#b)'],
+    unread: ['inset(50%)', 'url("#b")'],
+  },
+  {
+    property: 'mask',
+    attribute: 'url(#a)',
+    wins: ['url(#b)'],
+    unread: ['junk'],
+  },
+  {
+    property: 'filter',
+    attribute: 'url(#a)',
+    wins: ['url(#b)'],
+    unread: ['blur(2px)'],
+  },
+  {
+    property: 'marker-start',
+    attribute: 'url(#a)',
+    wins: ['url(#b)'],
+    unread: ['junk'],
+  },
+  {
+    property: 'marker-mid',
+    attribute: 'url(#a)',
+    wins: ['url(#b)'],
+    unread: ['junk'],
+  },
+  {
+    property: 'marker-end',
+    attribute: 'url(#a)',
+    wins: ['url(#b)'],
+    unread: ['junk'],
+  },
+  {
+    property: 'display',
+    attribute: 'none',
+    wins: ['inline'],
+    unread: ['junk'],
+  },
+  {
+    property: 'transform',
+    attribute: 'translate(30 0)',
+    wins: ['scale(2, 3)', 'matrix(1,0,0,1,0,20)', 'scale(2) rotate(0)scale(+2)', 'translate(0)', 'none'],
+    unread: [
+      'translate(0 20)',
+      'translate(0,20)',
+      'translate(20)',
+      'translate(0 0)',
+      'translate(1e1,0)',
+      'rotate(20)',
+      'rotate(20,50,50)',
+      'rotate(20 50 50)',
+      'rotate(1 2)',
+      'rotate(45deg)',
+      'translate(10px, 5px)',
+      'scale(.5 1)',
+      'skewX(10)',
+      'skewY(10)',
+      'matrix(1 0 0 1 0 20)',
+      'matrix(1,0 0,1,0,20)',
+      'scale(.5) translate(10,0)',
+      'scale(.5), scale(.5)',
+      'scale(.5),',
+      'scale (.5)',
+      'matrix(1,0,0,1)',
+      'scale(1,2,3)',
+      'scale(1.e1)',
+      'scale(2)\u00a0scale(2)',
+      'junk',
+    ],
+  },
+  {
+    tag: 'g',
+    property: 'font-size',
+    attribute: '12',
+    wins: ['20'],
+    unread: ['huge', '-1', '-2px', '-10%', '6.', 'normal'],
+  },
+  {
+    tag: 'g',
+    property: 'font-weight',
+    attribute: 'bold',
+    wins: ['100'],
+    unread: ['heavy', '2000', '1001', '0', '0.5', '-2', '6.'],
+  },
+  {
+    tag: 'g',
+    property: 'font-style',
+    attribute: 'italic',
+    wins: ['normal'],
+    unread: ['slanted'],
+  },
+  {
+    tag: 'g',
+    property: 'font-family',
+    attribute: 'serif',
+    wins: ['monospace', '"Open Sans", sans-serif'],
+    unread: ['var(--f)', 'inherit', '123abc', 'Open "Sans"', 'serif, inherit'],
+  },
+  {
+    tag: 'g',
+    property: 'font-feature-settings',
+    attribute: 'liga',
+    wins: ['"kern" 1', 'normal'],
+    unread: ['inherit', 'kern', 'junk'],
+  },
+  {
+    tag: 'g',
+    property: 'font-variation-settings',
+    attribute: 'wght',
+    wins: ['"wdth" 90'],
+    unread: ['unset', 'wdth', '"wdth"'],
+  },
+  {
+    tag: 'g',
+    property: 'font-variant-ligatures',
+    attribute: 'none',
+    wins: ['normal'],
+    unread: ['some'],
+  },
+  {
+    tag: 'g',
+    property: 'text-anchor',
+    attribute: 'middle',
+    wins: ['end'],
+    unread: ['centre'],
+  },
+  {
+    tag: 'g',
+    property: 'text-decoration',
+    attribute: 'underline',
+    wins: ['line-through'],
+    unread: ['wavy', 'underline junk'],
+  },
+  {
+    tag: 'g',
+    property: 'letter-spacing',
+    attribute: '1',
+    wins: ['2'],
+    unread: ['1ex', '6.'],
+  },
+  {
+    tag: 'g',
+    property: 'word-spacing',
+    attribute: '1',
+    wins: ['2'],
+    unread: ['wide', '6.'],
+  },
+  {
+    tag: 'g',
+    property: 'kerning',
+    attribute: '1',
+    wins: [],
+    unread: ['2', 'auto'],
+  },
+  {
+    tag: 'tspan',
+    property: 'alignment-baseline',
+    attribute: 'hanging',
+    wins: ['middle'],
+    unread: ['auto', 'center', 'top', 'bottom', 'text-top', 'text-bottom'],
+  },
+  {
+    tag: 'tspan',
+    property: 'baseline-shift',
+    attribute: 'sub',
+    wins: ['super'],
+    unread: ['up', 'normal', '6.'],
+  },
+  {
+    tag: 'tspan',
+    property: 'inline-size',
+    attribute: '10',
+    wins: [],
+    unread: ['20', '20px', '1ex'],
+  },
+  {
+    tag: 'stop',
+    property: 'stop-color',
+    attribute: '#2f6f4e',
+    wins: ['red'],
+    unread: ['junk', 'color(display-p3 1 0 0)', 'currentColor', 'inherit', 'none', ...BAD_COLOURS],
+  },
+  {
+    tag: 'stop',
+    property: 'stop-opacity',
+    attribute: '0.5',
+    wins: ['0.25'],
+    unread: ['junk', '3.'],
+  },
 ];
 
 const camel = (name: string): string => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
@@ -124,7 +383,9 @@ describe('an attribute beside a style', () => {
     const both = handed(tag, written(row, row.attribute, value));
     expect(both).not.toHaveProperty(camel(row.property));
     // As the style alone would draw it, and not as the attribute it replaces.
-    expect(drawn(tag, both)).toStrictEqual(drawn(tag, handed(tag, `${row.with ?? ''} style='${row.property}:${value}'`)));
+    expect(drawn(tag, both)).toStrictEqual(
+      drawn(tag, handed(tag, `${row.with ?? ''} style='${row.property}:${value}'`)),
+    );
     expect(drawn(tag, both)).not.toStrictEqual(drawn(tag, handed(tag, written(row, row.attribute))));
   });
 
@@ -132,7 +393,6 @@ describe('an attribute beside a style', () => {
     const tag = row.tag ?? 'rect';
     const both = handed(tag, written(row, row.attribute, value));
     expect(both).toHaveProperty(camel(row.property));
-    expect(both.style).not.toHaveProperty(camel(row.property));
     expect(drawn(tag, both)).toStrictEqual(drawn(tag, handed(tag, written(row, row.attribute))));
   });
 
@@ -174,7 +434,10 @@ describe('an attribute beside a style', () => {
     ['g', 'some-new-thing', '1', '2'],
   ])('stays where the library does not read the style: %s %s', (tag, property, attribute, style) => {
     const both = handed(tag, `${property}="${attribute}" style="${property}:${style}"`);
-    expect(both).toStrictEqual({ ...handed(tag, `${property}="${attribute}"`), style: {} });
+    expect({ ...both, style: {} }).toStrictEqual({
+      ...handed(tag, `${property}="${attribute}"`),
+      style: {},
+    });
   });
 
   it('leaves the style alone where there is no attribute to protect', () => {
@@ -182,7 +445,9 @@ describe('an attribute beside a style', () => {
       width: '10px',
       visibility: 'hidden',
     });
-    expect(handed('mask', 'style="mask-type:alpha"').style).toStrictEqual({ maskType: 'alpha' });
+    expect(handed('mask', 'style="mask-type:alpha"').style).toStrictEqual({
+      maskType: 'alpha',
+    });
   });
 
   // The library takes the attribute of this one first.
@@ -190,6 +455,68 @@ describe('an attribute beside a style', () => {
     expect(handed('mask', 'mask-type="luminance" style="mask-type:alpha"')).toStrictEqual({
       style: { maskType: 'alpha' },
     });
-    expect(handed('mask', 'mask-type="alpha" style="mask-type:junk"')).toStrictEqual({ maskType: 'alpha', style: {} });
+    expect(handed('mask', 'mask-type="alpha" style="mask-type:junk"')).toStrictEqual({
+      maskType: 'alpha',
+      style: { maskType: 'junk' },
+    });
+  });
+});
+
+describe('a style with no attribute beside it', () => {
+  // Left to the library, as on `main`: deleting it would draw the default, black.
+  it.each([
+    ['rect', 'fill', 'rgb(0 0 0 / 0%)'],
+    ['rect', 'fill', 'TRANSPARENT'],
+    ['rect', 'fill', 'var(--x, red)'],
+    ['rect', 'stroke', 'junk'],
+    ['stop', 'stop-color', 'hsla(0,0%,0%,0%)x'],
+  ])('keeps the declaration of a %s %s it cannot read: %s', (tag, property, value) => {
+    expect(handed(tag, `style="${property}:${value}"`).style).toStrictEqual({
+      [camel(property)]: value,
+    });
+  });
+
+  it('strips `!important` where no rule weighs the value', () => {
+    expect(handed('rect', 'style="width:10px !important"').style).toStrictEqual({ width: '10px' });
+  });
+});
+
+describe('a style with an attribute beside it', () => {
+  it('takes the last declaration of two it can read', () => {
+    expect(handed('rect', 'fill="red" style="fill:green;fill:blue"').style).toStrictEqual({ fill: 'blue' });
+    expect(handed('rect', 'fill="red" style="fill:green;fill:junk"').style).toStrictEqual({ fill: 'green' });
+  });
+
+  it.each(['use', 'clipPath'])('gives way on a %s', (tag) => {
+    expect(handed(tag, 'fill="red" style="fill:blue"')).toStrictEqual({
+      style: { fill: 'blue' },
+    });
+  });
+
+  // A browser reads none of these as a declaration of `fill`, or not as this one.
+  it.each(["font-family:'a;fill:blue;b:c'", '/* a:b;fill:blue;c:d */', 'x:(;fill:blue', "x:'a;fill:blue", 'fill:blue\\'])(
+    'stays beside a style a browser cuts elsewhere: %s',
+    (style) => {
+      expect(handed('rect', `fill="red" style="${style}"`)).toHaveProperty('fill', 'red');
+    },
+  );
+
+  it.each(['fill:blue;font-family:"Open Sans"', 'fill:blue;x:url("#a")', "fill:blue;x:'a(b)'"])(
+    'gives way beside whole quotes and brackets: %s',
+    (style) => {
+      const quote = style.includes('"') ? "'" : '"';
+      expect(handed('rect', `fill="red" style=${quote}${style}${quote}`)).not.toHaveProperty('fill');
+    },
+  );
+
+  it.each([
+    ['colour', `fill:rgb(${'1'.repeat(100)}%`],
+    ['colour closed', `fill:rgb(${'1'.repeat(100)})`],
+    ['length', `stroke-width:${'1'.repeat(10_000)}x`],
+    ['length repeated', `stroke-width:${'1'.repeat(5000)}x;`.repeat(40)],
+  ])('refuses a long run of digits before any reader sees it: %s', { timeout: 2000 }, (_case, style) => {
+    const attributes = 'fill="red" stroke-width="2"';
+    const given = handed('rect', `${attributes} style="${style}"`);
+    expect({ ...given, style: {} }).toStrictEqual({ ...handed('rect', attributes), style: {} });
   });
 });

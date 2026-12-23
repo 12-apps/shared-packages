@@ -1,7 +1,7 @@
 import type { XmlAST } from 'react-native-svg';
 
 import { readablePath, readablePoints } from './Drawing.path';
-import { styleWins, unimportant } from './Drawing.style';
+import { NUMBER, styleWins, unimportant } from './Drawing.style';
 
 /**
  * `react-native-svg` hands some attributes to Android as text and parses them
@@ -14,7 +14,6 @@ type Value = XmlAST['props'][string] | number | boolean;
 /** The value to hand on, or `undefined` to drop the attribute. */
 type Rule = (value: Value, tag: string) => Value;
 
-const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
 /** The white space Java's `trim()` strips. `\s` also takes a non-breaking space, which throws there. */
 const SPACE = String.raw`[\t\n\f\r ]`;
 /** What `SVGLength` reads. */

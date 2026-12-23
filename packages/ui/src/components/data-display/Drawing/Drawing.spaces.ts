@@ -57,6 +57,8 @@ function preserved(parts: string[], line: Line, part: string, text: string): voi
   const kept = /\S/.test(text) ? text : text.replace(/\r\n|[\t\n\r]/g, ' ');
   draw(parts, line, kept);
   parts.push(/\S/.test(text) ? part : cdata(kept));
+  // A browser collapses white space only against white space that collapses.
+  line.spaced = false;
 }
 
 /** White space alone: one space, written only if text follows it. */

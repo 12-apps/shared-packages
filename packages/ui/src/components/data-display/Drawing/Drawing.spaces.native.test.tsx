@@ -15,8 +15,16 @@ describe('Drawing (native) and the white space in a text', () => {
   });
 
   it.each([
-    ['a line break and indentation as one space', '<text>\n  <a>1</a>\n\t <a>2</a>\n</text>', `<text><a>1</a>${SPACE}<a>2</a></text>`],
-    ['one space round a comment', '<text><a>1</a> <!-- c --> <a>2</a></text>', `<text><a>1</a>${SPACE}<!-- c --><a>2</a></text>`],
+    [
+      'a line break and indentation as one space',
+      '<text>\n  <a>1</a>\n\t <a>2</a>\n</text>',
+      `<text><a>1</a>${SPACE}<a>2</a></text>`,
+    ],
+    [
+      'one space round a comment',
+      '<text><a>1</a> <!-- c --> <a>2</a></text>',
+      `<text><a>1</a>${SPACE}<!-- c --><a>2</a></text>`,
+    ],
     ['one inside a tspan', '<text><a>1</a><a> </a><a>2</a></text>', `<text><a>1</a><a>${SPACE}</a><a>2</a></text>`],
     ['none after text that ends in one', '<text><a>1 </a> <a>2</a></text>', '<text><a>1 </a><a>2</a></text>'],
     ['none before text that starts with one', '<text><a>1</a> <a> 2</a></text>', '<text><a>1</a><a> 2</a></text>'],
@@ -58,9 +66,31 @@ describe('Drawing (native) and the white space in a text', () => {
     ['a run split by CDATA', '<text>Mesa \n <![CDATA[\n 4\n]]>\n</text>', '<text>Mesa <![CDATA[4]]></text>'],
     ['one space between text and tspans', '<text><a>1</a>\n  e\n  <a>2</a></text>', '<text><a>1</a> e <a>2</a></text>'],
     ['no space at the end of a tspan that ends the text', '<text><a>1 \n</a>\n</text>', '<text><a>1</a></text>'],
-    ['each line of a preserved text', '<text xml:space="preserve">a\n  b </text>', '<text xml:space="preserve">a\n  b </text>'],
+    [
+      'each line of a preserved text',
+      '<text xml:space="preserve">a\n  b </text>',
+      '<text xml:space="preserve">a\n  b </text>',
+    ],
   ])('keeps %s', (_case, body, kept) => {
     expect(keptSpaces(doc(body))).toBe(doc(kept));
+  });
+
+  const P = (run: string) => `<tspan xml:space="preserve">${run}</tspan>`;
+  const C = (spaces: number) => `<![CDATA[${' '.repeat(spaces)}]]>`;
+  // Each as long as Chromium draws it: a preserved run swallows none of the white space after it.
+  it.each([
+    [`a ${P(' b ')} c`, 'a  b  c'],
+    [`ab ${P(' ')} a  b `, 'ab   a b'],
+    [`${P(`   ${C(2)}`)}${C(3)}`, ' '.repeat(5)],
+    [`${P(C(3))}<tspan>   </tspan>`, ' '.repeat(3)],
+    [`${P(' a  b ')}   <title>a bx</title>`, ' a  b '],
+    [`<tspan>${P('  ')}</tspan>\n ab\n cd `, '   ab cd'],
+    [`${P('ab ')}    a  b ${C(3)}a b`, 'ab  a b a b'],
+  ])('draws %j beside preserved runs', (body, drawn) => {
+    const shown = keptSpaces(doc(`<text>${body}</text>`))
+      .replace(/<title>.*?<\/title>/g, '')
+      .replace(/<!\[CDATA\[(.*?)\]\]>|<[^>]*>/g, '$1');
+    expect(shown).toBe(drawn);
   });
 
   it('starts the next text without the space the last one ended on', () => {

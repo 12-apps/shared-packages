@@ -47,17 +47,23 @@ import { Drawing } from '@12-apps/ui/data-display/Drawing';
   a document has grown by a million characters. A name declared again keeps its
   first declaration, also when that one is not written out.
 - White space in a `<text>` is drawn on both: line breaks and indentation
-  collapse to one space, with none at the start or the end, and
-  `xml:space="preserve"` keeps them (a device is handed a run with letters as
-  written, line breaks included). The CSS `white-space` property is not read on
-  a device.
+  collapse to one space, with none at the start or the end. Under
+  `xml:space="preserve"` every one is drawn, and the white space after such a run
+  is collapsed as after a letter (a device is handed a run with letters as
+  written, line breaks included). The CSS `white-space` property is not read on a
+  device.
 - A property an element's `style` declares, written as CSS does (`font-size`),
   wins over its attribute. On a device that holds where it reads the property
-  from a `style`: fill, stroke, opacities, fill and clip rules, clip, mask,
-  filter, markers, `vector-effect`, `display`, `transform` (as SVG writes it), a text's font and
-  placement, and a stop's colour. There it also has to read the value: for one it
-  cannot (`color(display-p3 …)`) it draws the last value of that property it can,
-  or else the attribute.
+  from a `style` (fill, stroke, opacities, fill and clip rules, clip, mask,
+  filter, markers, `vector-effect`, `display`, `transform`, a text's font and
+  placement, and a stop's colour), and only for a value that CSS accepts and the
+  device reads. For any other it draws the last value of that property that is
+  both, or else the attribute. In `transform` that is `none`,
+  `matrix(a,b,c,d,e,f)`, `scale(n)` or `scale(n, n)` with commas, and a
+  `translate`, `rotate`, `skewX` or `skewY` of `0`. A `style` with a comment, an
+  escape, or a `;` inside quotes or brackets leaves the attributes too.
+- With no attribute beside it, a declaration the device cannot read paints
+  nothing there (a stop is skipped), also where a browser paints a colour.
 - On a device, size and position (`width`, `height`, `r`, `cx`, `x`, `x1`, `d`,
   `points`…) and flood colour come from the attribute, also where the `style`
   declares them.

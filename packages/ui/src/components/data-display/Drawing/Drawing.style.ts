@@ -3,87 +3,112 @@ import type { XmlAST } from 'react-native-svg';
 
 /**
  * A browser draws what an element's `style` declares over its attribute, and
- * `react-native-svg` the other way round. So the attribute goes, but only for a
- * property listed here: one the library reads from `style` for that element,
- * declared with a value the device can read. Anything else keeps its attribute.
+ * `react-native-svg` the other way round. So the attribute goes, but only when
+ * the library reads that property from a `style` for that element, CSS accepts
+ * the value and the device can read it. In every other case the element is left
+ * as it was: refusing a rare good value costs less than taking a bad one.
  */
 
-type Readable = (value: string) => boolean;
+/** Whether CSS accepts a value. Stricter than a browser where that is shorter. */
+type Accepts = (value: string) => boolean;
 /** What the device's rules make of one value, or `undefined` if they drop it. */
 type Ruled = (name: string, value: string, tag: string) => unknown;
 
-const oneOf = (...names: string[]): Readable => {
+/** A number as the device reads it. `REFUSED` takes out the `6.` that CSS does not. */
+export const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
+/**
+ * Refused before any reader sees it: a number ending in a dot, and a run of
+ * digits long enough to freeze the colour reader.
+ */
+const REFUSED = /\d\.(?!\d)|\d{17}/;
+
+/** The white space CSS knows, and the separators of its functions. */
+const W = String.raw`[\t\n\f\r ]*`;
+const GAP = String.raw`[\t\n\f\r ]+`;
+const COMMA = `${W},${W}`;
+const whole = (pattern: string, flags?: string): RegExp => new RegExp(`^(?:${pattern})$`, flags);
+const matches = (pattern: RegExp): Accepts => {
+  return (value) => pattern.test(value);
+};
+const oneOf = (...names: string[]): Accepts => {
   return (value) => names.includes(value);
 };
 
-/** For a property the device's rules already drop when they cannot read it. */
-const ruledAlready: Readable = () => true;
-
-/** The reader `react-native-svg` gives a colour to. */
-const colour: Readable = (value) => processColor(value) != null;
+/** Three parts, all with commas or all without, and an alpha written the same way. */
+function three(first: string, rest: string): string {
+  const alpha = `${NUMBER}%?`;
+  const commas = `${first}${COMMA}${rest}${COMMA}${rest}(?:${COMMA}${alpha})?`;
+  const spaces = `${first}${GAP}${rest}${GAP}${rest}(?:${W}/${W}${alpha})?`;
+  return `${W}(?:${commas}|${spaces})${W}`;
+}
+const HUE = `${NUMBER}(?:deg)?`;
+const SHARE = `${NUMBER}%`;
+/** A CSS colour. `burntsienna` is a name the device knows and CSS does not. */
+const CSS_COLOUR = whole(
+  [
+    '#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})',
+    '(?!burntsienna$)[a-z]+',
+    String.raw`rgba?\((?:${three(NUMBER, NUMBER)}|${three(SHARE, SHARE)})\)`,
+    String.raw`hsla?\(${three(HUE, SHARE)}\)`,
+    String.raw`hwb\(${W}${HUE}${GAP}${SHARE}${GAP}${SHARE}(?:${W}/${W}${NUMBER}%?)?${W}\)`,
+  ].join('|'),
+  'i',
+);
+/** With the reader `react-native-svg` gives a colour to. */
+const colour: Accepts = (value) => CSS_COLOUR.test(value) && processColor(value) != null;
 
 /** `rgb()` in percentages, which the library rewrites before it reads it. */
 const PERCENT =
   /^rgba?\((?:(?:100|\d{1,2}(?:\.\d+)?)%,){2}(?:100|\d{1,2}(?:\.\d+)?)%(?:,(?:1|0(?:\.\d+)?|(?:100|\d{1,2}(?:\.\d+)?)%))?\)$/;
-const REFERENCE = /^url\(#[^)'"]+\)$/;
-const paint: Readable = (value) =>
+const REFERENCE = /^url\(#[^)('"\\\s]+\)$/;
+const paint: Accepts = (value) =>
   ['none', 'currentColor', 'context-fill', 'context-stroke'].includes(value) ||
   REFERENCE.test(value) ||
-  PERCENT.test(value.replace(/\s/g, '')) ||
+  (CSS_COLOUR.test(value) && PERCENT.test(value.replace(/\s/g, ''))) ||
   colour(value);
 
-const reference: Readable = (value) => value === 'none' || REFERENCE.test(value);
+const reference: Accepts = (value) => value === 'none' || REFERENCE.test(value);
 
-const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
-const PLAIN_NUMBER = new RegExp(`^${NUMBER}$`);
-const AMOUNT = new RegExp(`^${NUMBER}%?$`);
-const number: Readable = (value) => PLAIN_NUMBER.test(value);
-const amount: Readable = (value) => AMOUNT.test(value);
+const number = matches(whole(NUMBER));
+const amount = matches(whole(`${NUMBER}%?`));
+const LENGTH = whole(`${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in|rem|q)?`, 'i');
+const length = matches(LENGTH);
+const size: Accepts = (value) => !value.startsWith('-') && length(value);
+/** A keyword, or what `rest` accepts. */
+const or = (rest: Accepts, ...names: string[]): Accepts => {
+  return (value) => names.includes(value) || rest(value);
+};
+const dashes: Accepts = or((value) => value.split(new RegExp(`${COMMA}|${GAP}`)).every(size), 'none');
 
-/** One function of an SVG `transform`, and how many numbers it takes. */
-const CALL = /\s*(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^()]*)\)[\s,]*/y;
-const TAKES = new Map([
-  ['matrix', [6]],
-  ['translate', [1, 2]],
-  ['scale', [1, 2]],
-  ['rotate', [1, 3]],
-  ['skewX', [1]],
-  ['skewY', [1]],
-]);
+/**
+ * What the `transform` of CSS and of SVG both hold: no unit is written, so only
+ * a zero moves, turns or skews, and no comma goes between two functions.
+ */
+const CALL = String.raw`(?:matrix\(${W}${NUMBER}(?:${COMMA}${NUMBER}){5}${W}\)|scale\(${W}${NUMBER}(?:${COMMA}${NUMBER})?${W}\)|(?:translate|rotate|skewX|skewY)\(${W}0${W}\))`;
+const transform = matches(whole(`none|${CALL}(?:${W}${CALL})*`));
 
-/** One function with as many numbers as it takes, one comma at most between two. */
-function readsCall(name: string, inside: string): boolean {
-  const written = inside.trim();
-  if (/^,|,$|,\s*,/.test(written)) return false;
-  const numbers = written.split(/[\s,]+/);
-  return TAKES.get(name)?.includes(numbers.length) === true && numbers.every(number);
-}
+/** A font's name is text in quotes or words; a keyword of CSS is no name. */
+const NAME = String.raw`(?:"[^"]*"|'[^']*'|-?[\p{L}_][\p{L}\p{N}_-]*(?: +-?[\p{L}_][\p{L}\p{N}_-]*)*)`;
+const FAMILY = whole(`${NAME}(?:${COMMA}${NAME})*`, 'u');
+const KEYWORD = /(?:^|,)\s*(?:inherit|initial|unset|revert|revert-layer|default)\s*(?:,|$)/;
+const family: Accepts = (value) => FAMILY.test(value) && !KEYWORD.test(value);
 
-/** `transform` as SVG writes it. CSS's units (`10px`, `45deg`) are not read on a device. */
-const transform: Readable = (value) => {
-  if (value === 'none') return true;
-  CALL.lastIndex = 0;
-  while (CALL.lastIndex < value.length) {
-    const [, name = '', inside = ''] = CALL.exec(value) ?? [];
-    if (!readsCall(name, inside)) return false;
-  }
-  return true;
+/** `normal`, or a list of quoted four-letter tags, each with what follows it. */
+const tagged = (after: string): Accepts => {
+  const one = String.raw`(?:"[^"\\]{4}"|'[^'\\]{4}')${after}`;
+  return matches(whole(`normal|${one}(?:${COMMA}${one})*`));
 };
 
-/** A keyword or a variable, which the device would take for a font's name or a setting. */
-const UNRESOLVED = /^(?:inherit|initial|unset|revert|revert-layer)$|var\(/i;
-const words: Readable = (value) => !UNRESOLVED.test(value);
-
 /** Read by every element that draws. */
-const PAINTED: Record<string, Readable> = {
+const PAINTED: Record<string, Accepts> = {
   color: colour,
   fill: paint,
   fillOpacity: amount,
   fillRule: oneOf('nonzero', 'evenodd'),
   stroke: paint,
-  strokeWidth: ruledAlready,
+  strokeWidth: size,
   strokeOpacity: amount,
-  strokeDasharray: ruledAlready,
+  strokeDasharray: dashes,
   strokeDashoffset: number,
   strokeLinecap: oneOf('butt', 'square', 'round'),
   strokeLinejoin: oneOf('miter', 'bevel', 'round'),
@@ -116,49 +141,91 @@ const PAINTED: Record<string, Readable> = {
 };
 
 /** Read by a group, a text and a span. */
-const FONT: Record<string, Readable> = {
-  fontStyle: ruledAlready,
-  fontWeight: ruledAlready,
-  fontSize: ruledAlready,
-  fontFamily: words,
-  fontFeatureSettings: words,
-  fontVariationSettings: words,
-  fontVariantLigatures: ruledAlready,
-  textAnchor: ruledAlready,
-  textDecoration: ruledAlready,
-  letterSpacing: ruledAlready,
-  wordSpacing: ruledAlready,
-  kerning: ruledAlready,
+const FONT: Record<string, Accepts> = {
+  fontStyle: oneOf('normal', 'italic', 'oblique'),
+  fontWeight: or(
+    (value) => number(value) && Number(value) >= 1 && Number(value) <= 1000,
+    'normal',
+    'bold',
+    'bolder',
+    'lighter',
+  ),
+  fontSize: or(
+    size,
+    'xx-small',
+    'x-small',
+    'small',
+    'medium',
+    'large',
+    'x-large',
+    'xx-large',
+    'xxx-large',
+    'smaller',
+    'larger',
+  ),
+  fontFamily: family,
+  fontFeatureSettings: tagged(String.raw`(?: (?:\d+|on|off))?`),
+  fontVariationSettings: tagged(` ${NUMBER}`),
+  fontVariantLigatures: oneOf('normal', 'none'),
+  textAnchor: oneOf('start', 'middle', 'end'),
+  textDecoration: oneOf('none', 'underline', 'overline', 'line-through', 'blink'),
+  letterSpacing: or(length, 'normal'),
+  wordSpacing: or(length, 'normal'),
 };
 
-/** Read by a text and a span only. */
-const PLACED: Record<string, Readable> = {
-  alignmentBaseline: ruledAlready,
-  baselineShift: ruledAlready,
-  inlineSize: ruledAlready,
+/** Read by a text and a span only. `inline-size` and `kerning` are not taken: a browser drops them. */
+const PLACED: Record<string, Accepts> = {
+  alignmentBaseline: oneOf(
+    'baseline',
+    'alphabetic',
+    'ideographic',
+    'middle',
+    'central',
+    'mathematical',
+    'text-before-edge',
+    'text-after-edge',
+    'before-edge',
+    'after-edge',
+    'hanging',
+  ),
+  baselineShift: or(length, 'sub', 'super', 'baseline'),
 };
 
-const STOP: Record<string, Readable> = { stopColor: colour, stopOpacity: amount };
-const MASK: Record<string, Readable> = { maskType: oneOf('alpha', 'luminance') };
+const STOP: Record<string, Accepts> = {
+  stopColor: colour,
+  stopOpacity: amount,
+};
+const MASK: Record<string, Accepts> = { maskType: oneOf('alpha', 'luminance') };
 
-const on = (tags: string, checks: Record<string, Readable>) => ({ tags: new Set(tags.split(' ')), checks });
+const on = (tags: string, checks: Record<string, Accepts>) => ({
+  tags: new Set(tags.split(' ')),
+  checks,
+});
 
 /** What the library reads from `style`, and on which elements. */
 const READS = [
-  on('svg g path rect circle ellipse line polygon polyline text tspan textPath use image foreignObject mask clipPath', PAINTED),
+  on(
+    'svg g path rect circle ellipse line polygon polyline text tspan textPath use image foreignObject mask clipPath',
+    PAINTED,
+  ),
   on('svg g text tspan', FONT),
   on('text tspan', PLACED),
   on('stop', STOP),
   on('mask', MASK),
 ];
 
-const readerOf = (tag: string, name: string): Readable | undefined =>
+const acceptsOf = (tag: string, name: string): Accepts | undefined =>
   READS.find(({ tags, checks }) => tags.has(tag) && Object.hasOwn(checks, name))?.checks[name];
 
 /** A value without CSS's `!important`, which the device reads as part of it. */
 export function unimportant(value: string): string {
   const mark = value.lastIndexOf('!');
-  const marked = mark !== -1 && value.slice(mark + 1).trim().toLowerCase() === 'important';
+  const marked =
+    mark !== -1 &&
+    value
+      .slice(mark + 1)
+      .trim()
+      .toLowerCase() === 'important';
   return marked ? value.slice(0, mark).trimEnd() : value;
 }
 
@@ -169,9 +236,10 @@ export function unimportant(value: string): string {
 function declared(styles: string): Map<string, string[]> {
   const all = new Map<string, string[]>();
   for (const declaration of styles.split(';')) {
-    const [property = '', value = ''] = declaration.split(':');
+    const [property = '', value = '', ...more] = declaration.split(':');
     const written = property.trim();
-    if (written === '' || written !== written.toLowerCase()) continue;
+    // A second colon is one CSS refuses, and the parser cuts the value at it.
+    if (more.length > 0 || written === '' || written !== written.toLowerCase()) continue;
     const name = written.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
     const values = all.get(name) ?? [];
     values.push(unimportant(value.trim()));
@@ -180,29 +248,35 @@ function declared(styles: string): Map<string, string[]> {
   return all;
 }
 
-/** The last value the device can read: an earlier one stands when a later cannot be, as in CSS. */
-function lastRead(values: string[], readable: Readable, read: (value: string) => unknown): unknown {
+/** The last value both CSS and the device take: an earlier one stands when a later is not, as in CSS. */
+function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => unknown): unknown {
   for (let at = values.length - 1; at >= 0; at -= 1) {
-    const value = values[at] ? read(values[at] as string) : undefined;
-    if (value !== undefined && readable(String(value))) return value;
+    const value = values[at] as string;
+    if (!value || REFUSED.test(value) || !accepts(value)) continue;
+    const next = ruled(value);
+    if (next !== undefined) return next;
   }
   return undefined;
 }
 
+/**
+ * A `style` this reading would cut where a browser does not: a comment, an
+ * escape, or a `;` inside quotes or brackets.
+ */
+const unsplittable = (styles: string): boolean =>
+  /["'()[\]{}\\]|\/\*/.test(styles.replace(/"[^";]*"|'[^';]*'|\((?:[^();'"]|"[^";]*"|'[^';]*')*\)/g, ''));
+
 export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled): void {
   const style = props.style as Record<string, unknown> | undefined;
-  if (style === undefined || styles === undefined) return;
+  if (style === undefined || styles === undefined || unsplittable(styles)) return;
   const attributes = props as Record<string, unknown>;
   for (const [name, values] of declared(styles)) {
-    const readable = readerOf(tag, name);
-    const winner = readable && lastRead(values, readable, (value) => ruled(name, value, tag));
-    if (winner !== undefined) {
-      style[name] = winner;
-      delete attributes[name];
-      // The library's parser has no `none`, and no transform is what it means.
-      if (name === 'transform' && winner === 'none') delete style[name];
-    } else if (readable || Object.hasOwn(attributes, name)) {
-      delete style[name];
-    }
+    const accepts = acceptsOf(tag, name);
+    const winner = accepts && lastRead(values, accepts, (value) => ruled(name, value, tag));
+    if (winner === undefined) continue;
+    style[name] = winner;
+    delete attributes[name];
+    // The library's parser has no `none`, and no transform is what it means.
+    if (name === 'transform' && winner === 'none') delete style[name];
   }
 }
