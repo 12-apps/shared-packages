@@ -531,8 +531,12 @@ import 'intersection-observer';
 `style`, without `scrollableTarget` and `className`. React Native has no
 `IntersectionObserver`, so the component is its own `ScrollView` and asks for
 the next page when a measurement or a scroll finds its end within `threshold`
-(in design px, scaled by the theme's density): once per reach, never again
-until the new page is measured or the user scrolls. Give it a bounded height
+(in design px, scaled by the theme's density): one page per reach. The next
+asks only once the end it reached is gone: the user scrolled out of reach, or
+(`default`, `horizontal`) the new page made the content longer. In `reverse` a
+page lands above the rows on screen and the view can stay at the end, so only
+a scroll out of reach and back asks again; content shorter than the view asks
+until it fills it. Give it a bounded height
 and do not nest it in another vertical `ScrollView`. What it draws differently
 is in [NATIVE-NOTES.md](./NATIVE-NOTES.md).
 
