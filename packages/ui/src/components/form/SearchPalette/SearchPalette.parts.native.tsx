@@ -38,27 +38,12 @@ import { Chip } from '../../data-display/Chip/Chip.native';
 import { Image } from '../../data-display/Image/Image.native';
 import { rowPressWash } from '../../layout/RowButton/RowButton.native';
 import { inText } from '../../typography/Text/in-text.native';
+import { GhostText } from '../ghost-text.native';
 
 /** What every part below reads: the palette's props and its resolved state. */
 interface PartProps<T> {
   props: SearchPaletteProps<T>;
   state: PaletteState<T>;
-}
-
-/**
- * The completion of the top result, drawn behind the caret: a clear copy of the
- * query pushes it to where the query ends.
- */
-function GhostText({ value, ghost }: { value: string; ghost: string }): React.JSX.Element {
-  const theme = useUiTheme();
-  return (
-    <View aria-hidden style={[StyleSheet.absoluteFill, styles.ghost]}>
-      <RNText numberOfLines={1} ellipsizeMode="clip" style={ghostTextStyle(theme)}>
-        <RNText style={styles.clear}>{value}</RNText>
-        {ghost}
-      </RNText>
-    </View>
-  );
 }
 
 /** The search input row: leading icon, ghost overlay, the field, and a spinner. */
@@ -74,7 +59,7 @@ export function PaletteInput<T>({ props, state }: PartProps<T>): React.JSX.Eleme
     <View style={inputRowStyle(theme)}>
       <Icon name="Search" size="sm" color={theme.palette.text.secondary} />
       <View style={styles.fill}>
-        {state.ghost ? <GhostText value={props.value} ghost={state.ghost} /> : null}
+        {state.ghost ? <GhostText value={props.value} ghost={state.ghost} style={ghostTextStyle(theme)} /> : null}
         <TextInput
           value={props.value}
           onChangeText={props.onChange}
@@ -292,8 +277,6 @@ export function PaletteBody<T>({ props, state }: PartProps<T>): React.JSX.Elemen
 
 const styles = StyleSheet.create({
   fill: { flex: 1, minWidth: 0 },
-  ghost: { justifyContent: 'center', overflow: 'hidden', pointerEvents: 'none' },
-  clear: { color: 'transparent' },
   match: { fontWeight: MATCH_WEIGHT },
   untouchable: { flexShrink: 0, pointerEvents: 'none' },
   trailing: { flexShrink: 0 },
