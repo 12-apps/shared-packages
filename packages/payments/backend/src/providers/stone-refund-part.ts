@@ -48,8 +48,9 @@ export function partCoverage(
 }
 
 /** What a part's notice says over the charge's own figures: its operation's id and amount, when it has one. */
-export function partNotice(charge: StoneCharge | undefined, currency: string): Partial<RefundSnapshot> {
+export function partNotice(charge: StoneCharge | undefined): Partial<RefundSnapshot> {
   const operation = refundOperation(charge);
+  const currency = (charge?.currency ?? 'BRL').toUpperCase();
   return {
     ...(operation ? { providerRefundId: operation.id, amount: { amountCents: operation.cents, currency } } : {}),
     ...partCoverage(charge),

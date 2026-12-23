@@ -144,16 +144,15 @@ function refundOf(type: string, order: StoneOrder, body: StoneWebhookBody): Refu
   const providerChargeId = charge?.id ?? order.id;
   const returned = returnedCents(type, charge);
   if (!providerChargeId || returned === null) return undefined;
-  const currency = (charge?.currency ?? 'BRL').toUpperCase();
   return {
     provider: NAME,
     providerChargeId,
     providerRefundId: providerChargeId,
     ...(order.code ? { reference: order.code } : {}),
     status: 'REFUNDED',
-    amount: { amountCents: returned, currency },
+    amount: { amountCents: returned, currency: (charge?.currency ?? 'BRL').toUpperCase() },
     // A part is known by its operation, when the delivery carries one (FUT-8477).
-    ...(FULL_REFUND_EVENTS.has(type) ? wholeCoverage(charge) : partNotice(charge, currency)),
+    ...(FULL_REFUND_EVENTS.has(type) ? wholeCoverage(charge) : partNotice(charge)),
     raw: body,
   };
 }

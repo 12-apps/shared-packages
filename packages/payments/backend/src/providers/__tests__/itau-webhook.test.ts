@@ -121,6 +121,20 @@ describe('itau webhook parse', () => {
     expect(events[1]?.refund).toMatchObject({ providerChargeId: TXID, status: 'REFUNDED', amount: { amountCents: 12_50 } });
   });
 
+  it('gives each part the bank total and what was captured, and moves the charge id with the total', async () => {
+    const parts = [
+      { id: 'D1', valor: '5.00', status: 'DEVOLVIDO' },
+      { id: 'D2', valor: '2.50', status: 'DEVOLVIDO' },
+    ];
+    stubItauFetch(() => ({ body: paidCob('12.50', parts) }));
+    const [charge, ...refunds] = await itauProvider(PT_BR_ITAU_COPY).webhook.parse(delivery(GENUINE), SANDBOX_CREDS);
+    expect(charge?.eventId).toBe(`${E2E}:PARTIALLY_REFUNDED:750`);
+    expect(refunds.map(({ refund }) => refund)).toMatchObject([
+      { amount: { amountCents: 5_00 }, returnedSoFarCents: 7_50, capturedCents: 12_50 },
+      { amount: { amountCents: 2_50 }, returnedSoFarCents: 7_50, capturedCents: 12_50 },
+    ]);
+  });
+
   it('answers UNKNOWN for a delivery naming no cob, rather than throwing', async () => {
     const [event] = await itauProvider(PT_BR_ITAU_COPY).webhook.parse(delivery({ pix: [] }), SANDBOX_CREDS);
     expect(event?.type).toBe('UNKNOWN');

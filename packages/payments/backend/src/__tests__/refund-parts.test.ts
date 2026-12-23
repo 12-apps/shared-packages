@@ -8,7 +8,7 @@ import { mergeRefreshedSnapshot } from '../core/snapshot-merge';
 import type { ChargeSnapshot, RefundSnapshot } from '../core/types';
 import type { NormalizedWebhookEvent } from '../core/webhook-event-types';
 import { createWebhookReactor, type WebhookReactorPorts } from '../core/webhook-reactor';
-import { partCoverage, refundOperation, wholeCoverage } from '../providers/stone-refund-part';
+import { partCoverage, partNotice, refundOperation, wholeCoverage } from '../providers/stone-refund-part';
 import { TENANT } from './fixtures';
 
 /** The rules that count a part refund, one by one (FUT-8477). The wire cases are in `partial-refund-notice`. */
@@ -375,6 +375,12 @@ describe('the refund operation on a Pagar.me charge', () => {
     ['no charge', undefined],
   ])('%s is not a refund', (_case, value) => {
     expect(refundOperation(value)).toBeNull();
+  });
+
+  it('gives the notice its id and amount, in the currency of the charge', () => {
+    const withOp = { ...charge, last_transaction: op };
+    expect(partNotice(withOp)).toMatchObject({ providerRefundId: 'tran_1', amount: brl(1_000) });
+    expect(partNotice({ ...withOp, currency: 'usd' }).amount).toEqual({ amountCents: 1_000, currency: 'USD' });
   });
 
   it('says only the figures the charge names', () => {
