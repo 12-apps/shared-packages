@@ -262,6 +262,10 @@
       "default": "./dist/data-display/FleetMap.js"
     },
     "./data-display/RegionMap": {
+      "react-native": {
+        "types": "./dist/types-native/components/data-display/RegionMap/index.native.d.ts",
+        "default": "./dist/native/data-display/RegionMap.js"
+      },
       "types": "./dist/types/components/data-display/RegionMap/index.d.ts",
       "default": "./dist/data-display/RegionMap.js"
     },

@@ -184,6 +184,7 @@ design's own values.
 | `fullWidth` | `boolean` | `false` | |
 | `showCounts` | `boolean` | `false` | Trailing `count` per row |
 | `allowParentSelection` | `boolean` | `false` | Lets a parent **with children** be ticked (selecting all of them); see the table above |
+| `clearable` | `boolean` | `true` | Whether the trigger shows its "×" to clear; `false` for a field that must always hold a value |
 | `onCreateCategory` | `() => void` | — | CTA on the empty catalogue |
 | `dataTestId` | `string` | `'category-select'` | |
 
