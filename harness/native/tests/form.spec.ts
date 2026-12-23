@@ -259,9 +259,8 @@ test.describe('the form components of the native build', () => {
         const wordsOf = (name: string): Promise<{ left: number; right: number }> =>
           page
             .getByTestId(`label-field-${name}`)
-            .locator(':not([aria-hidden] *)')
             .getByText(name)
-            .last()
+            .and(page.locator(':not([aria-hidden] *)'))
             .evaluate((words) => {
               const range = document.createRange();
               range.selectNodeContents(words);
