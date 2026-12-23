@@ -45,7 +45,13 @@ export interface BoxTint {
 export type BoxDimension = number | 'auto' | `${number}%`;
 /** An offset from the containing box's edge: px or a percentage of it. */
 export type BoxOffset = number | `${number}%`;
-export type BoxPosition = 'relative' | 'absolute';
+export type BoxPosition = 'relative' | 'absolute' | 'sticky';
+/** The viewport's height less this many px (never below 0), following a rotation or a resize. */
+export interface BoxViewportHeight {
+  viewportMinus: number;
+}
+/** A ceiling both renderers draw: px above 1, a fraction of the parent up to 1, a percentage, or what the viewport leaves. */
+export type BoxMaxHeight = number | `${number}%` | BoxViewportHeight;
 /**
  * A layer from the theme's `zIndex` scale, or a small number that orders
  * siblings inside one positioned box (a badge over its card, a bar over a
@@ -282,6 +288,14 @@ export interface BoxBaseProps extends BoxSpacingProps {
   height?: BoxDimension;
   /** The ceiling a growing box stops at across. */
   maxWidth?: BoxDimension;
+  /**
+   * The ceiling a growing box stops at down the page; `scroll` keeps the rest
+   * in reach. A number above 1 is px (dp on native) and never follows the type
+   * scale, as MUI reads it; 1 or less is that fraction of the parent.
+   * `{ viewportMinus: 96 }` is the viewport's height less 96px. `minHeight`
+   * wins when the two conflict.
+   */
+  maxHeight?: BoxMaxHeight;
   /** Width over height (`16 / 9`, `1`): the box's other side follows the one that is set. */
   aspectRatio?: number;
   /** `hidden` clips the children to the box (and its `radius`). */
@@ -290,7 +304,12 @@ export interface BoxBaseProps extends BoxSpacingProps {
   overflowX?: 'hidden';
   /** Clip down only; native has one `overflow` and clips both. */
   overflowY?: 'hidden';
-  /** `relative` makes the box the frame its `absolute` children are placed in. */
+  /**
+   * `relative` makes the box the frame its `absolute` children are placed in.
+   * `sticky` keeps the box in view at its offset while its parent scrolls past
+   * (web); native has none, so the box is drawn in place and its offsets are
+   * ignored.
+   */
   position?: BoxPosition;
   /** The four offsets at once; a side set on its own wins over it. */
   inset?: BoxOffset;
@@ -333,7 +352,7 @@ export const BOX_BASE_KEYS = [
   'm', 'mx', 'my', 'mt', 'mr', 'mb', 'ml',
   'gap', 'rowGap', 'columnGap', 'direction', 'align', 'justify', 'wrap', 'flex', 'grow', 'shrink', 'basis',
   'alignSelf', 'bg', 'tint', 'radius', 'bordered', 'borderColor', 'borderStep', 'borderWidth', 'borderStyle', 'columns', 'rows', 'autoRows', 'container', 'below',
-  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'aspectRatio',
+  'outline', 'focusRing', 'cursor', 'opacity', 'grayscale', 'scale', 'transformOrigin', 'overflowX', 'overflowY', 'width', 'height', 'minHeight', 'minWidth', 'maxWidth', 'maxHeight', 'aspectRatio',
   'overflow', 'position', 'inset', 'top', 'right', 'bottom', 'left', 'zIndex', 'androidElevation', 'area', 'scroll', 'inert', 'focusable', 'testID', 'dataTestId',
 ] as const satisfies readonly (keyof Omit<BoxBaseProps, 'children'>)[];
 

@@ -74,6 +74,12 @@ export interface CategorySelectBaseProps {
    */
   allowParentSelection?: boolean;
   /**
+   * Whether the trigger offers its "×" to clear the selection (default: `true`).
+   * `false` for a field that must always hold a value, where clearing would be
+   * a control that does nothing.
+   */
+  clearable?: boolean;
+  /**
    * Category creation, offered two ways when provided: as the empty-catalogue
    * call to action, and as a `Criar "<termo>"` row when a search matches
    * nothing — called with the typed text in that case.

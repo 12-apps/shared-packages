@@ -1,4 +1,4 @@
-import MuiBox from '@mui/material/Box/index.js';
+import MuiBox, { type BoxProps as MuiBoxProps } from '@mui/material/Box/index.js';
 import { useTheme } from '@mui/material/styles/index.js';
 import type { SxProps, Theme } from '@mui/material/styles/index.js';
 import * as React from 'react';
@@ -158,11 +158,21 @@ function focusTargetAttributes(focusable: boolean | undefined): Record<string, u
 }
 
 /**
+ * `maxHeight` stays the MUI prop it has always been here (raw px, under the
+ * caller's `sx`), so every value MUI takes draws as it did; only
+ * `viewportMinus` is written out. A height below 0 is 0 to `calc()`.
+ */
+function cssMaxHeight(value: BoxProps['maxHeight']): MuiBoxProps['maxHeight'] {
+  const minus = typeof value === 'object' && value !== null && 'viewportMinus' in value ? value.viewportMinus : undefined;
+  return minus === undefined ? (value as MuiBoxProps['maxHeight']) : `calc(100dvh - ${minus}px)`;
+}
+
+/**
  * The web `Box`: MUI's, with the neutral layout props resolved into `sx` ahead
  * of whatever `sx` the caller adds — so the caller's escape hatch still wins.
  */
 const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
-  ({ children, sx, ...props }, ref) => {
+  ({ children, sx, maxHeight, ...props }, ref) => {
     const theme = useUiTheme();
     const muiTheme = useTheme();
     const { layout, rest } = splitBoxProps(props);
@@ -185,7 +195,7 @@ const BoxElementView = React.forwardRef<HTMLDivElement, BoxProps>(
     ] as SxProps<Theme>;
 
     return (
-      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} {...rest}>
+      <MuiBox ref={boxRef} sx={merged} data-testid={testId} {...inertAttributes(layout.inert)} {...focusTargetAttributes(layout.focusable)} maxHeight={cssMaxHeight(maxHeight)} {...rest}>
         {children}
       </MuiBox>
     );
