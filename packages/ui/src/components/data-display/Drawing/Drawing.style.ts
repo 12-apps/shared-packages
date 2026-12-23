@@ -208,7 +208,7 @@ const MARKERS = 'marker markerStart markerMid markerEnd';
 /** What Chromium does not apply, or draws nothing by, on an element the library would still hand it to. */
 const UNAPPLIED = [
   pair('svg g use text tspan image foreignObject mask clipPath', 'vectorEffect'),
-  pair('svg g rect circle ellipse line text tspan textPath use image foreignObject mask', 'clipRule'),
+  pair('svg g rect circle ellipse line text tspan textPath image foreignObject mask', 'clipRule'),
   pair('rect circle ellipse line text tspan textPath image foreignObject clipPath', 'fillRule'),
   pair('line image foreignObject clipPath', 'fill fillOpacity'),
   pair('image foreignObject clipPath', STROKES),
