@@ -12,7 +12,8 @@
  */
 const PART =
   /<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<(\/?)([A-Za-z_:][^\s<>/"']*)(?![^\s<>/"'])((?:[^<>"'/]|\/(?!>)|"[^"<]*"|'[^'<]*')*)(\/?)>|([^<]+)|</g;
-const XML_SPACE = /\sxml:space\s*=\s*(["'])(default|preserve)\1/;
+/** One attribute: its name and its value, in either kind of quotes. */
+const ATTRIBUTE = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 /** Only the white space XML knows; a non-breaking space is text. */
 const XML_BLANK = /^[\t\n\r ]*$/;
 /** Holds text no one is shown. */
@@ -38,9 +39,11 @@ const cdata = (text: string): string => `<![CDATA[${text}]]>`;
 
 /** The element a tag opens, inside `parent`. */
 function opened(parent: Open, name: string, attributes: string): Open {
-  const space = XML_SPACE.exec(attributes)?.[2];
+  const space = [...attributes.matchAll(ATTRIBUTE)].find(([, written]) => written === 'xml:space');
+  // A browser counts it on a `<text>` and inside one, and reads any other value as not `preserve`.
+  const inherited = parent.drawn && parent.preserve;
   return {
-    preserve: space === undefined ? parent.preserve : space === 'preserve',
+    preserve: space === undefined ? inherited : (space[2] ?? space[3]) === 'preserve',
     drawn: (parent.drawn || name === 'text') && !UNSEEN.has(name),
   };
 }

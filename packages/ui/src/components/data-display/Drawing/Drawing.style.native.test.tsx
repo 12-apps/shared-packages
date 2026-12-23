@@ -30,10 +30,26 @@ afterAll(() => {
 
 type Given = Record<string, unknown>;
 
+/** After the element under test: what a `url()` here may name, each with its own kind. */
+const DEFS = [
+  'linearGradient a',
+  'clipPath c',
+  'clipPath c2',
+  'mask m',
+  'mask m2',
+  'filter f',
+  'filter f2',
+  'marker k',
+  'marker k2',
+]
+  .map((entry) => entry.split(' '))
+  .map(([tag, id]) => `<${tag} id="${id}"/>`)
+  .join('');
+
 /** What `react-native-svg` is handed for an element. */
 function handed(tag: string, attributes: string): Given {
   const seen: Given[] = [];
-  parse(`<svg><${tag} ${attributes}/></svg>`, (root: XmlAST) => {
+  parse(`<svg><${tag} ${attributes}/>${DEFS}</svg>`, (root: XmlAST) => {
     const child = deviceSafe(root).children[0];
     if (typeof child === 'object') seen.push({ ...child.props });
     return root;
@@ -67,7 +83,7 @@ interface Row {
   with?: string;
 }
 
-const PAINTS = ['red', 'none', 'currentColor', 'context-fill', 'url(#a)', 'rgb(100%, 0%, 0%)', 'hsl(0, 100%, 50%)'];
+const PAINTS = ['red', 'none', 'currentColor', 'url(#a)', 'rgb(100%, 0%, 0%)', 'hsl(0, 100%, 50%)'];
 /** Each one a browser refuses, so the attribute stands. */
 const BAD_COLOURS = [
   'rgb(10,20)',
@@ -180,41 +196,41 @@ const ROWS: Row[] = [
   },
   {
     property: 'clip-path',
-    attribute: 'url(#a)',
-    wins: ['url(#b)'],
-    unread: ['inset(50%)', 'url("#b")'],
+    attribute: 'url(#c)',
+    wins: ['url(#c2)'],
+    unread: ['inset(50%)', 'url("#c2")'],
   },
   {
     property: 'mask',
-    attribute: 'url(#a)',
-    wins: ['url(#b)'],
+    attribute: 'url(#m)',
+    wins: ['url(#m2)'],
     unread: ['junk'],
   },
   {
     property: 'filter',
-    attribute: 'url(#a)',
-    wins: ['url(#b)'],
+    attribute: 'url(#f)',
+    wins: ['url(#f2)'],
     unread: ['blur(2px)'],
   },
   {
     tag: 'path',
     property: 'marker-start',
-    attribute: 'url(#a)',
-    wins: ['url(#b)'],
+    attribute: 'url(#k)',
+    wins: ['url(#k2)'],
     unread: ['junk'],
   },
   {
     tag: 'path',
     property: 'marker-mid',
-    attribute: 'url(#a)',
-    wins: ['url(#b)'],
+    attribute: 'url(#k)',
+    wins: ['url(#k2)'],
     unread: ['junk'],
   },
   {
     tag: 'path',
     property: 'marker-end',
-    attribute: 'url(#a)',
-    wins: ['url(#b)'],
+    attribute: 'url(#k)',
+    wins: ['url(#k2)'],
     unread: ['junk'],
   },
   {
@@ -481,8 +497,26 @@ describe('a style with no attribute beside it', () => {
     });
   });
 
-  it('strips `!important` where no rule weighs the value', () => {
-    expect(handed('rect', 'style="width:10px !important"').style).toStrictEqual({ width: '10px' });
+  // Without the mark the device would draw what a browser ignores. `undefined`: its rules drop it, as on `main`.
+  it.each([
+    ['width', '10px !important', undefined],
+    ['transform', 'translate(30) !important', 'translate(30) !important'],
+    ['transform', 'rotate(30) !important', 'rotate(30) !important'],
+    ['transform', 'scale(2) !important:x', 'scale(2) !important'],
+    ['text-anchor', 'middle !important:x', undefined],
+    ['fill', 'junk !important', 'junk !important'],
+  ])('leaves `!important` on a value it does not take: %s: %s', (property, value, given) => {
+    const style = handed('text', `style="${property}:${value}"`).style as Given;
+    expect(style[camel(property)]).toBe(given);
+  });
+
+  it.each([
+    ['fill', 'red'],
+    ['transform', 'scale(2)'],
+    ['text-anchor', 'middle'],
+  ])('strips `!important` from a value it takes: %s: %s', (property, value) => {
+    const { style } = handed('text', `style="${property}: ${value} ! important ;"`);
+    expect(style).toHaveProperty(camel(property), value);
   });
 });
 
@@ -502,8 +536,8 @@ describe('a style with an attribute beside it', () => {
     ['stroke-width="2"', 'stroke-width:5;stroke-width:calc(2px)'],
     ['transform="translate(30 0)"', 'transform:scale(2);transform:translate(30px,0)'],
     ['transform="translate(30 0)"', 'transform:none;transform:translate(30px,0)'],
-    ['marker-start="url(#q)"', 'marker-start:none;marker:url(#q)'],
-    ['marker-start="none"', 'marker-start:url(#q);marker:none'],
+    ['marker-start="url(#k)"', 'marker-start:none;marker:url(#k2)'],
+    ['marker-start="none"', 'marker-start:url(#k);marker:none'],
     ['fill="red"', 'fill:red !important;fill:blue'],
     ['fill="green"', 'fill:red !important;fill:blue'],
     ['stroke-width="2"', 'stroke-width:5 !important;stroke-width:2'],
@@ -677,17 +711,21 @@ describe('a style with an attribute beside it', () => {
     'x:(;fill:blue',
     "x:'a;fill:blue",
     'fill:blue\\',
+    'x:"a\\";fill:red;y:"\\"',
+    'fill:rgb(/*);fill:red;x:(*/1,2,3)',
   ])('stays beside a style a browser cuts elsewhere: %s', (style) => {
-    expect(handed('rect', `fill="red" style="${style}"`)).toHaveProperty('fill', 'red');
+    const quote = style.includes('"') ? "'" : '"';
+    expect(handed('rect', `fill="red" style=${quote}${style}${quote}`)).toHaveProperty('fill', 'red');
   });
 
-  it.each(['fill:blue;font-family:"Open Sans"', 'fill:blue;x:url("#a")', "fill:blue;x:'a(b)'"])(
-    'gives way beside whole quotes and brackets: %s',
-    (style) => {
-      const quote = style.includes('"') ? "'" : '"';
-      expect(handed('rect', `fill="red" style=${quote}${style}${quote}`)).not.toHaveProperty('fill');
-    },
-  );
+  it.each([
+    'fill:blue;font-family:"Open Sans"',
+    'fill:blue;marker-end:url("#a")',
+    "fill:blue;-inkscape-font-specification:'a(b)'",
+  ])('gives way beside whole quotes and brackets: %s', (style) => {
+    const quote = style.includes('"') ? "'" : '"';
+    expect(handed('rect', `fill="red" style=${quote}${style}${quote}`)).not.toHaveProperty('fill');
+  });
 
   it.each([
     ['colour', `fill:rgb(${'1'.repeat(100)}%`],
@@ -716,7 +754,7 @@ const MARKED = 'g mask path polygon polyline svg use';
 const TAKEN: [property: string, attribute: string, style: string, tags: string][] = [
   ['alignment-baseline', 'middle', 'hanging', 'text tspan'],
   ['baseline-shift', 'sub', 'super', 'text tspan'],
-  ['clip-path', 'url(#a)', 'url(#b)', `${SHOWN} clipPath`],
+  ['clip-path', 'url(#c)', 'url(#c2)', `${SHOWN} clipPath`],
   ['clip-rule', 'nonzero', 'evenodd', 'clipPath path polygon polyline use'],
   ['color', 'red', 'blue', `${SHAPES} ${RUNS} foreignObject g line mask svg use`],
   // A nested `<svg>` takes no `display` but `none`, in a `style` as in an attribute, so it stays hidden.
@@ -724,7 +762,7 @@ const TAKEN: [property: string, attribute: string, style: string, tags: string][
   ['fill', 'red', 'blue', FILLED],
   ['fill-opacity', '0.2', '0.4', FILLED],
   ['fill-rule', 'nonzero', 'evenodd', 'g mask path polygon polyline svg use'],
-  ['filter', 'url(#a)', 'url(#b)', SHOWN],
+  ['filter', 'url(#f)', 'url(#f2)', SHOWN],
   ['font-family', 'serif', 'monospace', FONTS],
   ['font-feature-settings', 'normal', '"liga" 0', FONTS],
   ['font-size', '10', '20', FONTS],
@@ -733,11 +771,11 @@ const TAKEN: [property: string, attribute: string, style: string, tags: string][
   ['font-variation-settings', 'normal', '"wght" 500', FONTS],
   ['font-weight', 'normal', 'bold', FONTS],
   ['letter-spacing', '1', '2', FONTS],
-  ['marker', 'url(#a)', 'url(#b)', `${MARKED} line`],
-  ['marker-end', 'url(#a)', 'url(#b)', `${MARKED} line`],
-  ['marker-mid', 'url(#a)', 'url(#b)', MARKED],
-  ['marker-start', 'url(#a)', 'url(#b)', `${MARKED} line`],
-  ['mask', 'url(#a)', 'url(#b)', SHOWN],
+  ['marker', 'url(#k)', 'url(#k2)', `${MARKED} line`],
+  ['marker-end', 'url(#k)', 'url(#k2)', `${MARKED} line`],
+  ['marker-mid', 'url(#k)', 'url(#k2)', MARKED],
+  ['marker-start', 'url(#k)', 'url(#k2)', `${MARKED} line`],
+  ['mask', 'url(#m)', 'url(#m2)', SHOWN],
   ['mask-type', 'luminance', 'alpha', 'mask'],
   ['opacity', '0.2', '0.4', SHOWN],
   ['stop-color', 'red', 'blue', 'stop'],
@@ -750,7 +788,8 @@ const TAKEN: [property: string, attribute: string, style: string, tags: string][
   ['stroke-miterlimit', '2', '3', `g mask path polygon polyline rect ${RUNS} svg use`],
   ['stroke-opacity', '0.2', '0.4', STROKED],
   ['stroke-width', '1', '2', STROKED],
-  ['text-anchor', 'start', 'middle', FONTS],
+  // A browser reads it where a text chunk starts, which a `<tspan>` alone does not.
+  ['text-anchor', 'start', 'middle', 'g svg text'],
   ['text-decoration', 'none', 'underline', FONTS],
   ['transform', 'scale(2)', 'scale(3)', `${SHAPES} clipPath foreignObject g image line svg text use`],
   ['vector-effect', 'none', 'non-scaling-stroke', `${SHAPES} line textPath`],
@@ -768,5 +807,102 @@ describe('which element takes which property from its style', () => {
       return key in handed(tag, written) && !(key in handed(tag, `${written} style='${property}:${style}'`));
     });
     expect(taken).toStrictEqual(TAGS.split(' ').filter((tag) => tags.split(' ').includes(tag)));
+  });
+});
+
+/** What `react-native-svg` is handed for the element of the id `t` in a document. */
+function target(document: string): Given {
+  let seen: Given = {};
+  const find = (node: XmlAST): void => {
+    if (node.props.id === 't') seen = { ...node.props };
+    for (const child of node.children) if (typeof child !== 'string') find(child);
+  };
+  parse(`<svg>${document}${DEFS}</svg>`, (root: XmlAST) => {
+    find(deviceSafe(root));
+    return root;
+  });
+  return seen;
+}
+
+/**
+ * Each thing that must hold for an attribute to give way, alone: a document that
+ * holds everything else, and the same one without what breaks it.
+ */
+describe('what keeps an attribute, each on its own', () => {
+  const rect = (style: string, attribute = 'fill="red"'): string => `<rect id="t" ${attribute} style="${style}"/>`;
+  const shown = rect('display:inline', 'display="none"');
+  const anchored = '<text id="t" text-anchor="end" style="text-anchor:start">a</text>';
+  it.each([
+    ['a value the table refuses', 'fill', rect('fill:junk'), rect('fill:blue')],
+    ['a style a browser cuts elsewhere', 'fill', rect('fill:blue;font-family:a/**/'), rect('fill:blue;font-family:a')],
+    ['a neighbour not known', 'fill', rect('fill:blue;some-thing:1'), rect('fill:blue;stroke:red')],
+    ['an id the document does not hold', 'fill', rect('fill:url(#zz)'), rect('fill:url(#a)')],
+    ['an id of another kind', 'fill', rect('fill:url(#c)'), rect('fill:url(#a)')],
+    [
+      'a context paint outside a marker',
+      'fill',
+      rect('fill:context-fill'),
+      `<marker><g>${rect('fill:context-fill')}</g></marker>`,
+    ],
+    ['a stylesheet', 'fill', `<style>a{}</style>${rect('fill:blue')}`, rect('fill:blue')],
+    ['a visibility, for display', 'display', `<g visibility="hidden">${shown}</g>`, `<g>${shown}</g>`],
+    ['a visibility in a style', 'display', `<g style="Visibility:hidden">${shown}</g>`, `<g>${shown}</g>`],
+    ['a direction, for text-anchor', 'textAnchor', `<g direction="rtl">${anchored}</g>`, `<g>${anchored}</g>`],
+    ['a direction in a style', 'textAnchor', `<g style="direction:rtl">${anchored}</g>`, `<g>${anchored}</g>`],
+  ])('%s', (_clause, key, kept, given) => {
+    expect(target(kept)).toHaveProperty(key);
+    expect(target(given)).not.toHaveProperty(key);
+  });
+});
+
+// Each changes what the property beside it draws.
+describe('a sibling property in the style', () => {
+  it.each([
+    ['transform="translate(-10 -10) scale(2)"', 'transform:scale(2);transform-origin:10px 10px'],
+    ['transform="scale(2)"', 'transform:scale(3);transform-box:fill-box;transform-origin:center'],
+    ['transform="scale(2)"', 'transform:none;translate:1px'],
+    ['transform="scale(2)"', 'transform:none;scale:2'],
+    ['transform="scale(2)"', 'transform:none;rotate:5deg'],
+    ['transform="scale(2)"', "transform:none;offset-path:path('M0 0H9')"],
+    ['mask="url(#m)"', 'mask:none;mask-image:url(#m2)'],
+    ['mask="url(#m)"', 'mask:none;-webkit-mask-image:url(#m2)'],
+    ['mask="url(#m)"', 'mask:url(#m2);mask-image:none'],
+    ['text-anchor="end"', 'text-anchor:start;direction:rtl'],
+    ['display="none"', 'display:inline;visibility:hidden'],
+    ['fill="red"', "fill:blue;d:path('M0 0H9')"],
+  ])('keeps %s beside %s', (attribute, style) => {
+    const given = handed('text', `${attribute} style="${style}"`);
+    expect({ ...given, style: {} }).toStrictEqual({ ...handed('text', attribute), style: {} });
+  });
+});
+
+describe('a font family that starts with a generic name', () => {
+  const kept = (value: string): Given => handed('text', `font-family="Courier" style="font-family:${value}"`);
+  it.each([
+    'Serif Bold',
+    'serif serif',
+    'monospace Regular',
+    'sans-serif Foo',
+    'system-ui Sans',
+    'cursive x',
+    'fantasy x',
+    'math x',
+    '-webkit-body x',
+    'a, serif b',
+  ])('keeps the attribute beside %s', (value) => {
+    expect(kept(value)).toHaveProperty('fontFamily', 'Courier');
+  });
+
+  it.each([
+    'emoji x',
+    'fangsong x',
+    'ui-serif x',
+    'generic x',
+    'Foo serif',
+    'Arial inherit',
+    'inherit Arial',
+    'Serifa Bold',
+  ])('gives way to %s', (value) => {
+    expect(kept(value)).not.toHaveProperty('fontFamily');
   });
 });

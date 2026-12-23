@@ -38,8 +38,23 @@ describe('Drawing (native) and the white space in a text', () => {
     ['one after CDATA text', '<text><![CDATA[1]]> <a>2</a></text>', `<text><![CDATA[1]]>${SPACE}<a>2</a></text>`],
     [
       'every one under xml:space, a break as a space',
+      '<text xml:space="preserve"> <a>1</a>\r\n\t</text>',
+      `<text xml:space="preserve">${SPACE}<a>1</a><![CDATA[  ]]></text>`,
+    ],
+    [
+      'collapsed under an ancestor of the text, where a browser does not count it',
       '<g xml:space="preserve"><text> <a>1</a>\r\n\t</text></g>',
-      `<g xml:space="preserve"><text>${SPACE}<a>1</a><![CDATA[  ]]></text></g>`,
+      '<g xml:space="preserve"><text><a>1</a></text></g>',
+    ],
+    [
+      'collapsed by a value that is not preserve',
+      '<text xml:space="preserve"><a xml:space="other"> <b>1</b> </a></text>',
+      '<text xml:space="preserve"><a xml:space="other"><b>1</b></a></text>',
+    ],
+    [
+      'collapsed where another attribute only quotes it',
+      '<text data-x=\' xml:space="preserve"\'> <a>1</a> </text>',
+      '<text data-x=\' xml:space="preserve"\'><a>1</a></text>',
     ],
     [
       'the default again where a tspan says so',

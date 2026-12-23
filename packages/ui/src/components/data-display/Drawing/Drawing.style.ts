@@ -1,247 +1,23 @@
-import { processColor } from 'react-native';
 import type { XmlAST } from 'react-native-svg';
+
+import { acceptsOf, FONT, MASK, PAINTED, PLACED, REFUSED, STOP } from './Drawing.checks';
+import type { Accepts } from './Drawing.checks';
 
 /**
  * A browser draws what an element's `style` declares over its attribute, and
  * `react-native-svg` the other way round. So the attribute goes, but only when
  * the library reads that property from a `style` for that element, CSS accepts
- * the value and the device can read it. In every other case the element is left
- * as it was: refusing a rare good value costs less than taking a bad one.
+ * the value, the device can read it and nothing else in the document changes
+ * what CSS does with it. An attribute is deleted in one place, `styleWins`, and
+ * whatever is not known to be safe there leaves the element as it was: refusing
+ * a rare good value costs less than taking a bad one.
  */
 
-/** Whether CSS accepts a value. Stricter than a browser where that is shorter. */
-type Accepts = (value: string) => boolean;
 /** What the device's rules make of one value, or `undefined` if they drop it. */
 type Ruled = (name: string, value: string, tag: string) => unknown;
 
-/** A number as the device reads it. `REFUSED` takes out the `6.` that CSS does not. */
-export const NUMBER = String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?`;
-/**
- * Refused before any reader sees it: a number ending in a dot, and a run of
- * digits long enough to freeze the colour reader.
- */
-const REFUSED = /\d\.(?!\d)|\d{17}/;
-
-/** The white space CSS knows, and the separators of its functions. */
-const W = String.raw`[\t\n\f\r ]*`;
-const GAP = String.raw`[\t\n\f\r ]+`;
-const COMMA = `${W},${W}`;
-const whole = (pattern: string, flags?: string): RegExp => new RegExp(`^(?:${pattern})$`, flags);
-const matches = (pattern: RegExp): Accepts => {
-  return (value) => pattern.test(value);
-};
-const oneOf = (...names: string[]): Accepts => {
-  return (value) => names.includes(value);
-};
-
-/** Three parts, all with commas or all without, and an alpha written the same way. */
-function three(first: string, rest: string): string {
-  const alpha = `${NUMBER}%?`;
-  const commas = `${first}${COMMA}${rest}${COMMA}${rest}(?:${COMMA}${alpha})?`;
-  const spaces = `${first}${GAP}${rest}${GAP}${rest}(?:${W}/${W}${alpha})?`;
-  return `${W}(?:${commas}|${spaces})${W}`;
-}
-const HUE = `${NUMBER}(?:deg)?`;
-const SHARE = `${NUMBER}%`;
-/** A CSS colour. `burntsienna` is a name the device knows and CSS does not. */
-const CSS_COLOUR = whole(
-  [
-    '#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})',
-    '(?!burntsienna$)[a-z]+',
-    String.raw`rgba?\((?:${three(NUMBER, NUMBER)}|${three(SHARE, SHARE)})\)`,
-    String.raw`hsla?\(${three(HUE, SHARE)}\)`,
-    String.raw`hwb\(${W}${HUE}${GAP}${SHARE}${GAP}${SHARE}(?:${W}/${W}${NUMBER}%?)?${W}\)`,
-  ].join('|'),
-  'i',
-);
-/** With the reader `react-native-svg` gives a colour to. */
-const colour: Accepts = (value) => CSS_COLOUR.test(value) && processColor(value) != null;
-
-/** `rgb()` in percentages, which the library rewrites before it reads it. */
-const PERCENT =
-  /^rgba?\((?:(?:100|\d{1,2}(?:\.\d+)?)%,){2}(?:100|\d{1,2}(?:\.\d+)?)%(?:,(?:1|0(?:\.\d+)?|(?:100|\d{1,2}(?:\.\d+)?)%))?\)$/;
-const REFERENCE = /^url\(#[^)('"\\\s]+\)$/;
-const paint: Accepts = (value) =>
-  ['none', 'currentColor', 'context-fill', 'context-stroke'].includes(value) ||
-  REFERENCE.test(value) ||
-  (CSS_COLOUR.test(value) && PERCENT.test(value.replace(/\s/g, ''))) ||
-  colour(value);
-
-const reference: Accepts = (value) => value === 'none' || REFERENCE.test(value);
-
-const number = matches(whole(NUMBER));
-const amount = matches(whole(`${NUMBER}%?`));
-const LENGTH = whole(`${NUMBER}(?:%|px|em|ex|pt|pc|mm|cm|in|rem|q)?`, 'i');
-const length = matches(LENGTH);
-const size: Accepts = (value) => !value.startsWith('-') && length(value);
-/** A keyword, or what `rest` accepts. */
-const or = (rest: Accepts, ...names: string[]): Accepts => {
-  return (value) => names.includes(value) || rest(value);
-};
-const dashes: Accepts = or((value) => value.split(new RegExp(`${COMMA}|${GAP}`)).every(size), 'none');
-
-/**
- * What the `transform` of CSS and of SVG both hold: no unit is written, so only
- * a zero moves, turns or skews, and no comma goes between two functions.
- */
-const CALL = String.raw`(?:matrix\(${W}${NUMBER}(?:${COMMA}${NUMBER}){5}${W}\)|scale\(${W}${NUMBER}(?:${COMMA}${NUMBER})?${W}\)|(?:translate|rotate|skewX|skewY)\(${W}0${W}\))`;
-const transform = matches(whole(`none|${CALL}(?:${W}${CALL})*`));
-
-/** A font's name is text in quotes or words; a keyword of CSS is no name. */
-const NAME = String.raw`(?:"[^"]*"|'[^']*'|-?[\p{L}_][\p{L}\p{N}_-]*(?: +-?[\p{L}_][\p{L}\p{N}_-]*)*)`;
-const FAMILY = whole(`${NAME}(?:${COMMA}${NAME})*`, 'u');
-const KEYWORD = /(?:^|,)\s*(?:inherit|initial|unset|revert|revert-layer|default)\s*(?:,|$)/i;
-const family: Accepts = (value) => FAMILY.test(value) && !KEYWORD.test(value);
-
-/** `normal`, or a list of quoted four-letter tags, each with what follows it. */
-const tagged = (after: string): Accepts => {
-  const one = String.raw`(?:"[^"\\]{4}"|'[^'\\]{4}')${after}`;
-  return matches(whole(`normal|${one}(?:${COMMA}${one})*`));
-};
-
-/** Read by every element that draws. */
-const PAINTED: Record<string, Accepts> = {
-  color: colour,
-  fill: paint,
-  fillOpacity: amount,
-  fillRule: oneOf('nonzero', 'evenodd'),
-  stroke: paint,
-  strokeWidth: size,
-  strokeOpacity: amount,
-  strokeDasharray: dashes,
-  strokeDashoffset: number,
-  strokeLinecap: oneOf('butt', 'square', 'round'),
-  strokeLinejoin: oneOf('miter', 'bevel', 'round'),
-  strokeMiterlimit: (value) => number(value) && Number(value) >= 1,
-  vectorEffect: oneOf('none', 'non-scaling-stroke'),
-  opacity: amount,
-  clipRule: oneOf('nonzero', 'evenodd'),
-  clipPath: reference,
-  mask: reference,
-  filter: reference,
-  marker: reference,
-  markerStart: reference,
-  markerMid: reference,
-  markerEnd: reference,
-  display: oneOf(
-    'none',
-    'inline',
-    'block',
-    'inline-block',
-    'flex',
-    'inline-flex',
-    'grid',
-    'inline-grid',
-    'table',
-    'list-item',
-    'flow-root',
-  ),
-  transform,
-};
-
-/** Read by a group, a text and a span. */
-const FONT: Record<string, Accepts> = {
-  fontStyle: oneOf('normal', 'italic', 'oblique'),
-  fontWeight: or(
-    (value) => number(value) && Number(value) >= 1 && Number(value) <= 1000,
-    'normal',
-    'bold',
-    'bolder',
-    'lighter',
-  ),
-  fontSize: or(
-    size,
-    'xx-small',
-    'x-small',
-    'small',
-    'medium',
-    'large',
-    'x-large',
-    'xx-large',
-    'xxx-large',
-    'smaller',
-    'larger',
-  ),
-  fontFamily: family,
-  fontFeatureSettings: tagged(String.raw`(?: (?:\d+|on|off))?`),
-  fontVariationSettings: tagged(` ${NUMBER}`),
-  fontVariantLigatures: oneOf('normal', 'none'),
-  textAnchor: oneOf('start', 'middle', 'end'),
-  textDecoration: oneOf('none', 'underline', 'overline', 'line-through', 'blink'),
-  letterSpacing: or(length, 'normal'),
-  wordSpacing: or(length, 'normal'),
-};
-
-/** Read by a text and a span only. `inline-size` and `kerning` are not taken: a browser drops them. */
-const PLACED: Record<string, Accepts> = {
-  alignmentBaseline: oneOf(
-    'baseline',
-    'alphabetic',
-    'ideographic',
-    'middle',
-    'central',
-    'mathematical',
-    'text-before-edge',
-    'text-after-edge',
-    'before-edge',
-    'after-edge',
-    'hanging',
-  ),
-  baselineShift: or(length, 'sub', 'super', 'baseline'),
-};
-
-const STOP: Record<string, Accepts> = {
-  stopColor: colour,
-  stopOpacity: amount,
-};
-const MASK: Record<string, Accepts> = { maskType: oneOf('alpha', 'luminance') };
-
-const on = (tags: string, checks: Record<string, Accepts>) => ({
-  tags: new Set(tags.split(' ')),
-  checks,
-});
-
-const pair = (tags: string, names: string) => ({ tags: new Set(tags.split(' ')), names: new Set(names.split(' ')) });
-const STROKES =
-  'stroke strokeWidth strokeOpacity strokeDasharray strokeDashoffset strokeLinecap strokeLinejoin strokeMiterlimit';
-const MARKERS = 'marker markerStart markerMid markerEnd';
-/** What Chromium does not apply, or draws nothing by, on an element the library would still hand it to. */
-const UNAPPLIED = [
-  pair('svg g use text tspan image foreignObject mask clipPath', 'vectorEffect'),
-  pair('svg g rect circle ellipse line text tspan textPath image foreignObject mask', 'clipRule'),
-  pair('rect circle ellipse line text tspan textPath image foreignObject clipPath', 'fillRule'),
-  pair('line image foreignObject clipPath', 'fill fillOpacity'),
-  pair('image foreignObject clipPath', STROKES),
-  pair('circle ellipse line', 'strokeLinejoin strokeMiterlimit'),
-  pair('image clipPath', 'color'),
-  pair('rect circle ellipse text tspan textPath image foreignObject clipPath', MARKERS),
-  pair('line', 'markerMid'),
-  pair('mask clipPath', 'opacity mask filter'),
-  pair('mask', 'clipPath'),
-  pair('tspan textPath mask', 'transform'),
-];
-
-/** What the library reads from `style`, and on which elements. The first entry found wins. */
-const READS = [
-  // `contents` draws what these hold; on any other element it hides it.
-  on('g use tspan', { display: or(PAINTED.display as Accepts, 'contents') }),
-  on(
-    'svg g path rect circle ellipse line polygon polyline text tspan textPath use image foreignObject mask clipPath',
-    PAINTED,
-  ),
-  on('svg g text tspan', FONT),
-  on('text tspan', PLACED),
-  on('stop', STOP),
-  on('mask', MASK),
-];
-
-function acceptsOf(tag: string, name: string): Accepts | undefined {
-  if (UNAPPLIED.some(({ tags, names }) => tags.has(tag) && names.has(name))) return undefined;
-  return READS.find(({ tags, checks }) => tags.has(tag) && Object.hasOwn(checks, name))?.checks[name];
-}
-
 /** A value without CSS's `!important`, which the device reads as part of it. */
-export function unimportant(value: string): string {
+function unimportant(value: string): string {
   const mark = value.lastIndexOf('!');
   const marked =
     mark !== -1 &&
@@ -289,6 +65,79 @@ function sets(other: string, name: string): boolean {
   return plain === name || (ALSO_SET.get(plain)?.test(name) ?? false);
 }
 
+const camel = (name: string): string => name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+
+/** The properties this reader weighs, and the shorthands `sets` knows. */
+const WEIGHED = new Set(
+  [PAINTED, FONT, PLACED, STOP, MASK].flatMap(Object.keys).concat([...ALSO_SET.keys()].map(camel)),
+);
+/**
+ * Declarations that change nothing CSS draws for a weighed property. Any other
+ * name, `transform-origin` or `visibility` or one not written yet, keeps the
+ * attribute.
+ */
+const INERT = new Set([
+  '', // What follows the last `;`.
+  'line-height', // SVG text is one line.
+  'font-stretch', // The shape of the letters only.
+  'paint-order', // Which paint goes on top, not which paint it is.
+  'enable-background', // No browser reads it.
+  'shape-rendering', // A hint for smoothing edges.
+  'text-rendering', // The same, for letters.
+  'color-interpolation', // How a gradient blends, not its colours.
+]);
+/** A custom property is read through `var()`, which is refused; Inkscape's own are read by no browser. */
+const PRIVATE = /^(?:--|-inkscape-)/;
+
+function known(name: string): boolean {
+  return INERT.has(name) || PRIVATE.test(name) || WEIGHED.has(camel(name.replace(/^-(?:webkit|moz)-/, '')));
+}
+
+/** What the rest of the document says about an element. */
+export interface Around {
+  /** Each id and the tag that holds it first, as a browser finds it. */
+  ids: ReadonlyMap<string, string>;
+  /** Inside a `<marker>`, the only place a context paint has something to copy. */
+  marked: boolean;
+  /** A stylesheet, which this reader does not read, may set anything. */
+  sheet: boolean;
+  /** `visibility` is written somewhere: inherited, it hides what `display` shows. */
+  hidden: boolean;
+  /** `direction` is written somewhere: inherited, it turns `text-anchor` round. */
+  directed: boolean;
+}
+
+/** What a `url()` must name for each property. */
+const PAINT_SERVER = ['linearGradient', 'radialGradient', 'pattern'];
+const TARGETS: Record<string, string[]> = {
+  fill: PAINT_SERVER,
+  stroke: PAINT_SERVER,
+  clipPath: ['clipPath'],
+  mask: ['mask'],
+  filter: ['filter'],
+  marker: ['marker'],
+  markerStart: ['marker'],
+  markerMid: ['marker'],
+  markerEnd: ['marker'],
+};
+
+/** A paint or reference with nothing to point at is black on Android and empty on the web. */
+function resolves(name: string, value: string, { ids, marked }: Around): boolean {
+  if (value.startsWith('context-')) return marked;
+  if (!value.startsWith('url(')) return true;
+  return TARGETS[name]?.includes(ids.get(value.slice(5, -1)) ?? '') ?? false;
+}
+
+/** Whether anything outside the value and its own property forbids deleting the attribute. */
+function doubted(all: Declaration[], name: string, around: Around): boolean {
+  return (
+    around.sheet ||
+    (name === 'display' && around.hidden) ||
+    (name === 'textAnchor' && around.directed) ||
+    !all.every((one) => known(one.name))
+  );
+}
+
 /**
  * What may be drawn over an attribute: the last declaration, and nothing where
  * which one CSS chooses is in doubt.
@@ -325,22 +174,44 @@ function lastRead(values: string[], accepts: Accepts, ruled: (value: string) => 
  * an escape, a `;` inside quotes or brackets, or white space CSS does not know.
  */
 const unsplittable = (styles: string): boolean =>
-  /[^\S\t\n\f\r ]/.test(styles) ||
-  /["'()[\]{}\\]|\/\*/.test(styles.replace(/"[^";]*"|'[^';]*'|\((?:[^();'"]|"[^";]*"|'[^';]*')*\)/g, ''));
+  // A comment or an escape can open or close a quote, so they are looked for first.
+  /[^\S\t\n\f\r ]|\\|\/\*/.test(styles) ||
+  /["'()[\]{}]/.test(styles.replace(/"[^";]*"|'[^';]*'|\((?:[^();'"]|"[^";]*"|'[^';]*')*\)/g, ''));
 
-export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled): void {
+/** Whether CSS accepts this value of the property on the element, and the device can read it. */
+function takes(tag: string, name: string, value: string): boolean {
+  return !REFUSED.test(value) && (acceptsOf(tag, name)?.(value) ?? false);
+}
+
+/**
+ * Strips `!important`, which the device reads as part of a value, where the value
+ * is one this reader takes and the mark ends its declaration.
+ */
+export function unmark({ props, styles, tag }: XmlAST): void {
+  const style = props.style as Record<string, unknown> | undefined;
+  if (style === undefined || styles === undefined || unsplittable(styles)) return;
+  for (const { name, value, cased, important } of declarations(styles)) {
+    const key = camel(name);
+    // The last declaration of a name is the one the parser kept.
+    if (cased || typeof style[key] !== 'string') continue;
+    if (important && takes(tag, key, value)) style[key] = value;
+  }
+}
+
+export function styleWins({ props, styles, tag }: XmlAST, ruled: Ruled, around: Around): void {
   const style = props.style as Record<string, unknown> | undefined;
   if (style === undefined || styles === undefined || unsplittable(styles)) return;
   const attributes = props as Record<string, unknown>;
   const all = declarations(styles);
   for (const written of new Set(all.map((one) => one.name))) {
-    const name = written.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
+    const name = camel(written);
     const accepts = acceptsOf(tag, name);
     const beside = name in attributes;
     // With no attribute, every other declaration stays the library's to read, as it parsed it.
-    if (!accepts || (!beside && !PAINTS.has(name))) continue;
+    if (!accepts || (beside ? doubted(all, name, around) : !PAINTS.has(name))) continue;
     const values = candidates(all, written, beside);
-    const winner = lastRead(values, accepts, (value) => ruled(name, value, tag));
+    const safe = (value: string): boolean => accepts(value) && (!beside || resolves(name, value, around));
+    const winner = lastRead(values, safe, (value) => ruled(name, value, tag));
     if (winner === undefined) continue;
     style[name] = winner;
     delete attributes[name];

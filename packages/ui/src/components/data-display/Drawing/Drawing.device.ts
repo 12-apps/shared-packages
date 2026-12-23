@@ -1,7 +1,9 @@
 import type { XmlAST } from 'react-native-svg';
 
+import { NUMBER } from './Drawing.checks';
 import { readablePath, readablePoints } from './Drawing.path';
-import { NUMBER, styleWins, unimportant } from './Drawing.style';
+import { styleWins, unmark } from './Drawing.style';
+import type { Around } from './Drawing.style';
 
 /**
  * `react-native-svg` hands some attributes to Android as text and parses them
@@ -279,26 +281,36 @@ function check(attributes: Record<string, unknown>, tag: string): void {
   }
 }
 
-function unmarked(style: unknown): void {
-  if (typeof style !== 'object' || style === null) return;
-  const declarations = style as Record<string, unknown>;
-  for (const [name, value] of Object.entries(declarations)) {
-    if (typeof value === 'string') declarations[name] = unimportant(value);
+/** Every element of the document, the outer before the inner. */
+function visit(node: XmlAST, each: (node: XmlAST, marked: boolean) => void, marked = false): void {
+  each(node, marked);
+  for (const child of node.children) {
+    if (typeof child !== 'string') visit(child, each, marked || node.tag === 'marker');
   }
 }
 
-function walk(node: XmlAST): void {
-  unmarked(node.props.style);
-  check(node.props, node.tag);
-  styleWins(node, ruled);
-  for (const child of node.children) {
-    if (typeof child !== 'string') walk(child);
-  }
+/** Read before anything is dropped, for what one element cannot say of itself. */
+function survey(root: XmlAST): Omit<Around, 'marked'> {
+  const ids = new Map<string, string>();
+  let written = '';
+  let sheet = false;
+  visit(root, ({ tag, props, styles }) => {
+    const { id } = props as Record<string, unknown>;
+    if (id !== undefined && !ids.has(String(id))) ids.set(String(id), tag);
+    sheet = sheet || tag === 'style';
+    written += ` ${Object.keys(props).join(' ')} ${styles ?? ''}`;
+  });
+  return { ids, sheet, hidden: /visibility/i.test(written), directed: /direction/i.test(written) };
 }
 
 /** The parsed document with nothing left in it that throws on a device. */
 export function deviceSafe(root: XmlAST): XmlAST {
-  walk(root);
+  const around = survey(root);
+  visit(root, (node, marked) => {
+    unmark(node);
+    check(node.props, node.tag);
+    styleWins(node, ruled, { ...around, marked });
+  });
   // The root is clipped to its box, as the web's image is, whatever it says.
   const props = root.props as Record<string, unknown>;
   const style = (props.style ?? {}) as Record<string, unknown>;
