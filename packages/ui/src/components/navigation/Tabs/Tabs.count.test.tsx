@@ -3,9 +3,12 @@
  * accessible name, so "Itens 2" reads as one control — and toned by what it
  * asks for.
  */
+import { createTheme, ThemeProvider } from '@mui/material/styles/index.js';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
+import { exactSeen } from '../../../tokens/__tests__/measure';
+import { inkOn } from '../../../tokens/hold-contrast';
 import { Tabs } from './Tabs';
 
 afterEach(cleanup);
@@ -42,5 +45,52 @@ describe('Tabs count', () => {
     expect(tone('Itens 2')).toBe('neutral');
     expect(tone('Pagamento !')).toBe('warning');
     expect(tone('Conversa 1 nova')).toBe('danger');
+  });
+});
+
+/** What MUI paints for a raised Card in dark: the paper under its elevation overlay. */
+const RAISED = '#1e1e1e';
+
+describe('the ground of a count (FUT-8028)', () => {
+  const theme = createTheme({ palette: { mode: 'dark' } });
+  const wash = theme.palette.action.selected;
+  const paint = (variant: 'default' | 'underline' | 'pills' | 'enclosed', selected: boolean) => {
+    render(
+      <ThemeProvider theme={theme}>
+        <Tabs
+          closeTabLabel="Fechar"
+          value={selected ? 'a' : 'b'}
+          onChange={() => undefined}
+          variant={variant}
+          items={[
+            { id: 'a', label: 'A', count: { value: 2 }, content: null },
+            { id: 'b', label: 'B', content: null },
+          ]}
+        />
+      </ThemeProvider>,
+    );
+    const { backgroundColor, color } = getComputedStyle(screen.getByText('2'));
+    return { ground: backgroundColor, ink: color };
+  };
+
+  it.each([
+    ['default', true],
+    ['default', false],
+    ['underline', true],
+    ['pills', false],
+  ] as const)('%s, selected %s: the wash shows through, and reads on a raised card', (variant, selected) => {
+    const { ground, ink } = paint(variant, selected);
+    expect(ground).toBe(wash);
+    expect(exactSeen(ink, inkOn(ground, RAISED))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each([
+    ['pills', true],
+    ['enclosed', true],
+    ['enclosed', false],
+  ] as const)('%s, selected %s: on a tab with a fill the wash is laid on the paper', (variant, selected) => {
+    const { ground, ink } = paint(variant, selected);
+    expect(exactSeen(ground, inkOn(wash, theme.palette.background.paper))).toBeCloseTo(1, 1);
+    expect(exactSeen(ink, ground)).toBeGreaterThanOrEqual(4.5);
   });
 });

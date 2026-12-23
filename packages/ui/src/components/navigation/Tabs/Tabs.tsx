@@ -57,13 +57,14 @@ const BadgeWrapper = styled(Badge)(({ theme }) => ({
 
 /** A tab's inline count pill, toned by what it asks for. */
 const CountPill = styled('span', {
-  shouldForwardProp: (prop) => prop !== 'tone',
-})<{ tone: NonNullable<TabCount['tone']> }>(({ theme, tone }) => {
-  // On the paper, as natively: a see-through pill took the selected tab's fill under an ink chosen for the page.
+  shouldForwardProp: (prop) => prop !== 'tone' && prop !== 'onFill',
+})<{ tone: NonNullable<TabCount['tone']>; onFill: boolean }>(({ theme, tone, onFill }) => {
+  // The ink is chosen on the paper, as natively. On a tab with a fill of its own the wash is laid on the paper too,
+  // or the pill takes that fill; elsewhere it stays see-through, so it still shows on a raised Card in dark.
   const { action, background, text, warning } = theme.palette;
   const onPaper = (wash: string, own: string) => {
     const ground = inkOn(wash, background.paper);
-    return { backgroundColor: ground, color: holdContrast(inkOn(own, ground), [ground], themeContrast(theme).text, absoluteInk(theme)) };
+    return { backgroundColor: onFill ? ground : wash, color: holdContrast(inkOn(own, ground), [ground], themeContrast(theme).text, absoluteInk(theme)) };
   };
   const look = {
     neutral: onPaper(action.selected, text.secondary),
@@ -205,15 +206,16 @@ const buildTabsSx = ({
 // A tab's label: icon, text, optional close affordance, optionally badged.
 const TabLabel: React.FC<{
   item: TabItem;
+  onFill: boolean;
   closeTabLabel: string;
   onClose: (event: React.MouseEvent | React.KeyboardEvent, tabId: string) => void;
-}> = ({ item, closeTabLabel, onClose }) => {
+}> = ({ item, onFill, closeTabLabel, onClose }) => {
   const content = (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: TAB_LABEL_GAP }}>
       {item.icon}
       <span>{item.label}</span>
       {item.count !== undefined && (
-        <CountPill tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
+        <CountPill onFill={onFill} tone={item.count.tone ?? 'neutral'} data-tone={item.count.tone ?? 'neutral'}>
           {item.count.value}
         </CountPill>
       )}
@@ -285,7 +287,14 @@ const TabsBar: React.FC<
       <MuiTab
         key={item.id}
         value={item.id}
-        label={<TabLabel closeTabLabel={p.closeTabLabel} item={item} onClose={onCloseTab} />}
+        label={
+          <TabLabel
+            closeTabLabel={p.closeTabLabel}
+            item={item}
+            onClose={onCloseTab}
+            onFill={p.variant === 'enclosed' || (p.variant === 'pills' && item.id === value)}
+          />
+        }
         disabled={item.disabled || p.disabled}
         className={item.className}
         id={`tab-${item.id}`}
