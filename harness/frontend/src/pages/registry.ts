@@ -25,6 +25,7 @@ import { PostalCodePage } from './postal-code';
 import { ProductResearchPage } from './product-research';
 import { PwaManifestPage } from './pwa-manifest';
 import { RbacAdminPage } from './rbac-admin';
+import { RbacNetworkTeamPage } from './rbac-network-team';
 import { RealtimeEventsPage } from './realtime-events';
 import { ReportBuilderPage } from './report-builder';
 import { StorageUploadsPage } from './storage-uploads';
@@ -254,6 +255,13 @@ export const PAGES: readonly HarnessPage[] = [
     pkg: '@12-apps/rbac',
     group: 'backoffice',
     Component: RbacAdminPage,
+  },
+  {
+    slug: 'rbac-network-team',
+    title: 'Equipe da rede',
+    pkg: '@12-apps/rbac',
+    group: 'backoffice',
+    Component: RbacNetworkTeamPage,
   },
   {
     slug: 'onboarding-guided',
