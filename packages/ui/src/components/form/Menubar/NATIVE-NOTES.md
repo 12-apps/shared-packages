@@ -5,6 +5,7 @@
 - `gradient` fills with the first of its two colours, held under the ink, because React Native has no gradient fill.
 - `elevation` draws the kit's own shadows, 1 to 6, 8 and 16; another number takes the nearest one below it.
 - The menus are `DropdownMenu`'s: they open in a transparent `Modal`, stay inside the window, and draw a shortcut as plain text rather than in a chip.
+- A `logo` or `endContent` given as a string or an icon takes the bar's ink. A `Text` of the caller's own does not inherit it, so it sets its own colour.
 - The bar's test id is on the vertical bar as well, which the web leaves without one.
 - `MenubarGroup` has no `size` or `color`: the web takes both and draws neither.
 - Focus returns to the button that opened a menu only where the renderer exposes `focus` (react-native-web), because a device's screen reader keeps its own cursor.

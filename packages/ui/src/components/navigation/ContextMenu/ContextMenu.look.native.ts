@@ -13,7 +13,8 @@ export function contextMenuLook(theme: UiTheme, variant: Variant): MenuLook {
   const base = menuLook(theme);
   const own: MenuLook = {
     ...base,
-    row: { marginHorizontal: theme.spacing(0.5), marginVertical: theme.spacing(0.25) },
+    // Half the web's: the margins of two rows collapse into one there, and add up here.
+    row: { marginHorizontal: theme.spacing(0.5), marginVertical: theme.spacing(0.125) },
     header: { letterSpacing: 0.5 },
   };
   if (variant !== 'dark') return own;

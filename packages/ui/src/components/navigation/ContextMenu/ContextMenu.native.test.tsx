@@ -1,5 +1,5 @@
 /** The native `ContextMenu`: what opens it and where, what its rows do, and what its trigger keeps. */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,9 +8,12 @@ import { ContextMenu } from './ContextMenu.native';
 import type { ContextMenuItem, ContextMenuProps } from './ContextMenu.types.native';
 import { pressWithMouse } from '../../../__tests__/press.native';
 import { Icon } from '../../../icons/Icon.native';
+import { fieldOf } from '../../../platform/focused-field.native';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { touch } from '../../../platform/__tests__/touch.fixture';
 import { UiProvider } from '../../../provider/index.native';
+import { alpha } from '../../../tokens/color';
+import { createUiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
 import { Text } from '../../typography/Text/Text.native';
 
@@ -21,6 +24,15 @@ const items: ContextMenuItem[] = [
   { id: 'delete', label: 'Delete', dangerous: true, color: 'success' },
 ];
 const HOLD = 500;
+const backdrop = (): HTMLElement => screen.getByTestId('context-menu-backdrop');
+/** Focus through the prototype: the flakiness lint flags `.focus()`. */
+const focusOn = (element: HTMLElement): void => act(() => HTMLElement.prototype.focus.call(element));
+/** A colour as `getComputedStyle` answers one. */
+const css = (color: string): string => {
+  const probe = document.createElement('i');
+  probe.style.color = color;
+  return probe.style.color;
+};
 
 let layout: LaidOut;
 beforeEach(() => {
@@ -108,6 +120,27 @@ describe('ContextMenu (native), a finger', () => {
     expect(onPress).toHaveBeenCalledTimes(1);
   });
 
+  it('presses again after a menu that closed, though its finger was never seen to lift', () => {
+    const onPress = vi.fn();
+    render(draw({ children: <Button onPress={onPress}>Row</Button> }));
+    const pressed = row();
+    hold(pressed);
+    fireEvent.click(backdrop());
+    fireEvent.click(pressed);
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('holds back an `onClick` as it does an `onPress`', () => {
+    const onClick = vi.fn();
+    render(draw({ children: <View testID="own" {...{ onClick }} /> }));
+    const own = screen.getByTestId('own');
+    fireEvent.click(own);
+    expect(onClick).toHaveBeenCalledTimes(1);
+    hold(own);
+    fireEvent.click(own);
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses the click a browser sends when that finger lifts, and only then', () => {
     render(draw());
     const refused: boolean[] = [];
@@ -180,6 +213,7 @@ describe('ContextMenu (native), a finger', () => {
     hold(row());
     lift(row());
     hold(screen.getByRole('menuitem', { name: /Edit/ }));
+    rightClick(screen.getByRole('menuitem', { name: /Edit/ }));
     expect([outer.mock.calls.length, inner.mock.calls.length]).toEqual([0, 1]);
   });
 });
@@ -194,11 +228,46 @@ describe('ContextMenu (native), a browser', () => {
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menuitem', { name: /Edit/ })));
   });
 
+  it('opens at the mouse in the window, whatever the page has scrolled', async () => {
+    const onOpen = vi.fn();
+    render(draw({ onOpen }));
+    const event = createEvent.contextMenu(row(), { clientX: 50, clientY: 80 });
+    Object.defineProperties(event, { pageX: { value: 350 }, pageY: { value: 980 } });
+    fireEvent(row(), event);
+    expect(onOpen).toHaveBeenCalledWith({ x: 50, y: 80 });
+    expect(await screen.findByRole('menu')).toBeTruthy();
+  });
+
+  it('covers the page with a backdrop that a reader and the keyboard pass over', async () => {
+    render(draw());
+    rightClick(row());
+    await screen.findByRole('menu');
+    expect(backdrop().getAttribute('aria-hidden')).toBe('true');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- an attribute written at render, not where the focus is.
+    expect(backdrop().getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('keeps the focus of its own fields from what is drawn around its trigger', async () => {
+    const heard: unknown[] = [];
+    const field = { id: 'note', label: '', component: <TextInput aria-label="Note" /> };
+    render(
+      <View onFocus={(event) => heard.push(fieldOf(event))}>
+        {draw({ items: [...items, field] })}
+      </View>,
+    );
+    rightClick(row());
+    const note = await screen.findByRole('textbox', { name: 'Note' });
+    focusOn(note);
+    await waitFor(() => expect(note).toHaveFocus());
+    expect(heard.filter((found) => found === note)).toEqual([]);
+  });
+
   it.each([
     ['a second right click', () => expect(rightClick(row())).toBe(false)],
-    ['a right click outside', () => expect(rightClick(screen.getByTestId('context-menu-backdrop'))).toBe(false)],
-    ['a press outside', () => pressWithMouse(screen.getByTestId('context-menu-backdrop'))],
+    ['a right click outside', () => expect(rightClick(backdrop())).toBe(false)],
+    ['a press outside', () => pressWithMouse(backdrop())],
     ['Escape', () => fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape' })],
+    ['Escape heard by the window, or the Back button', () => fireEvent.keyUp(document, { key: 'Escape' })],
   ])('closes with %s, once', async (_name, leave) => {
     const onClose = vi.fn();
     render(draw({ onClose }));
@@ -232,15 +301,19 @@ describe('ContextMenu (native), a browser', () => {
     await waitFor(() => expect(document.activeElement).toBe(row()));
   });
 
-  it('gives the focus back to the field inside its trigger that had it', async () => {
-    render(draw({ children: <View><TextInput aria-label="Note" /></View> }));
-    const field = screen.getByRole('textbox', { name: 'Note' });
-    act(() => HTMLElement.prototype.focus.call(field));
-    rightClick(field);
-    await screen.findByRole('menuitem', { name: /Edit/ });
-    await waitFor(() => expect(field).not.toHaveFocus());
-    fireEvent.keyUp(document.activeElement ?? document.body, { key: 'Escape' });
-    await waitFor(() => expect(document.activeElement).toBe(field));
+  it('gives the focus back to the field inside its trigger that had it, each time it opens', async () => {
+    render(draw({ children: <View><TextInput aria-label="Note" /><TextInput aria-label="Name" /></View> }));
+    for (const name of ['Note', 'Name']) {
+      const field = screen.getByRole('textbox', { name });
+      focusOn(field);
+      rightClick(field);
+      const edit = await screen.findByRole('menuitem', { name: /Edit/ });
+      await waitFor(() => expect(edit).toHaveFocus());
+      const last = screen.getByRole('menuitem', { name: 'Delete' });
+      focusOn(last);
+      fireEvent.keyUp(last, { key: 'Escape' });
+      await waitFor(() => expect(field).toHaveFocus());
+    }
   });
 });
 
@@ -404,19 +477,22 @@ describe('ContextMenu (native), its rows', () => {
         { id: 'b', label: 'Green', color: 'success' },
         { id: 'c', label: 'Red', color: 'success', dangerous: true, icon: <Icon name="Close" testID="bin" /> },
         { id: 'd', label: 'Alone', dangerous: true },
+        { id: 'e', label: 'Off', dangerous: true, disabled: true, icon: <Icon name="Close" testID="off-bin" /> },
       ],
     });
     expect(new Set(['Plain', 'Green', 'Red'].map(inkOf)).size).toBe(3);
     expect(inkOf('Red')).toBe(inkOf('Alone'));
-    // `style` writes a colour the way `getComputedStyle` answers one.
-    const probe = document.createElement('i');
-    probe.style.color = screen.getByTestId('bin').querySelector('path')?.getAttribute('fill') ?? '';
-    expect(probe.style.color).toBe(inkOf('Red'));
+    const fillOf = (id: string): string => css(screen.getByTestId(id).querySelector('path')?.getAttribute('fill') ?? '');
+    expect(fillOf('bin')).toBe(inkOf('Red'));
+    expect(fillOf('off-bin')).toBe(inkOf('Off'));
+    expect(inkOf('Off')).toBe(css(createUiTheme().palette.text.disabled));
   });
 
   it.each([['sm', 32], ['md', 40], ['lg', 48], ['xs', 40], ['xl', 40]] as const)('has %s rows', async (size, height) => {
     await opened({ size });
-    expect(getComputedStyle(screen.getByRole('menuitem', { name: /Edit/ })).minHeight).toBe(`${height}px`);
+    const { minHeight, marginTop, marginBottom } = getComputedStyle(screen.getByRole('menuitem', { name: /Edit/ }));
+    // 2 px between two rows, as on the web, where their margins collapse.
+    expect([minHeight, marginTop, marginBottom]).toEqual([`${height}px`, '1px', '1px']);
   });
 
   it.each(['light', 'dark'] as const)('draws each variant on its own paper in %s', async (mode) => {
@@ -430,6 +506,16 @@ describe('ContextMenu (native), its rows', () => {
       unmount();
     }
     expect(new Set(papers).size).toBe(3);
+    expect(papers[0]).toContain(css(createUiTheme({ mode }).palette.background.paper));
+  });
+
+  it('draws a shortcut, a divider and a press in white on the dark paper of a light screen', async () => {
+    const menu = await opened({ variant: 'dark' });
+    expect(inkOf('Ctrl+E')).toBe(css(alpha('#ffffff', 0.7)));
+    expect(getComputedStyle(within(menu).getByRole('separator')).backgroundColor).toBe(css(alpha('#ffffff', 0.12)));
+    const edit = screen.getByRole('menuitem', { name: /Edit/ });
+    fireEvent.mouseDown(edit);
+    await waitFor(() => expect(getComputedStyle(edit).backgroundColor).toBe(css(alpha('#ffffff', 0.08))));
   });
 
   it('is never narrower than its floor nor larger than the window, and scrolls inside', async () => {

@@ -15,7 +15,7 @@ export function MenubarSeparator({ orientation = 'horizontal', style }: MenubarS
   return (
     <View
       role="separator"
-      style={[{ alignSelf: 'stretch', flexShrink: 0, backgroundColor: theme.palette.divider }, rule, style]}
+      style={[{ alignSelf: 'stretch', backgroundColor: theme.palette.divider }, rule, style]}
     />
   );
 }

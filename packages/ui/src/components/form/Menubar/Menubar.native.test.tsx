@@ -198,7 +198,8 @@ describe('Menubar (native), its items', () => {
     render(draw({ onFocus, onBlur }));
     focusOn(button('Help'));
     expect(onFocus).toHaveBeenCalledOnce();
-    expect(button('Help')).toHaveStyle({ outlineWidth: '2px' });
+    // Inside the button: the scroller cuts off what is drawn past its edge.
+    expect(button('Help')).toHaveStyle({ outlineWidth: '2px', outlineOffset: '-2px' });
     expect(styleOf(button('Help')).outlineColor).toBe(css(palette.text.primary));
     act(() => HTMLElement.prototype.blur.call(button('Help')));
     expect(onBlur).toHaveBeenCalledOnce();
@@ -264,6 +265,7 @@ describe('Menubar (native), its shape', () => {
       const { fontSize, color } = screen.getByText(words).style;
       expect([fontSize, color]).toEqual(['18px', css(palette.primary.contrastText)]);
     }
+    expect(screen.getByText('v2').parentElement).toHaveStyle({ marginLeft: 'auto' });
   });
 
   it('keeps the focus in a field at its end when the bar around it is pressed', async () => {
@@ -379,10 +381,12 @@ describe('Menubar (native), its paint', () => {
   });
 
   it('inks an icon with no colour of its own as its label, and the caller’s own style wins', () => {
-    const items = [{ ...help, icon: <Icon name="Settings" testID="glyph" /> }];
-    render(draw({ items, color: 'primary', style: { marginTop: 7 } }));
-    const glyph = screen.getByTestId('glyph');
-    expect(css(glyph.getAttribute('fill') ?? styleOf(glyph).fill)).toBe(css(palette.primary.contrastText));
+    const glyph = (testID: string): React.JSX.Element => <Icon name="Settings" testID={testID} />;
+    const items = [{ ...help, icon: glyph('item') }];
+    render(draw({ items, logo: glyph('logo'), endContent: glyph('end'), color: 'primary', style: { marginTop: 7 } }));
+    for (const node of ['item', 'logo', 'end'].map((id) => screen.getByTestId(id))) {
+      expect(css(node.getAttribute('fill') ?? styleOf(node).fill)).toBe(css(palette.primary.contrastText));
+    }
     expect(bar()).toHaveStyle({ marginTop: '7px' });
   });
 
