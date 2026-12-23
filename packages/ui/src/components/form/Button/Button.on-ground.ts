@@ -77,7 +77,7 @@ const GLASS_WASH = [0.1, 0.2] as const;
  * other mode a theme that declares 7 moved it toward the bubble. A default Button takes the ground's
  * ink. A stated colour stays: as typed where it reads, else its nearest shade that makes the declared
  * ratio at rest and hovered, else the ground's ink. A disabled one keeps its grey.
- * A glass one keeps a wash at rest, of the absolute away from the ink, so its label only gains by it.
+ * A glass one keeps a wash at rest, of the absolute away from its own ink, so its label only gains by it.
  * One that its caller also paints (`data-own-paint`) gets the same colours to yield to.
  */
 export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground): CSSObject => {
@@ -88,7 +88,7 @@ export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground):
   });
   const offered = (color: string): CSSObject => ({ '--ground-ink': color, '--ground-edge': `1px solid ${color}` });
   const stated = COLOR_VALUES.map((color) => shadeOn(theme, color, grounds)).filter(({ reads }) => reads);
-  const glass = alpha(oppositeAbsolute(theme, ink, hover), GLASS_WASH[0]);
+  const glass = (label: string) => alpha(oppositeAbsolute(theme, label, hover), GLASS_WASH[0]);
   const live = `:not(.Mui-disabled):not([aria-disabled="true"]):not(${within} .MuiPaper-root *)`;
   return {
     ...wordsOn(theme, fills, ink, live),
@@ -97,16 +97,16 @@ export const pageInksOn = (theme: Theme, { within, fills, ink, hover }: Ground):
       borderColor: 'currentColor',
       backgroundColor: 'transparent',
       filter: 'none',
-      '&[data-glass]': { backgroundColor: glass },
+      '&[data-glass]': { backgroundColor: glass(ink) },
       '&:hover, &:active, &.active': { backgroundColor: hover },
-      ...Object.fromEntries(stated.map(({ color, shade }) => [`&[data-page-ink="${color}"]`, inked(shade)])),
+      ...Object.fromEntries(stated.map(({ color, shade }) => [`&[data-page-ink="${color}"]`, { ...inked(shade), '&[data-glass]:not(:hover):not(:active):not(.active)': { backgroundColor: glass(shade) } }])),
     },
     [`& .MuiButton-root[data-own-paint]${live}`]: {
       ...offered(ink),
       '--ground-rest': 'transparent',
       '--ground-hover': hover,
-      '&[data-glass]': { '--ground-rest': glass },
-      ...Object.fromEntries(stated.map(({ color, shade }) => [`&[data-own-paint="${color}"]`, offered(shade)])),
+      '&[data-glass]': { '--ground-rest': glass(ink) },
+      ...Object.fromEntries(stated.map(({ color, shade }) => [`&[data-own-paint="${color}"]`, { ...offered(shade), '&[data-glass]': { '--ground-rest': glass(shade) } }])),
     },
   };
 };

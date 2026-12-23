@@ -87,6 +87,19 @@ describe.each(['light', 'dark'] as const)('a quiet Button on a filled Menubar, %
     }
   });
 
+  it.each(COLORS)('a glass one that states %s keeps its wash on the side its own ink gains by', (color) => {
+    for (const primary of ['#808080', '#0E9F6E', undefined]) {
+      for (const text of [3, 4.5]) {
+        const { unmount } = show(themeOf(mode, primary, text), <Button variant="glass" color={color} dataTestId="b">Sair</Button>);
+        const { color: ink, backgroundColor: fill } = bar();
+        const { color: own = 'inherit', 'background-color': wash = '' } = fromBar(screen.getByTestId('b'));
+        const label = own === 'inherit' ? ink : own;
+        expect(exactSeen(label, inkOn(wash, fill))).toBeGreaterThanOrEqual(exactSeen(label, fill));
+        unmount();
+      }
+    }
+  });
+
   it.each(COLORS)('hovered and pressed on %s: the ink holds on the fill the bar gives it', (color) => {
     for (const text of [4.5, 7]) {
       const theme = themeOf(mode, '#0E9F6E', text);
