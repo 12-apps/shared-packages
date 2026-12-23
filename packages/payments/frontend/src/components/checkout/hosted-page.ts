@@ -8,18 +8,14 @@
  * file; the two export the same names.
  */
 
-/** The part of the Web Storage API a parked order needs, spelled out so a native host needs no DOM types. */
-export interface HostedOrderStorage {
-  getItem(key: string): string | null;
-  setItem(key: string, value: string): void;
-  removeItem(key: string): void;
-}
+/** The browser's side of `HostedOrderStorage`, which a phone's file spells out with no DOM type. */
+type PageStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /**
  * This tab's store. THROWS where there is no window or the browser refuses
  * storage, so every caller reads it inside its own `try`.
  */
-export function visitStorage(): HostedOrderStorage | undefined {
+export function visitStorage(): PageStorage | undefined {
   return window.sessionStorage;
 }
 
@@ -28,7 +24,7 @@ export function visitStorage(): HostedOrderStorage | undefined {
  * react-native-web bundle that forces that condition runs in a page and loads
  * this file, so what its host reads must be what the rule reads.
  */
-export const hostedOrderStorage: HostedOrderStorage = {
+export const hostedOrderStorage: PageStorage = {
   getItem: (key) => visitStorage()?.getItem(key) ?? null,
   setItem: (key, value) => visitStorage()?.setItem(key, value),
   removeItem: (key) => visitStorage()?.removeItem(key),

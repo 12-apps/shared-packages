@@ -1,4 +1,4 @@
-import type { HostedOrderStorage } from "./hosted-page";
+import type { HostedOrderStorage } from "./hosted-order-storage";
 
 /**
  * `./hosted-page.ts` on a phone (FUT-7155): the same names, with no tab and no

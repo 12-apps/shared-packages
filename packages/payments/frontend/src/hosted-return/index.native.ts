@@ -20,11 +20,8 @@ export {
   HOSTED_ORDER_STORAGE_KEY,
   hostedCheckoutReturnPending,
 } from '../components/checkout/hosted-return';
-export {
-  hostedOrderStorage,
-  setHostedReturnUrl,
-  type HostedOrderStorage,
-} from '../components/checkout/hosted-page';
+export { hostedOrderStorage, setHostedReturnUrl } from '../components/checkout/hosted-page';
+export type { HostedOrderStorage } from '../components/checkout/hosted-order-storage';
 export {
   basketSignature,
   type CheckoutBasketIdentity,
