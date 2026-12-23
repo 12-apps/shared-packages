@@ -11,6 +11,7 @@ import { ChartSection } from './ChartSections';
 import { AvatarSection, BadgeSection, ChipSection, LazyImageSection, ProgressSection, SkeletonSection } from './DataSections';
 import { DateRangePickerSection } from './DateRangePickerSection';
 import { OverlayFocusSection } from './FocusSections';
+import { CodeEditorSection } from './CodeEditorSections';
 import { FormSection, InputSection, SelectSection, TextareaSection, ToggleSection } from './FormSections';
 import { ElementBoxesSection } from './ElementBoxesSection';
 import { HtmlFrameSection } from './HtmlFrameSection';
@@ -239,6 +240,7 @@ export function Gallery(): React.JSX.Element {
       <InputSection />
       <FormSection />
       <TextareaSection />
+      <CodeEditorSection />
       <SelectSection />
       <PickerSheetSection />
       <ToggleSection onCount={onCount} />
