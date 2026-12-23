@@ -8,7 +8,7 @@ import type {
   DataViewState,
   SavedViewSummary,
 } from "./data-views-types";
-import { type SaveViewPayload } from "./SaveViewModal";
+import type { SaveViewPayload } from "./save-view-payload";
 
 export interface ViewMutations {
   handleSave: (payload: SaveViewPayload) => Promise<void>;

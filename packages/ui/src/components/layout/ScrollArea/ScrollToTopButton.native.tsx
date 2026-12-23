@@ -35,7 +35,8 @@ function useZoom(visible: boolean, reduced: boolean) {
       useNativeDriver: Platform.OS !== 'web',
     });
     motion.start(({ finished }) => {
-      if (finished) setLeaving(false);
+      // Only the way out ends a leave: said by the way in, React may keep it for later and cut the next leave short.
+      if (finished && !visible) setLeaving(false);
     });
     return () => motion.stop();
   }, [visible, reduced, progress]);

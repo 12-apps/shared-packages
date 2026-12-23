@@ -2,7 +2,7 @@ import * as React from 'react';
 
 import { Chart } from './Chart.native';
 import type { ChartDataPoint, ChartProps } from './Chart.types.native';
-import type { ChartSemanticColor, ChartSpec } from './ChartSpec.types.native';
+import type { ChartSemanticColor, ChartSpec } from './ChartSpec.types';
 import { specColorToken, specToChartProps } from './spec-kinds.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';
 import type { InlineLevel } from '../../../platform/inline-level';
