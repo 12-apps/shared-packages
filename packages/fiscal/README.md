@@ -200,6 +200,9 @@ nothing leaves `REJECTED`, `DENIED`, `REPLACED` or `CANCELLED` for `AUTHORIZED`
   issued under; what still needs that CNPJ's signature (`cancel`,
   `linkPayment`, a resend) answers `ISSUER_CHANGED` until the store changes
   back. A save based on a CNPJ that moved meanwhile is a `CONFLICT`.
+  `issue` and `reserveBlock` throw `ISSUER_CHANGED` when the CNPJ changed
+  after they read the profile: nothing was numbered, so the caller asks again
+  and gets the new CNPJ.
 - **`nextNumbers(ownerId)`** answers every series of the current CNPJ, in both
   environments, with its next number and whether it `started`.
   `setFirstNumbers({ ownerId, issuingPointId, online?, contingency? })` sets
