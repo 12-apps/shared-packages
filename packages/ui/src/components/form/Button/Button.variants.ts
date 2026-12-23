@@ -10,6 +10,7 @@ import {
   solidAtRest,
 } from './Button.hover';
 import { themeContrast } from '../../../tokens/contrast';
+import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
 import { fieldBorder } from '../../../tokens/field-height';
 import { heldPair, inkOn, pageGrounds } from '../../../tokens/hold-contrast';
 import { declaredPair, solidHover, tintOf } from '../../../tokens/hover-fill';
@@ -123,9 +124,17 @@ const outlineGrounds = (theme: Theme): string[] => {
 const outlineInk = (theme: Theme, palette: ColorPalette): string =>
   holdContrast(palette.main, outlineGrounds(theme), themeContrast(theme).text, absoluteInk(theme));
 
-/** A ghost or text label over its own hover wash, held at AA (FUT-6356). */
-const quietWashInk = (theme: Theme, palette: ColorPalette): string =>
-  inkOverWash(quietInk(theme, palette), tintOf(palette), paper(theme), WASH, absoluteInk(theme), themeContrast(theme).text);
+/**
+ * `ink` over a hovered `wash` (FUT-6356): held on the paper, and on the other grounds never under
+ * the ratio of a large text, which a theme that declares 3 missed on a raised Card.
+ */
+const washedInk = (theme: Theme, ink: string, wash: string, share = WASH): string => {
+  const over = (from: string, grounds: string[], min: number) => inkOverWash(from, wash, grounds, share, absoluteInk(theme), min);
+  return over(over(ink, [paper(theme)], themeContrast(theme).text), outlineGrounds(theme), DEFAULT_CONTRAST.large);
+};
+
+/** A ghost or text label over its own hover wash. */
+const quietWashInk = (theme: Theme, palette: ColorPalette): string => washedInk(theme, quietInk(theme, palette), tintOf(palette));
 
 const VARIANT_STYLES: Record<
   string,
@@ -162,7 +171,7 @@ const VARIANT_STYLES: Record<
       '&:hover': {
         backgroundColor: alpha(ink, WASH),
         // Label and border are held at AA / 3:1 over the wash (FUT-6356).
-        color: inkOverWash(ink, ink, paper(theme), WASH, absoluteInk(theme), themeContrast(theme).text),
+        color: washedInk(theme, ink, ink),
         borderColor: edgeOnSurfaces(
           color === 'neutral' ? theme.palette.text.secondary : palette.dark,
           [paper(theme), blend(paper(theme), ink, WASH)],
@@ -202,7 +211,7 @@ const VARIANT_STYLES: Record<
     color: outlineInk(theme, palette),
     '&:hover': {
       backgroundColor: alpha(theme.palette.background.paper, 0.2),
-      color: inkOverWash(outlineInk(theme, palette), paper(theme), paper(theme), 0.2, absoluteInk(theme), themeContrast(theme).text),
+      color: washedInk(theme, outlineInk(theme, palette), paper(theme), 0.2),
       transform: `translateY(${rem(theme, -2)})`,
     },
   }),

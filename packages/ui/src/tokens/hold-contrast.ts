@@ -264,7 +264,7 @@ export const stopsUnderInk = (
 ): string[] => stops.map((stop) => fillUnderInk(stop, ink, absolutes, min));
 
 /**
- * The label ink over a translucent wash: the wash is composited on `surface` first, as the eye sees it.
+ * The label ink over a translucent wash: the wash is composited on each of `surfaces` first, as the eye sees it.
  *
  * A see-through ink takes its last steps from its own opacity, a hundredth at a time: a
  * whole step of colour for a hair's miss read lower on a bubble the theme does not know.
@@ -272,16 +272,16 @@ export const stopsUnderInk = (
 export const inkOverWash = (
   ink: string,
   wash: string,
-  surface: string,
+  surfaces: string | readonly string[],
   washAlpha: number,
   absolutes: Absolutes,
   min = DEFAULT_CONTRAST.text,
 ): string => {
-  const ground = blend(surface, wash, washAlpha);
-  if (!isTranslucent(ink)) return holdContrast(ink, [ground], min, absolutes);
-  let held = holdContrast(ink, [ground], min - 0.01, absolutes);
+  const grounds = [surfaces].flat().map((surface) => blend(surface, wash, washAlpha));
+  if (!isTranslucent(ink)) return holdContrast(ink, grounds, min, absolutes);
+  let held = holdContrast(ink, grounds, min - 0.01, absolutes);
   const [r = 0, g = 0, b = 0, opacity = 1] = rgbaValues(held);
-  for (let step = 1; opacity + step / 100 <= 1 && !holdsAt(ground, held, min); step += 1) {
+  for (let step = 1; opacity + step / 100 <= 1 && !grounds.every((ground) => holdsAt(ground, held, min)); step += 1) {
     held = `rgba(${r}, ${g}, ${b}, ${(opacity + step / 100).toFixed(2)})`;
   }
   return held;

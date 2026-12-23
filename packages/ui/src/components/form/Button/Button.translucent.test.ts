@@ -6,13 +6,16 @@
  * main's, which walked the fill itself. In dark main's fill sank into the page (1.05:1), so
  * its 17.9 has no visible fill to stand on: there the label owes the declared ratio.
  */
+import { getOverlayAlpha } from '@mui/material/styles/index.js';
 import { describe, expect, it } from 'vitest';
 
 import { buttonVariantStyles, getColorFromTheme } from './Button.styles';
 import { createTheme } from '../../../mui/styles';
 import { muiThemeOptionsFrom } from '../../../provider/mui-bridge';
+import { blend } from '../../../tokens/color';
 import { exactSeen } from '../../../tokens/__tests__/measure';
 import { pageGrounds, paintedOver } from '../../../tokens/hold-contrast';
+import { surfaces } from '../../../tokens/surfaces';
 import { createUiTheme } from '../../../tokens/theme';
 
 type Rule = Record<string, unknown>;
@@ -45,6 +48,15 @@ describe.each(['light', 'dark'] as const)('a Button on a translucent primary, %s
   it.each(['outline', 'glass'])('%s: a label with no fill under it reads on a gradient Card no lower than it did', (variant) => {
     const [card] = paintedOver([SEED], [theme.palette.background.paper]);
     expect(exactSeen(String(rule(variant).color), card!)).toBeGreaterThanOrEqual(mode === 'light' ? 3.05 : 3.2);
+  });
+
+  it.each(['outline', 'ghost', 'text', 'glass'])('%s hovered: a declared 3 holds over its wash on a raised Card too', (variant) => {
+    const loose = themeAt(3);
+    const { color, '&:hover': hover } = buttonVariantStyles(loose, variant, getColorFromTheme(loose, 'primary'), 'primary') as Rule;
+    const { color: ink = color, backgroundColor: wash } = hover as Rule;
+    const { raised } = surfaces(loose);
+    const lifted = mode === 'dark' ? [blend(raised, '#fff', getOverlayAlpha(1))] : [];
+    for (const ground of paintedOver([String(wash)], [...pageGrounds(loose), raised, ...lifted])) expect(exactSeen(String(ink), ground)).toBeGreaterThanOrEqual(3);
   });
 
   it('gradient: the label holds 4.5 at both stops', () => {
