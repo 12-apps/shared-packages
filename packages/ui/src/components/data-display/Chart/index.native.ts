@@ -9,7 +9,7 @@ export type {
   ChartSpecAxis,
   ChartSpecSeries,
   ChartSpecType,
-} from './ChartSpec.types.native';
+} from './ChartSpec.types';
 export {
   CHART_SEMANTIC_COLORS,
   ChartSpecError,
