@@ -1,5 +1,5 @@
 import { createTheme } from '@12-apps/ui/mui/styles';
-import { createUiTheme, densityThemeOptions, themeContrast, themeHoverFill } from '@12-apps/ui/tokens';
+import { createUiTheme, densityThemeOptions, inkFor, themeContrast, themeHoverFill } from '@12-apps/ui/tokens';
 import { describe, expect, it } from 'vitest';
 
 import { contrastRatio, MIN_TEXT_CONTRAST } from '../../core/brand-palette';
@@ -153,5 +153,35 @@ describe.each([
     }
     expect(components?.MuiButton?.variants?.at(-1)).toEqual(own);
     expect(components?.MuiButton?.defaultProps).toEqual({ disableRipple: true });
+  });
+});
+
+/** THE ROLE AS A WORD (FUT-8225): what `createUiTheme` fills in for the native renderer, on a host with grounds of its own. */
+describe.each([
+  ['without density', {}],
+  ['with density', { density: 'compact', densityTheme: densityThemeOptions }],
+] as const)('the role inks, %s', (_name, density) => {
+  const background = {
+    light: { default: '#EFE6D8', paper: '#FFF9F0' },
+    dark: { default: '#14211B', paper: '#24382E' },
+  };
+  const ROLES = [
+    ['primary', 'primary'],
+    ['secondary', 'secondary'],
+    ['success', 'success'],
+    ['warning', 'warning'],
+    ['info', 'info'],
+    ['error', 'danger'],
+  ] as const;
+
+  describe.each(MODES)('%s', (mode) => {
+    it.each([3, 4.5, 7])('are what inkFor picks and read on the page and the paper at contrast.text %s', (text) => {
+      const theme = createAppTheme(mode, { ...density, background, contrast: { text } });
+      for (const [role, name] of ROLES) {
+        const { ink = '' } = theme.palette[role];
+        expect(ink, role).toBe(inkFor(theme, { ink: name }));
+        for (const ground of Object.values(background[mode])) expect(seen(ink, ground), `${role} on ${ground}`).toBeGreaterThanOrEqual(text);
+      }
+    });
   });
 });

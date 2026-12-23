@@ -28,6 +28,7 @@ export {
   type PaletteOverride,
   type ThemeMode,
 } from './theme-options';
+import { withRoleInks } from './theme-inks';
 import { DEFAULT_THEME_TOKENS as DEFAULT_TOKENS, type AppThemeOptions, type ModeSurfaces, type ModeTokens, type PaletteOverride, type SemanticTokens, type ThemeMode } from './theme-options';
 
 /**
@@ -342,7 +343,7 @@ function densityAppTheme(
     densityOptions.fieldHeight ?? DEFAULT_FIELD_HEIGHT,
   );
 
-  const theme = createTheme({
+  const theme = withRoleInks(createTheme({
     palette: themePalette(mode, options),
     contrast: resolveContrast(options.contrast),
     fieldRadius,
@@ -354,7 +355,7 @@ function densityAppTheme(
       ...(explicitDiffers ? [fieldHeightOverrides(height)] : []),
       (options.components ?? {}) as MergeableComponents,
     ),
-  });
+  }));
   theme.density = resolveDensityFactor(density, options.densityFactors);
   return theme;
 }
@@ -363,8 +364,8 @@ function densityAppTheme(
  * Build an MUI theme for the given mode using the shared design tokens.
  *
  * `override` lets a white-labelled host swap the palette while keeping every other
- * token identical — MUI's arithmetic derives the remaining shades and
- * {@link brandRole} the `contrastText`, held at {@link AppThemeOptions.contrast}.
+ * token identical — MUI's arithmetic derives the remaining shades, {@link brandRole}
+ * the `contrastText` and {@link withRoleInks} the `ink`, at {@link AppThemeOptions.contrast}.
  *
  * `components` is the host's, laid over the field-radius overrides — see
  * {@link AppThemeOptions.components} and {@link AppThemeOptions.fieldRadius}.
@@ -373,9 +374,8 @@ function densityAppTheme(
  * byte-for-byte — the release's whole compatibility guarantee. A density
  * WITH a {@link AppThemeOptions.densityTheme} hands off to
  * {@link densityAppTheme}, whose own docblock has that half. A density with
- * no `densityTheme` falls through to this same no-density path and warns
- * once in development — there is no implementation to build it from, and
- * this factory never imports one on its own.
+ * no `densityTheme` takes this same no-density path and warns once in
+ * development: this factory never imports an implementation on its own.
  */
 export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptions = {}): Theme {
   const { fieldRadius = DEFAULT_FIELD_RADIUS, density, densityTheme } = options;
@@ -385,7 +385,7 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
   }
 
   const { fieldHeight = DEFAULT_FIELD_HEIGHT } = options;
-  return createTheme({
+  return withRoleInks(createTheme({
     palette: themePalette(mode, options),
     contrast: resolveContrast(options.contrast),
     fieldRadius,
@@ -396,5 +396,5 @@ export function createAppTheme(mode: ThemeMode = 'light', options: AppThemeOptio
       ...fieldOverrides(fieldRadius, fieldHeight),
       ...options.components,
     } as MergeableComponents),
-  });
+  }));
 }
