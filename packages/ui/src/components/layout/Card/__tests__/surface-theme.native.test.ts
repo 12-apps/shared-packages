@@ -6,9 +6,12 @@ import { muiThemeOptionsFrom, uiThemeFromMui } from '../../../../provider/mui-br
 import { themeOnGrounds } from '../../../../provider/PageTheme.native';
 import { themeOnGrounds as webOnGrounds } from '../../../../provider/PageTheme';
 import { declaredPair } from '../../../../tokens/declared-role';
-import { worstRatio } from '../../../../tokens/hold-contrast';
+import { fieldEdge, groundFieldEdge } from '../../../../tokens/field-edge';
+import { controlEdge } from '../../../../tokens/field-edge.core';
+import { inkOn, worstRatio } from '../../../../tokens/hold-contrast';
+import { neutralTones } from '../../../../tokens/neutral-tones';
 import { pageAround } from '../../../../tokens/page-around';
-import { onGrounds, solidRole } from '../../../../tokens/palette-role';
+import { onGrounds, solidRole, stepAsText } from '../../../../tokens/palette-role';
 import { createUiTheme, type UiPaletteColor, type UiThemeOptions } from '../../../../tokens/theme';
 import { cardGradient } from '../Card.gradient';
 
@@ -69,7 +72,9 @@ describe('the theme of a gradient Card (FUT-8028)', () => {
       for (const key of ROLES) {
         const [was, now] = [{ ...page.palette[key], ...declaredPair(page.palette[key]) }, native[key]];
         for (const shade of ['main', 'light', 'dark'] as const) for (const [i, ground] of grounds.entries()) {
-          const before = Math.min(text, worstRatio(was[shade], [typed[i] ?? ground], text));
+          // A `light` is a paper under the page's text too: it goes no further than the end away from that text.
+          const most = shade === 'light' ? worstRatio(page.mode === 'dark' ? '#000' : '#fff', [ground], text) : text;
+          const before = Math.min(most, worstRatio(was[shade], [typed[i] ?? ground], text));
           expect(worstRatio(now[shade], [ground], text), `${key}.${shade} ${now[shade]} on ${ground}`).toBeGreaterThanOrEqual(before - 0.02);
         }
         for (const fill of ['main', 'dark'] as const) {
@@ -77,6 +82,44 @@ describe('the theme of a gradient Card (FUT-8028)', () => {
           expect(worstRatio(now.contrastText, [now[fill]], text), `text on ${key}.${fill}`).toBeGreaterThanOrEqual(before - 0.02);
         }
       }
+    }
+  });
+
+  it.each(Object.entries(THEMES))('%s: a paper in a light shade, a mark on a wash, a field edge, a grey mark and a text step lose nothing', (_name, options) => {
+    const page = createUiTheme(options);
+    const { text, nonText } = page.contrast;
+    const muiPage = createTheme(muiThemeOptionsFrom(page));
+    for (const interactive of [false, true]) {
+      const { grounds, typed } = cardGradient(page, [page.palette.primary, page.palette.secondary], interactive);
+      const native = themeOnGrounds(page, grounds, typed);
+      const web = webOnGrounds(muiPage, grounds, typed);
+      const held = onGrounds(native);
+      const keeps = (name: string, now: string, was: string, min: number, on = grounds, onTyped = typed): void => {
+        for (const [i, ground] of on.entries()) {
+          const before = Math.min(min, worstRatio(was, [onTyped[i] ?? ground], min));
+          expect(worstRatio(now, [ground], min), `${name} ${was} -> ${now} on ${ground}`).toBeGreaterThanOrEqual(before - 0.02);
+        }
+      };
+      for (const key of ROLES) {
+        const [was, now] = [{ ...page.palette[key], ...declaredPair(page.palette[key]) }, native.palette[key]];
+        const paper = (shade: string): string[] => [inkOn(shade, page.palette.background.paper)];
+        keeps(`text on ${key}.light`, page.palette.text.primary, page.palette.text.primary, text, paper(now.light), paper(was.light));
+        for (const wash of ['hover', 'selected', 'focus'] as const) {
+          const washed = (on: readonly string[]): string[] => on.map((ground) => inkOn(page.palette.action[wash], ground));
+          const [on, onTyped] = [washed(grounds), washed(typed)];
+          // Where neither black nor white reads there as the shade did, no colour does.
+          const can = ['#000', '#fff'].some((end) => on.every((ground, i) => worstRatio(end, [ground], text) >= Math.min(text, worstRatio(was.main, [onTyped[i] ?? ground], text))));
+          if (can) keeps(`${key} on ${wash}`, now.main, was.main, text, on, onTyped);
+        }
+        for (const step of ['light', 'dark'] as const) keeps(`Text ${key} ${step}`, stepAsText(held, held.palette[key][step]), page.palette[key][step], text);
+      }
+      keeps('grey', neutralTones(native).muted, neutralTones(page).muted, text);
+      const paper = page.palette.background.paper;
+      keeps('native field', controlEdge(native, nonText), controlEdge(page, nonText), nonText);
+      keeps('web field', fieldEdge(web), fieldEdge(muiPage), nonText);
+      keeps('web field on its surface', fieldEdge(web, paper), fieldEdge(muiPage, paper), nonText);
+      keeps('web setting', groundFieldEdge(web), groundFieldEdge(muiPage), nonText);
+      expect(worstRatio(controlEdge(native, nonText), [paper], nonText)).toBeGreaterThanOrEqual(nonText - 0.01);
     }
   });
 

@@ -25,11 +25,12 @@ import {
   TEXT_WEIGHTS,
   textStepOf,
 } from './Text.metrics';
-import { inkOf } from './Text.ink';
+import { inkOf, isStep } from './Text.ink';
 import type { TextAlign, TextFamily, TextInk, TextProps, TextSize } from './Text.types';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { useHeldRoot } from '../../../provider/PageTheme';
 import { tintOf } from '../../../tokens/declared-role';
+import { stepAsText } from '../../../tokens/palette-role';
 import type { ColorValue } from '../../../tokens/scales';
 import { rem, rems } from '../../../tokens/relative';
 import type { UiTypeStep } from '../../../tokens/theme';
@@ -50,7 +51,8 @@ const ROLE_KEY: Record<Exclude<ColorValue, 'neutral' | 'secondary'>, 'primary' |
 // which the native Text reads too.
 const getColorFromTheme = (theme: Theme, color: ColorValue, ink: TextInk = 'main'): string => {
   const role = color === 'neutral' || color === 'secondary' ? undefined : theme.palette[ROLE_KEY[color]];
-  return inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  const drawn = inkOf(color, ink, { mode: theme.palette.mode, text: theme.palette.text, paper: theme.palette.background.paper, page: theme.palette.background.default, role });
+  return role && isStep(ink) ? stepAsText(theme, drawn) : drawn;
 };
 
 // Derived from the shared metrics, not restated: the native `Text` reads the

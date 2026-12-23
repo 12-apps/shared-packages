@@ -11,6 +11,7 @@ import LocationOn from '../../../icons/glyphs/LocationOn';
 import { useLoopedProgress } from '../../../platform/animation';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { tintOf } from '../../../tokens/declared-role';
 
 const PRESS_SIZE = 44;
 
@@ -34,7 +35,7 @@ const Pin = ({ size, bounce }: { size: number; bounce: Bounce }): React.JSX.Elem
   const theme = useUiTheme();
   return (
     <Animated.View style={{ transform: [{ translateY: bounce }] }}>
-      <Icon glyph={LocationOn} size={size} color={theme.palette.danger.main} />
+      <Icon glyph={LocationOn} size={size} color={tintOf(theme.palette.danger)} />
     </Animated.View>
   );
 };

@@ -2,7 +2,7 @@ import type { TextStyle, ViewStyle } from 'react-native';
 
 import { FONT_PX, METRICS, PANEL_SHADOW, SHEET_MAX_HEIGHT, TINT_ALPHA, rowIndentPx } from './PickerSheet.metrics';
 import { alpha, decomposeColor } from '../../../tokens/color';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { paperEdge } from '../../../tokens/field-edge.core';
 import { FIELD_BORDER_WIDTH, fieldHeightPx } from '../../../tokens/field-height.core';
 import { tintOf } from '../../../tokens/declared-role';
 import { PANEL_SHADOW_INK } from '../../../tokens/ink.core';
@@ -149,7 +149,7 @@ export const searchGlyphStyle = (theme: UiTheme): ViewStyle => ({
 });
 
 export function searchFieldStyle(theme: UiTheme, focused: boolean): TextStyle {
-  const { background, divider, primary, text } = theme.palette;
+  const { background, primary, text } = theme.palette;
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: px(theme, FONT_PX.search),
@@ -161,7 +161,7 @@ export function searchFieldStyle(theme: UiTheme, focused: boolean): TextStyle {
     paddingRight: px(theme, METRICS.searchPaddingRightPx),
     borderWidth: FIELD_BORDER_WIDTH,
     borderStyle: 'solid',
-    borderColor: focused ? primary.main : resolveFieldEdge(divider, background.paper, theme.contrast.nonText),
+    borderColor: focused ? primary.main : paperEdge(theme, theme.contrast.nonText),
     borderRadius: theme.radius.field,
     // White on the light sheet, the sheet's own paper on a dark one.
     backgroundColor: theme.mode === 'dark' ? background.paper : WHITE,

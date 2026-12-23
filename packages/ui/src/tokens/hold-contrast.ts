@@ -134,6 +134,29 @@ export function holdContrast(
 export const absoluteAway = (ink: string, { white, black }: Absolutes): string =>
   worstRatio(white, [ink], 1) > worstRatio(black, [ink], 1) ? white : black;
 
+/** Grounds a filled surface moved, and the same ones as typed, one for one. */
+export interface MovedGrounds {
+  grounds: readonly string[];
+  typedOn: readonly string[];
+}
+
+/** Whether `color` reads under `min` on a ground, and worse than it did on the same ground as typed. */
+export const losesOn = (color: string, { grounds, typedOn }: MovedGrounds, min: number): boolean =>
+  grounds.some((ground, i) => {
+    const now = worstRatio(color, [ground], min);
+    return now < min && now < worstRatio(color, [typedOn[i] ?? ground], min);
+  });
+
+/** `color`, or the first step of it toward `end` that {@link losesOn} nothing: as near as typed as the moved grounds leave it. */
+export const keptOn = (color: string, end: string, moved: MovedGrounds, min: number): string => {
+  if (!losesOn(color, moved, min)) return color;
+  for (let step = 1; step < MAX_STEPS; step += 1) {
+    const next = blend(color, end, step * STEP);
+    if (!moved.grounds.some((ground, i) => worstRatio(next, [ground], min) < Math.min(min, worstRatio(color, [moved.typedOn[i] ?? ground], min)))) return next;
+  }
+  return end;
+};
+
 /** A quiet control's wash: its colour and how much of it is laid. */
 export interface Wash {
   color: string;

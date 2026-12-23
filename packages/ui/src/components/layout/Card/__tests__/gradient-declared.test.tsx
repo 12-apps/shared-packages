@@ -172,8 +172,9 @@ describe('gradient Card, calculated on the theme (FUT-8028)', () => {
       const typed = declared ? { ...value, ...declared } : value;
       const inside = (seen.theme?.palette as unknown as Record<string, { main?: string; light?: string } | undefined>)[key];
       const moved = (['main', 'light'] as const).filter((shade) => inside?.[shade] !== (typed as { main?: string; light?: string })[shade]);
-      if (moved.length === 0) expect(inside, key).toEqual(typed);
-      for (const shade of moved) for (const ground of grounds) expect(exactSeen(inside?.[shade] ?? '', ground), `${key}.${shade}`).toBeGreaterThanOrEqual(ui.contrast.text - near);
+      if (moved.length === 0 && key !== 'grey') expect(inside, key).toEqual(typed);
+      // `light` is a paper as well and is held away from the page's text only, the middle grey as a mark: `surface-theme.native.test.ts` measures it.
+      if (moved.includes('main')) for (const ground of grounds) expect(exactSeen(inside?.main ?? '', ground), `${key}.main`).toBeGreaterThanOrEqual(ui.contrast.text - near);
     }
     for (const ground of grounds) {
       for (const id of ['text', 'faint']) expect(exactSeen(window.getComputedStyle(screen.getByTestId(id)).color, ground), id).toBeGreaterThanOrEqual(ui.contrast.text - near);

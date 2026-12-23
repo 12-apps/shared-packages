@@ -7,6 +7,7 @@ import { HEAT, ROUTE } from './MapPreview.metrics';
 import type { HeatmapPoint } from './MapPreview.types';
 import { useLoopedProgress } from '../../../platform/animation';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { tintOf } from '../../../tokens/declared-role';
 
 const { width, height } = HEATMAP_VIEWBOX;
 
@@ -22,7 +23,7 @@ export function HeatmapOverlay({ points }: { points: HeatmapPoint[] }): React.JS
             cx={width / 2 + point.lng * HEAT.unitsPerDegree}
             cy={height / 2 - point.lat * HEAT.unitsPerDegree}
             r={Math.max(0, HEAT.maxRadius * point.weight)}
-            fill={theme.palette.danger.main}
+            fill={tintOf(theme.palette.danger)}
             opacity={Math.max(0, Math.min(1, HEAT.maxOpacity * point.weight))}
           />
         ))}

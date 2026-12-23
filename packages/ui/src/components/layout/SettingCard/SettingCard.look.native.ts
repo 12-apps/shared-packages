@@ -2,7 +2,7 @@ import type { Insets, TextStyle, ViewStyle } from 'react-native';
 
 import { SETTING_CARD, SETTING_GROUP_INACTIVE_OPACITY, SETTING_HINT_GLYPH_TOP, SETTING_SPACE } from './SettingCard.metrics';
 import { tapReach } from '../../../platform/tap-reach';
-import { resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
+import { keptEdge, resolveFieldEdgeOnAll } from '../../../tokens/field-edge.core';
 import { MUI_FONT_WEIGHT_MEDIUM, muiTypeStyle } from '../../../tokens/mui-type';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SwitchInternals } from '../../form/Switch/Switch.internal.native';
@@ -97,7 +97,7 @@ export const dependentsLook = (theme: UiTheme, active: boolean): ViewStyle => ({
 export function settingSwitchInternals(theme: UiTheme, focused: boolean): SwitchInternals {
   const { divider, background, text } = theme.palette;
   return {
-    restingTrack: resolveFieldEdgeOnAll(divider, [background.paper, background.default], theme.contrast.nonText),
+    restingTrack: keptEdge(theme, resolveFieldEdgeOnAll(divider, [background.paper, background.default], theme.contrast.nonText), theme.contrast.nonText),
     ...(focused
       ? {
           controlStyle: {

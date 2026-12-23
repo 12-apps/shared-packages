@@ -17,7 +17,7 @@ import {
 } from './Input.metrics';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { paperEdge } from '../../../tokens/field-edge.core';
 import type { UiTheme } from '../../../tokens/theme';
 import type { SizeValue } from '../../../tokens/vocabulary';
 
@@ -99,7 +99,7 @@ function borderColorFor(theme: UiTheme, variant: InputVariant, state: FieldState
   if (variant === 'filled') {
     return theme.mode === 'dark' ? UNDERLINE_COLOR.dark : UNDERLINE_COLOR.light;
   }
-  return resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText);
+  return paperEdge(theme, theme.contrast.nonText);
 }
 
 /** The fill behind the value. `outlined` and `underline` have none. */

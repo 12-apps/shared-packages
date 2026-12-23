@@ -16,6 +16,7 @@ import {
   SCALE_BAR,
 } from './MapPreview.metrics';
 import { bounceKeyframes } from './mapSurface';
+import { tintOf } from '../../../tokens/declared-role';
 import { shadowInk } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
@@ -40,7 +41,7 @@ const DecorativePin: FC<{ top: string; left: string }> = ({ top, left }) => {
 
   return (
     <Box sx={{ position: 'absolute', top, left, opacity: DECORATIVE_PINS.opacity }}>
-      <PlaceIcon sx={{ fontSize: rem(theme, DECORATIVE_PINS.size), color: theme.palette.primary.main }} />
+      <PlaceIcon sx={{ fontSize: rem(theme, DECORATIVE_PINS.size), color: tintOf(theme.palette.primary) }} />
     </Box>
   );
 };
@@ -71,7 +72,7 @@ export const MapCentreMarker: FC = () => {
       <LocationIcon
         sx={{
           fontSize: rem(theme, MARKER.centreSize),
-          color: theme.palette.error.main,
+          color: tintOf(theme.palette.error),
           animation: 'bounce 2s infinite',
           '@keyframes bounce': bounceKeyframes(theme),
         }}
@@ -142,7 +143,7 @@ export const MapCompass: FC = () => {
       }}
     >
       <NavigationIcon
-        sx={{ fontSize: rem(theme, COMPASS.glyph), color: theme.palette.primary.main, transform: `rotate(${COMPASS.turn})` }}
+        sx={{ fontSize: rem(theme, COMPASS.glyph), color: tintOf(theme.palette.primary), transform: `rotate(${COMPASS.turn})` }}
       />
     </Box>
   );

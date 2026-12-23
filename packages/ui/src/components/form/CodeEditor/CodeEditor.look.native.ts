@@ -8,7 +8,7 @@ import {
 } from './CodeEditor.metrics';
 import { alpha } from '../../../tokens/color';
 import { tintOf } from '../../../tokens/declared-role';
-import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { paperEdge } from '../../../tokens/field-edge.core';
 import { CODE_EDITOR_CHROME, ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import type { UiTheme } from '../../../tokens/theme';
 
@@ -22,7 +22,7 @@ export const monospaceFamily = (theme: UiTheme): string | undefined =>
 export const frameStyle = (theme: UiTheme): ViewStyle => ({
   backgroundColor: theme.palette.background.paper,
   borderWidth: 1,
-  borderColor: resolveFieldEdge(theme.palette.divider, theme.palette.background.paper, theme.contrast.nonText),
+  borderColor: paperEdge(theme, theme.contrast.nonText),
   borderRadius: theme.radius.field,
   boxShadow: ELEVATION_SHADOWS[2],
   overflow: 'hidden',

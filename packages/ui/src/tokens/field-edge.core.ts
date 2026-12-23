@@ -7,7 +7,7 @@ import {
   lighten,
   recomposeColor,
 } from './color';
-import { edgeOnSurfaces, type GroundedTheme, inkOn } from './hold-contrast';
+import { edgeOnSurfaces, type GroundedTheme, inkOn, keptOn } from './hold-contrast';
 import { ABSOLUTE_INK } from './ink.core';
 
 /**
@@ -85,13 +85,27 @@ export function resolveFieldEdge(divider: string, surface: string, min: number):
   return getLuminance(ground) > 0.5 ? '#000000' : '#FFFFFF';
 }
 
+/** What an edge reads of a theme: its divider, its paper and what lies behind the control. */
+export type EdgeTheme = GroundedTheme & { grounds?: readonly string[]; palette: { divider: string } };
+
+/** `edge`, chosen on the control's own paper, kept from sinking into the stops of a gradient Card around it that moved. */
+export const keptEdge = ({ palette, grounds, typedOn }: EdgeTheme, edge: string, min: number): string => {
+  if (!grounds || !typedOn) return edge;
+  const away = getLuminance(flatten(palette.background.paper, '#FFFFFF')) > 0.5 ? ABSOLUTE_INK.black : ABSOLUTE_INK.white;
+  return keptOn(edge, away, { grounds, typedOn }, min);
+};
+
+/** The resting boundary of a control that paints `surface` itself: {@link resolveFieldEdge} there, {@link keptEdge} on what is behind. */
+export const paperEdge = (theme: EdgeTheme, min: number, surface = theme.palette.background.paper): string =>
+  keptEdge(theme, resolveFieldEdge(theme.palette.divider, surface, min), min);
+
 /**
- * The resting boundary of a control in `theme`: {@link resolveFieldEdge} on the paper, or, where the theme states
+ * The resting boundary of a control in `theme`: {@link resolveFieldEdge} on the paper, or, where the theme
  * is calculated on other grounds (`heldOn`, inside a gradient Card), the divider held at `min` on those.
  */
-export function controlEdge({ palette, heldOn }: GroundedTheme & { palette: { divider: string } }, min: number): string {
-  const { divider, background } = palette;
-  if (!heldOn) return resolveFieldEdge(divider, background.paper, min);
+export function controlEdge(theme: EdgeTheme, min: number): string {
+  const { palette: { divider, background }, heldOn } = theme;
+  if (!heldOn) return paperEdge(theme, min);
   return edgeOnSurfaces(inkOn(divider, background.paper), heldOn, ABSOLUTE_INK, min);
 }
 

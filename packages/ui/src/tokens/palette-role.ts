@@ -216,3 +216,7 @@ export const roleAsText = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>
 
 /** The brand's own token where the page is the ground, and {@link roleAsText} on `grounds` a theme states. */
 export const roleInk = (theme: TextTheme, role: Omit<UiPaletteColor, 'hover'>): string => (theme.heldOn ? roleAsText(theme, role) : role.main);
+
+/** A `Text`'s `light` or `dark` step as it is typed, and held at the text minimum on the `grounds` a theme states. */
+export const stepAsText = (theme: TextTheme, step: string): string =>
+  theme.heldOn ? holdContrast(step, theme.heldOn, resolveContrast(theme.contrast).text, ABSOLUTE_INK) : step;

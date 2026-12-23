@@ -1,7 +1,7 @@
 import type { Theme } from '@mui/material/styles/index.js';
 
 import { themeContrast } from './contrast';
-import { controlEdge, resolveFieldEdge, resolveFieldEdgeOnAll } from './field-edge.core';
+import { controlEdge, keptEdge, paperEdge, resolveFieldEdgeOnAll } from './field-edge.core';
 
 /**
  * THE EDGE THAT TELLS YOU WHERE A FIELD IS.
@@ -81,7 +81,7 @@ import { controlEdge, resolveFieldEdge, resolveFieldEdgeOnAll } from './field-ed
  */
 export function fieldEdge(theme: Theme, surface?: string): string {
   const { nonText } = themeContrast(theme);
-  return surface ? resolveFieldEdge(theme.palette.divider, surface, nonText) : controlEdge(theme, nonText);
+  return surface ? paperEdge(theme, nonText, surface) : controlEdge(theme, nonText);
 }
 
 /**
@@ -94,9 +94,11 @@ export function fieldEdge(theme: Theme, surface?: string): string {
  * the paper, this is {@link fieldEdge}.
  */
 export function groundFieldEdge(theme: Theme): string {
-  return resolveFieldEdgeOnAll(theme.palette.divider, [
+  const { nonText } = themeContrast(theme);
+  const edge = resolveFieldEdgeOnAll(theme.palette.divider, [
     theme.palette.background.paper,
     theme.palette.background.default,
     theme.uiSurfaces?.page ?? theme.palette.background.default,
-  ], themeContrast(theme).nonText);
+  ], nonText);
+  return keptEdge(theme, edge, nonText);
 }

@@ -12,6 +12,7 @@ import LocationOn from '../../../icons/glyphs/LocationOn';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/declared-role';
 import { MAP_SURFACE } from '../../../tokens/ink.core';
 
 const HALF = Math.floor(TILES.perSide / 2);
@@ -107,7 +108,7 @@ export function MapSurface({ zoom, mapType, position, panOffset }: MapSurfacePro
       <Roads />
       {DECORATIVE_PINS.places.map((place) => (
         <View key={place.top} style={[styles.pin, place]}>
-          <Icon glyph={LocationOn} size={DECORATIVE_PINS.size} color={theme.palette.primary.main} />
+          <Icon glyph={LocationOn} size={DECORATIVE_PINS.size} color={tintOf(theme.palette.primary)} />
         </View>
       ))}
     </View>
