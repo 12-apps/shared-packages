@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { HostCategory } from "../core/category-sync-port";
-import { BURGER, FIRST, MERCHANT, ask, asks, categoryRows, changes, latest, mount, publish, run, stateOf, stored, type Answer } from "./category-sync-fixture";
+import { BURGER, FIRST, ask, asks, categoryRows, changes, latest, mount, publish, run, stateOf, stored, type Answer } from "./category-sync-fixture";
 import type { FakeCategory } from "./fake-ifood-categories";
 import { NOW, TENANT } from "./harness";
 
