@@ -641,17 +641,17 @@ export const SelectorsHoldStill: Story = {
 
 /**
  * A month with less room than its arrows and its name ask for: the name breaks
- * at its spaces and never inside a word.
+ * at its spaces and never inside a word. The box is a 119 px month and the
+ * calendar's own padding.
  */
 export const SqueezedTitleBreaksBetweenWords: Story = {
   render: () => (
-    <div style={{ width: 119 }}>
+    <div style={{ width: 167 }}>
       <Calendar
         ariaLabel={CALENDAR_ARIA_LABEL}
         locale="en-US"
         value={new Date(2026, 7, 14)}
         onChange={fn()}
-        style={{ padding: 0 }}
       />
     </div>
   ),
