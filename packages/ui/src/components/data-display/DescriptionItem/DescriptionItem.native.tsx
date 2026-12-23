@@ -10,6 +10,7 @@ import {
   FLEX_ALIGN,
 } from './DescriptionItem.metrics';
 import type { DescriptionItemProps } from './DescriptionItem.types.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -76,6 +77,8 @@ export const DescriptionItem: React.FC<DescriptionItemProps> = ({
 };
 
 DescriptionItem.displayName = 'DescriptionItem';
+/** The web root is a flex `Box`, a block: it takes its own line. */
+(DescriptionItem as InlineLevel).inlineLevel = false;
 
 // Capped, because a view in a row never shrinks here as a web flex item does.
 const styles = StyleSheet.create({ root: { maxWidth: '100%' } });

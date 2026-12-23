@@ -12,6 +12,7 @@ import { PAGINATION_BLOCK_GAP } from './Pagination.metrics';
 import { paginationItems, type PaginationItemModel } from './Pagination.range';
 import type { PaginationProps } from './Pagination.types.native';
 import { ItemsPerPageSelect, PageInfo, PaginationItem } from './PaginationParts.native';
+import type { InlineLevel } from '../../../platform/inline-level';
 import { childTestId, resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { withDefaults } from '../../../utils/withDefaults';
@@ -100,6 +101,8 @@ export const Pagination = React.forwardRef<View, PaginationProps>(function Pagin
 });
 
 Pagination.displayName = 'Pagination';
+/** The web root is a flex `Box` around MUI's `<nav>`, a block: it takes its own line. */
+(Pagination as InlineLevel).inlineLevel = false;
 
 const styles = StyleSheet.create({
   // Capped, because a view in a row never shrinks here as a web flex item does:
