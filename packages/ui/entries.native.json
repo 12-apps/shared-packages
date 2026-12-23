@@ -129,6 +129,7 @@
   "navigation/Link": "src/components/navigation/Link/index.native.ts",
   "navigation/NavigationMenu": "src/components/navigation/NavigationMenu/index.native.ts",
   "navigation/Pagination": "src/components/navigation/Pagination/index.native.ts",
+  "navigation/SectionNav": "src/components/navigation/SectionNav/index.native.ts",
   "navigation/Tabs": "src/components/navigation/Tabs/index.native.ts",
   "provider": "src/provider/index.native.ts",
   "social-login-button": "src/social-login-button/index.native.ts",
