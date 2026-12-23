@@ -89,10 +89,6 @@ function holdAndMove(on: Element, hour: number, to: number): void {
 function lift(on: Element, hour: number): void {
   touch(on, 'touchend', [xOf(hour), 20], 2500);
 }
-/** For `afterEach`: no test leaves a finger on the screen for the next one. */
-function liftAll(): void {
-  lift(document.body, 6);
-}
 
 const actionsOf = (id: string) => (pressables as Pressed[]).filter(({ testID }) => testID === `dr-block-${id}`).at(-1);
 const labelsOf = (id: string) => actionsOf(id)?.accessibilityActions?.map(({ label }) => label);
@@ -260,7 +256,6 @@ describe('DayRuler (native) under a pointer, a key or a reader', () => {
     givePointers();
   });
   afterEach(() => {
-    liftAll();
     cleanup();
     vi.useRealTimers();
     vi.unstubAllGlobals();
