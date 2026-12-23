@@ -45,6 +45,7 @@ const WEB: Record<string, Row[]> = {
   AccordionDetails: line,
   AccordionSummary: line,
   Alert: line,
+  AnimatedIcon: shares,
   AppFrame: line,
   'AppFrame.Column': line,
   'AppFrame.Main': line,
@@ -267,6 +268,8 @@ const WEB: Record<string, Row[]> = {
   ToggleGroup: sharesUnlessFull,
   Tooltip: asItHolds,
   TopLayer: nothingInPlace,
+  // Out and unmounted it draws nothing; otherwise its views are blocks of their own, as the web's divs are.
+  Transition: [[{ in: true }, 'line'], [{ in: false }, 'shares'], [{ in: false, unmountOnExit: false }, 'line']],
   UiProvider: asItHolds,
   // The web's button sits in a block of its own, as the drop area does.
   UploadButton: [...line, ...['outline', 'ghost', 'dropzone'].map((variant): Row => [{ variant }, 'line'])],

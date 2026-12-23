@@ -1,0 +1,101 @@
+import * as React from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Defs, LinearGradient, RadialGradient, Stop } from 'react-native-svg';
+
+import { EASE_IN_OUT, EASE_OUT, GLOW, RIPPLE } from './AnimatedIcon.metrics';
+import { useKeyframeRun } from './AnimatedIcon.motion.native';
+import { alpha } from '../../../tokens/color';
+
+/** An SVG reference takes no colon, and `useId` writes them. */
+const useSvgId = (prefix: string): string => `${prefix}${React.useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+
+/** A CSS `linear-gradient` angle as an SVG line, on a box `span` times the element's (its `background-size`). */
+function line(angle: number, span: number) {
+  const radians = (angle * Math.PI) / 180;
+  const [dx, dy] = [Math.sin(radians), -Math.cos(radians)];
+  const half = (Math.abs(dx) + Math.abs(dy)) / 2;
+  const at = (sign: number) => ({ x: span * (0.5 + sign * dx * half), y: span * (0.5 + sign * dy * half) });
+  const [from, to] = [at(-1), at(1)];
+  return { x1: from.x, y1: from.y, x2: to.x, y2: to.y };
+}
+
+export interface SurfaceProps {
+  colors: readonly string[];
+  offsets: readonly number[];
+  angle: number;
+  span: number;
+  /** Px past the ring on each side. */
+  outset?: number;
+  opacity?: number;
+  testID: string;
+}
+
+/** A gradient painted on the round surface, as the web's `background: linear-gradient(…)`. */
+export function Surface({ colors, offsets, angle, span, outset = 0, opacity = 1, testID }: SurfaceProps): React.JSX.Element {
+  const id = useSvgId('surface');
+  return (
+    <View pointerEvents="none" testID={testID} style={[StyleSheet.absoluteFill, { margin: -outset, opacity }]}>
+      <Svg width="100%" height="100%" viewBox="0 0 2 2">
+        <Defs>
+          <LinearGradient id={id} {...line(angle, span)}>
+            {colors.map((color, index) => (
+              <Stop key={`${color}-${offsets[index]}`} offset={offsets[index]} stopColor={color} />
+            ))}
+          </LinearGradient>
+        </Defs>
+        <Circle cx={1} cy={1} r={1} fill={`url(#${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+/**
+ * The glow's `::before`: a radial halo of `color` past the ring, and the
+ * `glowPulse` blur around it, drawn as a calm shadow and a wide one the lap
+ * fades in and out (React Native cannot animate a shadow's blur).
+ */
+export function Glow({ color, ring, durationMs, moving }: { color: string; ring: number; durationMs: number; moving: boolean }) {
+  const id = useSvgId('glow');
+  const { progress } = useKeyframeRun(moving, { durationMs: durationMs * GLOW.durationScale, loop: true });
+  const wide = progress.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 0], easing: Easing.bezier(...EASE_IN_OUT) });
+  const box = { margin: -GLOW.outset, borderRadius: ring / 2 + GLOW.outset };
+  return (
+    <>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, box, { boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: GLOW.blur, color }] }]} />
+      <Animated.View
+        pointerEvents="none"
+        style={[StyleSheet.absoluteFill, box, { opacity: wide, boxShadow: [{ offsetX: 0, offsetY: 0, blurRadius: GLOW.peakBlur, color }] }]}
+      />
+      <View pointerEvents="none" testID="animated-icon-glow" style={[StyleSheet.absoluteFill, { margin: -GLOW.outset }]}>
+        <Svg width="100%" height="100%" viewBox="0 0 2 2">
+          <Defs>
+            <RadialGradient id={id} cx={1} cy={1} r={1} gradientUnits="userSpaceOnUse">
+              <Stop offset={0} stopColor={alpha(color, GLOW.haloOpacity)} />
+              <Stop offset={GLOW.haloEnd} stopColor={alpha(color, 0)} />
+            </RadialGradient>
+          </Defs>
+          <Circle cx={1} cy={1} r={1} fill={`url(#${id})`} />
+        </Svg>
+      </View>
+    </>
+  );
+}
+
+/** The ripple's `::after`: a ring of `color` growing out of the icon and fading, every 1.5 durations. */
+export function Ripple({ color, ring, durationMs, moving }: { color: string; ring: number; durationMs: number; moving: boolean }) {
+  const { progress } = useKeyframeRun(moving, {
+    durationMs: durationMs * RIPPLE.durationScale,
+    loop: true,
+    easing: Easing.bezier(...EASE_OUT),
+  });
+  const look = moving
+    ? { opacity: progress.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }), transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [RIPPLE.from, RIPPLE.to] }) }] }
+    : { opacity: 0 };
+  return (
+    <Animated.View
+      pointerEvents="none"
+      testID="animated-icon-ripple"
+      style={[StyleSheet.absoluteFill, { borderRadius: ring / 2, borderWidth: RIPPLE.width, borderColor: color }, look]}
+    />
+  );
+}

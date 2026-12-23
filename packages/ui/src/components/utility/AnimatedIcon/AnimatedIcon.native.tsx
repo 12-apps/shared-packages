@@ -1,0 +1,179 @@
+import * as React from 'react';
+import { Animated, Pressable, StyleSheet, type TextStyle, type ViewStyle } from 'react-native';
+
+import { ANIMATED_ICON_DEFAULTS, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
+import { Glow, Ripple, Surface } from './AnimatedIcon.layers.native';
+import {
+  ANIMATED_ICON_KEYFRAMES,
+  ANIMATED_ICON_SHADOWS,
+  ANIMATED_ICON_SIZES,
+  FIFTHS,
+  GLASS,
+  GRADIENT,
+  HOLOGRAPHIC,
+  METALLIC,
+  MS_PER_SECOND,
+  SURFACE_MOTIONS,
+  type Keyframes,
+} from './AnimatedIcon.metrics';
+import { moves, opacityOf, radiusOf, transformOf, useKeyframeRun } from './AnimatedIcon.motion.native';
+import type { AnimatedIconProps } from './AnimatedIcon.types.native';
+import { EN_US_UI_LABELS } from '../../../en-US.labels';
+import { Icon } from '../../../icons/Icon.native';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import { resolveTestId } from '../../../platform/test-id';
+import { renderTextChildren } from '../../../platform/text-children';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { alpha } from '../../../tokens/color';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import type { UiTheme } from '../../../tokens/theme';
+
+type Flags = Required<Pick<AnimatedIconBaseProps, keyof typeof ANIMATED_ICON_DEFAULTS>>;
+
+/** The house `Icon` at the glyph's edge, and in the icon's colour unless it has its own; anything else as given. */
+function glyph(children: React.ReactNode, edge: number, color: string): React.ReactNode {
+  if (React.isValidElement<{ color?: string; size?: unknown }>(children) && children.type === Icon) {
+    return React.cloneElement(children, { size: edge, color: children.props.color ?? color });
+  }
+  return renderTextChildren(children, { color } satisfies TextStyle);
+}
+
+/** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic. */
+function surfaces(theme: UiTheme, flags: Flags): React.ReactNode[] {
+  const { palette } = theme;
+  const tones = neutralTones(theme);
+  return [
+    flags.glass && (
+      <Surface key="glass" testID="animated-icon-glass" colors={[alpha(palette.background.paper, GLASS.washFrom), alpha(palette.background.paper, GLASS.washTo)]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
+    ),
+    flags.metallic && (
+      <Surface key="metallic" testID="animated-icon-metallic" colors={[tones.track, tones.muted, tones.subtle, tones.emphasis, tones.subtle]} offsets={FIFTHS} angle={METALLIC.angle} span={METALLIC.span} />
+    ),
+    flags.gradient && (
+      <Surface key="gradient" testID="animated-icon-gradient" colors={[palette.primary.main, palette.secondary.main]} offsets={[0, 1]} angle={GRADIENT.angle} span={GRADIENT.span} />
+    ),
+    flags.holographic && (
+      <Surface
+        key="holographic"
+        testID="animated-icon-holographic"
+        colors={[palette.primary.main, palette.secondary.main, palette.danger.main, palette.warning.main, palette.primary.main]}
+        offsets={FIFTHS}
+        angle={HOLOGRAPHIC.angle}
+        span={HOLOGRAPHIC.span}
+        outset={HOLOGRAPHIC.outset}
+        opacity={HOLOGRAPHIC.opacity}
+      />
+    ),
+  ].filter(Boolean);
+}
+
+/** The ring's own look: its edge, corner, border and shadow. The metallic and glass shadows replace the chosen one, as on the web. */
+function ringStyle(theme: UiTheme, flags: Flags, ring: number): ViewStyle {
+  const shadow = flags.metallic ? METALLIC.shadows : flags.glass ? GLASS.shadows : flags.shadow === 'none' ? undefined : ANIMATED_ICON_SHADOWS[flags.shadow];
+  return {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: ring / 2,
+    ...(shadow && { boxShadow: [...shadow] }),
+    ...(flags.glass && { borderWidth: GLASS.borderWidth, borderColor: alpha(theme.palette.divider, GLASS.borderOpacity) }),
+  };
+}
+
+interface Motions {
+  main: { keyframes: Keyframes | null; progress: Animated.Value; running: boolean };
+  surface: { keyframes: Keyframes | null; progress: Animated.Value };
+}
+
+/**
+ * What the two animations draw. Like two CSS animations on one element, the
+ * surface's wins any property both move; a single lap that has ended draws nothing.
+ */
+function motionStyle({ main, surface }: Motions, ring: number) {
+  const pick = (group: 'transform' | 'opacity' | 'radius') => {
+    if (moves(surface.keyframes, group)) return { keyframes: surface.keyframes as Keyframes, progress: surface.progress };
+    return main.running && moves(main.keyframes, group) ? { keyframes: main.keyframes as Keyframes, progress: main.progress } : null;
+  };
+  const [transform, opacity, radius] = [pick('transform'), pick('opacity'), pick('radius')];
+  return {
+    ...(transform && { transform: transformOf(transform.keyframes, transform.progress) }),
+    ...(opacity && { opacity: opacityOf(opacity.keyframes, opacity.progress) }),
+    ...(radius && { borderRadius: radiusOf(radius.keyframes, radius.progress, ring) }),
+  };
+}
+
+/** The keyframes of the chosen motion; none for `none` or a name the web does not know. */
+const framesOf = (variant: AnimatedIconBaseProps['variant']): Keyframes | null =>
+  ANIMATED_ICON_KEYFRAMES[variant as keyof typeof ANIMATED_ICON_KEYFRAMES] ?? null;
+
+/** The keyframes and lap of the surface's own motion, when a surface has one. */
+function surfaceRun(flags: Flags): { keyframes: Keyframes | null; seconds: number } {
+  const motion = surfaceMotion(flags);
+  if (!motion) return { keyframes: null, seconds: 1 };
+  return { keyframes: ANIMATED_ICON_KEYFRAMES[SURFACE_MOTIONS[motion].keyframes], seconds: SURFACE_MOTIONS[motion].seconds };
+}
+
+function useMotions(flags: Flags & Pick<AnimatedIconBaseProps, 'variant'>, moving: boolean): Motions {
+  const mainFrames = framesOf(flags.variant);
+  const own = surfaceRun(flags);
+  const main = useKeyframeRun(moving && mainFrames !== null, {
+    durationMs: flags.duration * (mainFrames?.scale ?? 1) * MS_PER_SECOND,
+    delayMs: flags.delay * MS_PER_SECOND,
+    loop: flags.loop,
+    nativeDriver: !mainFrames?.tracks.radius,
+  });
+  const surface = useKeyframeRun(moving && own.keyframes !== null, { durationMs: own.seconds * MS_PER_SECOND, loop: true });
+  return {
+    main: { keyframes: mainFrames, ...main },
+    surface: { keyframes: moving ? own.keyframes : null, progress: surface.progress },
+  };
+}
+
+/** How it answers a press and focus: a Pressable takes focus unless disabled, so it is on for a press or a tab index. */
+function pressProps({ onPress, onClick, onFocus, onBlur, tabIndex }: AnimatedIconProps) {
+  const press = onPress ?? onClick;
+  const focusable = tabIndex !== undefined && tabIndex >= 0;
+  return { onPress: press, disabled: !press && !focusable, focusable, onFocus, onBlur };
+}
+
+/**
+ * The native `AnimatedIcon`: the web's keyframe motions and surface
+ * treatments on React Native views. A person who asked for less motion sees
+ * the icon at rest, with its surfaces and no ripple.
+ */
+export function AnimatedIcon(props: AnimatedIconProps): React.JSX.Element {
+  const flags = { ...ANIMATED_ICON_DEFAULTS, ...stripUndefined(props) } as Flags & AnimatedIconProps;
+  const { children, color: ownColor, glowColor, style } = props;
+  const theme = useUiTheme();
+  const moving = !useReducedMotion();
+  const { ring, glyph: edge } = ANIMATED_ICON_SIZES[flags.size] ?? ANIMATED_ICON_SIZES.md;
+  const color = ownColor || theme.palette.primary.main;
+  const motions = useMotions(flags, moving);
+  const durationMs = flags.duration * MS_PER_SECOND;
+
+  return (
+    <Pressable
+      role="img"
+      aria-label={props['aria-label'] || EN_US_UI_LABELS.animatedIcon.name(flags.variant)}
+      testID={resolveTestId(props)}
+      {...pressProps(props)}
+      style={[{ width: ring, height: ring }, style]}
+    >
+      <Animated.View style={[ringStyle(theme, flags, ring), motionStyle(motions, ring)]}>
+        {flags.glow && <Glow color={glowColor || color} ring={ring} durationMs={durationMs} moving={moving} />}
+        {surfaces(theme, flags)}
+        {glyph(children, edge, color)}
+        {flags.ripple && moving && <Ripple color={color} ring={ring} durationMs={durationMs} moving={moving} />}
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Props left `undefined` keep their defaults, as `withDefaults` keeps them on the web. */
+function stripUndefined<T extends object>(props: T): Partial<T> {
+  return Object.fromEntries(Object.entries(props).filter(([, value]) => value !== undefined)) as Partial<T>;
+}
+
+/** An `inline-flex` box on the web: it shares its line. */
+(AnimatedIcon as InlineLevel).inlineLevel = true;
