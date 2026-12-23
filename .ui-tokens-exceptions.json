@@ -87,9 +87,9 @@
     "kind": "exempt",
     "why": "the native grid cell's row floor in dp (nativeGridCells, read only by Box.native); the web writes the same track through rem in Box.tsx (gridSx)"
   },
-  "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×1": {
+  "packages/ui/src/components/layout/Box/Box.tsx — raw-length ×2": {
     "kind": "exempt",
-    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice"
+    "why": "spacing, gap, radius and border are already the host MUI theme's own px (read through uiThemeFromMui, the same basis as sx spacing keys); through rem they would scale twice; and maxHeight's viewportMinus is raw px by contract, as MUI's own maxHeight number is"
   },
   "packages/ui/src/components/layout/Card/Card.tsx — raw-jsx-size ×1": {
     "kind": "exempt",
@@ -103,7 +103,7 @@
     "kind": "exempt",
     "why": "anchorEl.offsetWidth measured at runtime so the menu matches the trigger's width; the design minimum already goes through sxRem"
   },
-  "packages/ui/src/components/layout/Resizable/Resizable.helpers.ts — raw-number-length ×2": {
+  "packages/ui/src/components/layout/Resizable/Resizable.geometry.ts — raw-number-length ×2": {
     "kind": "exempt",
     "why": "the drag result is the start px plus the pointer pixels moved, clamped to bounds already put through remPx; a runtime measurement, not a design size"
   },

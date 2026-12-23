@@ -1,0 +1,213 @@
+import * as React from 'react';
+import {
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type FocusEvent,
+  type LayoutChangeEvent,
+  type ScrollViewProps,
+  type ViewStyle,
+} from 'react-native';
+
+import type { ScrollOrientation } from './ScrollArea.base';
+import { SCROLL_AREA } from './ScrollArea.metrics';
+import { useSidewaysKeys, type useScrollPosition } from './ScrollArea.hooks.native';
+import { useFocusRing } from '../../../platform/focus-ring.native';
+import { renderTextChildren } from '../../../platform/text-children';
+import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import { muiTypeStyle } from '../../../tokens/mui-type';
+
+export interface ScrollAreaViewportProps {
+  regionLabel: string;
+  orientation: ScrollOrientation;
+  disabled: boolean;
+  loading: boolean;
+  alwaysShowScrollbar: boolean;
+  /** Room around the content, in dp. */
+  padding: number;
+  /** The empty state stands in for the content: centred, in the quieter ink. */
+  empty: boolean;
+  testId: string;
+  setScroller: (node: ScrollView | null) => void;
+  position: ReturnType<typeof useScrollPosition>;
+  noteHeight: (part: 'viewport' | 'content', height: number) => void;
+  onResize?: (dimensions: { width: number; height: number }) => void;
+  children: React.ReactNode;
+}
+
+/**
+ * The region's name and state. React Native's `ScrollView` hands its props to
+ * the platform as they are: it does not translate `aria-*` the way `View` does.
+ */
+const regionA11y = (label: string, busy: boolean, disabled: boolean) => ({
+  role: 'region' as const,
+  tabIndex: disabled ? (-1 as const) : (0 as const),
+  ...(Platform.OS === 'web'
+    ? { 'aria-label': label, 'aria-busy': busy }
+    : { accessibilityLabel: label, accessibilityState: { busy } }),
+});
+
+/** The scroller's own look. */
+const regionLook = (loading: boolean, disabled: boolean): ViewStyle => ({
+  opacity: loading ? SCROLL_AREA.loadingOpacity : 1,
+  pointerEvents: disabled || loading ? 'none' : 'auto',
+  // The ring is drawn over the content: without this a browser adds its own around it,
+  // and its `auto` style pays no heed to the width.
+  outlineStyle: 'solid',
+  outlineWidth: 0,
+});
+
+/**
+ * The focus of the area itself: a focused field inside it draws its own ring.
+ * `host` names the native view that can hold it: a view that is replaced takes
+ * its focus with it, and does not always say so.
+ */
+function useOwnFocus(host: string): { focused: boolean; handlers: Pick<ScrollViewProps, 'onFocus' | 'onBlur'> } {
+  const { focused, handlers } = useFocusRing();
+  const [focusedHost, setFocusedHost] = React.useState(host);
+  if (focusedHost !== host) {
+    setFocusedHost(host);
+    handlers.onBlur();
+  }
+  return {
+    focused,
+    handlers: {
+      onFocus: (event: FocusEvent) => {
+        if (event.target === event.currentTarget) handlers.onFocus(event);
+      },
+      onBlur: handlers.onBlur,
+    },
+  };
+}
+
+/**
+ * The ring, over the content and still while it scrolls: drawn by the scroller
+ * itself it would lie under any content that has a background.
+ */
+function FocusRing({ testId }: { testId: string }): React.JSX.Element {
+  const { palette } = useUiTheme();
+  return (
+    <View
+      aria-hidden
+      testID={testId}
+      style={[StyleSheet.absoluteFill, { pointerEvents: 'none', borderWidth: SCROLL_AREA.focusRing.width, borderColor: palette.primary.main }]}
+    />
+  );
+}
+
+interface SidewaysScrollerProps extends Pick<ScrollAreaViewportProps, 'position' | 'noteHeight' | 'padding' | 'testId'> {
+  /** What it does like the vertical scroller around it. */
+  behaviour: ScrollViewProps;
+  scrollerRef: React.Ref<ScrollView>;
+  /** The area's width without its padding: the content is at least this wide. */
+  inside: number;
+  children: React.ReactNode;
+}
+
+/** The sideways scroller of a two-way area, inside the vertical one: React Native's scrolls one way only. */
+function SidewaysScroller({
+  behaviour, scrollerRef, position, noteHeight, padding, inside, testId, children,
+}: SidewaysScrollerProps): React.JSX.Element {
+  return (
+    <ScrollView
+      {...behaviour}
+      ref={scrollerRef}
+      horizontal
+      onScroll={position.onAxisScroll('x')}
+      onContentSizeChange={(width) => {
+        position.content.current = { ...position.content.current, width };
+      }}
+      contentContainerStyle={{ padding, alignItems: 'flex-start' }}
+      testID={`${testId}-sideways`}
+    >
+      <View style={{ minWidth: inside }} onLayout={({ nativeEvent }) => noteHeight('content', nativeEvent.layout.height + 2 * padding)}>
+        {children}
+      </View>
+    </ScrollView>
+  );
+}
+
+/** How the content lies in the scroller that carries the region. */
+function contentBox({ orientation, padding, empty, viewportWidth }: Pick<ScrollAreaViewportProps, 'orientation' | 'padding' | 'empty'> & {
+  viewportWidth: number;
+}): ViewStyle {
+  // The sideways scroller fills a taller area, so a swipe under short content moves it too.
+  if (orientation === 'both') return { flexGrow: 1 };
+  // A column, as in a vertical area, at least as wide as the area.
+  if (orientation === 'horizontal') return { padding, minWidth: viewportWidth, flexDirection: 'column' };
+  if (!empty) return { padding };
+  return { padding, flexGrow: 1, minHeight: SCROLL_AREA.emptyMinHeight + 2 * padding, alignItems: 'center', justifyContent: 'center' };
+}
+
+/**
+ * The view that scrolls. It is the same one for every direction, so it keeps the
+ * keyboard's focus, and its content what was typed, when the direction changes;
+ * `both` puts the content in a sideways scroller of its own.
+ */
+export function ScrollAreaViewport({
+  regionLabel, orientation, disabled, loading, alwaysShowScrollbar, padding, empty, testId,
+  setScroller, position, noteHeight, onResize, children,
+}: ScrollAreaViewportProps): React.JSX.Element {
+  const theme = useUiTheme();
+  const both = orientation === 'both';
+  const sideways = orientation === 'horizontal';
+  // Android scrolls sideways with a native view of its own; elsewhere the view is the same.
+  const { focused, handlers } = useOwnFocus(Platform.OS === 'android' && sideways ? 'sideways' : 'down');
+  const { inner, regionKeys, innerFocus } = useSidewaysKeys(disabled, position.scroller);
+  const [viewportWidth, setViewportWidth] = React.useState(0);
+  const { palette } = theme;
+  const text = { ...muiTypeStyle(theme, 'body1'), color: empty ? palette.text.secondary : palette.text.primary };
+  const inside = Math.max(0, viewportWidth - 2 * padding);
+
+  const measure = ({ nativeEvent: { layout } }: LayoutChangeEvent): void => {
+    position.viewport.current = { width: layout.width, height: layout.height };
+    setViewportWidth(layout.width);
+    noteHeight('viewport', layout.height);
+    onResize?.({ width: Math.max(0, layout.width - 2 * padding), height: Math.max(0, layout.height - 2 * padding) });
+  };
+
+  const behaviour: ScrollViewProps = {
+    scrollEnabled: !disabled,
+    nestedScrollEnabled: true,
+    persistentScrollbar: alwaysShowScrollbar,
+    keyboardShouldPersistTaps: 'handled',
+    scrollEventThrottle: 16,
+  };
+  const region: ScrollViewProps = {
+    ...behaviour,
+    ...regionA11y(regionLabel, loading, disabled),
+    ...handlers,
+    ...regionKeys,
+    onLayout: measure,
+    testID: `${testId}-viewport`,
+    style: regionLook(loading, disabled),
+  };
+  // Bare text beside a sideways scroll wraps at the area's width.
+  const maxWidth = orientation !== 'vertical' && inside > 0 ? inside : undefined;
+  const content = renderTextChildren(children, { ...text, maxWidth });
+
+  return (
+    // As much of the area as the scroller takes, so the ring lies on what is seen of it.
+    <View style={{ flexGrow: 1, flexShrink: 1 }}>
+      <ScrollView
+        {...region}
+        ref={setScroller}
+        {...(sideways ? { horizontal: true } : { automaticallyAdjustKeyboardInsets: true })}
+        onScroll={both ? position.onAxisScroll('y') : position.onScroll}
+        onContentSizeChange={(_width, height) => {
+          position.content.current = { ...position.content.current, height };
+          if (!both) noteHeight('content', height);
+        }}
+        contentContainerStyle={contentBox({ orientation, padding, empty, viewportWidth })}
+      >
+        {both ? (
+          <SidewaysScroller behaviour={{ ...behaviour, ...innerFocus }} scrollerRef={inner} position={position} noteHeight={noteHeight} padding={padding} inside={inside} testId={testId}>
+            {content}
+          </SidewaysScroller>
+        ) : content}
+      </ScrollView>
+      {focused && <FocusRing testId={`${testId}-focus`} />}
+    </View>
+  );
+}

@@ -44,6 +44,7 @@ interface ResolvedConfig {
   fullWidth: boolean;
   showCounts: boolean;
   allowParentSelection: boolean;
+  clearable: boolean;
   dataTestId: string;
 }
 
@@ -57,6 +58,7 @@ function resolveConfig(props: CategorySelectProps): ResolvedConfig {
     fullWidth: props.fullWidth ?? false,
     showCounts: props.showCounts ?? false,
     allowParentSelection: props.allowParentSelection ?? false,
+    clearable: props.clearable ?? true,
     dataTestId: props.dataTestId ?? 'category-select',
   };
 }
@@ -114,11 +116,11 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
     fullWidth,
     showCounts,
     allowParentSelection,
+    clearable,
     dataTestId,
   } = resolveConfig(props);
 
-  const theme = useTheme();
-  const sheet = useMediaQuery(theme.breakpoints.down(METRICS.sheetBreakpoint));
+  const sheet = useMediaQuery(useTheme().breakpoints.down(METRICS.sheetBreakpoint));
   const applied = appliedIds(props);
 
   const state = useCategorySelect<HTMLButtonElement>({ options, selected: applied });
@@ -148,7 +150,7 @@ export function CategorySelect(props: CategorySelectProps): React.JSX.Element {
         disabled={disabled}
         fullWidth={fullWidth}
         onOpen={state.openPanel}
-        onClear={applied.length > 0 ? actions.clearSelection : undefined}
+        onClear={clearable && applied.length > 0 ? actions.clearSelection : undefined}
         triggerRef={state.triggerRef}
         dataTestId={dataTestId}
       />
