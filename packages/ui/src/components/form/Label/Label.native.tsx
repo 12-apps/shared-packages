@@ -27,7 +27,9 @@ import { useLoopedProgress } from '../../../platform/animation';
 import { easeEachHalf } from '../../../platform/entrance.native';
 import { useFieldLabel } from '../../../platform/field-focus.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import type { HintRuled } from '../../../platform/own-hint';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
 import { plainText, renderTextChildren, textContent } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -167,5 +169,8 @@ export const Label = React.forwardRef<View, LabelProps>((props, ref) => {
 });
 
 Label.displayName = 'Label';
+/** Greyed, it is still text: with no role of its own, a `Tooltip` would read it as a button. */
+(Label as NoPressRuled<LabelProps>).readsWhenOffAs = () => ({ role: 'none' });
+(Label as HintRuled<LabelProps>).describingTextWith = ({ helperText, srOnly }) => (srOnly ? undefined : helperText);
 // A block-level caption under it breaks the line on the web; the label alone shares it.
 (Label as InlineLevel).inlineLevel = ({ helperText, srOnly }) => !helperText || srOnly === true;
