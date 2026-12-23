@@ -2,7 +2,7 @@ import * as React from 'react';
 import { ActivityIndicator, Animated, ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { BarButton, BarMenu, pickItem, type BarButtonProps } from './Menubar.item.native';
-import { barLook, barPadding } from './Menubar.look.native';
+import { barLook, barPadding, openLook, type BarLook } from './Menubar.look.native';
 import { GROUP_SIZE, MENUBAR_SIZES, PULSE, SPINNER_SIZE } from './Menubar.metrics';
 import { MenubarSeparator } from './Menubar.separator.native';
 import type { MenubarGroupProps, MenubarItem, MenubarProps } from './Menubar.types.native';
@@ -28,7 +28,7 @@ const styles = StyleSheet.create({
   hugging: { alignSelf: 'flex-start', maxWidth: '100%' },
 });
 
-interface BarItemsProps extends Pick<BarButtonProps, 'ink' | 'metrics' | 'onFocus' | 'onBlur'> {
+interface BarItemsProps extends Pick<BarButtonProps, 'ink' | 'pressedFill' | 'metrics' | 'onFocus' | 'onBlur'> {
   items: MenubarItem[];
   orientation: NonNullable<MenubarProps['orientation']>;
   disabled: boolean;
@@ -72,7 +72,7 @@ function usePulse(pulse: boolean) {
 }
 
 /** What the bar holds: the logo, the items or the spinner in their place, and the end content. */
-function BarContent({ ink, ...props }: MenubarProps & { ink: string }): React.JSX.Element {
+function BarContent({ ink, pressed, ...props }: MenubarProps & Pick<BarLook, 'ink' | 'pressed'>): React.JSX.Element {
   const { items, size = 'md', orientation = 'horizontal', loading = false, disabled = false } = props;
   const { logo, endContent, onClick, onFocus, onBlur } = props;
   const theme = useUiTheme();
@@ -92,6 +92,7 @@ function BarContent({ ink, ...props }: MenubarProps & { ink: string }): React.JS
           disabled={disabled}
           onClick={onClick}
           ink={ink}
+          pressedFill={pressed}
           metrics={metrics}
           onFocus={onFocus}
           onBlur={onBlur}
@@ -111,7 +112,7 @@ export function Menubar(props: MenubarProps): React.JSX.Element {
   const { ariaLabel, size = 'md', orientation, loading = false, fullWidth = true, pulse = false, style } = props;
   const theme = useUiTheme();
   const fade = usePulse(pulse);
-  const { bar, ink } = barLook(theme, props);
+  const { bar, ...inks } = barLook(theme, props);
   const vertical = orientation === 'vertical';
   const toolbar = { role: 'toolbar', 'aria-label': ariaLabel, 'aria-busy': loading } as const;
   const inside: ViewStyle[] = [
@@ -120,7 +121,7 @@ export function Menubar(props: MenubarProps): React.JSX.Element {
     barPadding(theme, size),
     { gap: theme.spacing(1) },
   ];
-  const content = <BarContent {...props} ink={ink} />;
+  const content = <BarContent {...props} {...inks} />;
 
   return (
     <Animated.View
@@ -154,13 +155,14 @@ Menubar.displayName = 'Menubar';
 /** A button of its own with a menu under it, in the caller's bar. */
 export function MenubarGroup(props: MenubarGroupProps): React.JSX.Element {
   const { label, items, icon, disabled = false, open, onOpenChange, onClick, style } = props;
-  const theme = useUiTheme();
+  const { ink, pressed } = openLook({}, useUiTheme().palette.primary.main);
   return (
     <BarMenu
       label={label}
       icon={icon}
       disabled={disabled}
-      ink={theme.palette.primary.main}
+      ink={ink}
+      pressedFill={pressed}
       metrics={GROUP_SIZE}
       style={style}
       testID={resolveTestId(props)}

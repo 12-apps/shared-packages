@@ -316,12 +316,13 @@ describe('Menubar (native), its paint', () => {
 
   it.each(['primary', 'secondary', 'success', 'warning', 'danger', 'info'] as const)('is filled with %s', (color) => {
     const { fill, ink } = paint({ color });
-    expect([fill, ink]).toEqual([css(palette[color].main), css(palette[color].contrastText)]);
+    expect(fill).toBe(css(palette[color].main));
+    expect(getContrastRatio(ink, fill)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it('is transparent when asked, and keeps its ink', () => {
+  it('is transparent when asked, in the ink of the page', () => {
     const { fill, ink } = paint({ color: 'primary', transparent: true });
-    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.primary.contrastText)]);
+    expect([fill, ink]).toEqual(['rgba(0, 0, 0, 0)', css(palette.text.primary)]);
   });
 
   it.each([

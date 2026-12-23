@@ -14,7 +14,6 @@ import { inkedIcon } from '../../../icons/inked-icon.native';
 import { webAria } from '../../../platform/aria';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
-import { alpha } from '../../../tokens/color';
 import type { UiTheme } from '../../../tokens/theme';
 import { DropdownMenu } from '../../navigation/DropdownMenu/DropdownMenu.native';
 import type { DropdownMenuItem } from '../../navigation/DropdownMenu/DropdownMenu.types.native';
@@ -25,6 +24,8 @@ export interface BarButtonProps {
   icon?: React.ReactNode;
   disabled: boolean;
   ink: string;
+  /** What the button paints while it is pressed. */
+  pressedFill: string;
   metrics: (typeof MENUBAR_SIZES)['md'];
   style?: StyleProp<ViewStyle>;
   testID?: string;
@@ -45,7 +46,7 @@ const styles = StyleSheet.create({
 });
 
 export const BarButton = React.forwardRef<View, ActingButtonProps>((props, ref) => {
-  const { label, icon, disabled, ink, metrics, style, testID, onFocus, onBlur, onActivate, expanded } = props;
+  const { label, icon, disabled, ink, pressedFill, metrics, style, testID, onFocus, onBlur, onActivate, expanded } = props;
   const theme = useUiTheme();
   const { focused, handlers } = useFocusRing();
   const color = disabled ? theme.palette.action.disabled : ink;
@@ -75,7 +76,7 @@ export const BarButton = React.forwardRef<View, ActingButtonProps>((props, ref) 
           borderRadius: theme.radius.md,
           paddingVertical: theme.spacing(paddingVertical),
           paddingHorizontal: theme.spacing(paddingHorizontal),
-          backgroundColor: pressed ? alpha(ink, 0.08) : 'transparent',
+          backgroundColor: pressed ? pressedFill : 'transparent',
           // Inside its own edge: the bar scrolls, and would cut a ring drawn outside it.
           outlineStyle: 'solid',
           outlineOffset: -2,
