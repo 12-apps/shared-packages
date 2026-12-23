@@ -21,6 +21,8 @@ import {
   teamSyncState,
   type TeamRow,
 } from './team-grid-config';
+import type { StoreChainOptions } from './store-chain/options';
+import { useStoreTeam } from './store-chain/use-store-team';
 import { InviteDialog, type InviteRoleOptions, type TeamInviteOptions } from './team-invite-dialog';
 import { RoleEditDialog } from './team-role-dialog';
 import type { TeamExtraColumn } from './team-grid-config';
@@ -101,6 +103,8 @@ export interface TeamScreenProps {
    * {@link RefusalAction}.
    */
   refusalAction?: RefusalAction;
+  /** A store in a network: "Da rede" under the roster, with one search over both. */
+  storeChain?: StoreChainOptions;
 }
 
 /**
@@ -240,6 +244,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
     useRosterControls(props, data, actions);
 
   const { syncState, server } = useTeamGridSync(searchParams, data.pagination);
+  const chain = useStoreTeam(props.storeChain);
 
   const blocked = rosterGate(data, copy);
   if (blocked) return blocked;
@@ -267,10 +272,12 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             roles={inviteRoles}
             options={props.inviteOptions}
             refusalAction={props.refusalAction}
+            note={chain.inviteNote}
           />
         )}
         <Dashboard.Body>
           <TeamBanners actions={actions} copy={copy} onOpenMember={props.onOpenMember} />
+          {chain.before}
           <TeamBody
             rows={data.rows}
             labels={labels}
@@ -284,7 +291,10 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
             onVisibleRowsChange={setVisibleRows}
             onOpenMember={props.onOpenMember}
             extraColumns={props.extraColumns}
+            hideSearch={chain.ownsSearch}
+            emptyText={chain.emptyText}
           />
+          {chain.after}
         </Dashboard.Body>
         {removeConfirm.dialog}
         {cancelInviteConfirm.dialog}
@@ -298,6 +308,7 @@ export function TeamScreen(props: TeamScreenProps): JSX.Element {
           refusal={editor.refusal}
           refusalTitle={copy.teamScreen.errorTitle}
           refusalAction={props.refusalAction}
+          note={chain.editNote(editor.editing?.userId)}
           onClose={editor.close}
           onSave={(roleNames) => void editor.save(roleNames)}
         />

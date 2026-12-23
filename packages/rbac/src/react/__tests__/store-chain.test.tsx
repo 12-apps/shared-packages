@@ -1,0 +1,351 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { labelsOf } from '../../core/compose';
+import { DEMO_CATALOG } from '../../__tests__/demo-catalog';
+
+import type { RbacApiClient } from '../api';
+import { RbacProvider } from '../context';
+import { createRbacLabels } from '../labels';
+import type { NetworkRoleRecord, NetworkRoleWriteResult } from '../network-team/roles-types';
+import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
+import { RolesScreen } from '../roles-screen';
+import type { StoreChainOptions } from '../store-chain/options';
+import { PT_BR_STORE_CHAIN_COPY } from '../store-chain/pt-BR';
+import { StoreRolesScreen } from '../store-chain/store-roles-screen';
+import type { StoreChainPort, StoreChainSnapshot } from '../store-chain/types';
+import { TeamScreen } from '../team-screen';
+
+/** A store in a network: what its Equipe and Papéis add beside today's screens. */
+
+vi.setConfig({ testTimeout: 30_000 });
+afterEach(cleanup);
+
+const COPY = PT_BR_RBAC_WEB_COPY;
+const CHAIN = PT_BR_STORE_CHAIN_COPY;
+const PAGINATION = { total: 1, page: 1, pageSize: 20, pageCount: 1, hasNextPage: false };
+const PERMISSIONS = ['orders:read', 'orders:create', 'billing:manage'];
+const LABELS = createRbacLabels(labelsOf(DEMO_CATALOG));
+
+const holder = (key: string, label: string) => ({ key, label, placeId: 'savassi', invite: false });
+
+const role = (
+  name: string,
+  label: string,
+  level: NetworkRoleRecord['level'],
+  extra: Partial<NetworkRoleRecord> = {},
+): NetworkRoleRecord => ({
+  id: name,
+  name,
+  label,
+  level,
+  system: false,
+  owner: false,
+  description: null,
+  permissions: ['orders:read'],
+  holders: [],
+  ...extra,
+});
+
+function snapshot(extra: Partial<StoreChainSnapshot> = {}): StoreChainSnapshot {
+  return {
+    storeId: 'savassi',
+    places: [
+      { id: 'net', name: 'Rede Sabor', parentId: null, kind: 'network' },
+      { id: 'bh', name: 'Belo Horizonte', parentId: 'net', kind: 'group' },
+      { id: 'savassi', name: 'Savassi', parentId: 'bh', kind: 'store' },
+    ],
+    roles: [
+      role('admin', 'Administrador', 'management'),
+      role('waiter', 'Garçom', 'stores', { system: true }),
+      role('sommelier', 'Sommelier', 'store', { storeId: 'savassi', holders: [holder('u-1', 'Camila')] }),
+    ],
+    viewer: { permissions: '*' },
+    people: [
+      { userId: 'u-ana', name: 'Ana Lima', email: 'ana@sabor.com', accesses: [{ placeId: 'net', roles: ['admin'] }] },
+      {
+        userId: 'chef-1',
+        name: 'Camila Barbosa',
+        email: 'camila@example.com',
+        accesses: [{ placeId: 'bh', roles: ['waiter'] }],
+      },
+    ],
+    elsewhere: ['chef-1'],
+    rolesContact: 'Ana Lima',
+    ...extra,
+  };
+}
+
+const ok = async (): Promise<NetworkRoleWriteResult> => ({ ok: true });
+
+function fakePort(value: StoreChainSnapshot | null = snapshot()) {
+  return {
+    load: vi.fn<StoreChainPort['load']>(async () => value),
+    createRole: vi.fn<StoreChainPort['createRole']>(ok),
+    saveRole: vi.fn<StoreChainPort['saveRole']>(ok),
+    deleteRole: vi.fn<StoreChainPort['deleteRole']>(ok),
+  } satisfies StoreChainPort;
+}
+
+const options = (port: StoreChainPort, notify = vi.fn()): StoreChainOptions => ({
+  port,
+  copy: CHAIN,
+  defaultPermissions: ['orders:read'],
+  notify,
+});
+
+const member = (userId: string, name: string, email: string) => ({
+  userId,
+  role: 'CONSERVATOR',
+  email,
+  name,
+  image: null,
+  active: true,
+  status: 'ENABLED' as const,
+});
+
+function fakeApi(): RbacApiClient {
+  return {
+    listTeam: vi.fn(async () => ({
+      data: [member('chef-1', 'Camila Barbosa', 'camila@example.com'), member('u-bia', 'Bia Souza', 'bia@example.com')],
+      pagination: { ...PAGINATION, total: 2 },
+    })),
+    teamContext: vi.fn(async () => ({
+      customRolesByMember: [],
+      assignableRoles: ['CLERK'],
+      pendingInvites: [],
+      invitesEnabled: true,
+    })),
+    getMember: vi.fn(async (userId: string) => ({
+      ...member(userId, 'Camila Barbosa', 'camila@example.com'),
+      customRoles: [],
+      memberSince: '2026-01-01T00:00:00.000Z',
+      lastLoginAt: null,
+    })),
+    listRoles: vi.fn(async () => ({ data: [], pagination: { ...PAGINATION, total: 0 } })),
+  } as unknown as RbacApiClient;
+}
+
+function Query(): JSX.Element {
+  return <output data-testid="query">{useLocation().search}</output>;
+}
+
+function mountTeam(port?: StoreChainPort) {
+  const api = fakeApi();
+  render(
+    <MemoryRouter>
+      <RbacProvider permissions={['team:manage']}>
+        <TeamScreen
+          api={api}
+          labels={LABELS}
+          systemRoles={['CONSERVATOR', 'CLERK']}
+          ownerRoles={DEMO_CATALOG.governance.ownerRoles}
+          managePermission="team:manage"
+          defaultInviteRole="CLERK"
+          copy={COPY}
+          storeChain={port && options(port)}
+        />
+        <Query />
+      </RbacProvider>
+    </MemoryRouter>,
+  );
+  return api;
+}
+
+function mountRoles(port: StoreChainPort, permissions = ['roles:manage'], notify = vi.fn()) {
+  render(
+    <MemoryRouter>
+      <RbacProvider permissions={permissions}>
+        <StoreRolesScreen
+          api={fakeApi()}
+          tenantSlug="savassi"
+          permissions={DEMO_CATALOG.permissions}
+          governance={DEMO_CATALOG.governance}
+          labels={LABELS}
+          managePermission="roles:manage"
+          copy={COPY}
+          seeds={new Map()}
+          chain={options(port, notify)}
+        />
+      </RbacProvider>
+    </MemoryRouter>,
+  );
+}
+
+/** A test id that sits on the input or on its wrapper. */
+function inputOf(testId: string): HTMLInputElement {
+  const element = screen.getByTestId(testId);
+  return (element.tagName === 'INPUT' ? element : element.querySelector('input')) as HTMLInputElement;
+}
+
+const searchFor = (value: string) => fireEvent.change(inputOf('store-chain-search'), { target: { value } });
+
+/** The search boxes the roster's grid draws itself. */
+const gridSearches = () => within(screen.getByTestId('team-grid-container')).queryAllByRole('textbox');
+
+async function openEdit(userId: string) {
+  fireEvent.click(await screen.findByTestId(`team-actions-${userId}`));
+  fireEvent.click(await screen.findByText(COPY.teamRowMenu.editRoles));
+  return screen.findByTestId('role-edit-dialog');
+}
+
+describe('store Equipe in a network', () => {
+  it('shows the roster under "Da loja" and the chain accesses under "Da rede" (R-Q8, T-Q6)', async () => {
+    mountTeam(fakePort());
+    const chain = await screen.findByTestId('store-chain-accesses');
+    expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
+    expect(within(chain).getByText(CHAIN.chainHint)).toBeTruthy();
+    expect(within(chain).getByText('Toda a rede · Administrador')).toBeTruthy();
+    expect(within(chain).queryByRole('button')).toBeNull();
+    // Camila has both kinds of access, so she is in both (R-Q10).
+    expect(within(chain).getByText('Belo Horizonte inteira · Garçom')).toBeTruthy();
+    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+  });
+
+  it('has one search, which filters both sections (C-Q8)', async () => {
+    const api = mountTeam(fakePort());
+    await screen.findByTestId('store-chain-accesses');
+    await screen.findByTestId('team-actions-chef-1');
+    expect(gridSearches()).toHaveLength(0);
+    searchFor('camila');
+    expect(screen.queryByTestId('store-chain-person-u-ana')).toBeNull();
+    expect(screen.getByTestId('store-chain-person-chef-1')).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId('query').textContent).toContain('q=camila'));
+    await waitFor(() => expect(vi.mocked(api.listTeam).mock.lastCall?.[0]).toContain('camila'));
+  });
+
+  it('says "Ninguém encontrado." in a section with no match', async () => {
+    mountTeam(fakePort());
+    await screen.findByTestId('store-chain-accesses');
+    searchFor('zzz');
+    expect(screen.getByTestId('store-chain-nobody').textContent).toBe(CHAIN.nobodyFound);
+  });
+
+  it('says the invite holds only in this store (C-Q7)', async () => {
+    mountTeam(fakePort());
+    await screen.findByTestId('store-chain-accesses');
+    fireEvent.click(await screen.findByTestId('add-admin-button'));
+    const dialog = await screen.findByTestId('invite-dialog');
+    expect(within(dialog).getByText('O acesso vale só na Savassi.')).toBeTruthy();
+  });
+
+  it('says on "Editar" that other stores keep their access, only for who has one (T-Q7)', async () => {
+    mountTeam(fakePort());
+    await screen.findByTestId('store-chain-accesses');
+    const dialog = await openEdit('chef-1');
+    expect(within(dialog).getByText('O acesso vale só na Savassi.')).toBeTruthy();
+    expect(within(dialog).getByText(CHAIN.othersUnchanged)).toBeTruthy();
+  });
+
+  it('leaves the second line out for who works nowhere else', async () => {
+    mountTeam(fakePort(snapshot({ elsewhere: [] })));
+    await screen.findByTestId('store-chain-accesses');
+    const dialog = await openEdit('chef-1');
+    expect(within(dialog).getByText('O acesso vale só na Savassi.')).toBeTruthy();
+    expect(within(dialog).queryByText(CHAIN.othersUnchanged)).toBeNull();
+  });
+
+  it.each([
+    { store: 'no port', port: () => undefined },
+    { store: 'no network', port: () => fakePort(null) },
+  ])("is today's screen with $store", async ({ port }) => {
+    mountTeam(port());
+    await screen.findByTestId('team-actions-chef-1');
+    expect(screen.queryByTestId('store-chain-accesses')).toBeNull();
+    expect(screen.queryByTestId('store-chain-search')).toBeNull();
+    expect(screen.queryByText(CHAIN.ownSection)).toBeNull();
+    expect(gridSearches()).toHaveLength(1);
+  });
+
+  it('keeps the roster when the chain read fails, and reads again', async () => {
+    const port = fakePort();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    mountTeam(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
+  });
+});
+
+describe('store Papéis in a network', () => {
+  it('lists the store roles first, then the chain roles without the management ones (T-P3, R-P10)', async () => {
+    mountRoles(fakePort());
+    const own = await screen.findByTestId('network-roles-store');
+    const chain = screen.getByTestId('network-roles-stores');
+    expect(within(own).getByText('Só da Savassi')).toBeTruthy();
+    expect(own.compareDocumentPosition(chain) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(chain).getByText(CHAIN.roles.chainHint)).toBeTruthy();
+    expect(screen.queryByTestId('network-roles-management')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Editar Sommelier' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Ver Garçom' })).toBeTruthy();
+  });
+
+  it('hides "Só da <loja>" when the store has no role of its own', async () => {
+    mountRoles(fakePort(snapshot({ roles: [role('waiter', 'Garçom', 'stores')] })));
+    await screen.findByTestId('network-roles-stores');
+    expect(screen.queryByTestId('network-roles-store')).toBeNull();
+  });
+
+  it('opens a chain role to read, saying whom to ask (R-P9)', async () => {
+    mountRoles(fakePort());
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver Garçom' }));
+    const panel = await screen.findByTestId('network-role-panel');
+    expect(panel.textContent).toContain(CHAIN.roles.askContact('Ana Lima', 'Savassi'));
+    expect(within(panel).queryByTestId('role-submit')).toBeNull();
+  });
+
+  it("edits the store's role without listing who holds it (R-P8)", async () => {
+    mountRoles(fakePort());
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar Sommelier' }));
+    const panel = await screen.findByTestId('network-role-panel');
+    expect(panel.textContent).toContain('Este papel só existe na Savassi.');
+    expect(panel.textContent).not.toContain('Camila');
+    expect(within(panel).getByTestId('role-submit')).toBeTruthy();
+  });
+
+  it('creates a role of this store and reads again (R-P8)', async () => {
+    const port = fakePort();
+    const notify = vi.fn();
+    mountRoles(port, ['roles:manage'], notify);
+    await screen.findByTestId('network-roles-stores');
+    fireEvent.click(screen.getByTestId('add-role-button'));
+    const panel = await screen.findByTestId('network-role-panel');
+    expect(panel.textContent).toContain('Este papel só existe na Savassi.');
+    fireEvent.change(within(panel).getByTestId('role-name'), { target: { value: 'Adega' } });
+    fireEvent.click(within(panel).getByTestId('role-submit'));
+    await waitFor(() => expect(notify).toHaveBeenCalled());
+    expect(port.createRole).toHaveBeenCalledWith({
+      name: 'Adega',
+      description: null,
+      permissions: ['orders:read'],
+      level: 'store',
+      storeId: 'savassi',
+    });
+    await waitFor(() => expect(port.load).toHaveBeenCalledTimes(2));
+  });
+
+  it('reads nothing for who may not see roles', () => {
+    const port = fakePort();
+    mountRoles(port, []);
+    expect(screen.getByTestId('roles-not-found')).toBeTruthy();
+    expect(port.load).not.toHaveBeenCalled();
+  });
+
+  it("is today's screen in a store in no network", async () => {
+    mountRoles(fakePort(null));
+    expect(await screen.findByTestId('roles-grid')).toBeTruthy();
+    expect(screen.queryByTestId('network-roles-stores')).toBeNull();
+  });
+
+  it('says the chain read failed and reads again', async () => {
+    const port = fakePort();
+    port.load.mockRejectedValueOnce(new Error('down'));
+    mountRoles(port);
+    const failed = await screen.findByTestId('store-chain-failed');
+    fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
+    expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+  });
+});

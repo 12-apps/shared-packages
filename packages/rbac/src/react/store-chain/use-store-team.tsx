@@ -1,0 +1,101 @@
+import type { JSX, ReactNode } from 'react';
+
+import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
+import { Input } from '@12-apps/ui/form/Input';
+import { Stack } from '@12-apps/ui/layout/Stack';
+import { Text } from '@12-apps/ui/typography/Text';
+
+import { useNetworkLoad } from '../network-team/use-network-load';
+
+import { ChainPeople } from './chain-people';
+import { storeName, type StoreChainOptions } from './options';
+import type { StoreChainPort } from './types';
+import { useUrlSearch } from './use-url-search';
+
+/** What the store's Equipe adds around its roster; all empty outside a network. */
+interface StoreTeam {
+  /** The one "Buscar pessoa" is up, so the roster draws none of its own. */
+  ownsSearch: boolean;
+  /** Above the roster: the search and "Da loja". */
+  before: ReactNode;
+  /** Under it: "Da rede". */
+  after: ReactNode;
+  /** What an empty "Da loja" says while searching; undefined keeps the roster's words. */
+  emptyText: string | undefined;
+  inviteNote: ReactNode;
+  /** The lines on "Editar" (T-Q7). */
+  editNote: (userId: string | undefined) => ReactNode;
+}
+
+const NO_CHAIN: Pick<StoreChainPort, 'load'> = { load: () => Promise.resolve(null) };
+
+function lines(...sentences: readonly (string | false)[]): JSX.Element {
+  return (
+    <Stack gap={0.5} py={1}>
+      {sentences.map(
+        (sentence) =>
+          sentence && (
+            <Text key={sentence} color="secondary">
+              {sentence}
+            </Text>
+          ),
+      )}
+    </Stack>
+  );
+}
+
+export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam {
+  const { data, reload } = useNetworkLoad(options?.port ?? NO_CHAIN);
+  const [search, setSearch] = useUrlSearch();
+  const plain: StoreTeam = {
+    ownsSearch: false,
+    before: null,
+    after: null,
+    emptyText: undefined,
+    inviteNote: null,
+    editNote: () => null,
+  };
+  if (!options || data.status === 'loading') return plain;
+  const { copy } = options;
+  if (data.status === 'failed') {
+    return {
+      ...plain,
+      after: (
+        <ErrorState
+          message={copy.loadFailed}
+          retryLabel={copy.retry}
+          onRetry={() => void reload()}
+          dataTestId="store-chain-failed"
+        />
+      ),
+    };
+  }
+  const { snapshot } = data;
+  if (snapshot === null) return plain;
+  const store = storeName(snapshot);
+  return {
+    ownsSearch: true,
+    before: (
+      <Stack gap={2}>
+        <Input
+          type="search"
+          placeholder={copy.search}
+          aria-label={copy.search}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          fullWidth
+          size="sm"
+          dataTestId="store-chain-search"
+        />
+        <Text weight="semibold">{copy.ownSection}</Text>
+      </Stack>
+    ),
+    after: <ChainPeople copy={copy} snapshot={snapshot} search={search} />,
+    emptyText: search.trim() ? copy.nobodyFound : undefined,
+    inviteNote: lines(copy.onlyHere(store)),
+    editNote: (userId) =>
+      userId === undefined
+        ? null
+        : lines(copy.onlyHere(store), snapshot.elsewhere.includes(userId) && copy.othersUnchanged),
+  };
+}

@@ -21,7 +21,7 @@ interface NetworkLoad<Snapshot> {
   reload: () => Promise<void>;
 }
 
-export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] }>(port: {
+export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[] } | null>(port: {
   load(): Promise<Snapshot>;
 }): NetworkLoad<Snapshot> {
   const [data, setData] = useState<NetworkData<Snapshot>>({ status: 'loading' });
@@ -31,7 +31,7 @@ export function useNetworkLoad<Snapshot extends { places: readonly NetworkPlace[
     setData((current) => (current.status === 'failed' ? { status: 'loading' } : current));
     try {
       const snapshot = await port.load();
-      if (mounted.current) setData({ status: 'ready', snapshot, tree: buildPlaceTree(snapshot.places) });
+      if (mounted.current) setData({ status: 'ready', snapshot, tree: buildPlaceTree(snapshot?.places ?? []) });
     } catch {
       if (mounted.current) {
         setData((current) => (current.status === 'ready' ? current : { status: 'failed' }));

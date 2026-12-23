@@ -208,6 +208,10 @@ export function TeamBody(props: {
   onVisibleRowsChange: (rows: TeamRow[]) => void;
   onOpenMember?: (userId: string) => void;
   extraColumns?: readonly TeamExtraColumn[];
+  /** A store in a network draws one search above both of its sections. */
+  hideSearch?: boolean;
+  /** What an empty roster says, when not the usual words. */
+  emptyText?: string;
 }): JSX.Element {
   const { copy, labels, canManage, rowActions } = props;
   const openProfile = props.onOpenMember
@@ -218,6 +222,7 @@ export function TeamBody(props: {
   return (
     <DataViewsGrid<TeamRow>
       inlineFilters
+      hideSearch={props.hideSearch}
       rows={props.rows}
       columns={teamColumns(labels, copy.teamTable, props.extraColumns)}
       fields={teamFields(props.systemRoles, props.customRoles, labels, copy.teamTable)}
@@ -249,7 +254,7 @@ export function TeamBody(props: {
       server={props.server}
       emptyState={
         <Text variant="body" as="p">
-          {copy.teamScreen.emptyState}
+          {props.emptyText ?? copy.teamScreen.emptyState}
         </Text>
       }
     />
