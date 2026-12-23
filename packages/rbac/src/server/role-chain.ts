@@ -33,6 +33,23 @@ export interface ChainDeps {
   warmScope?: (scope: string) => Promise<void>;
 }
 
+/**
+ * The chain deps of a config, or null when the host bound no `levels` port:
+ * then every role resolves at its store alone, as before FUT-8301.
+ */
+export function chainDepsOf(config: {
+  levels?: { db: RbacChainDbProvider };
+  scopeParent?: (scope: string) => string | null;
+  warmScope?: (scope: string) => Promise<void>;
+}): ChainDeps | null {
+  if (!config.levels) return null;
+  return {
+    chainDb: config.levels.db,
+    ...(config.scopeParent ? { scopeParent: config.scopeParent } : {}),
+    ...(config.warmScope ? { warmScope: config.warmScope } : {}),
+  };
+}
+
 const ORG_PREFIX = 'org:';
 /** The deepest a chain walk goes before it is taken for a cycle. */
 const MAX_DEPTH = 64;
@@ -162,11 +179,20 @@ export interface ChainGrantInput {
 
 export type ChainGrantResult = { ok: true; roleClientId: string | null } | { ok: false; reason: string };
 
-function judgeChainGrant(input: ChainGrantInput, role: ChainRoleRow): ChainGrantResult | null {
+/**
+ * The place, owner, level and permission-ceiling rules for a role resolved at
+ * `input.scope`: null when it may be given there, else the refusal. `isLeaf`
+ * is true at a store, where a store's own `one_store` role fits (FUT-8305).
+ */
+export function judgeChainGrant(
+  input: Pick<ChainGrantInput, 'scope' | 'granter' | 'catalog'>,
+  role: ChainRoleRow,
+  isLeaf = false,
+): ChainGrantResult | null {
   if (!isRoleLevel(role.level)) {
     return { ok: false, reason: `SCOPE_CEILING: the role "${role.name}" has no known level` };
   }
-  const place = { isLeaf: false, ownerIsPlace: role.clientId === chainPlace(input.scope) };
+  const place = { isLeaf, ownerIsPlace: role.clientId === chainPlace(input.scope) };
   const placed = validatePlaceGrant({
     roleName: role.name,
     level: role.level,
@@ -176,13 +202,16 @@ function judgeChainGrant(input: ChainGrantInput, role: ChainRoleRow): ChainGrant
     ownerRoles: input.catalog.ownerRoles,
   });
   if (!placed.ok) return placed;
+  // Only an owner gets here with an owner role (validatePlaceGrant), and an
+  // owner holds the whole set: validateGrant refuses every owner role, so it
+  // is not asked (FUT-8305 item 14, "only an owner gives an owner role").
+  if (input.catalog.ownerRoles.includes(role.name)) return null;
   const verdict = validateGrant({
     granterPermissions: input.granter.permissions,
     roleBeingGranted: { name: role.name, permissions: parseRolePermissions(role.permissions) },
     targetScope: place,
     level: role.level,
     catalog: input.catalog,
-    curatedTemplate: input.catalog.ownerRoles.includes(role.name),
   });
   return verdict.ok ? null : { ok: false, reason: verdict.reason };
 }
