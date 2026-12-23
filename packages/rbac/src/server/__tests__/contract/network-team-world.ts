@@ -21,7 +21,7 @@ export const say = (key: string, arg?: string): string => {
   return typeof value === 'function' ? (value as (a?: string) => string)(arg) : (value as string);
 };
 
-export const TREE: RbacNetworkPlace[] = [
+const TREE: RbacNetworkPlace[] = [
   { id: 'R', name: 'Rede', parentId: null, kind: 'network' },
   { id: 'G', name: 'Grupo Sul', parentId: 'R', kind: 'group' },
   { id: 'S1', name: 'Loja 1', parentId: 'G', kind: 'store' },
@@ -86,8 +86,8 @@ export function call(h: TestHost, method: string, path: string, request: Partial
   return found.handle({ params: {}, query: {}, ...request });
 }
 
-export type Access = { place: string; role: string };
-export type SavePeople = { userId: string; grant?: Access[]; revoke?: Access[] }[];
+type Access = { place: string; role: string };
+type SavePeople = { userId: string; grant?: Access[]; revoke?: Access[] }[];
 export const save = (h: TestHost, by: string | RbacRequest['actor'], people: SavePeople, validateOnly?: boolean) =>
   call(h, 'POST', '/network-team/accesses', {
     actor: typeof by === 'string' ? memberActor('S1', by) : by,

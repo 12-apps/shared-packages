@@ -103,13 +103,13 @@ export interface NetworkHolding {
 }
 
 /** The active memberships at the tree's stores, the save's enrolment check. */
-export interface NetworkHoldings {
+interface NetworkHoldings {
   holdings: NetworkHolding[];
   /** `"<userId> <storeId>"` of every active membership at a store of the tree. */
   members: ReadonlySet<string>;
 }
 
-export const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
+const memberKey = (userId: string, storeId: string): string => `${userId} ${storeId}`;
 
 /**
  * Who holds what in the tree: the membership links at its stores (an active

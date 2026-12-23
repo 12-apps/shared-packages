@@ -25,24 +25,24 @@ const PLACES = ['R', 'G', 'S1'];
 const giveDirectorEverywhere = [{ userId: 'bia', grant: PLACES.map((place) => ({ place, role: 'DIRECTOR' })) }];
 const refusedEverywhere = PLACES.map((_, i) => ({ path: `people.0.grant.${i}`, message: PROTECTED }));
 
-const writesOf = (w: World) => ({
-  assignments: w.h.state.roleAssignments.length,
-  links: w.h.state.membershipRoles.length,
-  memberships: w.h.state.memberships.length,
+const writesOf = ({ h }: World) => ({
+  assignments: h.state.roleAssignments.length,
+  links: h.state.membershipRoles.length,
+  memberships: h.state.memberships.length,
 });
 
 /** S1 gets its own catalog roles, and `sd` owns S1 (DIRECTOR linked at S1). */
 async function withStoreOwner(): Promise<World> {
-  const w = await world();
-  await w.h.api.seedTenantRoles('S1');
+  const seeded = await world();
+  await seeded.h.api.seedTenantRoles('S1');
   for (const [id, name] of [['sd', 'Davi Loja'], ['sd2', 'Rui Loja']] as const) {
-    w.h.directory.set(id, { id, email: `${id}@rede.test`, name, image: null });
+    seeded.h.directory.set(id, { id, email: `${id}@rede.test`, name, image: null });
   }
-  enrolMember(w.h.state, 'S1', 'sd', 'DIRECTOR');
-  return w;
+  enrolMember(seeded.h.state, 'S1', 'sd', 'DIRECTOR');
+  return seeded;
 }
 
-const takeSd = (w: World, by: string) => save(w.h, by, [{ userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] }]);
+const takeSd = ({ h }: World, by: string) => save(h, by, [{ userId: 'sd', revoke: [{ place: 'S1', role: 'DIRECTOR' }] }]);
 
 describe('NT12 owner roles follow the store: nobody gives one', () => {
   it('the network owner cannot give an owner role at the root, a group or a store, and nothing is written', async () => {

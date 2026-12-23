@@ -33,7 +33,7 @@ const saveBody = z
   })
   .strict();
 
-export interface NetworkTeamRouteDeps<P extends string> {
+interface NetworkTeamRouteDeps<P extends string> {
   config: RbacServerConfig<P>;
   guards: RbacGuards<P>;
 }

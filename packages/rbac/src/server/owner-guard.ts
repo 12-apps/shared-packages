@@ -30,7 +30,7 @@ import type { RbacActorTier } from './roster-policy';
  * What the ownership lock and read run on: any transaction client, the
  * five-model one (`./db`) or the chain one (`./chain-db`).
  */
-export interface OwnershipTx {
+interface OwnershipTx {
   role: Pick<RoleDelegate, 'findMany' | 'updateMany'>;
   membership: Pick<MembershipDelegate, 'findMany'>;
   membershipRole: Pick<MembershipRoleDelegate, 'findMany'>;
@@ -85,7 +85,7 @@ function byId(a: RoleRow, b: RoleRow): number {
 }
 
 /** What one ownership decision reads, after the lock. */
-export interface TenantOwnership {
+interface TenantOwnership {
   /** Per live owner-role NAME, the user ids holding a link to that row. */
   readonly linkHolders: ReadonlyMap<string, ReadonlySet<string>>;
   /** The user ids that count as an owner (see {@link readOwnership}). */

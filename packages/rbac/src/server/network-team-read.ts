@@ -29,7 +29,7 @@ import {
 import { chainRoleKey, resolveChainRoles } from './role-chain';
 import { createRoleDisplay } from './role-display';
 
-export type NetworkTeamView = 'person' | 'place';
+type NetworkTeamView = 'person' | 'place';
 
 const PANEL_LEVEL: Record<string, NetworkTeamRole['level']> = {
   every_store: 'stores',

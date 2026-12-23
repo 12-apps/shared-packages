@@ -404,7 +404,7 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
         return { count: doomed.length };
       },
       async createMany({ data, skipDuplicates }) {
-        let count = 0;
+        const created: string[] = [];
         for (const item of data) {
           const duplicate = state.memberships.some(
             (row) => row.userId === item.userId && row.clientId === item.clientId,
@@ -413,10 +413,11 @@ export function createFakeRbacDb(options: FakeRbacDbOptions = {}): {
             if (skipDuplicates) continue;
             throw Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
           }
-          state.memberships.push({ id: id(), ...item, createdAt: nextTimestamp() });
-          count += 1;
+          const rowId = id();
+          state.memberships.push({ id: rowId, ...item, createdAt: nextTimestamp() });
+          created.push(rowId);
         }
-        return { count };
+        return { count: created.length };
       },
     },
     membershipRole: {
