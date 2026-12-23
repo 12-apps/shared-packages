@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Text as RNText, type TextStyle } from 'react-native';
+import { StyleSheet, Text as RNText, type TextStyle } from 'react-native';
 
 import {
   CAPTION_FONT_SIZE,
@@ -28,6 +28,7 @@ import type { RowReadable } from '../../layout/Box/row-fill.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { monoFamily } from '../../../platform/mono-family.native';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
+import { TextSizeContext, useTextDrawnSize } from '../../../platform/text-size.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { ColorValue } from '../../../tokens/vocabulary';
 import { alpha } from '../../../tokens/color';
@@ -179,6 +180,11 @@ function lineLimit(
   return noWrap ? { numberOfLines: 1 } : {};
 }
 
+/** The font size a text is written at: the caller's `style` first, then its own, then its step's. */
+function writtenSize(style: TextProps['style'], own: TextStyle, size: TextSize): number {
+  return StyleSheet.flatten(style)?.fontSize ?? own.fontSize ?? textStepOf(size).fontSize;
+}
+
 export const Text = React.forwardRef<RNText, TextProps>(
   (
     {
@@ -217,18 +223,21 @@ export const Text = React.forwardRef<RNText, TextProps>(
       () => textStyle(theme, { variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight }),
       [theme, variant, color, size, weight, family, italic, underline, strikethrough, fade, align, ink, tabularNums, tracking, lineHeight],
     );
+    const drawnSize = useTextDrawnSize(writtenSize(style, resolved, size), rest.allowFontScaling, rest.maxFontSizeMultiplier);
 
     return (
-      <RNText
-        ref={ref}
-        style={[resolved, style]}
-        testID={resolveTestId(others)}
-        role={variant === 'heading' ? 'heading' : undefined}
-        {...lineLimit(noWrap, truncate, lines)}
-        {...rest}
-      >
-        {children}
-      </RNText>
+      <TextSizeContext.Provider value={drawnSize}>
+        <RNText
+          ref={ref}
+          style={[resolved, style]}
+          testID={resolveTestId(others)}
+          role={variant === 'heading' ? 'heading' : undefined}
+          {...lineLimit(noWrap, truncate, lines)}
+          {...rest}
+        >
+          {children}
+        </RNText>
+      </TextSizeContext.Provider>
     );
   },
 );

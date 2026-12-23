@@ -124,6 +124,25 @@ export const DialogOverTheLayer: Story = {
   render: () => <Page dialog />,
 };
 
+/**
+ * A notice drawn in place, level with a Dialog: `disablePortal` keeps it in the
+ * page's own tree and `layer="modal"` lifts it over the app's bars.
+ */
+export const InPlaceAtTheModalLayer: Story = {
+  args: { children: null },
+  render: () => (
+    <Box height={screenHeight()} width="100%" maxWidth={720} mx="auto" bg="default" p={2} gap={1}>
+      <Text variant="heading">Pedidos na cozinha</Text>
+      <Text>O aviso fica por cima das barras do app.</Text>
+      <FixedLayer layer="modal" disablePortal surface="raised" label="Instalar o app" dataTestId="fixed-layer">
+        <Box bordered="top" p={2}>
+          <Text>Instale o app para receber os pedidos.</Text>
+        </Box>
+      </FixedLayer>
+    </Box>
+  ),
+};
+
 /** In the app's shell: the layer stands ON the column's docked bottom bar, never over it. */
 export const OnTheAppBar: Story = {
   args: { children: null },
