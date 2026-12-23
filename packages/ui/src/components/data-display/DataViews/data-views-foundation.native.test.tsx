@@ -119,6 +119,23 @@ describe('DataViewsLayoutProvider (native)', () => {
     expect(before.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
   });
 
+  it('writes the choice only while the host lets it, after the host flips ignoreStoredLayout', () => {
+    const remembers = memoryStorage();
+    const first = render(tree(remembers, { ignoreStoredLayout: true }));
+    first.rerender(tree(remembers, { ignoreStoredLayout: false }));
+    fireEvent.click(screen.getByTestId('probe'));
+    expect(screen.getByTestId('probe')).toHaveTextContent('cards');
+    expect(remembers.getItem(LAYOUT_STORAGE_KEY)).toBe('cards');
+    first.unmount();
+
+    const ignores = memoryStorage();
+    const second = render(tree(ignores, { ignoreStoredLayout: false }));
+    second.rerender(tree(ignores, { ignoreStoredLayout: true }));
+    fireEvent.click(screen.getByTestId('probe'));
+    expect(screen.getByTestId('probe')).toHaveTextContent('cards');
+    expect(ignores.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
+  });
+
   it('pins a remembered layout this table cannot draw to one it can', () => {
     const store = memoryStorage();
     store.setItem(LAYOUT_STORAGE_KEY, 'board');
