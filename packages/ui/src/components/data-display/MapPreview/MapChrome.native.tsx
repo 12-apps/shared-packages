@@ -6,7 +6,7 @@ import { MapControlBar, type MapControlBarProps } from './MapControlBar.native';
 import { getScaleDistance } from './mapProjection';
 import { COMPASS, SCALE_BAR, SEARCH_MAX_WIDTH } from './MapPreview.metrics';
 import type { LatLng } from './MapPreview.types';
-import { captionStyle, monoFamily } from './mapType.native';
+import { captionStyle } from './mapType.native';
 import { Icon } from '../../../icons/Icon.native';
 import Navigation from '../../../icons/glyphs/Navigation';
 import Search from '../../../icons/glyphs/Search';

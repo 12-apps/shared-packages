@@ -5,7 +5,6 @@ import Svg, { Path } from 'react-native-svg';
 import { surfaceGround, tileGround } from './mapGround';
 import { GroundFill } from './GroundFill.native';
 import { getTileCoordinates, TILE_WORLD_UNITS } from './mapProjection';
-import { monoFamily } from './mapType.native';
 import { DECORATIVE_PINS, ROADS, TILES } from './MapPreview.metrics';
 import type { LatLng, MapType } from './MapPreview.types';
 import { Icon } from '../../../icons/Icon.native';
