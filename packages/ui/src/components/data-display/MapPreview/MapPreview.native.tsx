@@ -25,6 +25,7 @@ import type { MapPreviewCopy } from '../../../copy/data-display';
 import { useAnnouncement } from '../../../platform/announce.native';
 import { webAria } from '../../../platform/aria';
 import { focusOn } from '../../../platform/focus.native';
+import { claimFocus } from '../../../platform/focused-field.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { useReducedMotion } from '../../../platform/reduced-motion.native';
@@ -229,7 +230,11 @@ function MapWindow({ open, onClose, onDismiss, ...body }: MapWindowProps): React
       statusBarTranslucent={insets !== null}
       navigationBarTranslucent={insets !== null}
     >
-      <View testID="map-fullscreen" style={[styles.fill, { backgroundColor: palette.background.paper }]}>
+      <View
+        testID="map-fullscreen"
+        onFocus={claimFocus}
+        style={[styles.fill, { backgroundColor: palette.background.paper }]}
+      >
         <MapBody {...body} fullscreen height={window.height - top - bottom} insets={insets ?? undefined} />
       </View>
     </Modal>
