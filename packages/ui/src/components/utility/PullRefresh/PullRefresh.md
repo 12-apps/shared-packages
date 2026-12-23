@@ -65,6 +65,10 @@ While there is a gesture to listen for, the document's `overscroll-behavior-y`
 is `contain`, which turns the browser's own pull to refresh off. The value found
 is given back after the last `PullRefresh` goes.
 
+The chip is 36px and its glyph 20px at the browser's default text size, and both
+grow with it: at a root text size of 24px they are 54px and 30px. `thresholdPx`
+and `offsetTop` stay as the host gives them.
+
 With reduced motion the chip still follows the finger; it does not ease, and the
 spinner does not turn.
 

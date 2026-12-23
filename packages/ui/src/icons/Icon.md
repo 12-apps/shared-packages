@@ -46,14 +46,17 @@ package, one glyph brings another or `Icon` brings any of them.
 |---|---|---|
 | `name` | `IconName` | one of `glyphs.json`; this or `glyph`, never both |
 | `glyph` | `IconGlyph` | the default export of `@12-apps/ui/icons/glyphs/<Name>` |
-| `size` | `xs` `sm` `md` `lg` `xl`, a px number, or `text` | 16, 20, 24 (MUI's default), 32, 40; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line |
+| `size` | `xs` `sm` `md` `lg` `xl`, a px number, or `text` | 16, 20, 24 (MUI's default), 32, 40; `text` is a glyph inside a sentence: 1.1 times the size of the text around it, sitting on its line; on a device, only inside a ui `Text` (below) |
 | `color` | a house colour, `inherit`, or any CSS colour | `inherit` is the surrounding text on the web and the theme's primary text on native, which has no `currentColor` |
 | `label` | `string` | the accessible name; omit for a decorative glyph, which is then `aria-hidden` on both sides |
 | `testID` / `dataTestId` | `string` | defaults to `icon-<name>`, the glyph's own name when it is imported |
 
 A device has no inherited font size to read, so `size="text"` follows the nearest
 ui `Text` there, the reader's text scale included. Outside a `Text` (a `Heading`,
-a `Paragraph`, a bare `Box`) it takes the `md` body size.
+a `Paragraph`, a bare `Box`) it takes the `md` body size and is not lowered to
+the line, so in a sentence it rides a little high, and in a large heading it is
+smaller than the words. For a glyph in a sentence on a device, write the sentence
+in a ui `Text`. The web has no such limit.
 
 `IconProps` types the `name` form and `IconGlyphProps` the `glyph` form; both can
 be extended. `ComponentProps<typeof Icon>` is the `name` form, so its `name` is a

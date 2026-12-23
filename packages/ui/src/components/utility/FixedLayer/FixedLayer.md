@@ -1,9 +1,10 @@
 # FixedLayer
 
 A layer held to an edge of the SCREEN while the page scrolls under it: a
-floating bar such as an undo receipt, or a notice held to the top. It draws
-above the page's content and under every `Drawer`, `Dialog` and toast. The
-children are laid out in a column on the layer's `surface`.
+floating bar such as an undo receipt, or a notice held to the top. By default it
+draws above the page's content and under every `Drawer`, `Dialog` and toast;
+`layer="modal"` draws it level with a `Dialog`. The children are laid out in a
+column on the layer's `surface`.
 
 It takes no room in the page (ADR 0121, "an overlay takes no room"). Instead it
 reports its height, and the page pads the END of what it scrolls with it, so
@@ -67,13 +68,19 @@ reads it. Where a number is needed in JavaScript, use `onHeightChange`.
 
 ## Web
 
-Portalled to `document.body` through `utility/Portal`, so no ancestor's
-`transform`, `filter`, scroll or container query re-anchors it. `position:
-fixed` at the edge, at `theme.zIndex.appBar`: above the page, below
+By default it is portalled to `document.body` through `utility/Portal`, so no
+ancestor's `transform`, `filter`, scroll or container query re-anchors it.
+`position: fixed` at the edge, at `theme.zIndex.appBar`: above the page, below
 `zIndex.drawer`, `zIndex.modal` (every `Dialog`) and `zIndex.snackbar` (every
-toast). It carries `data-ui-overlay`; with a `surface` it is the element that
+toast). With `layer="modal"` it is at `zIndex.modal`: above every `Drawer`, level
+with a `Dialog`, still below a toast. It carries `data-ui-overlay`; with a `surface` it is the element that
 paints, so tools that look for opaque overlays find an opaque one. Without a
 `surface` it paints nothing, and the child that paints does not carry it.
+
+With `disablePortal` it is drawn where it is written, and is in the server's
+markup too. It is still `position: fixed`, so use it only where no ancestor has a
+`transform`, a `filter` or a container query: one of those would hold the layer
+instead of the screen.
 
 The column's `--app-bottom-inset` does not reach `document.body`, where the
 layer is portalled, so it is read at the anchor and copied onto the layer. The
@@ -93,7 +100,8 @@ Its height is measured after each render and on every resize of the layer.
 
 It has the same import path and props. There is no `position: fixed`, and it does not
 go through the native `Portal`, so the layer is drawn `position: absolute` at the edge
-of the view it is written in. Write it in the screen's root view, beside the
+of the view it is written in, at the same `theme.zIndex` step as on the web;
+`disablePortal` changes nothing. Write it in the screen's root view, beside the
 `ScrollView`, never inside it. `onHeightChange` comes from `onLayout`; pad the
 `ScrollView`'s `contentContainerStyle` with it. `fixedLayerRoom` is a web CSS
 value and has no meaning on a device. Write it outside any `SafeAreaView`: it
