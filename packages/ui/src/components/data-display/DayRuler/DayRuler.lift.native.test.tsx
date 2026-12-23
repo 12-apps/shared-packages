@@ -119,6 +119,15 @@ describe('DayRuler (native) that changes under a finger', () => {
       expect(said.onResize).not.toHaveBeenCalled();
     });
 
+    it('opens nothing when its row went from under the finger', () => {
+      const { change, expectNothingSaid } = day();
+      const held = hold(on(), hour);
+      vi.mocked(Element.prototype.getBoundingClientRect).mockReturnValue({ left: 0, width: 1000, top: 40, height: 40 } as DOMRect);
+      change({ rows: [...dayOf(HELD)].reverse() });
+      liftOver(held, () => at('track-bia'));
+      expectNothingSaid();
+    });
+
     it('opens nothing once the ruler is read-only, and the next press opens', () => {
       const { on: said, change, expectNothingSaid } = day();
       const held = hold(on(), hour);

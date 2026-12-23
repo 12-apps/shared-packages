@@ -6,7 +6,8 @@ import { percentOf } from './day-ruler-model';
 import type { RulerScale } from './DayRuler.keyboard';
 import type { DayRulerBlock } from './DayRuler.types';
 import { useRulerDrag, type RulerDragApi } from './useRulerDrag';
-import { useLongPressDrag, type LongPressDrag } from '../../../platform/long-press-drag.native';
+import { DRAG_SLOP } from '../../../platform/drag-responder.native';
+import { useLongPressDrag, type LongPressDrag, type TouchPoint } from '../../../platform/long-press-drag.native';
 import { mouseDown } from '../ScheduleGrid/useGridGestures.native';
 
 const IS_WEB = Platform.OS === 'web';
@@ -15,8 +16,10 @@ const IS_WEB = Platform.OS === 'web';
 interface FingerGrab {
   grab: RulerGrab;
   track: React.RefObject<View | null>;
-  /** Where the finger is, in the page. */
-  x: number;
+  /** The view it landed on: the bar, one of its ends, or empty track. */
+  view: View;
+  /** Where the finger landed, in the page. */
+  at: TouchPoint;
 }
 
 /** What of a block is taken: its middle, or one of its ends. */
@@ -34,13 +37,13 @@ export interface RulerGestures {
   touch: LongPressDrag<FingerGrab>;
   /** Whether a finger can drag at all here. */
   touchOn: boolean;
-  /** True for the click a mouse's drag leaves behind, and for the press of a finger whose drag was given up. */
+  /** True for the click a mouse's drag leaves behind, and for a press that comes with the lift of a finger that held. */
   takeClick: () => boolean;
 }
 
 /** A touch counts from the page's corner and a box from the window's: the same but in a browser that has scrolled. */
 const page = globalThis as { scrollX?: number; scrollY?: number };
-const inWindow = (pageX: number): number => pageX - (page.scrollX ?? 0);
+const inWindow = ({ x, y }: TouchPoint): TouchPoint => ({ x: x - (page.scrollX ?? 0), y: y - (page.scrollY ?? 0) });
 
 /**
  * How far the finger is from the end it took. The end follows the finger by
@@ -61,25 +64,20 @@ interface RulerGesturesOptions {
   open: (blockId: string) => void;
 }
 
-/** What a finger holds: the height of the row it took it from, and whether it is still there. */
+/** What of a hold its lift is read by. */
 interface Hold {
-  top: number;
-  bottom: number;
-  under: boolean;
+  /** How far past the track's height its lift may be: a bar's press reaches further than the bar, and a finger shakes. */
+  past: number;
   /** It has not moved since. */
   still: boolean;
 }
 
-/** The bar a finger rests on takes the focus as a tap would give it: with no ring. */
-function focusBar({ target }: GestureResponderEvent): void {
-  const node = target as unknown as { closest?: (selector: string) => { focus: (options: { focusVisible: boolean }) => void } | null };
-  node.closest?.('[role="button"]')?.focus({ focusVisible: false });
-}
+const pastTrack = ({ top, height }: { top: number; height: number }, y: number): number => Math.max(top - y, y - top - height, 0);
 
-/** Hears a browser's finger lift from what it landed on: a bar's end leaves the page when the ruler turns read-only. */
-function atLift({ target }: GestureResponderEvent, hear: (lift: { preventDefault: () => void }) => void): void {
-  const node = target as unknown as { addEventListener: (type: string, listener: typeof hear, options: object) => void };
-  node.addEventListener('touchend', hear, { once: true });
+/** The bar a finger held takes the focus as a tap would give it: with no ring. */
+function focusBar(view: View): void {
+  const node = view as unknown as { closest: (selector: string) => { focus: (options: { focusVisible: boolean }) => void } | null };
+  node.closest('[role="button"]')?.focus({ focusVisible: false });
 }
 
 interface FingerDragOptions extends Pick<RulerGesturesOptions, 'root' | 'scale' | 'touchOn' | 'open'> {
@@ -89,38 +87,37 @@ interface FingerDragOptions extends Pick<RulerGesturesOptions, 'root' | 'scale' 
 /** The ruler's drag as a finger's long press begins, moves and ends it. */
 function useFingerDrag({ root, scale, touchOn, open, api }: FingerDragOptions) {
   const offset = React.useRef(0);
-  const hold = React.useRef<Hold | null>(null);
-  /** The drag was given up under a finger that is still down: its lift opens nothing. */
-  const abandoned = React.useRef(false);
+  const hold = React.useRef<Hold>({ past: 0, still: true });
+  /** This finger held something: whatever became of it, its lift is no press. */
+  const spent = React.useRef(false);
   const touch = useLongPressDrag<FingerGrab>({
     enabled: touchOn,
     surface: root,
-    onHold: ({ grab, track, x: pageX }) => {
+    onHold: ({ grab, track, at }) => {
+      spent.current = true;
       const box = track.current?.getBoundingClientRect();
       if (!box) return;
-      const x = inWindow(pageX);
+      const { x, y } = inWindow(at);
       offset.current = endOffset(grab, x, box, scale);
-      hold.current = { top: box.top, bottom: box.top + box.height, under: true, still: true };
+      hold.current = { past: pastTrack(box, y) + DRAG_SLOP, still: true };
       api.held.begin(grab, x + offset.current, box);
     },
     onMove: (point) => {
-      const y = point.y - (page.scrollY ?? 0);
-      const { current } = hold;
-      if (current) hold.current = { ...current, under: y >= current.top && y <= current.bottom, still: false };
-      api.held.over(inWindow(point.x) + offset.current);
+      hold.current.still = false;
+      api.held.over(inWindow(point).x + offset.current);
     },
-    // A block that drifted within its own hours is pressed, as with a mouse; no click comes after a finger's drag.
-    onDrop: () => {
-      const { drag } = api;
-      const under = hold.current?.under;
-      hold.current = null;
-      if (!api.held.drop() && drag?.mode === 'move' && drag.blockId !== undefined && under) open(drag.blockId);
+    // Empty track is created on, as by a mouse's click. A tap opens the bar that was HELD, not what came on top of it:
+    // on its row as that stands now, and either never moved or its middle drifted within its own hours.
+    onDrop: (point, { track, view }) => {
+      const id = api.drag?.blockId;
+      const dragged = api.held.drop();
+      const box = track.current?.getBoundingClientRect();
+      if (id === undefined || !box || pastTrack(box, inWindow(point).y) > hold.current.past) return;
+      if (dragged && !hold.current.still) return;
+      if (IS_WEB) focusBar(view);
+      open(id);
     },
-    onCancel: () => {
-      abandoned.current = hold.current?.still ?? false;
-      hold.current = null;
-      api.held.abort();
-    },
+    onCancel: api.held.abort,
   });
 
   const { cancel, held } = touch;
@@ -129,7 +126,7 @@ function useFingerDrag({ root, scale, touchOn, open, api }: FingerDragOptions) {
   React.useEffect(() => {
     if (gone) cancel();
   }, [gone, cancel]);
-  return { touch, hold, abandoned };
+  return { touch, spent };
 }
 
 /**
@@ -138,43 +135,30 @@ function useFingerDrag({ root, scale, touchOn, open, api }: FingerDragOptions) {
  */
 export function useRulerGestures({ root, scale, handlers, touchOn, stands, open }: RulerGesturesOptions): RulerGestures {
   const api = useRulerDrag(scale, handlers, stands);
-  const { touch, hold, abandoned } = useFingerDrag({ root, scale, touchOn, open, api });
+  const { touch, spent } = useFingerDrag({ root, scale, touchOn, open, api });
 
-  const landOn = (event: GestureResponderEvent, grab: RulerGrab, track: React.RefObject<View | null>): void =>
-    touch.land(event, { grab, track, x: (event.nativeEvent.touches?.[0] ?? event.nativeEvent).pageX });
-
-  /**
-   * Lifted where it held: the hook has nothing to drop. Empty track is created
-   * on, as by a mouse's click. A browser's click would go to what is there NOW
-   * (the bar just made, or one a live host put there): the bar held is opened
-   * instead. A device presses the bar it held by itself.
-   */
-  const liftInPlace = (event: GestureResponderEvent): void => {
-    const { drag } = api;
-    if (!hold.current?.still || !drag) return;
-    hold.current = null;
-    if (IS_WEB) event.preventDefault();
-    if (drag.blockId === undefined) api.held.drop();
-    else if (IS_WEB) {
-      focusBar(event);
-      open(drag.blockId);
-    }
+  const landOn = (event: GestureResponderEvent, grab: RulerGrab, track: React.RefObject<View | null>): void => {
+    const { pageX: x, pageY: y } = event.nativeEvent.touches?.[0] ?? event.nativeEvent;
+    touch.land(event, { grab, track, view: event.currentTarget as View, at: { x, y } });
   };
-  // Heard on the surface: it is there whatever the ruler still allows when the finger lifts.
+
   const { onTouchStart, onTouchEnd, onTouchCancel } = touch.surfaceProps;
   const surfaceProps: ViewProps = {
     ...touch.surfaceProps,
     onTouchStart: (event) => {
-      if (event.nativeEvent.touches.length === 1) abandoned.current = false;
-      if (IS_WEB) atLift(event, (lift) => abandoned.current && lift.preventDefault());
+      if (event.nativeEvent.touches.length === 1) spent.current = false;
       onTouchStart?.(event);
     },
     onTouchEnd: (event) => {
-      liftInPlace(event);
+      // The hook refuses the click of what is still held; this one, of a drag that was given up under the finger.
+      if (IS_WEB && spent.current) event.preventDefault();
+      // A device's press comes with the lift, before it or after: the next one is a tap, or a screen reader's.
+      if (event.nativeEvent.touches.length === 0) setTimeout(() => (spent.current = false), 0);
       onTouchEnd?.(event);
     },
     onTouchCancel: (event) => {
-      hold.current = null;
+      // Taken by the system: no lift and no press will come.
+      spent.current = false;
       onTouchCancel?.(event);
     },
   };
@@ -196,12 +180,7 @@ export function useRulerGestures({ root, scale, handlers, touchOn, stands, open 
       touchOn ? { onTouchStart: (event: GestureResponderEvent) => landOn(event, { mode: part, rowId, block }, track) } : {},
     touch: { ...touch, surfaceProps },
     touchOn,
-    takeClick: () => {
-      if (api.takeClick()) return true;
-      // A browser's lift was refused already: its next press is a new one, a key's or a mouse's.
-      const givenUp = !IS_WEB && abandoned.current;
-      abandoned.current = false;
-      return givenUp;
-    },
+    // A browser's lift is refused above: a press that still comes there is a key's or a mouse's.
+    takeClick: () => api.takeClick() || (!IS_WEB && spent.current),
   };
 }

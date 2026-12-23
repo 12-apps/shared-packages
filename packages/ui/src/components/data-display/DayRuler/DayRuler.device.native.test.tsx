@@ -109,6 +109,44 @@ describe('DayRuler (native) on a device', () => {
     expect(on.onCreate).toHaveBeenCalledExactlyOnceWith('bia', 12, 16);
   });
 
+  it.each([['before', true], ['after', false]])('opens a bar held in place once when its press comes %s the lift, and at a reader’s next', (_order, pressFirst) => {
+    const onBlockClick = vi.fn();
+    render(tree({ touchDrag: 'always', onBlockClick }));
+    const bar = at('block-p1');
+    const lift = (): void => touch(bar, 'touchend', [xOf(10), 20], 1600);
+    // The press this lane hears as a click.
+    const press = (): boolean => fireEvent.click(bar);
+    touch(bar, 'touchstart', [xOf(10), 20], 1000);
+    act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+    for (const next of pressFirst ? [press, lift] : [lift, press]) next();
+    expect(onBlockClick.mock.calls).toEqual([['p1']]);
+    // A reader presses with no finger on the glass.
+    act(() => void vi.advanceTimersByTime(1));
+    press();
+    expect(onBlockClick.mock.calls).toEqual([['p1'], ['p1']]);
+  });
+
+  it('opens a bar held by its reach past the row, with a finger that shakes', () => {
+    const onBlockClick = vi.fn();
+    render(tree({ touchDrag: 'always', onBlockClick }));
+    touch(at('block-p1'), 'touchstart', [xOf(10), 42], 1000);
+    act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+    touch(at('block-p1'), 'touchend', [xOf(10), 44], 1600);
+    expect(onBlockClick.mock.calls).toEqual([['p1']]);
+  });
+
+  it('opens a bar at a reader’s press after the system took the finger that held it', () => {
+    const onBlockClick = vi.fn();
+    render(tree({ touchDrag: 'always', onBlockClick }));
+    const bar = at('block-p1');
+    touch(bar, 'touchstart', [xOf(10), 20], 1000);
+    act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+    touch(bar, 'touchcancel', [xOf(10), 20], 1600);
+    expect(onBlockClick).not.toHaveBeenCalled();
+    fireEvent.click(bar);
+    expect(onBlockClick.mock.calls).toEqual([['p1']]);
+  });
+
   it('does not open a bar held when the ruler turned read-only, and opens it at the next tap', () => {
     const onBlockClick = vi.fn();
     const { rerender } = render(tree({ touchDrag: 'always', onBlockClick }));
