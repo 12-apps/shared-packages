@@ -1,5 +1,8 @@
+import { isRoleLevel, levelFitsPlace } from '../role-levels';
+
 import { RbacApiError } from './context';
 import { MEMBERSHIP_SELECT, ROLE_SELECT, type RbacDbClient } from './db';
+import { chainPlace, chainRootOf, resolveChainRole } from './role-chain';
 import { assertOwnershipMayMove, lockTenantOwnership, readOwnership } from './owner-guard';
 import type { RbacActorTier } from './roster-policy';
 import type { TeamStoreCtx } from './team-store';
@@ -11,6 +14,27 @@ import type { TeamStoreCtx } from './team-store';
  * role it was not asked about (FUT-2440 took out the swap that did).
  */
 
+/**
+ * The role row a store's link names, by the chain rule (R2-2, R1-code-4): the
+ * store's own live role, else the root's, and only a level that fits a store.
+ * Null when the host bound no chain: then the store's own role is read in the
+ * transaction, as before. Undefined when nothing resolves (the 404).
+ */
+async function chainLinkedRoleId(ctx: TeamStoreCtx, tenantId: string, roleName: string): Promise<string | null | undefined> {
+  if (!ctx.chain) return null;
+  const role = await resolveChainRole(ctx.chain, roleName, tenantId);
+  if (!role || !isRoleLevel(role.level)) return undefined;
+  const fits = levelFitsPlace(role.level, { isLeaf: true, ownerIsPlace: role.clientId === tenantId });
+  return fits ? role.id : undefined;
+}
+
+/** The owners a store's link to `roleName` may point at: the store, and its root when a chain is bound. */
+async function linkOwners(ctx: TeamStoreCtx, tenantId: string): Promise<string | { in: string[] }> {
+  if (!ctx.chain) return tenantId;
+  const root = chainPlace(await chainRootOf(tenantId, ctx.chain)) ?? tenantId;
+  return root === tenantId ? tenantId : { in: [tenantId, root] };
+}
+
 export async function grantCustomRoleToMember(
   ctx: TeamStoreCtx,
   tenantId: string,
@@ -21,17 +45,23 @@ export async function grantCustomRoleToMember(
   // The host's condition, if it has one for this grant: what it needs from
   // outside is read before the transaction opens (`./role-grant-check`).
   const check = await ctx.roleGrantCheck?.({ tenantId, userId, roleName });
+  const chainRoleId = await chainLinkedRoleId(ctx, tenantId, roleName);
+  if (chainRoleId === undefined) throw new RbacApiError(404, ctx.messages.roleNotFound);
   const write = async (tx: RbacDbClient): Promise<boolean> => {
     const member = await tx.membership.findUnique({
       where: { userId_clientId: { userId, clientId: tenantId } },
       select: MEMBERSHIP_SELECT,
     });
     if (!member) throw new RbacApiError(404, ctx.messages.notAMember);
-    // Only THIS tenant's own LIVE role — never a clientId-NULL template (404).
-    const role = await tx.role.findFirst({
-      where: { clientId: tenantId, name: roleName, archivedAt: null },
-      select: ROLE_SELECT,
-    });
+    // Only a LIVE role of THIS tenant (or, along a bound chain, of its root) —
+    // never a clientId-NULL template (404).
+    const role =
+      chainRoleId === null
+        ? await tx.role.findFirst({
+            where: { clientId: tenantId, name: roleName, archivedAt: null },
+            select: ROLE_SELECT,
+          })
+        : { id: chainRoleId };
     if (!role) throw new RbacApiError(404, ctx.messages.roleNotFound);
     await check?.beforeWrite(tx, member);
     // Newness from the link's own atomic affected-count (INSERT … ON CONFLICT
@@ -79,7 +109,7 @@ export async function revokeCustomRoleFromMember(
   const db = await ctx.db();
   const link = {
     membership: { userId, clientId: tenantId },
-    role: { clientId: tenantId, name: roleName },
+    role: { clientId: await linkOwners(ctx, tenantId), name: roleName },
   };
   // Only an owner role's revoke can take ownership, so only it takes the lock
   // and runs the rules. Every other revoke is the one statement it always was.
