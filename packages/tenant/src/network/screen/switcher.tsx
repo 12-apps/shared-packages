@@ -10,7 +10,6 @@
 import { Popover } from '@12-apps/ui/data-display/Popover';
 import { Sheet } from '@12-apps/ui/data-display/Sheet';
 import { Button } from '@12-apps/ui/form/Button';
-import { Icon } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { useCompact } from '@12-apps/ui/layout/useCompact';
 import { Text } from '@12-apps/ui/typography/Text';
@@ -23,6 +22,7 @@ import { readNetworkTree } from './read';
 import type { TenantNetworkSwitcherCopy } from './switcher-copy';
 import { nothingToSwitch, switcherEntries, type SwitcherEntry, type TenantSwitcherPlace } from './switcher-model';
 import { SwitcherBody, type SwitcherRead, type TenantNetworkSwitcherProps } from './switcher-parts';
+import { SwitcherTrigger } from './switcher-trigger';
 
 export type { TenantNetworkSwitcherProps } from './switcher-parts';
 
@@ -153,12 +153,17 @@ export function createSwitcher(
     const tree = useMemo(() => (read.state === 'ready' ? buildTree(read.places) : []), [read]);
     const entries = useMemo(() => switcherEntries(tree, outside), [tree, outside]);
 
+    const told = useRef(props.onOpenChange);
+    told.current = props.onOpenChange;
     useEffect(() => {
-      if (wasOpen.current && !open) trigger.current?.focus();
+      if (wasOpen.current === open) return;
+      if (!open) trigger.current?.focus();
       wasOpen.current = open;
+      told.current?.(open);
     }, [open]);
 
     const close = useCallback((): void => setOpen(false), []);
+    const toggle = useCallback((): void => setOpen((was) => !was), []);
     const { current, onChoose, onAdd } = props;
     const choose = useCallback(
       (entry: SwitcherEntry): void => {
@@ -177,20 +182,15 @@ export function createSwitcher(
     if (!config.isEnabled() || rendersNothing(read, tree, outside, open)) return null;
     return (
       <>
-        <Button
-          ref={trigger}
-          variant="ghost"
-          color="neutral"
-          icon={<Icon name="KeyboardArrowDown" />}
-          iconPosition="right"
-          aria-label={words.open(current.name)}
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={() => setOpen((was) => !was)}
-          dataTestId="switcher-trigger"
-        >
-          {current.name}
-        </Button>
+        <SwitcherTrigger
+          name={current.name}
+          label={words.open(current.name)}
+          shape={props.trigger ?? 'auto'}
+          icon={props.icon}
+          open={open}
+          anchor={trigger}
+          onToggle={toggle}
+        />
         <SwitcherFrame copy={config.copy} words={words} open={open} anchor={trigger} onClose={close}>
           <SwitcherBody
             copy={config.copy}

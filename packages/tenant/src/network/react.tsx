@@ -45,6 +45,7 @@ export type { TenantNetworkUnitCopy } from './screen/unit-copy';
 export type { TenantNetworkSwitcherCopy } from './screen/switcher-copy';
 export type { TenantNetworkSwitcherProps } from './screen/switcher';
 export type { TenantSwitcherChoice, TenantSwitcherPlace } from './screen/switcher-model';
+export type { TenantSwitcherTriggerShape } from './screen/switcher-trigger';
 export { rememberPlace } from './screen/switcher-model';
 
 /** The unit panels' half of the config: their words and the host's address scheme. */

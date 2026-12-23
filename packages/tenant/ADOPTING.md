@@ -1198,6 +1198,9 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   figures={{ [id]: 'R$ 4.210' }} // a short figure at a row's end (optional)
   onChoose={({ id, name, kind, outside }) => goTo(id)} // where to go, and which section, is yours
   onAdd={() => openAdd()} // the add action at the end (optional)
+  onOpenChange={(open) => holdPrompts(open)} // told on each open and close (optional)
+  trigger="auto" // 'auto' (default) | 'named' | 'icon': the button's shape (optional)
+  icon="Home" // an @12-apps/ui IconName: the place's mark (optional)
 />;
 ```
 
@@ -1212,6 +1215,17 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   switcher until the page mounts it again (the read runs once, at mount). With
   two or more places outside the button shows and the failure is said inside
   it, with `retry`; once open it stays while the retry reads.
+- **The button** shows the current place's name and a chevron, the name
+  cut with an ellipsis past 220 px so a long name never pushes your bar's
+  other controls; `icon`, when given, comes before it. Below 640 px wide
+  (`trigger="auto"`, the default) it is only the icon (yours, or a neutral
+  one) and the chevron. `trigger="named"` keeps the name at every width (a
+  phone's line under your brand); `trigger="icon"` is the icon at every
+  width. In every shape the whole name is the button's tooltip, and its
+  accessible name is `copy.open(name)`.
+- **`onOpenChange(open)`** is called with `true` when the switcher opens and
+  `false` when it closes (never at mount): hold your one-time prompts (a
+  trial pop-up) while it is open, so none opens over it.
 - **Opens** under the button as a popover 340 wide and at most the screen's
   height less 240 px high (only its list scrolls); below 600 px wide, as a sheet from the bottom. Titled
   `copy.title` with the network copy's `close`. Escape, the veil and "close"
@@ -1233,6 +1247,7 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
 `TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
 `recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
 name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
+`switcher-trigger-name`, `switcher-trigger-mark` (the icon-only shape),
 `switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
 `switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
 `switcher-add` and `switcher-close`.

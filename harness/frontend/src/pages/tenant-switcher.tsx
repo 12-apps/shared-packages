@@ -8,6 +8,7 @@ import {
   type TenantNetworkSwitcherCopy,
   type TenantNetworkTreePlace,
   type TenantSwitcherPlace,
+  type TenantSwitcherTriggerShape,
 } from '@12-apps/tenant/network/react';
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -31,9 +32,14 @@ import { COPY } from './tenant-network';
  * `few` (a network of 3 stores), `group` (a grant on one group only),
  * `empty-one` (no network and one store: nothing to switch), `outside`
  * (no network and three stores of their own), `failed`, `lost`, `slow`.
+ * `?trigger=named|icon` picks the button's shape (default `auto`: the icon
+ * below 640 px); `?name=long` starts on a 50-character name with no space.
  */
 const params = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
 const state = params.get('state') ?? '';
+const shape = params.get('trigger');
+const TRIGGER: TenantSwitcherTriggerShape = shape === 'named' || shape === 'icon' ? shape : 'auto';
+const LONG_NAME: TenantSwitcherPlace = { id: 'centro', name: 'LojaDoCentroComUmNomeMuitoGrandeQueNaoCabeNaBarraX' };
 
 const WORDS: TenantNetworkSwitcherCopy = {
   title: 'Trocar de loja',
@@ -142,7 +148,10 @@ const { Switcher } = createWebTenantNetwork({
 });
 
 function Host(): JSX.Element {
-  const [current, setCurrent] = useState<TenantSwitcherPlace>(START[state] ?? START['']!);
+  const [current, setCurrent] = useState<TenantSwitcherPlace>(
+    params.get('name') === 'long' ? LONG_NAME : (START[state] ?? START['']!),
+  );
+  const [open, setOpen] = useState(false);
   const [recent, setRecent] = useState<string[]>(['lourdes', 'bh', 'cafe']);
   const [added, setAdded] = useState(0);
   if (!Switcher) return <Text>no switcher</Text>;
@@ -160,6 +169,9 @@ function Host(): JSX.Element {
             setRecent((was) => rememberPlace(was, choice.id));
           }}
           onAdd={() => setAdded((count) => count + 1)}
+          onOpenChange={setOpen}
+          trigger={TRIGGER}
+          icon="Home"
         />
       </Box>
       <Box p={2}>
@@ -169,6 +181,9 @@ function Host(): JSX.Element {
             {recent.join(', ')}
           </Text>
           {added > 0 ? <Text dataTestId="host-added">Adicionar: {added}</Text> : null}
+          <Text color="secondary" size="sm" dataTestId="host-open">
+            {open ? 'aberto' : 'fechado'}
+          </Text>
         </Stack>
       </Box>
     </Stack>

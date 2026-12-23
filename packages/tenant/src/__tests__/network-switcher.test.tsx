@@ -106,6 +106,62 @@ describe('the trigger', () => {
   });
 });
 
+describe('the trigger shape', () => {
+  const LONG = 'Supercalifragilisticexpialidociousplacewithnospaces';
+
+  it('cuts a long name with an ellipsis and keeps it whole as its name and tooltip', async () => {
+    mount(wide(), { current: { id: 'x', name: LONG } });
+    const button = await trigger();
+    const name = within(button).getByTestId('switcher-trigger-name');
+    expect(name.textContent).toBe(LONG);
+    expect(getComputedStyle(name).textOverflow).toBe('ellipsis');
+    expect(getComputedStyle(name).whiteSpace).toBe('nowrap');
+    expect(button.getAttribute('aria-label')).toBe(`«${LONG}, switch»`);
+    fireEvent.mouseOver(button);
+    expect((await screen.findAllByRole('tooltip')).map((tip) => tip.textContent)).toContain(LONG);
+  });
+
+  it('on a phone shows only the icon and the chevron, the name its name and tooltip; named keeps the name', async () => {
+    narrowScreen();
+    mount(wide(), { icon: 'Settings' });
+    const button = await trigger();
+    expect(within(button).getByTestId('switcher-trigger-mark')).toBeTruthy();
+    await waitFor(() => expect(within(button).queryByTestId('switcher-trigger-name')).toBeNull());
+    expect(button.getAttribute('aria-label')).toBe('«Extra, switch»');
+    fireEvent.mouseOver(button);
+    expect((await screen.findAllByRole('tooltip')).map((tip) => tip.textContent)).toContain('Extra');
+    cleanup();
+    mount(wide(), { trigger: 'named' });
+    const named = await trigger();
+    expect(within(named).getByTestId('switcher-trigger-name').textContent).toBe('Extra');
+    await waitFor(() => expect(within(named).queryByTestId('switcher-trigger-mark')).toBeNull());
+  });
+
+  it('shows only the icon at any width when asked to', async () => {
+    mount(wide(), { trigger: 'icon' });
+    const button = await trigger();
+    expect(within(button).getByTestId('switcher-trigger-mark')).toBeTruthy();
+    await waitFor(() => expect(within(button).queryByTestId('switcher-trigger-name')).toBeNull());
+  });
+});
+
+describe('the open signal', () => {
+  it('tells the host when the switcher opens and closes, and nothing at mount', async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    mount(wide(), { onOpenChange });
+    const button = await trigger();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    const dialog = await openSwitcher();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    fireEvent.keyDown(within(dialog).getByLabelText('«search»'), { key: 'Escape' });
+    await waitFor(() => expect(onOpenChange).toHaveBeenLastCalledWith(false));
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
+    fireEvent.click(button);
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledTimes(3));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  });
+});
+
 describe('renders nothing', () => {
   it('with no network (refused) and one place outside or none', async () => {
     const client = fakeClient();

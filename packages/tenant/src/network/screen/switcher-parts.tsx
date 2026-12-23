@@ -8,7 +8,7 @@ import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
 import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Button } from '@12-apps/ui/form/Button';
 import { Input } from '@12-apps/ui/form/Input';
-import { Icon } from '@12-apps/ui/icons';
+import { Icon, type IconName } from '@12-apps/ui/icons';
 import { Box } from '@12-apps/ui/layout/Box';
 import { RowButton } from '@12-apps/ui/layout/RowButton';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -27,6 +27,7 @@ import {
   type TenantSwitcherChoice,
   type TenantSwitcherPlace,
 } from './switcher-model';
+import type { TenantSwitcherTriggerShape } from './switcher-trigger';
 
 export interface TenantNetworkSwitcherProps {
   /** Where the person is now: the trigger shows its name and its row is marked. */
@@ -41,6 +42,16 @@ export interface TenantNetworkSwitcherProps {
   readonly onChoose: (choice: TenantSwitcherChoice) => void;
   /** The add action at the end of the list; absent, there is none. */
   readonly onAdd?: () => void;
+  /** Told each time the switcher opens (`true`) or closes (`false`): hold one-time prompts while it is open. */
+  readonly onOpenChange?: (open: boolean) => void;
+  /**
+   * The trigger's shape: `auto` (the default) shows the name, cut with an
+   * ellipsis past 220 px, and below 640 px only the icon and the chevron;
+   * `named` always shows the name; `icon` always only the icon.
+   */
+  readonly trigger?: TenantSwitcherTriggerShape;
+  /** The place's icon: before the name when given, and the icon-only trigger's (a neutral one when absent). */
+  readonly icon?: IconName;
 }
 
 export type SwitcherRead = { readonly state: 'loading' } | TenantNetworkReadOutcome;
