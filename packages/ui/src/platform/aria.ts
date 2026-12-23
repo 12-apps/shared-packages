@@ -40,6 +40,8 @@ export interface WebAria {
    * atomic flag directly rather than through this helper.
    */
   'aria-activedescendant'?: string;
+  /** A `listbox` that takes more than one of its options. */
+  'aria-multiselectable'?: boolean;
   /** The one item of a set that is the present one: today's day, the shown month. */
   'aria-current'?: 'date' | 'true';
   /**

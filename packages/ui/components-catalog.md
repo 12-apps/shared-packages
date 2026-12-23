@@ -487,6 +487,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/DateRangePicker`
 **Docs**: `src/components/form/DateRangePicker/DateRangePicker.md`
 
+### CategorySelect
+**Purpose**: Field that opens a searchable category tree to pick one or several from
+**Use Cases**: Category filters, filing a product under a category, any long parent/child list
+**Features**: `mode` single (a row commits) or multi (a draft until Apply), search that ignores accents, collapsible branches with a mixed state, removable chips, create from no results, loading/empty/error states; a bottom sheet under 480px and a panel beside the field from it
+**Native**: yes
+**Location**: `src/components/form/CategorySelect`
+**Docs**: `src/components/form/CategorySelect/CategorySelect.md`
+
 ### CepField
 **Purpose**: CEP input that masks, looks the address up and hands it back to fill the form
 **Use Cases**: Delivery/checkout address forms, supplier and store-location forms
