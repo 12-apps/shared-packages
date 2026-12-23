@@ -12,14 +12,17 @@ import {
   STATUS_DOT,
   avatarAccent,
   avatarErrorPaint,
+  avatarFill,
 } from './Avatar.metrics';
 import { alpha } from '../../../tokens/color';
 import { pageGrounds } from '../../../tokens/hold-contrast';
 import type { UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
-const errorPaint = (theme: UiTheme) =>
-  avatarErrorPaint(theme.palette.danger.main, theme.palette.danger.contrastText, theme.contrast.text, pageGrounds(theme));
+const errorPaint = (theme: UiTheme) => {
+  const role = avatarFill(theme, theme.palette.danger);
+  return avatarErrorPaint(role.main, role.contrastText, theme.contrast.text, pageGrounds(theme));
+};
 
 /** `square` is sharp, `rounded` takes a spacing unit, `circle` and `status` are round. */
 export function avatarRadius(theme: UiTheme, variant: AvatarVariant, box: number): number {
@@ -42,6 +45,7 @@ export interface AvatarSurfaceArgs {
 export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewStyle {
   const { box } = AVATAR_SIZES[a.size];
   const accent = avatarAccent(theme, a.color);
+  const fill = a.hasError ? errorPaint(theme).fill : avatarFill(theme, accent).main;
   return {
     width: box,
     height: box,
@@ -49,7 +53,7 @@ export function avatarSurfaceStyle(theme: UiTheme, a: AvatarSurfaceArgs): ViewSt
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    backgroundColor: a.hasError ? errorPaint(theme).fill : accent.main,
+    backgroundColor: fill,
     cursor: a.interactive ? 'pointer' : 'auto',
     ...(a.bordered
       ? {
@@ -71,7 +75,7 @@ export function avatarTextStyle(
   color: ColorValue,
   hasError: boolean,
 ): TextStyle {
-  const accent = avatarAccent(theme, color);
+  const accent = avatarFill(theme, avatarAccent(theme, color));
   return {
     fontFamily: theme.typography.fontFamily,
     fontSize: AVATAR_SIZES[size].fontSize,

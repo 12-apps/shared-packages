@@ -1,7 +1,10 @@
 import type { AvatarSize, AvatarStatus } from './Avatar.base';
 import { solidAtRest } from '../../form/Button/Button.hover';
+import { DEFAULT_CONTRAST } from '../../../tokens/contrast.core';
+import { holdsAt } from '../../../tokens/hold-contrast';
 import { ABSOLUTE_INK, NEUTRAL_RAMP } from '../../../tokens/ink.core';
-import type { UiTheme } from '../../../tokens/theme';
+import { opaqueRole } from '../../../tokens/palette-role';
+import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';
 
 /**
@@ -96,10 +99,7 @@ export function statusColor(theme: UiTheme, status: AvatarStatus): string {
   return NEUTRAL_RAMP[500];
 }
 
-export interface AvatarAccent {
-  main: string;
-  contrastText: string;
-}
+export type AvatarAccent = Pick<UiPaletteColor, 'main' | 'contrastText' | 'declared'>;
 
 /**
  * The accent behind the initials. `danger`, NOT `error` — the web map was keyed
@@ -108,8 +108,19 @@ export interface AvatarAccent {
  */
 export function avatarAccent(theme: UiTheme, color: ColorValue): AvatarAccent {
   if (color === 'neutral') return { main: NEUTRAL_RAMP[700], contrastText: ABSOLUTE_INK.white };
-  const accent = theme.palette[color];
-  return { main: accent.main, contrastText: accent.contrastText || ABSOLUTE_INK.white };
+  const { main, contrastText, declared } = theme.palette[color];
+  return { main, contrastText: contrastText || ABSOLUTE_INK.white, ...(declared && { declared }) };
+}
+
+/**
+ * `role` as it shows on the paper: a see-through brand let the fill of the Chip around the
+ * avatar into its initials. The role's own pair stays wherever its ink reads on that colour,
+ * so on the paper nothing changes; only where it does not is the pair chosen by `opaqueRole`.
+ */
+export function avatarFill<T extends AvatarAccent>(theme: Parameters<typeof opaqueRole>[0], role: T): T {
+  const shown = opaqueRole(theme, { ...role, declared: undefined });
+  const min = Math.max(theme.contrast?.text ?? 0, DEFAULT_CONTRAST.text);
+  return shown.main === role.main || holdsAt(shown.main, shown.contrastText, min) ? shown : opaqueRole(theme, role);
 }
 
 /**

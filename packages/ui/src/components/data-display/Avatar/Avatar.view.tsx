@@ -25,11 +25,12 @@ import {
   SPINNER,
   STATUS_DOT,
   avatarErrorPaint,
+  avatarFill,
 } from './Avatar.metrics';
 import type { AvatarSize, AvatarStatus, ContentType } from './Avatar.types';
 import { themeContrast } from '../../../tokens/contrast';
 import { pageGrounds } from '../../../tokens/hold-contrast';
-import { absoluteInk, controlNeutral, neutralTones } from '../../../tokens/ink';
+import { controlNeutral, neutralTones } from '../../../tokens/ink';
 import { rem, rems } from '../../../tokens/relative';
 
 export type { ContentType };
@@ -37,7 +38,7 @@ export type { ContentType };
 
 interface PaletteLike {
   main: string;
-  contrastText?: string;
+  contrastText: string;
   light?: string;
   dark?: string;
 }
@@ -63,9 +64,15 @@ const getColorFromTheme = (theme: Theme, color: string): PaletteLike => {
 // Read from the shared metrics, not restated: the native `Avatar` reads the
 // same table, so the two renderers cannot disagree on a box. Design px; every
 // read below draws it through the type scale.
+/** The accent the box is filled with (see `avatarFill`). */
+const accentFill = (theme: Theme, role: PaletteLike): PaletteLike =>
+  avatarFill({ palette: theme.palette, contrast: { text: themeContrast(theme).text } }, role);
+
 /** The failed portrait's fill and ink, held at the theme's ratio (see `avatarErrorPaint`). */
-const errorPaint = (theme: Theme) =>
-  avatarErrorPaint(theme.palette.error.main, theme.palette.error.contrastText, themeContrast(theme).text, pageGrounds(theme));
+const errorPaint = (theme: Theme) => {
+  const role = accentFill(theme, theme.palette.error);
+  return avatarErrorPaint(role.main, role.contrastText, themeContrast(theme).text, pageGrounds(theme));
+};
 
 const boxPx = (size: AvatarSize): number => (AVATAR_SIZES[size] || AVATAR_SIZES.md).box;
 
@@ -209,7 +216,8 @@ const StyledAvatar = styled(MuiAvatar, {
     interactive,
   }) => {
     const palette = getColorFromTheme(theme, customColor);
-    const ink = hasError ? errorPaint(theme).ink : (palette.contrastText ?? absoluteInk(theme).white);
+    const accent = accentFill(theme, palette);
+    const { fill, ink } = hasError ? errorPaint(theme) : { fill: accent.main, ink: accent.contrastText };
     return {
       ...boxStyles(theme, customSize),
       fontSize: rem(theme, glyphPx(customSize)),
@@ -218,7 +226,7 @@ const StyledAvatar = styled(MuiAvatar, {
       overflow: 'visible',
       animation: `${scaleInAnimation} ${SCALE_IN_MS / 1000}s ease-out`,
       cursor: interactive ? 'pointer' : 'default',
-      backgroundColor: hasError ? errorPaint(theme).fill : palette.main,
+      backgroundColor: fill,
       color: ink,
       // MUI writes a chip's avatar in grey, whatever its fill; it states a fill of its own for these two.
       '&&.MuiChip-avatar:not(.MuiChip-avatarColorPrimary):not(.MuiChip-avatarColorSecondary)': { color: ink },

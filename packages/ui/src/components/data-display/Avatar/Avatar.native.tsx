@@ -9,7 +9,7 @@ import {
   pickAvatarContent,
 } from './Avatar.helpers';
 import { avatarStatusDotStyle } from './Avatar.look.native';
-import { GROUP_MAX, GROUP_OVERLAP, avatarAccent, statusColor } from './Avatar.metrics';
+import { GROUP_MAX, GROUP_OVERLAP, avatarAccent, avatarFill, statusColor } from './Avatar.metrics';
 import {
   AvatarSurface,
   PulseRing,
@@ -104,7 +104,7 @@ function useAvatarModel(raw: AvatarProps): AvatarModel {
         children,
         fallback,
         icon,
-        ink: avatarAccent(theme, color).contrastText,
+        ink: avatarFill(theme, avatarAccent(theme, color)).contrastText,
       }),
       contentType: contentTypeOf(pick),
       testID: avatarId,
