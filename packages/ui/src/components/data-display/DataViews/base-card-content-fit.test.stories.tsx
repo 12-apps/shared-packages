@@ -64,6 +64,13 @@ function box(root: HTMLElement, testId: string): { width: number; height: number
   };
 }
 
+/** The text laid out wider than its box: cut, or running past it. */
+const wider = (element: HTMLElement): boolean => {
+  const range = element.ownerDocument.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().width > element.getBoundingClientRect().width + 0.5;
+};
+
 const meta: Meta = {
   title: "Cards/BaseCard/Tests",
   parameters: { layout: "padded" },
@@ -194,7 +201,7 @@ export const LongWordBreaksInsideTheTile: Story = {
   ),
   play: async ({ canvasElement }) => {
     const caption = within(canvasElement).getByText(LONG_WORD);
-    await expect(caption.scrollWidth).toBeLessThanOrEqual(caption.clientWidth);
+    await expect(wider(caption)).toBe(false);
   },
 };
 
@@ -212,6 +219,6 @@ export const LongTitleKeepsTheOneColumn: Story = {
   play: async ({ canvasElement }) => {
     await expect(box(canvasElement, "title").width).toBe(358);
     const title = within(canvasElement).getByText(/Maria Aparecida/);
-    await expect(title.scrollWidth).toBeGreaterThan(title.clientWidth);
+    await expect(wider(title)).toBe(true);
   },
 };
