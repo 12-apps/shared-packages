@@ -169,5 +169,14 @@ describe('ScheduleGrid (native) without a drag', () => {
       act(() => void fireEvent.click(plus, { detail: 0 }));
       expect(at('block-new')).toHaveFocus();
     });
+
+    it('leaves the focus alone once a mouse went elsewhere before the host’s block came', () => {
+      const { props } = host();
+      const { again } = draw(props);
+      fireEvent.click(targetIn('ana', 5), { detail: 1 });
+      fireEvent.pointerDown(at('block-b1'));
+      again({ ...props, cell: (rowId, day) => ({ blocks: rowId === 'ana' && day === 5 ? [{ ...SHIFT, id: 'new' }] : [] }) });
+      expect(at('block-new')).not.toHaveFocus();
+    });
   });
 });

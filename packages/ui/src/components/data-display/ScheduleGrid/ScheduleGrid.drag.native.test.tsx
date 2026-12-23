@@ -1,10 +1,22 @@
 /* eslint-disable test-flakiness/no-element-removal-check -- render is synchronous: absence is the assertion. */
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { holdAndMove, givePointers, host, liftAll, liftFrom, pressAndMove, standRows, targetIn, type Place } from './__tests__/native-drag.fixture';
+import {
+  holdAndMove,
+  givePointers,
+  host,
+  liftAll,
+  liftFrom,
+  middleOf,
+  pressAndMove,
+  standRows,
+  targetIn,
+  type Place,
+} from './__tests__/native-drag.fixture';
 import { at, draw, LayoutObserver, windowOf } from './__tests__/native-grid.native';
 import { touch } from '../../../platform/__tests__/touch.fixture';
+import { LONG_PRESS_MS } from '../../../platform/long-press-drag.native';
 
 const cell = (...[rowId, day]: Place): HTMLElement => at(`cell-${rowId}-${day}`);
 const ghosts = (text: string): number => screen.queryAllByText(text, { ignore: '[data-sg-line]' }).length;
@@ -168,6 +180,17 @@ describe('ScheduleGrid (native) drags', () => {
       expect(overflow()).toBe('hidden');
       liftFrom(at('block-s1'), ['ana', 1]);
       expect({ border: border(), overflow: overflow() }).toEqual(quiet);
+    });
+
+    it('holds nothing when a second finger lands on the grid before the first has rested', () => {
+      const { props } = host();
+      draw({ ...props, touchDrag: 'always' });
+      const border = (): string => getComputedStyle(cell('ana', 1)).borderTopColor;
+      const quiet = border();
+      touch(at('block-s1'), 'touchstart', middleOf('ana', 1), 1000);
+      touch(cell('bia', 4), 'touchstart', middleOf('bia', 4), 1100, [middleOf('ana', 1), middleOf('bia', 4)]);
+      act(() => void vi.advanceTimersByTime(LONG_PRESS_MS));
+      expect(border()).toBe(quiet);
     });
 
     it('drops nothing when the system takes the finger, or the week becomes read-only', () => {
