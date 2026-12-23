@@ -184,6 +184,18 @@ describe('native ContentToolbar', () => {
     expect(['auto', 'scroll']).toContain(getComputedStyle(within(leading).getByTestId('content-toolbar-leading-scroll')).overflowX);
   });
 
+  it('without leadingControls, lets the right-hand controls shrink to the line so they wrap inside a 320 phone', () => {
+    const four = ['Ordenar', 'Visão', 'Tipo de conteúdo', 'Filtros'].map((name) => <span key={name}>{name}</span>);
+    const { unmount } = renderAt(PHONE, <Toolbar rightControls={<>{four}</>} />);
+    // A row with wrap but no shrink grows to its children and never wraps: the page would scroll sideways.
+    const controls = getComputedStyle(screen.getByTestId('content-toolbar-controls'));
+    expect([controls.flexWrap, controls.flexShrink]).toEqual(['wrap', '1']);
+    unmount();
+    // Beside a leading group the controls hold their width: the scrolling group is what gives way.
+    renderAt(PHONE, <Toolbar rightControls={<>{four}</>} leadingControls={<span>Buscar</span>} />);
+    expect(getComputedStyle(screen.getByTestId('content-toolbar-controls')).flexShrink).toBe('0');
+  });
+
   it('exclusiveSelection: no Select All while browsing, only the selection while selecting', async () => {
     const leading = <span data-testid="busca">Buscar</span>;
     const { unmount } = renderAt(DESKTOP, <Toolbar exclusiveSelection leadingControls={leading} />);

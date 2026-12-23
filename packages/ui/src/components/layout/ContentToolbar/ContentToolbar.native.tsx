@@ -226,6 +226,8 @@ function BrowsingClusters({
 }: Pick<ContentToolbarProps, 'hasSelection' | 'leadingControls' | 'rightControls' | 'edgeAlign'>): React.JSX.Element {
   const theme = useUiTheme();
   const gapPx = hasSelection ? RIGHT_GAP_PX.selecting : RIGHT_GAP_PX.browsing;
+  // Without a leading group the controls wrap, and only a box that can shrink to its line ever wraps.
+  const wraps = leadingControls === undefined;
   return (
     <>
       {leadingControls === undefined ? null : (
@@ -243,7 +245,8 @@ function BrowsingClusters({
       <Box
         direction="row"
         align="center"
-        wrap={leadingControls === undefined}
+        wrap={wraps}
+        shrink={wraps ? 1 : 0}
         gap={gapPx / theme.spacing(1)}
         ml="auto"
         mr={edgeAlign ? EDGE_PULL : 0}
