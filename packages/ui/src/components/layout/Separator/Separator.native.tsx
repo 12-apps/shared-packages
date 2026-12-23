@@ -108,7 +108,10 @@ function labelled(
   const { isHorizontal, thickness } = rule;
   const { fill, drawn } = lineFill(rule);
   const line = [fill, labelledRule(isHorizontal, thickness, length)];
-  const stretched = !isHorizontal && (!length || isRelativeLength(length));
+  const relative = !length || isRelativeLength(length);
+  const stretched = !isHorizontal && relative;
+  // Beside neighbours a group of relative length gives way, as the web's does; a fixed one keeps its own.
+  const givesWay = isHorizontal && relative;
   return (
     <View
       {...box}
@@ -117,6 +120,7 @@ function labelled(
         crossMargin,
         { flexDirection: isHorizontal ? 'row' : 'column', gap: theme.spacing(2) },
         stretched ? styles.stretch : null,
+        givesWay ? styles.givesWay : null,
         style,
       ]}
     >
@@ -166,11 +170,12 @@ export const Separator = React.forwardRef<View, SeparatorProps>((props, ref) => 
   if (children) return labelled(theme, rule, length, children, shared, [crossMargin, style]);
 
   const along = ruleLength(length);
+  // React Native does not shrink by default and the web does: the rule gives way, never below its own thickness.
+  const box: ViewStyle = isHorizontal
+    ? { width: along, height: thickness, minHeight: thickness }
+    : { width: thickness, height: along, minWidth: thickness };
   return (
-    <View
-      {...shared}
-      style={[fill, crossMargin, isHorizontal ? { width: along, height: thickness } : { width: thickness, height: along }, style]}
-    >
+    <View {...shared} style={[fill, crossMargin, styles.givesWay, box, style]}>
       {drawn}
     </View>
   );
@@ -182,4 +187,5 @@ Separator.displayName = 'Separator';
 const styles = StyleSheet.create({
   group: { alignItems: 'center' },
   stretch: { alignSelf: 'stretch' },
+  givesWay: { flexShrink: 1 },
 });

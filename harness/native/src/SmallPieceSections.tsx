@@ -43,6 +43,22 @@ export function SeparatorSection(): React.JSX.Element {
           ou
         </Separator>
       </Stack>
+      {/* Tight boxes: the rule gives way and what follows it stays in. */}
+      <Stack direction="row" testID="sep-tight-row">
+        <Text>Antes</Text>
+        <Separator />
+        <Text>Depois</Text>
+      </Stack>
+      <Stack direction="row" testID="sep-tight-labelled-row">
+        <Text>Antes</Text>
+        <Separator>ou</Separator>
+        <Text>Depois</Text>
+      </Stack>
+      <Box height={120} testID="sep-tight-column">
+        <Text>Antes</Text>
+        <Separator orientation="vertical" />
+        <Text>Depois</Text>
+      </Box>
     </Section>
   );
 }
