@@ -13,6 +13,7 @@ import {
   createWebTenantNetwork,
   type TenantNetworkSwitcherCopy,
   type TenantNetworkSwitcherProps,
+  type TenantSwitcherPlace,
   type TenantNetworkTreePlace,
   type TenantNetworkWebConfig,
 } from '../network/react';
@@ -21,6 +22,7 @@ import { PACK, PLACES, config, fakeClient, refuse, type FakeClient } from './net
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const WORDS: TenantNetworkSwitcherCopy = {
@@ -111,24 +113,44 @@ describe('renders nothing', () => {
     mount(client, { outside: [{ id: 'x', name: 'Extra' }] });
     await settle();
     expect(client.readTree).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
   });
 
   it('with an empty network answer and no place outside, and while that read is on its way', async () => {
-    let answer: (value: { ok: true; data: { places: TenantNetworkTreePlace[]; truncated: boolean } }) => void = () => undefined;
+    const held: { answer?: (value: { ok: true; data: { places: TenantNetworkTreePlace[]; truncated: boolean } }) => void } = {};
     const client = fakeClient();
-    client.readTree.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    client.readTree.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          held.answer = resolve;
+        }),
+    );
     mount(client);
-    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
-    await act(async () => answer({ ok: true, data: { places: [], truncated: false } }));
-    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
+    await act(async () => held.answer?.({ ok: true, data: { places: [], truncated: false } }));
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
+  });
+
+  it('when the read failed or threw, with one place outside or none', async () => {
+    const failed = fakeClient();
+    failed.readTree.mockImplementation(() => refuse(500));
+    mount(failed, { outside: [{ id: 'x', name: 'Extra' }] });
+    await settle();
+    expect(failed.readTree).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
+    cleanup();
+    const lost = fakeClient();
+    lost.readTree.mockImplementation(() => Promise.reject(new Error('offline')));
+    const { cfg } = mount(lost);
+    await waitFor(() => expect(cfg.onError).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
   });
 
   it('when the flag is off', async () => {
     const client = wide();
     mount(client, {}, { isEnabled: () => false });
     await settle();
-    expect(screen.queryByTestId('switcher-trigger')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('switcher-trigger')).toBeNull());
   });
 
   it('is not given at all without the switcher config', () => {
@@ -146,7 +168,7 @@ describe('the search', () => {
     expect(c1.textContent).toContain('Centro');
     expect(c1.textContent).toContain('South · Deep');
     expect(within(dialog).getByTestId('switcher-hit-c2').textContent).toContain('East');
-    expect(within(dialog).queryByText('«network»')).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByText('«network»')).toBeNull());
     fireEvent.change(search, { target: { value: 'SAO JOSE' } });
     expect(within(dialog).getByTestId('switcher-hit-j')).toBeTruthy();
     fireEvent.change(search, { target: { value: 'nowhere' } });
@@ -184,7 +206,7 @@ describe('the sections', () => {
     const dialog = await openSwitcher();
     expect(within(dialog).getByTestId('switcher-row-net').textContent).toContain('«5 units»');
     expect(within(dialog).getByTestId('switcher-row-south').textContent).toContain('«2 units»');
-    expect(within(dialog).queryByTestId('switcher-row-deep')).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-deep')).toBeNull());
     expect(within(dialog).getByTestId('switcher-row-x')).toBeTruthy();
     const toggle = within(dialog).getByRole('button', { name: '«toggle South»' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
@@ -192,7 +214,7 @@ describe('the sections', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(within(dialog).getByTestId('switcher-row-deep')).toBeTruthy();
     expect(within(dialog).getByTestId('switcher-row-y')).toBeTruthy();
-    expect(within(dialog).queryByTestId('switcher-row-c1')).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByTestId('switcher-row-c1')).toBeNull());
     // The current place is marked.
     expect(within(dialog).getByTestId('switcher-row-x').getAttribute('aria-current')).toBe('true');
   });
@@ -200,9 +222,9 @@ describe('the sections', () => {
   it('with three units or fewer opens the whole tree and leaves the recent places out', async () => {
     mount(fakeClient(), { recent: ['u1'], current: { id: 'u3', name: 'Unit three' } });
     const dialog = await openSwitcher();
-    expect(within(dialog).queryByText('«recent»')).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByText('«recent»')).toBeNull());
     expect(within(dialog).getByTestId('switcher-row-u2')).toBeTruthy();
-    expect(within(dialog).queryByRole('button', { name: '«toggle North»' })).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByRole('button', { name: '«toggle North»' })).toBeNull());
     expect(within(dialog).getByLabelText('«search»')).toBeTruthy();
   });
 
@@ -225,7 +247,7 @@ describe('the sections', () => {
       ],
     });
     const dialog = await openSwitcher();
-    expect(within(dialog).queryByText('«network»')).toBeNull();
+    await waitFor(() => expect(within(dialog).queryByText('«network»')).toBeNull());
     expect(within(dialog).getByTestId('switcher-outside-o2')).toBeTruthy();
   });
 });
@@ -270,7 +292,8 @@ describe('the slots', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     cleanup();
     mount();
-    expect(within(await openSwitcher()).queryByRole('button', { name: '«add»' })).toBeNull();
+    const bare = await openSwitcher();
+    await waitFor(() => expect(within(bare).queryByRole('button', { name: '«add»' })).toBeNull());
   });
 
   it('shows a figure at the end of a row the host gives one for, and none elsewhere', async () => {
@@ -281,11 +304,17 @@ describe('the slots', () => {
   });
 });
 
+/** Two places outside any network: the trigger shows whatever the read says. */
+const TWO_OUTSIDE: readonly TenantSwitcherPlace[] = [
+  { id: 'x', name: 'Extra' },
+  { id: 'o', name: 'Other' },
+];
+
 describe('the read', () => {
   it('says the read failed inside the switcher and reads again on retry', async () => {
     const client = wide();
     client.readTree.mockImplementationOnce(() => refuse(500));
-    mount(client);
+    mount(client, { outside: TWO_OUTSIDE });
     const dialog = await openSwitcher();
     expect(within(dialog).getByText('«readFailed»')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: '«retry»' }));
@@ -297,25 +326,50 @@ describe('the read', () => {
     const client = wide();
     const lost = new Error('offline');
     client.readTree.mockImplementation(() => Promise.reject(lost));
-    const { cfg } = mount(client);
+    const { cfg } = mount(client, { outside: TWO_OUTSIDE });
     const dialog = await openSwitcher();
     expect(within(dialog).getByText('«r.lost»')).toBeTruthy();
     expect(cfg.onError).toHaveBeenCalledWith(lost, 'tenant-network.switcher.read');
   });
 });
 
+/** Every media query matches: the screen is narrow. */
+function narrowScreen(): void {
+  vi.stubGlobal(
+    'matchMedia',
+    (query: string) =>
+      ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
+  );
+}
+
 describe('the narrow screen', () => {
   it('comes up as a sheet from the bottom, titled, with the same content', async () => {
-    vi.stubGlobal(
-      'matchMedia',
-      (query: string) =>
-        ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }) as unknown as MediaQueryList,
-    );
+    narrowScreen();
     mount();
     const dialog = await openSwitcher();
     expect(within(dialog).getByText('«title»')).toBeTruthy();
     expect(within(dialog).getByLabelText('«search»')).toBeTruthy();
     expect(within(dialog).getByTestId('switcher-row-net')).toBeTruthy();
+  });
+
+  it('focuses the search when the sheet opens, though the sheet still refuses the first focus as it slides in', async () => {
+    narrowScreen();
+    const refused = { left: 1 };
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement, options?: FocusOptions) {
+      if (this instanceof HTMLInputElement && refused.left > 0) {
+        refused.left -= 1;
+        return;
+      }
+      focus.call(this, options);
+    });
+    const { onChoose } = mount();
+    const dialog = await openSwitcher();
+    const search = within(dialog).getByLabelText('«search»');
+    await waitFor(() => expect(document.activeElement).toBe(search));
+    fireEvent.change(search, { target: { value: 'yard' } });
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onChoose).toHaveBeenCalledWith({ id: 'y', name: 'Yard', kind: 'unit', outside: false });
   });
 });
 

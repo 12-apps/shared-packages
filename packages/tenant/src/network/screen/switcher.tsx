@@ -60,8 +60,11 @@ function useSwitcherRead(config: TenantNetworkWebConfig): [SwitcherRead, () => v
 
 /**
  * Nothing to show: no network and one place outside or none, once the read
- * says so, and while it is on its way for such a person (nothing flashes).
- * Open, it stays while a retry reads again.
+ * says so. While the read is on its way, or after it failed, the same person
+ * sees nothing either (nothing flashes, and an outage gives a one-place person
+ * no control that only says the read failed); someone with two or more places
+ * outside sees the trigger, the state inside it. Open, it stays while a retry
+ * reads again.
  */
 function rendersNothing(
   read: SwitcherRead,
@@ -69,9 +72,8 @@ function rendersNothing(
   outside: readonly TenantSwitcherPlace[],
   open: boolean,
 ): boolean {
-  if (read.state === 'failed') return false;
-  if (read.state === 'loading') return !open && new Set(outside.map((place) => place.id)).size <= 1;
-  return nothingToSwitch(tree, outside);
+  if (read.state !== 'loading' && read.state !== 'failed') return nothingToSwitch(tree, outside);
+  return !open && new Set(outside.map((place) => place.id)).size <= 1;
 }
 
 interface FrameProps {

@@ -1205,8 +1205,15 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
   mounts. A 403 means the person has no network. With no network place and
   one place outside or none, it renders nothing (also while that read is on
   its way, so nothing flashes); `isEnabled()` false renders nothing too.
-- **Opens** under the button as a popover 340 wide and at most 70% of the
-  screen high; below 600 px wide, as a sheet from the bottom. Titled
+- **A failed read** (an error or no answer) also renders nothing for that
+  person (one place outside or none), so an outage never gives a one-place
+  person a control that only says the read failed. The trade-off: someone in
+  a network whose read failed, with one place outside or none, has no
+  switcher until the page mounts it again (the read runs once, at mount). With
+  two or more places outside the button shows and the failure is said inside
+  it, with `retry`; once open it stays while the retry reads.
+- **Opens** under the button as a popover 340 wide and at most the screen's
+  height less 240 px high (only its list scrolls); below 600 px wide, as a sheet from the bottom. Titled
   `copy.title` with the network copy's `close`. Escape, the veil and "close"
   close it and change nothing; focus goes back to the button.
 - **Inside**: the search (`copy.search`, focused) finds groups and units at
@@ -1226,7 +1233,7 @@ const { NetworkScreen, Switcher } = createWebTenantNetwork({
 `TenantNetworkSwitcherCopy` holds `title`, `search`, `nothingFound`,
 `recent`, `network`, `outside`, `add`, `open(currentName)` (the button's
 name) and `choose(name)` (a row's name). The test ids are `switcher-trigger`,
-`switcher`, `switcher-search`, `switcher-row-<id>`, `switcher-toggle-<id>`,
+`switcher`, `switcher-search`, `switcher-list`, `switcher-row-<id>`, `switcher-toggle-<id>`,
 `switcher-hit-<id>`, `switcher-recent-<id>`, `switcher-outside-<id>`,
 `switcher-add` and `switcher-close`.
 
