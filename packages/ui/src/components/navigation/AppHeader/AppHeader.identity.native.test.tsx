@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { Text } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -101,6 +101,28 @@ describe('AppHeaderBrand (native)', () => {
     render(<AppHeaderBrand name="Future Drink" logoUrl="https://example.com/logo.png" />);
     expect(byId('app-header-brand-logo')).toBeInTheDocument();
     expect(screen.queryByTestId('app-header-brand-initials')).toBeNull();
+  });
+});
+
+describe('a logo that does not load (native)', () => {
+  it('gives its box back to the initials, and a new logo gets its own attempt', async () => {
+    const tried: Array<{ src: string; onerror?: (event: unknown) => void }> = [];
+    vi.stubGlobal(
+      'Image',
+      class {
+        src = '';
+        constructor() {
+          tried.push(this);
+        }
+      },
+    );
+    const { rerender } = render(<AppHeaderBrand name="Future Drink" logoUrl="https://example.com/a.png" />);
+    act(() => tried.at(-1)?.onerror?.({}));
+    expect(await screen.findByTestId('app-header-brand-initials')).toHaveTextContent('FD');
+    expect(styleOf(byId('app-header-brand')).width).toBe('40px');
+    rerender(<AppHeaderBrand name="Future Drink" logoUrl="https://example.com/b.png" />);
+    expect(await screen.findByTestId('app-header-brand-logo')).toBeInTheDocument();
+    vi.unstubAllGlobals();
   });
 });
 

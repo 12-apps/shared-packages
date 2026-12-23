@@ -1036,6 +1036,7 @@ Components for site and app navigation.
 **Types**: `AppHeaderProps`, `AppHeaderIdentityProps`, `AppHeaderBrandProps`, `AppHeaderStatusProps`, `AppHeaderDetailsProps`, `AppHeaderDetailRow`
 **Location**: `src/components/navigation/AppHeader`
 **Docs**: `src/components/navigation/AppHeader/AppHeader.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
 
 ### Breadcrumbs
 **Purpose**: Display navigation path

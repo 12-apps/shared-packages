@@ -1033,6 +1033,10 @@
       "default": "./dist/layout/WidthQuery.js"
     },
     "./navigation/AppHeader": {
+      "react-native": {
+        "types": "./dist/types-native/components/navigation/AppHeader/index.native.d.ts",
+        "default": "./dist/native/navigation/AppHeader.js"
+      },
       "types": "./dist/types/components/navigation/AppHeader/index.d.ts",
       "default": "./dist/navigation/AppHeader.js"
     },
