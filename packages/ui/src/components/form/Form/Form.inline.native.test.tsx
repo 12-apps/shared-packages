@@ -189,6 +189,7 @@ const WEB: Record<string, Row[]> = {
   Stepper: line,
   StorageProvider: asItHolds,
   Switch: line,
+  Table: line,
   TableFilter: asItHolds,
   'TableFilter.CheckboxField': line,
   'TableFilter.Keyword': line,

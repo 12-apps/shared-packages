@@ -5,13 +5,14 @@ import type React from 'react';
 import { rem } from '../../../tokens/relative';
 
 import type { TableDensity, TableProps } from './Table.types';
+import { tableRowHeight, virtualHeight as sharedVirtualHeight } from './Table.virtual';
 
 /**
  * A virtualised row's height in design px: the caller's `rowHeight`, else 52.
- * Resolved here rather than in {@link TABLE_DEFAULTS} so the one number is read
- * where it is drawn (`rem`) and where the window is positioned with it (`remPx`).
+ * Read where it is drawn (`rem`) and where the window is positioned with it
+ * (`remPx`); the number lives in `Table.virtual.ts`.
  */
-export const tableRowHeight = (rowHeight: number | undefined): number => rowHeight ?? 52;
+export { tableRowHeight };
 
 /**
  * `density`'s default (FUT-2886, reverting FUT-2769's half of this): the
@@ -83,12 +84,9 @@ export const headerRefFor = (
 /**
  * The window's height in design px when the body is virtualised — only a
  * numeric `containerHeight` virtualises; a string sizes the scroller alone.
+ * The rule is `Table.virtual.ts`'s, which native reads too.
  */
-export const virtualHeight = (p: TableProps): number | undefined =>
-  p.virtualScrolling && typeof p.containerHeight === 'number' && p.containerHeight > 0 &&
-  tableRowHeight(p.rowHeight) > 0
-    ? p.containerHeight
-    : undefined;
+export const virtualHeight = (p: TableProps): number | undefined => sharedVirtualHeight(p);
 
 // `density` is NOT here (kept in `resolveTableDensity` instead, FUT-2886):
 // this object's OTHER defaults are read at the module level, before any

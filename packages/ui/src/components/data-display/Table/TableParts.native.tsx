@@ -4,10 +4,11 @@ import { Pressable, View, type ViewStyle } from 'react-native';
 import { Icon } from '../../../icons/Icon.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Checkbox } from '../../form/Checkbox/Checkbox.native';
+import type { BoxBackground, BoxTint } from '../../layout/Box/Box.base';
 import { Box } from '../../layout/Box/Box.native';
 import { Text } from '../../typography/Text/Text.native';
 
-import { TABLE_INK } from './Table.ink';
+import { TABLE_INK, TABLE_VARIANT_INK, type TableVariantInk } from './Table.ink';
 import { TABLE_DENSITY_METRICS } from './Table.metrics';
 import { nextSortDirection, selectAllState } from './Table.model';
 import type { ColumnConfig, SortConfig, TableDensity, TableLabels, TableProps } from './Table.types.native';
@@ -50,6 +51,8 @@ interface HeaderProps {
   selectedCount: number;
   rowCount: number;
   onSelectAll: (selected: boolean) => void;
+  /** The variant's header fill; part A's when unset. */
+  ink?: TableVariantInk;
   testID: string;
 }
 
@@ -102,11 +105,13 @@ const HeaderCell: React.FC<{
 
 export const HeaderRow: React.FC<HeaderProps> = props => {
   const { theme, columns, widths, leading, selectable, selectedCount, rowCount, testID } = props;
+  const ink = props.ink ?? TABLE_VARIANT_INK.default;
   return (
     <Box
       testID={testID}
       direction="row"
-      bg={TABLE_INK.headerBg}
+      bg={ink.headerBg}
+      tint={ink.headerTint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
     >
@@ -152,6 +157,10 @@ interface RowProps {
   onSelect: (selected: boolean) => void;
   onRowClick?: TableProps['onRowClick'];
   renderCell?: TableProps['renderCell'];
+  /** An even row's stripe (`variant="striped"`); a selected row keeps its own fill. */
+  stripe?: { bg?: BoxBackground; tint?: BoxTint };
+  /** A virtual row's fixed height in dp, in place of the density's minimum. */
+  height?: number;
   testID: string;
 }
 
@@ -170,14 +179,17 @@ const cellContent = (props: RowProps, column: ColumnConfig): React.ReactNode => 
 export const BodyRow: React.FC<RowProps> = props => {
   const { theme, columns, widths, leading, selectable, selected, index, testID } = props;
   const minHeight = dp(theme, TABLE_DENSITY_METRICS[props.density].rowHeight);
+  const stripe = selected ? undefined : props.stripe;
   const cells = (
     <Box
       direction="row"
       align="center"
-      bg={selected ? TABLE_INK.selectedRowBg : TABLE_INK.rowBg}
+      bg={selected ? TABLE_INK.selectedRowBg : (stripe?.bg ?? TABLE_INK.rowBg)}
+      tint={stripe?.tint}
       bordered="bottom"
       borderColor={TABLE_INK.rule}
-      style={{ minHeight }}
+      overflow={props.height === undefined ? undefined : 'hidden'}
+      style={props.height === undefined ? { minHeight } : { height: props.height }}
       testID={testID}
       aria-selected={selectable ? selected : undefined}
     >
