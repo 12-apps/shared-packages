@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, type TextStyle, View, type ViewStyle }
 import Svg from 'react-native-svg';
 
 import { ANIMATED_ICON_DEFAULTS, defaultGlyphColor, metallicGreys, surfaceMotion, type AnimatedIconBaseProps } from './AnimatedIcon.base';
-import { GlyphOutline, Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
+import { Glow, PaperDisc, Ripple, Surface } from './AnimatedIcon.layers.native';
 import {
   ANIMATED_ICON_KEYFRAMES,
   ANIMATED_ICON_SHADOWS,
@@ -69,33 +69,21 @@ const glyphInk = (flags: Flags, theme: UiTheme): string =>
   defaultGlyphColor(flags, theme, flags.holographic ? { stops: holographicStops(theme), opacity: HOLOGRAPHIC.opacity } : undefined);
 
 /**
- * What keeps the holographic wash's ground known when no opaque face (gradient,
- * metallic) lies under it: an opaque paper disc, or under glass, whose wash is
- * there to show the backdrop, a paper outline round the glyph instead.
+ * The holographic wash's ground, when no opaque face (gradient, metallic) lies
+ * under it: an opaque paper disc, under the glass wash too, so the glyph's ink
+ * is picked for the ground drawn, whatever the screen puts behind the icon.
  */
-function holographicGround(flags: Pick<Flags, 'holographic' | 'gradient' | 'metallic' | 'glass'>): 'disc' | 'outline' | null {
-  if (!flags.holographic || flags.gradient || flags.metallic) return null;
-  return flags.glass ? 'outline' : 'disc';
-}
+const paperUnderWash = (flags: Pick<Flags, 'holographic' | 'gradient' | 'metallic'>): boolean => flags.holographic && !flags.gradient && !flags.metallic;
 
-/** The glyph in the colour it is given or its default ink, over a paper outline where its ground is not drawn. */
-function inkedGlyph(children: React.ReactNode, edge: number, theme: UiTheme, flags: Flags, ownColor: string | undefined): React.ReactNode {
-  if (ownColor) return glyph(children, edge, ownColor);
-  const inked = glyph(children, edge, glyphInk(flags, theme));
-  if (holographicGround(flags) !== 'outline') return inked;
-  return (
-    <>
-      <GlyphOutline>{glyph(children, edge, theme.palette.background.paper)}</GlyphOutline>
-      {inked}
-    </>
-  );
-}
+/** The glyph, drawn once, in the colour it is given or its default ink. */
+const inkedGlyph = (children: React.ReactNode, edge: number, theme: UiTheme, flags: Flags, ownColor: string | undefined): React.ReactNode =>
+  glyph(children, edge, ownColor ?? glyphInk(flags, theme));
 
-/** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic; the paper disc first of all. */
+/** The surface treatments, in the order the web paints them: glass, metallic, gradient, holographic; the paper disc first of all, under the glass too. */
 function surfaces(theme: UiTheme, flags: Flags, ring: number): React.ReactNode[] {
   const { palette } = theme;
   return [
-    holographicGround(flags) === 'disc' && <PaperDisc key="paper" color={palette.background.paper} ring={ring} />,
+    paperUnderWash(flags) && <PaperDisc key="paper" color={palette.background.paper} ring={ring} />,
     flags.glass && (
       <Surface key="glass" testID="animated-icon-glass" colors={[alpha(palette.background.paper, GLASS.washFrom), alpha(palette.background.paper, GLASS.washTo)]} offsets={[0, 1]} angle={GLASS.angle} span={GLASS.span} />
     ),

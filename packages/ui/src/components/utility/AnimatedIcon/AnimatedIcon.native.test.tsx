@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import * as React from 'react';
 import { AccessibilityInfo, Animated, Platform, Text } from 'react-native';
 import Svg from 'react-native-svg';
@@ -199,18 +199,21 @@ describe('AnimatedIcon (native)', () => {
   });
 
   it.each(['light', 'dark'] as const)(
-    'draws a plain holographic face over an opaque paper disc, glow or not, and its glyph reads 3:1 on the wash over that paper, %s',
+    'draws a holographic face over an opaque paper disc, under glass or not, glow or not, and its glyph reads 3:1 on the wash over that paper, %s',
     async (mode) => {
       const { palette } = createUiTheme({ mode });
-      for (const glow of [false, true]) {
+      for (const [glass, glow] of [[false, false], [false, true], [true, false], [true, true]] as const) {
         cleanup();
-        await draw({ mode, holographic: true, glow, children: <Icon name="ArrowUpward" /> });
+        await draw({ mode, holographic: true, glass, glow, children: <Icon name="ArrowUpward" /> });
         const disc = screen.getByTestId('animated-icon-paper');
         expect(hexToRgb(palette.background.paper)).toBe(getComputedStyle(disc).backgroundColor);
-        // Painted before the wash, and over the glow's halo when there is one.
-        expect(disc.compareDocumentPosition(screen.getByTestId('animated-icon-holographic')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        if (glow) expect(screen.getByTestId('animated-icon-glow').compareDocumentPosition(disc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Painted before the glass and the wash, and over the glow's halo when there is one.
+        const after = (first: HTMLElement, next: HTMLElement): boolean => Boolean(first.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(after(disc, screen.getByTestId('animated-icon-holographic'))).toBe(true);
+        if (glass) expect(after(disc, screen.getByTestId('animated-icon-glass'))).toBe(true);
+        if (glow) expect(after(screen.getByTestId('animated-icon-glow'), disc)).toBe(true);
         const ink = screen.getByTestId('icon-ArrowUpward').getAttribute('fill') as string;
+        expect(ink).not.toBe(palette.background.paper);
         for (const stop of HOLOGRAPHIC_STOPS(palette)) {
           expect(getContrastRatio(ink, blend(palette.background.paper, stop, HOLOGRAPHIC.opacity))).toBeGreaterThanOrEqual(3);
         }
@@ -221,37 +224,40 @@ describe('AnimatedIcon (native)', () => {
   it.each([
     { holographic: true, gradient: true },
     { holographic: true, metallic: true },
-    { holographic: true, glass: true },
     { holographic: true, glass: true, gradient: true },
+    { holographic: true, glass: true, metallic: true },
     { gradient: true },
+    { metallic: true },
+    { glass: true },
     {},
   ])('paints no paper disc under a %o face', async (face) => {
     await draw(face);
     expect(screen.queryAllByTestId('animated-icon-paper')).toHaveLength(0);
   });
 
-  it.each(['light', 'dark'] as const)('outlines the glyph in paper on a holographic face under glass, and its ink reads 3:1 on that outline, %s', async (mode) => {
-    const { palette } = createUiTheme({ mode });
-    await draw({ mode, holographic: true, glass: true, children: <Icon name="ArrowUpward" /> });
-    const glyphs = screen.getAllByTestId('icon-ArrowUpward');
-    const outline = within(screen.getByTestId('animated-icon-glyph-outline')).getAllByTestId('icon-ArrowUpward');
-    expect(outline).toHaveLength(8);
-    expect(glyphs).toHaveLength(9);
-    for (const copy of outline) expect(copy.getAttribute('fill')).toBe(palette.background.paper);
-    const ink = (glyphs.at(-1) as HTMLElement).getAttribute('fill') as string;
-    expect(getContrastRatio(ink, palette.background.paper)).toBeGreaterThanOrEqual(3);
-    for (const stop of HOLOGRAPHIC_STOPS(palette)) {
-      expect(getContrastRatio(ink, blend(palette.background.paper, stop, HOLOGRAPHIC.opacity))).toBeGreaterThanOrEqual(3);
+  it.each([
+    {},
+    { holographic: true },
+    { holographic: true, glass: true },
+    { holographic: true, glass: true, glow: true },
+    { holographic: true, glass: true, color: '#123456' },
+    { holographic: true, glass: true, gradient: true },
+  ])('draws its glyph once, mounting the child once, on a %o face', async (face) => {
+    const mounts = vi.fn();
+    function Counted(): React.JSX.Element {
+      React.useEffect(() => mounts(), []);
+      return <Text testID="counted">★</Text>;
     }
+    await draw({ ...face, children: <Counted /> });
+    expect(mounts).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId('counted')).toHaveLength(1);
+    cleanup();
+    await draw({ ...face, children: <Text>✦</Text> });
+    expect(screen.getAllByText('✦')).toHaveLength(1);
+    cleanup();
+    await draw({ ...face, children: <Icon name="ArrowUpward" color="#ff0000" /> });
+    expect(screen.getAllByTestId('icon-ArrowUpward')).toHaveLength(1);
   });
-
-  it.each([{ holographic: true }, { holographic: true, glass: true, gradient: true }, { holographic: true, glass: true, color: '#123456' }])(
-    'draws no outline round the glyph of a %o face',
-    async (face) => {
-      await draw(face);
-      expect(screen.queryAllByTestId('animated-icon-glyph-outline')).toHaveLength(0);
-    },
-  );
 
   it('runs the motion over its duration after its delay', async () => {
     const delay = vi.spyOn(Animated, 'delay');

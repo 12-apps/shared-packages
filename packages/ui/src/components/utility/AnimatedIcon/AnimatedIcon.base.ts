@@ -161,8 +161,8 @@ export interface Wash {
  * A wash over all of that (the native holographic face, 2.40:1 under the
  * primary) takes the ink that reads on each of its stops as it shows over what
  * lies under it, keeping the ink below where that one still reads. Under a
- * plain face that is the paper: native paints an opaque paper disc there (or,
- * under glass, a paper outline round the glyph), so the ground the ink is
+ * plain face that is the paper: native paints an opaque paper disc there (under
+ * the glass wash too, which over paper stays paper), so the ground the ink is
  * picked for is the one drawn, whatever the screen puts behind the icon.
  * Only the glyph: the glow and the ripple keep the primary.
  */
