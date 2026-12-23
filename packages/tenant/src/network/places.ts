@@ -19,14 +19,20 @@
  */
 import type { TenantPlace, TenantPlaceDraft, TenantPlaceKind, TenantPlacesPort } from '../port';
 import { TENANT_PLACES_PORT_METHODS, TENANT_TREE_PORT_METHODS } from '../port';
-import { createTenantTree, type TenantTree } from '../tree';
+import { createTenantTree } from '../tree';
 import { TenantTreeError, assertSegment, childPath, depthOf, isWithin, rootPath, validateNode } from '../tree/path';
 import { TenantConfigError } from '../validate';
+import {
+  type PlacesContext,
+  assertAddressFree,
+  assertCodeFree,
+  markWritten,
+  writeUnique,
+} from './places-unique';
 import {
   TENANT_PLACE_HOOKS,
   TenantPlaceError,
   type TenantPlaceCreate,
-  type TenantPlaceHooks,
   type TenantPlaces,
   type TenantPlacesOptions,
 } from './places-types';
@@ -98,11 +104,6 @@ function normalCode(value: unknown): string | null {
   return trimmed === '' ? null : trimmed;
 }
 
-/** Codes compare without capitals (and without locale surprises). */
-function sameCode(a: string, b: string): boolean {
-  return a.localeCompare(b, 'en', { sensitivity: 'accent' }) === 0;
-}
-
 /** Where a kind may sit: a network only as a root; a group or a unit only under a network or a group. */
 function assertPlacement(kind: TenantPlaceKind, parent: TenantPlace | null): void {
   if (kind === 'network') {
@@ -122,13 +123,6 @@ function assertPlacement(kind: TenantPlaceKind, parent: TenantPlace | null): voi
 /** Shallowest first, then by id. */
 function byDepth(a: TenantPlace, b: TenantPlace): number {
   return depthOf(a.path) - depthOf(b.path) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-}
-
-/** What every act reads: the host's port, its hooks and the tree over the same port. */
-interface PlacesContext<Tx> {
-  port: TenantPlacesPort<Tx>;
-  hooks: TenantPlaceHooks<Tx>;
-  tree: TenantTree<Tx>;
 }
 
 /** One place by id, held to its row; a missing one is refused, named by `field` when given. */
@@ -154,83 +148,6 @@ async function readParent<Tx>(
 ): Promise<TenantPlace | null> {
   if (parentId === null || parentId === undefined) return null;
   return readPlace(ctx, parentId, tx, 'parentId');
-}
-
-/** Refuse `code` when a child of `parentId` other than `selfId` has it, whatever the capitals. */
-async function assertCodeFree<Tx>(
-  ctx: PlacesContext<Tx>,
-  code: string | null,
-  parentId: string | null,
-  selfId: string | null,
-  tx: Tx | undefined,
-): Promise<void> {
-  if (code === null || parentId === null) return; // roots share no parent
-  const siblings = await ctx.port.placeChildren(parentId, tx);
-  const clash = siblings.find((sibling) => sibling.id !== selfId && sibling.code !== null && sameCode(sibling.code, code));
-  if (clash !== undefined) {
-    throw new TenantPlaceError('code-taken', `the code "${code}" is already used by "${clash.id}" here`, {
-      field: 'code',
-    });
-  }
-}
-
-/** Refuse `address` when the host's scope already holds it (the place itself excepted on a move). */
-async function assertAddressFree<Tx>(
-  ctx: PlacesContext<Tx>,
-  address: string,
-  parentId: string | null,
-  exceptId: string | null,
-  tx: Tx,
-): Promise<void> {
-  const at = exceptId === null ? { parentId } : { parentId, exceptId };
-  if (await ctx.port.addressTaken(address, at, tx)) {
-    throw new TenantPlaceError('address-taken', `the address "${address}" is taken`, { field: 'address' });
-  }
-}
-
-/** What a write must not clash on, re-read when the write throws. */
-interface UniqueCheck {
-  code: string | null;
-  parentId: string | null;
-  selfId: string | null;
-  address?: string;
-}
-
-/**
- * Run the port's write; when it throws (a unique index lost to an act that
- * committed after this one's checks), re-read the code and the address and
- * answer `code-taken` / `address-taken` instead. Anything else is rethrown.
- * The code is re-read with no transaction: after a refused write a Postgres
- * transaction is aborted, and the winner has committed. The address is
- * re-read on `tx`, as the port asks; a re-read that fails rethrows the write's
- * own error, so a real failure stays one.
- */
-async function writeUnique<Tx, T>(
-  ctx: PlacesContext<Tx>,
-  check: UniqueCheck,
-  tx: Tx,
-  write: () => Promise<T>,
-): Promise<T> {
-  try {
-    return await write();
-  } catch (error) {
-    if (error instanceof TenantPlaceError || error instanceof TenantTreeError) throw error;
-    await explainLostRace(ctx, check, tx);
-    throw error;
-  }
-}
-
-async function explainLostRace<Tx>(ctx: PlacesContext<Tx>, check: UniqueCheck, tx: Tx): Promise<void> {
-  const { code, parentId, selfId, address } = check;
-  const reads = [() => assertCodeFree(ctx, code, parentId, selfId, undefined)];
-  if (address !== undefined) reads.push(() => assertAddressFree(ctx, address, parentId, selfId, tx));
-  for (const read of reads) {
-    try {
-      await read();
-    } catch (refusal) {
-      if (refusal instanceof TenantPlaceError) throw refusal;
-    }
-  }
 }
 
 /** The create input's own fields, checked and cleaned before anything is read. */
@@ -269,6 +186,7 @@ async function createPlace<Tx>(ctx: PlacesContext<Tx>, input: TenantPlaceCreate,
   await ctx.hooks.beforeCreate?.({ draft, ...contact }, tx);
   const check = { code: fields.code, parentId, selfId: null, address: fields.address };
   const place = validatePlace(await writeUnique(ctx, check, tx, () => ctx.port.createPlace(draft, tx)));
+  markWritten(ctx, tx, place.id);
   assertCreatedAsPlanned(place, draft);
   await ctx.hooks.afterCreate?.({ place, ...contact }, tx);
   return place;
@@ -289,6 +207,7 @@ async function movePlace<Tx>(ctx: PlacesContext<Tx>, id: string, parentId: strin
   await ctx.hooks.beforeMove?.(event, tx);
   const check = { code: place.code, parentId: toParentId, selfId: place.id, address: place.address };
   const rows = await writeUnique(ctx, check, tx, () => ctx.tree.move(id, toParentId, tx));
+  markWritten(ctx, tx, id);
   const moved = await readPlace(ctx, id, tx);
   await ctx.hooks.afterMove?.({ ...event, place: moved, rows }, tx);
   return rows;
@@ -361,6 +280,7 @@ async function setCode<Tx>(ctx: PlacesContext<Tx>, id: string, code: string | nu
   if ((await writeUnique(ctx, check, tx, () => ctx.port.setPlaceCode(id, clean, tx))) === 0) {
     throw new TenantPlaceError('unknown-place', `no place "${id}"`);
   }
+  markWritten(ctx, tx, id);
 }
 
 async function rename<Tx>(ctx: PlacesContext<Tx>, id: string, name: string, tx: Tx): Promise<void> {
@@ -380,7 +300,12 @@ export function createTenantPlaces<Tx = unknown>(
     throw new TenantConfigError('places.options', 'must be an object, or be left out');
   }
   assertHooks(options.hooks);
-  const ctx: PlacesContext<Tx> = { port, hooks: options.hooks ?? {}, tree: createTenantTree(port) };
+  const ctx: PlacesContext<Tx> = {
+    port,
+    hooks: options.hooks ?? {},
+    tree: createTenantTree(port),
+    written: new WeakMap(),
+  };
   return {
     async placeOf(id, tx) {
       assertSegment(id);

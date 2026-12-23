@@ -403,6 +403,37 @@ describe('POST /network/places/bulk: a write that loses a unique race', () => {
     });
   });
 
+  it('keeps a failed write a logged 500 when an earlier row of the act freed the code (a swap)', async () => {
+    const s = setup();
+    const setPlaceCode = s.port.setPlaceCode;
+    const lost = new Error('connection lost');
+    s.port.setPlaceCode = async (id, code, tx) => {
+      if (id === 'shop2') throw lost;
+      return setPlaceCode(id, code, tx);
+    };
+    const swap = await bulk(s, actor(at('net')), {
+      rows: [
+        { id: 'shop1', code: null },
+        { id: 'shop2', code: 'A1' },
+      ],
+    });
+    expect(swap).toEqual({ status: 500, body: { error: 'internal' } });
+    expect(s.error).toHaveBeenCalledWith('tenant: POST /network/places/bulk failed', lost);
+    expect(s.rows().get('shop1')?.code).toBe('A1');
+  });
+
+  it('lands the same swap when nothing fails', async () => {
+    const s = setup();
+    const swapped = await bulk(s, actor(at('net')), {
+      rows: [
+        { id: 'shop1', code: null },
+        { id: 'shop2', code: 'A1' },
+      ],
+    });
+    expect(swapped.status).toBe(200);
+    expect(s.rows().get('shop2')?.code).toBe('A1');
+  });
+
   it('still answers a failed write with nothing taken as a logged 500', async () => {
     const s = setup();
     const down = new Error('connection lost');
