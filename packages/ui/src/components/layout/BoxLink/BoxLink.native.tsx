@@ -5,7 +5,7 @@ import type { BoxLinkProps, BoxLinkRouteProps } from './BoxLink.types.native';
 import { useRouteLink } from './useRouteLink';
 import { byWhatItHolds, type InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { isRouterClick } from '../../navigation/Link/Link.helpers';
 import { sharesLine } from '../Box/box-inline';

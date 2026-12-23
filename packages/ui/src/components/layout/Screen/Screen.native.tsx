@@ -8,7 +8,7 @@ import { nativeBoxLayout, resolveBoxLayout, splitBoxProps } from '../Box/box-lay
 import { paintsPaper } from '../Box/box-paper';
 import { RefreshScopeProvider, useScrollerRefresh } from '../../../platform/refresh-scope.native';
 import { resolveTestId } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 

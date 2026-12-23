@@ -29,7 +29,7 @@ import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
 import { renderTextChildren } from '../../../platform/text-children';
 import { resolveTestId, withoutTestIdProps } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 

@@ -4,7 +4,7 @@ import { Pressable, type GestureResponderEvent, type View } from 'react-native';
 import type { BoxButtonProps } from './BoxButton.types.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { renderTextChildren } from '../../../platform/text-children';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { sharesLine } from '../Box/box-inline';
 import type { RowReadable } from '../Box/row-fill.native';

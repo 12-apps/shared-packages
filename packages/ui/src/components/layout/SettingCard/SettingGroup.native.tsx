@@ -10,7 +10,7 @@ import { SettingGroupContext } from './SettingGroup.context';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { Icon } from '../../../icons/Icon.native';
 import { resolveTestId } from '../../../platform/test-id';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import { Box } from '../Box/Box.native';
 import type { NoPressRuled } from '../../../platform/takes-no-press';

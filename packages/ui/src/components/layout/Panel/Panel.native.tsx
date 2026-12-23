@@ -4,7 +4,7 @@ import { ScrollView, View, type LayoutChangeEvent, type ViewStyle } from 'react-
 import { panelPart, type PanelAction, type PanelSubmit } from './Panel.base';
 import { PANEL_METRICS } from './Panel.metrics';
 import type { PanelProps } from './Panel.types.native';
-import { OnPageTheme } from '../../../provider/PageTheme';
+import { OnPageTheme } from '../../../provider/PageTheme.native';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 import type { UiTheme } from '../../../tokens/theme';
 import { Button } from '../../form/Button/Button.native';
