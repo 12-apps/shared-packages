@@ -87,8 +87,9 @@ export function rowIdOf<T>(
   getRowId?: (row: T, index: number) => string | number,
 ): string | number {
   if (getRowId) return getRowId(row, index);
-  const id = (row as { id?: unknown }).id;
-  return typeof id === 'string' || typeof id === 'number' ? id : index;
+  // Whatever type the caller's `id` is (an object id included), it is the
+  // row's identity: falling back to the index would move a selection on sort.
+  return (row as { id?: string | number }).id ?? index;
 }
 
 /** The row height a density implies, in design px. */
