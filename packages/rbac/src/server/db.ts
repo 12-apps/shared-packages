@@ -129,7 +129,7 @@ export interface MembershipRow {
 }
 
 export interface MembershipWhere {
-  clientId?: string;
+  clientId?: string | { in: string[] };
   userId?: string | { in: string[] };
   role?: string | { not: string } | { in: string[] };
   active?: boolean;
@@ -164,6 +164,15 @@ export interface MembershipDelegate {
     data: { active: boolean };
   }): Promise<{ count: number }>;
   deleteMany(args: { where: { userId: string; clientId: string } }): Promise<{ count: number }>;
+  /**
+   * The network save's enrolment (FUT-8305): one statement for every (person,
+   * store) pair a store access needs a membership for. `skipDuplicates`, so a
+   * pair enrolled since the save read is left as it is.
+   */
+  createMany(args: {
+    data: { userId: string; clientId: string; role: string; active: boolean }[];
+    skipDuplicates: boolean;
+  }): Promise<{ count: number }>;
 }
 
 /** The joined columns every membership-role read selects. */
@@ -186,8 +195,11 @@ export interface MembershipRoleRow {
 export interface MembershipRoleWhere {
   membershipId?: string;
   roleId?: string;
-  membership?: { userId?: string; clientId?: string };
-  role?: { clientId: string; name: string };
+  membership?: { userId?: string; clientId?: string | { in: string[] } };
+  /** A store's write names one owner; the network save names the store or its root. */
+  role?: { clientId: string | { in: string[] }; name: string };
+  /** The network save's revokes, one statement for all of them (FUT-8305). */
+  OR?: readonly MembershipRoleWhere[];
 }
 
 export interface MembershipRoleDelegate {

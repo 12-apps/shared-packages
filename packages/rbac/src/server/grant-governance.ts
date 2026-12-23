@@ -14,7 +14,8 @@ import {
 import { isOrgScope, getTenantRolesByName } from './engine';
 import type { RbacGuards } from './guards';
 import type { RbacDbProvider } from './db';
-import { tenantRoleKey } from './permissions-format';
+import { parseRolePermissions, tenantRoleKey } from './permissions-format';
+import { chainDepsOf, resolveChainRole, type ChainDeps } from './role-chain';
 
 /**
  * Shared role-grant governance (12-13) — ported from the origin host's
@@ -135,6 +136,8 @@ interface GovernanceCtx<P extends string> {
   guards: RbacGuards<P>;
   audit: RbacAuditSink | undefined;
   messages: RbacMessages;
+  /** The chain a custom role resolves along, or null with no `levels` port. */
+  chain: ChainDeps | null;
 }
 
 /**
@@ -182,6 +185,11 @@ async function resolveRoleForGrant<P extends string>(
   if (ctx.governance.roles.some((role) => role.name === roleName)) {
     return roleName;
   }
+  if (ctx.chain) {
+    // Along a bound chain, the role the link would name (R2-2, R1-code-4).
+    const role = await resolveChainRole(ctx.chain, roleName, tenantId);
+    return role ? { name: roleName, permissions: parseRolePermissions(role.permissions) } : roleName;
+  }
   const custom = await getTenantRolesByName(ctx.db, [{ clientId: tenantId, name: roleName }]);
   const permissions = custom.get(tenantRoleKey(tenantId, roleName));
   // Unknown (neither template nor custom) → leave the name; validateGrant
@@ -226,6 +234,7 @@ export function createGrantGovernance<P extends string>(
     guards,
     audit: fencedAudit(config.audit),
     messages: messagesOf(config),
+    chain: chainDepsOf(config),
   };
   const templateNames = new Set(config.catalog.roleTemplates.map((role) => role.name));
   const overridableNames = new Set(
