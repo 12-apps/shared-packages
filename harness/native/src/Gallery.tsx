@@ -21,17 +21,15 @@ import { Section } from './Section';
 import { ShareBarSection } from './ShareBarSection';
 import { SidebarSection } from './SidebarSection';
 import {
-  ContentToolbarSection,
-  ContentToolbarLeadingSection,
   DashboardSection,
   DrawerSection,
   ModalSection,
-  MultiSelectSection,
   PopoverSection,
   StackedModalSection,
   TopLayerSection,
   UsableModalSection,
 } from './OverlaySections';
+import { ContentToolbarLeadingSection, ContentToolbarSection, MultiSelectSection } from './ContentToolbarSections';
 import { CardSection, DialogSection } from './SurfaceSections';
 import { DrawingSection, HeatMapSection, StatCardSection } from './FigureSections';
 import { TimelineSection } from './TimelineSections';
