@@ -112,13 +112,41 @@ describe('AppHeaderDetails (native)', () => {
       children: long('child'),
     });
     const text = (what: string): HTMLElement => screen.getByText(long(what));
-    // The value ends its row at the right, so nothing but its own cap holds it to its side.
-    expect(styleOf(text('value')).maxWidth).toBe('100%');
+    // The value ends its row at the right, so nothing but its holder's cap keeps it to its side.
+    expect(styleOf(text('value').parentElement as HTMLElement).maxWidth).toBe('100%');
     expect(styleOf(text('label')).maxWidth).toBe('50%');
     for (const what of ['title', 'subtitle', 'label', 'value', 'child']) {
       expect(styleOf(text(what)).wordWrap).toBe('break-word');
       expect(styleOf(text(what)).whiteSpace).toBe('pre-wrap');
     }
+  });
+
+  it.each(['sheet', 'dialog'] as const)('holds each element of a value to its side of the row in the %s', (presentation) => {
+    show({
+      presentation,
+      rows: [
+        { label: 'Site', value: <Text testID="alone">{'a'.repeat(120)}</Text> },
+        {
+          label: 'Rede',
+          value: (
+            <>
+              Perfil
+              <Text testID="mixed">{'b'.repeat(120)}</Text>
+            </>
+          ),
+        },
+      ],
+    });
+    for (const id of ['alone', 'mixed']) {
+      const holder = styleOf(byId(id).parentElement as HTMLElement);
+      const side = styleOf(byId(id).parentElement?.parentElement as HTMLElement);
+      // The holder is as wide as what it holds, up to its side, and stretches it to that width.
+      expect(holder.maxWidth).toBe('100%');
+      expect(holder.alignItems).toBe('stretch');
+      expect(side.alignItems).toBe('flex-end');
+      expect(side.minWidth).toBe('0px');
+    }
+    expect(byId('mixed').parentElement).not.toContainElement(screen.getByText('Perfil'));
   });
 
   it.each(['light', 'dark'] as const)('writes every tone at 4.5:1 on the %s panel', (mode) => {

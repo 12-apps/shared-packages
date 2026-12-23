@@ -40,14 +40,18 @@ function DetailRow({ row, last, testID }: { row: AppHeaderDetailRow; last: boole
     >
       <RNText style={[styles.label, { ...body, color: theme.palette.text.secondary }]}>{row.label}</RNText>
       <View style={styles.value}>
-        {renderTextChildren(row.value, {
-          ...body,
-          textAlign: 'right',
-          // Held to its side of the row, so a word with no space in it breaks there.
-          maxWidth: '100%',
-          fontWeight: row.tone ? '700' : '500',
-          color: row.tone ? toneInk(theme, row.tone) : theme.palette.text.primary,
-        })}
+        {/* Each piece in a holder as wide as it is, up to this side, so a word with no space breaks there. */}
+        {React.Children.map(
+          renderTextChildren(row.value, {
+            ...body,
+            textAlign: 'right',
+            fontWeight: row.tone ? '700' : '500',
+            color: row.tone ? toneInk(theme, row.tone) : theme.palette.text.primary,
+          }),
+          (piece) => (
+            <View style={styles.held}>{piece}</View>
+          ),
+        )}
       </View>
     </View>
   );
@@ -190,4 +194,5 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
   label: { flexShrink: 0, maxWidth: '50%' },
   value: { flex: 1, minWidth: 0, alignItems: 'flex-end' },
+  held: { maxWidth: '100%' },
 });
