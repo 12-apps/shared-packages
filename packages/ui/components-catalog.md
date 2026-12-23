@@ -538,6 +538,14 @@ Components for user input and form interactions.
 **Location**: `src/components/form/HeaderActions`
 **Docs**: `src/components/form/HeaderActions/HeaderActions.md`
 
+### HeaderButton
+**Purpose**: A page-header action that adapts to width (web AND React Native)
+**Use Cases**: Back, print and similar actions in a page header
+**Features**: Icon alone below the `md` breakpoint, icon and label from it up, `text` as the accessible name in both
+**Location**: `src/components/form/HeaderButton`
+**Docs**: `src/components/form/HeaderButton/HeaderButton.md`
+**Native**: yes; gaps in `NATIVE-NOTES.md`.
+
 ### Input
 **Purpose**: Text input field
 **Use Cases**: Text entry, search, forms
@@ -750,6 +758,14 @@ Components for structuring and organizing page layouts.
 **Native**: yes
 **Location**: `src/components/layout/BoxInput`
 **Docs**: `src/components/layout/BoxInput/BoxInput.md`
+
+### BoxLink
+**Purpose**: The layout `Box` as an `<a>`, with nothing reset and no look added, on the host's router or to a plain address (web AND React Native)
+**Use Cases**: A card, a row or a chip that is a link, in place of `<Box component={Link}>` or `<Box component="a">`, and the `component` of a `Button` that moves. A link that looks like one is `Link`
+**Features**: Every `Box` prop; `to` (a string or `pathname`/`search`/`hash`) through the bound router with `replace` and `state`, or `href`, never both; `underline` (`none`, `hover`, `always`; left out, the platform's own); an anchor's own typed attributes, events and ref; `sx`, `className` and `style` for existing code only, never a colour; native is a `Pressable` with the link role
+**Native**: yes
+**Location**: `src/components/layout/BoxLink`
+**Docs**: `src/components/layout/BoxLink/BoxLink.md`
 
 ### BoxImage
 **Purpose**: The layout `Box` as an `<img>`, with nothing reset and no look added (web AND React Native)
