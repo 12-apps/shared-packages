@@ -1,6 +1,8 @@
 'use client';
 
-import { Box, Stack, Typography } from '@mui/material';
+import { Box } from '@12-apps/ui/layout/Box';
+import { List } from '@12-apps/ui/layout/List';
+import { Text } from '@12-apps/ui/typography/Text';
 import { useState, type JSX } from 'react';
 
 import { currentIndex, isLive, linkDown, partOf, readiness, remainingAfter } from './charge-flow';
@@ -35,6 +37,10 @@ export interface TerminalWaitProps {
   readonly elsewhereCopy: ElsewhereCopy;
   readonly dataTestId?: string;
 }
+
+/** The current leg's amount, the largest words of the screen, and its card's corner, in design px. */
+const AMOUNT_SIZE = 34;
+const CARD_RADIUS = 12;
 
 interface Said {
   readonly title: string;
@@ -105,13 +111,13 @@ function LegExits(props: TerminalWaitProps & { leg: FlowLeg; onManual: (via: Els
   const own = leg.exits.filter((exit) => !instead.includes(exit) && !isManual(exit));
   function button(id: string, label: string, onClick: () => void, rank: ActionRank): JSX.Element {
     return (
-      <ActionButton key={id} rank={rank} onClick={onClick} data-testid={`${dataTestId}-${id}`}>
+      <ActionButton key={id} rank={rank} onClick={onClick} dataTestId={`${dataTestId}-${id}`}>
         {label}
       </ActionButton>
     );
   }
   return (
-    <Stack spacing={1}>
+    <Box direction="column" gap={1}>
       <ChoiceRow>
         {leg.status === 'cash' ? button('cash', copy.cashReceived(money(leg.amountCents)), () => run.cashReceived(), 'primary') : null}
         {own.map((exit) => buttons[exit]?.() ?? null)}
@@ -120,15 +126,15 @@ function LegExits(props: TerminalWaitProps & { leg: FlowLeg; onManual: (via: Els
         {instead.map((exit) => buttons[exit]?.() ?? null)}
       </ChoiceRow>
       {choosing ? (
-        <Box role="group" aria-label={copy.otherLabel} sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1 }}>
+        <Box role="group" aria-label={copy.otherLabel} columns={2} gap={1}>
           {tenders.map((tender) => (
-            <ActionButton key={tender.id} rank="secondary" onClick={() => run.other(tender.id)} data-testid={`${dataTestId}-other-${tender.id}`}>
+            <ActionButton key={tender.id} rank="secondary" fullWidth onClick={() => run.other(tender.id)} dataTestId={`${dataTestId}-other-${tender.id}`}>
               {tender.name}
             </ActionButton>
           ))}
         </Box>
       ) : null}
-    </Stack>
+    </Box>
   );
 }
 
@@ -143,18 +149,18 @@ function LegList({ flow, current, copy, tenderName, money }: { flow: ChargeFlow;
   const others = flow.legs.map((leg, index) => ({ leg, index })).filter(({ index }) => index !== current);
   if (others.length === 0) return null;
   return (
-    <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 0.75 }}>
-      {others.map(({ leg, index }) => {
-        return (
-          <Box component="li" key={index} sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, px: 1.5, py: 1, border: 1, borderColor: 'divider', borderRadius: 2 }}>
-            <span data-manual={leg.status === 'manual' ? 'true' : undefined}>{lineOf(leg, copy, tenderName(leg.tender))}</span>
-            <Box component="span" sx={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+    <List gap={0.75}>
+      {others.map(({ leg, index }) => (
+        <List.Item key={index}>
+          <Box direction="row" justify="between" gap={1} px={1.5} py={1} bordered borderColor="divider" radius="lg">
+            <Text data-manual={leg.status === 'manual' ? 'true' : undefined}>{lineOf(leg, copy, tenderName(leg.tender))}</Text>
+            <Text weight="semibold" noWrap tabularNums>
               {money(leg.amountCents)}
-            </Box>
+            </Text>
           </Box>
-        );
-      })}
-    </Box>
+        </List.Item>
+      ))}
+    </List>
   );
 }
 
@@ -187,11 +193,11 @@ function partLine(flow: ChargeFlow, index: number, copy: TerminalWaitCopy, money
   return remaining > 0 ? `${copy.part(part, parts)} · ${copy.after(money(remaining))}` : copy.part(part, parts);
 }
 
-function borderOf(leg: FlowLeg, said: Said, down: boolean): string {
+function borderOf(leg: FlowLeg, said: Said, down: boolean): 'warning' | 'primary' | 'divider' {
   // A leg the link cannot carry is a warning, not "in progress" (6-B).
-  if (down && said.warn) return 'warning.main';
-  if (isLive(leg)) return 'primary.main';
-  return said.warn ? 'warning.main' : 'divider';
+  if (down && said.warn) return 'warning';
+  if (isLive(leg)) return 'primary';
+  return said.warn ? 'warning' : 'divider';
 }
 
 /** The leg on the terminal now: its part, where, the amount, and where it stands. */
@@ -200,29 +206,29 @@ function LegCard({ flow, index, leg, props }: { flow: ChargeFlow; index: number;
   const said = saidOf(flow, leg, copy, money(leg.amountCents), away);
   const part = partLine(flow, index, copy, money);
   return (
-    <Stack spacing={0.75} sx={{ p: 2, borderRadius: 3, border: 1.5, borderColor: borderOf(leg, said, linkDown(flow.link)) }}>
+    <Box direction="column" gap={0.75} p={2} radius={CARD_RADIUS} bordered borderColor={borderOf(leg, said, linkDown(flow.link))}>
       {part === null ? null : (
-        <Typography variant="caption" component="p" sx={{ fontWeight: 600 }} data-testid={`${dataTestId}-part`}>
+        <Text variant="caption" weight="semibold" fade={false} dataTestId={`${dataTestId}-part`}>
           {part}
-        </Typography>
+        </Text>
       )}
-      <Typography variant="body2" component="p" color="text.secondary">
+      <Text size="sm" color="secondary">
         {copy.where(provider, tenderName(leg.tender))}
-      </Typography>
-      <Typography component="p" variant="h4" sx={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums' }} data-testid={`${dataTestId}-amount`}>
+      </Text>
+      <Text size={AMOUNT_SIZE} weight="extrabold" tabularNums dataTestId={`${dataTestId}-amount`}>
         {money(leg.amountCents)}
-      </Typography>
-      <Box role="status" aria-live="polite">
-        <Typography component="p" variant="h6" sx={{ fontWeight: 700 }} color="text.primary" data-testid={`${dataTestId}-title`}>
+      </Text>
+      <Box direction="column" role="status" aria-live="polite">
+        <Text size="xl" weight="bold" dataTestId={`${dataTestId}-title`}>
           {said.title}
-        </Typography>
+        </Text>
         {said.sub === null ? null : (
-          <Typography variant="body2" component="p" color="text.secondary">
+          <Text size="sm" color="secondary">
             {said.sub}
-          </Typography>
+          </Text>
         )}
       </Box>
-    </Stack>
+    </Box>
   );
 }
 
@@ -233,12 +239,10 @@ export function TerminalWait(props: TerminalWaitProps): JSX.Element {
   const leg = flow.legs[index];
   if (leg === undefined) {
     return (
-      <Stack spacing={1.5} data-testid={dataTestId} data-state="settling" role="status">
+      <Box direction="column" gap={1.5} dataTestId={dataTestId} data-state="settling" role="status">
         <LegList flow={flow} current={-1} copy={copy} tenderName={tenderName} money={money} />
-        <Typography component="p" sx={{ fontWeight: 600 }}>
-          {copy.settling}
-        </Typography>
-      </Stack>
+        <Text weight="semibold">{copy.settling}</Text>
+      </Box>
     );
   }
   // The manual form only while its exit is still offered: a terminal back on the network takes it away.
@@ -246,15 +250,15 @@ export function TerminalWait(props: TerminalWaitProps): JSX.Element {
   if (via !== null) return <ManualLeg props={props} index={index} leg={leg} via={via} onDone={() => setManual(null)} />;
   const pending = flow.pending?.cancellable ? flow.pending : null;
   return (
-    <Stack spacing={1.5} data-testid={dataTestId} data-state={leg.status}>
+    <Box direction="column" gap={1.5} dataTestId={dataTestId} data-state={leg.status}>
       <LegCard flow={flow} index={index} leg={leg} props={props} />
       <LegExits key={`${index}:${leg.status}`} {...props} leg={leg} onManual={setManual} />
       {pending === null ? null : (
-        <ActionButton rank="secondary" onClick={() => run.cancelPending()} data-testid={`${dataTestId}-cancel-pending`}>
+        <ActionButton rank="secondary" onClick={() => run.cancelPending()} dataTestId={`${dataTestId}-cancel-pending`}>
           {copy.cancelPending(money(pending.amountCents))}
         </ActionButton>
       )}
       <LegList flow={flow} current={index} copy={copy} tenderName={tenderName} money={money} />
-    </Stack>
+    </Box>
   );
 }

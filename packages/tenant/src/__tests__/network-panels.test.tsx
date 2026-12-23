@@ -237,7 +237,7 @@ describe('delete group', () => {
     await mount(fakeClient({ places, truncated: false }));
     confirmDelete(openEdit('Leaf'));
     await screen.findByTestId('tenant-network-empty');
-    const heading = screen.getByRole('heading', { level: 1 });
+    const heading = await screen.findByRole('heading', { level: 1 });
     await waitFor(() => expect(document.activeElement).toBe(heading));
   });
 

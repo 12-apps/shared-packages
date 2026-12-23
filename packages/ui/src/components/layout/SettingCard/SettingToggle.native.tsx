@@ -9,6 +9,7 @@ import { useSettingGroup } from './SettingGroup.context';
 import { SettingSwitchBlock } from './SettingSwitch.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
+import type { NoPressRuled } from '../../../platform/takes-no-press';
 
 /**
  * The native `SettingToggle`: one switch, whose flip saves at once. The web's
@@ -40,4 +41,5 @@ export const SettingToggle = React.forwardRef<View, SettingToggleProps>(function
   );
 });
 
+(SettingToggle as NoPressRuled<SettingToggleProps>).readsWhenOffAs = ({ checked }) => ({ role: 'switch', 'aria-checked': checked });
 SettingToggle.displayName = 'SettingToggle';
