@@ -131,30 +131,55 @@ test.describe('the native AlertDialog', () => {
     }
   });
 
-  // Each pair fits its row at that width without the spinner, and not with it.
-  for (const { width, question, labels } of [
-    { width: 320, question: 'send', labels: ['Manter', 'Remover'] },
-    { width: 390, question: 'table', labels: ['Manter', 'Remover a mesa'] },
-  ]) {
-    test(`moves nothing at ${width} px when the tapped confirm starts to load`, async ({ page }) => {
-      const id = `alert-${question}`;
-      await openQuestion(page, `alert-open-${question}`, { width, height: 568 });
-      const place = (part: string) => page.getByTestId(`${id}${part}`).boundingBox();
-      const tops = async (): Promise<unknown> => {
-        const paper = await place('');
-        const rows = await Promise.all(['close', 'cancel', 'confirm'].map((name) => place(`-${name}-button`)));
-        return [paper, ...rows.map((box) => [box?.y, box?.height])];
-      };
-      await expect.poll(() => focused(page)).toBe(`${id}-confirm-button`);
-      // So it is stacked from the start, the filled one on top.
-      expect((await place('-cancel-button'))?.y).toBeGreaterThan((await place('-confirm-button'))?.y ?? 0);
-      for (const label of labels) await expect(page.getByText(label, { exact: true })).toHaveCount(1);
-      const before = await tops();
-      await page.getByTestId(`${id}-confirm-button`).click();
-      await expect(page.getByTestId(`${id}-loading-spinner`)).toBeVisible();
-      expect(await tops()).toEqual(before);
-    });
-  }
+  /** Taps the confirm of the open question: its labels are there once, its spinner comes, and no box moves. */
+  const loadsInPlace = async (page: Page, id: string, labels: string[]): Promise<void> => {
+    const place = (part: string) => page.getByTestId(`${id}${part}`).boundingBox();
+    const tops = async (): Promise<unknown> => {
+      const paper = await place('');
+      const rows = await Promise.all(['close', 'cancel', 'confirm'].map((name) => place(`-${name}-button`)));
+      return [paper, ...rows.map((box) => [box?.y, box?.height])];
+    };
+    await expect.poll(() => focused(page)).toBe(`${id}-confirm-button`);
+    for (const label of labels) await expect(page.getByText(label, { exact: true })).toHaveCount(1);
+    const before = await tops();
+    await page.getByTestId(`${id}-confirm-button`).click();
+    await expect(page.getByTestId(`${id}-loading-spinner`)).toBeVisible();
+    expect(await tops()).toEqual(before);
+  };
+  /** How far the cancel is under the confirm: nothing in a row, more once they stack. */
+  const cancelUnder = async (page: Page, id: string): Promise<number> => {
+    const [cancel, confirm] = await Promise.all(['cancel', 'confirm'].map((name) => page.getByTestId(`${id}-${name}-button`).boundingBox()));
+    return (cancel?.y ?? 0) - (confirm?.y ?? 0);
+  };
+
+  // The pair fits its row at that width without the spinner, and not with it.
+  test('moves nothing at 320 px when the tapped confirm starts to load', async ({ page }) => {
+    await openQuestion(page, 'alert-open-send', { width: 320, height: 568 });
+    // So it is stacked from the start, the filled one on top.
+    expect(await cancelUnder(page, 'alert-send')).toBeGreaterThan(0);
+    await loadsInPlace(page, 'alert-send', ['Manter', 'Remover']);
+  });
+
+  // How wide a label is depends on the machine's font, so the phone's width comes from the pair itself.
+  test('moves nothing as the tapped confirm starts to load, on a phone just wide enough for the spinner and on one just too narrow', async ({ page }) => {
+    const labels = ['Manter', 'Remover a mesa'];
+    await openQuestion(page, 'alert-open-table', { width: 479, height: 568 });
+    await loadsInPlace(page, 'alert-table', labels);
+    // Nothing but the pair, spinner in, says how wide this paper is; it keeps 32 px off each edge.
+    const paper = await page.getByRole('alertdialog').boundingBox();
+    const spinner = await page.getByTestId('alert-table-loading-spinner').boundingBox();
+    const enough = Math.ceil(paper?.width ?? 0) + 2 * 32;
+    expect(enough).toBeLessThan(479);
+
+    await openQuestion(page, 'alert-open-table', { width: enough, height: 568 });
+    expect(await cancelUnder(page, 'alert-table')).toBe(0);
+    await loadsInPlace(page, 'alert-table', labels);
+
+    // Half a spinner short: the pair would fit until the spinner came, so it is stacked from the start.
+    await openQuestion(page, 'alert-open-table', { width: enough - (spinner?.width ?? 0) / 2, height: 568 });
+    expect(await cancelUnder(page, 'alert-table')).toBeGreaterThan(0);
+    await loadsInPlace(page, 'alert-table', labels);
+  });
 
   for (const width of [320, 390, 1280]) {
     for (const question of ['item', 'sale', 'table', 'send', 'long']) {
