@@ -6,7 +6,7 @@ import { UiProvider } from "../../../../provider/UiProvider.native";
 import type { InlineLevel } from "../../../../platform/inline-level";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
 import { createUiTheme } from "../../../../tokens/theme";
-import { decomposeColor } from "../../../../tokens/color";
+import { blend, decomposeColor, getContrastRatio } from "../../../../tokens/color";
 import { resolveFieldEdge } from "../../../../tokens/field-edge.core";
 import { Box } from "../../../layout/Box/Box.native";
 import { CollapsedSearch, DataViewsCopyProvider, InlineKeyword, SEARCH_DEBOUNCE_MS } from "../data-views-core.native";
@@ -157,28 +157,28 @@ describe("CollapsedSearch (native)", () => {
     expect((CollapsedSearch as InlineLevel).inlineLevel).toBe(true);
   });
 
-  it.each(["light", "dark"] as const)("goes heavier than its selected ground while an applied magnifier is pressed (%s)", async (mode) => {
+  it.each(["light", "dark"] as const)("goes heavier than its selected ground while an applied magnifier is pressed, keeping its glyph at 3:1 (%s)", async (mode) => {
     const themed = createUiTheme({ mode });
     const inMode = (node: ReactNode): React.JSX.Element => (
       <UiProvider theme={themed}>
         <DataViewsCopyProvider copy={PT_BR_DATA_VIEWS_COPY}>{node}</DataViewsCopyProvider>
       </UiProvider>
     );
-    const ground = (props: { bg?: "selected"; tint?: { color: "text"; alpha: number } }): string => {
-      const { unmount } = render(inMode(<Box {...props} testID="ground" />));
-      const written = screen.getByTestId("ground").style.backgroundColor;
-      unmount();
-      return written;
-    };
-    const selected = ground({ bg: "selected" });
-    const heavier = ground({ tint: { color: "text", alpha: alphaOf(themed.palette.action.selected) + alphaOf(themed.palette.action.hover) } });
+    const { unmount } = render(inMode(<Box bg="selected" testID="ground" />));
+    const selected = screen.getByTestId("ground").style.backgroundColor;
+    unmount();
     render(inMode(<CollapsedSearch active onOpen={vi.fn()} testId="busca" />));
     const button = screen.getByTestId("busca-collapsed");
     const square = button.firstElementChild as HTMLElement;
     expect(square.style.backgroundColor).toBe(selected);
     fireEvent.mouseDown(button);
-    await waitFor(() => expect(square.style.backgroundColor).toBe(heavier));
-    expect(alphaOf(square.style.backgroundColor)).toBeGreaterThan(alphaOf(selected));
+    await waitFor(() => expect(alphaOf(square.style.backgroundColor)).toBeGreaterThan(alphaOf(selected)));
+    // The held wash flattened onto the paper it sits on, against the primary glyph drawn over it.
+    const held = square.style.backgroundColor;
+    const onPaper = blend(themed.palette.background.paper, held, alphaOf(held));
+    const glyph = square.querySelector("[fill]")?.getAttribute("fill") ?? "";
+    expect(glyph).toBe(themed.palette.primary.main);
+    expect(getContrastRatio(glyph, onPaper)).toBeGreaterThanOrEqual(3);
     fireEvent.mouseUp(button);
     await waitFor(() => expect(square.style.backgroundColor).toBe(selected));
   });
