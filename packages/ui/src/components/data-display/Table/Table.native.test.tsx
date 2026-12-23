@@ -11,7 +11,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { scrollerHeight, Table } from './Table.native';
 import type { TableProps } from './Table.types.native';
 import { layoutColumns } from './Table.layout';
-import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_COLUMN_MIN_WIDTH, TABLE_DENSITY_METRICS } from './Table.metrics';
+import { TABLE_CHECKBOX_COLUMN_WIDTH, TABLE_COLUMN_MIN_WIDTH, TABLE_DENSITY_METRICS, TABLE_VIRTUAL_ROW_HEIGHT } from './Table.metrics';
+import { cellScaleCap } from './TableParts.native';
 import { estimateText } from '../HeatMap/heat-map-measure.base';
 import { lineOf } from '../../form/Form/Form.inline.native';
 import { UiProvider } from '../../../provider/UiProvider.native';
@@ -285,6 +286,37 @@ describe('native Table', () => {
     const padding = TABLE_DENSITY_METRICS.normal.cellPadding[1] * factor;
     const run = estimateText('1.234.567.890,12', TABLE_DENSITY_METRICS.normal.fontSize * factor);
     expect(widthOf(cell) - 2 * padding).toBeGreaterThanOrEqual(2 * run);
+  });
+
+  it.each([1.5, 2, 3])(
+    'keeps a spaced amount on one line in a virtual row at font scale %s: its column fits the whole amount at the scale it is drawn at (FUT-8673)',
+    (scale) => {
+      readAtFontScale(scale);
+      const spaced = ['R$ 0,50', 'US$ 12,00', '12 x R$ 9,90'];
+      draw({
+        columns: [
+          { key: 'name', label: 'Name' },
+          { key: 'total', label: 'Total', width: 96, align: 'right' },
+        ],
+        data: Array.from({ length: 150 }, (_, index) => ({ id: index, name: 'Coxinha', total: spaced[index % spaced.length] })),
+        virtualScrolling: true,
+        containerHeight: 400,
+      });
+      measure(390);
+      const cap = cellScaleCap(theme, 'normal', TABLE_VIRTUAL_ROW_HEIGHT * factor) ?? scale;
+      const drawnScale = Math.min(scale, cap);
+      const cell = screen.getAllByText('R$ 0,50')[0]?.parentElement as HTMLElement;
+      const room = widthOf(cell) - 2 * TABLE_DENSITY_METRICS.normal.cellPadding[1] * factor;
+      for (const amount of spaced) {
+        expect(room).toBeGreaterThanOrEqual(estimateText(amount, TABLE_DENSITY_METRICS.normal.fontSize * factor) * drawnScale);
+      }
+    },
+  );
+
+  it('gives a cell no name on a device when its column label is empty, never ", <text>" (FUT-8673)', () => {
+    runOnDevice();
+    draw({ columns: [{ key: 'name', label: '' }] });
+    expect(screen.getByText('Coxinha').parentElement?.getAttribute('aria-label')).toBeNull();
   });
 
   it('draws a sortable header cell as the same row box as a plain one, so its label sits where it did (FUT-8553)', () => {

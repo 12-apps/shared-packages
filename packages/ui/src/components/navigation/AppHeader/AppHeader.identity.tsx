@@ -13,10 +13,17 @@ import { PT_BR_UI_LABELS } from '../../../pt-BR.labels';
 import { accentFor, type SizeValue } from '../../../tokens/scales';
 
 import { AppHeaderBrand } from './AppHeader.brand';
+import { visibleItems } from './AppHeader.base';
+import {
+  CHEVRON_OPACITY,
+  CHEVRON_PX,
+  DOT_PX,
+  SKELETON_PX,
+  SKELETON_TITLE_RATIO,
+  TITLE_LINE_HEIGHT,
+  TITLE_PX,
+} from './AppHeader.metrics';
 import type { AppHeaderIdentityProps, AppHeaderStatusProps } from './AppHeader.types';
-
-/** Title type scale, per house size step. */
-const TITLE_PX: Record<SizeValue, number> = { xs: 14, sm: 15, md: 17, lg: 20, xl: 24 };
 
 /** One line, ellipsised — a long store name must not push the actions off-screen. */
 const ONE_LINE = {
@@ -41,7 +48,7 @@ export const AppHeaderStatus: React.FC<AppHeaderStatusProps> = ({
   dataTestId = 'app-header-status',
 }) => {
   const theme = useTheme();
-  const visible = items.filter((item) => item !== null && item !== undefined && item !== '');
+  const visible = visibleItems(items);
   if (visible.length === 0) return null;
 
   return (
@@ -55,8 +62,8 @@ export const AppHeaderStatus: React.FC<AppHeaderStatusProps> = ({
           aria-hidden
           data-testid={`${dataTestId}-dot`}
           sx={{
-            width: rem(theme, 8),
-            height: rem(theme, 8),
+            width: rem(theme, DOT_PX),
+            height: rem(theme, DOT_PX),
             flex: '0 0 auto',
             borderRadius: '50%',
             backgroundColor: accentFor(theme, tone).main,
@@ -102,7 +109,7 @@ const IdentityTitle: React.FC<
     <Typography
       component="span"
       data-testid={`${dataTestId}-title`}
-      sx={{ fontSize: sxRem(TITLE_PX[size]), fontWeight: 700, lineHeight: 1.2, ...ONE_LINE }}
+      sx={{ fontSize: sxRem(TITLE_PX[size]), fontWeight: 700, lineHeight: TITLE_LINE_HEIGHT, ...ONE_LINE }}
     >
       {title}
     </Typography>
@@ -112,8 +119,8 @@ const IdentityTitle: React.FC<
         data-testid={`${dataTestId}-chevron`}
         sx={{
           flex: '0 0 auto',
-          fontSize: sxRem(20),
-          opacity: 0.7,
+          fontSize: sxRem(CHEVRON_PX),
+          opacity: CHEVRON_OPACITY,
           transition: 'transform 150ms ease',
           transform: disclosed ? 'rotate(180deg)' : 'none',
         }}
@@ -247,13 +254,13 @@ const IdentitySkeleton: React.FC<{ size: SizeValue; dataTestId: string }> = ({
     >
       <Skeleton
         variant="rounded"
-        width={rem(theme, 40)}
-        height={rem(theme, 40)}
+        width={rem(theme, SKELETON_PX.mark)}
+        height={rem(theme, SKELETON_PX.mark)}
         sx={{ flex: '0 0 auto' }}
       />
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Skeleton variant="text" width={rem(theme, 140)} height={rem(theme, TITLE_PX[size] * 1.4)} />
-        <Skeleton variant="text" width={rem(theme, 180)} height={rem(theme, 16)} />
+        <Skeleton variant="text" width={rem(theme, SKELETON_PX.title)} height={rem(theme, TITLE_PX[size] * SKELETON_TITLE_RATIO)} />
+        <Skeleton variant="text" width={rem(theme, SKELETON_PX.line)} height={rem(theme, SKELETON_PX.lineHeight)} />
       </Box>
     </Box>
   );
