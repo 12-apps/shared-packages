@@ -332,8 +332,8 @@ describe("a category renamed back to the name its items were sent under", () => 
     await renameTo(store, "Lanches", "refused");
     const before = asks(store.h).length;
 
-    for (const _save of [1, 2, 3]) {
-      store.h.clock.at = new Date(store.h.clock.at.getTime() + 1000);
+    for (const seconds of [1, 2, 3]) {
+      store.h.clock.at = new Date(store.h.clock.at.getTime() + seconds * 1000);
       await save(store.h, true);
     }
 

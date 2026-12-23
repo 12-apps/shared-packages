@@ -528,13 +528,13 @@ describe("an item already sent, its category renamed", () => {
 
   /** Many products of one category, sent as "Burgers"; how many reads of the category rows and of the asks their list takes. */
   async function readsOfAList(options: Parameters<typeof mount>[0]["options"]) {
-    const items = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`p-${index}`, { ...BURGER }]));
-    const { h } = await mount({ host: [{ id: "hc-1", name: "Burgers" }], held: [{ id: "cat-1", name: "Burgers" }], items, options });
+    const menu = Object.fromEntries(Array.from({ length: 20 }, (_, index) => [`p-${index}`, { ...BURGER }]));
+    const { h } = await mount({ host: [{ id: "hc-1", name: "Burgers" }], held: [{ id: "cat-1", name: "Burgers" }], items: menu, options });
     stored(h, { hostCategoryId: "hc-1", name: "Burgers", externalId: "cat-1" });
-    for (const productId of Object.keys(items)) await publish(h, productId);
+    for (const productId of Object.keys(menu)) await publish(h, productId);
     const rows = vi.spyOn(h.memory.tables.marketplaceCatalogueCategory, "findMany");
     const owed = vi.spyOn(h.memory.tables.marketplaceCatalogueCategorySync, "findMany");
-    const list = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(items) });
+    const list = await h.engine.catalogueChanges({ clientId: TENANT, productIds: Object.keys(menu) });
     return { products: list.length, rows: rows.mock.calls.length, asks: owed.mock.calls.length };
   }
 
