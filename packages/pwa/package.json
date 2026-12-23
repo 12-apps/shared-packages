@@ -5,12 +5,21 @@
   "sideEffects": false,
   "description": "Making a web app installable, and telling people it is: the beforeinstallprompt state machine + iOS share-sheet detection + overridable pt-BR copy (.), the install invite (./react), the PER-HOST manifest endpoint and the packaged network-first service worker (./server), and a Hono adapter (./hono).",
   "exports": {
-    ".": "./src/index.ts",
+    ".": {
+      "react-native": "./src/index.native.ts",
+      "default": "./src/index.ts"
+    },
     "./react": "./src/react/index.ts",
     "./react/pull-to-refresh": "./src/react/pull-to-refresh.tsx",
     "./react/install-invite": "./src/react/install-invite.tsx",
-    "./reload": "./src/reload.ts",
-    "./pull-gesture": "./src/pull-gesture.ts",
+    "./reload": {
+      "react-native": "./src/reload.native.ts",
+      "default": "./src/reload.ts"
+    },
+    "./pull-gesture": {
+      "react-native": "./src/pull-gesture.native.ts",
+      "default": "./src/pull-gesture.ts"
+    },
     "./messages": "./src/messages.ts",
     "./locales": "./src/locales.ts",
     "./server": "./src/server/index.ts",
@@ -18,7 +27,10 @@
     "./manifest": "./src/manifest/index.ts",
     "./manifest/server": "./src/manifest/server.ts",
     "./package.json": "./package.json",
-    "./platform": "./src/platform.ts",
+    "./platform": {
+      "react-native": "./src/platform.native.ts",
+      "default": "./src/platform.ts"
+    },
     "./pull-to-refresh-locales": "./src/pull-to-refresh-locales.ts"
   },
   "scripts": {

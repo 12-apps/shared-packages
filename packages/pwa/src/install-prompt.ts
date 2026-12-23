@@ -26,32 +26,27 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import {
+  type BeforeInstallPromptEvent,
+  type EarlyInstallStash,
+  type InstallOffer,
+  type InstallPromptState,
+  NOTHING_TO_OFFER,
+  type UseInstallPromptOptions,
+} from "./install-prompt.contract";
 // Re-exported, not redefined: they moved to a React-free module so that
 // asking "is this installed" cannot pull this file — and the invite that
 // shares its module graph — onto a host's critical path. See ./platform.
 import { isHandheld, isIosInstallable, isStandalone } from "./platform";
 
 export { isHandheld, isIosInstallable, isStandalone };
-
-/** The non-standard event Chromium fires when the app is installable. */
-export interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
-
-/**
- * A pre-React capture the host may install from an inline script in its HTML.
- *
- * It exists because this hook usually CANNOT be early enough: if the invite
- * first mounts on a confirmation screen, `beforeinstallprompt` fired pages ago.
- * The stash is the only bridge. Absent is fine — the listeners below still
- * catch a browser that re-evaluates installability later.
- */
-export interface EarlyInstallStash {
-  event: BeforeInstallPromptEvent | null;
-  firedAt: number | null;
-  installedAt: number | null;
-}
+export type {
+  BeforeInstallPromptEvent,
+  EarlyInstallStash,
+  InstallOffer,
+  InstallPromptState,
+  UseInstallPromptOptions,
+} from "./install-prompt.contract";
 
 function earlyStash(): EarlyInstallStash | null {
   if (typeof window === "undefined") return null;
@@ -60,24 +55,6 @@ function earlyStash(): EarlyInstallStash | null {
 
 /** sessionStorage key holding a dismissal. Per-tab, per-session, by design. */
 const DISMISSED_KEY = "pwa:install-dismissed";
-
-/** What, if anything, this browser can be offered. */
-export type InstallOffer =
-  /** Chromium held a prompt for us — a real one-tap install. */
-  | "prompt"
-  /** Any iOS browser: no API, so all we have is the manual instruction. */
-  | "ios-instructions"
-  /** Nothing to offer: already installed, unsupported, or dismissed. */
-  | "none";
-
-export interface InstallPromptState {
-  offer: InstallOffer;
-  /** Opens the browser's own installer. Only meaningful for `"prompt"`. */
-  install: () => Promise<void>;
-  /** Hides the invite for the rest of this session. */
-  dismiss: () => void;
-}
-
 
 function wasDismissed(): boolean {
   try {
@@ -95,23 +72,6 @@ function rememberDismissal(): void {
   } catch {
     // Ignore — `wasDismissed` already fails closed when storage is unavailable.
   }
-}
-
-export interface UseInstallPromptOptions {
-  /**
-   * The host's own gate. An app that is only installable on certain origins
-   * passes `false` elsewhere, which keeps the hook inert without the caller
-   * having to break the rules of hooks.
-   */
-  enabled: boolean;
-  /**
-   * Told, once per mount, WHY the invite declined to appear.
-   *
-   * This failure is silent by nature: nothing throws, so a broken invite looks
-   * exactly like a healthy page. Wire it to whatever the host reports with —
-   * `reportWarning` from `@12-apps/observability-frontend`, for instance.
-   */
-  onDiagnostic?: (message: string, context: Record<string, unknown>) => void;
 }
 
 /** Track installability for the current browser. */
@@ -218,7 +178,7 @@ function useNoOfferDiagnostics({
     reported.current = true;
 
     const stash = earlyStash();
-    onDiagnostic("install-invite: nothing to offer", {
+    onDiagnostic(NOTHING_TO_OFFER, {
       installed,
       dismissed,
       hasDeferred: deferred !== null,

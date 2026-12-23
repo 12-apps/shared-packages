@@ -97,6 +97,12 @@ export interface ReloadAppOptions {
    * is a perfectly good outcome; a spinner that never ends is not.
    */
   timeoutMs?: number;
+  /**
+   * What reloads the app once the update check is over. Default
+   * `window.location.reload()`. Required on a device, which has no reload of
+   * its own, so shared code may pass it on both. A rejection reaches the caller.
+   */
+  reload?: () => void | Promise<unknown>;
 }
 
 /** Resolves when `promise` settles, or after `ms`, whichever comes first. */
@@ -150,6 +156,10 @@ export async function reloadApp(options: ReloadAppOptions = {}): Promise<void> {
     }
   } catch {
     // Deliberately empty: whatever the worker did, the navigation still happens.
+  }
+  if (options.reload) {
+    await options.reload();
+    return;
   }
   // Guarded for the same reason the block above is: this is the last line that
   // can cost the user the reload, and on a server render `window` is not there.
