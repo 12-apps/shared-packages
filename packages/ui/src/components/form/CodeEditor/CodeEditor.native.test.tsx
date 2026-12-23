@@ -4,7 +4,7 @@ import * as ReactNative from 'react-native';
 import { Keyboard, type EmitterSubscription, type KeyboardEvent, type LayoutRectangle } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { CODE_EDITOR_ACTION, CODE_EDITOR_DEFAULT_HEIGHT, CODE_EDITOR_MIN_HEIGHT, editorHeight, editorLines, gutterWidth } from './CodeEditor.metrics';
+import { CODE_EDITOR_DEFAULT_HEIGHT, CODE_EDITOR_MIN_HEIGHT, editorHeight, editorLines, gutterWidth } from './CodeEditor.metrics';
 import { placeholderStyle } from './CodeEditor.look.native';
 import { CodeEditor } from './CodeEditor.native';
 import type { CodeEditorProps } from './CodeEditor.types.native';
@@ -61,8 +61,12 @@ vi.mock('react-native', async (importOriginal) => {
   return { ...actual, Pressable };
 });
 
-/** How far a button's press area reaches on each side, as last drawn. */
-const slopOf = (testID: string): unknown => pressed.filter((props) => props.testID === testID).at(-1)?.hitSlop;
+/** A toolbar button's Pressable props, as last drawn. */
+const pressableOf = (name: string): Record<string, unknown> | undefined => pressed.filter((props) => props.testID === `code-editor-${name}-btn`).at(-1);
+
+/** A toolbar button's own laid-out style, flattened. */
+const boxOf = (name: string): ReactNative.ViewStyle => ReactNative.StyleSheet.flatten(pressableOf(name)?.style as ReactNative.StyleProp<ReactNative.ViewStyle>) ?? {};
+
 
 afterEach(() => {
   pressed.length = 0;
@@ -306,19 +310,36 @@ describe('CodeEditor (native)', () => {
     expect(screen.getByTestId('code-editor-code-scroller')).toHaveStyle({ width: '0px', flexGrow: '1' });
   });
 
-  it('gives each toolbar button a 40dp press area at every width, a phone in landscape too', () => {
-    const drawn = CODE_EDITOR_ACTION.glyph + 2 * CODE_EDITOR_ACTION.padding;
-    for (const width of [390, 844]) {
+  it('lays out a 40dp press box for each toolbar button', () => {
+    for (const width of [320, 390, 844, 1280]) {
       windowWidth(width);
       withClipboard(() => Promise.resolve());
       const { unmount } = render(editor());
       for (const name of ['wrap', 'copy', 'fullscreen']) {
-        const slop = slopOf(`code-editor-${name}-btn`);
-        expect(typeof slop === 'number' ? drawn + 2 * slop : 0).toBeGreaterThanOrEqual(TAP_FLOOR_PX);
+        const box = boxOf(name);
+        expect(Number(box.width)).toBeGreaterThanOrEqual(TAP_FLOOR_PX);
+        expect(Number(box.height)).toBeGreaterThanOrEqual(TAP_FLOOR_PX);
+        expect(pressableOf(name)?.hitSlop).toBeUndefined();
       }
-      expect(screen.getByTestId('code-editor-wrap-btn')).not.toHaveStyle({ minWidth: `${TAP_FLOOR_PX}px` });
       unmount();
     }
+  });
+
+  it('keeps neighbouring press boxes apart', () => {
+    withClipboard(() => Promise.resolve());
+    render(editor());
+    const gap = Number.parseFloat((({ columnGap, gap: all }) => columnGap || all || '0')(getComputedStyle(screen.getByTestId('code-editor-actions'))));
+    expect(gap).toBeGreaterThanOrEqual(0);
+    // Between two neighbours: the first's end margin, the gap and the second's start margin, less any hitSlop either reaches with.
+    const names = ['wrap', 'copy', 'fullscreen'] as const;
+    const margin = (box: ReactNative.ViewStyle, side: 'Start' | 'End'): number =>
+      Number(box[`margin${side}`] ?? box[side === 'Start' ? 'marginLeft' : 'marginRight'] ?? box.marginHorizontal ?? box.margin ?? 0);
+    const slop = (name: string): number => Number(pressableOf(name)?.hitSlop ?? 0);
+    const between = names.slice(1).map((name, index) => {
+      const before = names[index];
+      return margin(boxOf(before), 'End') + gap + margin(boxOf(name), 'Start') - slop(before) - slop(name);
+    });
+    expect(Math.min(...between)).toBeGreaterThanOrEqual(0);
   });
 
   it("draws the web editor's colours, auto following the theme's mode", () => {

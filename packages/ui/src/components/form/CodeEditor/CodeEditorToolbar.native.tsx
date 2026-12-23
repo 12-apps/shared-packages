@@ -13,7 +13,7 @@ import FullscreenExit from '../../../icons/glyphs/FullscreenExit';
 import WrapText from '../../../icons/glyphs/WrapText';
 import type { IconGlyph } from '../../../icons/Icon.types';
 import { useFocusRing } from '../../../platform/focus-ring.native';
-import { tapReach } from '../../../platform/tap-reach';
+import { TAP_FLOOR_PX, tapReach } from '../../../platform/tap-reach';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
 interface ActionProps {
@@ -29,11 +29,15 @@ interface ActionProps {
   actionRef?: React.Ref<View>;
 }
 
+/** The web's `IconButton size="small"`: a 30px round. */
+const ROUND = CODE_EDITOR_ACTION.glyph + 2 * CODE_EDITOR_ACTION.padding;
+
 /**
- * The press area reaches past the web's 30px round to a full 40px tap target,
- * at every width (a phone in landscape too), without changing the drawn size.
+ * How far each laid-out 40dp press box reaches past the drawn round, on each
+ * side. The box is real layout, not `hitSlop`: react-native-web ignores
+ * `hitSlop`, and a device clips it at the parent's bounds.
  */
-export const ACTION_REACH = tapReach(CODE_EDITOR_ACTION.glyph + 2 * CODE_EDITOR_ACTION.padding);
+export const ACTION_REACH = tapReach(ROUND);
 
 /** A `size="small"` `IconButton`: the glyph in its round, pressed and focused states. */
 function Action({ glyph, label, tone, testID, onPress, pressed, actionRef }: ActionProps): React.JSX.Element {
@@ -47,15 +51,20 @@ function Action({ glyph, label, tone, testID, onPress, pressed, actionRef }: Act
       aria-label={label}
       aria-pressed={pressed}
       testID={testID}
-      hitSlop={ACTION_REACH}
       onPress={onPress}
-      style={({ pressed: down }) => [
-        styles.action,
-        down ? { backgroundColor: theme.palette.action.hover } : null,
-        { outlineColor: theme.palette.primary.main, outlineWidth: focused ? 2 : 0 },
-      ]}
+      style={styles.pressBox}
     >
-      <Icon glyph={glyph} size={CODE_EDITOR_ACTION.glyph} color={actionInk(theme, tone)} />
+      {({ pressed: down }) => (
+        <View
+          style={[
+            styles.round,
+            down ? { backgroundColor: theme.palette.action.hover } : null,
+            { outlineColor: theme.palette.primary.main, outlineWidth: focused ? 2 : 0 },
+          ]}
+        >
+          <Icon glyph={glyph} size={CODE_EDITOR_ACTION.glyph} color={actionInk(theme, tone)} />
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -99,10 +108,11 @@ function EditorBadges({ copy, language, readOnly, testId }: Pick<EditorToolbarPr
 export function EditorToolbar(props: EditorToolbarProps): React.JSX.Element {
   const { copy, isWrapped, isCopied, isFullscreen, canCopy, testId } = props;
   const theme = useUiTheme();
+  // The 40dp boxes take their reach out of the toolbar's padding, so the toolbar keeps the web's height.
   return (
-    <View testID={testId('toolbar')} style={toolbarStyle(theme)}>
+    <View testID={testId('toolbar')} style={[toolbarStyle(theme), { paddingVertical: Math.max(0, theme.spacing(1) - ACTION_REACH) }]}>
       <EditorBadges {...props} />
-      <View style={[styles.side, { gap: theme.spacing(1) }]}>
+      <View testID={testId('actions')} style={[styles.side, styles.actions]}>
         <Action
           glyph={WrapText}
           label={isWrapped ? copy.disableWrap : copy.enableWrap}
@@ -135,5 +145,10 @@ export function EditorToolbar(props: EditorToolbarProps): React.JSX.Element {
 
 const styles = StyleSheet.create({
   side: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  action: { padding: CODE_EDITOR_ACTION.padding, borderRadius: 9999, outlineStyle: 'solid', outlineOffset: 0 },
+  /** The 40dp press box, laid out: neighbouring boxes touch and never overlap. A solid 0 outline keeps a browser's own focus ring off it: the ring is the round's. */
+  pressBox: { width: TAP_FLOOR_PX, height: TAP_FLOOR_PX, alignItems: 'center', justifyContent: 'center', outlineStyle: 'solid', outlineWidth: 0 },
+  /** The drawn round and its focus ring, as on the web. */
+  round: { padding: CODE_EDITOR_ACTION.padding, borderRadius: 9999, outlineStyle: 'solid', outlineOffset: 0 },
+  /** No gap: the boxes' own reach already sets the rounds 10dp apart. The end box reaches into the toolbar's padding, so the last round stays where the web's is. */
+  actions: { gap: 0, marginEnd: -ACTION_REACH },
 });
