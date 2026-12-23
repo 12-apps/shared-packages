@@ -20,6 +20,7 @@ import {
   MENU_MIN_WIDTH,
 } from './DropdownMenu.metrics';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
+import { webRole } from '../../../platform/aria';
 import { claimFocus } from '../../../platform/focused-field.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
@@ -88,7 +89,11 @@ function ItemRow({
     <Pressable
       ref={itemRef}
       role="menuitem"
+      // A checkable item is the web's `menuitemcheckbox`, which React Native's `Role` lacks;
+      // a device reads its state from `aria-checked` (`accessibilityState.checked`).
+      {...(item.checked === undefined ? {} : webRole('menuitemcheckbox'))}
       aria-label={item.label}
+      aria-checked={item.checked}
       aria-disabled={item.disabled ? true : undefined}
       disabled={item.disabled}
       testID={item.dataTestId}
