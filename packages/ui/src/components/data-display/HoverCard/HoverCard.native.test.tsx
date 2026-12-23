@@ -39,7 +39,7 @@ const card = (): HTMLElement => screen.getByTestId('hover-card-content');
 const closed = (): Promise<void> => waitFor(() => expect(screen.queryByTestId('hover-card-content')).toBeNull());
 const tap = (x: number, y: number): void => tapAt('hover-card-layer-backdrop', x, y);
 
-function open(props: Partial<CardProps> = {}, mode?: 'light' | 'dark') {
+function open(props: Partial<HoverCardProps> = {}, mode?: 'light' | 'dark') {
   const view = render(
     <Card trigger={<Button>Mesa 4</Button>} title="Mesa 4" {...props}>
       {props.children ?? 'Dois pedidos'}
@@ -300,7 +300,7 @@ describe('HoverCard (native): its look', () => {
   });
 
   it('throws a wider shadow on the detailed variant, and the primary colour with glow', () => {
-    const shadowOf = (props: Partial<CardProps>): string => {
+    const shadowOf = (props: Partial<HoverCardProps>): string => {
       const { unmount } = open(props);
       const { boxShadow } = card().style;
       unmount();
