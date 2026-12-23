@@ -77,6 +77,12 @@ function textField(error: Error, key: "message" | "stack" | "name"): string {
   }, UNREADABLE);
 }
 
+/** How many frames the SDK takes off the top, which React Native's own errors say. A number, or nothing. */
+function framesToPop(error: Error): number | undefined {
+  const count = readOr<unknown>(() => (error as { framesToPop?: unknown }).framesToPop, undefined);
+  return typeof count === "number" && Number.isFinite(count) ? count : undefined;
+}
+
 /** The message of an error event put where the message goes: `message.error.message`. */
 function heldMessage(message: unknown): string | undefined {
   const text = (message as { error?: { message?: unknown } | null } | null | undefined)?.error?.message;
@@ -171,6 +177,7 @@ function scrubError(error: Error, sent: Map<Error, Error>, before?: object): Err
   define(copy, "message", textField(error, "message"));
   define(copy, "stack", textField(error, "stack"));
   define(copy, "name", textField(error, "name"));
+  defineOrDrop(copy, "framesToPop", framesToPop(error));
 
   const cause = readOr<unknown>(() => error.cause, undefined);
   defineOrDrop(copy, "cause", isError(cause) && hasRoom(cause, sent) ? scrubError(cause, sent) : undefined);
@@ -207,10 +214,11 @@ function isTextAlone(error: Error): boolean {
   );
 }
 
-/** A key the reporter wrote, still holding what it wrote; a caller's own value there is data. */
+/** A key for the SDK: a frame count, or one the reporter wrote and still holding what it wrote. */
 function isMark(error: Error, key: PropertyKey): boolean {
   const value = (error as unknown as Record<PropertyKey, unknown>)[key];
   if (key === SENTRY_MARK && value === true) return true;
+  if (key === "framesToPop" && framesToPop(error) !== undefined) return true;
   const kept = marks.get(error);
   return kept !== undefined && kept.has(key) && Object.is(kept.get(key), value);
 }

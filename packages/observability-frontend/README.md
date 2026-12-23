@@ -261,14 +261,15 @@ is no more than the web's event carries:
 
 - **an error** has its class, name, message and stack, and the errors it links
   (`cause`, an `AggregateError`'s `errors`; five at most, the Sentry SDK's
-  limit). Its other properties (an HTTP error's `body`, `status` or `url`) are
-  taken off, so what a report needs from them goes in the detail. One that
-  carries nothing but its text arrives as itself; any other arrives as a copy,
-  and a getter of its class that reads a removed property finds nothing or
-  throws. The same error reported again arrives as the same object, with what
-  the original holds by then, so the mark a reporter left on it is still there
-  (a frozen error takes no mark, and goes out each time). A message, stack or
-  name that is an object becomes `"[not text]"`;
+  limit), and React Native's `framesToPop` when it is a number. Its other
+  properties (an HTTP error's `body`, `status` or `url`) are taken off, so what
+  a report needs from them goes in the detail. One that carries nothing but its
+  text arrives as itself; any other arrives as a copy, and a getter of its class
+  that reads a removed property finds nothing or throws. The same error reported
+  again arrives as the same object, with what the original holds by then, so the
+  mark a reporter left on it is still there (a frozen error takes no mark, and
+  goes out each time). A message, stack or name that is an object becomes `"[not
+  text]"`;
 - **a detail, or a thrown object**, has its personal fields redacted by key, each
   `url` in it cut to its path, and `"[truncated]"` for an object more than six
   levels down.

@@ -342,6 +342,27 @@ describe("no more than the web's event carries", () => {
     expect(sent.errors[6]).toBe(sent);
   });
 
+  it("a count of frames to take off: kept, on an error with only its text, on a copy and on a linked error", () => {
+    const reporter = bind();
+    const textAlone = Object.assign(new Error("boom"), { framesToPop: 1 });
+    const linked = Object.assign(new ResponseError(400, null), { framesToPop: 3 });
+    native.reportError(textAlone);
+    native.reportError(Object.assign(new ResponseError(502, null), { framesToPop: 2, cause: linked }));
+    expect(reporter.mock.calls[0]?.[0]).toBe(textAlone);
+    expect(reporter.mock.calls[1]?.[0]).toMatchObject({ framesToPop: 2, cause: { framesToPop: 3 } });
+  });
+
+  it.each([
+    ["text", "ana@example.com"],
+    ["an object", { email: "ana@example.com" }],
+    ["not finite", Number.POSITIVE_INFINITY],
+    ["not a number", Number.NaN],
+  ])("a count of frames that is %s: dropped", (_kind, framesToPop) => {
+    const reporter = bind();
+    native.reportError(Object.assign(new Error("boom"), { framesToPop }));
+    expect(Reflect.ownKeys(reporter.mock.calls[0]?.[0] as Error).sort()).toEqual(["message", "name", "stack"]);
+  });
+
   it("a marker for what lies past the depth the scrub redacts to", () => {
     const reporter = bind();
     const nest = (levels: number): unknown => (levels === 0 ? { email: "ana@example.com" } : { in: nest(levels - 1) });
@@ -631,6 +652,7 @@ describe("a value that throws when it is read", () => {
     ["its cause", () => trap(new Error("boom"), "cause")],
     ["a revoked proxy as its cause", () => new Error("boom", { cause: revoked(new Error("inner")) })],
     ["its list of errors", () => trap(new Error("boom"), "errors")],
+    ["its count of frames", () => trap(new Error("boom"), "framesToPop")],
   ])("%s: the error and the crash still go out, with their text", (_where, make) => {
     const reporter = bind();
     const error = make();
