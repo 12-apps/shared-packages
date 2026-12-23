@@ -21,6 +21,7 @@ import { LayoutPiecesSection } from './LayoutPiecesSections';
 import { ListPaneSection } from './ListPaneSection';
 import { MapPreviewSection } from './MapPreviewSection';
 import { ContextMenuSection, MenubarSection } from './MenuSections';
+import { MotionSections } from './MotionSections';
 import { NavigationMenuSection } from './NavigationMenuSection';
 import { SectionOnboardingSection, StepCardListSection } from './OnboardingSections';
 import { PickerSheetSection } from './PickerSheetSection';
@@ -240,6 +241,7 @@ export function Gallery(): React.JSX.Element {
       <ToastSection />
       <SonnerSection />
       <IconSection />
+      <MotionSections />
       <CardSection onCount={onCount} />
       <DialogSection />
       <ChipSection onCount={onCount} />
