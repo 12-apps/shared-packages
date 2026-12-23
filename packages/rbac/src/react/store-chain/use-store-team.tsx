@@ -2,13 +2,14 @@ import type { JSX, ReactNode } from 'react';
 
 import type { DataViewsCopy } from '@12-apps/ui/data-display/DataViews';
 import { ErrorState } from '@12-apps/ui/data-display/ErrorState';
+import { LoadingState } from '@12-apps/ui/data-display/LoadingState';
 import { Input } from '@12-apps/ui/form/Input';
 import { Stack } from '@12-apps/ui/layout/Stack';
 import { Text } from '@12-apps/ui/typography/Text';
 
 import { useNetworkLoad } from '../network-team/use-network-load';
 
-import { ChainPeople } from './chain-people';
+import { ChainPeople, ChainSection } from './chain-people';
 import { storeName, type StoreChainOptions } from './options';
 import type { StoreChainPort } from './types';
 import { useUrlSearch } from './use-url-search';
@@ -56,25 +57,12 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
     inviteNote: null,
     editNote: () => null,
   };
-  if (!options || data.status === 'loading') return plain;
+  if (!options || (data.status === 'ready' && data.snapshot === null)) return plain;
   const { copy } = options;
-  if (data.status === 'failed') {
-    return {
-      ...plain,
-      after: (
-        <ErrorState
-          message={copy.loadFailed}
-          retryLabel={copy.retry}
-          onRetry={() => void reload()}
-          dataTestId="store-chain-failed"
-        />
-      ),
-    };
-  }
-  const { snapshot } = data;
-  if (snapshot === null) return plain;
-  const store = storeName(snapshot);
-  return {
+  // The layout of a network store, up from the first paint and kept when the read fails: the
+  // one search never changes place under the reader.
+  const layout: StoreTeam = {
+    ...plain,
     ownsSearch: true,
     before: (
       <Stack gap={2}>
@@ -91,7 +79,6 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
         <Text weight="semibold">{copy.ownSection}</Text>
       </Stack>
     ),
-    after: <ChainPeople copy={copy} snapshot={snapshot} search={search} />,
     gridCopy: (words) =>
       search.trim()
         ? {
@@ -99,6 +86,31 @@ export function useStoreTeam(options: StoreChainOptions | undefined): StoreTeam 
             grid: { ...words.grid, emptyFilteredTitle: copy.nobodyFound, emptyFilteredHint: '' },
           }
         : words,
+  };
+  if (data.status !== 'ready' || data.snapshot === null) {
+    return {
+      ...layout,
+      after: (
+        <ChainSection copy={copy}>
+          {data.status === 'failed' ? (
+            <ErrorState
+              message={copy.loadFailed}
+              retryLabel={copy.retry}
+              onRetry={() => void reload()}
+              dataTestId="store-chain-failed"
+            />
+          ) : (
+            <LoadingState variant="skeleton" dataTestId="store-chain-loading" />
+          )}
+        </ChainSection>
+      ),
+    };
+  }
+  const { snapshot } = data;
+  const store = storeName(snapshot);
+  return {
+    ...layout,
+    after: <ChainPeople copy={copy} snapshot={snapshot} search={search} />,
     inviteNote: lines(copy.onlyHere(store)),
     editNote: (userId) =>
       userId === undefined

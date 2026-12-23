@@ -9,6 +9,7 @@ import { DEMO_CATALOG } from '../../__tests__/demo-catalog';
 
 import type { RbacApiClient } from '../api';
 import { RbacProvider } from '../context';
+import { createWebRbac } from '../create-web-rbac';
 import { createRbacLabels } from '../labels';
 import type { NetworkRoleRecord, NetworkRoleWriteResult } from '../network-team/roles-types';
 import { PT_BR_RBAC_WEB_COPY } from '../pt-BR';
@@ -17,6 +18,7 @@ import { PT_BR_STORE_CHAIN_COPY } from '../store-chain/pt-BR';
 import { StoreRolesScreen } from '../store-chain/store-roles-screen';
 import type { StoreChainPort, StoreChainSnapshot } from '../store-chain/types';
 import { TeamScreen } from '../team-screen';
+import type { RbacTransport } from '../transport';
 
 /** A store in a network: what its Equipe and Papéis add beside today's screens. */
 
@@ -155,7 +157,12 @@ function mountTeam(port?: StoreChainPort) {
   return api;
 }
 
-function mountRoles(port: StoreChainPort, permissions = ['roles:manage'], notify = vi.fn()) {
+function mountRoles(
+  port: StoreChainPort,
+  permissions = ['roles:manage'],
+  notify = vi.fn(),
+  readPermission?: string,
+) {
   render(
     <MemoryRouter>
       <RbacProvider permissions={permissions}>
@@ -166,6 +173,7 @@ function mountRoles(port: StoreChainPort, permissions = ['roles:manage'], notify
           governance={DEMO_CATALOG.governance}
           labels={LABELS}
           managePermission="roles:manage"
+          readPermission={readPermission}
           copy={COPY}
           seeds={new Map()}
           chain={options(port, notify)}
@@ -268,12 +276,27 @@ describe('store Equipe in a network', () => {
     expect(gridSearches()).toHaveLength(1);
   });
 
+  it('holds the chain layout from the start, "Da rede" loading, so nothing moves', async () => {
+    const port = fakePort();
+    port.load.mockReturnValue(new Promise(() => {}));
+    mountTeam(port);
+    await screen.findByTestId('team-actions-chef-1');
+    expect(screen.getByTestId('store-chain-search')).toBeTruthy();
+    expect(screen.getByText(CHAIN.ownSection)).toBeTruthy();
+    expect(screen.getByText(CHAIN.chainSection)).toBeTruthy();
+    expect(screen.getByTestId('store-chain-loading')).toBeTruthy();
+    expect(gridSearches()).toHaveLength(0);
+  });
+
   it('keeps the roster when the chain read fails, and reads again', async () => {
     const port = fakePort();
     port.load.mockRejectedValueOnce(new Error('down'));
     mountTeam(port);
     const failed = await screen.findByTestId('store-chain-failed');
     expect(await screen.findByTestId('team-actions-chef-1')).toBeTruthy();
+    // The one search stays where it was: a failed read moves nothing.
+    expect(screen.getByTestId('store-chain-search')).toBeTruthy();
+    expect(gridSearches()).toHaveLength(0);
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('store-chain-accesses')).toBeTruthy();
   });
@@ -304,6 +327,24 @@ describe('store Papéis in a network', () => {
     const panel = await screen.findByTestId('network-role-panel');
     expect(panel.textContent).toContain(CHAIN.roles.askContact('Ana Lima', 'Savassi'));
     await waitFor(() => expect(within(panel).queryByTestId('role-submit')).toBeNull());
+  });
+
+  it("tells a reader the store's own role is the store's, not the network's", async () => {
+    mountRoles(fakePort(), ['roles:read'], vi.fn(), 'roles:read');
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver Sommelier' }));
+    const panel = await screen.findByTestId('network-role-panel');
+    expect(panel.textContent).toContain('Este papel só existe na Savassi.');
+    expect(panel.textContent).not.toContain('é da rede');
+  });
+
+  it("leaves another store's own roles out", async () => {
+    const roles = [
+      role('sommelier', 'Sommelier', 'store', { storeId: 'savassi' }),
+      role('caixa-pampulha', 'Caixa Pampulha', 'store', { storeId: 'pampulha' }),
+    ];
+    mountRoles(fakePort(snapshot({ roles })));
+    await screen.findByText('Sommelier');
+    await waitFor(() => expect(screen.queryByText('Caixa Pampulha')).toBeNull());
   });
 
   it("edits the store's role without listing who holds it (R-P8)", async () => {
@@ -356,5 +397,42 @@ describe('store Papéis in a network', () => {
     const failed = await screen.findByTestId('store-chain-failed');
     fireEvent.click(within(failed).getByRole('button', { name: CHAIN.retry }));
     expect(await screen.findByTestId('network-roles-stores')).toBeTruthy();
+  });
+});
+
+/** The same two screens, reached through the host's config. */
+describe("a host's storeChain", () => {
+  function surface() {
+    const answers: Record<string, unknown> = {
+      '/x/permissions': { data: { permissions: ['team:manage', 'roles:manage'] } },
+      '/x/team/context': {
+        data: { customRolesByMember: [], assignableRoles: [], pendingInvites: [], invitesEnabled: true },
+      },
+    };
+    return createWebRbac({
+      apiBase: '/x',
+      tenantSlug: 'savassi',
+      catalog: DEMO_CATALOG,
+      copy: COPY,
+      formatters: { date: String, dateTime: String },
+      transport: {
+        get: async (path: string) => answers[path] ?? { data: [], pagination: { ...PAGINATION, total: 0 } },
+      } as unknown as RbacTransport,
+      defaultInviteRole: null,
+      storeChain: options(fakePort()),
+    });
+  }
+
+  it.each([
+    { screenName: 'TeamScreen', shows: 'store-chain-accesses' },
+    { screenName: 'RolesScreen', shows: 'network-roles-stores' },
+  ] as const)('reaches $screenName', async ({ screenName, shows }) => {
+    const Screen = surface()[screenName];
+    render(
+      <MemoryRouter>
+        <Screen />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId(shows)).toBeTruthy();
   });
 });

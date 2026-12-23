@@ -9,7 +9,7 @@ import { Dashboard } from '@12-apps/ui/layout/Dashboard';
 import type { NetworkRolesCopy } from '../network-team/roles-copy';
 import { RolePanel } from '../network-team/role-panel';
 import { RolesList } from '../network-team/roles-list';
-import { canEditRole, type RoleScope } from '../network-team/roles-rules';
+import type { RoleScope } from '../network-team/roles-rules';
 import type { PlaceTree } from '../network-team/tree';
 import { useNetworkLoad } from '../network-team/use-network-load';
 import { useOpenedRole } from '../network-team/use-opened-role';
@@ -54,7 +54,9 @@ function StoreRoles(
     (role) => role.level !== 'store' || role.storeId === snapshot.storeId,
   );
   const role = roles.find((candidate) => candidate.id === opened?.roleId);
-  const editable = role === undefined || canEditRole(role, scope);
+  // By where the role comes from, not by edit rights: a reader of the store's own role may
+  // edit nothing, and it is still not the network's (R-P8, R-P9).
+  const fromStore = role === undefined || role.level === 'store';
   return (
     <Dashboard testIdPrefix="roles-dashboard">
       {props.breadcrumb && <Dashboard.Breadcrumb items={[...props.breadcrumb]} />}
@@ -84,7 +86,7 @@ function StoreRoles(
             defaultPermissions={chain.defaultPermissions}
             notify={chain.notify}
             note={
-              editable
+              fromStore
                 ? chain.copy.roles.onlyInStore(store)
                 : chain.copy.roles.askContact(snapshot.rolesContact, store)
             }

@@ -1,4 +1,4 @@
-import type { JSX } from 'react';
+import type { JSX, ReactNode } from 'react';
 
 import { Box } from '@12-apps/ui/layout/Box';
 import { Stack } from '@12-apps/ui/layout/Stack';
@@ -29,6 +29,21 @@ function accessLines(
   });
 }
 
+/** "Da rede" and its line, over whatever that section has to show. */
+export function ChainSection(props: { copy: StoreChainCopy; children: ReactNode }): JSX.Element {
+  return (
+    <Stack gap={1}>
+      <Stack>
+        <Text weight="semibold">{props.copy.chainSection}</Text>
+        <Text variant="caption" fade={false} color="secondary">
+          {props.copy.chainHint}
+        </Text>
+      </Stack>
+      {props.children}
+    </Stack>
+  );
+}
+
 export function ChainPeople(props: {
   copy: StoreChainCopy;
   snapshot: StoreChainSnapshot;
@@ -40,13 +55,7 @@ export function ChainPeople(props: {
     .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   return (
     <Box dataTestId="store-chain-accesses">
-      <Stack gap={1}>
-        <Stack>
-          <Text weight="semibold">{copy.chainSection}</Text>
-          <Text variant="caption" fade={false} color="secondary">
-            {copy.chainHint}
-          </Text>
-        </Stack>
+      <ChainSection copy={copy}>
         {people.length === 0 ? (
           <Text color="secondary" dataTestId="store-chain-nobody">
             {copy.nobodyFound}
@@ -71,7 +80,7 @@ export function ChainPeople(props: {
             </Stack>
           </Box>
         )}
-      </Stack>
+      </ChainSection>
     </Box>
   );
 }
