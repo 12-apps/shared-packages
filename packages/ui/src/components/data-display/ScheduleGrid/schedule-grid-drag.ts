@@ -13,6 +13,23 @@ export function abilitiesOf(props: ScheduleGridProps): CellAbilities {
   return { create: open && Boolean(props.onCreate), copy: open && Boolean(props.onCopy), move: open && Boolean(props.onMove) };
 }
 
+/** The cell a drag was taken in. */
+const originOf = (drag: GridDrag): readonly [rowId: string, day: number] =>
+  drag.mode === 'move' ? [drag.fromRow, drag.fromDay] : [drag.rowId, drag.anchor];
+
+/**
+ * Whether what a drag holds is still where it was taken, and the cell it is over still there: its block may be gone, or its
+ * row, its group or its day, and an error is drawn in place of them all. New hours in the same block change nothing. The
+ * host is asked for a cell only once the week has it.
+ */
+export function standsOn({ columns, groups, cell, error }: ScheduleGridProps, drag: GridDrag): boolean {
+  const hasCell = (rowId: string, day: number): boolean =>
+    day < columns.length && groups.some(({ rows }) => rows.some(({ id }) => id === rowId));
+  const origin = originOf(drag);
+  if (error || !hasCell(drag.rowId, drag.day) || !hasCell(...origin)) return false;
+  return drag.mode === 'create' || cell(...origin).blocks.some(({ id }) => id === drag.blockId);
+}
+
 /** The gesture in progress, and where the pointer is now. */
 export type GridDrag =
   | { mode: 'create'; rowId: string; anchor: number; day: number; moved: boolean }
@@ -22,6 +39,8 @@ export type GridDrag =
 export interface DragHandlers {
   /** What the grid allows now: it may turn read-only or start to load under a drag. */
   can: CellAbilities;
+  /** Whether what a drag holds is still on the grid: a live host may take it away. */
+  stands: (drag: GridDrag) => boolean;
   cell: (rowId: string, day: number) => ScheduleGridCell;
   onCreate?: (rowId: string, days: number[]) => void;
   onCopy?: (blockId: string, days: number[]) => void;
@@ -43,34 +62,36 @@ export function dragOver(drag: GridDrag, under: { rowId: string; day: number }):
   return { ...drag, rowId, day: under.day, moved: true };
 }
 
-/** A create drag: every crossed day that is open. A press in place is left to the "+"'s own click. */
-function finishCreate(drag: Extract<GridDrag, { mode: 'create' }>, handlers: DragHandlers): boolean {
-  if (!drag.moved) return false;
+/** A create drag: every crossed day that is open. */
+function finishCreate(drag: Extract<GridDrag, { mode: 'create' }>, handlers: DragHandlers): void {
   const days = createTargets((day) => handlers.cell(drag.rowId, day), drag.anchor, drag.day);
   if (days.length > 0) handlers.onCreate?.(drag.rowId, days);
-  return true;
 }
 
-/** A grip drag: the crossed days but the block's own. A grip pressed in place is not the block's click either. */
-function finishCopy(drag: Extract<GridDrag, { mode: 'copy' }>, handlers: DragHandlers): boolean {
+/** A grip drag: the crossed days but the block's own. */
+function finishCopy(drag: Extract<GridDrag, { mode: 'copy' }>, handlers: DragHandlers): void {
   const days = copyTargets((day) => handlers.cell(drag.rowId, day), drag.anchor, drag.day);
   if (days.length > 0) handlers.onCopy?.(drag.blockId, days);
-  return true;
 }
 
-/** A middle drag: dropped on an open cell that is not its own. Not moved, it is the block's click. */
-function finishMove(drag: Extract<GridDrag, { mode: 'move' }>, handlers: DragHandlers): boolean {
-  if (!drag.moved) return false;
+/** A middle drag: dropped on an open cell that is not its own. */
+function finishMove(drag: Extract<GridDrag, { mode: 'move' }>, handlers: DragHandlers): void {
   const same = drag.rowId === drag.fromRow && drag.day === drag.fromDay;
   if (canDrop(handlers.cell(drag.rowId, drag.day), same)) handlers.onMove?.(drag.blockId, drag.rowId, drag.day);
-  return true;
 }
 
-/** Report the finished gesture to the host. Returns whether the trailing click must be ignored. */
+/**
+ * Report the finished gesture to the host. Returns whether the trailing click must be ignored: a press in place is the
+ * "+"'s own click, or the block's, but a grip's is neither. A drag that is not allowed any more, or whose cells are gone,
+ * reports to nobody and asks nothing of the week; the click it leaves is still not a click.
+ */
 export function finishDrag(drag: GridDrag, handlers: DragHandlers): boolean {
-  if (drag.mode === 'create') return finishCreate(drag, handlers);
-  if (drag.mode === 'copy') return finishCopy(drag, handlers);
-  return finishMove(drag, handlers);
+  if (drag.mode !== 'copy' && !drag.moved) return false;
+  if (!handlers.can[drag.mode] || !handlers.stands(drag)) return true;
+  if (drag.mode === 'create') finishCreate(drag, handlers);
+  else if (drag.mode === 'copy') finishCopy(drag, handlers);
+  else finishMove(drag, handlers);
+  return true;
 }
 
 /** One cell of the grid as a drag sees it. */

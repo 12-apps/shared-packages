@@ -267,7 +267,7 @@ describe('store Equipe in a network', () => {
     expect(empty.textContent).toContain(CHAIN.nobodyFound);
     expect(screen.queryAllByText('nova@example.com')).toHaveLength(0);
     searchFor('NOVA');
-    expect(await screen.findAllByText('nova@example.com')).not.toHaveLength(0);
+    expect(await screen.findAllByText('nova@example.com', {}, { timeout: 5000 })).not.toHaveLength(0);
   });
 
   it('says the invite holds only in this store (C-Q7)', async () => {

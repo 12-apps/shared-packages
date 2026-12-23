@@ -12,6 +12,7 @@ import { CalendarPickerGrid } from './CalendarPickerGrid.native';
 import type { ToggleRefs } from './CalendarSelectorsCaption.native';
 import { CalendarSelectorsCaption } from './CalendarSelectorsCaption.native';
 import type { CalendarLabels } from '../../../copy/labels';
+import { useSpentEscape } from '../../../platform/spent-escape.native';
 
 export interface CalendarSelectorsMonthProps extends MonthDaysProps {
   bounds: DateBounds;
@@ -45,9 +46,11 @@ export function CalendarSelectorsMonth({
   const yearsId = `${idPrefix}-years`;
   const shown = new Date(matrix.year, matrix.month, 1);
   const picking = picker.view !== 'days';
+  // Over the caption too: a dismissed grid is gone, and the focus on its button, when the key comes up.
+  const escapeKeys = useSpentEscape(picking);
 
   return (
-    <MonthFrame index={0} fill={dayContext.fullWidth}>
+    <MonthFrame index={0} fill={dayContext.fullWidth} keys={escapeKeys}>
       <CalendarSelectorsCaption
         monthText={getMonthLabel(matrix.month, locale, 'long')}
         monthNames={MONTH_INDEXES.map((index) => getMonthLabel(index, locale, 'long'))}
