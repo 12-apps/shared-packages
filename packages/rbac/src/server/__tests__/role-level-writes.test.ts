@@ -256,3 +256,21 @@ describe('the port unbound', () => {
     expect(withRoleLevels({ messages: PT_BR_RBAC_MESSAGES }, inner)).toBe(inner);
   });
 });
+
+describe('a create whose level cannot be stored (R1-code-2)', () => {
+  it('archives the created role again and fails the create', async () => {
+    const { chain, writes } = setup([]);
+    chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
+    await expect(writes.create('org:R', input('Gerente regional', 'management'))).rejects.toThrow('connection lost');
+    expect(chain.roles.filter((r) => r.name === 'Gerente regional' && r.archivedAt === null)).toEqual([]);
+  });
+
+  it('reports both errors when the undo fails too', async () => {
+    const { chain, writes, inner } = setup([]);
+    chain.db.role.updateMany = () => Promise.reject(new Error('connection lost'));
+    inner.remove = () => Promise.reject(new Error('still lost'));
+    const error: unknown = await writes.create('org:R', input('Gerente regional', 'management')).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(AggregateError);
+    expect((error as AggregateError).errors.map((e: Error) => e.message)).toEqual(['connection lost', 'still lost']);
+  });
+});
