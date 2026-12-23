@@ -573,10 +573,15 @@ export const AnimationTest: Story = {
       await expect(avatar200).toBeInTheDocument();
       await expect(avatar400).toBeInTheDocument();
 
-      // Check they have proper fade-in applied
+      // The fade's end state, not a painted frame: once its delay passes, Fade sets the
+      // wrapper's target opacity to 1 behind an opacity transition. The computed opacity
+      // only moves when the browser paints a frame, which a loaded runner can withhold
+      // past waitFor's second (FUT-8541).
       await waitFor(() => {
-        const opacity0 = window.getComputedStyle(avatar0.parentElement!).opacity;
-        expect(parseFloat(opacity0)).toBeGreaterThan(0);
+        const wrapper = avatar0.parentElement!;
+        expect(wrapper.style.opacity).toBe('1');
+        expect(wrapper.style.transition).toContain('opacity');
+        expect(wrapper.style.visibility).not.toBe('hidden');
       });
     });
   },
