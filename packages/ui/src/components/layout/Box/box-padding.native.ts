@@ -117,3 +117,19 @@ export function yieldingContent<L extends NativeBoxLayout>(layout: L, padding: V
   const classed = Object.fromEntries(entries.filter(isPadding)) as ViewStyle;
   return [inline, StyleSheet.create({ content: classed }).content];
 }
+
+/** The padding keys `contentWidth` cannot place: it reads no `paddingInline`, and a logical side's place depends on the direction. */
+const UNCOUNTED_PADDING = [...LOGICAL_PADDING, 'paddingInline'];
+
+/**
+ * The insets a scrolling box draws between its frame and its content, for
+ * `contentWidth`: the outer view's border, then the content's padding, the `p`
+ * props having given way to the `style`'s. `null` when the `style` has a padding
+ * `contentWidth` cannot count: a string, or an uncounted key.
+ */
+export function scrollInsets<B extends object, C extends NativeBoxLayout>(split: { box: B; content: C }, style: BoxProps['style']) {
+  const { around, padding } = splitStylePadding(style);
+  const flat: Record<string, unknown> = { ...StyleSheet.flatten(style) };
+  const uncounted = Object.entries(flat).filter(isPadding).some(([key, value]) => typeof value === 'string' || (value !== undefined && UNCOUNTED_PADDING.includes(key)));
+  return uncounted ? null : { ...split.box, ...around, ...yieldToStylePadding(split.content, padding), ...padding };
+}

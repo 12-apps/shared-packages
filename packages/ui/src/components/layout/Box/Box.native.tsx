@@ -9,7 +9,7 @@ import { ContainerScope, useContainerWidths } from './box-container.native';
 import { contentWidth, nativeGridCells, resolveBoxGrid, trackFloor, type BoxGrid, type BoxGridCell, type HorizontalInsets } from './box-grid';
 import { nativeBoxLayout, resolveBoxLayout, splitBoxProps, splitScrollLayout, type NativeBoxLayout } from './box-layout';
 import { useMaxHeight } from './box-max-height.native';
-import { splitStylePadding, yieldingContent } from './box-padding.native';
+import { scrollInsets, splitStylePadding, yieldingContent } from './box-padding.native';
 import type { BoxComponent, BoxProps } from './Box.types.native';
 import { fillRow, type RowReadable } from './row-fill.native';
 import { flatChildren } from '../../../platform/flat-children';
@@ -261,18 +261,22 @@ function useKeptEnd(keep: boolean) {
 }
 
 /**
- * The content width, as the web's grid and container queries measure it (round 1 B1, B3). A scroller
- * measures the View that arranges its children, which is that box whatever `style` pads it with. That
- * View is there for every such scroller, so a new `style` never remounts the children. The outer View
- * is measured too, from its first render: react-native-web never starts observing a View later, so a
- * box that stops scrolling would have no width.
+ * The content width, as the web's grid and container queries measure it (round 1 B1, B3): the box's
+ * frame less the insets it draws, known on the frame a prop changes. A scroller whose `style` pads it
+ * with what `contentWidth` cannot count (`scrollInsets` is `null`) reads the View that arranges its
+ * children instead, one frame late. That View is there for every such scroller, so a new `style` never
+ * remounts the children. The outer View is measured from its first render: react-native-web never
+ * starts observing a View later, so a box that stops scrolling would have no width.
  */
-function useContentWidth(scroll: boolean, measures: boolean, merged: HorizontalInsets, onLayout: BoxProps['onLayout']) {
+function useContentWidth(base: NativeBoxLayout, style: BoxProps['style'], scroll: boolean, measures: boolean, onLayout: BoxProps['onLayout']) {
   const outer = useMeasure<View>();
   const arranged = useMeasure<View>();
   const layoutHandler = measures ? { onLayout: bothLayouts(onLayout, outer.onLayout) } : onLayoutProp(onLayout);
-  if (scroll && measures) return { width: arranged.width, layoutHandler, arrangedLayout: arranged.onLayout };
-  return { width: contentWidth(outer.width, merged), layoutHandler, arrangedLayout: undefined };
+  const computed = contentWidth(outer.width, StyleSheet.flatten([base, style]) as HorizontalInsets);
+  if (!scroll || !measures) return { width: computed, layoutHandler, arrangedLayout: undefined };
+  const insets = scrollInsets(splitScrollLayout(base), style);
+  const width = insets === null ? arranged.width ?? computed : contentWidth(outer.width, insets as HorizontalInsets);
+  return { width, layoutHandler, arrangedLayout: arranged.onLayout };
 }
 
 /**
@@ -290,8 +294,7 @@ function useNativeBox(props: Omit<BoxProps, 'children' | 'style' | 'onLayout'>, 
   const grid = resolveBoxGrid(layout);
   const base: NativeBoxLayout = { ...nativeBoxLayout(resolveBoxLayout(layout, theme)), ...useMaxHeight(layout.maxHeight, layout.minHeight) };
   const measures = grid !== null || layout.container !== undefined;
-  const merged = StyleSheet.flatten([base, style]) as HorizontalInsets;
-  const { width, layoutHandler, arrangedLayout } = useContentWidth(Boolean(layout.scroll), measures, merged, onLayout);
+  const { width, layoutHandler, arrangedLayout } = useContentWidth(base, style, Boolean(layout.scroll), measures, onLayout);
   const cells = grid === null ? null : nativeGridCells(grid, width, base.columnGap ?? base.gap ?? 0);
   const resolved: NativeBoxLayout = grid === null ? base : { ...base, ...(gridStyle(base, cells) as NativeBoxLayout) };
   const inside = layout.container === undefined ? outer : withContainer(outer, layout.container, width);

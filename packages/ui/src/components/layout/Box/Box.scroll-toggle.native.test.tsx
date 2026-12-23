@@ -24,6 +24,7 @@ vi.stubGlobal('ResizeObserver', Observer);
 Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => page.width });
 Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get: () => 300 });
 
+const resize = (width: number) => { page.width = width; };
 const settle = async () => {
   for (let i = 0; i < 4; i += 1) {
     await act(async () => { observers.forEach((one) => one.tick()); await vi.advanceTimersByTimeAsync(5); });
@@ -55,7 +56,7 @@ it.each([false, true])('reads the width of a resize that came while it scrolled,
   await settle();
   rerender(<Container scroll />);
   await settle();
-  page.width = 400;
+  resize(400);
   await settle();
   rerender(<Container scroll={false} />);
   await settle();
@@ -69,7 +70,52 @@ it.each([false, true])('calls the caller\'s onLayout once per layout across the 
   rerender(<Grid scroll={!mounted} onLayout={onLayout} />);
   await settle();
   expect(onLayout).toHaveBeenCalledTimes(1);
-  page.width = 400;
+  resize(400);
   await settle();
   expect(onLayout).toHaveBeenCalledTimes(2);
+});
+
+it('follows its own width once it has stopped scrolling', async () => {
+  const { rerender } = render(<Container scroll />);
+  await settle();
+  rerender(<Container scroll={false} />);
+  await settle();
+  resize(400);
+  await settle();
+  expect(getComputedStyle(screen.getByTestId('in')).flexDirection).toBe('row');
+});
+
+it('keeps its columns on the first frame after scroll goes on', async () => {
+  const { rerender } = render(<Grid />);
+  await settle();
+  rerender(<Grid scroll />);
+  expect(basis()).toBe('49.75%');
+});
+
+it('keeps its first frame at the drawn width after on, off, resize, on', async () => {
+  const { rerender } = render(<Container scroll />);
+  await settle();
+  rerender(<Container scroll={false} />);
+  await settle();
+  resize(400);
+  await settle();
+  rerender(<Container scroll />);
+  expect(getComputedStyle(screen.getByTestId('in')).flexDirection).toBe('row');
+});
+
+it.each([
+  ['a style padding', { style: { paddingHorizontal: 100 } }],
+  ['a p', { p: 25 }],
+  ['a border', { bordered: true }],
+])('draws the new width on the first frame %s changes a scrolling grid', async (_name, change) => {
+  // What the same box draws without `scroll`, where the width is its frame less its insets.
+  const still = render(<Grid gap={2} {...change} />);
+  await settle();
+  const drawn = basis();
+  still.unmount();
+  const { rerender } = render(<Grid scroll gap={2} />);
+  await settle();
+  expect(basis()).not.toBe(drawn);
+  rerender(<Grid scroll gap={2} {...change} />);
+  expect(basis()).toBe(drawn);
 });
