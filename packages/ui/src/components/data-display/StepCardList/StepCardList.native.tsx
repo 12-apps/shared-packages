@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AccessibilityInfo, Platform, Pressable, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
+import { Pressable, Text as RNText, View, type TextStyle, type ViewStyle } from 'react-native';
 
 import {
   CHANGE_WORD_PADDING,
@@ -8,6 +8,7 @@ import {
   changeWordIsNarrow,
   CLOSED_PADDING_X,
   CLOSED_PADDING_Y,
+  FOCUS_RING_WIDTH,
   LIST_GAP,
   MARKER_BORDER_WIDTH,
   MARKER_GLYPH_SIZE,
@@ -21,6 +22,8 @@ import {
 import type { StepCardItem, StepCardListProps, StepCardState } from './StepCardList.types.native';
 import { Icon } from '../../../icons/Icon.native';
 import { webAria } from '../../../platform/aria';
+import { focusOn } from '../../../platform/focus.native';
+import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { resolveTestId } from '../../../platform/test-id';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -143,10 +146,17 @@ function DoneText({ item, number, testId, errorId, described }: RowProps & { des
   );
 }
 
+/** The keyboard's ring on the done card's button: the web's 2px primary outline, drawn inside the card's clipped edge. */
+export function focusRingLook(theme: UiTheme, focused: boolean): ViewStyle {
+  if (!focused) return { outlineWidth: 0 };
+  return { outlineStyle: 'solid', outlineWidth: FOCUS_RING_WIDTH, outlineOffset: -FOCUS_RING_WIDTH, outlineColor: theme.palette.primary.main };
+}
+
 /** The done card: what was answered, and the way back to it. */
 function DoneRow({ item, number, testId, errorId, narrow }: RowProps): React.JSX.Element {
   const theme = useUiTheme();
   const [hovered, setHovered] = React.useState(false);
+  const ring = useFocusRing();
   const wrong = item.state === 'error';
   const body = (
     <>
@@ -161,10 +171,18 @@ function DoneRow({ item, number, testId, errorId, narrow }: RowProps): React.JSX
       onPress={item.onChange}
       onHoverIn={() => setHovered(true)}
       onHoverOut={() => setHovered(false)}
+      {...ring.handlers}
       aria-label={item.changeAriaLabel}
+      // A device has no `aria-describedby`: its screen reader reads the error as the button's hint.
+      accessibilityHint={wrong && item.error ? item.error : undefined}
       {...webAria({ 'aria-describedby': wrong && item.error ? errorId : undefined })}
       testID={`${testId}-change`}
-      style={[doneRow, { width: '100%' }, hovered ? { backgroundColor: theme.palette.action.hover } : null]}
+      style={[
+        doneRow,
+        { width: '100%' },
+        hovered ? { backgroundColor: theme.palette.action.hover } : null,
+        focusRingLook(theme, ring.focused),
+      ]}
     >
       {body}
       {item.changeLabel ? (
@@ -174,13 +192,6 @@ function DoneRow({ item, number, testId, errorId, narrow }: RowProps): React.JSX
       ) : null}
     </Pressable>
   );
-}
-
-/** Focus a heading the way the platform can: the DOM's focus on the web, the screen reader's on a device. */
-function focusHeading(heading: RNText | null): void {
-  if (!heading) return;
-  if (Platform.OS === 'web') (heading as unknown as { focus?: () => void }).focus?.();
-  else AccessibilityInfo.sendAccessibilityEvent(heading, 'focus');
 }
 
 interface CurrentProps extends Pick<RowProps, 'item' | 'number'> {
@@ -202,7 +213,7 @@ function CurrentBody({ item, number, arrived, quiet, headingLevel }: CurrentProp
   // The card mounts when its step becomes current, so `arrived` is read once.
   const arrivedOnMount = React.useRef(arrived && !quiet).current;
   React.useEffect(() => {
-    if (arrivedOnMount) focusHeading(heading.current);
+    if (arrivedOnMount) focusOn(heading.current);
   }, [arrivedOnMount]);
   return (
     <View style={{ gap: OPEN_GAP }}>
@@ -250,6 +261,8 @@ function StepItem({ item, number, testId, errorId, narrow, allOpen, ...open }: S
       role="listitem"
       testID={testId}
       aria-current={isCurrent ? 'step' : undefined}
+      // A device has no `aria-current`: its screen reader hears the current step as selected, as the lib's tabs and pages do.
+      accessibilityState={isCurrent ? { selected: true } : undefined}
       {...({ dataSet: { state: allOpen ? 'open' : item.state } } as object)}
     >
       <Card variant="outlined" style={cardLook(theme, isOpen ? 'current' : item.state)}>

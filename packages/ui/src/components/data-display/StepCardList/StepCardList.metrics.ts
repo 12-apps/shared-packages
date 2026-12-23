@@ -29,6 +29,9 @@ export const CLOSED_PADDING_Y = 12;
 export const OPEN_PADDING = 14;
 export const OPEN_GAP = 14;
 
+/** The keyboard's ring on a done card's button: 2px of primary, inset by its own width (`outlineOffset: -2`). */
+export const FOCUS_RING_WIDTH = 2;
+
 /** The "change" word's padding (`p: 1`), narrowed across in a list under `sm` (`px: 0.5`). */
 export const CHANGE_WORD_PADDING = 8;
 export const CHANGE_WORD_PADDING_NARROW_X = 4;

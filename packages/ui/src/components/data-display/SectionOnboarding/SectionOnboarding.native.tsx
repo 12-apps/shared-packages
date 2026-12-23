@@ -64,15 +64,18 @@ function OnboardingSteps({ steps, activeStepId, completedStepIds, testId }: Step
     <ScrollView
       horizontal
       style={{ width: '100%' }}
-      contentContainerStyle={{ paddingBottom: theme.spacing(STEPS_PADDING_BOTTOM_UNITS) }}
+      // At least the section's width, as the web's stepper is: its connectors share what is left, and a run too long for it still scrolls sideways.
+      contentContainerStyle={{ flexGrow: 1, paddingBottom: theme.spacing(STEPS_PADDING_BOTTOM_UNITS) }}
     >
-      <Stepper
-        steps={steps}
-        activeId={activeId}
-        completed={new Set(completedStepIds ?? [])}
-        size="sm"
-        testID={`${testId}-steps`}
-      />
+      <View style={{ flexGrow: 1 }}>
+        <Stepper
+          steps={steps}
+          activeId={activeId}
+          completed={new Set(completedStepIds ?? [])}
+          size="sm"
+          testID={`${testId}-steps`}
+        />
+      </View>
     </ScrollView>
   );
 }

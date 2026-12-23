@@ -17,8 +17,8 @@ const LABELS = { startLabel: 'Começar', editLabel: 'Editar', collapseLabel: 'Fe
 export function SectionOnboardingSection({ onCount }: { onCount: () => void }): React.JSX.Element {
   return (
     <Section title="SectionOnboarding" testID="section-section-onboarding">
-      <SectionOnboarding {...LABELS} status="unconfigured" title="Receba pagamentos" description="Conecte o PagBank." steps={STEPS} testID="onboarding-hero">
-        <Text testID="onboarding-hero-form">Formulário do PagBank</Text>
+      <SectionOnboarding {...LABELS} status="unconfigured" title="Receba pagamentos" description="Conecte o provedor de pagamento." steps={STEPS} testID="onboarding-hero">
+        <Text testID="onboarding-hero-form">Formulário do provedor</Text>
       </SectionOnboarding>
       <SectionOnboarding {...LABELS} status="in-progress" title="Homologação" steps={STEPS} activeStepId="homolog" completedStepIds={['connect']} testID="onboarding-progress">
         <Text>Envie os documentos.</Text>
@@ -26,8 +26,8 @@ export function SectionOnboardingSection({ onCount }: { onCount: () => void }): 
       <SectionOnboarding
         {...LABELS}
         status="configured"
-        title="PagBank"
-        configuredTitle="PagBank conectado"
+        title="Conta de pagamento"
+        configuredTitle="Conta de pagamento conectada"
         configuredSummary="Recebendo desde 12/12"
         testID="onboarding-configured"
       >

@@ -27,7 +27,7 @@ test.describe('the native SectionOnboarding', () => {
     await open(page, 'section-section-onboarding');
     const configured = page.getByTestId('onboarding-configured');
     await expect(configured).toHaveAttribute('data-status', 'configured');
-    await expect(configured.getByRole('heading', { level: 3, name: 'PagBank conectado' })).toBeVisible();
+    await expect(configured.getByRole('heading', { level: 3, name: 'Conta de pagamento conectada' })).toBeVisible();
     const toggle = page.getByTestId('onboarding-configured-edit-toggle');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('onboarding-configured-save')).toHaveCount(0);
@@ -56,9 +56,11 @@ test.describe('the native StepCardList', () => {
     await page.getByTestId('steps-continue').click();
     await expect(page.getByTestId('steps-step-1')).toHaveAttribute('data-state', 'done');
     await expect(page.getByTestId('steps-step-1-answer')).toHaveText('Grande');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(page.getByRole('heading', { name: 'Sabor' })).toBeFocused();
     await page.getByRole('button', { name: 'Alterar tamanho' }).click();
     await expect(page.getByTestId('steps-step-1')).toHaveAttribute('data-state', 'current');
+    // eslint-disable-next-line test-flakiness/no-focus-check -- Playwright's auto-retrying toBeFocused() IS the recommended form; the rule flags the matcher itself.
     await expect(page.getByRole('heading', { name: 'Tamanho' })).toBeFocused();
   });
 

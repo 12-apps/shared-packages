@@ -65,6 +65,19 @@ describe('SectionOnboarding (native)', () => {
     expect(steps.querySelector('[aria-current="step"]')).toHaveAttribute('aria-label', expect.stringContaining('Homologar'));
   });
 
+  it('stretches the steps across the section, as the web does, and still scrolls a long run sideways', () => {
+    render(<SectionOnboarding {...LABELS} status="in-progress" title="t" steps={STEPS} activeStepId="homolog" />);
+    const steps = screen.getByTestId('section-onboarding-steps');
+    // The stepper fills its track, the track grows to the scroller's content, and that content to the scroller.
+    const track = steps.parentElement as HTMLElement;
+    const content = track.parentElement as HTMLElement;
+    expect(getComputedStyle(track).alignItems).toBe('stretch');
+    expect(getComputedStyle(steps).alignSelf).not.toBe('flex-start');
+    expect(track.style.flexGrow).toBe('1');
+    expect(content.style.flexGrow).toBe('1');
+    expect(getComputedStyle(content).flexDirection).toBe('row');
+  });
+
   it('keeps the configured form behind the toggle, unmounted while closed', async () => {
     render(
       <SectionOnboarding {...LABELS} status="configured" title="PagBank" configuredTitle="PagBank conectado" configuredSummary="Ativo">

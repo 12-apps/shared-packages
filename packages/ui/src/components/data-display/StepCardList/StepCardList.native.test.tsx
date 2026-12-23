@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import * as React from 'react';
 import { Text as RNText } from 'react-native';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cardLook, changeWordStyle, markerLook, StepCardList } from './StepCardList.native';
+import { cardLook, changeWordStyle, focusRingLook, markerLook, StepCardList } from './StepCardList.native';
 import type { StepCardItem } from './StepCardList.types.native';
 import { changeWordIsNarrow } from './StepCardList.metrics';
 import { mix } from '../../../tokens/color';
@@ -13,6 +13,27 @@ import { createUiTheme } from '../../../tokens/theme';
  * Rendered through react-native-web: `testID` is `data-testid`, a `dataSet`
  * entry is a `data-*` attribute, so the ids and `data-state` match the web's.
  */
+/** react-native-web drops `accessibilityHint` and `accessibilityState`: what a device would read is kept here. */
+const sent = vi.hoisted((): Array<Record<string, unknown>> => []);
+
+vi.mock('react-native', async (importOriginal) => {
+  const React = await import('react');
+  const actual = await importOriginal<typeof import('react-native')>();
+  const record = <P extends object>(Primitive: React.ComponentType<P>) =>
+    React.forwardRef<unknown, P>((props, ref) => {
+      sent.push(props as Record<string, unknown>);
+      return React.createElement(Primitive, { ...props, ref } as P);
+    });
+  return { ...actual, Pressable: record(actual.Pressable), View: record(actual.View) };
+});
+
+/** The last props a primitive was drawn with, by its `testID`. */
+function drawnWith(testId: string): Record<string, unknown> {
+  const found = sent.filter((props) => props.testID === testId).at(-1);
+  if (!found) throw new Error(`nothing was drawn as ${testId}`);
+  return found;
+}
+
 const light = createUiTheme();
 const dark = createUiTheme({ mode: 'dark' });
 
@@ -25,6 +46,10 @@ function steps(onChange?: () => void): StepCardItem[] {
 }
 
 describe('StepCardList (native)', () => {
+  beforeEach(() => {
+    sent.length = 0;
+  });
+
   it('draws one list item per step, each in the look of its state', () => {
     render(<StepCardList items={steps()} aria-label="Montar pedido" />);
     expect(screen.getByRole('list', { name: 'Montar pedido' })).toHaveAttribute('data-testid', 'step-card-list');
@@ -68,6 +93,40 @@ describe('StepCardList (native)', () => {
     const button = screen.getByRole('button', { name: 'Corrigir CEP' });
     expect(button.getAttribute('aria-describedby')).toBe(error.id);
     expect(error.id).not.toBe('');
+  });
+
+  it('hands a device the error as the change button’s hint, and no hint to a right answer', () => {
+    const items: StepCardItem[] = [
+      { id: 'cep', title: 'CEP', state: 'error', answer: '00000-000', error: 'CEP fora da área', onChange: vi.fn(), changeAriaLabel: 'Corrigir CEP' },
+      { id: 'size', title: 'Tamanho', state: 'done', answer: 'Grande', onChange: vi.fn(), changeAriaLabel: 'Alterar tamanho' },
+    ];
+    render(<StepCardList items={items} />);
+    expect(drawnWith('step-card-list-cep-change').accessibilityHint).toBe('CEP fora da área');
+    expect(drawnWith('step-card-list-size-change').accessibilityHint).toBeUndefined();
+  });
+
+  it('hands a device the current step as selected, and no other step', () => {
+    render(<StepCardList items={steps(vi.fn())} />);
+    expect(drawnWith('step-card-list-flavour').accessibilityState).toEqual({ selected: true });
+    expect(drawnWith('step-card-list-size').accessibilityState).toBeUndefined();
+    expect(drawnWith('step-card-list-drink').accessibilityState).toBeUndefined();
+    render(<StepCardList items={steps()} allOpen dataTestId="all" />);
+    expect(drawnWith('all-flavour').accessibilityState).toBeUndefined();
+  });
+
+  it('rings the change button in primary for a keyboard, inset 2px, and drops it on blur', async () => {
+    const focusVisible = vi.spyOn(Element.prototype, 'matches').mockReturnValue(true);
+    render(<StepCardList items={steps(vi.fn())} />);
+    const change = screen.getByRole('button', { name: 'Alterar tamanho' });
+    expect(change.style.outlineWidth).toBe('0px');
+    fireEvent.focusIn(change);
+    await waitFor(() => expect(change.style.outlineWidth).toBe('2px'));
+    expect(change.style.outlineOffset).toBe('-2px');
+    expect(change.style.outlineStyle).toBe('solid');
+    fireEvent.focusOut(change);
+    await waitFor(() => expect(change.style.outlineWidth).toBe('0px'));
+    focusVisible.mockRestore();
+    expect(focusRingLook(dark, true)).toMatchObject({ outlineColor: dark.palette.primary.main, outlineWidth: 2 });
   });
 
   it('focuses the current heading when the step arrives, never on the landing step', async () => {
