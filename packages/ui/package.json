@@ -970,10 +970,18 @@
       "default": "./dist/navigation/Tabs.js"
     },
     "./typography/Blockquote": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/Blockquote/index.native.d.ts",
+        "default": "./dist/native/typography/Blockquote.js"
+      },
       "types": "./dist/types/components/typography/Blockquote/index.d.ts",
       "default": "./dist/typography/Blockquote.js"
     },
     "./typography/Code": {
+      "react-native": {
+        "types": "./dist/types-native/components/typography/Code/index.native.d.ts",
+        "default": "./dist/native/typography/Code.js"
+      },
       "types": "./dist/types/components/typography/Code/index.d.ts",
       "default": "./dist/typography/Code.js"
     },

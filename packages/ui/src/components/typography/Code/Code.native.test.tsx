@@ -1,0 +1,217 @@
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import * as React from 'react';
+import { Clipboard } from 'react-native';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { Code, blockCodePadding, blockCodeStyle, codeTextStyle, inlineCodeStyle } from './Code.native';
+import { UiProvider } from '../../../provider/UiProvider.native';
+import type { InlineLevel } from '../../../platform/inline-level';
+import { ABSOLUTE_INK } from '../../../tokens/ink.core';
+import { alpha } from '../../../tokens/color';
+import { neutralTones } from '../../../tokens/neutral-tones';
+import { createUiTheme } from '../../../tokens/theme';
+
+type WriteText = (text: string) => Promise<void>;
+
+/** Gives jsdom's `navigator` a clipboard for one test; `afterEach` takes it away. */
+function stubBrowserClipboard(writeText: WriteText): void {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+}
+
+/** Lets the copy's awaited write settle inside `act`. */
+async function flush(): Promise<void> {
+  await act(async () => {
+    await Promise.resolve();
+  });
+}
+
+/**
+ * Rendered through react-native-web, so `testID` is `data-testid` and the role
+ * is the element the browser draws. What is asserted is the NUMBERS the web
+ * `Code` derives its rem from, not a snapshot.
+ */
+describe('Code (native)', () => {
+  afterEach(() => {
+    Reflect.deleteProperty(navigator, 'clipboard');
+    vi.useRealTimers();
+  });
+
+  it('renders its children under every spelling of the test id', () => {
+    render(
+      <>
+        <Code testID="a">a</Code>
+        <Code dataTestId="b" variant="block">
+          b
+        </Code>
+        <Code {...{ 'data-testid': 'c' }}>c</Code>
+      </>,
+    );
+    for (const id of ['a', 'b', 'c']) expect(screen.getByTestId(id)).toHaveTextContent(id);
+  });
+
+  it('draws the code inside a <code> element, inline and as a block', () => {
+    render(
+      <>
+        <Code testID="inline">x</Code>
+        <Code testID="block" variant="block">
+          y
+        </Code>
+      </>,
+    );
+    expect(screen.getByTestId('inline').querySelector('code')).toHaveTextContent('x');
+    expect(screen.getByTestId('block').querySelector('code')).toHaveTextContent('y');
+  });
+
+  it('steps the inline size and padding as the web does, with no step at xl', () => {
+    const ui = createUiTheme();
+    const md = inlineCodeStyle(ui, 'md');
+    expect(md.paddingVertical).toBe(4);
+    expect(md.paddingHorizontal).toBe(8);
+    expect(md.borderWidth).toBe(1);
+    expect(md.borderRadius).toBe(ui.radius.md);
+    expect(md.backgroundColor).toBe(alpha(ui.palette.primary.main, 0.08));
+    expect(inlineCodeStyle(ui, 'xs').paddingHorizontal).toBe(4);
+    expect(inlineCodeStyle(ui, 'lg').paddingVertical).toBe(6);
+    expect(codeTextStyle(ui, 'inline', 'sm').fontSize).toBe(13);
+    expect(codeTextStyle(ui, 'inline', 'lg').lineHeight).toBeCloseTo(16 * 1.5);
+    expect(codeTextStyle(ui, 'inline', 'xl').fontSize).toBeUndefined();
+    expect(inlineCodeStyle(ui, 'xl').paddingVertical).toBeUndefined();
+  });
+
+  it('inks inline code in the primary, a block in the text colour, white on a dark block', () => {
+    const light = createUiTheme();
+    expect(codeTextStyle(light, 'inline', 'md').color).toBe(light.palette.primary.main);
+    expect(codeTextStyle(light, 'block', 'md').color).toBe(light.palette.text.primary);
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(codeTextStyle(dark, 'block', 'md').color).toBe(ABSOLUTE_INK.white);
+    expect(codeTextStyle(dark, 'highlight', 'md').color).toBe(dark.palette.text.primary);
+  });
+
+  it('frames a block on the surface, the inverse surface in dark, and a highlight with a primary rule', () => {
+    const light = createUiTheme();
+    expect(blockCodeStyle(light, 'block').backgroundColor).toBe(alpha(neutralTones(light).surface, 0.95));
+    const dark = createUiTheme({ mode: 'dark' });
+    expect(blockCodeStyle(dark, 'block').backgroundColor).toBe(alpha(neutralTones(dark).inverseSurface, 0.95));
+    const highlight = blockCodeStyle(light, 'highlight');
+    expect(highlight.borderLeftWidth).toBe(4);
+    expect(highlight.borderLeftColor).toBe(light.palette.primary.main);
+    expect(highlight.borderColor).toBe(alpha(light.palette.primary.main, 0.2));
+  });
+
+  it('pads a block by its step, and makes room for the copy button and the language badge', () => {
+    const ui = createUiTheme();
+    const plain = blockCodePadding(ui, { variant: 'block', size: 'md', copyable: false, labelled: false });
+    expect(plain).toEqual({ paddingTop: 16, paddingBottom: 16, paddingLeft: 20, paddingRight: 20 });
+    const both = blockCodePadding(ui, { variant: 'block', size: 'md', copyable: true, labelled: true });
+    expect(both.paddingRight).toBe(60);
+    expect(both.paddingTop).toBe(ui.spacing(2) + 24);
+    expect(blockCodePadding(ui, { variant: 'block', size: 'xl', copyable: false, labelled: false }).paddingTop).toBe(0);
+  });
+
+  it('shows the language and numbers each line', () => {
+    render(
+      <Code variant="block" language="ts" lineNumbers testID="c">
+        {'const a = 1;\nconst b = 2;'}
+      </Code>,
+    );
+    expect(screen.getByText('ts')).toBeInTheDocument();
+    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument();
+    expect(screen.getByText('const b = 2;')).toBeInTheDocument();
+  });
+
+  it('draws the gradient ground only for a highlight', () => {
+    const { container } = render(
+      <>
+        <Code variant="block">x</Code>
+        <Code testID="highlight" variant="highlight">
+          y
+        </Code>
+      </>,
+    );
+    const gradients = container.querySelectorAll('linearGradient');
+    expect(gradients).toHaveLength(1);
+    expect(screen.getByTestId('highlight')).toContainElement(gradients[0] as HTMLElement);
+  });
+
+  it('copies the source, says so for two seconds, then goes back', async () => {
+    vi.useFakeTimers();
+    const writeText = vi.fn<WriteText>().mockResolvedValue(undefined);
+    stubBrowserClipboard(writeText);
+    render(
+      <UiProvider>
+        <Code variant="block" copyable>
+          npm install
+        </Code>
+      </UiProvider>,
+    );
+    const button = screen.getByTestId('code-copy-button');
+    expect(button).toHaveAttribute('aria-label', 'Copy code');
+    fireEvent.click(button);
+    await flush();
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).toHaveBeenCalledWith('npm install');
+    expect(button).toHaveAttribute('aria-label', 'Copied!');
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
+    expect(button).toHaveAttribute('aria-label', 'Copy code');
+  });
+
+  it('takes its labels from the props', () => {
+    render(
+      <Code variant="block" copyable copyLabel="Copiar código" copiedLabel="Copiado!">
+        x
+      </Code>,
+    );
+    expect(screen.getByTestId('code-copy-button')).toHaveAttribute('aria-label', 'Copiar código');
+  });
+
+  it('falls back to the React Native clipboard where the browser has none', async () => {
+    const setString = vi.spyOn(Clipboard, 'setString').mockImplementation(() => undefined);
+    try {
+      render(
+        <Code variant="block" copyable>
+          x
+        </Code>,
+      );
+      fireEvent.click(screen.getByTestId('code-copy-button'));
+      await flush();
+      expect(setString).toHaveBeenCalledWith('x');
+    } finally {
+      setString.mockRestore();
+    }
+  });
+
+  it('ignores a copy of non-text children and stays silent when the clipboard refuses', async () => {
+    const writeText = vi.fn<WriteText>().mockRejectedValue(new Error('denied'));
+    stubBrowserClipboard(writeText);
+    const { rerender } = render(
+      <Code variant="block" copyable>
+        <React.Fragment>x</React.Fragment>
+      </Code>,
+    );
+    fireEvent.click(screen.getByTestId('code-copy-button'));
+    await flush();
+    expect(writeText).not.toHaveBeenCalled();
+    rerender(
+      <Code variant="block" copyable>
+        x
+      </Code>,
+    );
+    fireEvent.click(screen.getByTestId('code-copy-button'));
+    await flush();
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('code-copy-button')).toHaveAttribute('aria-label', 'Copy code');
+  });
+
+  it('shares the line inline and starts its own as a block', () => {
+    const level = (Code as InlineLevel).inlineLevel;
+    expect(typeof level).toBe('function');
+    if (typeof level !== 'function') return;
+    expect(level({})).toBe(true);
+    expect(level({ variant: 'inline' })).toBe(true);
+    expect(level({ variant: 'block' })).toBe(false);
+    expect(level({ variant: 'highlight' })).toBe(false);
+  });
+});

@@ -40,6 +40,8 @@ const setupTest = () => {
 };
 
 export const BasicInteraction: Story = {
+  // Asserts the inline TAG is a <span>; a top-level react-native-web Text renders a <div>.
+  tags: ['native-skip'],
   parameters: {
     docs: {
       description: {
@@ -278,6 +280,8 @@ const message = "Hello, screen reader users!";`}
 };
 
 export const ResponsiveDesign: Story = {
+  // Asserts CSS `overflow: auto` and a <span> tag; native scrolls through a horizontal ScrollView.
+  tags: ['native-skip'],
   parameters: {
     docs: { description: { story: 'Tests responsive behavior across different viewport sizes.' } },
   },
@@ -406,6 +410,8 @@ export const ThemeVariations: Story = {
 };
 
 export const VisualStates: Story = {
+  // Asserts SPAN/DIV tag names; a top-level react-native-web Text renders a <div>.
+  tags: ['native-skip'],
   parameters: {
     docs: {
       description: {
@@ -573,6 +579,8 @@ export const Performance: Story = {
 };
 
 export const EdgeCases: Story = {
+  // Asserts CSS `overflow: auto`; native scrolls a long line through a horizontal ScrollView.
+  tags: ['native-skip'],
   parameters: {
     docs: {
       description: {

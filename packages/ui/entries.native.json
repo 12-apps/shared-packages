@@ -91,6 +91,8 @@
   "provider": "src/provider/index.native.ts",
   "tokens": "src/tokens/index.native.ts",
   "tokens/layers": "src/tokens/layers.native.ts",
+  "typography/Blockquote": "src/components/typography/Blockquote/index.native.ts",
+  "typography/Code": "src/components/typography/Code/index.native.ts",
   "typography/Heading": "src/components/typography/Heading/index.native.ts",
   "typography/Paragraph": "src/components/typography/Paragraph/index.native.ts",
   "typography/Text": "src/components/typography/Text/index.native.ts",
