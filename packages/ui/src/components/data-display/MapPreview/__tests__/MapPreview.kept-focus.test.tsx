@@ -42,6 +42,7 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
     fireEvent.click(control);
     await expectKept(control);
     expect(control).toHaveAttribute('aria-disabled', 'true');
+    expect(control).toHaveStyle({ opacity: '0.5' });
     fireEvent.click(control);
     expect(map().getAttribute('aria-label')).toContain(`zoom level ${limit}`);
     fireEvent.click(screen.getByTestId(back));
@@ -64,6 +65,7 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
       await expectKept(field());
       expect(field()).toHaveAttribute('aria-busy', 'true');
       expect(field()).toHaveAttribute('readonly');
+      expect(getComputedStyle(field()).color).toBe(createTheme().palette.text.disabled);
       fireEvent.change(field(), { target: { value: 'Tokyo, Paris' } });
       expect(field()).toHaveValue('Tokyo');
       await later(300);
@@ -83,6 +85,16 @@ describe('the focus on a MapPreview control that becomes unavailable', () => {
       fireEvent.click(screen.getByTestId('zoom-in-button'));
       await later(300);
       expect(map().getAttribute('aria-label')).toContain('zoom level 13');
+    });
+
+    it('looks again after an answer', async () => {
+      draw({ showSearch: true });
+      for (const [address, found] of [['Tokyo', '35.6762, 139.6503'], ['Paris', '48.8566, 2.3522']] as const) {
+        fireEvent.change(field(), { target: { value: address } });
+        enter();
+        await later(300);
+        expect(map().getAttribute('aria-label')).toContain(found);
+      }
     });
   });
 });

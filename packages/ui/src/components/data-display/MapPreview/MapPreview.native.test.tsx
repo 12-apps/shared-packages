@@ -187,10 +187,24 @@ describe('MapPreview (native)', () => {
       fireEvent.click(control);
       await expectKept(control);
       expect(control).toHaveAttribute('aria-disabled', 'true');
+      expect(control.firstElementChild).toHaveStyle({ opacity: '0.5' });
       fireEvent.click(control);
       expect(mapName()).toMatch(new RegExp(`zoom ${limit}$`));
       fireEvent.click(button(back));
       expect(control).not.toHaveAttribute('aria-disabled');
+    });
+
+    it('keeps a press or a slide on a zoom button from the map, at its limit or not', () => {
+      const onMapClick = vi.fn();
+      const onMarkerDrag = vi.fn();
+      draw({ interactive: true, zoom: 20, onMapClick, onMarkerDrag });
+      for (const name of ['Aproximar', 'Afastar']) {
+        slide(button(name));
+        slide(button(name), [30, 50]);
+        fireEvent.click(button(name));
+      }
+      expect(onMapClick).not.toHaveBeenCalled();
+      expect(onMarkerDrag).not.toHaveBeenCalled();
     });
 
     it('goes round the map types and says which one is on', () => {
@@ -415,6 +429,16 @@ describe('MapPreview (native)', () => {
       fireEvent.click(button('Aproximar'));
       await answerAddress();
       expect(mapName()).toContain('zoom 13');
+    });
+
+    it('looks again after an answer', async () => {
+      draw({ showSearch: true });
+      search('Tokyo');
+      await answerAddress();
+      expect(mapName()).toContain('35.6762, 139.6503');
+      search('Paris');
+      await answerAddress();
+      expect(mapName()).toContain('48.8566, 2.3522');
     });
 
     it('stays where it is for an address nobody knows, and for none', async () => {
