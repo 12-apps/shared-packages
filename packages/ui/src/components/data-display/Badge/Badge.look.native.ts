@@ -19,8 +19,7 @@ import {
 } from './Badge.metrics';
 import { alpha } from '../../../tokens/color';
 import { pageGrounds } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
-import { filledPair } from '../../../tokens/hover-fill';
+import { filledPair, tintOf } from '../../../tokens/hover-fill';
 import { opaqueRole } from '../../../tokens/palette-role';
 import type { UiPaletteColor, UiTheme } from '../../../tokens/theme';
 import type { ColorValue } from '../../../tokens/vocabulary';

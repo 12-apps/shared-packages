@@ -20,8 +20,7 @@ import {
 } from './Pagination.metrics';
 import { alpha } from '../../../tokens/color';
 import { pageGrounds } from '../../../tokens/hold-contrast';
-import { tintOf } from '../../../tokens/hover-fill';
-import { hoverFill } from '../../../tokens/hover-fill';
+import { hoverFill, tintOf } from '../../../tokens/hover-fill';
 import { muiTypeStyle } from '../../../tokens/mui-type';
 import { drop } from '../../../tokens/shadow';
 import type { UiTheme } from '../../../tokens/theme';

@@ -375,8 +375,7 @@ describe.each(['light', 'dark'] as const)('Toggle (native): a declared 7 in %s',
   const worst = (on: ReturnType<typeof createUiTheme>, variant: (typeof VARIANTS)[number], color: 'primary' | (typeof COLORS)[number]) => {
     const { frame, ink } = togglePaint(on, { variant, color, selected: true, disabled: false });
     const { default: page, paper } = on.palette.background;
-    const { main } = togglePalette(on, color);
-    const grounds = variant === 'soft' ? [page, paper].map((surface) => blend(surface, main, 0.2)) : [String(frame.backgroundColor)];
+    const grounds = [page, paper].map((surface) => inkOn(String(frame.backgroundColor), surface));
     return Math.min(...grounds.map((ground) => getContrastRatio(inkOn(ink, ground), ground)));
   };
 

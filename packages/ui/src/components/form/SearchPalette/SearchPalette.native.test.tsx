@@ -12,6 +12,7 @@ import { SearchPalette, type SearchPaletteProps } from './index.native';
 import { EN_US_UI_LABELS } from '../../../en-US.labels';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { ELEVATION_SHADOWS } from '../../../tokens/ink.core';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -327,7 +328,7 @@ describe('SearchPalette on React Native: the results', () => {
       style: (state: { pressed: boolean }) => StyleProp<ViewStyle>;
     };
     expect(StyleSheet.flatten(style({ pressed: false }))).toMatchObject({
-      backgroundColor: alpha(theme.palette.primary.main, wash),
+      backgroundColor: alpha(tintOf(theme.palette.primary), wash),
       minHeight: 40,
     });
     expect(StyleSheet.flatten(style({ pressed: true })).backgroundColor).toBe(theme.palette.action.hover);
@@ -398,7 +399,7 @@ describe('SearchPalette on React Native: the footer', () => {
     };
     expect(paint()).toBeUndefined();
     for (let i = 0; i < items.length; i += 1) press('ArrowDown');
-    expect(paint()).toBe(alpha(light.palette.primary.main, 0.08));
+    expect(paint()).toBe(alpha(tintOf(light.palette.primary), 0.08));
   });
 
   it('is absent without a handler', () => {

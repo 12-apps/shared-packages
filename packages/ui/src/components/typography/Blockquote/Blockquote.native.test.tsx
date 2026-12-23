@@ -6,6 +6,7 @@ import { Blockquote, blockquoteHue, blockquoteStyle, blockquoteTextStyle } from 
 import { UiProvider } from '../../../provider/UiProvider.native';
 import type { InlineLevel } from '../../../platform/inline-level';
 import { alpha } from '../../../tokens/color';
+import { tintOf } from '../../../tokens/hover-fill';
 import { neutralStep, neutralTones } from '../../../tokens/neutral-tones';
 import { createUiTheme } from '../../../tokens/theme';
 
@@ -35,7 +36,7 @@ describe('Blockquote (native)', () => {
 
   it('maps the colour as the web does, with neutral on the controls grey', () => {
     const ui = createUiTheme();
-    expect(blockquoteHue(ui, 'primary')).toEqual({ main: ui.palette.primary.main, light: ui.palette.primary.light });
+    expect(blockquoteHue(ui, 'primary')).toEqual({ main: ui.palette.primary.main, light: ui.palette.primary.light, declared: ui.palette.primary.declared });
     expect(blockquoteHue(ui, 'danger')).toEqual({ main: ui.palette.danger.main, light: ui.palette.danger.light });
     expect(blockquoteHue(ui, 'neutral')).toEqual({ main: neutralStep(ui, 700), light: neutralStep(ui, 500) });
   });
@@ -45,7 +46,7 @@ describe('Blockquote (native)', () => {
     const box = blockquoteStyle(ui, 'default', 'primary');
     expect(box.borderLeftWidth).toBe(4);
     expect(box.borderLeftColor).toBe(ui.palette.primary.main);
-    expect(box.backgroundColor).toBe(alpha(ui.palette.primary.main, 0.05));
+    expect(box.backgroundColor).toBe(alpha(tintOf(ui.palette.primary), 0.05));
     expect(box.paddingVertical).toBe(16);
     expect(box.paddingHorizontal).toBe(24);
     expect(box.marginVertical).toBeCloseTo(18 * 1.5);
@@ -57,7 +58,7 @@ describe('Blockquote (native)', () => {
     const box = blockquoteStyle(ui, 'bordered', 'secondary');
     expect(box.borderWidth).toBe(2);
     expect(box.borderColor).toBe(alpha(ui.palette.secondary.main, 0.2));
-    expect(box.backgroundColor).toBe(alpha(ui.palette.secondary.main, 0.03));
+    expect(box.backgroundColor).toBe(alpha(tintOf(ui.palette.secondary), 0.03));
     expect(box.padding).toBe(ui.spacing(3));
     expect(box.borderRadius).toBe(ui.radius.md * 2);
   });

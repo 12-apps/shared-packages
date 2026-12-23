@@ -8,6 +8,7 @@ import { SELECT_ICON, SELECT_MENU, selectedWashAlpha } from './Select.metrics';
 import { UiProvider } from '../../../provider/UiProvider.native';
 import { alpha } from '../../../tokens/color';
 import { resolveFieldEdge } from '../../../tokens/field-edge.core';
+import { tintOf } from '../../../tokens/hover-fill';
 import { createUiTheme } from '../../../tokens/theme';
 import { INPUT_BORDER, inputPadding, MUI_INPUT_PADDING } from '../Input/Input.metrics';
 
@@ -149,7 +150,7 @@ describe('Select (native)', () => {
     render(<Select dataTestId="s" options={OPTIONS} defaultValue="option1" />);
     openList('s-select');
     expect(screen.getByTestId('s-option-option1')).toHaveStyle({
-      backgroundColor: alpha(theme.palette.primary.main, selectedWashAlpha(theme)),
+      backgroundColor: alpha(tintOf(theme.palette.primary), selectedWashAlpha(theme)),
     });
     expect(screen.getByTestId('s-option-option3')).toHaveStyle({
       opacity: String(SELECT_MENU.disabledOpacity),
