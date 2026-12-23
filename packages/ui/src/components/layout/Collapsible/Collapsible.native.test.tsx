@@ -162,6 +162,7 @@ describe('Collapsible (native)', () => {
 
   it('changes at once for a person who asked for less motion', async () => {
     vi.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    holdAnimations();
     const { rerender } = render(panel(true));
     await settle();
 
