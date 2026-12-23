@@ -88,6 +88,35 @@ function nameOf({ block, text }: DrawnBar, row: DayRulerRow): string {
   return IS_WEB ? words : `${row.label}, ${words}`;
 }
 
+/** What a browser and a screen reader read of a bar. */
+function identityOf(bar: DrawnBar, row: DayRulerRow, fit: BlockTextFit, testId: string) {
+  const { id, tone, selected } = bar.block;
+  return {
+    ...webData({ tone, ...(fit === 'full' ? {} : { fit }) }),
+    'aria-label': nameOf(bar, row),
+    'aria-current': selected ? ('true' as const) : undefined,
+    // `aria-current` is the browser's; a device says "selected" from this one.
+    accessibilityState: { selected: Boolean(selected) },
+    testID: id === PREVIEW_ID ? `${testId}-preview` : `${testId}-block-${id}`,
+  };
+}
+
+/** The words a bar has room for: all, the shorter ones, or none. */
+function BarWords({ bar, fit, look }: { bar: DrawnBar; fit: BlockTextFit; look: RulerLook }): React.JSX.Element | null {
+  const { block, text } = bar;
+  if (fit === 'none') return null;
+  const { ink } = nativeBlockPaint(look.theme, block.tone, true);
+  return (
+    <Text
+      {...webData({ drText: fit })}
+      numberOfLines={1}
+      style={[barTextStyle(look, ink), { backgroundColor: dashedLabelGround(look.theme, block.tone) }]}
+    >
+      {fit === 'full' ? text : (block.shortLabel ?? text)}
+    </Text>
+  );
+}
+
 interface RulerBlockProps {
   row: DayRulerRow;
   bar: DrawnBar;
@@ -116,7 +145,7 @@ function Ends({ row, bar, track, ctx }: Omit<RulerBlockProps, 'fit'>): React.JSX
 
 /** One bar on a track: tap it to open it. */
 export function RulerBlock({ row, bar, fit, track, ctx }: RulerBlockProps): React.JSX.Element {
-  const { block, span, text } = bar;
+  const { block, span } = bar;
   const { look, can, gestures, testId } = ctx;
   const { focused, handlers } = useFocusRing();
   const movable = can.move && Boolean(block.movable);
@@ -131,14 +160,9 @@ export function RulerBlock({ row, bar, fit, track, ctx }: RulerBlockProps): Reac
       {...grabbed}
       {...blockActions(block, { move: movable, resize: resizable }, ctx)}
       {...webKeyDownCapture((event) => ctx.onBlockKey(event, block))}
-      {...webData({ tone: block.tone, ...(fit === 'full' ? {} : { fit }) })}
       role="button"
-      aria-label={nameOf(bar, row)}
+      {...identityOf(bar, row, fit, testId)}
       {...{ 'aria-keyshortcuts': shortcutsOf(movable, resizable) }}
-      aria-current={block.selected ? 'true' : undefined}
-      // `aria-current` is the browser's; a device says "selected" from this one.
-      accessibilityState={{ selected: Boolean(block.selected) }}
-      testID={block.id === PREVIEW_ID ? `${testId}-preview` : `${testId}-block-${block.id}`}
       onPress={() => {
         if (!gestures.takeClick()) ctx.onBlockClick?.(block.id);
       }}
@@ -150,15 +174,7 @@ export function RulerBlock({ row, bar, fit, track, ctx }: RulerBlockProps): Reac
       ]}
     >
       <BreakBand bar={bar} look={look} testId={`${testId}-break-${block.id}`} />
-      {fit === 'none' ? null : (
-        <Text
-          {...webData({ drText: fit })}
-          numberOfLines={1}
-          style={[barTextStyle(look, paint.ink), { backgroundColor: dashedLabelGround(look.theme, block.tone) }]}
-        >
-          {fit === 'full' ? text : (block.shortLabel ?? text)}
-        </Text>
-      )}
+      <BarWords bar={bar} fit={fit} look={look} />
       {block.selected || taken ? <View style={barRingStyle(look)} /> : null}
       <View aria-hidden style={hitBandStyle(look, bar)} />
       {resizable ? <Ends row={row} bar={bar} track={track} ctx={ctx} /> : null}

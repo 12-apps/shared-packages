@@ -111,7 +111,7 @@ export function DayRuler(props: DayRulerProps): React.JSX.Element {
     root,
     scale,
     handlers: reportersOf(props),
-    touchOn: touchDrags(props.touchDrag, window.width) && (can.create || can.move || can.resize),
+    touchOn: touchDrags(props.touchDrag, window.width) && Object.values(can).some(Boolean),
     has: (blockId) => props.rows.some((row) => row.blocks.some((block) => block.id === blockId)),
   });
   const { touch } = gestures;

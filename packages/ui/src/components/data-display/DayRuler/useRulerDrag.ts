@@ -53,6 +53,14 @@ const HAS_WINDOW = typeof (globalThis as { addEventListener?: unknown }).addEven
 const reporterOf = ({ mode }: RulerDrag, handlers: RulerHandlers): unknown =>
   mode === 'create' ? handlers.onCreate : mode === 'move' ? handlers.onMove : handlers.onResize;
 
+function useAbandonWhen(refused: boolean, abandon: () => void): void {
+  const latest = useRef(abandon);
+  latest.current = abandon;
+  useEffect(() => {
+    if (refused) latest.current();
+  }, [refused]);
+}
+
 /** The box of the track an element is on — a block's or a handle's included. */
 function trackBoxOf(target: unknown): TrackBox | null {
   const node = target as TrackNode | null;
@@ -75,8 +83,8 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
   // The window's pointer is a mouse's or a pen's drag only; its Escape abandons a held one too.
   const [byPointer, setByPointer] = useState(false);
   const click = useTrailingClick();
-  const latest = useRef({ scale, handlers, click });
-  latest.current = { scale, handlers, click };
+  const latest = useRef({ scale, handlers });
+  latest.current = { scale, handlers };
 
   const set = useCallback((value: LiveDrag | null) => {
     live.current = value;
@@ -112,12 +120,10 @@ export function useRulerDrag(scale: DragScale, handlers: RulerHandlers): RulerDr
     },
   });
 
-  const refused = drag !== null && !reporterOf(drag, handlers);
-  useEffect(() => {
-    if (!refused) return;
+  useAbandonWhen(drag !== null && !reporterOf(drag, handlers), () => {
     set(null);
-    if (byPointer) latest.current.click.arm(false);
-  }, [refused, byPointer, set]);
+    if (byPointer) click.arm(false);
+  });
 
   const begin = (event: React.PointerEvent<Element>, grab: RulerGrab): void => {
     const box = trackBoxOf(event.currentTarget);
