@@ -7,6 +7,8 @@ import { UiProvider } from "../../../../provider/UiProvider.native";
 import { PANEL_DISMISS_ATTRIBUTE } from "../../../feedback/Dialog/Dialog.focus";
 import { PT_BR_CONFIRM_ACTION_COPY } from "../../../../pt-BR.shared";
 import { PT_BR_DATA_VIEWS_COPY } from "../../../../pt-BR.data-display";
+import { EN_US_DATA_VIEWS_COPY } from "../../../../en-US.data-display";
+import type { DataViewsCopy } from "../data-views-copy";
 import {
   DataViewsCopyProvider,
   DeleteViewDialog,
@@ -62,10 +64,10 @@ const theirs: SavedViewSummary = {
   isOwner: false,
 };
 
-function withUi(children: ReactNode): React.JSX.Element {
+function withUi(children: ReactNode, words: DataViewsCopy = copy): React.JSX.Element {
   return (
     <UiProvider>
-      <DataViewsCopyProvider copy={copy}>{children}</DataViewsCopyProvider>
+      <DataViewsCopyProvider copy={words}>{children}</DataViewsCopyProvider>
     </UiProvider>
   );
 }
@@ -214,7 +216,7 @@ describe("SaveViewModal (native)", () => {
 });
 
 describe("ManageViewsDialog (native)", () => {
-  function renderManage(views: SavedViewSummary[]) {
+  function renderManage(views: SavedViewSummary[], words: DataViewsCopy = copy) {
     const onEdit = vi.fn();
     const onDelete = vi.fn();
     const onClose = vi.fn();
@@ -228,6 +230,7 @@ describe("ManageViewsDialog (native)", () => {
           onEdit={onEdit}
           onDelete={onDelete}
         />,
+        words,
       ),
     );
     return { onEdit, onDelete, onClose };
@@ -250,6 +253,18 @@ describe("ManageViewsDialog (native)", () => {
     expect(within(other).getByText(`Compartilhada · ${copy.manageViews.otherUserTag}`)).toBeInTheDocument();
     expect(screen.queryAllByTestId("views-manage-edit-v2")).toHaveLength(0);
     expect(screen.queryAllByTestId("views-manage-delete-v2")).toHaveLength(0);
+  });
+
+  it("tags a view in the host's own words, not pt-BR literals", () => {
+    const en = EN_US_DATA_VIEWS_COPY;
+    renderManage([mine, theirs], en);
+    expect(
+      within(screen.getByTestId("views-manage-row-v1")).getByText(`${en.manageViews.defaultTag} · ${en.nav.pinnedTag}`),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId("views-manage-row-v2")).getByText(`${en.nav.sharedTag} · ${en.manageViews.otherUserTag}`),
+    ).toBeInTheDocument();
+    expect(screen.queryAllByText(/Fixada|Compartilhada/)).toHaveLength(0);
   });
 
   it("edit hands the view back at once", () => {

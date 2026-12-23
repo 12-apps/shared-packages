@@ -39,7 +39,7 @@ function ManageViewRow({
   confirmCopy: ConfirmActionCopy;
 }): React.JSX.Element {
   const copy = useDataViewsCopy();
-  const tags = viewTags(view, copy.manageViews);
+  const tags = viewTags(view, copy);
   return (
     // The actions sit under the words, not beside them: at 320 px two text
     // buttons beside the name left the description a 90 px column.

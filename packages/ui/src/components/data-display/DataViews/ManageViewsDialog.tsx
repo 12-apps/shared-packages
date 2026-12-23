@@ -48,7 +48,7 @@ function ManageViewRow({
     [confirmCopy],
   );
   const copy = useDataViewsCopy();
-  const tags = viewTags(view, copy.manageViews);
+  const tags = viewTags(view, copy);
   return (
     <Stack
       direction="row"
