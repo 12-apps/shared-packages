@@ -34,11 +34,14 @@ interface SharpStub {
   calls: SharpCall[];
   /** The `animated` flag each chain was constructed with. */
   constructions: (boolean | undefined)[];
+  /** The bytes each chain was constructed from, and the ops it then ran. */
+  chains: { input: Uint8Array; ops: string[] }[];
 }
 
 export function sharpStub(options: SharpStubOptions = {}): SharpStub {
   const calls: SharpCall[] = [];
   const constructions: (boolean | undefined)[] = [];
+  const chains: SharpStub['chains'] = [];
   const metadata = options.metadata ?? { width: 2000, height: 1500, pages: 1 };
   const corner = options.cornerPixel ?? [255, 255, 255, 255];
   const outputLength = options.outputLength ?? 10;
@@ -47,18 +50,27 @@ export function sharpStub(options: SharpStubOptions = {}): SharpStub {
   // inside a stub — the pattern the flakiness gate rejects.
   const counters = { webp: 0 };
 
-  function record(op: string, arg?: unknown): void {
+  function log(op: string, arg?: unknown): void {
     calls.push(arg === undefined ? { op } : { op, arg });
     if (failOn.has(op)) throw new Error(`stub: ${op} refused`);
   }
 
-  const sharp: SharpModule = (_input, init = undefined) => {
+  const sharp: SharpModule = (input, init = undefined) => {
     constructions.push(init?.animated);
-    const chain = { raw: false };
+    const chain = { raw: false, input, ops: [] as string[] };
+    chains.push(chain);
+    const record = (op: string, arg?: unknown): void => {
+      chain.ops.push(op);
+      log(op, arg);
+    };
     const image: SharpImage = {
       metadata: async () => {
         record('metadata');
         return metadata;
+      },
+      rotate: () => {
+        record('rotate');
+        return image;
       },
       resize: (resizeOptions) => {
         record('resize', resizeOptions);
@@ -105,7 +117,7 @@ export function sharpStub(options: SharpStubOptions = {}): SharpStub {
     return image;
   };
 
-  return { sharp, calls, constructions };
+  return { sharp, calls, constructions, chains };
 }
 
 /** The argument of the first call to `op`, for an assertion about one option. */
