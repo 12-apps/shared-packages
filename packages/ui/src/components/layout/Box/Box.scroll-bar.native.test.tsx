@@ -33,8 +33,8 @@ const settle = async () => {
   }
 };
 type Style = React.ComponentProps<typeof Box>['style'];
-const Page = ({ style, p, scroll = true }: { style: Style; p?: 0 | 4; scroll?: boolean }) => (
-  <Box dataTestId="k" container="k" scroll={scroll} p={p} style={style}>
+const Page = ({ style, scroll = true }: { style: Style; scroll?: boolean }) => (
+  <Box dataTestId="k" container="k" scroll={scroll} style={style}>
     <Box dataTestId="in" direction="column" below={{ container: 'k', width: 500, direction: 'row' }} />
   </Box>
 );
@@ -67,58 +67,97 @@ it.each<[string, Style]>([
   ['paddingInlineStart 16', { paddingInlineStart: 16 }],
   ['padding 0%', { padding: '0%' }],
   ['paddingStart beside paddingRight', { paddingStart: 16, paddingRight: 0 }],
-])('settles while the scroll bar comes and goes: %s', async (_name, style) => {
+])('settles on the narrow width while the scroll bar comes and goes: %s', async (_name, style) => {
   render(<Page style={style} />);
   await settle();
-  // The first turn each way is taken: nothing tells a bar apart from a real narrowing until it goes.
-  for (const width of [505, 490, 505]) await arrange(width);
-  expect([await arrange(490), await arrange(505), await arrange(490)]).toEqual(['column', 'column', 'column']);
+  // The bar comes (490) and goes again (505): the going answers the narrowing, so it is not taken.
+  expect([await arrange(490), await arrange(505)]).toEqual(['row', 'row']);
 });
 
-it('takes the wider width of a scroll bar that was there first and went', async () => {
+it('takes the wider width of a bar that was there first and went, then settles', async () => {
+  page.width = 490;
   render(<Page style={{ paddingInline: 0 }} />);
   await settle();
-  const seen = [await arrange(490), await arrange(505), await arrange(490)];
-  expect(seen).toEqual(['row', 'column', 'column']);
+  expect([await arrange(505), await arrange(490), await arrange(505)]).toEqual(['column', 'row', 'row']);
 });
 
-/** A bar that went: the arranging View widened from 490, so a 490 is ignored until something else changes. */
-const widened = async () => {
+/** A frame goes by with no report: what follows answers nothing. */
+const later = () => act(async () => { await vi.advanceTimersByTimeAsync(100); });
+
+it('takes a bar that comes back, and one that goes, once a frame has passed', async () => {
+  render(<Page style={{ paddingInline: 0 }} />);
+  await settle();
+  const seen: string[] = [];
+  for (const width of [505, 490, 505, 490]) {
+    seen.push(await arrange(width));
+    await later();
+  }
+  expect(seen).toEqual(['column', 'row', 'column', 'row']);
+});
+
+it('takes a narrower width at once, even right after ignoring the wider one', async () => {
+  render(<Page style={{ paddingInline: 0 }} />);
+  await settle();
+  expect([await arrange(490), await arrange(505), await arrange(470), await arrange(490), await arrange(520)])
+    .toEqual(['row', 'row', 'row', 'row', 'column']);
+});
+
+it('goes on waiting while the narrowed View is still being laid out', async () => {
+  render(<Page style={{ paddingInline: 0 }} />);
+  await settle();
   await arrange(490);
-  expect(await arrange(505)).toBe('column');
-  expect(await arrange(490)).toBe('column');
+  // The same width reported again, as a height that changed reports it, before the wait is over.
+  const node = arranging();
+  observers.forEach((one) => { if (one.seen.has(node)) one.seen.set(node, -1); });
+  await act(async () => { observers.forEach((one) => one.tick()); await vi.advanceTimersByTimeAsync(1); });
+  await act(async () => { await vi.advanceTimersByTimeAsync(19); });
+  // Past the first wait, within the one that report started.
+  expect(await arrange(505)).toBe('row');
+});
+
+/** A child that grows through its own state: no prop of the box changes. */
+const Grows = () => {
+  const [open, setOpen] = React.useState(false);
+  return <button type="button" data-testid="grows" onClick={() => setOpen(!open)}>{open ? 'more' : 'less'}</button>;
 };
 
-it.each<[string, React.ComponentProps<typeof Page>]>([
-  ['a style padding', { style: { paddingInline: 16 } }],
-  ['a p prop', { style: { paddingInline: 0 }, p: 4 }],
-])('takes the last report once %s changes', async (_name, next) => {
-  const { rerender } = render(<Page style={{ paddingInline: 0 }} />);
+it.each<[number, Style]>([
+  [4, { paddingInline: 16 }],
+  [6, { paddingInline: 16 }],
+  [4, { padding: '0%' }],
+  [4, { padding: '2%' }],
+])('lays %i columns out in the narrow width when the bar comes back: %o', async (columns, style) => {
+  render(
+    <Box scroll columns={columns} gap={4} style={style}>
+      <Grows />
+    </Box>,
+  );
   await settle();
-  await widened();
-  rerender(<Page {...next} />);
-  await settle();
-  expect(direction()).toBe('row');
+  const cell = () => screen.getByTestId('grows').parentElement as HTMLElement;
+  const widthAt = async (width: number) => {
+    own.set(cell().parentElement as HTMLElement, width);
+    await settle();
+    await later();
+    return cell().getAttribute('style');
+  };
+  const narrow = await widthAt(490);
+  expect(await widthAt(505)).not.toBe(narrow);
+  act(() => screen.getByTestId('grows').click());
+  expect(await widthAt(490)).toBe(narrow);
 });
 
-it.each(['the scroller first', 'the arranging View first'])('takes a width it ignored once the scroller narrows, reported %s', async (order) => {
-  render(<Page style={{ padding: '0%' }} />);
+it('takes the narrow width of a box that gains its container while scrolling', async () => {
+  const Gains = ({ container }: { container?: string }) => (
+    <Box dataTestId="k" scroll container={container} style={{ paddingInline: 16 }}>
+      <Box dataTestId="in" direction="column" below={{ container: 'k', width: 500, direction: 'row' }} />
+    </Box>
+  );
+  const { rerender } = render(<Gains />);
   await settle();
-  await widened();
-  own.set(arranging(), 505);
+  rerender(<Gains container="k" />);
   await settle();
-  const scroller = screen.getByTestId('k-viewport');
-  const steps: Array<[Element, number]> = [[scroller, 480], [arranging(), 490]];
-  if (order === 'the arranging View first') steps.reverse();
-  for (const [node, width] of steps) await report(node, width);
-  expect(direction()).toBe('row');
-});
-
-it('takes each new narrower width where nothing widened it', async () => {
-  render(<Page style={{ paddingInline: 0 }} />);
-  await settle();
-  const seen = [await arrange(505), await arrange(490), await arrange(520), await arrange(470)];
-  expect(seen).toEqual(['column', 'row', 'column', 'row']);
+  await later();
+  expect(await arrange(490)).toBe('row');
 });
 
 it('keeps no width of an arranging View that is gone', async () => {
