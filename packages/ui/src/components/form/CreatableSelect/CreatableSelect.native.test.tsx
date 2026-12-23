@@ -3,7 +3,7 @@
  * its list. How the list is placed is `field-list`'s own test; creating an
  * option is `CreatableSelect.create.native.test.tsx`.
  */
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import * as React from 'react';
 import { AccessibilityInfo, BackHandler, Platform, StyleSheet, type PressableProps, type TextInputProps, type TextStyle } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -258,6 +258,19 @@ describe('picking', () => {
     rerender(<Host options={[{ value: 'new', label: 'Avisos' }, ...OPTIONS]} />);
     expect(active()).toBe('Cafés');
   });
+
+  it('forgets the cursor when the list closes and when the text changes', () => {
+    render(<Host />);
+    press();
+    key('ArrowDown');
+    key('Escape');
+    press();
+    expect(active()).toBeNull();
+    key('ArrowDown');
+    expect(active()).toBe('Bebidas');
+    write('beb');
+    expect([rows(), active()]).toEqual([['Bebidas'], null]);
+  });
 });
 
 describe('the text', () => {
@@ -332,6 +345,7 @@ describe('what it says', () => {
     expect(message).toHaveTextContent('Escolha uma');
     expect(field()).toHaveAttribute('aria-describedby', message.id);
     expect(field()).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Categoria').style.color).toBe(message.style.color);
     expect(input().accessibilityHint).toBe('Escolha uma Onde aparece');
   });
 
@@ -340,6 +354,8 @@ describe('what it says', () => {
     render(<Host />);
     focus();
     expect(announced.mock.lastCall?.[0]).toBe('3');
+    write('zzz');
+    expect(announced.mock.lastCall?.[0]).toBe('Nada encontrado');
   });
 
   it('Android is told how many rows there are and the one under the cursor', () => {
@@ -409,6 +425,7 @@ describe('with nothing to offer', () => {
     expect(isOpen()).toBe(false);
     rerender(<Host options={[]} loading loadingLabel="Carregando" />);
     expect(screen.getByTestId(`${ID}-list`)).toHaveTextContent('Carregando');
+    expect(within(screen.getByTestId(`${ID}-list`)).getByRole('progressbar')).toBeInTheDocument();
     expect(drawn.ActivityIndicator![`${ID}-loading`]).toMatchObject({ accessibilityLabel: 'Carregando', size: 18 });
     expect(field()).toBeEnabled();
     rerender(<Host loading loadingLabel="Carregando" />);
