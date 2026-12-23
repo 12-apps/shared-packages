@@ -589,8 +589,9 @@ describe('ContextMenu (native), its rows', () => {
     expect(papers[0]).toContain(css(createUiTheme({ mode }).palette.background.paper));
   });
 
-  it('draws a shortcut, a divider and a press in white on the dark paper of a light screen', async () => {
-    const menu = await opened({ variant: 'dark' });
+  it('draws a disabled row, a shortcut, a divider and a press in white on the dark paper of a light screen', async () => {
+    const menu = await opened({ variant: 'dark', items: [...items, { id: 'off', label: 'Off', disabled: true }] });
+    expect(inkOf('Off')).toBe(css(alpha('#ffffff', 0.5)));
     expect(inkOf('Ctrl+E')).toBe(css(alpha('#ffffff', 0.7)));
     expect(getComputedStyle(within(menu).getByRole('separator')).backgroundColor).toBe(css(alpha('#ffffff', 0.12)));
     const edit = screen.getByRole('menuitem', { name: /Edit/ });
