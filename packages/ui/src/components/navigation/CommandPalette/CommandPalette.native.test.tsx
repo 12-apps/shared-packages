@@ -21,11 +21,10 @@ const recorded: Array<Record<string, unknown>> = [];
 const lastWith = (key: string, value: unknown) => recorded.filter((props) => props[key] === value).at(-1);
 const styleOf = (testID: string): ViewStyle =>
   StyleSheet.flatten(lastWith('testID', testID)?.['style'] as StyleProp<ViewStyle>);
+/** The props of the last text drawn with these words. */
+const textOf = (words: string) => recorded.filter(({ children }) => [children].flat().join('') === words).at(-1);
 /** The style given to a text: jsdom misreads the `font` shorthand under it. */
-const typeOf = (words: string): TextStyle => {
-  const text = recorded.filter(({ children }) => [children].flat().join('') === words).at(-1);
-  return StyleSheet.flatten(text?.['style'] as StyleProp<TextStyle>);
-};
+const typeOf = (words: string): TextStyle => StyleSheet.flatten(textOf(words)?.['style'] as StyleProp<TextStyle>);
 const contentOf = (testID: string): ViewStyle =>
   StyleSheet.flatten(lastWith('testID', testID)?.['contentContainerStyle'] as StyleProp<ViewStyle>);
 
@@ -145,6 +144,20 @@ describe('CommandPalette on React Native: the layer', () => {
 });
 
 describe('CommandPalette on React Native: the field', () => {
+  it('ends a long placeholder in an ellipsis, for the eye alone, until something is typed', async () => {
+    const words = PT_BR_COMMAND_PALETTE_COPY.placeholder ?? '';
+    show();
+    const drawn = () => screen.queryByText(words);
+    expect(textOf(words)).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
+    expect(drawn()?.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
+    expect(lastWith('testID', 'command-palette-input')).toMatchObject({ placeholderTextColor: 'transparent' });
+    expect(field()).toHaveAccessibleName(words);
+    search('p');
+    await isGone(drawn);
+    search('');
+    expect(drawn()).toBeInTheDocument();
+  });
+
   it('opens with the focus on it, named by its placeholder', async () => {
     const { rerender } = show();
     expect(field()).toHaveAccessibleName(PT_BR_COMMAND_PALETTE_COPY.placeholder ?? '');
@@ -390,7 +403,7 @@ describe('CommandPalette on React Native: the look', () => {
     const { paper, default: ground } = theme.palette.background;
     const bar = blend(paper, ground, 0.4);
     const count = typeOf(PT_BR_COMMAND_PALETTE_COPY.commandCount?.(4) ?? '').color as string;
-    const placeholder = lastWith('testID', 'command-palette-input')?.['placeholderTextColor'] as string;
+    const placeholder = typeOf(PT_BR_COMMAND_PALETTE_COPY.placeholder ?? '').color as string;
     const over = (ink: string, under: string): string => {
       const [r, g, b, a = 1] = (ink.match(/[\d.]+/g) ?? []).map(Number);
       return ink.startsWith('#') ? ink : blend(under, `rgb(${r}, ${g}, ${b})`, a);
@@ -453,7 +466,7 @@ describe('CommandPalette on React Native: the boxes', () => {
     const bar = { flexShrink: '0', backgroundColor: alpha(light.palette.background.default, 0.4) };
     const footer = boxOf(screen.getByText(PT_BR_COMMAND_PALETTE_COPY.commandCount?.(4) ?? ''));
     const line = alpha(light.palette.divider, 0.12);
-    expect(boxOf(field())).toHaveStyle({
+    expect(boxOf(boxOf(field()))).toHaveStyle({
       ...bar,
       flexDirection: 'row',
       alignItems: 'center',

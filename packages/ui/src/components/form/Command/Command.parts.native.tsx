@@ -5,7 +5,7 @@ import {
   Pressable,
   StyleSheet,
   Text as RNText,
-  TextInput,
+  type TextInput,
   View,
 } from 'react-native';
 
@@ -41,6 +41,7 @@ import { webDisabled, webKeepsFocus, webRole } from '../../../platform/aria';
 import { CloseButton } from '../../../platform/close-button.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
 import type { InlineLevel } from '../../../platform/inline-level';
+import { PlaceholderField } from '../../../platform/placeholder-field.native';
 import { resolveTestId } from '../../../platform/test-id';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
@@ -67,8 +68,8 @@ export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.J
   return (
     <View style={[inputRowStyle(theme), props.style]}>
       <Icon name="Search" color={inks.icon} />
-      <TextInput
-        ref={fieldRef}
+      <PlaceholderField
+        fieldRef={fieldRef}
         value={value}
         onChangeText={onChange}
         onFocus={() => props.onFocus?.()}
@@ -78,8 +79,7 @@ export function CommandField({ fieldRef, ...props }: CommandFieldProps): React.J
         {...webDisabled(disabled)}
         autoFocus={props.autoFocus}
         placeholder={props.placeholder}
-        placeholderTextColor={inks.quiet}
-        aria-label={props.placeholder}
+        placeholderInk={inks.quiet}
         returnKeyType="search"
         // The key puts a device's keyboard away, to show more of the list; in a
         // browser Enter leaves the caret in the field, as in the web's.

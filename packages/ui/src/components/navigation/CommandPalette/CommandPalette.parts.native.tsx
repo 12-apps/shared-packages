@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text as RNText, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text as RNText, type TextInput, View } from 'react-native';
 
 import type { PaletteCommand } from './CommandPalette.base';
 import {
@@ -23,6 +23,7 @@ import History from '../../../icons/glyphs/History';
 import { webKeepsFocus, webRole } from '../../../platform/aria';
 import { CloseButton } from '../../../platform/close-button.native';
 import { useFocusRing } from '../../../platform/focus-ring.native';
+import { PlaceholderField } from '../../../platform/placeholder-field.native';
 import { renderTextChildren } from '../../../platform/text-children';
 import { useUiTheme } from '../../../provider/use-ui-theme.native';
 
@@ -41,14 +42,13 @@ export function PaletteSearch(props: {
   return (
     <View style={searchRowStyle(theme)}>
       <Icon name="Search" color={theme.palette.text.secondary} />
-      <TextInput
-        ref={props.fieldRef}
+      <PlaceholderField
+        fieldRef={props.fieldRef}
         value={props.value}
         onChangeText={props.onChange}
         autoFocus={props.autoFocus}
         placeholder={props.placeholder}
-        placeholderTextColor={theme.palette.text.secondary}
-        aria-label={props.placeholder}
+        placeholderInk={theme.palette.text.secondary}
         autoCapitalize="none"
         autoComplete="off"
         autoCorrect={false}

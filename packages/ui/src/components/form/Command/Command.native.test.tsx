@@ -38,11 +38,10 @@ const styleOf = (testID: string): ViewStyle =>
 /** Every plain style drawn so far. */
 const stylesDrawn = (): ViewStyle[] =>
   recorded.map(({ style }) => (typeof style === 'function' ? {} : StyleSheet.flatten(style as StyleProp<ViewStyle>)));
+/** The props of the last text drawn with these words. */
+const textOf = (words: string) => recorded.filter(({ children }) => [children].flat().join('') === words).at(-1);
 /** The style given to a text: jsdom misreads the `font` shorthand under it. */
-const typeOf = (words: string): TextStyle => {
-  const text = recorded.filter(({ children }) => [children].flat().join('') === words).at(-1);
-  return StyleSheet.flatten(text?.['style'] as StyleProp<TextStyle>);
-};
+const typeOf = (words: string): TextStyle => StyleSheet.flatten(textOf(words)?.['style'] as StyleProp<TextStyle>);
 
 vi.mock('react-native', async (importOriginal) => {
   const actual = await importOriginal<typeof import('react-native')>();
@@ -157,6 +156,19 @@ describe('Command on React Native: the field', () => {
     expect(field()).toHaveAttribute('placeholder', 'Buscar comando');
     expect(field()).toHaveAccessibleName('Buscar comando');
     await waitFor(() => expect(field()).toHaveFocus());
+  });
+
+  it('ends a long placeholder in an ellipsis, for the eye alone, until something is typed', async () => {
+    show();
+    const drawn = () => screen.queryByText('Buscar comando');
+    expect(textOf('Buscar comando')).toMatchObject({ numberOfLines: 1, ellipsizeMode: 'tail' });
+    expect(drawn()?.closest('[aria-hidden="true"]')).toHaveStyle({ pointerEvents: 'none' });
+    expect(lastWith('testID', 'cmd-input')).toMatchObject({ placeholderTextColor: 'transparent' });
+    expect(field()).toHaveAccessibleName('Buscar comando');
+    search('p');
+    await isGone(drawn);
+    search('');
+    expect(drawn()).toBeInTheDocument();
   });
 
   it('leaves autoFocus out when told to', () => {
@@ -448,10 +460,9 @@ describe('Command on React Native: the look', () => {
   it('writes in the colour contrastText over a gradient, quiet text included', () => {
     show({ variant: 'gradient', color: 'warning', children: 'Dica' });
     const ink = css(light.palette.warning.contrastText);
-    for (const words of ['Pedidos', 'Navegação', 'Ir para a página inicial', 'Ctrl+H', 'Dica']) {
+    for (const words of ['Buscar comando', 'Pedidos', 'Navegação', 'Ir para a página inicial', 'Ctrl+H', 'Dica']) {
       expect(screen.getByText(words)).toHaveStyle({ color: ink });
     }
-    expect(lastWith('testID', 'cmd-input')).toMatchObject({ placeholderTextColor: light.palette.warning.contrastText });
   });
 
   it.each([light, dark])('keeps every text on the plain paper at 4.5:1 or more ($mode)', (theme) => {
@@ -539,7 +550,7 @@ const boxOf = (node: HTMLElement): HTMLElement => node.parentElement as HTMLElem
 describe('Command on React Native: the boxes', () => {
   it('gives the field a whole row to tap, with no ring of its own', () => {
     show();
-    expect(boxOf(field())).toHaveStyle({
+    expect(boxOf(boxOf(field()))).toHaveStyle({
       flexDirection: 'row',
       alignItems: 'center',
       gap: '8px',
@@ -633,6 +644,13 @@ describe('the parts of Command on React Native, each on its own', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
     expect(onChange).toHaveBeenLastCalledWith('');
     await waitFor(() => expect(screen.getByTestId('alone')).toHaveFocus());
+  });
+
+  it('an input that holds its own text drops the placeholder at the first character', async () => {
+    part(<CommandInput placeholder="Buscar" testID="alone" />);
+    expect(screen.getByText('Buscar')).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId('alone'), { target: { value: 'p' } });
+    await isGone(() => screen.queryByText('Buscar'));
   });
 
   it('a list marks the selected row, and draws descriptions and shortcuts only when asked', async () => {
