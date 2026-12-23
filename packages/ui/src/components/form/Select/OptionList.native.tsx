@@ -7,6 +7,7 @@ import { SELECT_MENU } from './Select.metrics';
 import type { SelectValue } from './Select.types.native';
 import type { AnchorOrigin } from '../../../platform/anchor-placement';
 import { webRole } from '../../../platform/aria';
+import { onEachFrame } from '../../../platform/each-frame.native';
 import { moveKeyboardFocus } from '../../../platform/focus.native';
 import { usePageLock } from '../../../platform/page-lock.native';
 import { useAnchorRect } from '../../../platform/use-anchored-panel.native';
@@ -39,18 +40,41 @@ function firstFocus(items: SelectItem[], value: SelectValue): number {
   return chosen === -1 ? items.findIndex((item) => !item.disabled) : chosen;
 }
 
+/** A browser's box for a view; React Native's own types have none. */
+interface Drawn {
+  getBoundingClientRect: () => { x: number; y: number; width: number; height: number };
+}
+
+/** Where a browser draws the field now, or `''` while it draws none: a field hidden under its list leaves the list be. */
+function drawnBox(field: View | null): string {
+  if (field === null) return '';
+  const { x, y, width, height } = (field as unknown as Drawn).getBoundingClientRect();
+  return width === 0 && height === 0 ? '' : [x, y, width, height].join();
+}
+
 /**
- * Puts the soft keyboard away, which would cover the list, and renders again
- * once it is gone: a page that made room for it has moved the field back, and
- * the list measures its field on a render.
+ * Renders again when the field has moved, for the list measures it on a render.
+ * In a browser its box is compared on every frame: a scroll that was going on
+ * as the list opened, or what grows above the field, moves it with no event of
+ * its own. On a device it moves as the soft keyboard goes, which would cover
+ * the list and is put away.
  */
-function useNoKeyboard(): void {
+function useFieldFollowed(triggerRef: React.RefObject<View | null>): void {
   const [, again] = React.useReducer((count: number) => count + 1, 0);
   React.useEffect(() => {
     const hidden = Keyboard.addListener('keyboardDidHide', again);
     Keyboard.dismiss();
     return () => hidden.remove();
   }, []);
+  React.useEffect(() => {
+    let last = drawnBox(triggerRef.current);
+    return onEachFrame(() => {
+      const box = drawnBox(triggerRef.current);
+      if (box === '' || box === last) return;
+      last = box;
+      again();
+    });
+  }, [triggerRef]);
 }
 
 /**
@@ -77,7 +101,7 @@ export function OptionList(props: OptionListProps): React.JSX.Element {
   const field = useAnchorRect(true, triggerRef);
   const [first] = React.useState(() => firstFocus(items, value));
   const firstRef = React.useRef<View>(null);
-  useNoKeyboard();
+  useFieldFollowed(triggerRef);
   usePageLock();
   useFocusBack(triggerRef);
   const room = window.width - 2 * POPOVER_EDGE_GAP;

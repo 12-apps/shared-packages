@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { Select } from './Select.native';
 import type { SelectProps } from './Select.types.native';
+import { holdFrames, type Frames } from '../../../platform/__tests__/frames';
 import { drawnAt, layOut, type LaidOut } from '../../../platform/__tests__/laid-out';
 import { POPOVER_EDGE_GAP } from '../../data-display/Popover/Popover.metrics';
 import { Popover } from '../../data-display/Popover/Popover.native';
@@ -109,6 +110,104 @@ describe('the open list (native): its place', () => {
     expect(drawnAt(paper()).top).toBe(340);
     unmount();
     expect(remove).toHaveBeenCalled();
+  });
+});
+
+describe('the open list (native): the field moves under it, in a browser', () => {
+  let frames: Frames;
+
+  /** Where the browser draws the field from here on, said by no event. */
+  function moveField(x: number, y: number, width = 300, height = 40): void {
+    putField(x, y, width);
+    vi.spyOn(trigger(), 'getBoundingClientRect').mockReturnValue(new DOMRect(x, y, width, height));
+  }
+
+  /** A `Select` in a window of 390 x 800, its field at 20, 100, and the list open under it. */
+  async function openAt(): Promise<Awaited<ReturnType<typeof open>>> {
+    const view = render(<Select dataTestId="s" options={OPTIONS} />);
+    moveField(20, 100);
+    fireEvent.click(trigger());
+    await layout.settle();
+    return { ...view, laid: layout };
+  }
+
+  async function nextFrame(): Promise<void> {
+    frames.draw();
+    await layout.settle();
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('DOMRect', class {
+      constructor(readonly x: number, readonly y: number, readonly width: number, readonly height: number) {}
+    });
+    frames = holdFrames();
+  });
+
+  it('goes with a field still scrolled when it opened, on every frame, and rests where that rests', async () => {
+    await openAt();
+    for (const y of [420, 300, 260, 250]) {
+      moveField(20, y);
+      await nextFrame();
+      expect(drawnAt(paper()).top).toBe(y + 40);
+    }
+  });
+
+  it('goes with a field pushed down by what grows above it', async () => {
+    await openAt();
+    moveField(20, 180);
+    await nextFrame();
+    expect(drawnAt(paper())).toMatchObject({ left: 20, top: 220 });
+  });
+
+  it('goes with a field scrolled sideways', async () => {
+    await openAt();
+    moveField(60, 100);
+    await nextFrame();
+    expect(drawnAt(paper())).toMatchObject({ left: 60, top: 140 });
+  });
+
+  it('is as wide as a field that changes width', async () => {
+    await openAt();
+    moveField(20, 100, 200);
+    await nextFrame();
+    expect(screen.getByRole('listbox')).toHaveStyle({ width: '200px' });
+  });
+
+  it('stays inside the window when the field leaves it, then when the window is shorter', async () => {
+    const { laid } = await openAt();
+    moveField(20, -500);
+    await nextFrame();
+    expect(drawnAt(paper()).top).toBe(POPOVER_EDGE_GAP);
+    moveField(20, 700);
+    await nextFrame();
+    laid.resizeWindow({ width: 390, height: 420 });
+    await laid.settle();
+    expect(drawnAt(paper()).bottom).toBe(420 - POPOVER_EDGE_GAP);
+  });
+
+  it('stays as it is when the field is hidden', async () => {
+    await openAt();
+    moveField(0, 0, 0, 0);
+    await nextFrame();
+    expect(drawnAt(paper())).toMatchObject({ left: 20, top: 140 });
+    expect(screen.getByRole('listbox')).toHaveStyle({ width: '300px' });
+  });
+
+  it('measures nothing on a frame where the field stands still', async () => {
+    await openAt();
+    vi.mocked(UIManager.measureInWindow).mockClear();
+    await nextFrame();
+    expect(UIManager.measureInWindow).not.toHaveBeenCalled();
+  });
+
+  it('is watched by no frame before it opens, nor once it is closed or gone', async () => {
+    const { unmount } = await openAt();
+    expect(frames.asked()).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId('s-option-b'));
+    expect(frames.asked()).toBe(0);
+    fireEvent.click(trigger());
+    unmount();
+    expect(frames.asked()).toBe(0);
   });
 });
 
