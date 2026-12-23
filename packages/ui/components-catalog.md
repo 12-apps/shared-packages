@@ -95,7 +95,7 @@ Components for displaying data, visualizations, and information to users.
 ### DataGrid
 **Purpose**: Advanced data table with sorting, filtering, pagination, and editing
 **Use Cases**: Complex data tables, admin panels, data management interfaces
-**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout)
+**Features**: Row selection, inline editing, virtual scrolling, server/client modes, column resizing, one pinned row shown first and marked with a primary accent bar and faint fill (`pinnedRowId` + `pinnedRowLabel`, also on `DataViewsTableBase`/`DataViewsGrid` for every layout), `hideSearch` (on both too) draws no search box for a screen that owns the search and drives the grid's through `syncState`
 **Types**: `GridSelectionMode`, `GridColumn`, `GridSort`, `GridFilter`
 **Location**: `src/components/data-display/DataGrid`
 **Docs**: `src/components/data-display/DataGrid/DataGrid.md`

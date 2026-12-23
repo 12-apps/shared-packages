@@ -76,6 +76,7 @@ function LayoutStateSync<T extends Record<string, unknown>>({
 interface FilterSurfaceProps<T extends Record<string, unknown>> {
   testIdPrefix: string;
   search: string;
+  hideSearch: boolean;
   fields: FilterFieldConfig<T>[];
   rangeFields: RangeFieldConfig<T>[];
   pills: Record<string, string[]>;
@@ -104,6 +105,7 @@ interface GridShellFiltersArgs<T extends Record<string, unknown>> {
   rangeFields: RangeFieldConfig<T>[];
   testIdPrefix: string;
   alwaysShowSearch: boolean;
+  hideSearch: boolean;
   /** Is "Exportar" on the bar? Half the right cluster's cost when it is not. */
   hasExport: boolean;
   quickFilters: QuickFilterConfig[];
@@ -118,6 +120,7 @@ function useGridShellFilters<T extends Record<string, unknown>>({
   rangeFields,
   testIdPrefix,
   alwaysShowSearch,
+  hideSearch,
   hasExport,
   quickFilters,
   showCounter,
@@ -163,10 +166,11 @@ function useGridShellFilters<T extends Record<string, unknown>>({
       fields.length > 0 ||
       rangeFields.length > 0 ||
       quickFilters.length > 0 ||
-      state.search !== "");
+      (!hideSearch && state.search !== ""));
   const filterProps: FilterSurfaceProps<T> = {
     testIdPrefix,
     search: state.search,
+    hideSearch,
     fields,
     rangeFields,
     pills: state.pills,
@@ -258,6 +262,8 @@ interface GridShellProps<T extends Record<string, unknown>> {
    * every grid that ships filter fields already shows the row.
    */
   alwaysShowSearch?: boolean;
+  /** Draw no search box — see `DataViewsGrid`. */
+  hideSearch?: boolean;
   /** One-click toggle chips at the head of the bar — see `QuickFilterConfig`. */
   quickFilters?: QuickFilterConfig[];
   /** Pin the toolbar and the table header while the page scrolls. */
@@ -359,6 +365,7 @@ export function GridShell<T extends Record<string, unknown>>(props: GridShellPro
     ignoreStoredLayout,
     inlineFilters = false,
     alwaysShowSearch = false,
+    hideSearch = false,
   } = props;
   const filters = useGridShellFilters({
     c,
@@ -367,6 +374,7 @@ export function GridShell<T extends Record<string, unknown>>(props: GridShellPro
     rangeFields,
     testIdPrefix,
     alwaysShowSearch,
+    hideSearch,
     hasExport: props.exportConfig !== undefined,
     quickFilters: props.quickFilters ?? [],
     showCounter: props.showCounter !== false,

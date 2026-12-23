@@ -77,6 +77,7 @@ type InlineFilterBarProps<T extends Record<string, unknown>> = Pick<
   GridFilterPanelProps<T>,
   | "testIdPrefix"
   | "search"
+  | "hideSearch"
   | "fields"
   | "rangeFields"
   | "pills"
@@ -209,6 +210,7 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
   pills,
   ranges,
   search,
+  hideSearch,
   onSearchChange,
   onTogglePill,
   onChangeRange,
@@ -251,16 +253,18 @@ export function InlineFilterControls<T extends Record<string, unknown>>({
         "& > *": { flexShrink: 0 },
       }}
     >
-      <SearchSlot
-        search={search}
-        onSearchChange={onSearchChange}
-        collapsed={!showBox}
-        expanded={expanded}
-        fill={fill}
-        onOpen={open}
-        onEscape={close}
-        testIdPrefix={testIdPrefix}
-      />
+      {!hideSearch && (
+        <SearchSlot
+          search={search}
+          onSearchChange={onSearchChange}
+          collapsed={!showBox}
+          expanded={expanded}
+          fill={fill}
+          onOpen={open}
+          onEscape={close}
+          testIdPrefix={testIdPrefix}
+        />
+      )}
       {takesOver && <CloseSearchControl onClose={close} testIdPrefix={testIdPrefix} />}
       {!takesOver && (
       <FilterSlots
